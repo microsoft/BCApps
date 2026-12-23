@@ -72,6 +72,11 @@ codeunit 130131 "MCP Config Test Library"
         exit(MCPAgentToolsFeature.IsAvailable());
     end;
 
+    procedure CreateOrUpdateCopilotConfiguration()
+    begin
+        MCPConfigImplementation.CreateOrUpdateCopilotConfiguration();
+    end;
+
     /// <summary>
     /// Activates Agent Tools for the specified configuration through the same feature implementation as the Server Features page.
     /// Raises an error if agent tools are unavailable in the current environment.

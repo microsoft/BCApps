@@ -14,6 +14,8 @@ codeunit 8356 "MCP Upgrade"
     InherentPermissions = X;
 
     trigger OnUpgradePerDatabase()
+    var
+        MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
         RemoveOrphanedMCPTools();
         UpgradeMCPAPIToolVersion();
@@ -24,6 +26,7 @@ codeunit 8356 "MCP Upgrade"
 #if not CLEAN27
         DisableDataQueryToolsOnExistingConfigurations();
 #endif
+        MCPConfigImplementation.CreateOrUpdateCopilotConfiguration();
     end;
 
     internal procedure RemoveOrphanedMCPTools()

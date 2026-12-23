@@ -23,9 +23,30 @@ page 8380 "MCP Client Config. Mappings"
         {
             repeater(Mappings)
             {
-                field("Identifier Type"; Rec."Identifier Type") { }
-                field("Match Operator"; Rec."Match Operator") { }
-                field(Pattern; Rec.Pattern) { }
+                field("Identifier Type"; Rec."Identifier Type")
+                {
+                    trigger OnValidate()
+                    begin
+                        if (Rec."Entry No." <> 0) and (Rec."Identifier Type" <> xRec."Identifier Type") then
+                            MCPConfigImplementation.ConfirmCopilotClientMappingChange(xRec);
+                    end;
+                }
+                field("Match Operator"; Rec."Match Operator")
+                {
+                    trigger OnValidate()
+                    begin
+                        if (Rec."Entry No." <> 0) and (Rec."Match Operator" <> xRec."Match Operator") then
+                            MCPConfigImplementation.ConfirmCopilotClientMappingChange(xRec);
+                    end;
+                }
+                field(Pattern; Rec.Pattern)
+                {
+                    trigger OnValidate()
+                    begin
+                        if (Rec."Entry No." <> 0) and (Rec.Pattern <> xRec.Pattern) then
+                            MCPConfigImplementation.ConfirmCopilotClientMappingChange(xRec);
+                    end;
+                }
             }
         }
     }
@@ -45,8 +66,11 @@ page 8380 "MCP Client Config. Mappings"
                 trigger OnAction()
                 begin
                     CheckScope();
-                    if not Confirm(StrSubstNo(RemoveMappingQst, Rec.Pattern), false) then
-                        exit;
+                    if MCPConfigImplementation.IsCopilotClientMapping(Rec) then
+                        MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec)
+                    else
+                        if not Confirm(StrSubstNo(RemoveMappingQst, Rec.Pattern), false) then
+                            exit;
                     Rec.Delete(true);
                     CurrPage.Update(false);
                 end;
@@ -71,7 +95,14 @@ page 8380 "MCP Client Config. Mappings"
         CheckScope();
     end;
 
+    trigger OnDeleteRecord(): Boolean
+    begin
+        CheckScope();
+        MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec);
+    end;
+
     var
+        MCPConfigImplementation: Codeunit "MCP Config Implementation";
         ConfigurationId: Guid;
         RemoveMappingQst: Label 'Remove the client mapping for %1?', Comment = '%1 = client identifier pattern';
 
