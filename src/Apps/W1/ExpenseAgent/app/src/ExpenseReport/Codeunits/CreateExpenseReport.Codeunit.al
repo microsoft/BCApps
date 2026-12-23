@@ -220,6 +220,8 @@ codeunit 6983 "Create Expense Report"
         ExpenseReportLine.Validate("Billable to Customer", Expense."Billable to Customer");
         ExpenseReportLine.Validate("Starting Date and Time", Expense."Starting Date and Time");
         ExpenseReportLine.Validate("Ending Date and Time", Expense."Ending Date and Time");
+        ExpenseReportLine.Validate("Start Time Zone", Expense."Start Time Zone");
+        ExpenseReportLine.Validate("End Time Zone", Expense."End Time Zone");
         ExpenseReportLine.Validate(Mileage, Expense.Mileage);
         ExpenseReportLine.Validate("Round Trip", Expense."Round Trip");
         ExpenseReportLine.Validate("Vehicle Type", Expense."Vehicle Type");
