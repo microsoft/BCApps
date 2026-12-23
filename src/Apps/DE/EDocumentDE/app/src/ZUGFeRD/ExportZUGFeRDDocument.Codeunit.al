@@ -974,7 +974,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SettlementElement := XmlElement.Create('ApplicableHeaderTradeSettlement', XmlNamespaceRAM);
         // BT-90 Bank assigned creditor identifier. The CII HeaderTradeSettlement sequence puts
         // CreditorReferenceID before InvoiceCurrencyCode, so it is added first.
-        InsertCreditorReference(SettlementElement, SalesInvHeader."Payment Method Code", SalesInvHeader."Company Bank Account Code");
+        InsertCreditorReference(SettlementElement, SalesInvHeader."Payment Method Code", SalesInvHeader."Company Bank Account Code", SalesInvHeader."Direct Debit Mandate ID");
 
         SettlementElement.Add(XmlElement.Create('InvoiceCurrencyCode', XmlNamespaceRAM, CurrencyCode));
         InsertPaymentMethod(SettlementElement, SalesInvHeader."Payment Method Code", SalesInvHeader."Company Bank Account Code", SalesInvHeader."Direct Debit Mandate ID", SalesInvHeader);
@@ -1381,11 +1381,11 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
     end;
 
-    local procedure InsertCreditorReference(var SettlementElement: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20])
+    local procedure InsertCreditorReference(var SettlementElement: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20]; DirectDebitMandateID: Code[35])
     var
         CreditorNo: Code[35];
     begin
-        if not DEPaymentMeansHelper.IsDirectDebit(DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode)) then
+        if not DEPaymentMeansHelper.IsDirectDebit(DEPaymentMeansHelper.GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID)) then
             exit;
         CreditorNo := DEPaymentMeansHelper.GetCreditorNo(CompanyBankAccountCode);
         if CreditorNo = '' then
@@ -1395,7 +1395,7 @@ codeunit 13917 "Export ZUGFeRD Document"
 
     local procedure GetDirectDebitMandateID(PaymentMethodCode: Code[10]; DirectDebitMandateID: Code[35]): Code[35]
     begin
-        if DEPaymentMeansHelper.IsDirectDebit(DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode)) then
+        if DEPaymentMeansHelper.IsDirectDebit(DEPaymentMeansHelper.GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID)) then
             exit(DirectDebitMandateID);
         exit('');
     end;
@@ -1434,7 +1434,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         PaymentMethodElement, PaymentMethodTypeCodeElement : XmlElement;
         PaymentMeansCode: Code[3];
     begin
-        PaymentMeansCode := DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode);
+        PaymentMeansCode := DEPaymentMeansHelper.GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID);
         PaymentMethodElement := XmlElement.Create('SpecifiedTradeSettlementPaymentMeans', XmlNamespaceRAM);
         PaymentMethodTypeCodeElement := XmlElement.Create('TypeCode', XmlNamespaceRAM, PaymentMeansCode);
         PaymentMethodElement.Add(PaymentMethodTypeCodeElement);
