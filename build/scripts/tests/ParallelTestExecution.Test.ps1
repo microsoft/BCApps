@@ -632,6 +632,42 @@ Describe "ParallelTestExecution transient retry scheduling" {
 }
 
 Describe "ParallelTestExecution disabled-test exclusions" {
+    BeforeEach {
+        Mock -ModuleName ParallelTestExecution Test-EmptyDatabaseExperiment { $false }
+    }
+
+    It "reenables shared and BCApps methods and wildcards only in the experiment" {
+        InModuleScope ParallelTestExecution {
+            $script:disabledTestRoot = Join-Path $TestDrive 'reenabled'
+            Mock Get-BaseFolder { $script:disabledTestRoot }
+            Mock Test-EmptyDatabaseExperiment { $true }
+            $appFolder = Join-Path $script:disabledTestRoot 'DisabledTests\SAF-T_Tests'
+            $null = New-Item -Path $appFolder -ItemType Directory -Force
+            @'
+[
+  {"codeunitId":139511,"codeunitName":"SAF-T Tests","method":"SharedMethod"},
+  {"codeunitId":139511,"codeunitName":"SAF-T Tests","method":"*","scope":"BCApps"},
+  {"codeunitId":139512,"codeunitName":"Other Tests","method":"*","scope":""},
+  {"codeunitId":139511,"codeunitName":"SAF-T Tests","method":"NavOnly","scope":"NAV"},
+  {"codeunitId":139511,"codeunitName":"SAF-T Tests","method":"ExportWithAllExportOptionsSourceDocuments","scope":"BCApps"}
+]
+'@ | Set-Content (Join-Path $appFolder 'exclusions.json')
+            $otherFolder = Join-Path $script:disabledTestRoot 'DisabledTests\Other_Tests'
+            $null = New-Item -Path $otherFolder -ItemType Directory -Force
+            Copy-Item (Join-Path $appFolder 'exclusions.json') (Join-Path $otherFolder 'exclusions.json')
+
+            $result = @(Get-DisabledTestsForApp -AppName 'SAF-T Tests')
+            $result.Count | Should -Be 1
+            $result[0].codeunitId | Should -Be 139511
+            $result[0].codeunitName | Should -Be 'SAF-T Tests'
+            $result[0].method | Should -Be 'ExportWithAllExportOptionsSourceDocuments'
+            @(Get-DisabledTestsForApp -AppName 'Other Tests').Count | Should -Be 0
+
+            Mock Test-EmptyDatabaseExperiment { $false }
+            @(Get-DisabledTestsForApp -AppName 'SAF-T Tests').Count | Should -Be 4
+        }
+    }
+
     It "loads shared and BCApps exclusions without consulting country settings" {
         InModuleScope ParallelTestExecution {
             $script:disabledTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))

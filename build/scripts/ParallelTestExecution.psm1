@@ -17,6 +17,7 @@ function Get-DisabledTestsForApp {
 
     $appFolderName = $AppName -replace ' ', '_'
     $disabledTests = @()
+    $reenableExcludedTests = Test-EmptyDatabaseExperiment
 
     $disabledTestsFolders = Get-ChildItem -Path (Get-BaseFolder) -Filter "DisabledTests" -Recurse -Directory
     foreach ($disabledTestsFolder in $disabledTestsFolders) {
@@ -44,6 +45,14 @@ function Get-DisabledTestsForApp {
                 }
 
                 if ($scope -cne "NAV") {
+                    # This branch experiment keeps only the agreed data-dependent SAF-T exclusion.
+                    if ($reenableExcludedTests -and -not (
+                        $AppName -eq 'SAF-T Tests' -and
+                        $entry.codeunitId -eq 139511 -and
+                        $entry.codeunitName -eq 'SAF-T Tests' -and
+                        $entry.method -eq 'ExportWithAllExportOptionsSourceDocuments')) {
+                        continue
+                    }
                     $disabledTests += [PSCustomObject]@{
                         codeunitId   = $entry.codeunitId
                         codeunitName = $entry.codeunitName
