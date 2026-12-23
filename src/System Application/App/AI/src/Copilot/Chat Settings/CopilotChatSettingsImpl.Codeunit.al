@@ -40,6 +40,9 @@ codeunit 7791 "Copilot Chat Settings Impl."
         EditDeniedReasonTok: Label 'editDenied', Locked = true;
         EmptyUserSecurityIdErr: Label 'A user security ID must be specified.';
         UserNotFoundErr: Label 'The user with security ID %1 does not exist.', Comment = '%1 - the user security ID';
+        UserNameNotFoundErr: Label 'The user %1 does not exist.', Comment = '%1 - the user name';
+        UserRequiredErr: Label 'Choose a user.';
+        UserSettingExistsErr: Label 'The user %1 already has settings. Change the existing line instead.', Comment = '%1 - the user name';
         NotSaaSErr: Label 'Microsoft Copilot settings are only available in Business Central online.';
         AgentSessionErr: Label 'Agents cannot change Microsoft Copilot settings.';
         NoPermissionErr: Label 'You do not have permission to manage Microsoft Copilot settings. Ask your administrator to assign you the COPILOT CHAT - ADMIN permission set.';
@@ -61,8 +64,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         CopilotChatUserSetting: Record "Copilot Chat User Setting";
         Settings: JsonObject;
         MasterActive: Boolean;
-        EditAllowed: Boolean;
-        IsOverride: Boolean;
+        HasUserSetting: Boolean;
         Result: Text;
     begin
         if IsNullGuid(UserSecurityId) then
@@ -75,57 +77,40 @@ codeunit 7791 "Copilot Chat Settings Impl."
 
         MasterActive := IsChatMasterActive(UserSecurityId);
         GetEnvironmentSetting(CopilotChatEnvSetting);
-        GetUserSetting(UserSecurityId, CopilotChatUserSetting);
-        EditAllowed := ResolveSetting(MasterActive, CopilotChatEnvSetting.Edit, CopilotChatUserSetting.Edit, IsOverride);
+        HasUserSetting := GetUserSetting(UserSecurityId, CopilotChatUserSetting);
 
         Settings.Add(VersionTok, 1);
-        Settings.Add(ReadTok, BuildDecision(MasterActive, CopilotChatEnvSetting.Read, CopilotChatUserSetting.Read));
-        Settings.Add(EditTok, BuildDecision(MasterActive, CopilotChatEnvSetting.Edit, CopilotChatUserSetting.Edit));
-        Settings.Add(BusinessSkillsTok, BuildDecision(MasterActive, CopilotChatEnvSetting."Business Skills", CopilotChatUserSetting."Business Skills"));
-        Settings.Add(DeleteRecordsTok, BuildPauseDecision(MasterActive, EditAllowed, CopilotChatEnvSetting."Delete Records", CopilotChatUserSetting."Delete Records"));
+        Settings.Add(ReadTok, BuildDecision(MasterActive, MasterActive, false));
+        Settings.Add(EditTok, BuildDecision(MasterActive, ResolveSetting(MasterActive, HasUserSetting, CopilotChatEnvSetting.Edit, CopilotChatUserSetting.Edit), HasUserSetting));
+        Settings.Add(BusinessSkillsTok, BuildDecision(MasterActive, ResolveSetting(MasterActive, HasUserSetting, CopilotChatEnvSetting."Business Skills", CopilotChatUserSetting."Business Skills"), HasUserSetting));
+        Settings.Add(DeleteRecordsTok, BuildPauseDecision(MasterActive, HasUserSetting, CopilotChatEnvSetting, CopilotChatUserSetting));
         Settings.WriteTo(Result);
         exit(Result);
     end;
 
     /// <summary>
-    /// Resolves a single setting. An explicit user override wins over the environment default in either direction.
+    /// Resolves a single setting. A user with a user setting uses its value; any other user uses the environment default.
     /// </summary>
-    procedure ResolveSetting(MasterActive: Boolean; EnvironmentDefault: Boolean; UserOverride: Enum "Copilot Chat Setting Value"; var IsOverride: Boolean): Boolean
+    procedure ResolveSetting(MasterActive: Boolean; HasUserSetting: Boolean; EnvironmentValue: Boolean; UserValue: Boolean): Boolean
     begin
-        IsOverride := UserOverride <> UserOverride::"Use environment default";
         if not MasterActive then
             exit(false);
-
-        case UserOverride of
-            UserOverride::On:
-                exit(true);
-            UserOverride::Off:
-                exit(false);
-            else
-                exit(EnvironmentDefault);
-        end;
+        if HasUserSetting then
+            exit(UserValue);
+        exit(EnvironmentValue);
     end;
 
     /// <summary>
     /// Resolves the Delete records setting. Deleting records requires Edit, so it is blocked when Copilot is deactivated or Edit is denied.
-    /// Otherwise an explicit user override wins over the environment default.
+    /// Otherwise a user with a user setting uses its value; any other user uses the environment default.
     /// </summary>
-    procedure ResolveDeleteRecords(MasterActive: Boolean; EditAllowed: Boolean; EnvironmentDefault: Enum "Copilot Chat Pause Behavior"; UserOverride: Enum "Copilot Chat Pause Override"; var IsOverride: Boolean): Enum "Copilot Chat Pause Behavior"
+    procedure ResolveDeleteRecords(MasterActive: Boolean; EditAllowed: Boolean; HasUserSetting: Boolean; EnvironmentValue: Enum "Copilot Chat Pause Behavior"; UserValue: Enum "Copilot Chat Pause Behavior"): Enum "Copilot Chat Pause Behavior"
     begin
-        IsOverride := UserOverride <> UserOverride::"Use environment default";
         if not (MasterActive and EditAllowed) then
             exit(Enum::"Copilot Chat Pause Behavior"::Blocked);
-
-        case UserOverride of
-            UserOverride::Blocked:
-                exit(Enum::"Copilot Chat Pause Behavior"::Blocked);
-            UserOverride::"Always Ask":
-                exit(Enum::"Copilot Chat Pause Behavior"::"Always Ask");
-            UserOverride::"Proceed Without Asking":
-                exit(Enum::"Copilot Chat Pause Behavior"::"Proceed Without Asking");
-            else
-                exit(EnvironmentDefault);
-        end;
+        if HasUserSetting then
+            exit(UserValue);
+        exit(EnvironmentValue);
     end;
 
     /// <summary>
@@ -138,42 +123,56 @@ codeunit 7791 "Copilot Chat Settings Impl."
             CopilotChatEnvSetting.Init();
     end;
 
-    procedure GetUserSetting(UserSecurityId: Guid; var CopilotChatUserSetting: Record "Copilot Chat User Setting")
+    /// <summary>
+    /// Gets the user setting. Returns false when the user has no user setting and uses the environment defaults.
+    /// </summary>
+    procedure GetUserSetting(UserSecurityId: Guid; var CopilotChatUserSetting: Record "Copilot Chat User Setting"): Boolean
     begin
         CopilotChatUserSetting.ReadIsolation(IsolationLevel::ReadCommitted);
-        if not CopilotChatUserSetting.Get(UserSecurityId) then begin
-            CopilotChatUserSetting.Init();
-            CopilotChatUserSetting."User Security ID" := UserSecurityId;
-        end;
+        exit(CopilotChatUserSetting.Get(UserSecurityId));
     end;
 
-    local procedure BuildDecision(MasterActive: Boolean; EnvironmentDefault: Boolean; UserOverride: Enum "Copilot Chat Setting Value"): JsonObject
+    /// <summary>
+    /// Initializes a new user setting with the current environment defaults, so that adding a user doesn't change their effective settings.
+    /// </summary>
+    procedure InitUserSetting(var CopilotChatUserSetting: Record "Copilot Chat User Setting")
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+    begin
+        GetEnvironmentSetting(CopilotChatEnvSetting);
+        CopilotChatUserSetting.Edit := CopilotChatEnvSetting.Edit;
+        CopilotChatUserSetting."Business Skills" := CopilotChatEnvSetting."Business Skills";
+        CopilotChatUserSetting."Delete Records" := CopilotChatEnvSetting."Delete Records";
+    end;
+
+    local procedure BuildDecision(MasterActive: Boolean; Allowed: Boolean; HasUserSetting: Boolean): JsonObject
     var
         Decision: JsonObject;
-        IsOverride: Boolean;
     begin
-        if ResolveSetting(MasterActive, EnvironmentDefault, UserOverride, IsOverride) then
+        if Allowed then
             Decision.Add(DecisionTok, AllowedTok)
         else
             Decision.Add(DecisionTok, DeniedTok);
 
-        if not MasterActive then
-            Decision.Add(ReasonTok, MasterOffReasonTok)
-        else
-            if IsOverride then
-                Decision.Add(ReasonTok, OverrideReasonTok)
+        case true of
+            not MasterActive:
+                Decision.Add(ReasonTok, MasterOffReasonTok);
+            HasUserSetting:
+                Decision.Add(ReasonTok, OverrideReasonTok);
             else
                 Decision.Add(ReasonTok, DefaultReasonTok);
+        end;
 
         exit(Decision);
     end;
 
-    local procedure BuildPauseDecision(MasterActive: Boolean; EditAllowed: Boolean; EnvironmentDefault: Enum "Copilot Chat Pause Behavior"; UserOverride: Enum "Copilot Chat Pause Override"): JsonObject
+    local procedure BuildPauseDecision(MasterActive: Boolean; HasUserSetting: Boolean; CopilotChatEnvSetting: Record "Copilot Chat Env. Setting"; CopilotChatUserSetting: Record "Copilot Chat User Setting"): JsonObject
     var
         Decision: JsonObject;
-        IsOverride: Boolean;
+        EditAllowed: Boolean;
     begin
-        case ResolveDeleteRecords(MasterActive, EditAllowed, EnvironmentDefault, UserOverride, IsOverride) of
+        EditAllowed := ResolveSetting(MasterActive, HasUserSetting, CopilotChatEnvSetting.Edit, CopilotChatUserSetting.Edit);
+        case ResolveDeleteRecords(MasterActive, EditAllowed, HasUserSetting, CopilotChatEnvSetting."Delete Records", CopilotChatUserSetting."Delete Records") of
             Enum::"Copilot Chat Pause Behavior"::"Proceed Without Asking":
                 Decision.Add(DecisionTok, AllowedTok);
             Enum::"Copilot Chat Pause Behavior"::"Always Ask":
@@ -187,7 +186,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
                 Decision.Add(ReasonTok, MasterOffReasonTok);
             not EditAllowed:
                 Decision.Add(ReasonTok, EditDeniedReasonTok);
-            IsOverride:
+            HasUserSetting:
                 Decision.Add(ReasonTok, OverrideReasonTok);
             else
                 Decision.Add(ReasonTok, DefaultReasonTok);
@@ -269,45 +268,32 @@ codeunit 7791 "Copilot Chat Settings Impl."
     end;
 
     /// <summary>
-    /// Saves the overrides of a user. Only users with at least one override are stored; a user who uses all environment defaults has no record.
+    /// Checks that a user setting belongs to an existing user.
     /// </summary>
-    procedure SaveUserSetting(var NewCopilotChatUserSetting: Record "Copilot Chat User Setting")
+    procedure CheckUserSettingUser(CopilotChatUserSetting: Record "Copilot Chat User Setting")
     var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
         User: Record User;
-        Exists: Boolean;
     begin
-        CheckCanManageSettings();
-        if not User.Get(NewCopilotChatUserSetting."User Security ID") then
-            Error(UserNotFoundErr, NewCopilotChatUserSetting."User Security ID");
-
-        CopilotChatUserSetting.LockTable();
-        Exists := CopilotChatUserSetting.Get(NewCopilotChatUserSetting."User Security ID");
-        if not HasOverride(NewCopilotChatUserSetting) then begin
-            if Exists then
-                CopilotChatUserSetting.Delete(true);
-            exit;
-        end;
-
-        if not Exists then begin
-            CopilotChatUserSetting.Init();
-            CopilotChatUserSetting."User Security ID" := NewCopilotChatUserSetting."User Security ID";
-            CopilotChatUserSetting.Insert(true);
-        end;
-        CopilotChatUserSetting.Read := NewCopilotChatUserSetting.Read;
-        CopilotChatUserSetting.Edit := NewCopilotChatUserSetting.Edit;
-        CopilotChatUserSetting."Business Skills" := NewCopilotChatUserSetting."Business Skills";
-        CopilotChatUserSetting."Delete Records" := NewCopilotChatUserSetting."Delete Records";
-        CopilotChatUserSetting.Modify(true);
+        if IsNullGuid(CopilotChatUserSetting."User Security ID") then
+            Error(UserRequiredErr);
+        if not User.Get(CopilotChatUserSetting."User Security ID") then
+            Error(UserNotFoundErr, CopilotChatUserSetting."User Security ID");
     end;
 
-    local procedure HasOverride(CopilotChatUserSetting: Record "Copilot Chat User Setting"): Boolean
+    /// <summary>
+    /// Finds the user to add a user setting for. Raises an error when the user doesn't exist or already has a user setting.
+    /// </summary>
+    procedure FindUserForUserSetting(UserName: Code[50]): Guid
+    var
+        User: Record User;
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
     begin
-        exit(
-            (CopilotChatUserSetting.Read <> CopilotChatUserSetting.Read::"Use environment default") or
-            (CopilotChatUserSetting.Edit <> CopilotChatUserSetting.Edit::"Use environment default") or
-            (CopilotChatUserSetting."Business Skills" <> CopilotChatUserSetting."Business Skills"::"Use environment default") or
-            (CopilotChatUserSetting."Delete Records" <> CopilotChatUserSetting."Delete Records"::"Use environment default"));
+        User.SetRange("User Name", UserName);
+        if not User.FindFirst() then
+            Error(UserNameNotFoundErr, UserName);
+        if CopilotChatUserSetting.Get(User."User Security ID") then
+            Error(UserSettingExistsErr, UserName);
+        exit(User."User Security ID");
     end;
 
     procedure CheckCanOpenSettings()

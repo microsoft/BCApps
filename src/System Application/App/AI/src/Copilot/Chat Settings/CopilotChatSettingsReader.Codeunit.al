@@ -28,6 +28,9 @@ codeunit 7790 "Copilot Chat Settings Reader"
     /// <returns>
     /// A JSON document: {"version":1,"read":{"decision":..,"reason":..},"edit":{..},"businessSkills":{..},"deleteRecords":{..}}.
     /// For read, edit and businessSkills, decision is "allowed" or "denied" and reason is "default", "override" or "masterOff".
+    /// Read is always allowed with reason "default" while Microsoft Copilot is active, and denied with reason "masterOff" otherwise.
+    /// For edit, businessSkills and deleteRecords, a user with a user setting gets reason "override" and any other user gets reason "default",
+    /// unless "masterOff" (or "editDenied" for deleteRecords) takes precedence.
     /// For deleteRecords, decision is "allowed" (proceed without asking), "ask" (always pause and ask) or "denied" (blocked), and reason
     /// is "default", "override", "masterOff" or "editDenied"; deleting records is always denied when edit is denied.
     /// An error is raised on failure (for example an empty or unknown user security ID); a default value is never returned on failure.

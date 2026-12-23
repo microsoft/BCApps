@@ -6,6 +6,7 @@ namespace System.AI;
 
 /// <summary>
 /// Environment-wide defaults for the Copilot Chat settings. The table holds a single record that applies to all companies.
+/// Read is always on while Microsoft Copilot is active, so it isn't stored.
 /// </summary>
 table 7790 "Copilot Chat Env. Setting"
 {
@@ -22,12 +23,6 @@ table 7790 "Copilot Chat Env. Setting"
         {
             Caption = 'Primary Key';
             DataClassification = SystemMetadata;
-        }
-        field(2; Read; Boolean)
-        {
-            Caption = 'Read';
-            DataClassification = SystemMetadata;
-            InitValue = true;
         }
         field(3; Edit; Boolean)
         {

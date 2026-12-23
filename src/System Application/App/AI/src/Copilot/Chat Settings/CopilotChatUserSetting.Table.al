@@ -7,7 +7,8 @@ namespace System.AI;
 using System.Security.AccessControl;
 
 /// <summary>
-/// Sparse per-user overrides of the Copilot Chat environment defaults. A missing record means that the user uses the environment defaults.
+/// Per-user Copilot Chat settings. A user without a record uses the environment defaults; a user with a record uses the values of the record.
+/// Deleting the record makes the user use the environment defaults again.
 /// </summary>
 table 7791 "Copilot Chat User Setting"
 {
@@ -26,25 +27,23 @@ table 7791 "Copilot Chat User Setting"
             DataClassification = EndUserPseudonymousIdentifiers;
             TableRelation = User."User Security ID";
         }
-        field(2; Read; Enum "Copilot Chat Setting Value")
-        {
-            Caption = 'Read';
-            DataClassification = SystemMetadata;
-        }
-        field(3; Edit; Enum "Copilot Chat Setting Value")
+        field(3; Edit; Boolean)
         {
             Caption = 'Edit (preview)';
             DataClassification = SystemMetadata;
+            InitValue = true;
         }
-        field(4; "Business Skills"; Enum "Copilot Chat Setting Value")
+        field(4; "Business Skills"; Boolean)
         {
             Caption = 'Use business skills (preview)';
             DataClassification = SystemMetadata;
+            InitValue = true;
         }
-        field(5; "Delete Records"; Enum "Copilot Chat Pause Override")
+        field(5; "Delete Records"; Enum "Copilot Chat Pause Behavior")
         {
             Caption = 'Delete records';
             DataClassification = SystemMetadata;
+            InitValue = "Always Ask";
         }
         field(10; "User Name"; Code[50])
         {
@@ -73,6 +72,7 @@ table 7791 "Copilot Chat User Setting"
     trigger OnInsert()
     begin
         CopilotChatSettingsImpl.CheckCanManageSettings();
+        CopilotChatSettingsImpl.CheckUserSettingUser(Rec);
     end;
 
     trigger OnModify()

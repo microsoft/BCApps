@@ -8,20 +8,19 @@ using System.Agents;
 using System.Security.AccessControl;
 
 /// <summary>
-/// Shows the users of this environment with their access to Copilot, and lets administrators choose settings for individual users
-/// that are different from the settings for this environment.
+/// Shows the users that have settings different from the settings for this environment, with their access to Copilot.
+/// Users who aren't listed use the settings for this environment.
 /// </summary>
 page 7791 "Copilot Chat User Settings"
 {
     Caption = 'Overview of user access to Copilot';
+    AboutTitle = 'Settings for individual users';
+    AboutText = 'Users who aren''t listed use the settings for this environment. Add a line to choose different settings for a user, and delete the line to apply the settings for this environment again.';
     PageType = List;
     ApplicationArea = All;
     UsageCategory = None;
-    SourceTable = User;
-    SourceTableTemporary = true;
-    SourceTableView = sorting("User Name");
-    InsertAllowed = false;
-    DeleteAllowed = false;
+    SourceTable = "Copilot Chat User Setting";
+    DelayedInsert = true;
     Extensible = false;
 
     layout
@@ -36,15 +35,25 @@ page 7791 "Copilot Chat User Settings"
                     ToolTip = 'Indicates whether the user has an eligible Business Central license. Team Member and Device user licenses are not eligible.';
                     Editable = false;
                 }
-                field("User Name"; Rec."User Name")
+                field("User Name"; UserName)
                 {
-                    ToolTip = 'Specifies the name that the user must enter when signing in.';
-                    Editable = false;
+                    Caption = 'User Name';
+                    ToolTip = 'Specifies the user that the settings apply to. Users who aren''t listed use the settings for this environment.';
+                    TableRelation = User."User Name";
+                    Editable = IsNewLine;
+                    ShowMandatory = true;
+
+                    trigger OnValidate()
+                    begin
+                        Rec."User Security ID" := CopilotChatSettingsImpl.FindUserForUserSetting(UserName);
+                        Rec.CalcFields("User Name", "Full Name");
+                        UserName := Rec."User Name";
+                        LoadUserAccess();
+                    end;
                 }
                 field("Full Name"; Rec."Full Name")
                 {
                     ToolTip = 'Specifies the full name of the user.';
-                    Editable = false;
                 }
                 field(ChatPermission; HasCopilotChatPermission)
                 {
@@ -52,54 +61,37 @@ page 7791 "Copilot Chat User Settings"
                     ToolTip = 'Indicates that this user has a permission set that allows using the Copilot pane in one or more companies.';
                     Editable = false;
                 }
-                field(Read; UserSetting.Read)
+                field(EditAndAct; Rec.Edit)
                 {
-                    Caption = 'Read';
-                    ToolTip = 'Specifies whether Copilot''s answers can be grounded in data from this environment for this user. Choose Use environment default to apply the setting for this environment.';
-                    Editable = SettingsEditable;
+                    ToolTip = 'Specifies whether Copilot can create new records, update fields, delete records, or run actions within this environment for this user.';
 
                     trigger OnValidate()
                     begin
-                        SaveUserSetting(UserSetting.FieldNo(Read));
+                        UpdateEffectiveSettings();
                     end;
                 }
-                field(EditAndAct; UserSetting.Edit)
+                field(UseBusinessSkills; Rec."Business Skills")
                 {
-                    Caption = 'Edit (preview)';
-                    ToolTip = 'Specifies whether Copilot can create new records, update fields, delete records, or run actions within this environment for this user. Choose Use environment default to apply the setting for this environment.';
-                    Editable = SettingsEditable;
+                    ToolTip = 'Specifies whether Copilot uses business skills to guide processes and action within this environment for this user.';
 
                     trigger OnValidate()
                     begin
-                        SaveUserSetting(UserSetting.FieldNo(Edit));
+                        UpdateEffectiveSettings();
                     end;
                 }
-                field(UseBusinessSkills; UserSetting."Business Skills")
+                field(DeleteRecordBehavior; Rec."Delete Records")
                 {
-                    Caption = 'Use business skills (preview)';
-                    ToolTip = 'Specifies whether Copilot uses business skills to guide processes and action within this environment for this user. Choose Use environment default to apply the setting for this environment.';
-                    Editable = SettingsEditable;
+                    ToolTip = 'Determines Copilot''s behaviour for this user when, as part of its task, it needs to use the Delete system action to delete one or more records.';
 
                     trigger OnValidate()
                     begin
-                        SaveUserSetting(UserSetting.FieldNo("Business Skills"));
-                    end;
-                }
-                field(DeleteRecordBehavior; UserSetting."Delete Records")
-                {
-                    Caption = 'Delete records';
-                    ToolTip = 'Determines Copilot''s behaviour for this user when, as part of its task, it needs to use the Delete system action to delete one or more records. Choose Use environment default to apply the setting for this environment.';
-                    Editable = SettingsEditable;
-
-                    trigger OnValidate()
-                    begin
-                        SaveUserSetting(UserSetting.FieldNo("Delete Records"));
+                        UpdateEffectiveSettings();
                     end;
                 }
                 field(HasRead; CanRead)
                 {
                     Caption = 'Has read permission';
-                    ToolTip = 'Indicates that this user can use Copilot to read data in this environment, based on the settings for this environment, the settings for the user, and whether Microsoft Copilot is activated.';
+                    ToolTip = 'Indicates that this user can use Copilot to read data in this environment. Read is always on while Microsoft Copilot is activated.';
                     Editable = false;
                 }
                 field(HasEdit; CanEdit)
@@ -111,13 +103,13 @@ page 7791 "Copilot Chat User Settings"
                 field(HasBusinessSkills; CanUseBusinessSkills)
                 {
                     Caption = 'Has business skills permission';
-                    ToolTip = 'Indicates that Copilot uses business skills for this user, based on the settings for this environment, the settings for the user, and whether Microsoft Copilot is activated.';
+                    ToolTip = 'Indicates that Copilot uses business skills for this user, based on the settings for the user and whether Microsoft Copilot is activated.';
                     Editable = false;
                 }
                 field(EffectiveDeleteRecords; EffectiveDeleteRecords)
                 {
                     Caption = 'Delete records behavior';
-                    ToolTip = 'Specifies how Copilot behaves for this user when it needs to delete records, based on the settings for this environment, the settings for the user, and whether Microsoft Copilot is activated. Deleting records is blocked when the user can''t edit with Copilot.';
+                    ToolTip = 'Specifies how Copilot behaves for this user when it needs to delete records, based on the settings for the user and whether Microsoft Copilot is activated. Deleting records is blocked when the user can''t edit with Copilot.';
                     Editable = false;
                 }
             }
@@ -132,86 +124,84 @@ page 7791 "Copilot Chat User Settings"
         CopilotChatSettingsImpl.CheckCanOpenSettings();
 
         ChatMasterActive := CopilotChatSettingsImpl.IsChatMasterActive();
-        SettingsEditable := CopilotChatSettingsImpl.CanManageSettings();
         CopilotChatSettingsImpl.GetEnvironmentSetting(CopilotChatEnvSetting);
-        CopilotChatUserAccess.LoadUsers(Rec);
+        if not CopilotChatSettingsImpl.CanManageSettings() then
+            CurrPage.Editable(false);
+        Rec.SetAutoCalcFields("User Name", "Full Name");
         if not ChatMasterActive then
             CopilotChatSettingsImpl.SendCopilotInactiveNotification();
     end;
 
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        CopilotChatSettingsImpl.InitUserSetting(Rec);
+        Clear(UserName);
+        IsNewLine := true;
+        LoadUserAccess();
+    end;
+
     trigger OnAfterGetRecord()
     begin
+        UserName := Rec."User Name";
         LoadUserAccess();
     end;
 
     trigger OnAfterGetCurrRecord()
+    var
+        StoredUserSetting: Record "Copilot Chat User Setting";
     begin
+        IsNewLine := not StoredUserSetting.Get(Rec."User Security ID");
+        UserName := Rec."User Name";
         LoadUserAccess();
     end;
 
     local procedure LoadUserAccess()
-    begin
-        if not EligibleLicenses.Get(Rec."User Security ID", HasEligibleBusinessCentralLicense) then begin
-            HasEligibleBusinessCentralLicense := CopilotChatUserAccess.HasEligibleBusinessCentralLicense(Rec);
-            EligibleLicenses.Add(Rec."User Security ID", HasEligibleBusinessCentralLicense);
-        end;
-        if not ChatPermissions.Get(Rec."User Security ID", HasCopilotChatPermission) then begin
-            HasCopilotChatPermission := CopilotChatUserAccess.HasCopilotChatPermission(Rec."User Security ID");
-            ChatPermissions.Add(Rec."User Security ID", HasCopilotChatPermission);
-        end;
-
-        CopilotChatSettingsImpl.GetUserSetting(Rec."User Security ID", UserSetting);
-        UpdateEffectiveSettings();
-    end;
-
-    local procedure SaveUserSetting(EditedFieldNo: Integer)
     var
-        StoredUserSetting: Record "Copilot Chat User Setting";
+        User: Record User;
     begin
-        // UserSetting is shared by all rows, so only the edited value is applied on top of what is stored for the current user.
-        CopilotChatSettingsImpl.GetUserSetting(Rec."User Security ID", StoredUserSetting);
-        case EditedFieldNo of
-            UserSetting.FieldNo(Read):
-                StoredUserSetting.Read := UserSetting.Read;
-            UserSetting.FieldNo(Edit):
-                StoredUserSetting.Edit := UserSetting.Edit;
-            UserSetting.FieldNo("Business Skills"):
-                StoredUserSetting."Business Skills" := UserSetting."Business Skills";
-            UserSetting.FieldNo("Delete Records"):
-                StoredUserSetting."Delete Records" := UserSetting."Delete Records";
+        HasEligibleBusinessCentralLicense := false;
+        HasCopilotChatPermission := false;
+        if not IsNullGuid(Rec."User Security ID") then begin
+            if not EligibleLicenses.Get(Rec."User Security ID", HasEligibleBusinessCentralLicense) then begin
+                if User.Get(Rec."User Security ID") then
+                    HasEligibleBusinessCentralLicense := CopilotChatUserAccess.HasEligibleBusinessCentralLicense(User);
+                EligibleLicenses.Add(Rec."User Security ID", HasEligibleBusinessCentralLicense);
+            end;
+            if not ChatPermissions.Get(Rec."User Security ID", HasCopilotChatPermission) then begin
+                HasCopilotChatPermission := CopilotChatUserAccess.HasCopilotChatPermission(Rec."User Security ID");
+                ChatPermissions.Add(Rec."User Security ID", HasCopilotChatPermission);
+            end;
         end;
-        StoredUserSetting."User Security ID" := Rec."User Security ID";
-        CopilotChatSettingsImpl.SaveUserSetting(StoredUserSetting);
-        UserSetting := StoredUserSetting;
+
         UpdateEffectiveSettings();
     end;
 
     local procedure UpdateEffectiveSettings()
     var
         UserChatMasterActive: Boolean;
-        IsOverride: Boolean;
     begin
         // A user's own privacy notice approval can only make Copilot available when the environment-level check doesn't.
         UserChatMasterActive := ChatMasterActive;
-        if not UserChatMasterActive then
+        if not UserChatMasterActive and not IsNullGuid(Rec."User Security ID") then
             UserChatMasterActive := CopilotChatSettingsImpl.IsChatMasterActive(Rec."User Security ID");
 
-        CanRead := CopilotChatSettingsImpl.ResolveSetting(UserChatMasterActive, CopilotChatEnvSetting.Read, UserSetting.Read, IsOverride);
-        CanEdit := CopilotChatSettingsImpl.ResolveSetting(UserChatMasterActive, CopilotChatEnvSetting.Edit, UserSetting.Edit, IsOverride);
-        CanUseBusinessSkills := CopilotChatSettingsImpl.ResolveSetting(UserChatMasterActive, CopilotChatEnvSetting."Business Skills", UserSetting."Business Skills", IsOverride);
-        EffectiveDeleteRecords := CopilotChatSettingsImpl.ResolveDeleteRecords(UserChatMasterActive, CanEdit, CopilotChatEnvSetting."Delete Records", UserSetting."Delete Records", IsOverride);
+        // Every listed user has a user setting, so the values of the line apply.
+        CanRead := UserChatMasterActive;
+        CanEdit := CopilotChatSettingsImpl.ResolveSetting(UserChatMasterActive, true, CopilotChatEnvSetting.Edit, Rec.Edit);
+        CanUseBusinessSkills := CopilotChatSettingsImpl.ResolveSetting(UserChatMasterActive, true, CopilotChatEnvSetting."Business Skills", Rec."Business Skills");
+        EffectiveDeleteRecords := CopilotChatSettingsImpl.ResolveDeleteRecords(UserChatMasterActive, CanEdit, true, CopilotChatEnvSetting."Delete Records", Rec."Delete Records");
     end;
 
     var
         CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
-        UserSetting: Record "Copilot Chat User Setting";
         CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
         CopilotChatUserAccess: Codeunit "Copilot Chat User Access";
         EligibleLicenses: Dictionary of [Guid, Boolean];
         ChatPermissions: Dictionary of [Guid, Boolean];
         EffectiveDeleteRecords: Enum "Copilot Chat Pause Behavior";
+        UserName: Code[50];
         ChatMasterActive: Boolean;
-        SettingsEditable: Boolean;
+        IsNewLine: Boolean;
         HasEligibleBusinessCentralLicense: Boolean;
         HasCopilotChatPermission: Boolean;
         CanRead: Boolean;

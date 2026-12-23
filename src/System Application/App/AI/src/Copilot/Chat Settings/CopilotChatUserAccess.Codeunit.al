@@ -29,25 +29,6 @@ codeunit 7792 "Copilot Chat User Access"
         ChatPermissionSetsLoaded: Boolean;
 
     /// <summary>
-    /// Loads all users that can sign in to the environment, excluding external users and Windows groups.
-    /// </summary>
-    procedure LoadUsers(var TempUser: Record User temporary)
-    var
-        User: Record User;
-        UserSelection: Codeunit "User Selection";
-    begin
-        TempUser.Reset();
-        TempUser.DeleteAll();
-        UserSelection.HideExternalUsers(User);
-        User.SetFilter("License Type", '<>%1', User."License Type"::"Windows Group");
-        if User.FindSet() then
-            repeat
-                TempUser := User;
-                TempUser.Insert();
-            until User.Next() = 0;
-    end;
-
-    /// <summary>
     /// Checks whether the user has a Business Central license that is eligible for Copilot. Team Member and Device licenses are not eligible.
     /// </summary>
     procedure HasEligibleBusinessCentralLicense(User: Record User): Boolean

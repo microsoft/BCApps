@@ -39,8 +39,10 @@ page 7790 "Copilot Chat Settings"
                 {
                     Caption = 'Interactions';
 
-                    field(Read; Rec.Read)
+                    field(Read; ReadAlwaysOn)
                     {
+                        Caption = 'Read';
+                        Editable = false;
                         AboutTitle = 'Copilot capabilities';
                         AboutText = 'Choose how everyone''s Copilot behaves';
                         ToolTip = 'When switched on, Copilot''s answers can be grounded in data from this environment. Reading with Copilot may use Copilot Credits.';
@@ -106,6 +108,8 @@ page 7790 "Copilot Chat Settings"
         end;
 
         SettingsEditable := CopilotChatSettingsImpl.CanManageSettings();
+        // Read is always on while Microsoft Copilot is active.
+        ReadAlwaysOn := true;
         CopilotChatSettingsImpl.SendPreviewNotification();
         if not CopilotChatSettingsImpl.IsChatMasterActive() then
             CopilotChatSettingsImpl.SendCopilotInactiveNotification();
@@ -114,5 +118,6 @@ page 7790 "Copilot Chat Settings"
     var
         CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
         SettingsEditable: Boolean;
+        ReadAlwaysOn: Boolean;
         ViewUserPermissionsLbl: Label 'Get an overview of user access to Copilot';
 }
