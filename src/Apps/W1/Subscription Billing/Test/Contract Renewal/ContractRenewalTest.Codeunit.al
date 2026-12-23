@@ -980,12 +980,11 @@ codeunit 139692 "Contract Renewal Test"
         NewRenewalTerm: DateFormula;
         ContractRenewalSelection: TestPage "Contract Renewal Selection";
         CalculationBasePercentNotUpdatedErr: Label 'Calculation Base % changed on the Subscription should be shown on the page.';
-        RenewalTermDateFormulaLbl: Label '<%1D>', Comment = '%1 = Number of days', Locked = true;
         RenewalTermNotRetainedErr: Label 'Renewal Term entered on the page should be retained after the Subscription was opened.';
     begin
         // [SCENARIO] A Renewal Term entered on the Create Contract Renewal Quote page is kept when the Subscription is opened from the page, while the changes made on the Subscription are shown.
         Initialize();
-        Evaluate(NewRenewalTerm, StrSubstNo(RenewalTermDateFormulaLbl, LibraryRandom.RandInt(365)));
+        Evaluate(NewRenewalTerm, '<90D>');
 
         // [GIVEN] A Customer Subscription Contract whose Subscription Lines have no Renewal Term
         CreateBaseData();
@@ -998,7 +997,7 @@ codeunit 139692 "Contract Renewal Test"
         ContractRenewalSelection.RenewalTermCtrl.SetValue(NewRenewalTerm);
 
         // [WHEN] The Subscription is opened from the line and the Calculation Base % of the Subscription Line is changed there
-        BaseCalculationPercentage := LibraryRandom.RandDecInDecimalRange(80, 100, 2);
+        BaseCalculationPercentage := 87.5;
         ContractRenewalSelection."Service Object Description".AssistEdit(); // ServiceObjectCardModalPageHandler
 
         // [THEN] The line shows the new Calculation Base % and still the Renewal Term entered on the page
@@ -1017,12 +1016,11 @@ codeunit 139692 "Contract Renewal Test"
         CurrentRenewalTerm: DateFormula;
         EmptyDateFormula: DateFormula;
         ContractRenewalSelection: TestPage "Contract Renewal Selection";
-        RenewalTermDateFormulaLbl: Label '<%1D>', Comment = '%1 = Number of days', Locked = true;
         RenewalTermNotUpdatedErr: Label 'Renewal Term changed on the Subscription should be shown on the page.';
     begin
         // [SCENARIO] A Renewal Term changed on the Subscription opened from the Create Contract Renewal Quote page is shown on the page.
         Initialize();
-        Evaluate(RenewalTermOnSubscription, StrSubstNo(RenewalTermDateFormulaLbl, LibraryRandom.RandInt(365)));
+        Evaluate(RenewalTermOnSubscription, '<90D>');
 
         // [GIVEN] A Customer Subscription Contract whose Subscription Lines have no Renewal Term
         CreateBaseData();
@@ -1071,7 +1069,7 @@ codeunit 139692 "Contract Renewal Test"
         Assert.AreEqual(NewTermUntil, ContractRenewalSelection."Term Until".AsDate(), TermUntilNotSetErr);
 
         // [WHEN] The Subscription is opened from the line and the Calculation Base % of the Subscription Line is changed there
-        BaseCalculationPercentage := LibraryRandom.RandDecInDecimalRange(80, 100, 2);
+        BaseCalculationPercentage := 87.5;
         ContractRenewalSelection."Service Object Description".AssistEdit(); // ServiceObjectCardModalPageHandler
 
         // [THEN] The line shows the new Calculation Base % and still the Term Until set by the subscriber

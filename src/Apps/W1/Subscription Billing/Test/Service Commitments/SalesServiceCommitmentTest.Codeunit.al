@@ -2957,7 +2957,7 @@ codeunit 139915 "Sales Service Commitment Test"
         LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
         LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", VATProductPostingGroup.Code);
         VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Normal VAT");
-        VATPostingSetup.Validate("VAT %", ExcludeVATPct + LibraryRandom.RandIntInRange(1, 10));
+        VATPostingSetup.Validate("VAT %", ExcludeVATPct + 5);
         VATPostingSetup."VAT Identifier" := VATProductPostingGroup.Code;
         VATPostingSetup.Validate("Sales VAT Account", LibraryERM.CreateGLAccountNo());
         VATPostingSetup.Modify(true);

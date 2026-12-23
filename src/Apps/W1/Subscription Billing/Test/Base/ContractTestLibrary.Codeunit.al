@@ -1200,7 +1200,7 @@ codeunit 139685 "Contract Test Library"
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
-    procedure DeleteGeneralJournalPaymentLines()
+    internal procedure DeleteGeneralJournalPaymentLines()
     var
         FieldRef: FieldRef;
         RecordRef: RecordRef;
