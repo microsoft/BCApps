@@ -664,12 +664,22 @@ codeunit 134979 "Reminder Automation Tests"
         // [THEN] The error log identifies the reminder and customer
         IssuedReminderHeader.SetRange("Customer No.", Customer."No.");
         IssuedReminderHeader.FindFirst();
+        ReminderAction.SetCurrentKey("Reminder Action Group Code", Order);
         ReminderAction.SetRange("Reminder Action Group Code", ReminderActionGroup.Code);
-        ReminderAction.SetRange(Type, Enum::"Reminder Action"::"Send Reminder");
-        ReminderAction.FindFirst();
-        ReminderAutomationError.SetRange(ReminderActionId, ReminderAction.Code);
-        Assert.IsTrue(ReminderAutomationError.FindLast(), 'No reminder automation error was logged for the send action');
-        ErrorText := ReminderAutomationError.GetErrorMessage();
+        ReminderAction.FindSet();
+        repeat
+            if ReminderAction.Type = Enum::"Reminder Action"::"Send Reminder" then
+                break;
+        until ReminderAction.Next() = 0;
+
+        ReminderAutomationError.FindSet();
+        repeat
+            if ReminderAutomationError.ReminderActionId = ReminderAction.Code then begin
+                ErrorText := ReminderAutomationError.GetErrorMessage();
+                break;
+            end;
+        until ReminderAutomationError.Next() = 0;
+        Assert.IsTrue(ErrorText <> '', 'No reminder automation error was logged for the send action');
         Assert.IsTrue(StrPos(ErrorText, StrSubstNo(ReminderContextLbl, IssuedReminderHeader."No.", IssuedReminderHeader."Customer No.")) > 0,
             'Reminder and customer numbers are missing from the automation error log');
     end;
