@@ -3760,8 +3760,8 @@ codeunit 134282 "Non-Deductible UT"
         VendorInvoiceDisc: Record "Vendor Invoice Disc.";
         TempVATAmountLine: Record "VAT Amount Line";
         TempNonDedVATGroup: Record "Non-Ded. VAT Group";
-        PurchaseStatistics: Page "Purchase Statistics";
         NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+        PurchaseStatistics: Page "Purchase Statistics";
     begin
         // [SCENARIO] Vendor-driven automatic discounts stay non-editable in the page and are enforced again by the coordinator.
         CreateStatisticsPurchaseFixture(PurchaseHeader, false);
