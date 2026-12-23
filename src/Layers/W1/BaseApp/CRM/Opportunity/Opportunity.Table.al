@@ -673,6 +673,12 @@ table 5092 Opportunity
     end;
 
     var
+        RMSetup: Record "Marketing Setup";
+        Opp: Record Opportunity;
+        RMCommentLine: Record "Rlshp. Mgt. Comment Line";
+        OppEntry: Record "Opportunity Entry";
+        TempRlshpMgtCommentLine: Record "Rlshp. Mgt. Comment Line" temporary;
+        NoSeries: Codeunit "No. Series";
 #pragma warning disable AA0074
         Text000: Label 'You cannot delete this opportunity while it is active.';
         Text001: Label 'You cannot create opportunities on an empty segment.';
@@ -684,12 +690,6 @@ table 5092 Opportunity
         Text004: Label 'Sales quote %1 does not exist.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        RMSetup: Record "Marketing Setup";
-        Opp: Record Opportunity;
-        RMCommentLine: Record "Rlshp. Mgt. Comment Line";
-        OppEntry: Record "Opportunity Entry";
-        TempRlshpMgtCommentLine: Record "Rlshp. Mgt. Comment Line" temporary;
-        NoSeries: Codeunit "No. Series";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text006: Label 'Sales %1 %2 is already assigned to opportunity %3.';

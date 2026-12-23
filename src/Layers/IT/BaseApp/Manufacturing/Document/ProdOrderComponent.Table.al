@@ -1222,6 +1222,21 @@ table 5407 "Prod. Order Component"
     end;
 
     var
+        Item: Record Item;
+        ReservEntry: Record "Reservation Entry";
+        GLSetup: Record "General Ledger Setup";
+        Location: Record Location;
+        SKU: Record "Stockkeeping Unit";
+#if not CLEAN28
+        SubcontractorPrices: Record "Subcontractor Prices";
+#endif
+        ReservMgt: Codeunit "Reservation Management";
+        ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
+        ProdOrderWarehouseMgt: Codeunit "Prod. Order Warehouse Mgt.";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        DimMgt: Codeunit DimensionManagement;
+        WhseProdRelease: Codeunit "Whse.-Production Release";
+        Reservation: Page Reservation;
 #pragma warning disable AA0074
         Text000: Label 'A finished production order component cannot be inserted, modified, or deleted.';
 #pragma warning disable AA0470
@@ -1234,18 +1249,6 @@ table 5407 "Prod. Order Component"
 #pragma warning restore AA0074
         WrongPrecisionItemAndUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page, and %3 field on the %4 page, are causing the rounding precision for the %5 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption, %4 = table caption, %5 = field caption';
         WrongPrecOnUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page is causing the rounding precision for the %3 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption';
-        Item: Record Item;
-        ReservEntry: Record "Reservation Entry";
-        GLSetup: Record "General Ledger Setup";
-        Location: Record Location;
-        SKU: Record "Stockkeeping Unit";
-        ReservMgt: Codeunit "Reservation Management";
-        ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
-        ProdOrderWarehouseMgt: Codeunit "Prod. Order Warehouse Mgt.";
-        UOMMgt: Codeunit "Unit of Measure Management";
-        DimMgt: Codeunit DimensionManagement;
-        WhseProdRelease: Codeunit "Whse.-Production Release";
-        Reservation: Page Reservation;
         Blocked: Boolean;
         GLSetupRead: Boolean;
 #pragma warning disable AA0074
@@ -1263,9 +1266,6 @@ table 5407 "Prod. Order Component"
         CountFromTotalLineLbl: Label '%1 of %2', Comment = '%1= Current line number, %2= Total line number';
         IgnoreErrors: Boolean;
         ErrorOccured: Boolean;
-#if not CLEAN28
-        SubcontractorPrices: Record "Subcontractor Prices";
-#endif
         WarningRaised: Boolean;
         CalledFromHeader: Boolean;
 

@@ -57,8 +57,8 @@ table 1308 "O365 Getting Started Page Data"
     }
 
     var
-        AllDisplayTargetsTxt: Label 'DEFAULT', Locked = true;
         ClientTypeManagement: Codeunit "Client Type Management";
+        AllDisplayTargetsTxt: Label 'DEFAULT', Locked = true;
 
     procedure GetPageBodyText(var O365GettingStartedPageData: Record "O365 Getting Started Page Data"; CurrentPageID: Integer; WizardID: Integer): Boolean
     begin

@@ -320,13 +320,13 @@ report 99000753 "Quantity Explosion of BOM"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'As of ';
-#pragma warning restore AA0074
         ProdBOM: Record "Production BOM Header";
         CompItem: Record Item;
         UOMMgt: Codeunit "Unit of Measure Management";
         VersionMgt: Codeunit VersionManagement;
+#pragma warning disable AA0074
+        Text000: Label 'As of ';
+#pragma warning restore AA0074
         ItemFilter: Text;
         IndentLevel: Text;
         IndentLoop: Integer;

@@ -34,18 +34,18 @@ codeunit 70 "Purch.-Calc.Discount"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'Service Charge';
-#pragma warning restore AA0074
         PurchLine: Record "Purchase Line";
         VendInvDisc: Record "Vendor Invoice Disc.";
         VendPostingGr: Record "Vendor Posting Group";
         Currency: Record Currency;
+        GLSetup: Record "General Ledger Setup";
+#pragma warning disable AA0074
+        Text000: Label 'Service Charge';
+#pragma warning restore AA0074
         InvDiscBase: Decimal;
         ChargeBase: Decimal;
         CurrencyDate: Date;
         UpdateHeader: Boolean;
-        GLSetup: Record "General Ledger Setup";
         VendInvDiscFound: Boolean;
         InvAllow: Boolean;
 

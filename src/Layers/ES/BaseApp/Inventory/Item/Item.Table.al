@@ -2673,44 +2673,9 @@ table 27 Item
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text003: Label 'Do you want to change %1?';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text006: Label 'Prices including VAT cannot be calculated when %1 is %2.';
-        Text007: Label 'You cannot change %1 because there are one or more ledger entries for this item.';
-        Text008: Label 'You cannot change %1 because there is at least one outstanding Purchase %2 that include this item.';
-        Text018: Label '%1 must be %2 in %3 %4 when %5 is %6.';
-        Text019: Label 'You cannot change %1 because there are one or more open ledger entries for this item.';
-#pragma warning restore AA0470
-        Text020: Label 'There may be orders and open ledger entries for the item. ';
-#pragma warning disable AA0470
-        Text021: Label 'If you change %1 it may affect new orders and entries.\\';
-        Text022: Label 'Do you want to change %1?';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         GLSetup: Record "General Ledger Setup";
         InventorySetup: Record "Inventory Setup";
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        CannotChangeItemWithExistingDocumentLinesErr: Label 'You cannot change the %1 field on %2 %3 because at least one %4 exists for this item.', Comment = '%1 = Field Caption, %2 = Item Table Name, %3 = Item No., %4 = Table Name';
-        CannotDeleteItemWithExistingDocumentLinesErr: Label 'You cannot delete %1 %2 because there is at least one %3 that includes this item.';
-        Text025: Label '%1 must be an integer because %2 %3 is set up to use %4.';
-        Text026: Label '%1 cannot be changed because the %2 has work in process (WIP). Changing the value may offset the WIP account.';
-        Text7380: Label 'If you change the %1, the %2 and %3 are calculated.\Do you still want to change the %1?', Comment = 'If you change the Phys Invt Counting Period Code, the Next Counting Start Date and Next Counting End Date are calculated.\Do you still want to change the Phys Invt Counting Period Code?';
-#pragma warning restore AA0470
-        Text7381: Label 'Cancelled.';
-        Text99000000: Label 'The change will not affect existing entries.\';
-#pragma warning restore AA0074
         CommentLine: Record "Comment Line";
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text99000001: Label 'If you want to generate %1 for existing entries, you must run a regenerative planning.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         ItemVendor: Record "Item Vendor";
         ItemReference: Record "Item Reference";
         SalesPrepmtPct: Record "Sales Prepayment %";
@@ -2741,6 +2706,41 @@ table 27 Item
         CalendarMgt: Codeunit "Calendar Management";
         LeadTimeMgt: Codeunit "Lead-Time Management";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text003: Label 'Do you want to change %1?';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text006: Label 'Prices including VAT cannot be calculated when %1 is %2.';
+        Text007: Label 'You cannot change %1 because there are one or more ledger entries for this item.';
+        Text008: Label 'You cannot change %1 because there is at least one outstanding Purchase %2 that include this item.';
+        Text018: Label '%1 must be %2 in %3 %4 when %5 is %6.';
+        Text019: Label 'You cannot change %1 because there are one or more open ledger entries for this item.';
+#pragma warning restore AA0470
+        Text020: Label 'There may be orders and open ledger entries for the item. ';
+#pragma warning disable AA0470
+        Text021: Label 'If you change %1 it may affect new orders and entries.\\';
+        Text022: Label 'Do you want to change %1?';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        CannotChangeItemWithExistingDocumentLinesErr: Label 'You cannot change the %1 field on %2 %3 because at least one %4 exists for this item.', Comment = '%1 = Field Caption, %2 = Item Table Name, %3 = Item No., %4 = Table Name';
+        CannotDeleteItemWithExistingDocumentLinesErr: Label 'You cannot delete %1 %2 because there is at least one %3 that includes this item.';
+        Text025: Label '%1 must be an integer because %2 %3 is set up to use %4.';
+        Text026: Label '%1 cannot be changed because the %2 has work in process (WIP). Changing the value may offset the WIP account.';
+        Text7380: Label 'If you change the %1, the %2 and %3 are calculated.\Do you still want to change the %1?', Comment = 'If you change the Phys Invt Counting Period Code, the Next Counting Start Date and Next Counting End Date are calculated.\Do you still want to change the Phys Invt Counting Period Code?';
+#pragma warning restore AA0470
+        Text7381: Label 'Cancelled.';
+        Text99000000: Label 'The change will not affect existing entries.\';
+#pragma warning restore AA0074
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text99000001: Label 'If you want to generate %1 for existing entries, you must run a regenerative planning.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         HasInvtSetup: Boolean;
         GLSetupRead: Boolean;
 #pragma warning disable AA0074
@@ -3582,8 +3582,8 @@ table 27 Item
 
     procedure PickItem(var Item: Record Item): Code[20]
     var
-        ItemList: Page "Item List";
         FindRecordMgt: Codeunit "Find Record Management";
+        ItemList: Page "Item List";
         RaiseNotification: Boolean;
     begin
         if Item.FilterGroup = -1 then

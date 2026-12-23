@@ -202,8 +202,8 @@ report 5871 "Item - Able to Make (Timeline)"
     var
         TempBOMBuffer: Record "BOM Buffer" temporary;
         CalcBOMTree: Codeunit "Calculate BOM Tree";
-        SourceRecordVar: Variant;
         DateFormula: DateFormula;
+        SourceRecordVar: Variant;
         DateInterval: Option Day,Week,Month,Quarter,Year;
         NoOfIntervals: Integer;
         StartDate: Date;

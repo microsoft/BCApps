@@ -312,6 +312,11 @@ report 5630 "Maintenance - Analysis"
     end;
 
     var
+        FASetup: Record "FA Setup";
+        DeprBook: Record "Depreciation Book";
+        FADeprBook: Record "FA Depreciation Book";
+        MaintenanceLedgEntry: Record "Maintenance Ledger Entry";
+        FAGenReport: Codeunit "FA General Report";
 #pragma warning disable AA0074
         Text000: Label 'Group Total';
         Text001: Label 'Group Totals';
@@ -322,11 +327,6 @@ report 5630 "Maintenance - Analysis"
         Text005: Label '%1 has been modified in fixed asset %2';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FASetup: Record "FA Setup";
-        DeprBook: Record "Depreciation Book";
-        FADeprBook: Record "FA Depreciation Book";
-        MaintenanceLedgEntry: Record "Maintenance Ledger Entry";
-        FAGenReport: Codeunit "FA General Report";
         FAFilter: Text;
         DeprBookText: Text[50];
         GroupCodeName: Text[80];

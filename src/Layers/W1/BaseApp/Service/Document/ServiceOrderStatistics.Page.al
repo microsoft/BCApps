@@ -1306,6 +1306,9 @@ page 5914 "Service Order Statistics"
     end;
 
     var
+        Cust: Record Customer;
+        SalesSetup: Record "Sales & Receivables Setup";
+        ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Service %1 Statistics';
@@ -1318,9 +1321,6 @@ page 5914 "Service Order Statistics"
         Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.', Comment = 'You cannot change the invoice discount because there is a Cust. Invoice Disc. record for Invoice Disc. Code 10000.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        Cust: Record Customer;
-        SalesSetup: Record "Sales & Receivables Setup";
-        ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
         AdjProfitLCY: array[7] of Decimal;
         AdjProfitPct: array[7] of Decimal;
         TotalAdjCostLCY: array[7] of Decimal;

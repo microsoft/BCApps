@@ -393,13 +393,6 @@ report 5877 "Phys. Invt. Order - Test"
     }
 
     var
-        MustBeSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = field caption';
-        MustBeErr: Label '%1 must be %2.', Comment = '%1 = field caption, %2 = field value';
-        MustNotBeClosignDateErr: Label '%1 must not be a closing date.', Comment = '%1 = field caption';
-        FinishedTxt: Label 'Finished';
-        NotAllowedDateRangeErr: Label '%1 is not within your allowed range of posting dates.', Comment = '%1 = field caption';
-        MustBeForErr: Label '%1 must be %2 for %3 %4.', Comment = '%1 = field caption, %2 = value, %3 = table caption, %4 = field caption';
-        DoesNotExistErr: Label '%2 %1 does not exist.', Comment = '%1 = Entity No., %2 - Table Caption';
         GLSetup: Record "General Ledger Setup";
         UserSetup: Record "User Setup";
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
@@ -407,6 +400,13 @@ report 5877 "Phys. Invt. Order - Test"
         DimSetEntry: Record "Dimension Set Entry";
         DimMgt: Codeunit DimensionManagement;
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
+        MustBeSpecifiedErr: Label '%1 must be specified.', Comment = '%1 = field caption';
+        MustBeErr: Label '%1 must be %2.', Comment = '%1 = field caption, %2 = field value';
+        MustNotBeClosignDateErr: Label '%1 must not be a closing date.', Comment = '%1 = field caption';
+        FinishedTxt: Label 'Finished';
+        NotAllowedDateRangeErr: Label '%1 is not within your allowed range of posting dates.', Comment = '%1 = field caption';
+        MustBeForErr: Label '%1 must be %2 for %3 %4.', Comment = '%1 = field caption, %2 = value, %3 = table caption, %4 = field caption';
+        DoesNotExistErr: Label '%2 %1 does not exist.', Comment = '%1 = Entity No., %2 - Table Caption';
         ErrorText: array[99] of Text[250];
         ErrorText2: Text[250];
         DimText: Text[120];

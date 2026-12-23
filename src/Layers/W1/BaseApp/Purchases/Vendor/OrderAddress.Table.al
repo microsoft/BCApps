@@ -201,10 +201,10 @@ table 224 "Order Address"
     end;
 
     var
+        Vend: Record Vendor;
 #pragma warning disable AA0074
         Text000: Label 'untitled';
 #pragma warning restore AA0074
-        Vend: Record Vendor;
 
     protected var
         PostCode: Record "Post Code";

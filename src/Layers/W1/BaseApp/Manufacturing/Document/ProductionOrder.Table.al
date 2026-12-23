@@ -837,6 +837,14 @@ table 5405 "Production Order"
     end;
 
     var
+        MfgSetup: Record "Manufacturing Setup";
+        ProdOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        Location: Record Location;
+        CalcProdOrder: Codeunit "Calculate Prod. Order";
+        LeadTimeMgt: Codeunit "Lead-Time Management";
+        DimMgt: Codeunit DimensionManagement;
+        ItemTrackingMgt: Codeunit "Item Tracking Management";
 #pragma warning disable AA0074
         Text000: Label 'You cannot delete %1 %2 %3 because there is at least one %4 associated with it.', Comment = '%1 = Document status; %2 = Table caption; %3 = Field value; %4 = Table Caption';
 #pragma warning disable AA0470
@@ -845,20 +853,12 @@ table 5405 "Production Order"
         Text002: Label 'You cannot change %1 on %2 %3 %4 because there is at least one %5 associated with it.', Comment = '%1 = Field caption; %2 = Document status; %3 = Table caption; %4 = Field value; %5 = Table Caption';
 #pragma warning restore AA0074
         MultiLevelMsg: Label 'The production order contains lines connected in a multi-level structure and the production order lines have not been automatically rescheduled.\Use Refresh if you want to reschedule the lines.';
-        MfgSetup: Record "Manufacturing Setup";
-        ProdOrder: Record "Production Order";
-        ProdOrderLine: Record "Prod. Order Line";
-        Location: Record Location;
-        CalcProdOrder: Codeunit "Calculate Prod. Order";
-        LeadTimeMgt: Codeunit "Lead-Time Management";
-        DimMgt: Codeunit DimensionManagement;
 #pragma warning disable AA0074
         Text006: Label 'A Finished Production Order cannot be modified.';
 #pragma warning disable AA0470
         Text007: Label '%1 %2 %3 cannot be created, because a %4 %2 %3 already exists.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        ItemTrackingMgt: Codeunit "Item Tracking Management";
 #pragma warning disable AA0074
         Text008: Label 'Nothing to handle. The production components are completely picked or not eligible for picking.';
 #pragma warning restore AA0074

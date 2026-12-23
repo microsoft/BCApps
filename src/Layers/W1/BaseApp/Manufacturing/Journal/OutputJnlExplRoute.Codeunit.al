@@ -167,12 +167,12 @@ codeunit 5406 "Output Jnl.-Expl. Route"
     end;
 
     var
+        LastItemJnlLine: Record "Item Journal Line";
+        ItemTrackingMgt: Codeunit "Item Tracking Management";
 #pragma warning disable AA0074
         Text000: Label 'There are not enough free line numbers to explode the route.';
         Text001: Label 'There is nothing to explode.';
 #pragma warning restore AA0074
-        LastItemJnlLine: Record "Item Journal Line";
-        ItemTrackingMgt: Codeunit "Item Tracking Management";
 
     local procedure InsertOutputJnlLine(ItemJnlLine: Record "Item Journal Line"; var NextLineNo: Integer; LineSpacing: Integer; ProdOrderLineNo: Integer; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; BinCode: Code[20]; RoutingNo: Code[20]; RoutingRefNo: Integer; OperationNo: Code[10]; UnitOfMeasureCode: Code[10]; QtyToPost: Decimal; LastOperation: Boolean; SplitForTracking: Boolean; ProdOrderLine: Record "Prod. Order Line")
     var

@@ -28,8 +28,8 @@ codeunit 5888 "Phys. Invt.-Calc. Qty. One"
     end;
 
     var
-        ConfirmCalculationQst: Label 'Do you want to calculate %1 for this line?', Comment = '%1 = field caption';
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        ConfirmCalculationQst: Label 'Do you want to calculate %1 for this line?', Comment = '%1 = field caption';
 
     [IntegrationEvent(false, false)]
     local procedure OnOnRunOnBeforePhysInvtOrderLineModify(var PhysInvtOrderLine: Record "Phys. Invt. Order Line")

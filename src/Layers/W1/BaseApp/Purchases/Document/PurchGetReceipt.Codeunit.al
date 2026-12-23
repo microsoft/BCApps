@@ -33,11 +33,6 @@ codeunit 74 "Purch.-Get Receipt"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'The %1 on the %2 %3 and the %4 %5 must be the same.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         TempPurchaseLine: Record "Purchase Line" temporary;
@@ -45,6 +40,11 @@ codeunit 74 "Purch.-Get Receipt"
         PurchRcptLine: Record "Purch. Rcpt. Line";
         UOMMgt: Codeunit "Unit of Measure Management";
         GetReceipts: Page "Get Receipt Lines";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'The %1 on the %2 %3 and the %4 %5 must be the same.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         LineListHasAttachments: Dictionary of [Code[20], Boolean];
 
     procedure CreateInvLines(var PurchRcptLine2: Record "Purch. Rcpt. Line")

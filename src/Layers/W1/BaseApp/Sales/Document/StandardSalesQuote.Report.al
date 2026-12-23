@@ -1146,6 +1146,10 @@ report 1304 "Standard Sales - Quote"
         BillToContact: Record Contact;
         VATClause: Record "VAT Clause";
         CompanyBankAccount: Record "Bank Account";
+        ShipmentMethod: Record "Shipment Method";
+        PaymentTerms: Record "Payment Terms";
+        PaymentMethod: Record "Payment Method";
+        SalespersonPurchaser: Record "Salesperson/Purchaser";
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
@@ -1163,10 +1167,6 @@ report 1304 "Standard Sales - Quote"
         TotalInvDiscAmount: Decimal;
         TotalPaymentDiscOnVAT: Decimal;
         TransHeaderAmount: Decimal;
-        ShipmentMethod: Record "Shipment Method";
-        PaymentTerms: Record "Payment Terms";
-        PaymentMethod: Record "Payment Method";
-        SalespersonPurchaser: Record "Salesperson/Purchaser";
         FirstLineHasBeenOutput: Boolean;
         SalesPersonText: Text[50];
         LineDiscountPctText: Text;

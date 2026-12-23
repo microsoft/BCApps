@@ -2058,6 +2058,35 @@ report 402 "Purchase Document - Test"
     end;
 
     var
+        PurchSetup: Record "Purchases & Payables Setup";
+        GLSetup: Record "General Ledger Setup";
+        Vend: Record Vendor;
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PurchHeader: Record "Purchase Header";
+        PurchLine: Record "Purchase Line";
+        PurchLine2: Record "Purchase Line";
+        TempPurchLine: Record "Purchase Line" temporary;
+        GLAcc: Record "G/L Account";
+        Item: Record Item;
+        FA: Record "Fixed Asset";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ReturnShptLine: Record "Return Shipment Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        GenPostingSetup: Record "General Posting Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        DimSetEntry1: Record "Dimension Set Entry";
+        DimSetEntry2: Record "Dimension Set Entry";
+        TempDimSetEntry: Record "Dimension Set Entry" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        InvtPeriod: Record "Inventory Period";
+        HeaderTaxArea: Record "Tax Area";
+        Purchaser: Record "Salesperson/Purchaser";
+        RemitAddressBuffer: Record "Remit Address Buffer";
+        FormatAddr: Codeunit "Format Address";
+        DimMgt: Codeunit DimensionManagement;
+        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
 #pragma warning disable AA0074
         Text000: Label 'Receive and Invoice';
         Text001: Label 'Receive';
@@ -2103,35 +2132,6 @@ report 402 "Purchase Document - Test"
         Text038: Label 'The quantity you are attempting to invoice is greater than the quantity in return shipment %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        PurchSetup: Record "Purchases & Payables Setup";
-        GLSetup: Record "General Ledger Setup";
-        Vend: Record Vendor;
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        PurchHeader: Record "Purchase Header";
-        PurchLine: Record "Purchase Line";
-        PurchLine2: Record "Purchase Line";
-        TempPurchLine: Record "Purchase Line" temporary;
-        GLAcc: Record "G/L Account";
-        Item: Record Item;
-        FA: Record "Fixed Asset";
-        PurchRcptLine: Record "Purch. Rcpt. Line";
-        ReturnShptLine: Record "Return Shipment Line";
-        SalesHeader: Record "Sales Header";
-        SalesLine: Record "Sales Line";
-        GenPostingSetup: Record "General Posting Setup";
-        TempVATAmountLine: Record "VAT Amount Line" temporary;
-        DimSetEntry1: Record "Dimension Set Entry";
-        DimSetEntry2: Record "Dimension Set Entry";
-        TempDimSetEntry: Record "Dimension Set Entry" temporary;
-        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
-        InvtPeriod: Record "Inventory Period";
-        HeaderTaxArea: Record "Tax Area";
-        Purchaser: Record "Salesperson/Purchaser";
-        RemitAddressBuffer: Record "Remit Address Buffer";
-        FormatAddr: Codeunit "Format Address";
-        DimMgt: Codeunit DimensionManagement;
-        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         PayToAddr: array[8] of Text[100];
         BuyFromAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];

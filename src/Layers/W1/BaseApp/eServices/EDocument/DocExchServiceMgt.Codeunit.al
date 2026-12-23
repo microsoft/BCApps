@@ -643,8 +643,8 @@ codeunit 1410 "Doc. Exch. Service Mgt."
     [Scope('OnPrem')]
     procedure SendUBLDocument(DocVariant: Variant; var TempBlob: Codeunit "Temp Blob"): Text
     var
-        DocRecRef: RecordRef;
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        DocRecRef: RecordRef;
     begin
         CheckServiceEnabled();
         FeatureTelemetry.LogUptake('0000IM9', TelemetryCategoryTok, Enum::"Feature Uptake Status"::Used);

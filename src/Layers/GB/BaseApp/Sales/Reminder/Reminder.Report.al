@@ -1127,12 +1127,6 @@ report 117 Reminder
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'Total %1';
-        Text001: Label 'Total %1 Incl. VAT';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         PrimaryContact: Record Contact;
         Customer: Record Customer;
         CustEntry: Record "Cust. Ledger Entry";
@@ -1144,6 +1138,12 @@ report 117 Reminder
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         SegManagement: Codeunit SegManagement;
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'Total %1';
+        Text001: Label 'Total %1 Incl. VAT';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         CustAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         ReminderInterestAmount: Decimal;

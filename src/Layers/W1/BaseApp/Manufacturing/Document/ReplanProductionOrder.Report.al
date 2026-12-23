@@ -316,6 +316,11 @@ report 99001026 "Replan Production Order"
     end;
 
     var
+        MfgSetup: Record "Manufacturing Setup";
+        CalcProdOrder: Codeunit "Calculate Prod. Order";
+        CreateProdOrderLines: Codeunit "Create Prod. Order Lines";
+        ReservMgt: Codeunit "Reservation Management";
+        UOMMgt: Codeunit "Unit of Measure Management";
 #pragma warning disable AA0074
         Text000: Label 'Replanning Production Orders...\\';
 #pragma warning disable AA0470
@@ -323,11 +328,6 @@ report 99001026 "Replan Production Order"
         Text002: Label 'No.            #2##########';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        MfgSetup: Record "Manufacturing Setup";
-        CalcProdOrder: Codeunit "Calculate Prod. Order";
-        CreateProdOrderLines: Codeunit "Create Prod. Order Lines";
-        ReservMgt: Codeunit "Reservation Management";
-        UOMMgt: Codeunit "Unit of Measure Management";
         Window: Dialog;
         Direction: Option Forward,Backward;
         CalcMethod: Option "No Levels","One level","All levels";

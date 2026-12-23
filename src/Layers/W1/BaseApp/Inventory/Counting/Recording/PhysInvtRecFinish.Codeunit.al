@@ -27,13 +27,13 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
     end;
 
     var
-        FinishingLinesMsg: Label 'Finishing lines              #2######', Comment = '%2 = counter';
         InvtSetup: Record "Inventory Setup";
         Location: Record Location;
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        FinishingLinesMsg: Label 'Finishing lines              #2######', Comment = '%2 = counter';
         NoLinesRecordedErr: Label 'There are no Lines recorded.';
         Window: Dialog;
         ErrorText: Text[250];

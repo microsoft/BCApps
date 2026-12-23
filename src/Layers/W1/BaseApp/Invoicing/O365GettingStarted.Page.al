@@ -157,8 +157,8 @@ page 1309 "O365 Getting Started"
     end;
 
     var
-        RoleCenterOverview: Page "Role Center Overview";
         CurrAllProfile: Record "All Profile";
+        RoleCenterOverview: Page "Role Center Overview";
         RoleNotSavedQst: Label 'Your choice of role center is not saved. Are you sure you want to close?';
         TitleTxt: Label 'Welcome to %1', Comment = '%1 is the branding PRODUCTNAME.MARKETING string constant';
         SubTitleTxt: Label 'Let''s get started';

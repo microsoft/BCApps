@@ -1244,6 +1244,14 @@ table 5050 Contact
     end;
 
     var
+        RMSetup: Record "Marketing Setup";
+        MarketingSetup: Record "Marketing Setup";
+        Salesperson: Record "Salesperson/Purchaser";
+        PostCode: Record "Post Code";
+        DuplMgt: Codeunit DuplicateManagement;
+        NoSeries: Codeunit "No. Series";
+        UpdateCustVendBank: Codeunit "CustVendBank-Update";
+        CampaignMgt: Codeunit "Campaign Target Group Mgt";
         CannotDeleteWithOpenTasksErr: Label 'You cannot delete contact %1 because there are one or more tasks open.', Comment = '%1 = Contact No.';
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -1262,14 +1270,6 @@ table 5050 Contact
 #pragma warning disable AA0470
         RelatedRecordIsCreatedMsg: Label 'The %1 record has been created.', Comment = 'The Customer record has been created.';
 #pragma warning restore AA0470
-        RMSetup: Record "Marketing Setup";
-        MarketingSetup: Record "Marketing Setup";
-        Salesperson: Record "Salesperson/Purchaser";
-        PostCode: Record "Post Code";
-        DuplMgt: Codeunit DuplicateManagement;
-        NoSeries: Codeunit "No. Series";
-        UpdateCustVendBank: Codeunit "CustVendBank-Update";
-        CampaignMgt: Codeunit "Campaign Target Group Mgt";
         SelectedBusRelationCodes: Text;
         ContChanged: Boolean;
 #pragma warning disable AA0074

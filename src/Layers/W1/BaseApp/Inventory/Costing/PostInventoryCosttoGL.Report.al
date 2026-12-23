@@ -747,16 +747,6 @@ report 1002 "Post Inventory Cost to G/L"
     end;
 
     var
-        EnterWhenPostingErr: Label 'Please enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
-        DoNotEnterWhenPostingErr: Label 'Do not enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
-        PostedPostingTypeTxt: Label 'Posted %1', Comment = '%1 - posting type';
-#pragma warning disable AA0470
-        ProcessingItemsTxt: Label 'Processing items  #1##########';
-#pragma warning restore AA0470
-        ItemNoLongerExistTxt: Label 'The item no. no longer exists.';
-#pragma warning disable AA0470
-        ProcessingProdOrdersTxt: Label 'Processing production order  #1##########';
-#pragma warning restore AA0470
         Item: Record Item;
         GLSetup: Record "General Ledger Setup";
         InvtSetup: Record "Inventory Setup";
@@ -769,6 +759,16 @@ report 1002 "Post Inventory Cost to G/L"
         GenJnlBatch: Record "Gen. Journal Batch";
         GenJnlLineReq: Record "Gen. Journal Line";
         InvtPostToGL: Codeunit "Inventory Posting To G/L";
+        EnterWhenPostingErr: Label 'Please enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
+        DoNotEnterWhenPostingErr: Label 'Do not enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
+        PostedPostingTypeTxt: Label 'Posted %1', Comment = '%1 - posting type';
+#pragma warning disable AA0470
+        ProcessingItemsTxt: Label 'Processing items  #1##########';
+#pragma warning restore AA0470
+        ItemNoLongerExistTxt: Label 'The item no. no longer exists.';
+#pragma warning disable AA0470
+        ProcessingProdOrdersTxt: Label 'Processing production order  #1##########';
+#pragma warning restore AA0470
         Window: Dialog;
         GenPostingSetupTxt: Text[250];
         ValueEntryFilter: Text;

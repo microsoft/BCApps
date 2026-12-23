@@ -20,8 +20,8 @@ codeunit 5878 "Phys. Invt. Rec.-Reopen"
     end;
 
     var
-        ReopeningLinesMsg: Label 'Reopening lines              #2######', Comment = '%2 = counter';
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        ReopeningLinesMsg: Label 'Reopening lines              #2######', Comment = '%2 = counter';
         Window: Dialog;
         LineCount: Integer;
 

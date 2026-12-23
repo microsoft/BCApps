@@ -57,6 +57,35 @@ codeunit 13 "Gen. Jnl.-Post Batch"
     end;
 
     var
+        GenJnlTemplate: Record "Gen. Journal Template";
+        GenJnlBatch: Record "Gen. Journal Batch";
+        GenJnlLine2: Record "Gen. Journal Line";
+        GenJnlLine3: Record "Gen. Journal Line";
+        TempGenJnlLine4: Record "Gen. Journal Line" temporary;
+        GenJnlLine5: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        GLReg: Record "G/L Register";
+        GLAcc: Record "G/L Account";
+        GenJnlAlloc: Record "Gen. Jnl. Allocation";
+        AccountingPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
+        FAJnlSetup: Record "FA Journal Setup";
+        TempGenJnlLine3: Record "Gen. Journal Line" temporary;
+        SavedGenJournalLine: Record "Gen. Journal Line";
+        WHTEntry: Record "WHT Entry";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PurchInvLine: Record "Purch. Inv. Line";
+        SalesInvLine: Record "Sales Invoice Line";
+        WHTPostingSetup: Record "WHT Posting Setup";
+        TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
+        TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary;
+        GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
+        ICOutboxMgt: Codeunit ICInboxOutboxMgt;
+        PostingSetupMgt: Codeunit PostingSetupManagement;
 #pragma warning disable AA0470
         PostingStateMsg: Label 'Journal Batch Name    #1##########\\Posting @2@@@@@@@@@@@@@\#3#############', Comment = 'This is a message for dialog window. Parameters do not require translation.';
 #pragma warning restore AA0470
@@ -94,35 +123,6 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         Text028: Label 'The Balance and Reversing Balance recurring methods can be used only with Allocations.';
 #pragma warning restore AA0074
         ConfirmManualCheckTxt: Label 'A balancing account is not specified for one or more lines. If you print checks without specifying balancing accounts you will not be able to void the checks, if needed. Do you want to continue?';
-        GenJnlTemplate: Record "Gen. Journal Template";
-        GenJnlBatch: Record "Gen. Journal Batch";
-        GenJnlLine2: Record "Gen. Journal Line";
-        GenJnlLine3: Record "Gen. Journal Line";
-        TempGenJnlLine4: Record "Gen. Journal Line" temporary;
-        GenJnlLine5: Record "Gen. Journal Line";
-        GLEntry: Record "G/L Entry";
-        GLReg: Record "G/L Register";
-        GLAcc: Record "G/L Account";
-        GenJnlAlloc: Record "Gen. Jnl. Allocation";
-        AccountingPeriod: Record "Accounting Period";
-        GLSetup: Record "General Ledger Setup";
-        FAJnlSetup: Record "FA Journal Setup";
-        TempGenJnlLine3: Record "Gen. Journal Line" temporary;
-        SavedGenJournalLine: Record "Gen. Journal Line";
-        WHTEntry: Record "WHT Entry";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        PurchInvLine: Record "Purch. Inv. Line";
-        SalesInvLine: Record "Sales Invoice Line";
-        WHTPostingSetup: Record "WHT Posting Setup";
-        TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
-        TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary;
-        GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
-        NoSeriesBatch: Codeunit "No. Series - Batch";
-        ICOutboxMgt: Codeunit ICInboxOutboxMgt;
-        PostingSetupMgt: Codeunit PostingSetupManagement;
         Window: Dialog;
         GLRegNo: BigInteger;
         StartLineNo: Integer;

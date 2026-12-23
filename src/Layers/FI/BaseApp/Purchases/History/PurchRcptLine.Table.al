@@ -811,16 +811,16 @@ table 121 "Purch. Rcpt. Line"
     end;
 
     var
+        Currency: Record Currency;
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        DimMgt: Codeunit DimensionManagement;
+        UOMMgt: Codeunit "Unit of Measure Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Receipt No. %1:';
 #pragma warning restore AA0470
         Text001: Label 'The program cannot find this purchase line.';
 #pragma warning restore AA0074
-        Currency: Record Currency;
-        PurchRcptHeader: Record "Purch. Rcpt. Header";
-        DimMgt: Codeunit DimensionManagement;
-        UOMMgt: Codeunit "Unit of Measure Management";
         CurrencyRead: Boolean;
 
     procedure GetCurrencyCodeFromHeader(): Code[10]

@@ -144,8 +144,8 @@ codeunit 1711 "Positive Pay Export Mgt"
         DataExchFieldMapping: Record "Data Exch. Field Mapping";
         TransformationRule: Record "Transformation Rule";
         StringConversionManagement: Codeunit StringConversionManagement;
-        ValueAsDestType: Variant;
         FieldRef: FieldRef;
+        ValueAsDestType: Variant;
         ValueAsString: Text[250];
     begin
         if not DataExchDef.Get(DataExch."Data Exch. Def Code") then

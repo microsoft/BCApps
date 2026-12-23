@@ -771,10 +771,6 @@ page 9249 "Analysis by Dimensions Matrix"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'Period';
-        Text002: Label 'You have not yet defined an analysis view.';
-#pragma warning restore AA0074
         TempDimensionCodeBuffer: Record "Dimension Code Buffer" temporary;
         GLSetup: Record "General Ledger Setup";
         AnalysisView: Record "Analysis View";
@@ -785,6 +781,10 @@ page 9249 "Analysis by Dimensions Matrix"
         CurrExchRate: Record "Currency Exchange Rate";
         PeriodOption: Record Date;
         MatrixMgt: Codeunit "Matrix Management";
+#pragma warning disable AA0074
+        Text000: Label 'Period';
+        Text002: Label 'You have not yet defined an analysis view.';
+#pragma warning restore AA0074
         AnalysisViewCode: Code[10];
         LineDimCode: Text[30];
         ColumnDimCode: Text[30];

@@ -533,6 +533,10 @@ page 554 "Analysis by Dimensions"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        AnalysisView: Record "Analysis View";
+        AnalysisViewEntry: Record "Analysis View Entry";
+        Currency: Record Currency;
 #pragma warning disable AA0074
         Text000: Label 'Period';
         Text002: Label 'You have not yet defined an analysis view.';
@@ -545,10 +549,6 @@ page 554 "Analysis by Dimensions"
         Text007: Label '1,6,,Dimension 3 Filter';
         Text008: Label '1,6,,Dimension 4 Filter';
 #pragma warning restore AA0074
-        GLSetup: Record "General Ledger Setup";
-        AnalysisView: Record "Analysis View";
-        AnalysisViewEntry: Record "Analysis View Entry";
-        Currency: Record Currency;
         AmountType: Enum "Analysis Amount Type";
         GLAccountSource: Boolean;
         LineDimCode: Text[30];

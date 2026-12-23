@@ -24,9 +24,9 @@ codeunit 5050 "Opp. Bar Chart DrillDown"
     end;
 
     var
-        FilterTooLongErr: Label 'The corresponding opportunity entries cannot be displayed because the filter expression is too long.';
         OpportunityEntry: Record "Opportunity Entry";
         Opportunity: Record Opportunity;
         TempOpportunity: Record Opportunity temporary;
+        FilterTooLongErr: Label 'The corresponding opportunity entries cannot be displayed because the filter expression is too long.';
 }
 

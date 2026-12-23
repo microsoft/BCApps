@@ -698,9 +698,6 @@ report 404 "Purchase - Quote"
     end;
 
     var
-#pragma warning disable AA0074
-        Text002: Label 'Purchase - Quote %1', Comment = '%1 = Document No.';
-#pragma warning restore AA0074
         DummyCompanyInfo: Record "Company Information";
         ShipmentMethod: Record "Shipment Method";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -717,6 +714,9 @@ report 404 "Purchase - Quote"
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
         ArchiveManagement: Codeunit ArchiveManagement;
+#pragma warning disable AA0074
+        Text002: Label 'Purchase - Quote %1', Comment = '%1 = Document No.';
+#pragma warning restore AA0074
         VendAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];

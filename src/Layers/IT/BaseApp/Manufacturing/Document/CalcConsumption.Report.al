@@ -180,11 +180,11 @@ report 5405 "Calc. Consumption"
 #pragma warning restore AA0074
 
     protected var
-        LocationCode: Code[10];
-        ReservedFromStock: Enum "Reservation From Stock";
         Item: Record Item;
         ProdOrderLine: Record "Prod. Order Line";
         ItemJnlLine: Record "Item Journal Line";
+        LocationCode: Code[10];
+        ReservedFromStock: Enum "Reservation From Stock";
         NextConsumpJnlLineNo: Integer;
 
     procedure InitializeRequest(NewPostingDate: Date; NewCalcBasedOn: Option)

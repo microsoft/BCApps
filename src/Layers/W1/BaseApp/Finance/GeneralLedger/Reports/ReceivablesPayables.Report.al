@@ -200,10 +200,10 @@ report 5 "Receivables-Payables"
 
     var
         GLSetup: Record "General Ledger Setup";
+        PeriodLength: DateFormula;
         StartDate: Date;
         EndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         NetBalancesDueLCY: Decimal;
         beforeCustBalanceLCY: Decimal;
         beforeVendorBalanceLCY: Decimal;

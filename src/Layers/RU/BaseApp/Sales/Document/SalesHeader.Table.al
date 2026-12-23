@@ -4099,8 +4099,8 @@ table 36 "Sales Header"
         PostSalesDelete: Codeunit "PostSales-Delete";
         ArchiveManagement: Codeunit ArchiveManagement;
         CRMIntTableSubscriber: Codeunit "CRM Int. Table. Subscriber";
-        ShowPostedDocsToPrint: Boolean;
         DisableAggregateTableUpdate: Codeunit "Disable Aggregate Table Update";
+        ShowPostedDocsToPrint: Boolean;
     begin
         if not UserSetupMgt.CheckRespCenter(0, "Responsibility Center") then
             Error(
@@ -4184,6 +4184,42 @@ table 36 "Sales Header"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        GLAcc: Record "G/L Account";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        PaymentTerms: Record "Payment Terms";
+        PaymentMethod: Record "Payment Method";
+        CurrExchRate: Record "Currency Exchange Rate";
+        PostCode: Record "Post Code";
+        BankAcc: Record "Bank Account";
+        SalesShptHeader: Record "Sales Shipment Header";
+        SalesInvHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        ReturnRcptHeader: Record "Return Receipt Header";
+        SalesInvHeaderPrepmt: Record "Sales Invoice Header";
+        SalesCrMemoHeaderPrepmt: Record "Sales Cr.Memo Header";
+        GenBusPostingGrp: Record "Gen. Business Posting Group";
+        RespCenter: Record "Responsibility Center";
+        InvtSetup: Record "Inventory Setup";
+        Location: Record Location;
+        WhseRequest: Record "Warehouse Request";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GlobalNoSeries: Record "No. Series";
+        ReservEntry: Record "Reservation Entry";
+        TempReservEntry: Record "Reservation Entry" temporary;
+        CompanyInfo: Record "Company Information";
+        Salesperson: Record "Salesperson/Purchaser";
+        UserSetupMgt: Codeunit "User Setup Management";
+        CustCheckCreditLimit: Codeunit "Cust-Check Cr. Limit";
+        DimMgt: Codeunit DimensionManagement;
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        SalesLineReserve: Codeunit "Sales Line-Reserve";
+        DocSignMgt: Codeunit "Doc. Signature Management";
+        PostingSetupMgt: Codeunit PostingSetupManagement;
+        ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
+        StandardCodesMgtGlobal: Codeunit "Standard Codes Mgt.";
+        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
+        AltCustVATRegFacade: Codeunit "Alt. Cust. VAT. Reg. Facade";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'You cannot rename a %1.';
@@ -4227,42 +4263,6 @@ table 36 "Sales Header"
         SalesAlreadyExistsTxt: Label 'Sales %1 %2 already exists for this customer.', Comment = '%1 = Document Type; %2 = External Document No.';
         ShowDocAlreadyExistNotificationNameTxt: Label 'Sales document with same external document number already exists.';
         ShowDocAlreadyExistNotificationDescriptionTxt: Label 'Warn if sales document with same external document number already exists.';
-        GLSetup: Record "General Ledger Setup";
-        GLAcc: Record "G/L Account";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        PaymentTerms: Record "Payment Terms";
-        PaymentMethod: Record "Payment Method";
-        CurrExchRate: Record "Currency Exchange Rate";
-        PostCode: Record "Post Code";
-        BankAcc: Record "Bank Account";
-        SalesShptHeader: Record "Sales Shipment Header";
-        SalesInvHeader: Record "Sales Invoice Header";
-        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        ReturnRcptHeader: Record "Return Receipt Header";
-        SalesInvHeaderPrepmt: Record "Sales Invoice Header";
-        SalesCrMemoHeaderPrepmt: Record "Sales Cr.Memo Header";
-        GenBusPostingGrp: Record "Gen. Business Posting Group";
-        RespCenter: Record "Responsibility Center";
-        InvtSetup: Record "Inventory Setup";
-        Location: Record Location;
-        WhseRequest: Record "Warehouse Request";
-        GenJournalTemplate: Record "Gen. Journal Template";
-        GlobalNoSeries: Record "No. Series";
-        ReservEntry: Record "Reservation Entry";
-        TempReservEntry: Record "Reservation Entry" temporary;
-        CompanyInfo: Record "Company Information";
-        Salesperson: Record "Salesperson/Purchaser";
-        UserSetupMgt: Codeunit "User Setup Management";
-        CustCheckCreditLimit: Codeunit "Cust-Check Cr. Limit";
-        DimMgt: Codeunit DimensionManagement;
-        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
-        SalesLineReserve: Codeunit "Sales Line-Reserve";
-        DocSignMgt: Codeunit "Doc. Signature Management";
-        PostingSetupMgt: Codeunit PostingSetupManagement;
-        ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
-        StandardCodesMgtGlobal: Codeunit "Standard Codes Mgt.";
-        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
-        AltCustVATRegFacade: Codeunit "Alt. Cust. VAT. Reg. Facade";
         CurrencyDate: Date;
         Confirmed: Boolean;
 #pragma warning disable AA0074

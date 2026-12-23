@@ -57,6 +57,19 @@ codeunit 361 MoveEntries
     end;
 
     var
+        AccountingPeriod: Record "Accounting Period";
+        GLEntry: Record "G/L Entry";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        BankAccLedgEntry: Record "Bank Account Ledger Entry";
+        CheckLedgEntry: Record "Check Ledger Entry";
+        ItemLedgEntry: Record "Item Ledger Entry";
+        ResLedgEntry: Record "Res. Ledger Entry";
+        JobLedgEntry: Record "Job Ledger Entry";
+        PurchOrderLine: Record "Purchase Line";
+        ReminderEntry: Record "Reminder/Fin. Charge Entry";
+        ValueEntry: Record "Value Entry";
+        InvtAdjmtEntryOrder: Record "Inventory Adjmt. Entry (Order)";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You cannot delete %1 %2 because it has ledger entries in a fiscal year that has not been closed yet.';
@@ -75,19 +88,6 @@ codeunit 361 MoveEntries
 #pragma warning restore AA0470
         Text009: Label 'Invoice all item entries before deleting the item.';
 #pragma warning restore AA0074
-        AccountingPeriod: Record "Accounting Period";
-        GLEntry: Record "G/L Entry";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        BankAccLedgEntry: Record "Bank Account Ledger Entry";
-        CheckLedgEntry: Record "Check Ledger Entry";
-        ItemLedgEntry: Record "Item Ledger Entry";
-        ResLedgEntry: Record "Res. Ledger Entry";
-        JobLedgEntry: Record "Job Ledger Entry";
-        PurchOrderLine: Record "Purchase Line";
-        ReminderEntry: Record "Reminder/Fin. Charge Entry";
-        ValueEntry: Record "Value Entry";
-        InvtAdjmtEntryOrder: Record "Inventory Adjmt. Entry (Order)";
         CannotDeleteGLBudgetEntriesErr: Label 'You cannot delete G/L account %1 because it contains budget ledger entries after %2 for G/L budget name %3.', Comment = '%1 - G/L Account No., %2 - Date, %3 - G/L Budget Name. You cannot delete G/L Account 1000 because it has budget ledger entries\ after 25/01/2018 in G/L Budget Name = Budget_2018.';
 #pragma warning disable AA0074
 #pragma warning disable AA0470
