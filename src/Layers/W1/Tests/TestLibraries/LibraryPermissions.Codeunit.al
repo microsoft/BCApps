@@ -80,6 +80,43 @@ codeunit 132214 "Library - Permissions"
         TenantPermission.Insert(true);
     end;
 
+    procedure CreateFilteredTenantPermissionSet(RoleID: Code[20]; ObjectID: Integer; SecurityFilter: Text)
+    var
+        TenantPermission: Record "Tenant Permission";
+        TenantPermissionSet: Record "Tenant Permission Set";
+        EmptyGuid: Guid;
+    begin
+        DeleteTenantPermissionSet(RoleID);
+        TenantPermissionSet."App ID" := EmptyGuid;
+        TenantPermissionSet."Role ID" := RoleID;
+        TenantPermissionSet.Name := RoleID + ' Name';
+        TenantPermissionSet.Insert(true);
+
+        TenantPermission."App ID" := EmptyGuid;
+        TenantPermission."Role ID" := RoleID;
+        TenantPermission."Object Type" := TenantPermission."Object Type"::"Table Data";
+        TenantPermission."Object ID" := ObjectID;
+        TenantPermission."Read Permission" := TenantPermission."Read Permission"::Yes;
+        TenantPermission."Insert Permission" := TenantPermission."Insert Permission"::Yes;
+        TenantPermission."Modify Permission" := TenantPermission."Modify Permission"::Yes;
+        TenantPermission."Delete Permission" := TenantPermission."Delete Permission"::Yes;
+        Evaluate(TenantPermission."Security Filter", SecurityFilter);
+        TenantPermission.Insert(true);
+    end;
+
+    procedure DeleteTenantPermissionSet(RoleID: Code[20])
+    var
+        TenantPermission: Record "Tenant Permission";
+        TenantPermissionSet: Record "Tenant Permission Set";
+        EmptyGuid: Guid;
+    begin
+        TenantPermission.SetRange("App ID", EmptyGuid);
+        TenantPermission.SetRange("Role ID", RoleID);
+        TenantPermission.DeleteAll(true);
+        if TenantPermissionSet.Get(EmptyGuid, RoleID) then
+            TenantPermissionSet.Delete(true);
+    end;
+
     procedure AddUserToPlan(UserID: Guid; PlanID: Guid)
     var
         AzureADPlan: Codeunit "Azure AD Plan";
