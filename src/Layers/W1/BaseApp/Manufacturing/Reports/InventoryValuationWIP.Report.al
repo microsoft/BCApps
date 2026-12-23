@@ -241,7 +241,9 @@ report 5802 "Inventory Valuation - WIP"
                                 ValueOfWIP := ValueOfExpOutput1 + ValueOfInvOutput1;
                             end;
 
-                            if ("Entry Type" = "Entry Type"::Revaluation) and ("Cost Amount (Actual)" <> 0) then
+                            if ("Entry Type" = "Entry Type"::Revaluation) and ("Cost Amount (Actual)" <> 0) and
+                                not IsWIPConsumptionRevaluation("Value Entry")
+                            then
                                 ValueOfWIP := 0;
                         end else
                             case "Item Ledger Entry Type" of
@@ -520,13 +522,19 @@ report 5802 "Inventory Valuation - WIP"
             LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIP.xlsx';
             Summary = 'Built in layout for the Production Order - WIP Excel report.';
         }
+#if not CLEAN30
         layout(Word)
         {
             Caption = 'Production Order - WIP Word';
             Type = Word;
             LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIP.docx';
             Summary = 'Built in layout for the Production Order - WIP Word report.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
+
         }
+#endif
 #if not CLEAN28
         layout(RDLC)
         {
@@ -539,6 +547,14 @@ report 5802 "Inventory Valuation - WIP"
             Summary = 'Built in layout for the Production Order - WIP RDLC (Obsolete) report.';
         }
 #endif
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = '.\Manufacturing\Reports\InventoryValuationWIPBody.docx';
+            Caption = 'Body-only: Production Order - WIP Word';
+            Summary = 'Landscape oriented. Shows status, number, description, and source for each production order, with the work in process value split into material consumption, capacity, and output at the end date, plus the cost posted to G/L and totals.';
+        }
     }
 
     labels
@@ -676,6 +692,14 @@ report 5802 "Inventory Valuation - WIP"
             exit(false);
 
         exit(true);
+    end;
+
+    local procedure IsWIPConsumptionRevaluation(ValueEntry: Record "Value Entry"): Boolean
+    begin
+        exit(
+            (ValueEntry."Entry Type" = ValueEntry."Entry Type"::Revaluation) and
+            (ValueEntry."Item Ledger Entry Type" = ValueEntry."Item Ledger Entry Type"::Consumption) and
+            (ValueEntry."Item Ledger Entry Quantity" <= 0));
     end;
 
     local procedure FinishedProdOrderIsCompletelyInvoiced(): Boolean

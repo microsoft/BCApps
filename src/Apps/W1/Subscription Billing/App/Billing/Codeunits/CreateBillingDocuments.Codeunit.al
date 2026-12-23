@@ -250,11 +250,17 @@ codeunit 8060 "Create Billing Documents"
         UsageBasedDocTypeConv: Codeunit "Usage Based Doc. Type Conv.";
         UnitPrice: Decimal;
         BillingLineNo: Integer;
+        IsHandled: Boolean;
     begin
         ServiceObject.Get(TempBillingLine."Subscription Header No.");
         ServiceCommitment.Get(TempBillingLine."Subscription Line Entry No.");
         CustomerContractLine.Get(TempBillingLine."Subscription Contract No.", TempBillingLine."Subscription Contract Line No.");
         OnAfterCustomerContractLineGetInInsertSalesLineFromTempBillingLine(CustomerContractLine, SalesHeader, TempBillingLine);
+
+        IsHandled := false;
+        OnBeforeInsertSalesLineFromTempBillingLine(TempBillingLine, SalesHeader, IsHandled);
+        if IsHandled then
+            exit;
 
         SalesLine.InitFromSalesHeader(SalesHeader);
         SubContractsItemManagement.SetAllowInsertOfInvoicingItem(true);
@@ -275,9 +281,10 @@ codeunit 8060 "Create Billing Documents"
         SubContractsItemManagement.SetAllowInsertOfInvoicingItem(false);
         if SalesLine."Unit of Measure Code" <> ServiceObject."Unit of Measure" then
             SalesLine.Validate("Unit of Measure Code", ServiceObject."Unit of Measure");
-        SalesLine.Validate(Quantity, TempBillingLine.GetSign() * ServiceObject.Quantity);
-        UnitPrice := SalesLine.GetSalesDocumentSign() * TempBillingLine."Unit Price";
-        if SalesHeader."Prices Including VAT" then
+        SalesLine.Validate(Quantity, TempBillingLine.GetSign(SalesLine."Document Type" = SalesLine."Document Type"::"Credit Memo") * ServiceObject.Quantity);
+        UnitPrice := TempBillingLine."Unit Price";
+        // Sales-order subscriptions store net prices; manually created subscriptions retain the entered price.
+        if SalesHeader."Prices Including VAT" and (ServiceObject."Sales Order No." <> '') then
             UnitPrice := ToVATInclusiveUnitPrice(UnitPrice, SalesLine."VAT %", SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Full VAT", SalesLine."Currency Code");
         // Unit Price is assigned directly; the following Validate("Line Discount %") recalculates the line amount.
         SalesLine."Unit Price" := UnitPrice;
@@ -317,9 +324,7 @@ codeunit 8060 "Create Billing Documents"
         BillingLine.SetRange(Rebilling, TempBillingLine.Rebilling);
         if CreateContractInvoice then
             BillingLine.SetRange("Billing Template Code", '');
-        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(SalesLine."Document Type"), false);
-        BillingLine.ModifyAll("Document No.", SalesLine."Document No.", false);
-        BillingLine.ModifyAll("Document Line No.", SalesLine."Line No.", false);
+        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(SalesLine."Document Type"), "Document No.", SalesLine."Document No.", "Document Line No.", SalesLine."Line No.", false);
 
         if ServiceCommitment."Usage Based Billing" then begin
             UsageDataBilling.SetRange(Partner, Enum::"Service Partner"::Customer);
@@ -327,6 +332,8 @@ codeunit 8060 "Create Billing Documents"
             UsageDataBilling.SetRange("Subscription Contract Line No.", CustomerContractLine."Line No.");
             UsageDataBilling.SetRange("Document Type", Enum::"Usage Based Billing Doc. Type"::None);
             UsageDataBilling.SetRange("Document No.", '');
+            UsageDataBilling.SetFilter("Charge Start Date", '>=%1', TempBillingLine."Billing from");
+            UsageDataBilling.SetFilter("Charge End Date", '<=%1', CalcDate('<1D>', TempBillingLine."Billing to"));
             if UsageDataBilling.FindSet() then begin
                 BillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No.", BillingLineNo);
                 repeat
@@ -360,6 +367,7 @@ codeunit 8060 "Create Billing Documents"
     var
         UsageDataBilling: Record "Usage Data Billing";
         ServiceCommitment: Record "Subscription Line";
+        LineAmount: Decimal;
         UnitPrice: Decimal;
     begin
         if not ServiceCommitment.Get(BillingLine."Subscription Line Entry No.") then
@@ -381,9 +389,14 @@ codeunit 8060 "Create Billing Documents"
 
         UsageDataBilling.SetRange(Quantity);
         UsageDataBilling.CalcSums(Amount);
-        if SalesLine.Quantity <> 0 then
-            UnitPrice := SalesLine.GetSalesDocumentSign() * UsageDataBilling.Amount / SalesLine.Quantity
-        else
+        LineAmount := UsageDataBilling.Amount;
+        if SalesLine."Document Type" = SalesLine."Document Type"::"Credit Memo" then
+            LineAmount := -LineAmount;
+        if SalesLine.Quantity <> 0 then begin
+            if (LineAmount <> 0) and ((LineAmount < 0) <> (SalesLine.Quantity < 0)) then
+                SalesLine.Validate(Quantity, -SalesLine.Quantity);
+            UnitPrice := LineAmount / SalesLine.Quantity;
+        end else
             UnitPrice := UsageDataBilling."Unit Price";
         if SalesHeader."Prices Including VAT" then
             UnitPrice := ToVATInclusiveUnitPrice(UnitPrice, SalesLine."VAT %", SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Full VAT", SalesLine."Currency Code");
@@ -403,9 +416,15 @@ codeunit 8060 "Create Billing Documents"
         TransferExtendedText: Codeunit "Transfer Extended Text";
         DirectUnitCost: Decimal;
         BillingLineNo: Integer;
+        IsHandled: Boolean;
     begin
         ServiceObject.Get(TempBillingLine."Subscription Header No.");
         ServiceCommitment.Get(TempBillingLine."Subscription Line Entry No.");
+
+        IsHandled := false;
+        OnBeforeInsertPurchaseLineFromTempBillingLine(TempBillingLine, PurchaseHeader, IsHandled);
+        if IsHandled then
+            exit;
 
         InitPurchaseLine(PurchaseLine);
         SubContractsItemManagement.SetAllowInsertOfInvoicingItem(true);
@@ -423,8 +442,8 @@ codeunit 8060 "Create Billing Documents"
         SubContractsItemManagement.SetAllowInsertOfInvoicingItem(false);
         if PurchaseLine."Unit of Measure Code" <> ServiceObject."Unit of Measure" then
             PurchaseLine.Validate("Unit of Measure Code", ServiceObject."Unit of Measure");
-        PurchaseLine.Validate(Quantity, TempBillingLine.GetSign() * ServiceObject.Quantity);
-        DirectUnitCost := PurchaseLine.GetPurchaseDocumentSign() * TempBillingLine."Unit Price";
+        PurchaseLine.Validate(Quantity, TempBillingLine.GetSign(PurchaseLine."Document Type" = PurchaseLine."Document Type"::"Credit Memo") * ServiceObject.Quantity);
+        DirectUnitCost := TempBillingLine."Unit Price";
         if PurchaseHeader."Prices Including VAT" then
             DirectUnitCost := ToVATInclusiveUnitPrice(DirectUnitCost, PurchaseLine."VAT %", PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT", PurchaseLine."Currency Code");
         // Direct Unit Cost is assigned directly; the following Validate("Line Discount %") recalculates the line amount.
@@ -455,15 +474,15 @@ codeunit 8060 "Create Billing Documents"
         BillingLine.SetRange("Subscription Line Entry No.", TempBillingLine."Subscription Line Entry No.");
         BillingLine.SetRange(Rebilling, TempBillingLine.Rebilling);
 
-        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(PurchaseLine."Document Type"), false);
-        BillingLine.ModifyAll("Document No.", PurchaseLine."Document No.", false);
-        BillingLine.ModifyAll("Document Line No.", PurchaseLine."Line No.", false);
+        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(PurchaseLine."Document Type"), "Document No.", PurchaseLine."Document No.", "Document Line No.", PurchaseLine."Line No.", false);
 
         UsageDataBilling.SetRange(Partner, Enum::"Service Partner"::Vendor);
         UsageDataBilling.SetRange("Subscription Contract No.", ServiceCommitment."Subscription Contract No.");
         UsageDataBilling.SetRange("Subscription Contract Line No.", ServiceCommitment."Subscription Contract Line No.");
         UsageDataBilling.SetRange("Document Type", Enum::"Usage Based Billing Doc. Type"::None);
         UsageDataBilling.SetRange("Document No.", '');
+        UsageDataBilling.SetFilter("Charge Start Date", '>=%1', TempBillingLine."Billing from");
+        UsageDataBilling.SetFilter("Charge End Date", '<=%1', CalcDate('<1D>', TempBillingLine."Billing to"));
         if UsageDataBilling.FindSet() then begin
             BillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No.", BillingLineNo);
             repeat
@@ -480,6 +499,7 @@ codeunit 8060 "Create Billing Documents"
         UsageDataBilling: Record "Usage Data Billing";
         ServiceCommitment: Record "Subscription Line";
         DirectUnitCost: Decimal;
+        LineAmount: Decimal;
     begin
         if not ServiceCommitment.Get(BillingLine."Subscription Line Entry No.") then
             exit;
@@ -500,9 +520,14 @@ codeunit 8060 "Create Billing Documents"
 
         UsageDataBilling.SetRange(Quantity);
         UsageDataBilling.CalcSums("Cost Amount");
-        if PurchLine.Quantity <> 0 then
-            DirectUnitCost := PurchLine.GetPurchaseDocumentSign() * UsageDataBilling."Cost Amount" / PurchLine.Quantity
-        else
+        LineAmount := UsageDataBilling."Cost Amount";
+        if PurchLine."Document Type" = PurchLine."Document Type"::"Credit Memo" then
+            LineAmount := -LineAmount;
+        if PurchLine.Quantity <> 0 then begin
+            if (LineAmount <> 0) and ((LineAmount < 0) <> (PurchLine.Quantity < 0)) then
+                PurchLine.Validate(Quantity, -PurchLine.Quantity);
+            DirectUnitCost := LineAmount / PurchLine.Quantity;
+        end else
             DirectUnitCost := 0;
         if PurchaseHeader."Prices Including VAT" then
             DirectUnitCost := ToVATInclusiveUnitPrice(DirectUnitCost, PurchLine."VAT %", PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT", PurchLine."Currency Code");
@@ -585,17 +610,23 @@ codeunit 8060 "Create Billing Documents"
     local procedure InsertContractDescriptionPurchaseLines(BillingLine: Record "Billing Line")
     var
         ContractTypeDescription: Text;
+        IsHandled: Boolean;
     begin
-        TranslationHelper.SetGlobalLanguageByCode(PurchaseHeader."Language Code");
-        if FirstContractDescriptionLineInserted then
-            InsertDescriptionPurchaseLine('', 0);
-        InsertDescriptionPurchaseLine(StrSubstNo(ContractNoTxt, BillingLine."Subscription Contract No."), 0);
-        ContractTypeDescription := GetContractTypeDescription(BillingLine."Subscription Contract No.", BillingLine.Partner, PurchaseHeader."Language Code");
-        if ContractTypeDescription <> '' then
-            InsertDescriptionPurchaseLine(ContractTypeDescription, 0);
-        if VendorRecurringBillingGrouping <> VendorRecurringBillingGrouping::Contract then
-            FirstContractDescriptionLineInserted := true;
-        TranslationHelper.RestoreGlobalLanguage();
+        IsHandled := false;
+        OnBeforeInsertContractDescriptionPurchaseLines(PurchaseHeader, BillingLine, FirstContractDescriptionLineInserted, VendorRecurringBillingGrouping, IsHandled);
+        if not IsHandled then begin
+            TranslationHelper.SetGlobalLanguageByCode(PurchaseHeader."Language Code");
+            if FirstContractDescriptionLineInserted then
+                InsertDescriptionPurchaseLine('', 0);
+            InsertDescriptionPurchaseLine(StrSubstNo(ContractNoTxt, BillingLine."Subscription Contract No."), 0);
+            ContractTypeDescription := GetContractTypeDescription(BillingLine."Subscription Contract No.", BillingLine.Partner, PurchaseHeader."Language Code");
+            if ContractTypeDescription <> '' then
+                InsertDescriptionPurchaseLine(ContractTypeDescription, 0);
+            if VendorRecurringBillingGrouping <> VendorRecurringBillingGrouping::Contract then
+                FirstContractDescriptionLineInserted := true;
+            TranslationHelper.RestoreGlobalLanguage();
+        end;
+        OnAfterInsertContractDescriptionPurchaseLines(PurchaseHeader, BillingLine, FirstContractDescriptionLineInserted, VendorRecurringBillingGrouping);
     end;
 
     internal procedure GetContractTypeDescription(ContractNo: Code[20]; Partner: Enum "Service Partner"; LanguageCode: Code[10]): Text[50]
@@ -683,10 +714,12 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Insert(true);
         PurchaseHeader.SetHideValidationDialog(true);
         PurchaseHeader."Recurring Billing" := true;
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
         if PurchaseHeader."Pay-to Vendor No." <> VendorContract."Pay-to Vendor No." then
             PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         OldPurchaseHeader := PurchaseHeader;
         PurchaseHeader.TransferFields(VendorContract, false);
         PurchaseHeader."Recurring Billing" := true;
@@ -708,6 +741,7 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader."Posting Description" := VendorContractLbl + ' ' + VendorContract."No.";
         TranslationHelper.RestoreGlobalLanguage();
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
+        OnAfterCreatePurchaseHeaderFromContract(VendorContract, PurchaseHeader);
         PurchaseHeader.Modify(false);
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
     end;
@@ -725,7 +759,7 @@ codeunit 8060 "Create Billing Documents"
         SalesHeader.Validate("Sell-to Customer No.", CustomerNo);
         SalesHeader.Validate("Posting Date", PostingDate);
         SalesHeader.Validate("Document Date", DocumentDate);
-        SalesHeader.Validate("Currency Code");
+        SalesHeader.Validate("Currency Code", CopyStr(TempBillingLine."Currency Code", 1, MaxStrLen(SalesHeader."Currency Code")));
         CustomerContract.SetLoadFields("External Document No.");
         if CustomerContract.Get(TempBillingLine."Subscription Contract No.") then
             if CustomerContract."External Document No." <> '' then
@@ -764,6 +798,7 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader."Posting Description" := VendorContractLbl + ' ' + TempBillingLine."Subscription Contract No.";
         TranslationHelper.RestoreGlobalLanguage();
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
+        OnAfterCreatePurchaseHeaderForVendorNo(PurchaseHeader, TempBillingLine."Subscription Contract No.");
         PurchaseHeader.Modify(false);
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
     end;
@@ -1078,7 +1113,7 @@ codeunit 8060 "Create Billing Documents"
                 ErrorTextInfo.TableId := Database::"Billing Template";
             end;
             ErrorTextInfo.Verbosity := Verbosity::Error;
-            Error(ErrorText);
+            Error(ErrorTextInfo);
         end;
     end;
 
@@ -1105,7 +1140,7 @@ codeunit 8060 "Create Billing Documents"
             ErrorTextInfo.SystemId := BillingLine.SystemId;
             ErrorTextInfo.TableId := Database::"Billing Line";
             ErrorTextInfo.Verbosity := Verbosity::Error;
-            Error(ErrorText);
+            Error(ErrorTextInfo);
         end;
     end;
 
@@ -1358,7 +1393,7 @@ codeunit 8060 "Create Billing Documents"
         // (incl. automated/background billing) without committing inside the per-line loop.
         // When posting follows, creation and posting are kept atomic and PostCreatedDocuments
         // manages its own commit/rollback.
-        if not PostDocuments then
+        if (not PostDocuments) and (DocumentsCreatedCount > 0) then
             Commit();
     end;
 
@@ -1389,7 +1424,27 @@ codeunit 8060 "Create Billing Documents"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnAfterCreatePurchaseHeaderFromContract(VendorSubscriptionContract: Record "Vendor Subscription Contract"; var PurchaseHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCreatePurchaseHeaderForVendorNo(var PurchaseHeader: Record "Purchase Header"; ContractNo: Code[20])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertSalesLineFromContractLine(var SalesLine: Record "Sales Line"; var TempBillingLine: Record "Billing Line" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInsertSalesLineFromTempBillingLine(var TempBillingLine: Record "Billing Line" temporary; var SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInsertPurchaseLineFromTempBillingLine(var TempBillingLine: Record "Billing Line" temporary; var PurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
     begin
     end;
 
@@ -1400,6 +1455,16 @@ codeunit 8060 "Create Billing Documents"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterInsertContractDescriptionSalesLines(SalesHeader: Record "Sales Header"; BillingLine: Record "Billing Line"; var FirstContractDescriptionLineInserted: Boolean; CustomerRecurringBillingGrouping: Enum "Customer Rec. Billing Grouping")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeInsertContractDescriptionPurchaseLines(PurchaseHeader: Record "Purchase Header"; BillingLine: Record "Billing Line"; var FirstContractDescriptionLineInserted: Boolean; VendorRecurringBillingGrouping: Enum "Vendor Rec. Billing Grouping"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterInsertContractDescriptionPurchaseLines(PurchaseHeader: Record "Purchase Header"; BillingLine: Record "Billing Line"; var FirstContractDescriptionLineInserted: Boolean; VendorRecurringBillingGrouping: Enum "Vendor Rec. Billing Grouping")
     begin
     end;
 

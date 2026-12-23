@@ -18,7 +18,7 @@ codeunit 20504 "Subc. Transfer Management"
     var
         ManufacturingSetup: Record "Manufacturing Setup";
         TempGlobalReservationEntry: Record "Reservation Entry" temporary;
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
@@ -34,7 +34,7 @@ codeunit 20504 "Subc. Transfer Management"
 
     procedure CalcReceiptDateFromProdCompDueDateWithCompTransferLeadTime(ProdOrderComponent: Record "Prod. Order Component") ReceiptDate: Date
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -51,7 +51,7 @@ codeunit 20504 "Subc. Transfer Management"
 
     procedure CheckDirectTransferIsAllowedForTransferHeader(TransferHeader: Record "Transfer Header")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -65,7 +65,7 @@ codeunit 20504 "Subc. Transfer Management"
         ReservationEntry: Record "Reservation Entry";
         ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -101,7 +101,7 @@ codeunit 20504 "Subc. Transfer Management"
 
     procedure ComponentHasExcessReservations(ProdOrderComponent: Record "Prod. Order Component"; MaxQtyBase: Decimal): Boolean
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -116,7 +116,7 @@ codeunit 20504 "Subc. Transfer Management"
         ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
         TotalReservedQtyBase: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -141,7 +141,7 @@ codeunit 20504 "Subc. Transfer Management"
         TempTrackingSpecification: Record "Tracking Specification" temporary;
         CreateReservEntry: Codeunit "Create Reserv. Entry";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -205,7 +205,7 @@ codeunit 20504 "Subc. Transfer Management"
         QtyToReserveBase: Decimal;
         AvailableToReserveBase: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -280,12 +280,31 @@ codeunit 20504 "Subc. Transfer Management"
         end;
     end;
 
+    internal procedure CopyOutboundFlushingMethods(var TransferLine: Record "Transfer Line")
+    var
+        ExistingLine: Record "Transfer Line";
+    begin
+        // Any split line can be the last one cancelled, even across transfer orders.
+        ExistingLine.SetRange("Subc. Prod. Order No.", TransferLine."Subc. Prod. Order No.");
+        ExistingLine.SetRange("Subc. Prod. Order Line No.", TransferLine."Subc. Prod. Order Line No.");
+        ExistingLine.SetRange("Subc. Prod. Ord. Comp Line No.", TransferLine."Subc. Prod. Ord. Comp Line No.");
+        ExistingLine.SetRange("Subc. Return Order", false);
+        ExistingLine.SetRange("Derived From Line No.", 0);
+        ExistingLine.SetRange("Transfer-to Code", TransferLine."Transfer-to Code");
+        ExistingLine.SetRange("Transfer WIP Item", false);
+        ExistingLine.SetLoadFields("Subc. Original Flushing Method", "Subc. Applied Flushing Method");
+        if ExistingLine.FindFirst() then begin
+            TransferLine."Subc. Original Flushing Method" := ExistingLine."Subc. Original Flushing Method";
+            TransferLine."Subc. Applied Flushing Method" := ExistingLine."Subc. Applied Flushing Method";
+        end;
+    end;
+
     procedure UpdateLocationCodeInProdOrderCompAfterDeleteTransferLine(var TransferLine: Record "Transfer Line")
     var
         ProdOrderComponent: Record "Prod. Order Component";
         SubcontractingManagement: Codeunit "Subcontracting Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -309,6 +328,15 @@ codeunit 20504 "Subc. Transfer Management"
         end;
 
         if ProdOrderComponent."Subc. Original Location Code" <> '' then begin
+            // The component stays at the subcontractor while any outbound supply remains.
+            ProdOrderComponent.CalcFields("Subc. Qty.on TransOrder (Base)", "Subc. Qty. in Transit (Base)", "Subc. Qty. transf. to Subcontr");
+            if (ProdOrderComponent."Subc. Qty.on TransOrder (Base)" <> 0) or
+               (ProdOrderComponent."Subc. Qty. in Transit (Base)" <> 0) or
+               (ProdOrderComponent."Subc. Qty. transf. to Subcontr" <> 0)
+            then
+                exit;
+
+            SubcontractingManagement.RestoreOutboundFlushingMethod(ProdOrderComponent, TransferLine);
             SubcontractingManagement.ChangeLocationOnProdOrderComponent(ProdOrderComponent, '', ProdOrderComponent."Subc. Original Location Code", ProdOrderComponent."Subc. Orig. Bin Code");
             ProdOrderComponent."Subc. Original Location Code" := '';
             ProdOrderComponent."Subc. Orig. Bin Code" := '';
@@ -340,6 +368,8 @@ codeunit 20504 "Subc. Transfer Management"
 
     internal procedure CheckSubcPurchLineCanBeDeleted(PurchaseLine: Record "Purchase Line")
     begin
+        if PurchaseLine."Document Type" <> PurchaseLine."Document Type"::Order then
+            exit;
         if not PurchaseLine."Transfer WIP Item" then
             exit;
 

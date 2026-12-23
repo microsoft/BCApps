@@ -6,6 +6,8 @@
 
 namespace Microsoft.Agent.SalesOrderAgent;
 
+using System.Agents;
+using System.AI;
 using System.Environment.Consumption;
 
 page 4585 "SOA Billing Overview"
@@ -70,10 +72,23 @@ page 4585 "SOA Billing Overview"
 
     trigger OnOpenPage()
     var
+        AgentTaskConsumption: Record "Agent Task Consumption";
+        CopilotQuota: Codeunit "Copilot Quota";
         CurrentModule: ModuleInfo;
     begin
         NavApp.GetCurrentModuleInfo(CurrentModule);
         Rec.SetRange("App Id", CurrentModule.Id);
+
+        if not CopilotQuota.IsV2ConsumptionActive() then
+            exit;
+
+        AgentTaskConsumption.SetRange("Agent App ID", CurrentModule.Id);
+        AgentTaskConsumption.SetFilter("Agent User Security ID", Rec.GetFilter("User Id"));
+        AgentTaskConsumption.SetFilter("Task ID", Rec.GetFilter("Agent Task Id"));
+        AgentTaskConsumption.SetFilter("Company Name", Rec.GetFilter("Company Name"));
+        AgentTaskConsumption.SetFilter("Consumption Timestamp", Rec.GetFilter("Consumption DateTime"));
+        Page.RunModal(Page::"Agent AI Consumption", AgentTaskConsumption);
+        CurrPage.Close();
     end;
 
     trigger OnAfterGetRecord()

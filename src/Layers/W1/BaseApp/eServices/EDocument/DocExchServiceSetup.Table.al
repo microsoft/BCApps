@@ -4,11 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.EServices.EDocument;
 
-using System.Integration;
 using System.Privacy;
 using System.Security.Encryption;
 using System.Telemetry;
 using System.Threading;
+using System.Utilities;
 
 table 1275 "Doc. Exch. Service Setup"
 {
@@ -29,11 +29,9 @@ table 1275 "Doc. Exch. Service Setup"
             ExtendedDatatype = URL;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Sign-up URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Sign-up URL");
+                    CheckSecureHttpUrl("Sign-up URL");
             end;
         }
         field(5; "Service URL"; Text[250])
@@ -43,11 +41,11 @@ table 1275 "Doc. Exch. Service Setup"
             ExtendedDatatype = URL;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Service URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Service URL");
+                    CheckSecureHttpUrl("Service URL");
+                if "Service URL" <> xRec."Service URL" then
+                    ClearTokens();
             end;
         }
         field(6; "Sign-in URL"; Text[250])
@@ -57,11 +55,9 @@ table 1275 "Doc. Exch. Service Setup"
             ExtendedDatatype = URL;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Sign-in URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Sign-in URL");
+                    CheckSecureHttpUrl("Sign-in URL");
             end;
         }
 #if not CLEANSCHEMA26
@@ -132,11 +128,9 @@ table 1275 "Doc. Exch. Service Setup"
             DataClassification = OrganizationIdentifiableInformation;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Redirect URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Redirect URL");
+                    CheckSecureHttpUrl("Redirect URL");
             end;
         }
         field(16; "Auth URL"; Text[250])
@@ -147,11 +141,11 @@ table 1275 "Doc. Exch. Service Setup"
             DataClassification = OrganizationIdentifiableInformation;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Auth URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Auth URL");
+                    CheckSecureHttpUrl("Auth URL");
+                if "Auth URL" <> xRec."Auth URL" then
+                    ClearTokens();
             end;
         }
         field(17; "Token URL"; Text[250])
@@ -162,11 +156,11 @@ table 1275 "Doc. Exch. Service Setup"
             DataClassification = OrganizationIdentifiableInformation;
 
             trigger OnValidate()
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Token URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Token URL");
+                    CheckSecureHttpUrl("Token URL");
+                if "Token URL" <> xRec."Token URL" then
+                    ClearTokens();
             end;
         }
         field(18; "Access Token Key"; Guid)
@@ -282,6 +276,19 @@ table 1275 "Doc. Exch. Service Setup"
         DocExchServiceEnabledTxt: Label 'The user enabled document exchange service.', Locked = true;
         DocExchServiceDisabledTxt: Label 'The user disabled document exchange service.', Locked = true;
         TelemetryCategoryTok: Label 'AL Document Exchange Service', Locked = true;
+        InvalidUriErr: Label 'The URI is not valid.';
+        NonSecureUriErr: Label 'The URI is not secure.';
+
+    local procedure CheckSecureHttpUrl(Url: Text)
+    var
+        Uri: Codeunit Uri;
+    begin
+        if not Uri.IsValidUri(Url) then
+            Error(InvalidUriErr);
+        Uri.Init(Url);
+        if not Uri.IsSecureHttpUrl() then
+            Error(NonSecureUriErr);
+    end;
 
     [Scope('OnPrem')]
     procedure SetClientSecret(ClientSecretText: SecretText)
@@ -536,8 +543,19 @@ table 1275 "Doc. Exch. Service Setup"
 
     [Scope('OnPrem')]
     procedure SetURLsToDefault(Sandbox: Boolean)
+    var
+        OldServiceUrl: Text;
+        OldAuthUrl: Text;
+        OldTokenUrl: Text;
     begin
+        OldServiceUrl := "Service URL";
+        OldAuthUrl := "Auth URL";
+        OldTokenUrl := "Token URL";
+
         DocExchServiceMgt.SetURLsToDefault(Rec, Sandbox);
+
+        if ("Service URL" <> OldServiceUrl) or ("Auth URL" <> OldAuthUrl) or ("Token URL" <> OldTokenUrl) then
+            ClearTokens();
     end;
 
     [Scope('OnPrem')]
@@ -588,8 +606,20 @@ table 1275 "Doc. Exch. Service Setup"
     local procedure DisableConnection()
     begin
         Enabled := false;
+        ClearTokens();
         CancelJobQueueEntries();
         LogTelemetryWhenServiceDisabled();
+    end;
+
+    local procedure ClearTokens()
+    begin
+        // Tokens are bound to the endpoints they were issued for, so they must not outlive a disable or an endpoint change.
+        DeleteAccessToken();
+        DeleteRefreshToken();
+        "Id Token" := '';
+        "Token Subject" := '';
+        "Token Issued At" := 0DT;
+        "Token Expired" := false;
     end;
 
     procedure ScheduleJobQueueEntries()

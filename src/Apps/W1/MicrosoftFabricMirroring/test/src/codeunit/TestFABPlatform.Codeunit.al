@@ -5,10 +5,12 @@ using Microsoft.Utilities;
 using System.Fabric;
 using System.Reflection;
 
+//[FEATURE] Fabric platform management
 codeunit 140012 "Test FAB Platform"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    RequiredTestIsolation = Codeunit;
     // Initialize() clears these tables before LowerPermissions is applied in each test.
     var
         Assert: Codeunit "Assert";
@@ -16,15 +18,18 @@ codeunit 140012 "Test FAB Platform"
         LookupState: Codeunit "Fabric Platform Lookup State";
         IsInitialized: Boolean;
         ExpectedMessages: List of [Text];
-        EnableRequestedMsg: Label 'Enable was requested. The platform runs asynchronously; open Export Summary to follow progress.';
-        StartRequestedMsg: Label 'Start was requested. The platform runs asynchronously; open Export Summary to follow progress.';
-        StopRequestedMsg: Label 'Stop was requested. The platform runs asynchronously; open Export Summary to follow progress.';
-        DisableRequestedMsg: Label 'Reset was requested. The platform runs asynchronously; open Export Summary to follow progress.';
+        EnableRequestedMsg: Label 'Enable was requested. The platform runs asynchronously; open Fabric Synchronization Overview to follow progress.';
+        StartRequestedMsg: Label 'Start was requested. The platform runs asynchronously; open Fabric Synchronization Overview to follow progress.';
+        StopRequestedMsg: Label 'Stop was requested. The platform runs asynchronously; open Fabric Synchronization Overview to follow progress.';
+        DisableRequestedMsg: Label 'Reset was requested. The platform runs asynchronously; open Fabric Synchronization Overview to follow progress.';
         SyncAlreadyRunningMsg: Label 'A synchronization run is already in progress. Use Stop synchronization before starting a new run.';
         TestConnectionSuccessMsg: Label 'Connection to Microsoft Fabric succeeded.';
         TableResetMsg: Label 'Table %1 was reset. The next synchronization run will send a full snapshot.', Comment = '%1 = table id';
         TableNothingToResetMsg: Label 'Table %1 has no completed synchronization to reset. The next run will send a full snapshot.', Comment = '%1 = table id';
         UnexpectedEndWatermarkErr: Label 'Unexpected End Watermark for company %1, table %2.', Comment = '%1 = company name, %2 = table id';
+        DestinationChangeBlockedErr: Label 'You cannot change the Fabric workspace or Open Mirroring database while setup is complete or export is enabled.';
+        WorkspaceRoleAssignmentsUrlLbl: Label 'https://api.fabric.microsoft.com/v1/workspaces/11111111-1111-1111-1111-111111111111/roleAssignments', Locked = true;
+        WorkspaceRoleAssignmentsNextPageUrlLbl: Label 'https://api.fabric.microsoft.com/v1/workspaces/11111111-1111-1111-1111-111111111111/roleAssignments?continuationToken=next%3D', Locked = true;
 
     local procedure Initialize()
     var
@@ -38,6 +43,8 @@ codeunit 140012 "Test FAB Platform"
         CredMgt: Codeunit "Fabric Platform Credential Mgt";
         PlatformTestSub: Codeunit "Fabric Platform Test Sub";
     begin
+        // Required selections persist across cleanup.
+        TenantFabricTables.SetFilter("Table ID", '<>%1&<>%2', Database::"Tenant Fabric Export Details", Database::"Tenant Fabric Export Summary");
         TenantFabricTables.DeleteAll(false);
         TenantFabricTableFields.DeleteAll(false);
         TenantFabricSetup.DeleteAll(false);
@@ -48,7 +55,7 @@ codeunit 140012 "Test FAB Platform"
         PlatformTestSub.Reset();
         LookupState.ClearFabricApiToken();
         // Isolated Storage is not rolled back between tests, unlike table data.
-        CredMgt.SetLastEnableRequestedAt(0DT);
+        CredMgt.ClearEnvironmentCredentials();
         if IsInitialized then
             exit;
         IsInitialized := true;
@@ -60,18 +67,59 @@ codeunit 140012 "Test FAB Platform"
         TenantFabricSetup: Record "Tenant Fabric Setup";
         FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
     begin
-        //[SCENARIO] The adapter reads/creates the platform setup singleton (Story 1)
-        //[GIVEN] Initialize
-        Initialize();
-        //[GIVEN] Lower permissions
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+        //[SCENARIO] EnsureSetup initializes a new Fabric setup record
+        //[GIVEN] Initialized
+        this.Initialize();
+        //[GIVEN] Lowered permissions
+        this.CreateFabricPermissionContext();
 
         //[WHEN] EnsureSetup is called
         FabricPlatformMgt.EnsureSetup(TenantFabricSetup);
 
-        //[THEN] Exactly one platform setup record exists
-        Assert.AreEqual(1, TenantFabricSetup.Count(), 'Expected exactly one Tenant Fabric Setup record.');
+        //[THEN] Platform setup has its default lowercase namespaces
+        this.VerifySetupDefaults(TenantFabricSetup);
+    end;
+
+    [Test]
+    procedure NormalizeNamespaceConvertsUppercaseToLowercase()
+    var
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+        Namespace: Text[250];
+    begin
+        //[SCENARIO] Normalize a namespace containing uppercase characters
+        //[GIVEN] Initialized
+        this.Initialize();
+        //[GIVEN] Namespace contains uppercase characters
+        Namespace := 'BusinessCentral';
+        //[GIVEN] Lowered permissions
+        this.CreateFabricPermissionContext();
+
+        //[WHEN] Namespace is normalized
+        FabricPlatformMgt.NormalizeNamespace(Namespace);
+
+        //[THEN] Namespace is lowercase
+        this.VerifyNamespaceEquals('businesscentral', Namespace);
+    end;
+
+    [Test]
+    procedure NormalizeNamespaceLeavesLowercaseUnchanged()
+    var
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+        Namespace: Text[250];
+    begin
+        //[SCENARIO] Normalize a namespace that is already lowercase
+        //[GIVEN] Initialized
+        this.Initialize();
+        //[GIVEN] Namespace is already lowercase
+        Namespace := 'businesscentral_log';
+        //[GIVEN] Lowered permissions
+        this.CreateFabricPermissionContext();
+
+        //[WHEN] Namespace is normalized
+        FabricPlatformMgt.NormalizeNamespace(Namespace);
+
+        //[THEN] Namespace remains lowercase and unchanged
+        this.VerifyNamespaceEquals('businesscentral_log', Namespace);
     end;
 
     [Test]
@@ -94,6 +142,24 @@ codeunit 140012 "Test FAB Platform"
         Assert.IsTrue(TenantFabricTables.Get(Database::"Tenant Fabric Setup"), 'Expected the added table row in Tenant Fabric Tables.');
     end;
 
+    local procedure VerifySetupDefaults(var TenantFabricSetup: Record "Tenant Fabric Setup")
+    begin
+        Assert.AreEqual(1, TenantFabricSetup.Count(), 'Expected exactly one Tenant Fabric Setup record.');
+        Assert.AreEqual('businesscentral', TenantFabricSetup."Fabric Data Namespace", 'Expected the Fabric Data Namespace to be lowercase.');
+        Assert.AreEqual('businesscentral_log', TenantFabricSetup."Fabric Logging Namespace", 'Expected the Fabric Logging Namespace to be lowercase.');
+    end;
+
+    local procedure CreateFabricPermissionContext()
+    begin
+        this.LibraryLowerPermissions.SetOutsideO365Scope();
+        this.LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+    end;
+
+    local procedure VerifyNamespaceEquals(ExpectedNamespace: Text[250]; ActualNamespace: Text[250])
+    begin
+        Assert.AreEqual(ExpectedNamespace, ActualNamespace, 'Expected namespace values to match.');
+    end;
+
     [Test]
     procedure AddTableRejectedAtLimit()
     var
@@ -106,7 +172,7 @@ codeunit 140012 "Test FAB Platform"
         Initialize();
         //[GIVEN] 1000 table rows already exist
         // IDs beyond any real table are not validated, so existing virtual or external tables cannot reject the insert.
-        for i := 1 to FabricPlatformMgt.MaxTableCount() do begin
+        for i := 1 to FabricPlatformMgt.MaxTableCount() - FabricPlatformMgt.SelectedTableCount() do begin
             TenantFabricTables.Init();
             TenantFabricTables."Table ID" := 900000000 + i;
             TenantFabricTables.Insert(false);
@@ -524,6 +590,7 @@ codeunit 140012 "Test FAB Platform"
         //[GIVEN] The privacy notice is approved so the mandatory consent gate passes
         FabricPrivacyNotice.Approve();
         //[GIVEN] No client ID configured
+        CredMgt.SetCustomAppEnabled(true);
         CredMgt.SetClientId('');
         //[GIVEN] Lower permissions
         LibraryLowerPermissions.SetOutsideO365Scope();
@@ -549,6 +616,7 @@ codeunit 140012 "Test FAB Platform"
         //[GIVEN] The privacy notice is approved so the mandatory consent gate passes
         FabricPrivacyNotice.Approve();
         //[GIVEN] A non-GUID client ID is configured
+        CredMgt.SetCustomAppEnabled(true);
         CredMgt.SetClientId('not-a-guid');
         //[GIVEN] Lower permissions
         LibraryLowerPermissions.SetOutsideO365Scope();
@@ -574,6 +642,7 @@ codeunit 140012 "Test FAB Platform"
         //[GIVEN] The privacy notice is approved so the mandatory consent gate passes
         FabricPrivacyNotice.Approve();
         //[GIVEN] A valid Client ID but no Client Secret configured
+        CredMgt.SetCustomAppEnabled(true);
         CredMgt.SetClientId('11111111-1111-1111-1111-111111111111');
         //[GIVEN] Lower permissions
         LibraryLowerPermissions.SetOutsideO365Scope();
@@ -664,6 +733,7 @@ codeunit 140012 "Test FAB Platform"
         //[SCENARIO] A Client ID stored through Credential Mgt is returned unchanged
         //[GIVEN] Initialize
         Initialize();
+        CredMgt.SetCustomAppEnabled(true);
         //[GIVEN] Lower permissions
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
@@ -672,7 +742,7 @@ codeunit 140012 "Test FAB Platform"
         CredMgt.SetClientId('11111111-1111-1111-1111-111111111111');
 
         //[THEN] The same client ID is returned
-        Assert.AreEqual('11111111-1111-1111-1111-111111111111', CredMgt.GetClientId(), 'Expected the stored client ID to be returned.');
+        Assert.AreEqual('11111111-1111-1111-1111-111111111111', CredMgt.GetCustomClientId(), 'Expected the stored client ID to be returned.');
     end;
 
     [Test]
@@ -807,6 +877,32 @@ codeunit 140012 "Test FAB Platform"
     end;
 
     [Test]
+    procedure GetWorkspacesShowsHttpFailureMessage()
+    var
+        TempBuffer: Record "Name/Value Buffer" temporary;
+        AdminClient: Codeunit "Fabric Platform Admin Client";
+        FabricPrivacyNotice: Codeunit "Fabric Privacy Notice";
+        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
+        SampleTokenLbl: Label 'sample-token0', Locked = true;
+        Token: SecretText;
+    begin
+        Initialize();
+        FabricPrivacyNotice.Approve();
+        Token := SecretStrSubstNo(SampleTokenLbl);
+        LookupState.SetFabricApiToken(Token, 3600);
+        PlatformTestSub.AddMockHttpResponse(403, '{}', 'GET', 'https://api.fabric.microsoft.com/v1/workspaces');
+        BindSubscription(PlatformTestSub);
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+
+        asserterror AdminClient.GetWorkspaces(TempBuffer);
+
+        Assert.ExpectedError('Failed to retrieve workspaces. Contact your administrator if the problem persists.');
+        PlatformTestSub.AssertHttpRequestsComplete();
+        UnbindSubscription(PlatformTestSub);
+    end;
+
+    [Test]
     procedure GetWorkspacesErrorsOnMalformedResponse()
     var
         TempBuffer: Record "Name/Value Buffer" temporary;
@@ -911,37 +1007,140 @@ codeunit 140012 "Test FAB Platform"
     end;
 
     [Test]
-    procedure AddServicePrincipalToWorkspaceFailsWhenAlreadyMember()
+    procedure AddConnectionRequiresPrincipalIdForFirstParty()
+    begin
+        VerifyAddConnectionRequiresPrincipalId(false);
+    end;
+
+    [Test]
+    procedure AddConnectionRequiresPrincipalIdForCustomApp()
+    begin
+        VerifyAddConnectionRequiresPrincipalId(true);
+    end;
+
+    local procedure VerifyAddConnectionRequiresPrincipalId(UseCustomApp: Boolean)
     var
         AdminClient: Codeunit "Fabric Platform Admin Client";
         CredMgt: Codeunit "Fabric Platform Credential Mgt";
         FabricPrivacyNotice: Codeunit "Fabric Privacy Notice";
-        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
-        SampleTokenLbl: Label 'sample-token0', Locked = true;
-        Token: SecretText;
     begin
-        //[SCENARIO] AddServicePrincipalToWorkspace reports a friendly error on HTTP 409
-        //[GIVEN] Initialize
         Initialize();
-        //[GIVEN] The privacy notice is approved so the mandatory consent gate passes
+        CredMgt.SetCustomAppEnabled(UseCustomApp);
         FabricPrivacyNotice.Approve();
-        //[GIVEN] A cached Fabric API token so no real OAuth flow is triggered
-        CredMgt.SetClientId('11111111-1111-1111-1111-111111111111');
-        Token := SecretStrSubstNo(SampleTokenLbl);
-        LookupState.SetFabricApiToken(Token, 3600);
-        //[GIVEN] The HTTP handler is mocked to return a 409 conflict response
-        BindSubscription(PlatformTestSub);
-        PlatformTestSub.SetMockHttpResponse(409, '{}');
-        //[GIVEN] Lower permissions
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
 
-        //[WHEN] The service principal is added to the workspace
+        asserterror AdminClient.AddConnectionToWorkspace('11111111-1111-1111-1111-111111111111');
+
+        Assert.ExpectedError('Principal ID is missing');
+    end;
+
+    [Test]
+    procedure AddServicePrincipalToWorkspaceSucceedsWhenAlreadyContributor()
+    var
+        AdminClient: Codeunit "Fabric Platform Admin Client";
+        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
+    begin
+        //[GIVEN] The principal already has Contributor access
+        InitializeWorkspaceRoleConflict(PlatformTestSub);
+        PlatformTestSub.AddMockHttpResponse(200, GetWorkspaceRoleResponse('22222222-2222-2222-2222-222222222222', 'Contributor', ''), 'GET', WorkspaceRoleAssignmentsUrlLbl);
+
+        //[WHEN] Adding the principal returns a conflict
+        AdminClient.AddServicePrincipalToWorkspace('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+
+        //[THEN] Existing access is verified before reporting success
+        PlatformTestSub.AssertHttpRequestsComplete();
+        UnbindSubscription(PlatformTestSub);
+    end;
+
+    [Test]
+    procedure AddServicePrincipalToWorkspaceFailsForExistingViewer()
+    var
+        AdminClient: Codeunit "Fabric Platform Admin Client";
+        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
+    begin
+        //[GIVEN] The principal only has Viewer access
+        InitializeWorkspaceRoleConflict(PlatformTestSub);
+        PlatformTestSub.AddMockHttpResponse(200, GetWorkspaceRoleResponse('22222222-2222-2222-2222-222222222222', 'Viewer', ''), 'GET', WorkspaceRoleAssignmentsUrlLbl);
+
+        //[WHEN] Adding the principal returns a conflict
         asserterror AdminClient.AddServicePrincipalToWorkspace('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
 
-        //[THEN] The already-a-member conflict is reported
-        Assert.ExpectedError('already a member');
+        //[THEN] Contributor-or-higher access is required
+        Assert.ExpectedError('Contributor, Member, or Admin');
+        PlatformTestSub.AssertHttpRequestsComplete();
         UnbindSubscription(PlatformTestSub);
+    end;
+
+    [Test]
+    procedure AddServicePrincipalToWorkspaceChecksRolesOnNextPage()
+    var
+        AdminClient: Codeunit "Fabric Platform Admin Client";
+        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
+    begin
+        //[GIVEN] Another principal is on the first page and this principal is an Admin on the next
+        InitializeWorkspaceRoleConflict(PlatformTestSub);
+        PlatformTestSub.AddMockHttpResponse(200, GetWorkspaceRoleResponse('33333333-3333-3333-3333-333333333333', 'Contributor', WorkspaceRoleAssignmentsNextPageUrlLbl), 'GET', WorkspaceRoleAssignmentsUrlLbl);
+        PlatformTestSub.AddMockHttpResponse(200, GetWorkspaceRoleResponse('22222222-2222-2222-2222-222222222222', 'Admin', ''), 'GET', WorkspaceRoleAssignmentsNextPageUrlLbl);
+
+        //[WHEN] Adding the principal returns a conflict
+        AdminClient.AddServicePrincipalToWorkspace('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+
+        //[THEN] All pages are checked and higher access is accepted
+        PlatformTestSub.AssertHttpRequestsComplete();
+        UnbindSubscription(PlatformTestSub);
+    end;
+
+    [Test]
+    procedure AddServicePrincipalToWorkspaceFailsWhenRoleLookupFails()
+    var
+        AdminClient: Codeunit "Fabric Platform Admin Client";
+        PlatformTestSub: Codeunit "Fabric Platform Test Sub";
+    begin
+        //[GIVEN] Existing workspace roles cannot be read
+        InitializeWorkspaceRoleConflict(PlatformTestSub);
+        PlatformTestSub.AddMockHttpResponse(403, '{}', 'GET', WorkspaceRoleAssignmentsUrlLbl);
+
+        //[WHEN] Adding the principal returns a conflict
+        asserterror AdminClient.AddServicePrincipalToWorkspace('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+
+        //[THEN] Failure to verify access is not treated as success
+        Assert.ExpectedError('Failed to verify the existing workspace role');
+        PlatformTestSub.AssertHttpRequestsComplete();
+        UnbindSubscription(PlatformTestSub);
+    end;
+
+    local procedure InitializeWorkspaceRoleConflict(var PlatformTestSub: Codeunit "Fabric Platform Test Sub")
+    var
+        FabricPrivacyNotice: Codeunit "Fabric Privacy Notice";
+        Token: SecretText;
+        SampleTokenLbl: Label 'sample-token0', Locked = true;
+    begin
+        Initialize();
+        FabricPrivacyNotice.Approve();
+        Token := SecretStrSubstNo(SampleTokenLbl);
+        LookupState.SetFabricApiToken(Token, 3600);
+        PlatformTestSub.SetMockHttpResponse(409, '{}');
+        BindSubscription(PlatformTestSub);
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+    end;
+
+    local procedure GetWorkspaceRoleResponse(PrincipalId: Text; Role: Text; ContinuationUri: Text) ResponseBody: Text
+    var
+        RootObj: JsonObject;
+        AssignmentObj: JsonObject;
+        PrincipalObj: JsonObject;
+        Assignments: JsonArray;
+    begin
+        PrincipalObj.Add('id', PrincipalId);
+        AssignmentObj.Add('principal', PrincipalObj);
+        AssignmentObj.Add('role', Role);
+        Assignments.Add(AssignmentObj);
+        RootObj.Add('value', Assignments);
+        if ContinuationUri <> '' then
+            RootObj.Add('continuationUri', ContinuationUri);
+        RootObj.WriteTo(ResponseBody);
     end;
 
     [TryFunction]
@@ -1584,6 +1783,140 @@ codeunit 140012 "Test FAB Platform"
         VerifyEndWatermark(SucceededRunId, 'CRONUS', Database::"Tenant Fabric Setup", '');
         VerifyNoPendingMessages();
     end;
+
+    [Test]
+    procedure RejectDestinationChangeAfterSetupCompleted()
+    var
+        TenantFabricSetup: Record "Tenant Fabric Setup";
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+    begin
+        //[SCENARIO] Check destination changes after setup completes and synchronization stops
+        //[GIVEN] Completed setup with export disabled
+        CreateDestinationSetup(TenantFabricSetup, true, false);
+        //[GIVEN] Setup committed so it survives the expected error's rollback
+        Commit();
+        //[GIVEN] Lower permissions
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+
+        //[WHEN] Destination editing is requested
+        asserterror FabricPlatformMgt.CheckCanChangeDestination(TenantFabricSetup);
+
+        //[THEN] Reset is required and the saved destination is unchanged
+        VerifyDestinationChangeRejected(TenantFabricSetup);
+    end;
+
+    [Test]
+    procedure RejectDestinationChangeWhileExportEnabled()
+    var
+        TenantFabricSetup: Record "Tenant Fabric Setup";
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+    begin
+        //[SCENARIO] Check destination changes while export is enabled
+        //[GIVEN] Enabled export without completed setup
+        CreateDestinationSetup(TenantFabricSetup, false, true);
+        //[GIVEN] Setup committed so it survives the expected error's rollback
+        Commit();
+        //[GIVEN] Lower permissions
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+
+        //[WHEN] Destination editing is requested
+        asserterror FabricPlatformMgt.CheckCanChangeDestination(TenantFabricSetup);
+
+        //[THEN] Reset is required and the saved destination is unchanged
+        VerifyDestinationChangeRejected(TenantFabricSetup);
+    end;
+
+    [Test]
+    procedure AllowDestinationChangeBeforeSetup()
+    var
+        TenantFabricSetup: Record "Tenant Fabric Setup";
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+    begin
+        //[SCENARIO] Check destination changes before connecting to Fabric
+        //[GIVEN] Setup and export are not enabled
+        CreateDestinationSetup(TenantFabricSetup, false, false);
+        //[GIVEN] Lower permissions
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+
+        //[WHEN] Destination editing is requested
+        FabricPlatformMgt.CheckCanChangeDestination(TenantFabricSetup);
+
+        //[THEN] Editing is allowed without changing the saved setup
+        VerifyDestinationUnchanged(TenantFabricSetup);
+    end;
+
+    [Test]
+    procedure RejectDestinationChangeWithStaleSetup()
+    var
+        TenantFabricSetup: Record "Tenant Fabric Setup";
+        StaleSetup: Record "Tenant Fabric Setup";
+        FabricPlatformMgt: Codeunit "Fabric Platform Mgt";
+    begin
+        //[SCENARIO] Check destination changes using stale setup state
+        //[GIVEN] Saved setup is complete but the caller still has an incomplete setup record
+        CreateDestinationSetup(TenantFabricSetup, true, false);
+        //[GIVEN] Setup committed so it survives the expected error's rollback
+        Commit();
+        //[GIVEN] A stale copy of the saved setup
+        StaleSetup := TenantFabricSetup;
+        StaleSetup."Setup Complete" := false;
+        //[GIVEN] Lower permissions
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddPermissionSet('Fabric Exp Admin');
+
+        //[WHEN] Destination editing is requested using the stale record
+        asserterror FabricPlatformMgt.CheckCanChangeDestination(StaleSetup);
+
+        //[THEN] Saved setup state requires Reset and preserves the destination
+        VerifyDestinationChangeRejected(TenantFabricSetup);
+    end;
+
+    #region Destination fixtures
+
+    local procedure CreateDestinationSetup(var TenantFabricSetup: Record "Tenant Fabric Setup"; SetupComplete: Boolean; ExportEnabled: Boolean)
+    begin
+        TenantFabricSetup.DeleteAll(false);
+        TenantFabricSetup.Init();
+        TenantFabricSetup."Fabric Workspace ID" := CreateGuid();
+        TenantFabricSetup."Fabric Workspace Name" := 'Original workspace';
+        TenantFabricSetup."Fabric Lakehouse ID" := CreateGuid();
+        TenantFabricSetup."Fabric Data Namespace" := 'BusinessCentral';
+        TenantFabricSetup."Fabric Logging Namespace" := 'BusinessCentral_log';
+        TenantFabricSetup."Minutes Between Exports" := 5;
+        TenantFabricSetup."Max Consecutive Failed Runs" := 2;
+        TenantFabricSetup."Setup Complete" := SetupComplete;
+        TenantFabricSetup."Export Enabled" := ExportEnabled;
+        TenantFabricSetup.Insert(false);
+    end;
+
+    #endregion
+
+    #region Destination verification
+
+    local procedure VerifyDestinationChangeRejected(ExpectedSetup: Record "Tenant Fabric Setup")
+    begin
+        Assert.ExpectedError(DestinationChangeBlockedErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyDestinationUnchanged(ExpectedSetup);
+    end;
+
+    local procedure VerifyDestinationUnchanged(ExpectedSetup: Record "Tenant Fabric Setup")
+    var
+        ActualSetup: Record "Tenant Fabric Setup";
+    begin
+        ActualSetup.Get(ExpectedSetup."Setup ID");
+        Assert.AreEqual(ExpectedSetup."Fabric Workspace ID", ActualSetup."Fabric Workspace ID", 'Unexpected workspace ID.');
+        Assert.AreEqual(ExpectedSetup."Fabric Workspace Name", ActualSetup."Fabric Workspace Name", 'Unexpected workspace name.');
+        Assert.AreEqual(ExpectedSetup."Fabric Lakehouse ID", ActualSetup."Fabric Lakehouse ID", 'Unexpected mirrored database ID.');
+        Assert.AreEqual(ExpectedSetup."Setup Complete", ActualSetup."Setup Complete", 'Unexpected setup completion state.');
+        Assert.AreEqual(ExpectedSetup."Export Enabled", ActualSetup."Export Enabled", 'Unexpected export enablement state.');
+        Assert.AreEqual(ExpectedSetup."Minutes Between Exports", ActualSetup."Minutes Between Exports", 'Unexpected export interval.');
+    end;
+
+    #endregion
 
     local procedure CreateRunningExportSummary() RunId: Guid
     var

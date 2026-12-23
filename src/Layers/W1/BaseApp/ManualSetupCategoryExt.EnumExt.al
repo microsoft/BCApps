@@ -58,4 +58,8 @@ enumextension 1876 "Manual Setup Category Ext" extends "Manual Setup Category"
     {
         Caption = 'Intercompany';
     }
+    value(14; Manufacturing)
+    {
+        Caption = 'Manufacturing';
+    }
 }

@@ -15,8 +15,13 @@ using Microsoft.eServices.EDocument.Processing.Message;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
 using Microsoft.Inventory.Location;
@@ -45,7 +50,9 @@ codeunit 139883 "E-Doc Process Test"
         LibraryEDoc: Codeunit "Library - E-Document";
         EDocImplState: Codeunit "E-Doc. Impl. State";
         LibraryLowerPermission: Codeunit "Library - Lower Permissions";
+        LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryItemReference: Codeunit "Library - Item Reference";
         LibraryPurchase: Codeunit "Library - Purchase";
         IsInitialized: Boolean;
 
@@ -518,6 +525,316 @@ codeunit 139883 "E-Doc Process Test"
         Assert.IsFalse(PurchaseHeader.IsEmpty(), 'The purchase header should be created.');
     end;
 
+    [Test]
+    procedure FinishDraftKeepsUnitOfMeasureOnGLAccountLine()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        UnitOfMeasure: Record "Unit of Measure";
+        VATPostingSetup: Record "VAT Posting Setup";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A G/L account draft line keeps its unit of measure when the draft is turned into a purchase line.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and a unit of measure
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+
+        // [GIVEN] A draft line for a G/L account carrying that unit of measure
+        VATPostingSetup.SetRange("VAT Bus. Posting Group", Vendor."VAT Bus. Posting Group");
+        VATPostingSetup.FindFirst();
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Validate("Direct Posting", true);
+        GLAccount.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        GLAccount.Modify(true);
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::"G/L Account", GLAccount."No.", UnitOfMeasure.Code, '');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line carries the unit of measure from the draft
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(UnitOfMeasure.Code, PurchaseLine."Unit of Measure Code", 'The G/L account line should keep the unit of measure from the draft.');
+    end;
+
+    [Test]
+    procedure FinishDraftKeepsUnitOfMeasureOnItemLine()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An item draft line keeps its unit of measure instead of falling back to the item default.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and an item with a second unit of measure
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 12);
+
+        // [GIVEN] A draft line for that item carrying the second unit of measure
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, Item."No.", ItemUnitOfMeasure.Code, '');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line carries the unit of measure from the draft and not the item default
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(ItemUnitOfMeasure.Code, PurchaseLine."Unit of Measure Code", 'The item line should keep the unit of measure from the draft.');
+
+        // [THEN] The quantity conversion follows the unit of measure that was kept
+        Assert.AreEqual(12, PurchaseLine."Qty. per Unit of Measure", 'The quantity per unit of measure should follow the unit of measure from the draft.');
+    end;
+
+    [Test]
+    procedure FinishDraftKeepsVariantCodeOnItemLine()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An item draft line keeps its variant code when the draft is turned into a purchase line.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and an item with a variant
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(Item);
+        LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+
+        // [GIVEN] A draft line for that item carrying the variant
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, Item."No.", '', ItemVariant.Code);
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line carries the variant from the draft
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(ItemVariant.Code, PurchaseLine."Variant Code", 'The item line should keep the variant code from the draft.');
+    end;
+
+    [Test]
+    procedure FinishDraftPrefersDraftUnitOfMeasureOverItemReference()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        Item: Record Item;
+        ItemReference: Record "Item Reference";
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The draft unit of measure wins over the one the item reference applies during validation.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and an item with a second unit of measure
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 12);
+
+        // [GIVEN] A vendor item reference that carries the base unit of measure instead
+        LibraryItemReference.CreateItemReference(
+            ItemReference, Item."No.", '', Item."Base Unit of Measure",
+            "Item Reference Type"::Vendor, Vendor."No.", 'EDOCUOMREF');
+
+        // [GIVEN] A draft line pointing at that reference but carrying the second unit of measure
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, Item."No.", ItemUnitOfMeasure.Code, '');
+        EDocumentPurchaseLine."[BC] Item Reference No." := ItemReference."Reference No.";
+        EDocumentPurchaseLine.Modify();
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line keeps the draft unit of measure and not the item reference one
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(ItemUnitOfMeasure.Code, PurchaseLine."Unit of Measure Code", 'The draft unit of measure should win over the item reference unit of measure.');
+    end;
+
+    [Test]
+    procedure FinishDraftWithoutUnitOfMeasureFallsBackToItemDefault()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        Item: Record Item;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A draft line without a unit of measure still gets the item default, so unresolved units are not turned into blanks.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and an item
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(Item);
+
+        // [GIVEN] A draft line for that item without a unit of measure
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, Item."No.", '', '');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line falls back to the item unit of measure
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(Item."Base Unit of Measure", PurchaseLine."Unit of Measure Code", 'A draft line without a unit of measure should fall back to the item default.');
+    end;
+
+    [Test]
+    procedure ReassigningDraftItemClearsUnitOfMeasureNotDefinedForNewItem()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PreviousItem: Record Item;
+        NewItem: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Reassigning a draft line to another item drops a unit of measure the new item does not have, so the purchase line falls back to the new item default.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice, an item with a second unit of measure and another item without it
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(PreviousItem);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, PreviousItem."No.", 12);
+        LibraryEDoc.CreateItemWithStandardVAT(NewItem);
+
+        // [GIVEN] A draft line for the first item carrying its second unit of measure
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, PreviousItem."No.", ItemUnitOfMeasure.Code, '');
+
+        // [WHEN] The draft line is reassigned to the other item
+        EDocumentPurchaseLine.Validate("[BC] Purchase Type No.", NewItem."No.");
+        EDocumentPurchaseLine.Modify();
+
+        // [THEN] The unit of measure of the previous item is cleared from the draft line
+        Assert.AreEqual('', EDocumentPurchaseLine."[BC] Unit of Measure", 'A unit of measure that the new item does not have should be cleared.');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line uses the default unit of measure of the new item
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(NewItem."Base Unit of Measure", PurchaseLine."Unit of Measure Code", 'The purchase line should use the default unit of measure of the new item.');
+    end;
+
+    [Test]
+    procedure ReassigningDraftItemKeepsUnitOfMeasureDefinedForNewItem()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PreviousItem: Record Item;
+        NewItem: Record Item;
+        PreviousItemUnitOfMeasure: Record "Item Unit of Measure";
+        NewItemUnitOfMeasure: Record "Item Unit of Measure";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Reassigning a draft line to another item keeps a unit of measure the new item also has.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice and two items that share a second unit of measure with different conversions
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(PreviousItem);
+        LibraryInventory.CreateItemUnitOfMeasureCode(PreviousItemUnitOfMeasure, PreviousItem."No.", 12);
+        LibraryEDoc.CreateItemWithStandardVAT(NewItem);
+        LibraryInventory.CreateItemUnitOfMeasure(NewItemUnitOfMeasure, NewItem."No.", PreviousItemUnitOfMeasure.Code, 6);
+
+        // [GIVEN] A draft line for the first item carrying the shared unit of measure
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, PreviousItem."No.", PreviousItemUnitOfMeasure.Code, '');
+
+        // [WHEN] The draft line is reassigned to the other item
+        EDocumentPurchaseLine.Validate("[BC] Purchase Type No.", NewItem."No.");
+        EDocumentPurchaseLine.Modify();
+
+        // [THEN] The shared unit of measure stays on the draft line
+        Assert.AreEqual(PreviousItemUnitOfMeasure.Code, EDocumentPurchaseLine."[BC] Unit of Measure", 'A unit of measure that the new item also has should be kept.');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line uses the shared unit of measure with the conversion of the new item
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(PreviousItemUnitOfMeasure.Code, PurchaseLine."Unit of Measure Code", 'The purchase line should keep the shared unit of measure.');
+        Assert.AreEqual(6, PurchaseLine."Qty. per Unit of Measure", 'The quantity per unit of measure should follow the new item.');
+    end;
+
+    [Test]
+    procedure ReassigningDraftItemClearsVariantOfPreviousItem()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PreviousItem: Record Item;
+        NewItem: Record Item;
+        ItemVariant: Record "Item Variant";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Reassigning a draft line to another item drops the variant code of the previous item.
+
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A purchase invoice, an item with a variant and another item
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(PreviousItem);
+        LibraryInventory.CreateItemVariant(ItemVariant, PreviousItem."No.");
+        LibraryEDoc.CreateItemWithStandardVAT(NewItem);
+
+        // [GIVEN] A draft line for the first item carrying its variant
+        CreateDraftPurchaseLine(EDocumentPurchaseLine, EDocument, Enum::"Purchase Line Type"::Item, PreviousItem."No.", '', ItemVariant.Code);
+
+        // [WHEN] The draft line is reassigned to the other item
+        EDocumentPurchaseLine.Validate("[BC] Purchase Type No.", NewItem."No.");
+        EDocumentPurchaseLine.Modify();
+
+        // [THEN] The variant code of the previous item is cleared from the draft line
+        Assert.AreEqual('', EDocumentPurchaseLine."[BC] Variant Code", 'The variant code of the previous item should be cleared.');
+
+        // [WHEN] The draft line is turned into a purchase line
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+
+        // [THEN] The purchase line is created for the new item without a variant
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
+        Assert.AreEqual(NewItem."No.", PurchaseLine."No.", 'The purchase line should be created for the new item.');
+        Assert.AreEqual('', PurchaseLine."Variant Code", 'The purchase line should not carry the variant of the previous item.');
+    end;
+
     #region HistoricalMatchingTest
 
     [Test]
@@ -603,6 +920,73 @@ codeunit 139883 "E-Doc Process Test"
         Assert.RecordCount(EDocRecordLink, 0);
     end;
     #endregion
+
+    [Test]
+    procedure DraftOfOtherServiceIsPreparedWithAndWithoutAgentDrivenLineMatching()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        PreparePurchaseEDocDraft: Codeunit "Prepare Purchase E-Doc. Draft";
+    begin
+        // [SCENARIO] Agent-driven line matching does not skip preparing drafts of e-documents of other services, such as PEPPOL invoices
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A PEPPOL invoice of the vendor read into a draft of a PEPPOL E-Document service
+        ReadPEPPOLInvoiceIntoDraft(EDocument);
+
+        // [WHEN] The draft is prepared with agent-driven line matching
+        PreparePurchaseEDocDraft.PrepareDraft(EDocument, TempEDocImportParams, true);
+
+        // [THEN] The vendor is assigned
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual(Vendor."No.", EDocumentPurchaseHeader."[BC] Vendor No.", 'The draft of an e-document of another service must be prepared with agent-driven line matching.');
+
+        // [GIVEN] Another PEPPOL invoice of the vendor read into a draft
+        ReadPEPPOLInvoiceIntoDraft(EDocument);
+
+        // [WHEN] The draft is prepared without agent-driven line matching
+        PreparePurchaseEDocDraft.PrepareDraft(EDocument, TempEDocImportParams, false);
+
+        // [THEN] The vendor is assigned
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual(Vendor."No.", EDocumentPurchaseHeader."[BC] Vendor No.", 'The draft of an e-document of another service must be prepared without agent-driven line matching.');
+    end;
+
+    [Test]
+    procedure DraftOfAgentServiceIsLeftToAgentOnlyWithAgentDrivenLineMatching()
+    var
+        AgentEDocumentService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        PreparePurchaseEDocDraft: Codeunit "Prepare Purchase E-Doc. Draft";
+    begin
+        // [SCENARIO] Only with agent-driven line matching, the drafts of the Payables Agent's e-documents are left to the agent to prepare
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A PEPPOL invoice of the vendor read into a draft of the Payables Agent's E-Document service
+        ReadPEPPOLInvoiceIntoDraft(EDocument);
+        if not AgentEDocumentService.Get('AGENT') then begin
+            AgentEDocumentService.Code := 'AGENT';
+            AgentEDocumentService.Insert();
+        end;
+        EDocument.Service := AgentEDocumentService.Code;
+
+        // [WHEN] The draft is prepared with agent-driven line matching
+        PreparePurchaseEDocDraft.PrepareDraft(EDocument, TempEDocImportParams, true);
+
+        // [THEN] The draft is not prepared, so no vendor is assigned
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."[BC] Vendor No.", 'The draft of the agent''s e-document must be left to the agent with agent-driven line matching.');
+
+        // [WHEN] The draft is prepared without agent-driven line matching
+        PreparePurchaseEDocDraft.PrepareDraft(EDocument, TempEDocImportParams, false);
+
+        // [THEN] The vendor is assigned
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual(Vendor."No.", EDocumentPurchaseHeader."[BC] Vendor No.", 'The draft of the agent''s e-document must be prepared without agent-driven line matching.');
+    end;
 
     [Test]
     procedure AdditionalFieldsAreConsideredWhenCreatingPurchaseInvoice()
@@ -1203,6 +1587,69 @@ codeunit 139883 "E-Doc Process Test"
     end;
 
     [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure FinishDraftCreditMemoKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing a credit memo draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] A credit memo draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Credit Memo", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase credit memo has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesExclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices excluding VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor without Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", false);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
     [HandlerFunctions('EditDimensionSetEntriesHandler')]
     procedure ManuallyAddedDimensionsOnDraftAreCarriedToPurchaseInvoice()
     var
@@ -1299,6 +1746,675 @@ codeunit 139883 "E-Doc Process Test"
         EDocRecordLink.SetRange("Target Table No.", Database::"Purchase Header");
         EDocRecordLink.SetRange("Target SystemId", PurchaseHeader.SystemId);
         Assert.RecordCount(EDocRecordLink, 1);
+    end;
+
+    [Test]
+    procedure CreditNoteIsAppliedToOpenOriginalInvoice()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        PurchaseHeader: Record "Purchase Header";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] A credit note that states the original invoice is applied to it
+        Initialize(Enum::"Service Integration"::"Mock");
+        EDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        EDocumentService.Modify();
+
+        // [GIVEN] The vendor's invoice 103033 is really posted and still open
+        PostedInvoiceNo := PostPurchaseInvoice(Vendor."No.", '103033', 'XYZ', 4000);
+
+        // [WHEN] The PEPPOL credit note referencing invoice 103033 is processed to the draft
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Prepare draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note draft should be prepared');
+
+        // [THEN] The draft already shows the invoice it will be applied to
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual(PostedInvoiceNo, EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must show the posted invoice to apply to.');
+
+        // [WHEN] The draft is finalized
+        FinishDraft(EDocument);
+
+        // [THEN] The credit memo is applied to the posted invoice
+        EDocument.Get(EDocument."Entry No");
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual(PurchaseHeader."Applies-to Doc. Type"::Invoice, PurchaseHeader."Applies-to Doc. Type", 'Applies-to Doc. Type must be Invoice.');
+        Assert.AreEqual(PostedInvoiceNo, PurchaseHeader."Applies-to Doc. No.", 'Applies-to Doc. No. must be the posted invoice.');
+    end;
+
+
+
+
+
+    [Test]
+    procedure PostedCreditMemoReducesRemainingAmountOfOriginalInvoice()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        PurchaseHeader: Record "Purchase Header";
+        InvoiceLedgerEntry: Record "Vendor Ledger Entry";
+        CreditMemoLedgerEntry: Record "Vendor Ledger Entry";
+        PostedInvoiceNo: Code[20];
+        PostedCreditMemoNo: Code[20];
+        RemainingBeforeCredit: Decimal;
+    begin
+        // [SCENARIO] Posting the created credit memo applies it in the vendor ledger and reduces the invoice's remaining amount
+        Initialize(Enum::"Service Integration"::"Mock");
+        EDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        EDocumentService.Modify();
+
+        // [GIVEN] The vendor's invoice 103033 is posted for real and is open
+        PostedInvoiceNo := PostPurchaseInvoice(Vendor."No.", '103033', 'XYZ', 4000);
+        GetVendorLedgerEntry(InvoiceLedgerEntry, PostedInvoiceNo, InvoiceLedgerEntry."Document Type"::Invoice);
+        RemainingBeforeCredit := Abs(InvoiceLedgerEntry."Remaining Amount");
+        Assert.IsTrue(InvoiceLedgerEntry.Open, 'The posted invoice must be open before the credit memo is posted.');
+        Assert.AreNotEqual(0, RemainingBeforeCredit, 'The posted invoice must have a remaining amount.');
+
+        // [WHEN] The credit note that states invoice 103033 is processed and finalized
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Prepare draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note draft should be prepared');
+        FinishDraft(EDocument);
+
+        EDocument.Get(EDocument."Entry No");
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual(PostedInvoiceNo, PurchaseHeader."Applies-to Doc. No.", 'The credit memo must be applied to the posted invoice.');
+
+        // [GIVEN] The credit memo meets the posting requirements of the test company
+        PrepareCreditMemoForPosting(PurchaseHeader);
+
+        // [WHEN] The credit memo is posted
+        PostedCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The credit memo is applied, so it does not stay open
+        GetVendorLedgerEntry(CreditMemoLedgerEntry, PostedCreditMemoNo, CreditMemoLedgerEntry."Document Type"::"Credit Memo");
+        Assert.IsFalse(CreditMemoLedgerEntry.Open, 'The posted credit memo must be applied, not left open.');
+
+        // [THEN] The invoice's remaining amount is reduced by the credit memo
+        GetVendorLedgerEntry(InvoiceLedgerEntry, PostedInvoiceNo, InvoiceLedgerEntry."Document Type"::Invoice);
+        Assert.AreEqual(
+            RemainingBeforeCredit - Abs(CreditMemoLedgerEntry.Amount), Abs(InvoiceLedgerEntry."Remaining Amount"),
+            'The invoice remaining amount must be reduced by the amount of the credit memo.');
+    end;
+
+    [Test]
+    procedure UnappliedCreditMemoIsNotAppliedToOldestInvoiceOnPosting()
+    var
+        EDocument: Record "E-Document";
+        PurchaseHeader: Record "Purchase Header";
+        InvoiceLedgerEntry: Record "Vendor Ledger Entry";
+        CreditMemoLedgerEntry: Record "Vendor Ledger Entry";
+        UnrelatedInvoiceNo: Code[20];
+        PostedCreditMemoNo: Code[20];
+        RemainingBeforeCredit: Decimal;
+    begin
+        // [SCENARIO] A credit memo that is not applied to an invoice stays open when posted, even though the vendor's method is Apply to Oldest
+        Initialize(Enum::"Service Integration"::"Mock");
+        EDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        EDocumentService.Modify();
+
+        // [GIVEN] The vendor applies credits to the oldest open invoices
+        Vendor."Application Method" := Vendor."Application Method"::"Apply to Oldest";
+        Vendor.Modify();
+
+        // [GIVEN] An unrelated invoice 555001 of the vendor is posted and open; invoice 103033, which the credit note states, is not posted
+        UnrelatedInvoiceNo := PostPurchaseInvoice(Vendor."No.", '555001', 'XYZ', 4000);
+        GetVendorLedgerEntry(InvoiceLedgerEntry, UnrelatedInvoiceNo, InvoiceLedgerEntry."Document Type"::Invoice);
+        RemainingBeforeCredit := InvoiceLedgerEntry."Remaining Amount";
+
+        // [WHEN] The credit note is processed and finalized
+        PrepareCreditNoteDraft(EDocument);
+        FinishDraft(EDocument);
+
+        // [THEN] The credit memo is not applied to an invoice, and its Applies-to ID keeps posting from choosing invoices itself
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual('', PurchaseHeader."Applies-to Doc. No.", 'The credit memo must not be applied to an invoice.');
+        Assert.AreEqual(PurchaseHeader."No.", PurchaseHeader."Applies-to ID", 'Applies-to ID must keep posting from applying the credit memo to the oldest open invoices.');
+
+        // [GIVEN] Without that, Apply to Oldest would pick the unrelated invoice: same vendor and currency, posted no later than the credit memo
+        Assert.IsTrue(InvoiceLedgerEntry."Posting Date" <= PurchaseHeader."Posting Date", 'The unrelated invoice must be old enough for Apply to Oldest to pick it.');
+
+        // [GIVEN] The credit memo meets the posting requirements of the test company
+        PrepareCreditMemoForPosting(PurchaseHeader);
+
+        // [WHEN] The credit memo is posted
+        PostedCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The credit memo stays open, without a leftover Applies-to ID
+        GetVendorLedgerEntry(CreditMemoLedgerEntry, PostedCreditMemoNo, CreditMemoLedgerEntry."Document Type"::"Credit Memo");
+        Assert.IsTrue(CreditMemoLedgerEntry.Open, 'The posted credit memo must stay open.');
+        Assert.AreEqual('', CreditMemoLedgerEntry."Applies-to ID", 'The posted credit memo must not keep an Applies-to ID.');
+
+        // [THEN] The unrelated invoice keeps its remaining amount
+        GetVendorLedgerEntry(InvoiceLedgerEntry, UnrelatedInvoiceNo, InvoiceLedgerEntry."Document Type"::Invoice);
+        Assert.AreEqual(RemainingBeforeCredit, InvoiceLedgerEntry."Remaining Amount", 'The unrelated invoice must not be reduced by the credit memo.');
+
+        Vendor."Application Method" := Vendor."Application Method"::Manual;
+        Vendor.Modify();
+    end;
+
+    [Test]
+    procedure CreditNoteIsNotAppliedWhenOriginalInvoiceIsClosed()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO] A credit note for an invoice that is already paid is created without being applied
+        Initialize(Enum::"Service Integration"::"Mock");
+        EDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        EDocumentService.Modify();
+
+        // [GIVEN] The vendor's invoice 103033 is posted and already closed
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-2', '103033', 'XYZ', false);
+
+        // [WHEN] The PEPPOL credit note is fully processed
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Finish draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note should be processed');
+
+        // [THEN] The credit memo is created and not applied
+        EDocument.Get(EDocument."Entry No");
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual("Purchase Document Type"::"Credit Memo", PurchaseHeader."Document Type", 'A credit memo must be created.');
+        Assert.AreEqual('', PurchaseHeader."Applies-to Doc. No.", 'A closed invoice must not be applied to.');
+    end;
+
+    [Test]
+    procedure CreditNoteWithClosedInvoiceOnDraftCannotBeFinalized()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO] An invoice set on the draft that is no longer open blocks finalization with a clear reason
+        Initialize(Enum::"Service Integration"::"Mock");
+        EDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        EDocumentService.Modify();
+
+        // [GIVEN] The credit memo draft is applied to open invoice PI-CN-3
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-3', '103033', 'XYZ', true);
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Prepare draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note draft should be prepared');
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-3', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must show the posted invoice to apply to.');
+
+        // [GIVEN] The invoice is paid before the draft is finalized
+        VendorLedgerEntry.SetRange("Document No.", 'PI-CN-3');
+        VendorLedgerEntry.ModifyAll(Open, false);
+
+        // [WHEN] The draft is finalized
+        FinishDraft(EDocument);
+
+        // [THEN] The e-document is not processed, no credit memo is left behind and the error names the invoice
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreNotEqual(Enum::"Import E-Doc. Proc. Status"::Processed, EDocument."Import Processing Status", 'A credit memo must not be applied to an invoice that is no longer open.');
+        Assert.IsTrue(HasErrorContaining(EDocument, 'PI-CN-3'), 'The error must name the invoice that cannot be applied to.');
+        PurchaseHeader.SetRange("E-Document Link", EDocument.SystemId);
+        Assert.RecordIsEmpty(PurchaseHeader);
+    end;
+
+    [Test]
+    procedure CreditNoteNotAppliedOnDraftStaysNotAppliedWhenInvoiceIsPostedLater()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO] Finalizing creates exactly what was reviewed: a draft without an invoice to apply to is not applied, even if the invoice is posted in between
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A credit memo draft whose invoice 103033 is not posted yet
+        PrepareCreditNoteDraft(EDocument);
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'An invoice that is not posted must not be applied to.');
+
+        // [GIVEN] The invoice is posted after the draft was reviewed
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-10', '103033', 'XYZ', true);
+
+        // [WHEN] The draft is finalized
+        FinishDraft(EDocument);
+
+        // [THEN] The credit memo is created without applying it
+        EDocument.Get(EDocument."Entry No");
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual('', PurchaseHeader."Applies-to Doc. No.", 'The credit memo must not be applied to an invoice the reviewed draft did not show.');
+    end;
+
+    [Test]
+    procedure CreditNoteIsAppliedToTheInvoiceTheUserSelected()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+        EDocPrepareCrMemoDraft: Codeunit "EDoc Prepare Cr. Memo Draft";
+    begin
+        // [SCENARIO] The user can replace the suggested invoice with another open invoice of the vendor, and the credit memo is applied to that one
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] Two open invoices; the draft suggests PI-CN-11 because the credit note states 103033
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-11', '103033', 'XYZ', true);
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-12', '103099', 'XYZ', true);
+        PrepareCreditNoteDraft(EDocument);
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-11', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must suggest the stated invoice.');
+
+        // [WHEN] The user selects PI-CN-12 and the draft is finalized
+        EDocumentPurchaseHeader."Applies-to Doc. No." := 'PI-CN-12';
+        EDocPrepareCrMemoDraft.ValidateInvoiceToApplyTo(EDocumentPurchaseHeader);
+        EDocumentPurchaseHeader.Modify();
+        FinishDraft(EDocument);
+
+        // [THEN] The credit memo is applied to the selected invoice
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual('PI-CN-12', PurchaseHeader."Applies-to Doc. No.", 'The credit memo must be applied to the invoice the user selected.');
+    end;
+
+    [Test]
+    procedure SelectingAnInvoiceThatIsNotOpenIsRejected()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocPrepareCrMemoDraft: Codeunit "EDoc Prepare Cr. Memo Draft";
+    begin
+        // [SCENARIO] The user cannot select an invoice that is closed or belongs to another vendor
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A credit memo draft and a closed invoice PI-CN-15 of the vendor
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-15', '103099', 'XYZ', false);
+        PrepareCreditNoteDraft(EDocument);
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+
+        // [WHEN] The user selects the closed invoice
+        EDocumentPurchaseHeader."Applies-to Doc. No." := 'PI-CN-15';
+        asserterror EDocPrepareCrMemoDraft.ValidateInvoiceToApplyTo(EDocumentPurchaseHeader);
+
+        // [THEN] It is rejected with the reason
+        Assert.ExpectedError('is not an open invoice');
+    end;
+
+
+    local procedure FinishDraft(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        EDocument.Get(EDocument."Entry No");
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Finish draft";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParams);
+        EDocument.Get(EDocument."Entry No");
+    end;
+
+    local procedure CreateVendorInvoiceEntry(VendorNo: Code[20]; DocumentNo: Code[20]; ExternalDocumentNo: Code[35]; CurrencyCode: Code[10]; IsOpen: Boolean)
+    begin
+        CreateVendorInvoiceEntry(VendorNo, DocumentNo, ExternalDocumentNo, CurrencyCode, IsOpen, 2500);
+    end;
+
+    local procedure PostPurchaseInvoice(VendorNo: Code[20]; VendorInvoiceNo: Code[35]; CurrencyCode: Code[10]; DirectUnitCost: Decimal): Code[20]
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
+    begin
+        LibraryEDoc.GetGenericItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, Enum::"Purchase Document Type"::Invoice, VendorNo);
+        PurchaseHeader.Validate("Currency Code", CurrencyCode);
+        PurchaseHeader.Validate("Vendor Invoice No.", VendorInvoiceNo);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", DirectUnitCost);
+        PurchaseLine.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure PrepareCreditMemoForPosting(var PurchaseHeader: Record "Purchase Header")
+    var
+        ReasonCode: Record "Reason Code";
+    begin
+        // Posting checks the document totals against the lines, and the fixture prints a VAT rate the test company does not use.
+        // Some localizations, such as AU with GST adjustments mandatory, also require a reason code on credit memos.
+        PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
+        PurchaseHeader."Doc. Amount Incl. VAT" := PurchaseHeader."Amount Including VAT";
+        PurchaseHeader."Doc. Amount VAT" := PurchaseHeader."Amount Including VAT" - PurchaseHeader.Amount;
+        LibraryERM.CreateReasonCode(ReasonCode);
+        PurchaseHeader.Validate("Reason Code", ReasonCode.Code);
+        PurchaseHeader.Modify();
+    end;
+
+    local procedure GetVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; DocumentNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type")
+    var
+        NoLedgerEntryErr: Label 'A vendor ledger entry for %1 must exist.', Comment = '%1 = document number';
+    begin
+        VendorLedgerEntry.Reset();
+        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        VendorLedgerEntry.SetRange("Document Type", DocumentType);
+        Assert.IsTrue(VendorLedgerEntry.FindLast(), StrSubstNo(NoLedgerEntryErr, DocumentNo));
+        VendorLedgerEntry.CalcFields("Remaining Amount", Amount);
+    end;
+
+    local procedure CreateVendorInvoiceEntry(VendorNo: Code[20]; DocumentNo: Code[20]; ExternalDocumentNo: Code[35]; CurrencyCode: Code[10]; IsOpen: Boolean; RemainingAmount: Decimal)
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        EntryNo: Integer;
+        DetailedEntryNo: Integer;
+    begin
+        // The normal posted-invoice path uses real posting - see PostPurchaseInvoice, used by
+        // CreditNoteIsAppliedToOpenOriginalInvoice and PostedCreditMemoReducesRemainingAmountOfOriginalInvoice.
+        // This helper exists only for ledger states that posting cannot produce on demand:
+        //   - two open invoices sharing one vendor invoice number (posting rejects the duplicate),
+        //   - a chosen posted Document No., needed when the reference must match ours and not the vendor's,
+        //   - a closed invoice, or one with a specific remaining amount, without posting a payment as well.
+        if VendorLedgerEntry.FindLast() then
+            EntryNo := VendorLedgerEntry."Entry No.";
+        VendorLedgerEntry.Init();
+        VendorLedgerEntry."Entry No." := EntryNo + 1;
+        VendorLedgerEntry."Vendor No." := VendorNo;
+        VendorLedgerEntry."Document Type" := VendorLedgerEntry."Document Type"::Invoice;
+        VendorLedgerEntry."Document No." := DocumentNo;
+        VendorLedgerEntry."External Document No." := ExternalDocumentNo;
+        VendorLedgerEntry."Currency Code" := CurrencyCode;
+        VendorLedgerEntry.Open := IsOpen;
+        VendorLedgerEntry.Insert();
+
+        DetailedVendorLedgEntry.SetRange("Vendor Ledger Entry No.", VendorLedgerEntry."Entry No.");
+        DetailedVendorLedgEntry.DeleteAll();
+        DetailedVendorLedgEntry.Reset();
+        if DetailedVendorLedgEntry.FindLast() then
+            DetailedEntryNo := DetailedVendorLedgEntry."Entry No.";
+        DetailedVendorLedgEntry.Init();
+        DetailedVendorLedgEntry."Entry No." := DetailedEntryNo + 1;
+        DetailedVendorLedgEntry."Vendor Ledger Entry No." := VendorLedgerEntry."Entry No.";
+        DetailedVendorLedgEntry."Entry Type" := DetailedVendorLedgEntry."Entry Type"::"Initial Entry";
+        DetailedVendorLedgEntry."Vendor No." := VendorNo;
+        DetailedVendorLedgEntry."Document Type" := DetailedVendorLedgEntry."Document Type"::Invoice;
+        DetailedVendorLedgEntry."Document No." := DocumentNo;
+        DetailedVendorLedgEntry."Currency Code" := CurrencyCode;
+        DetailedVendorLedgEntry.Amount := -RemainingAmount;
+        DetailedVendorLedgEntry.Insert();
+    end;
+
+    local procedure PrepareCreditNoteDraft(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+    begin
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Prepare draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note draft should be prepared');
+    end;
+
+    local procedure ReadPEPPOLInvoiceIntoDraft(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+    begin
+        Clear(EDocument);
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Read into Draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-invoice-0.xml', TempEDocImportParams), 'The invoice should be read into a draft');
+        EDocument.Get(EDocument."Entry No");
+    end;
+
+    local procedure RunPrepareDraft(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        EDocument.Get(EDocument."Entry No");
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Prepare draft";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParams);
+        EDocument.Get(EDocument."Entry No");
+    end;
+
+    local procedure HasWarningContaining(EDocument: Record "E-Document"; ExpectedText: Text): Boolean
+    var
+        ErrorMessage: Record "Error Message";
+    begin
+        ErrorMessage.SetRange("Message Type", ErrorMessage."Message Type"::Warning);
+        exit(HasMessageContaining(EDocument, ErrorMessage, ExpectedText));
+    end;
+
+    local procedure HasErrorContaining(EDocument: Record "E-Document"; ExpectedText: Text): Boolean
+    var
+        ErrorMessage: Record "Error Message";
+    begin
+        ErrorMessage.SetRange("Message Type", ErrorMessage."Message Type"::Error);
+        exit(HasMessageContaining(EDocument, ErrorMessage, ExpectedText));
+    end;
+
+    local procedure HasMessageContaining(EDocument: Record "E-Document"; var ErrorMessage: Record "Error Message"; ExpectedText: Text): Boolean
+    begin
+        ErrorMessage.SetRange("Context Record ID", EDocument.RecordId());
+        ErrorMessage.SetFilter("Message", '@*' + ExpectedText + '*');
+        exit(not ErrorMessage.IsEmpty());
+    end;
+
+    [Test]
+    procedure CreditNoteReferringToSeveralInvoicesIsNotAppliedWithWarning()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocPrepareCrMemoDraft: Codeunit "EDoc Prepare Cr. Memo Draft";
+    begin
+        // [SCENARIO] A credit note that refers to several invoices is not applied, and the draft asks the user to select the invoice
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A credit memo draft for open invoice PI-CN-14 (vendor invoice 103033), read from a credit note that states several invoices
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-14', '103033', 'XYZ', true);
+        PrepareCreditNoteDraft(EDocument);
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        EDocumentPurchaseHeader."Several Invoices Referenced" := true;
+        EDocumentPurchaseHeader.Modify();
+
+        // [WHEN] The invoice to apply to is derived again
+        EDocPrepareCrMemoDraft.RefreshInvoiceToApplyTo(EDocument);
+
+        // [THEN] No invoice is selected, and the draft warns that several invoices match
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'No invoice must be selected when the credit note refers to several invoices.');
+        Assert.AreEqual(1, EDocPrepareCrMemoDraft.GetInvoiceWarnings(EDocument).Count(), 'The draft must have one warning.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'Multiple invoices match'), 'The warning must say that several invoices match.');
+
+        // [WHEN] The user selects invoice PI-CN-14
+        EDocumentPurchaseHeader."Applies-to Doc. No." := 'PI-CN-14';
+        EDocumentPurchaseHeader.Modify();
+        EDocPrepareCrMemoDraft.RefreshWarningsForSelectedInvoice(EDocument);
+
+        // [THEN] The warning about several invoices is removed
+        Assert.IsFalse(HasWarningContaining(EDocument, 'Multiple invoices match'), 'The warning must be removed once an invoice is selected.');
+    end;
+
+
+    [Test]
+    procedure CreditNoteIsNotAppliedWhenReferenceMatchesTwoInvoicesThroughDifferentNumbers()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+    begin
+        // [SCENARIO] A reference that is one invoice's posted number and another invoice's vendor number is ambiguous and is not applied
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] Open invoice 103033 (posted number) and open invoice PI-CN-13 whose vendor invoice number is 103033
+        CreateVendorInvoiceEntry(Vendor."No.", '103033', 'V-OTHER', 'XYZ', true);
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-13', '103033', 'XYZ', true);
+
+        // [WHEN] The credit note referencing 103033 is processed to the draft
+        PrepareCreditNoteDraft(EDocument);
+
+        // [THEN] Nothing is applied and the user is told the reference is ambiguous
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'An ambiguous reference must not be applied to.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'Multiple invoices match'), 'The warning must say the reference is ambiguous.');
+    end;
+
+    [Test]
+    procedure CreditNoteReferenceChangedOnDraftRefreshesInvoiceAndWarnings()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocPrepareCrMemoDraft: Codeunit "EDoc Prepare Cr. Memo Draft";
+    begin
+        // [SCENARIO] Changing Applies-to Vendor Inv. No. on the draft re-derives the invoice and replaces its warnings
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A credit memo draft applied to open invoice PI-CN-8, and invoice PI-CN-9 (vendor invoice 103099) with only 1000 left
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-8', '103033', 'XYZ', true);
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-9', '103099', 'XYZ', true, 1000);
+        PrepareCreditNoteDraft(EDocument);
+
+        // [WHEN] The user changes Applies-to Vendor Inv. No. to 103099
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        EDocumentPurchaseHeader."Vendor Invoice No." := '103099';
+        EDocumentPurchaseHeader.Modify();
+        EDocPrepareCrMemoDraft.RefreshInvoiceToApplyTo(EDocument);
+
+        // [THEN] The draft applies to PI-CN-9 and warns that the credit memo exceeds the remaining amount
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-9', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must apply to the invoice the user entered.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'exceeds the remaining amount'), 'A warning about the remaining amount must be shown.');
+
+        // [WHEN] The user changes it back to 103033
+        EDocumentPurchaseHeader."Vendor Invoice No." := '103033';
+        EDocumentPurchaseHeader.Modify();
+        EDocPrepareCrMemoDraft.RefreshInvoiceToApplyTo(EDocument);
+
+        // [THEN] The draft applies to PI-CN-8 and the warning about PI-CN-9 is gone
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-8', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must apply to the invoice the user entered.');
+        Assert.IsFalse(HasWarningContaining(EDocument, 'exceeds the remaining amount'), 'The warning about the previous invoice must be removed.');
+    end;
+
+    [Test]
+    procedure CreditNoteDraftDropsInvoiceOfPreviousVendor()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        OtherVendor: Record Vendor;
+    begin
+        // [SCENARIO] When the vendor on a credit memo draft changes, the invoice of the previous vendor is no longer applied to
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A credit memo draft applied to open invoice PI-CN-4 of the vendor
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-4', '103033', 'XYZ', true);
+        PrepareCreditNoteDraft(EDocument);
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-4', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must show the posted invoice to apply to.');
+
+        // [WHEN] The user assigns another vendor, which prepares the draft again
+        LibraryPurchase.CreateVendor(OtherVendor);
+        EDocumentPurchaseHeader."[BC] Vendor No." := OtherVendor."No.";
+        EDocumentPurchaseHeader.Modify();
+        RunPrepareDraft(EDocument);
+
+        // [THEN] The invoice of the previous vendor is cleared and the user is told why
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The invoice of another vendor must not be applied to.');
+        Assert.IsTrue(HasWarningContaining(EDocument, '103033'), 'A warning must explain that invoice 103033 was not found for the new vendor.');
+    end;
+
+    [Test]
+    procedure CreditNoteDraftWarnsWhenInvoiceRemainingIsLessThanCredit()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+    begin
+        // [SCENARIO] A credit note larger than what is left on the invoice is still applied, with a warning that it won't be fully applied
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] Invoice PI-CN-5 has 1000 left, and the credit note credits 2500
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-5', '103033', 'XYZ', true, 1000);
+
+        // [WHEN] The credit note is processed to the draft
+        PrepareCreditNoteDraft(EDocument);
+
+        // [THEN] The draft applies to the invoice and warns that the credit memo exceeds the remaining amount
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('PI-CN-5', EDocumentPurchaseHeader."Applies-to Doc. No.", 'The draft must show the posted invoice to apply to.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'exceeds the remaining amount'), 'A warning about the remaining amount must be shown.');
+    end;
+
+    [Test]
+    procedure CreditNoteDraftWarnsWhenAnotherCreditMemoAppliesToInvoice()
+    var
+        EDocument: Record "E-Document";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [SCENARIO] The user is warned when an unposted credit memo already applies to the same invoice
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] Open invoice PI-CN-6 and an unposted credit memo already applied to it
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-6', '103033', 'XYZ', true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+        PurchaseHeader."Applies-to Doc. Type" := PurchaseHeader."Applies-to Doc. Type"::Invoice;
+        PurchaseHeader."Applies-to Doc. No." := 'PI-CN-6';
+        PurchaseHeader.Modify();
+
+        // [WHEN] The credit note is processed to the draft
+        PrepareCreditNoteDraft(EDocument);
+
+        // [THEN] The draft warns about the other credit memo
+        Assert.IsTrue(HasWarningContaining(EDocument, PurchaseHeader."No."), 'A warning must name the unposted credit memo that already applies to the invoice.');
+    end;
+
+    [Test]
+    procedure CreditNoteNotAppliedWarningExplainsApplyToOldest()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+    begin
+        // [SCENARIO] When the stated invoice is not found, the warning says the credit memo is not applied, even though the vendor's method is Apply to Oldest
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] The vendor applies payments and credits to the oldest open invoices, and invoice 103033 is not posted
+        Vendor."Application Method" := Vendor."Application Method"::"Apply to Oldest";
+        Vendor.Modify();
+
+        // [WHEN] The credit note is processed to the draft
+        PrepareCreditNoteDraft(EDocument);
+
+        // [THEN] Nothing is applied and the warning explains that Apply to Oldest is not used either
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'An invoice that is not posted must not be applied to.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'even though the vendor'), 'The warning must explain that the credit memo is not applied to the oldest open invoices either.');
+        Assert.IsTrue(HasWarningContaining(EDocument, 'Apply to Oldest'), 'The warning must name the vendor''s application method.');
+
+        Vendor."Application Method" := Vendor."Application Method"::Manual;
+        Vendor.Modify();
+    end;
+
+    [Test]
+    procedure CreditNoteWithoutVendorSuggestsVendorOfReferencedInvoice()
+    var
+        EDocument: Record "E-Document";
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+    begin
+        // [SCENARIO] When the vendor of a credit note cannot be identified, the vendor of the referenced invoice is suggested, never assigned
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] The vendor's invoice 103033 is posted
+        CreateVendorInvoiceEntry(Vendor."No.", 'PI-CN-7', '103033', 'XYZ', true);
+
+        // [GIVEN] A credit note read into a draft without any vendor information
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Read into Draft";
+        Assert.IsTrue(LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-creditnote-0.xml', TempEDocImportParams), 'The credit note should be read');
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        EDocumentPurchaseHeader."Vendor Company Name" := '';
+        EDocumentPurchaseHeader."Vendor Address" := '';
+        EDocumentPurchaseHeader."Vendor VAT Id" := '';
+        EDocumentPurchaseHeader."Vendor GLN" := '';
+        EDocumentPurchaseHeader."Vendor External Id" := '';
+        EDocumentPurchaseHeader.Modify();
+
+        // [WHEN] The draft is prepared
+        EDocument.Get(EDocument."Entry No");
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::"Ready for draft");
+        RunPrepareDraft(EDocument);
+
+        // [THEN] No vendor is assigned, and the warning names the vendor of invoice 103033
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('', EDocumentPurchaseHeader."[BC] Vendor No.", 'The vendor must not be assigned from the referenced invoice.');
+        Assert.AreEqual('', EDocumentPurchaseHeader."Applies-to Doc. No.", 'No invoice can be applied to without a vendor.');
+        Assert.IsTrue(HasWarningContaining(EDocument, Vendor."No."), 'The warning must name the vendor of the referenced invoice.');
     end;
 
     [Test]
@@ -1490,6 +2606,7 @@ codeunit 139883 "E-Doc Process Test"
     procedure FinishDraftSalesOrder_AnyOrderTypeCodeCreatesSalesOrder()
     var
         EDocument: Record "E-Document";
+        EDocumentMessage: Record "E-Document Message";
         EDocSalesHeader: Record "E-Document Sales Header";
         EDocSalesLine: Record "E-Document Sales Line";
         TempEDocImportParameters: Record "E-Doc. Import Parameters";
@@ -1506,6 +2623,12 @@ codeunit 139883 "E-Doc Process Test"
         TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Read into Draft";
         LibraryEDoc.CreateInboundPEPPOLDocumentToState(EDocument, EDocumentService, 'peppol/peppol-order-typecode-221.xml', TempEDocImportParameters);
         EDocument.Get(EDocument."Entry No");
+
+        // [THEN] Reading the order into draft acknowledged it to the seller endpoint the order was addressed to
+        EDocumentMessage.SetRange("E-Document Entry No.", EDocument."Entry No");
+        EDocumentMessage.SetRange(Direction, "E-Document Direction"::Outgoing);
+        EDocumentMessage.SetRange("Response Type", "E-Doc. Response Type"::Acknowledged);
+        Assert.IsFalse(EDocumentMessage.IsEmpty(), 'Reading the order into draft should create an outgoing acknowledgement.');
 
         // [GIVEN] BC-resolved fields are set (customer + item), simulating what PrepareDraft would do
         LibraryEDoc.GetGenericItem(Item);
@@ -1681,7 +2804,6 @@ codeunit 139883 "E-Doc Process Test"
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         GLSetup: Record "General Ledger Setup";
         Currency: Record Currency;
-        LibraryERM: Codeunit "Library - ERM";
     begin
         LibraryLowerPermission.SetOutsideO365Scope();
         LibraryVariableStorage.Clear();
@@ -1690,6 +2812,11 @@ codeunit 139883 "E-Doc Process Test"
 
         PurchInvHeader.DeleteAll();
         VendorLedgerEntry.DeleteAll();
+
+        if Vendor.Get(Vendor."No.") and (Vendor."Application Method" <> Vendor."Application Method"::Manual) then begin
+            Vendor."Application Method" := Vendor."Application Method"::Manual;
+            Vendor.Modify();
+        end;
 
         if IsInitialized then
             exit;
@@ -1724,6 +2851,67 @@ codeunit 139883 "E-Doc Process Test"
         IsInitialized := true;
     end;
 
+    local procedure CreateNetPricedPurchaseDraft(var EDocument: Record "E-Document"; var DraftVendor: Record Vendor; DocumentType: Enum "E-Document Type"; PricesIncludingVAT: Boolean)
+    var
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLAccountNo: Code[20];
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 10);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryPurchase.CreateVendor(DraftVendor);
+        DraftVendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        DraftVendor.Validate("Prices Including VAT", PricesIncludingVAT);
+        DraftVendor.Modify(true);
+
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        EDocumentPurchaseHeader := LibraryEDoc.MockPurchaseDraftPrepared(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument."Document Type" := DocumentType;
+        EDocument.Modify();
+
+        EDocumentPurchaseHeader."[BC] Vendor No." := DraftVendor."No.";
+        EDocumentPurchaseHeader."Sales Invoice No." := Format(EDocument."Entry No");
+        EDocumentPurchaseHeader."Sub Total" := 100;
+        EDocumentPurchaseHeader."Total VAT" := 10;
+        EDocumentPurchaseHeader.Total := 110;
+        EDocumentPurchaseHeader.Modify();
+
+        EDocumentPurchaseLine := LibraryEDoc.InsertPurchaseDraftLine(EDocument);
+        EDocumentPurchaseLine."[BC] Purchase Line Type" := "Purchase Line Type"::"G/L Account";
+        EDocumentPurchaseLine."[BC] Purchase Type No." := GLAccountNo;
+        EDocumentPurchaseLine.Description := 'Draft line';
+        EDocumentPurchaseLine.Quantity := 1;
+        EDocumentPurchaseLine."Unit Price" := 100;
+        EDocumentPurchaseLine."Sub Total" := 100;
+        EDocumentPurchaseLine."VAT Rate" := 10;
+        EDocumentPurchaseLine.Modify();
+    end;
+
+    local procedure VerifyNetPricedPurchaseDocument(EDocument: Record "E-Document"; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual("Import E-Doc. Proc. Status"::Processed, EDocument."Import Processing Status", 'The draft should be finished.');
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual(DocumentType, PurchaseHeader."Document Type", 'Finish draft should create the purchase document type of the draft.');
+
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 1);
+        PurchaseLine.FindFirst();
+        Assert.AreEqual(100, PurchaseLine."Direct Unit Cost", 'The direct unit cost should be the VAT-exclusive unit price of the draft line.');
+        Assert.AreEqual(100, PurchaseLine.Amount, 'The line amount excluding VAT should be the sub total of the draft line.');
+        Assert.AreEqual(110, PurchaseLine."Amount Including VAT", 'The line amount including VAT should add the VAT on top of the draft line sub total.');
+
+        PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
+        Assert.AreEqual(100, PurchaseHeader.Amount, 'The document amount excluding VAT should be the sub total of the draft.');
+        Assert.AreEqual(110, PurchaseHeader."Amount Including VAT", 'The document amount including VAT should be the total of the draft.');
+    end;
+
 #pragma warning disable AA0244
     local procedure CreateItemReference(Vendor: Record Vendor; Item: Record Item) ItemReference: Record "Item Reference"
 #pragma warning restore AA0244
@@ -1746,6 +2934,19 @@ codeunit 139883 "E-Doc Process Test"
         NewVendor."Country/Region Code" := CompanyInformation."Country/Region Code";
         NewVendor."VAT Registration No." := VatRegistrationNo;
         NewVendor.Modify();
+    end;
+
+    local procedure CreateDraftPurchaseLine(var EDocumentPurchaseLine: Record "E-Document Purchase Line"; EDocument: Record "E-Document"; LineType: Enum "Purchase Line Type"; TypeNo: Code[20]; UnitOfMeasureCode: Code[20]; VariantCode: Code[10])
+    begin
+        EDocumentPurchaseLine := LibraryEDoc.InsertPurchaseDraftLine(EDocument);
+        EDocumentPurchaseLine."[BC] Purchase Line Type" := LineType;
+        EDocumentPurchaseLine."[BC] Purchase Type No." := TypeNo;
+        EDocumentPurchaseLine."[BC] Unit of Measure" := UnitOfMeasureCode;
+        EDocumentPurchaseLine."[BC] Variant Code" := VariantCode;
+        EDocumentPurchaseLine.Description := 'Draft line';
+        EDocumentPurchaseLine.Quantity := 2;
+        EDocumentPurchaseLine."Unit Price" := 100;
+        EDocumentPurchaseLine.Modify();
     end;
 
     [Test]
@@ -1792,5 +2993,586 @@ codeunit 139883 "E-Doc Process Test"
             Enum::"E-Doc. Read into Draft"::PEPPOL, EDocService."Read into Draft Impl.",
             'The selected draft format must be stored on the service.');
     end;
+
+    #region New from file
+
+    [Test]
+    procedure NewFromFileStoresXmlFileAsXml()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A file uploaded with "New from file" is stored with its name, its content and the file format of its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The stored file is an XML file with the uploaded name and content
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::XML, EDocDataStorage."File Format", 'An uploaded .xml file must be stored as XML.');
+        Assert.AreEqual('Invoice.xml', EDocDataStorage.Name, 'The uploaded file must be stored under its file name.');
+        Assert.AreEqual('<Invoice/>', ReadDataStorage(EDocDataStorage), 'The uploaded content must be stored unchanged.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresPdfFileWithUpperCaseExtensionAsPdf()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a PDF file by its extension, regardless of its case
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A PDF file with an upper-case extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.PDF', 'PDF content');
+
+        // [THEN] It is stored as PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'An uploaded .PDF file must be stored as PDF.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresJsonFileAsJson()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a JSON file by its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A JSON file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Data.json', '{}');
+
+        // [THEN] It is stored as JSON
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::JSON, EDocDataStorage."File Format", 'An uploaded .json file must be stored as JSON.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresTextFileAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the extension does not name a known format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A .txt file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Notes.txt', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A .txt file must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresFileWithoutExtensionAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the file has no extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A file without extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A file without extension must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileXmlIsStructuredByImportProcessV2()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] An XML file uploaded with "New from file" passes the structuring step of import process Version 2.0
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an XML file uploaded as a new e-document for it
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [WHEN] The received data is structured
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+
+        // [THEN] The e-document is readable and the uploaded XML is used as its structured data
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'An uploaded XML file must be structured by import process Version 2.0.');
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", EDocument."Structured Data Entry No.", 'An uploaded XML file is already structured.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentStoresNewFileWithItsNameAndFormat()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocumentLog: Record "E-Document Log";
+        FirstDataStorageEntryNo: Integer;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Replacing the source document of an e-document stores the new file with its name and file format and links it to the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an e-document created from an uploaded XML file
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+        FirstDataStorageEntryNo := EDocument."Unstructured Data Entry No.";
+
+        // [WHEN] A PDF file replaces the source document of the same e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+
+        // [THEN] The e-document points to a new stored file with the name and file format of the PDF
+        Assert.AreNotEqual(FirstDataStorageEntryNo, EDocument."Unstructured Data Entry No.", 'The replaced source document must be stored as a new file.');
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual('Scan.pdf', EDocDataStorage.Name, 'The replacing file must be stored under its file name.');
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'The replacing .pdf file must be stored as PDF.');
+        Assert.AreEqual('Scan.pdf', EDocument."File Name", 'The e-document must carry the name of the replacing file.');
+
+        // [THEN] The new file is linked through an imported log entry of the e-document and its service
+        EDocumentLog.SetRange("E-Doc. Entry No", EDocument."Entry No");
+        EDocumentLog.SetRange("Service Code", EDocService.Code);
+        EDocumentLog.SetRange(Status, Enum::"E-Document Service Status"::Imported);
+        EDocumentLog.SetRange("E-Doc. Data Storage Entry No.", EDocument."Unstructured Data Entry No.");
+        Assert.IsFalse(EDocumentLog.IsEmpty(), 'The replacing file must be logged as imported for the e-document and its service.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsImplementationsChosenForPreviousFile()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The implementations that were chosen automatically for a PDF are not kept for the file that replaces it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the preferred implementation of PDF files, which also decided how it is read into a draft
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+
+        // [WHEN] An XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] Both implementations are chosen again for the XML file
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::Unspecified, EDocument."Read into Draft Impl.", 'The draft implementation chosen for the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsImplementationsOfFileStoredWithoutFileFormat()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The file name shows which implementation was chosen automatically for a file that was stored without its file format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with the preferred implementation of PDF files, whose PDF is stored without a file format
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        EDocDataStorage."File Format" := Enum::"E-Doc. File Format"::Unspecified;
+        EDocDataStorage.Modify();
+
+        // [WHEN] An XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The structure implementation is chosen again for the XML file
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsPreferredImplementationIfExtensionChoosesAnother()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The preferred implementation of PDF files counts as chosen automatically, also if an extension that was added later chooses another one for the file
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the preferred implementation of PDF files
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+
+        // [GIVEN] An extension that now chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] Another PDF replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The structure implementation is chosen again for the new PDF
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The preferred implementation of the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsExplicitStructureImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A structure implementation that was set on the e-document, and not chosen for its file, is kept when the source document is replaced
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with an uploaded PDF and the PDF mock as its structure implementation, which no extension chooses for PDF files
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::"PDF Mock", "E-Doc. Read into Draft"::Unspecified);
+
+        // [WHEN] Another PDF replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+
+        // [THEN] The structure implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'A structure implementation that was set explicitly must be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsExplicitDraftImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A draft implementation that was set on the e-document is kept when the source document is replaced, also when the structure implementation is chosen again
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with an uploaded XML file that was structured automatically, and the PDF mock as its draft implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.xml', '<Invoice/>');
+        SetImplementations(EDocument, "Structure Received E-Doc."::"Already Structured", "E-Doc. Read into Draft"::"PDF Mock");
+
+        // [WHEN] Another XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.xml', '<Invoice/>');
+
+        // [THEN] The structure implementation is chosen again, but the draft implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::"PDF Mock", EDocument."Read into Draft Impl.", 'A draft implementation that was set explicitly must be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsImplementationWithoutPreviousFile()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The structure implementation of an e-document without a stored source document is kept, because it cannot have been chosen for a file
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with a structure implementation, but without a stored source document
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        EDocument."Unstructured Data Entry No." := 0;
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::Unspecified);
+
+        // [WHEN] A PDF is uploaded as its source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+
+        // [THEN] The structure implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, EDocument."Structure Data Impl.", 'A structure implementation that was not chosen for a file must be kept.');
+    end;
+
+    [Test]
+    procedure XmlThatReplacesXmlIsStructured()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] An XML file that replaces a structured XML file is structured as well
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded XML file is structured
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.xml', '<Invoice/>');
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+
+        // [WHEN] Another XML file replaces the source document and is structured
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.xml', '<CreditNote/>');
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] The e-document uses the new XML file as its structured data
+        EDocument.Get(EDocument."Entry No");
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The XML file that replaced the source document must be structured.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", EDocument."Structured Data Entry No.", 'The XML file that replaced the source document must be used as structured data.');
+    end;
+
+    [Test]
+    procedure NewFromFileLogsFileForImportProcessV1()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocumentLog: Codeunit "E-Document Log";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        Content: Text;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Import process Version 1.0 still finds the file uploaded with "New from file" in the log of the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 1.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 1.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The imported log entry of the e-document and its service holds the uploaded content
+        Assert.IsTrue(EDocumentLog.GetDocumentBlobFromLog(EDocument, EDocService, TempBlob, Enum::"E-Document Service Status"::Imported), 'The uploaded file must be logged as imported for the e-document and its service.');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+        Assert.AreEqual('<Invoice/>', Content, 'The logged file must hold the uploaded content.');
+    end;
+
+    local procedure CreateServiceWithImportProcess(var EDocService: Record "E-Document Service"; ImportProcess: Enum "E-Document Import Process")
+    begin
+        EDocService.Get(LibraryEDoc.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::Mock, ImportProcess));
+    end;
+
+    local procedure SetImplementations(var EDocument: Record "E-Document"; StructureDataImpl: Enum "Structure Received E-Doc."; ReadIntoDraftImpl: Enum "E-Doc. Read into Draft")
+    begin
+        EDocument."Structure Data Impl." := StructureDataImpl;
+        EDocument."Read into Draft Impl." := ReadIntoDraftImpl;
+        EDocument.Modify();
+    end;
+
+    local procedure UploadFileAsNewEDocument(EDocService: Record "E-Document Service"; var EDocument: Record "E-Document"; FileName: Text; Content: Text)
+    var
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+        InStream: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(Content);
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        EDocImport.UploadDocument(EDocument, EDocService, FileName, InStream);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Unstructured Data Entry No.");
+    end;
+
+    local procedure ReadDataStorage(EDocDataStorage: Record "E-Doc. Data Storage") Content: Text
+    var
+        InStream: InStream;
+    begin
+        EDocDataStorage.GetTempBlob().CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+    end;
+
+    #endregion
+
+    #region Structure data implementation
+
+    [Test]
+    procedure StructuringPdfUsesImplementationChosenByExtension()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] An extension chooses how a received PDF is structured when the e-document does not specify it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF without a structure implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::Unspecified);
+
+        // [GIVEN] An extension that chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The e-document is structured by the implementation the extension chose
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'The structure implementation chosen by the extension must be used.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The received PDF must be structured.');
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        Assert.AreEqual('Mocked content', ReadDataStorage(EDocDataStorage), 'The structured data must come from the chosen implementation.');
+    end;
+
+    [Test]
+    procedure ExtensionIsOfferedReceivedFileAndPreferredImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] The extension that chooses the structure implementation sees the e-document, its received file and the preferred implementation of the file format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF without a structure implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::Unspecified);
+
+        // [GIVEN] An extension that chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The extension was asked once, for this e-document and its received file, with the PDF default MLLM
+        Assert.AreEqual(1, StructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must be asked once.');
+        Assert.AreEqual(EDocument."Entry No", RequestEDocumentEntryNo, 'The extension must see the e-document being structured.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", RequestDataStorageEntryNo, 'The extension must see the received file.');
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, OfferedStructureDataImpl, 'The extension must be offered the preferred implementation of the PDF file format.');
+    end;
+
+    [Test]
+    procedure ExtensionIsNotAskedWhenStructureImplementationIsSet()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] A structure implementation set on the e-document is kept and no extension is asked to choose one
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF whose structure implementation is the PDF mock
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::"PDF Mock");
+
+        // [GIVEN] An extension that would choose another implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"Already Structured");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The extension was not asked and the implementation of the e-document structured it
+        Assert.AreEqual(0, StructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must not be asked when the e-document specifies the implementation.');
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'The structure implementation of the e-document must be kept.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The received PDF must be structured.');
+    end;
+
+    [Test]
+    procedure ExtensionIsAskedAgainForReplacedSourceDocument()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        FirstStructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        SecondStructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] The structure implementation chosen for a received PDF is not kept for the file that replaces it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the implementation that an extension chose
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        FirstStructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(FirstStructureDataImplChooser);
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Structure Data Impl.", "Structure Received E-Doc."::"PDF Mock");
+
+        // [WHEN] Another PDF replaces the source document and is structured
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+        UnbindSubscription(FirstStructureDataImplChooser);
+        SecondStructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(SecondStructureDataImplChooser);
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(SecondStructureDataImplChooser);
+
+        // [THEN] The extension was asked for the new file, with the preferred implementation of the PDF file format
+        Assert.AreEqual(1, SecondStructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must be asked for the file that replaced the source document.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", RequestDataStorageEntryNo, 'The extension must see the file that replaced the source document.');
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, OfferedStructureDataImpl, 'The extension must be offered the preferred implementation of the PDF file format.');
+    end;
+
+    local procedure CreateReceivedPdfEDocument(EDocService: Record "E-Document Service"; var EDocument: Record "E-Document"; StructureDataImpl: Enum "Structure Received E-Doc.")
+    var
+        EDocLogRecord: Record "E-Document Log";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+        EDocumentLog: Codeunit "E-Document Log";
+    begin
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocService);
+        EDocumentLog.SetBlob('Test.pdf', Enum::"E-Doc. File Format"::PDF, 'Data');
+        EDocumentLog.SetFields(EDocument, EDocService);
+        EDocLogRecord := EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Imported, Enum::"Import E-Doc. Proc. Status"::Unprocessed);
+        EDocument."Structure Data Impl." := StructureDataImpl;
+        EDocument."Unstructured Data Entry No." := EDocLogRecord."E-Doc. Data Storage Entry No.";
+        EDocument."File Name" := 'Test.pdf';
+        EDocument.Modify();
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Unprocessed);
+    end;
+
+    local procedure RunStructureReceivedDataStep(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+    end;
+
+    #endregion
 
 }
