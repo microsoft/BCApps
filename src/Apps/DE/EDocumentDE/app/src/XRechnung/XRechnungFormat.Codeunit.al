@@ -32,15 +32,21 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
     var
         CompanyInformation: Record "Company Information";
         DEContext: Codeunit "PEPPOL30 DE Context";
+        SkipCustomerVATRegNoCheck: Boolean;
     begin
         OnBeforeCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
         CheckCompanyInfoMandatory(CompanyInformation);
         EDocumentDEHelper.CheckSellerContactMandatory(SourceDocumentHeader);
         CheckBankAccountIBANMandatory(SourceDocumentHeader, CompanyInformation);
         EDocumentDEHelper.CheckBuyerReferenceMandatory(EDocumentService, SourceDocumentHeader);
+        // XRechnung requires the buyer electronic address (BT-49, PEPPOL-EN16931-R010). It replaces the Sell-to E-Mail check.
+        EDocumentDEHelper.CheckBuyerElectronicAddressMandatory(EDocumentService, SourceDocumentHeader);
         DEPaymentMeansHelper.CheckPaymentDataAvailable(SourceDocumentHeader);
+        SkipCustomerVATRegNoCheck := EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader);
+        OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
         DEContext.Start();
-        DEContext.SetSkipCustomerVATRegNoCheck(EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader));
+        DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
+        DEContext.SetSkipSellToEMailCheck(true);
         EDocPEPPOLBIS30.Check(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
         DEContext.Stop();
         OnAfterCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
@@ -80,6 +86,7 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
         TempRecordExportBuffer."Electronic Document Format" := Format(EDocumentService."Document Format");
         TempRecordExportBuffer.Insert();
 
+        ExportXRechnungDocument.SetEDocumentService(EDocumentService);
         ExportXRechnungDocument.Run(TempRecordExportBuffer);
         if not TempRecordExportBuffer."File Content".HasValue() then
             exit;
@@ -142,6 +149,8 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
         if Rec."Document Format" <> Rec."Document Format"::XRechnung then
             exit;
 
+        EDocumentDEHelper.SetDefaultDraftFormat(Rec, xRec."Document Format", Rec."Read into Draft Impl."::XRechnung);
+
         EDocServiceSupportedType.SetRange("E-Document Service Code", Rec.Code);
         if not EDocServiceSupportedType.IsEmpty() then
             exit;
@@ -182,6 +191,11 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCheck(var SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
     end;
 
