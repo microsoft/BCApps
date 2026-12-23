@@ -1,5 +1,14 @@
 # Todo: Missing documentation of the expense agent module.
 
+## Contents
+
+- [Policy itemization capability](#expense-agent-policy-itemization-capability)
+- [No-receipt API](#expense-agent-no-receipt-api)
+- [Interim approval controls](#interim-approval-controls)
+- [Interim and alternate approver test fixture](#interim-and-alternate-approver-test-fixture)
+- [Trip time zones](#trip-time-zones)
+- [Reserved codeunit IDs](#reserved-codeunit-ids)
+
 # Expense Agent policy itemization capability
 
 The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
@@ -271,6 +280,47 @@ failure means the report is unchanged or retry without reconciling its state.
 the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
+
+# Interim and alternate approver test fixture
+
+The test handler's `CreateInterimAndAlternateApproverFixture` creates independent
+submitter, primary, interim, and alternate identities and dated alternate coverage.
+It requires **Enable Agent** on and **Enable Approval Workflow** off. It enables
+**Allow Interim Approvers** and **Allow Change Interim Approver** through field
+validation so the submitter can assign an interim approver after alternate routing.
+It doesn't create reports or change production assignment enforcement.
+
+Keep the complete returned JSON for `DeleteInterimAndAlternateApproverFixture`.
+Existing identity and coverage fields are unchanged. The additive boolean fields
+`originalAllowInterimApprovers` and `originalCanOverwriteInterimApprover` record
+the settings at that fixture's creation.
+
+Remove the scenario's reports and expenses before deleting its fixture, in the
+same company. Overlapping fixtures share the settings from before the first
+fixture, saved in the test app's company-specific `EA Approver Fixture Setup`
+table. Cleanup restores those settings only after the last fixture is deleted,
+in either order. Repeated cleanup doesn't restore settings again, including
+after a new fixture has been created. Cleanup of older fixture JSON without
+saved setup ownership still deletes its identities without changing settings.
+
+Creation and cleanup lock the setup record and reject explicit commits inside
+their transactions. A failed operation rolls back its changes; failed cleanup
+retains ownership so it can be retried after resolving the error. Don't delete
+ownership rows manually. If a response is lost, reconcile the fixture state
+before retrying creation.
+
+These settings are company-wide. Serialize the complete fixture lifecycle
+against other tests that change or depend on them, including capability-off
+tests. Overlapping uses of this fixture are supported, but don't isolate other
+tests from its enabled settings. If either setting changes outside the fixture,
+creation of another overlapping fixture and cleanup fail rather than overwrite
+that change. Reconcile the settings before retrying cleanup.
+
+`Expense Interim Approval Test` covers alternate-then-interim assignment, all
+three valid initial setting combinations, overlapping cleanup in both orders,
+stale repeated cleanup, legacy cleanup, changed settings, and transactional
+creation and cleanup failures. These AL tests don't replace the hosted ERP
+integration scenario against Candidate AL.
 
 # Trip time zones
 
