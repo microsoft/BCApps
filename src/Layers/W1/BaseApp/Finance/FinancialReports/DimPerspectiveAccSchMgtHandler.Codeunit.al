@@ -27,6 +27,14 @@ codeunit 8363 DimPerspectiveAccSchMgtHandler
         this.DimPerspectiveLine := DimPerspectiveLine;
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, OnBeforeGetActiveDimPerspective, '', false, false)]
+    local procedure OnBeforeGetActiveDimPerspective(var ActiveDimPerspectiveName: Record "Dimension Perspective Name"; var ActiveDimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
+    begin
+        ActiveDimPerspectiveName := this.DimPerspectiveName;
+        ActiveDimPerspectiveLine := this.DimPerspectiveLine;
+        Found := true;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, OnAfterSetGLAccGLEntryFilters, '', false, false)]
     local procedure OnAfterSetGLAccGLEntryFilters(var GLEntry: Record "G/L Entry")
     var
