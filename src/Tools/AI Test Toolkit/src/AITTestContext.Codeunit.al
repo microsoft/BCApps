@@ -231,6 +231,24 @@ codeunit 149044 "AIT Test Context"
     end;
 
     /// <summary>
+    /// Gets the current eval's scores, metrics and tags, which are stored with the eval's log entry.
+    /// </summary>
+    /// <returns>The eval scores codeunit, for example AITTestContext.GetEvalScores().SetCoreScore('MatchRate', 0.75).</returns>
+    procedure GetEvalScores(): Codeunit "AIT Eval Scores"
+    begin
+        exit(AITTestContextImpl.GetEvalScores());
+    end;
+
+    /// <summary>
+    /// Replaces the current eval's scores, metrics and tags, for example with scores calculated by a separate codeunit.
+    /// </summary>
+    /// <param name="EvalScores">The eval scores to store with the eval's log entry.</param>
+    procedure SetEvalScores(EvalScores: Codeunit "AIT Eval Scores")
+    begin
+        AITTestContextImpl.SetEvalScores(EvalScores);
+    end;
+
+    /// <summary>
     /// Gets the AITTestSuite associated with the run.
     /// </summary>
     /// <param name="AITTestSuite">AITTestSuite associated with the run.</param>

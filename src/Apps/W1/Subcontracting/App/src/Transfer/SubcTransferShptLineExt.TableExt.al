@@ -84,4 +84,8 @@ tableextension 20519 "Subc. Transfer Shpt. Line Ext" extends "Transfer Shipment 
             ToolTip = 'Specifies whether this transfer shipment line represents a WIP item transfer.';
         }
     }
+    keys
+    {
+        key(SubcWIPSource; "Subc. Prod. Order No.", "Subc. Prod. Order Line No.", "Subc. Routing Reference No.", "Subc. Routing No.", "Transfer WIP Item", "Subc. Operation No.") { }
+    }
 }
