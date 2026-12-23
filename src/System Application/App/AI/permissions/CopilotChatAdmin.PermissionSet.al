@@ -5,13 +5,13 @@
 namespace System.AI;
 
 /// <summary>
-/// Allows administrators to view and change the Copilot Chat environment defaults and user settings.
+/// Allows administrators to view and change the Microsoft Copilot settings for the environment and for individual users.
 /// </summary>
 permissionset 7790 "Copilot Chat - Admin"
 {
     Access = Public;
     Assignable = true;
-    Caption = 'Copilot Chat Settings - Admin';
+    Caption = 'Microsoft Copilot Settings - Admin';
 
     Permissions = tabledata "Copilot Chat Env. Setting" = RIMD,
                   tabledata "Copilot Chat User Setting" = RIMD,

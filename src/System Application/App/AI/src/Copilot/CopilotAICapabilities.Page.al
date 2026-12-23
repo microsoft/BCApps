@@ -302,9 +302,9 @@ page 7775 "Copilot AI Capabilities"
             action(CopilotChatSettings)
             {
                 ApplicationArea = All;
-                Caption = 'Copilot Chat settings';
+                Caption = 'Copilot settings';
                 Image = Setup;
-                ToolTip = 'Specify which Copilot Chat capabilities are available in this environment and for individual users.';
+                ToolTip = 'Open Microsoft Copilot settings for this environment.';
                 Visible = CopilotChatSettingsVisible;
                 RunObject = page "Copilot Chat Settings";
             }

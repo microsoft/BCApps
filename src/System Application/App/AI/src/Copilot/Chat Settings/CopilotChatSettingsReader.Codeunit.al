@@ -26,8 +26,10 @@ codeunit 7790 "Copilot Chat Settings Reader"
     /// </summary>
     /// <param name="UserSecurityId">The security ID of the user whose settings to resolve.</param>
     /// <returns>
-    /// A JSON document: {"version":1,"read":{"decision":..,"reason":..},"edit":{..},"businessSkills":{..}} where decision is
-    /// "allowed" or "denied" and reason is "default", "override" or "masterOff".
+    /// A JSON document: {"version":1,"read":{"decision":..,"reason":..},"edit":{..},"businessSkills":{..},"deleteRecords":{..}}.
+    /// For read, edit and businessSkills, decision is "allowed" or "denied" and reason is "default", "override" or "masterOff".
+    /// For deleteRecords, decision is "allowed" (proceed without asking), "ask" (always pause and ask) or "denied" (blocked), and reason
+    /// is "default", "override", "masterOff" or "editDenied"; deleting records is always denied when edit is denied.
     /// An error is raised on failure (for example an empty or unknown user security ID); a default value is never returned on failure.
     /// </returns>
     procedure GetCopilotChatSettings(UserSecurityId: Guid): Text

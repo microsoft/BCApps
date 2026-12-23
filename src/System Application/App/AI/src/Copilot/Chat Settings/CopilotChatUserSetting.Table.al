@@ -17,8 +17,6 @@ table 7791 "Copilot Chat User Setting"
     ReplicateData = false;
     InherentEntitlements = RIMDX;
     InherentPermissions = X;
-    LookupPageId = "Copilot Chat User Settings";
-    DrillDownPageId = "Copilot Chat User Settings";
 
     fields
     {
@@ -35,12 +33,17 @@ table 7791 "Copilot Chat User Setting"
         }
         field(3; Edit; Enum "Copilot Chat Setting Value")
         {
-            Caption = 'Edit';
+            Caption = 'Edit (preview)';
             DataClassification = SystemMetadata;
         }
         field(4; "Business Skills"; Enum "Copilot Chat Setting Value")
         {
-            Caption = 'Business skills';
+            Caption = 'Use business skills (preview)';
+            DataClassification = SystemMetadata;
+        }
+        field(5; "Delete Records"; Enum "Copilot Chat Pause Override")
+        {
+            Caption = 'Delete records';
             DataClassification = SystemMetadata;
         }
         field(10; "User Name"; Code[50])

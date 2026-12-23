@@ -7,79 +7,87 @@ namespace System.AI;
 using System.Agents;
 
 /// <summary>
-/// Lets administrators specify the environment defaults for the Copilot Chat capabilities.
+/// Lets administrators control how Copilot works with this environment.
 /// </summary>
 page 7790 "Copilot Chat Settings"
 {
+    Caption = 'Microsoft Copilot settings';
+    InstructionalText = 'Control how the Copilot pane, and other Copilot surfaces outside of Business Central, work with this environment.';
+    AboutTitle = 'About Copilot';
+    AboutText = 'Copilot is the AI-powered assistant that helps people across your organization unlock their creativity and automate tedious tasks. On this page, administrators control how Copilot behaves within this environment.';
     PageType = Card;
     ApplicationArea = All;
     UsageCategory = Administration;
-    Caption = 'Copilot Chat Settings';
+    AdditionalSearchTerms = 'Copilot Chat settings,Copilot settings';
     SourceTable = "Copilot Chat Env. Setting";
     InsertAllowed = false;
     DeleteAllowed = false;
+    DataCaptionExpression = '';
     Extensible = false;
 
     layout
     {
         area(Content)
         {
-            group(Status)
+            group(Capabilities)
             {
-                Caption = 'Status';
+                Caption = 'General';
+                InstructionalText = 'These settings apply to Copilot for all users of this environment.';
+                Editable = SettingsEditable;
 
-                field(CopilotChatStatus; ChatStatusTxt)
+                group(CoreCapabilities)
                 {
-                    Caption = 'Copilot Chat';
-                    ToolTip = 'Specifies whether Copilot Chat is available in this environment. When Copilot Chat is unavailable, all Copilot Chat capabilities are turned off for all users and the settings can''t be changed. Turn on Copilot Chat on the Copilot & agent capabilities page.';
+                    Caption = 'Interactions';
+
+                    field(Read; Rec.Read)
+                    {
+                        AboutTitle = 'Copilot capabilities';
+                        AboutText = 'Choose how everyone''s Copilot behaves';
+                        ToolTip = 'When switched on, Copilot''s answers can be grounded in data from this environment. Reading with Copilot may use Copilot Credits.';
+                    }
+                    field(EditAndAct; Rec.Edit)
+                    {
+                        ToolTip = 'When switched on, Copilot can create new records, update fields, delete records, or run actions within this environment. Editing with Copilot may use Copilot Credits.';
+                    }
+                }
+                group(ContextualIntelligence)
+                {
+                    Caption = 'Contextual intelligence';
+
+                    field(UseBusinessSkills; Rec."Business Skills")
+                    {
+                        ToolTip = 'Business skills describe how work should be done within your organization: when enabled, Copilot uses skills to guide processes and action within this environment.';
+                    }
+                }
+                group(PauseAndAsk)
+                {
+                    Caption = 'Pause and ask';
+                    InstructionalText = 'Control how Copilot behaves when any of these situations occur.';
+
+                    field(DeleteRecordBehavior; Rec."Delete Records")
+                    {
+                        ToolTip = 'Determines Copilot''s behaviour when, as part of its task, it needs to use the Delete system action to delete one or more records. This excludes cases where Copilot triggers an action or workflow where Business Central is designed to delete records.';
+                    }
+                }
+            }
+            group(UserPermissions)
+            {
+                Caption = 'User permissions and entitlements';
+                InstructionalText = 'For users to get the most of Copilot, they must have a Copilot license, an eligible Business Central license, and multiple permissions for the companies they work with.';
+                AboutTitle = 'User access';
+                AboutText = 'Check users and their Copilot Chat permissions across all companies, and choose settings for individual users that are different from the settings for this environment.';
+
+                field(ViewUserPermissions; ViewUserPermissionsLbl)
+                {
+                    ShowCaption = false;
                     Editable = false;
-                    StyleExpr = ChatStatusStyle;
+                    ToolTip = 'Opens an overview of user access to Copilot.';
 
                     trigger OnDrillDown()
                     begin
-                        Page.Run(Page::"Copilot AI Capabilities");
+                        Page.Run(Page::"Copilot Chat User Settings");
                     end;
                 }
-            }
-            group(EnvironmentDefaults)
-            {
-                Caption = 'Environment defaults';
-                InstructionalText = 'These defaults apply to all users in all companies of this environment unless a user has an individual setting. Users must still have the permissions and licenses required for the data and actions involved.';
-                Editable = SettingsEditable;
-
-                field(Read; Rec.Read)
-                {
-                    ToolTip = 'Specifies whether users can use Copilot Chat to read Business Central data.';
-                }
-                field(Edit; Rec.Edit)
-                {
-                    ToolTip = 'Specifies whether users can use Copilot Chat to create and modify Business Central data.';
-                }
-                field("Business Skills"; Rec."Business Skills")
-                {
-                    ToolTip = 'Specifies whether users can use business skills in Copilot Chat.';
-                }
-            }
-        }
-    }
-
-    actions
-    {
-        area(Navigation)
-        {
-            action(UserSettings)
-            {
-                ApplicationArea = All;
-                Caption = 'User settings';
-                Image = Users;
-                ToolTip = 'Specify individual Copilot Chat settings for users that override the environment defaults.';
-                RunObject = page "Copilot Chat User Settings";
-            }
-        }
-        area(Promoted)
-        {
-            actionref(UserSettings_Promoted; UserSettings)
-            {
             }
         }
     }
@@ -97,23 +105,14 @@ page 7790 "Copilot Chat Settings"
             Rec.Insert();
         end;
 
-        ChatMasterActive := CopilotChatSettingsImpl.IsChatMasterActive();
         SettingsEditable := CopilotChatSettingsImpl.CanManageSettings();
-        if ChatMasterActive then begin
-            ChatStatusTxt := AvailableTxt;
-            ChatStatusStyle := Format(PageStyle::Favorable);
-        end else begin
-            ChatStatusTxt := UnavailableTxt;
-            ChatStatusStyle := Format(PageStyle::Unfavorable);
-        end;
+        CopilotChatSettingsImpl.SendPreviewNotification();
+        if not CopilotChatSettingsImpl.IsChatMasterActive() then
+            CopilotChatSettingsImpl.SendCopilotInactiveNotification();
     end;
 
     var
         CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
-        ChatMasterActive: Boolean;
         SettingsEditable: Boolean;
-        ChatStatusTxt: Text;
-        ChatStatusStyle: Text;
-        AvailableTxt: Label 'Available';
-        UnavailableTxt: Label 'Unavailable';
+        ViewUserPermissionsLbl: Label 'Get an overview of user access to Copilot';
 }

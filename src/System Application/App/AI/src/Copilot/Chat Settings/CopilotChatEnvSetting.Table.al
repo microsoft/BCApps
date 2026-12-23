@@ -31,15 +31,21 @@ table 7790 "Copilot Chat Env. Setting"
         }
         field(3; Edit; Boolean)
         {
-            Caption = 'Edit';
+            Caption = 'Edit (preview)';
             DataClassification = SystemMetadata;
             InitValue = true;
         }
         field(4; "Business Skills"; Boolean)
         {
-            Caption = 'Business skills';
+            Caption = 'Use business skills (preview)';
             DataClassification = SystemMetadata;
             InitValue = true;
+        }
+        field(5; "Delete Records"; Enum "Copilot Chat Pause Behavior")
+        {
+            Caption = 'Delete records';
+            DataClassification = SystemMetadata;
+            InitValue = "Always Ask";
         }
     }
 

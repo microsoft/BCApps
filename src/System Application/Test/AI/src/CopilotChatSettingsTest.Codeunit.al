@@ -35,6 +35,18 @@ codeunit 132692 "Copilot Chat Settings Test"
         ReadTok: Label 'read', Locked = true;
         EditTok: Label 'edit', Locked = true;
         BusinessSkillsTok: Label 'businessSkills', Locked = true;
+        DeleteRecordsTok: Label 'deleteRecords', Locked = true;
+        AskTok: Label 'ask', Locked = true;
+        EditDeniedTok: Label 'editDenied', Locked = true;
+        SettingMissingErr: Label 'Setting %1 is missing', Locked = true;
+        UnexpectedDecisionErr: Label 'Unexpected decision for %1', Locked = true;
+        UnexpectedReasonErr: Label 'Unexpected reason for %1', Locked = true;
+        UnexpectedPropertiesErr: Label 'Unexpected properties for %1', Locked = true;
+        EnvDeleteProceed: Integer;
+        EnvDeleteBlocked: Integer;
+        UserDeleteBlocked: Integer;
+        UserDeleteAsk: Integer;
+        UserDeleteProceed: Integer;
 
     [Test]
     procedure NoUserSettingResolvesToEnvironmentDefault()
@@ -105,6 +117,106 @@ codeunit 132692 "Copilot Chat Settings Test"
         VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
+        VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, MasterOffTok);
+    end;
+
+    [Test]
+    procedure DeleteRecordsDefaultsToAlwaysAsk()
+    var
+        Settings: JsonObject;
+    begin
+        // [SCENARIO] Without any settings, Copilot always pauses and asks before deleting records
+        Initialize();
+
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        VerifyDecision(Settings, DeleteRecordsTok, AskTok, DefaultTok);
+    end;
+
+    [Test]
+    procedure DeleteRecordsEnvironmentDefaultApplies()
+    var
+        Settings: JsonObject;
+    begin
+        // [SCENARIO] The environment default for Delete records applies to a user without an override
+        Initialize();
+
+        // [GIVEN] Delete records is Blocked for the environment
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(EnvDeleteBlocked);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, DefaultTok);
+
+        // [GIVEN] Delete records is Proceed without asking for the environment
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(EnvDeleteProceed);
+        Clear(Settings);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, DeleteRecordsTok, AllowedTok, DefaultTok);
+    end;
+
+    [Test]
+    procedure DeleteRecordsUserOverrideWinsOverEnvironmentDefault()
+    var
+        Settings: JsonObject;
+    begin
+        // [SCENARIO] A user override for Delete records wins over the environment default in either direction
+        Initialize();
+
+        // [GIVEN] The environment proceeds without asking, but the user is blocked
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(EnvDeleteProceed);
+        CopilotSettingsTestLibrary.SetCopilotChatUserDeleteRecords(TestUserSecurityId, UserDeleteBlocked);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, OverrideTok);
+
+        // [GIVEN] The environment is blocked, but the user proceeds without asking
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(EnvDeleteBlocked);
+        CopilotSettingsTestLibrary.SetCopilotChatUserDeleteRecords(TestUserSecurityId, UserDeleteProceed);
+        Clear(Settings);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, DeleteRecordsTok, AllowedTok, OverrideTok);
+
+        // [GIVEN] The user always pauses and asks
+        CopilotSettingsTestLibrary.SetCopilotChatUserDeleteRecords(TestUserSecurityId, UserDeleteAsk);
+        Clear(Settings);
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+        VerifyDecision(Settings, DeleteRecordsTok, AskTok, OverrideTok);
+    end;
+
+    [Test]
+    procedure DeleteRecordsIsDeniedWhenEditIsDenied()
+    var
+        Settings: JsonObject;
+    begin
+        // [SCENARIO] Deleting records requires Edit, so it is denied when Edit is denied, whatever the Delete records setting is
+        Initialize();
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(EnvDeleteProceed);
+        CopilotSettingsTestLibrary.SetCopilotChatUserDeleteRecords(TestUserSecurityId, UserDeleteProceed);
+
+        // [GIVEN] Edit is turned off for the user
+        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, UseDefault, SettingOff, UseDefault);
+
+        Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        VerifyDecision(Settings, EditTok, DeniedTok, OverrideTok);
+        VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, EditDeniedTok);
+    end;
+
+    [Test]
+    procedure OverviewListsAllUsersWithEffectiveSettings()
+    var
+        CopilotChatUserSettings: TestPage "Copilot Chat User Settings";
+    begin
+        // [SCENARIO] The overview of user access lists users without individual settings, with the effective settings
+        Initialize();
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(true, false, true);
+
+        CopilotChatUserSettings.OpenView();
+
+        LibraryAssert.IsTrue(CopilotChatUserSettings.FindFirstField("User Name", TestUserNameTxt), 'The user without individual settings should be listed');
+        LibraryAssert.AreEqual(Format(Enum::"Copilot Chat Setting Value"::"Use environment default"), CopilotChatUserSettings.EditAndAct.Value(), 'Unexpected Edit setting');
+        LibraryAssert.AreEqual(Format(true), CopilotChatUserSettings.HasRead.Value(), 'Unexpected effective Read');
+        LibraryAssert.AreEqual(Format(false), CopilotChatUserSettings.HasEdit.Value(), 'Unexpected effective Edit');
+        LibraryAssert.AreEqual(Format(Enum::"Copilot Chat Pause Behavior"::Blocked), CopilotChatUserSettings.EffectiveDeleteRecords.Value(), 'Deleting records should be blocked when Edit is off');
+        CopilotChatUserSettings.Close();
     end;
 
     [Test]
@@ -228,7 +340,7 @@ codeunit 132692 "Copilot Chat Settings Test"
         Initialize();
 
         asserterror CopilotSettingsTestLibrary.InsertCopilotChatUserSettingWithTrigger(TestUserSecurityId);
-        LibraryAssert.ExpectedError('Copilot Chat settings are only available in Business Central online.');
+        LibraryAssert.ExpectedError('Microsoft Copilot settings are only available in Business Central online.');
     end;
 
     [Test]
@@ -286,6 +398,11 @@ codeunit 132692 "Copilot Chat Settings Test"
         UseDefault := 0;
         SettingOn := 1;
         SettingOff := 2;
+        EnvDeleteProceed := 1;
+        EnvDeleteBlocked := 2;
+        UserDeleteBlocked := 1;
+        UserDeleteAsk := 2;
+        UserDeleteProceed := 3;
 
         // The resolver is tested outside online, where the Copilot Chat master check doesn't depend on the service.
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
@@ -300,7 +417,7 @@ codeunit 132692 "Copilot Chat Settings Test"
         TestUserSecurityId := GetOrCreateUser(TestUserNameTxt);
     end;
 
-    local procedure GetOrCreateUser(UserName: Text): Guid
+    local procedure GetOrCreateUser(UserName: Code[50]): Guid
     var
         User: Record User;
     begin
@@ -351,11 +468,11 @@ codeunit 132692 "Copilot Chat Settings Test"
         SettingToken: JsonToken;
         ValueToken: JsonToken;
     begin
-        LibraryAssert.IsTrue(Settings.Get(SettingName, SettingToken), StrSubstNo('Setting %1 is missing', SettingName));
+        LibraryAssert.IsTrue(Settings.Get(SettingName, SettingToken), StrSubstNo(SettingMissingErr, SettingName));
         SettingToken.AsObject().Get('decision', ValueToken);
-        LibraryAssert.AreEqual(ExpectedDecision, ValueToken.AsValue().AsText(), StrSubstNo('Unexpected decision for %1', SettingName));
+        LibraryAssert.AreEqual(ExpectedDecision, ValueToken.AsValue().AsText(), StrSubstNo(UnexpectedDecisionErr, SettingName));
         SettingToken.AsObject().Get('reason', ValueToken);
-        LibraryAssert.AreEqual(ExpectedReason, ValueToken.AsValue().AsText(), StrSubstNo('Unexpected reason for %1', SettingName));
-        LibraryAssert.AreEqual(2, SettingToken.AsObject().Count(), StrSubstNo('Unexpected properties for %1', SettingName));
+        LibraryAssert.AreEqual(ExpectedReason, ValueToken.AsValue().AsText(), StrSubstNo(UnexpectedReasonErr, SettingName));
+        LibraryAssert.AreEqual(2, SettingToken.AsObject().Keys().Count(), StrSubstNo(UnexpectedPropertiesErr, SettingName));
     end;
 }

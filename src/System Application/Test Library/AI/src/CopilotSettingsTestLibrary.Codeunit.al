@@ -130,6 +130,33 @@ codeunit 132934 "Copilot Settings Test Library"
         CopilotChatUserSetting.Modify();
     end;
 
+    /// <remarks>The value is the ordinal of the "Copilot Chat Pause Behavior" enum: 0 = Always pause and ask, 1 = Proceed without asking, 2 = Blocked.</remarks>
+    procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Integer)
+    var
+        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+    begin
+        if not CopilotChatEnvSetting.Get() then begin
+            CopilotChatEnvSetting.Init();
+            CopilotChatEnvSetting.Insert();
+        end;
+        CopilotChatEnvSetting."Delete Records" := Enum::"Copilot Chat Pause Behavior".FromInteger(DeleteRecords);
+        CopilotChatEnvSetting.Modify();
+    end;
+
+    /// <remarks>The value is the ordinal of the "Copilot Chat Pause Override" enum: 0 = Use environment default, 1 = Blocked, 2 = Always pause and ask, 3 = Proceed without asking.</remarks>
+    procedure SetCopilotChatUserDeleteRecords(UserSecurityId: Guid; DeleteRecords: Integer)
+    var
+        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+    begin
+        if not CopilotChatUserSetting.Get(UserSecurityId) then begin
+            CopilotChatUserSetting.Init();
+            CopilotChatUserSetting."User Security ID" := UserSecurityId;
+            CopilotChatUserSetting.Insert();
+        end;
+        CopilotChatUserSetting."Delete Records" := Enum::"Copilot Chat Pause Override".FromInteger(DeleteRecords);
+        CopilotChatUserSetting.Modify();
+    end;
+
     procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Read: Integer; var Edit: Integer; var BusinessSkills: Integer): Boolean
     var
         CopilotChatUserSetting: Record "Copilot Chat User Setting";
