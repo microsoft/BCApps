@@ -127,18 +127,19 @@ codeunit 304 "No. Series - Impl."
             UsageDate := WorkDate();
 
         // Find the No. Series Line closest to the usage date
-        NoSeriesLine2.Reset();
-        NoSeriesSetupImpl.SetNoSeriesLineFilters(NoSeriesLine2, NoSeriesCode, UsageDate);
-        if NoSeriesLine2.FindLast() then;
-        NoSeriesLine.SetCurrentKey("Series Code", "Starting Date");
-        NoSeriesLine.CopyFilters(NoSeriesLine2);
+        NoSeriesSetupImpl.SetNoSeriesLineFilters(NoSeriesLine, NoSeriesCode, UsageDate);
 
-        if (NoSeriesLine."Line No." <> 0) and (NoSeriesLine."Series Code" = NoSeriesCode) and (NoSeriesLine."Starting Date" = NoSeriesLine2."Starting Date") then begin
-            NoSeriesLine.CopyFilters(NoSeriesLine2);
-            NoSeriesLine.SetRange("Line No.", NoSeriesLine."Line No.");
-            LineFound := NoSeriesLine.FindLast();
-            if not LineFound then
-                NoSeriesLine.SetRange("Line No.");
+        if (NoSeriesLine."Line No." <> 0) and (NoSeriesLine."Series Code" = NoSeriesCode) then begin
+            NoSeriesLine2.Reset();
+            NoSeriesLine2.SetCurrentKey("Series Code", "Starting Date");
+            NoSeriesLine2.CopyFilters(NoSeriesLine);
+            if NoSeriesLine2.FindLast() then;
+            if NoSeriesLine."Starting Date" = NoSeriesLine2."Starting Date" then begin
+                NoSeriesLine.SetRange("Line No.", NoSeriesLine."Line No.");
+                LineFound := NoSeriesLine.FindLast();
+                if not LineFound then
+                    NoSeriesLine.SetRange("Line No.");
+            end;
         end;
         if not LineFound then
             LineFound := NoSeriesLine.FindLast();

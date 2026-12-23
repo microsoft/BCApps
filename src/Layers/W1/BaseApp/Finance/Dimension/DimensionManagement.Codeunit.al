@@ -1574,7 +1574,8 @@ codeunit 408 DimensionManagement
     procedure DefaultDimObjectNoWithGlobalDimsList(var TempAllObjWithCaption: Record AllObjWithCaption temporary)
     var
         TempDimField: Record "Field" temporary;
-        TempDimSetIDField: Record "Field" temporary;
+        DimSetIDField: Record "Field";
+        CheckedTables: List of [Integer];
     begin
         TempDimField.SetFilter(
           TableNo, '<>%1&<>%2&<>%3',
@@ -1584,14 +1585,18 @@ codeunit 408 DimensionManagement
         TempDimField.SetRange(Type, TempDimField.Type::Code);
         TempDimField.SetRange(Len, 20);
         FillNormalFieldBuffer(TempDimField);
-        TempDimSetIDField.SetRange(RelationTableNo, Database::"Dimension Set Entry");
-        FillNormalFieldBuffer(TempDimSetIDField);
         OnBeforeSetupObjectNoList(TempDimField);
+        DimSetIDField.SetRange(RelationTableNo, Database::"Dimension Set Entry");
+        DimSetIDField.SetRange(Class, DimSetIDField.Class::Normal);
+        DimSetIDField.SetFilter(ObsoleteState, '<>%1', DimSetIDField.ObsoleteState::Removed);
         if TempDimField.FindSet() then
             repeat
-                TempDimSetIDField.SetRange(TableNo, TempDimField.TableNo);
-                if TempDimSetIDField.IsEmpty() then
-                    DefaultDimInsertTempObject(TempAllObjWithCaption, TempDimField.TableNo);
+                if not CheckedTables.Contains(TempDimField.TableNo) then begin
+                    CheckedTables.Add(TempDimField.TableNo);
+                    DimSetIDField.SetRange(TableNo, TempDimField.TableNo);
+                    if DimSetIDField.IsEmpty() then
+                        DefaultDimInsertTempObject(TempAllObjWithCaption, TempDimField.TableNo);
+                end;
             until TempDimField.Next() = 0;
         OnAfterSetupObjectNoList(TempAllObjWithCaption);
     end;
@@ -1718,13 +1723,19 @@ codeunit 408 DimensionManagement
     local procedure FillNormalFieldBuffer(var TempField: Record "Field")
     var
         "Field": Record "Field";
+        LastTableNo: Integer;
+        LastTableIsObsolete: Boolean;
     begin
         Field.CopyFilters(TempField);
         Field.SetRange(Class, Field.Class::Normal);
         Field.SetFilter(ObsoleteState, '<>%1', Field.ObsoleteState::Removed);
         if Field.FindSet() then
             repeat
-                if not IsObsolete(Field.TableNo) then begin
+                if Field.TableNo <> LastTableNo then begin
+                    LastTableNo := Field.TableNo;
+                    LastTableIsObsolete := IsObsolete(Field.TableNo);
+                end;
+                if not LastTableIsObsolete then begin
                     TempField := Field;
                     TempField.Insert();
                 end;
