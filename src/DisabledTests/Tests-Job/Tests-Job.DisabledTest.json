@@ -1,0 +1,56 @@
+[
+  {
+    "codeunitId": 136300,
+    "codeunitName": "Job Consumption Basic",
+    "method": "TotalCostInProjectLedgerEntryHavingCurrencyCodeIsCalculatedWithUnitOfMeasureCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136302,
+    "codeunitName": "Job Consumption Purchase",
+    "method": "DimensionCodeMandatoryError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136302,
+    "codeunitName": "Job Consumption Purchase",
+    "method": "DimensionNoCodeError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136302,
+    "codeunitName": "Job Consumption Purchase",
+    "method": "DimensionSameCodeError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136304,
+    "codeunitName": "Job Performance WIP",
+    "method": "CalculateWIPWithErrorMessage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136309,
+    "codeunitName": "Job Posting",
+    "method": "PostingPurchaseCreditMemoWithJobAndTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136309,
+    "codeunitName": "Job Posting",
+    "method": "PurchaseCreditMemoWithTrackingAndJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136312,
+    "codeunitName": "Job Reservation",
+    "method": "ChangePurchaseLineExpectedReceiptDateAfterReserve",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136350,
+    "codeunitName": "UT T Job",
+    "method": "MyJobAfterModifyJobProjectManager",
+    "scope": "BCApps"
+  }
+]

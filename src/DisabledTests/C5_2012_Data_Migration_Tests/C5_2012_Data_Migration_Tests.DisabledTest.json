@@ -1,0 +1,86 @@
+[
+  {
+    "codeunitId": 148005,
+    "codeunitName": "C5 Item Migrator Test",
+    "method": "TestC5ItemMigration",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148005,
+    "codeunitName": "C5 Item Migrator Test",
+    "method": "TestC5ItemMigrationWithLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148005,
+    "codeunitName": "C5 Item Migrator Test",
+    "method": "TestC5ItemMigrationWithoutMigratingVendors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestOnFailToUnzipFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForAccountsOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForAllMasterData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForCustomersOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForHistoryOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForItemsOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148006,
+    "codeunitName": "C5 Data Loader Tests",
+    "method": "TestStagingTablesLoadingForVendorsOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148007,
+    "codeunitName": "C5 Schema Reader Tests",
+    "method": "TestFilesAreIncludedInSubfolder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148007,
+    "codeunitName": "C5 Schema Reader Tests",
+    "method": "TestFilesAreMissingFromTheZip",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148007,
+    "codeunitName": "C5 Schema Reader Tests",
+    "method": "TestProcessZipFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148007,
+    "codeunitName": "C5 Schema Reader Tests",
+    "method": "TestZipFileMissing",
+    "scope": "BCApps"
+  }
+]

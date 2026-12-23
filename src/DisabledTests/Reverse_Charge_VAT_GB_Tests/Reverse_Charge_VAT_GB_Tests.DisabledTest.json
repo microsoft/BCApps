@@ -1,0 +1,8 @@
+[
+  {
+    "codeunitId": 144012,
+    "codeunitName": "ERM Sales Purch Documents",
+    "method": "ReverseChargeOnPostedSalesInvoiceWithPrepayment",
+    "scope": "BCApps"
+  }
+]

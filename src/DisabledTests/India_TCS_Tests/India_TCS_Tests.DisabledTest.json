@@ -1,0 +1,1922 @@
+[
+  {
+    "codeunitId": 18912,
+    "codeunitName": "TCS-Preparation",
+    "method": "CreateTCSSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18914,
+    "codeunitName": "TCS on Sales Application",
+    "method": "PostFromSalesInvoiceForAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18914,
+    "codeunitName": "TCS on Sales Application",
+    "method": "PostFromSalesInvoiceForPartialAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18914,
+    "codeunitName": "TCS on Sales Application",
+    "method": "PostFromSalesOrderForAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18914,
+    "codeunitName": "TCS on Sales Application",
+    "method": "PostFromSalesOrderForPartialAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoTCSWithGLAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoTCSWithGLAccRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoTCSWithLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoTCSWithResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoTCSWithoutTaxAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithGLAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithGLForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithItemForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithMultiLineItemAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithMultipleChargeItemLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithoutCompanyTCANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesCrMemoWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceFAWithFCYAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceFAWithoutThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceTCSWithChargeItemAndLineDiscNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceTCSWithGLAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceTCSWithItemAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceTCSWithoutCustPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithChargeItemAndInvoiceDiscountNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithChargeItemAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithChargeItemForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndLineDiscountForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAAndWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithFAWithoutPANNoWithConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithGLAccAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithGLAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithGLForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithGLForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithItemAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithItemForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithItemForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithMultiLineFAAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithMultiLineItemChargeAndSingleNocNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithMultiLineResourceAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithMultilineItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceAndFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceAndWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceWithThresholdSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceWithoutPANNoWithConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithResourceWithoutThresholdSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesInvoiceWithTCSNOCSelection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderFAWithFCYAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderFAWithoutThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSVerifyAndFAShipmentNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSVerifyAndGLShipmentNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSVerifyAndItemShipmentNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSVerifyAndResourceShipmentNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSWithChargeItemAndLineDiscNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSWithGLAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSWithItemAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSWithoutCustPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderTCSWithoutCustPANNoWithExcludeGSTInTCS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithChargeItemAndDifferentAssesseeCodeNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithChargeItemAndInvoiceDiscountNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithChargeItemAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithChargeItemForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithChargeItemForThreshholdOverlookAndDifferentCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndLineDiscountForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAAndWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAForThreshholdOverlookAndDifferentCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithFAWithoutPANNoWithConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithGLAccAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithGLAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithGLForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithGLForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemAndAdditionalCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemChargeStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithItemForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithMultiLineFAAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithMultiLineItemChargeAndSingleNocNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithMultiLineResourceAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithMultilineItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceAndFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceAndLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceAndWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceForThreshholdOverlookAndDifferentCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceWithThresholdSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceWithoutPANNoWithConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourceWithoutThresholdSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesOrderWithResourcesAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderTCSWithGLAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderTCSWithGLAccRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderTCSWithLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderTCSWithResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderTCSWithoutTaxAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithGLAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithGLForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithItemForDifferentTCSNocEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithMultiLineItemAndSingleNoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithMultipleChargeItemLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSalesReturnOrderWithoutCompanyTCANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "PostFromSaleslInvoiceWithResourcesAndMultipleNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesCreditMemoTCSWithFAAndStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesCreditMemoWithItemAndStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesInvoiceTCSWithFAAndStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesOrderTCSWithFAAndStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesOrderTCSWithResourceAndStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesReturmOrderWithItemStatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18916,
+    "codeunitName": "TCS On Sales",
+    "method": "SalesReturnOrderTCSWithFAAndSatsVerifyNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesInvoiceWithGLAccAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesInvoiceWithItemAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesOrderWithGLAccAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesOrderWithItemAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesOrderWithResourceAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesOrderWithResourceWithoutSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesinvoceWithResourceAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFCYSalesinvoceWithResourceWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceChargeItemWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceMultiLineWithGLAccAndNOCSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceMultiLineWithItemAndNOCSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemAndThresholdOverlookSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithDifferentEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithoutAssigning",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithoutAssigningWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithChargeItemWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAAgaintAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAAgaintPartialAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAWithOutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAWithRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithFAWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithCertificate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithGLAccWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithCertificate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithItemWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithResourceAndRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithResourceWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithResourceWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoiceWithResourceWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesInvoicerWithFAWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderMultiLineWithGLAccAndMultiNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderMultiLineWithGLAccAndNOCSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderMultiLineWithItemAndNOCSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithDifferentEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithPartialInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithPartialShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithoutAssigning",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithoutAssigningWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithChargeItemWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAAgaintAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAAgaintPartialAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAPartialInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAPartialShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAWithRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithFAWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithCertificate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithPartialInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithPartialShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithSurchargeAndThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithGLAccWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithCertificate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithPartialInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithPartialShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithShipmentOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithSurchargeandThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithoutPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithItemWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourcePartialInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourcePartialShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourceWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourceWithRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourceWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithResourceWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "PostFromSalesOrderWithoutCompanyPANNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "SalesInvoiceWithGLAccountVerifyStatisticsNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "SalesInvoiceWithItemVerifyStatisticsNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "SalesOrderWithGLAccountVerifyStatisticsNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18917,
+    "codeunitName": "TCS On Sales Documents",
+    "method": "SalesOrderWithItemVerifyStatisticsNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithConcessionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithMultiLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithMultiTaxRateEffectiveDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithoutPAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithoutThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18918,
+    "codeunitName": "TCS On Sales Journal",
+    "method": "PostFromSalesJnlWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromCrMemoWithGLAccWithoutThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromCrMemoWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromCrMemoWithItemWithoutPAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromReturnOrderWithGLAccWithoutThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromReturnOrderWithGLAccWithoutThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromReturnOrderWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromSalesCrMemoWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromSalesRetunOrderWithItemWithoutPAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "PostFromSalesReturnOrderWithItemWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18919,
+    "codeunitName": "TCS on Sales Return",
+    "method": "SalesCreditMemoApplyInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "CreateNewTemplateAndBatchForTCSAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostAdjustedTCSEntriedWhichIsAlreadyAdjusted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostAdjustedTCSEntriedWhichIsAlreadyPaidToGovernment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostAdjustedTCSEntriedWithBaseAmountApplied",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostAndReverseTCSEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostAndReverseTDSEntriesWhichIsPaidToGovernment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostTCSEntriesAndAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18921,
+    "codeunitName": "TCS Pay Adjustment",
+    "method": "PostTCSEntriesAndAdjustmentWithZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashPayVoucherInvoiceWithWrongTCSNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashPayVoucherPaymentExclusdeGST",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashPayVoucherPaymentWithAmountIsLessThanPmtRcptAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashPayVoucherPaymentWithPaymentRcptAmountIsLess",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashPayVoucherPaymentWithPaymentRcptAmountIsLessThanZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashReceiptVoucherTCSNOCLookup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "CheckOnCashReceiptVoucherWithNotAllowedTCSNOC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "PostFromCashReceiptVoucherWithTCSOnPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18925,
+    "codeunitName": "TCS On Payment Tests",
+    "method": "PostFromCashReceiptVoucherWithTCSOnPaymentAndFCYCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "CheckTCSNOCOnGeneralJournalLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostFromGenJnlWithoutTCAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithConcessional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithCurrencyWithSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithMultiLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithThresholdAndSurchargeOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithThresholdOverlook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PostGenJnlWithoutPAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18927,
+    "codeunitName": "TCS On General Journal",
+    "method": "PosteFromGenJnlWithoutAccountingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PayTCSToGovernmentFromBankPmtVoucher",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PayTCSToGovernmentFromBankPmtVoucherWithoutTCS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PayTCSToGovernmentFromSalesJournalWithoutTCS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PayTCSToGovernmentFromSalesjournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PayTCSToGovernmentdeductedUsingPaymentJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostAndPayTCSToGovernmentAndVerify",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromAdvanceGeneralJournalWithTCSRoundOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalTCSAndAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalTCSWithAdvancePaymentAndRoundingOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalWithTCS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalWithTCSAndAdditionalCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalWithTCSAndDifferentAssesseeCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalWithTCSAndDifferentEffectiveDates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromCashReceiptJournalWithTCSAndFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCSForAdvancePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCSForFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCSWithConssionalCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCSWithoutThreshholdAndSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromGeneralJournalTCSWithoutThreshholdAndWithSurcharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18928,
+    "codeunitName": "TCS On Journals",
+    "method": "PostFromTCSGeneralJournalWithAdditionalCurrency",
+    "scope": "BCApps"
+  }
+]

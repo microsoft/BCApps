@@ -1,0 +1,182 @@
+[
+  {
+    "codeunitId": 148184,
+    "codeunitName": "Sustainability Posting Test",
+    "method": "VerifyCO2PerUnitInItemWhenSaleIsPostedFromItemJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148187,
+    "codeunitName": "Sust. Certificate Test",
+    "method": "VerifySustFieldsAreNotVisibleOnProdJnlAndCapLedgerEntriesAndSustEntriesAreNotCreatedIfEnableValueChainTrackingIsFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148187,
+    "codeunitName": "Sust. Certificate Test",
+    "method": "VerifySustFieldsAreVisibleOnProductionJournalAndCapacityLedgerEntriesIfEnableValueTrackingIsTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifyMultipleSustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifyPostedGenJournalLineShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedDuringPreviewPostingOfGenJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithBalancingForInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeCreatedWhenGenJournalLineIsPostedWithInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148188,
+    "codeunitName": "Sust. General Journal Test",
+    "method": "VerifySustainabilityLedgerEntryShouldBeShownWhenNavigating",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsPurchase",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "TestSustValueEntryIsCreatedForItemJournalWhenEntryTypeIsSale",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "TestSustValueEntryIsCreatedForItemReclassJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "TestTotalCO2eMustNotBeUpdatedFromItemInItemReclassJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "VerifyTypeAndNoFieldInSustValueEntryForWorkAndMachineCenterInProductionOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPartiallyPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148190,
+    "codeunitName": "Sust. Value Entry Test",
+    "method": "VerifyValueEntryShouldBeUpdatedWhenProductionJournalIsPostedWithUnitCostCalculationAsTime",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifyCO2eValueInJobStatistics",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifyCO2eValueInJobTaskStatistics",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeEmission",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithNegativeQuantityAndEmission",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148211,
+    "codeunitName": "Sust. Job Journal Test",
+    "method": "VerifySustainabilityValueEntryShouldBeCreatedWhenJobJournalIsPostedWithTypeItemAndNegativeQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148212,
+    "codeunitName": "Sust. Item Of Concern Test",
+    "method": "VerifyEmissionDataForItemOfConcernReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148218,
+    "codeunitName": "Sustainability Service Tests",
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148218,
+    "codeunitName": "Sustainability Service Tests",
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndInvoiceForResource",
+    "scope": "BCApps"
+  }
+]

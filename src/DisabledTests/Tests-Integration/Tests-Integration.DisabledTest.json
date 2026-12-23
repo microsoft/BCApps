@@ -1,0 +1,92 @@
+[
+  {
+    "codeunitId": 134765,
+    "codeunitName": "TestAccountantPortalWS",
+    "method": "TestActivitiesCues",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134765,
+    "codeunitName": "TestAccountantPortalWS",
+    "method": "TestActivitiesCuesRequestToApprove",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134765,
+    "codeunitName": "TestAccountantPortalWS",
+    "method": "TestFinanceCues",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134765,
+    "codeunitName": "TestAccountantPortalWS",
+    "method": "TestFinanceCuesRequestToApprove",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135060,
+    "codeunitName": "Document Mailing Tests",
+    "method": "SendPostedSalesInvoiceWhenPdfAndElectronicDocAndCombineEmailsNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135060,
+    "codeunitName": "Document Mailing Tests",
+    "method": "SendPostedSalesInvoiceWhenPdfAndElectronicDocAndCombineEmailsYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135215,
+    "codeunitName": "Item From Picture Tests",
+    "method": "ValidSetup_OverLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135547,
+    "codeunitName": "Webhook Logs E2E",
+    "method": "TestDeleteWebhookLogsNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135547,
+    "codeunitName": "Webhook Logs E2E",
+    "method": "TestGetWebhookLogsMany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135547,
+    "codeunitName": "Webhook Logs E2E",
+    "method": "TestGetWebhookLogsSingle",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135547,
+    "codeunitName": "Webhook Logs E2E",
+    "method": "TestPatchWebhookLogsNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139025,
+    "codeunitName": "Test Email Logging on Exchange",
+    "method": "TestExchangeWebServicesGetPublicFolders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139025,
+    "codeunitName": "Test Email Logging on Exchange",
+    "method": "TestExchangeWebServicesInitializeOk",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139025,
+    "codeunitName": "Test Email Logging on Exchange",
+    "method": "TestExchangeWebServicesReadBuffer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139058,
+    "codeunitName": "Office OCR Test",
+    "method": "SendIncomingDocApprovalRequest",
+    "scope": "BCApps"
+  }
+]

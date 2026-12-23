@@ -1,0 +1,266 @@
+[
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ActionSyncJobs",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "AllJobsActive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ArchiveOfServiceOrdersIsAutomaticallyEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ArchiveOfServiceOrdersIsNotAutomaticallyEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ArchiveServiceOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ArchiveServiceOrderMultiple",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ArchiveServiceOrderWithDisabledSetupFlag",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "CanTestConnectionWhenNotIsEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "DisableJobQueueEntriesOnDisableFSConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "EnableLocationMandatoryCreatesLocationMappingForEnabledFieldServiceSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "HourUOMRequiredToEnable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "IgnoreArchivedServiceOrdersInFilterNotArchivedYet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "IgnorePostedJobJournalLinesInFilterForProductEstimatedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "IgnorePostedJobJournalLinesInFilterForProductUsedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "IgnorePostedJobJournalLinesInFilterForServiceEstimatedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "IgnorePostedJobJournalLinesInFilterForServiceUsedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "InvokeResetConfigurationCreatesNewMappings",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "JournalBatchNotRequiredToEnable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "JournalBatchRequiredToEnable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "JournalTemplateNameNotRequiredToEnable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "JournalTemplateNameRequiredToEnable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ManualNoSeriesNotRequiredToSelectProject",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "ManualNoSeriesRequiredToSelectService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "MarkArchivedServiceOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "MarkArchivedServiceOrderLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "OneServiceItemLinePerOrderIsDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "RegisterConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "TestConnectionAction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UnregisterConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateFSBookableResourceBookingAlreadyExistingQuantities",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateFSBookableResourceBookingDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProduct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProductAlreadyPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProductDefaultEstimated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProductDefaultUsed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProductToInvoiceHigherThanExpected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderProductToShipHigherThanExpected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderServiceAlreadyPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderServiceDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderServiceDefaultEstimated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderServiceToInvoiceHigherThanExpected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "UpdateWorkOrderServiceToShipHigherThanExpected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139204,
+    "codeunitName": "FS Integration Test",
+    "method": "WorkingConnectionRequiredToEnable",
+    "scope": "BCApps"
+  }
+]

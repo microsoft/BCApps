@@ -1,0 +1,236 @@
+[
+  {
+    "codeunitId": 137015,
+    "codeunitName": "SCM Pick Worksheet",
+    "method": "NonInventoryItemsAreExcluded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "CreateWhsePickForAsmOrderWithPickOptional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "ExpirationDateIsPopulatedInInvPickLinesFromSalesOrderItemTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "NotExpiredItemsAreNotExcludedFromInventoryPick",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "PartialPostingOfInvtMovementForAssemblyComponentWithEnabledFEFO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "RegisterWhsePickNotAllowedFoConsumedItemOnAsmOrderWithPickOptional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "WhseItemTrackingLinesWhenInvtMovementFromAsmConsumptionWithFEFO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "WhseItemTrackingLinesWhenInvtMovementPostedPartiallyFromAsmWithFEFO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "WhsePickWhenItemTrackingIsReplacedForAsmComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137051,
+    "codeunitName": "SCM Warehouse - III",
+    "method": "WhsePickWhenItemTrackingIsUpdatedForAsmComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137055,
+    "codeunitName": "SCM Warehouse Pick",
+    "method": "CompletePartiallyRegisteredPickOfATOComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137055,
+    "codeunitName": "SCM Warehouse Pick",
+    "method": "ReservedPickOfATOComponentWithSameBinAsOpenFloor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137055,
+    "codeunitName": "SCM Warehouse Pick",
+    "method": "ReservedPickOfATOComponentWithSameBinAsProduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137055,
+    "codeunitName": "SCM Warehouse Pick",
+    "method": "ReservedRegisteredPickOfATOComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137064,
+    "codeunitName": "SCM Warehouse Management",
+    "method": "InventoryPickDoesNotAddExistingAssemblyQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137150,
+    "codeunitName": "SCM Warehouse UOM",
+    "method": "ChangeUOMOnAssemblyHeaderDoesNotConvertOverheadRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137150,
+    "codeunitName": "SCM Warehouse UOM",
+    "method": "RegisterPickWhenNegativeAdjustmentAndATOExists",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137152,
+    "codeunitName": "SCM Warehouse - Receiving",
+    "method": "CreatePickFromWhseShipmentWithAssemblyAndPickWorksheet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137155,
+    "codeunitName": "SCM Warehouse - Shipping II",
+    "method": "BatchSalesPostingWithATOChangesPostingDateForLinkedAssembly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137155,
+    "codeunitName": "SCM Warehouse - Shipping II",
+    "method": "PostShipmentWithNotPickedAssembleToOrderItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137155,
+    "codeunitName": "SCM Warehouse - Shipping II",
+    "method": "UndoShipmentWithMultipleAssembleToOrderItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137159,
+    "codeunitName": "SCM Warehouse VII",
+    "method": "ExpirationDateShouldNotBeRemovedFromProdOrderLineTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137159,
+    "codeunitName": "SCM Warehouse VII",
+    "method": "InvtMovementForAssemblyOrderRespectsReservationWithLotTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137159,
+    "codeunitName": "SCM Warehouse VII",
+    "method": "InvtMvmtIsRegisteredEvenIfQtyInAOIsMoreThanInBinContent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "PostOneOfTwoFullyPickedShipmentsOfTheSameItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLineFullWithAsmItemLotAndItemtrackingLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLineFullWithAsmItemLotAndItemtrackingSerial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLineFullWithAsmItemSerialAndItemtrackingLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLineFullWithAsmItemSerialAndItemtrackingSerial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLinePartialWithAsmItemLotAndItemtrackingLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLinePartialWithAsmItemLotAndItemtrackingSerial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLinePartialWithAsmItemSerialAndItemtrackingLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137162,
+    "codeunitName": "SCM Warehouse - Shipping III",
+    "method": "UndoSalesShipmentLinePartialWithAsmItemSerialAndItemtrackingSerial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137501,
+    "codeunitName": "SCM Available to Pick UT",
+    "method": "DirectedPutAwayPickAsmOrderCreatePickErrorsHintsUserToUseCalcSummary",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137501,
+    "codeunitName": "SCM Available to Pick UT",
+    "method": "DirectedPutAwayPickAsmOrderErrorOnCreatingPicksForCompletelyPickedSummaryPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137501,
+    "codeunitName": "SCM Available to Pick UT",
+    "method": "DirectedPutAwayPickAsmOrderWorksheetBatchIsShownInSummaryPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137501,
+    "codeunitName": "SCM Available to Pick UT",
+    "method": "DirectedPutAwayPickAsmToOrderCompAvailInPickBinFullPicksCreatedSummaryPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137501,
+    "codeunitName": "SCM Available to Pick UT",
+    "method": "DirectedPutAwayPickAsmToStockCompAvailInPickBinFullPicksCreatedSummaryPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137504,
+    "codeunitName": "SCM Warehouse Unit Tests",
+    "method": "ShelfNoOnWhsePickLinesForATOComponents",
+    "scope": "BCApps"
+  }
+]

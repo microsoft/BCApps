@@ -1,0 +1,68 @@
+[
+  {
+    "codeunitId": 132901,
+    "codeunitName": "RTCAdmin_User_PermissionSet",
+    "method": "RTCAdmin_AddAdministratorsTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132901,
+    "codeunitName": "RTCAdmin_User_PermissionSet",
+    "method": "RTCAdmin_AddEveryoneTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsAccountant",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsBusinessManager",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsDeviceISVEmbUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsEssentialISVEmbUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMember",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135414,
+    "codeunitName": "Purchase Quote Plan-based E2E",
+    "method": "TestCreatePurchaseOrderFromPurchaseQuoteAsTeamMemberISVEmb",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135415,
+    "codeunitName": "Reserv. & Order Promising E2E",
+    "method": "CreateReservationAndOrderPromisingAsAccountant",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135415,
+    "codeunitName": "Reserv. & Order Promising E2E",
+    "method": "CreateReservationAndOrderPromisingAsBusinessManager",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135415,
+    "codeunitName": "Reserv. & Order Promising E2E",
+    "method": "CreateReservationAndOrderPromisingAsTeamMember",
+    "scope": "BCApps"
+  }
+]

@@ -1,0 +1,284 @@
+[
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "DropShipmentSalesDimErrorContext",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "PostingInvoicePostingNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "PostingReceivingNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "PostingReturnShipmentNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T001_PostingDateIsInNotAllowedPeriodInGLSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T002_PostingDateIsInNotAllowedPeriodInUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T011_GenPostingSetupIsBlocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T012_VATPostingSetupIsBlocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T013_TwoLinesWithBlockedPostingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T1002_PostingDateIsInNotAllowedPeriodInGenJnlTemplate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T900_PreviewWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132502,
+    "codeunitName": "Purch. Document Posting Errors",
+    "method": "T940_BatchPostingWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133772,
+    "codeunitName": "Remittance Purch & Sales UT",
+    "method": "RemittanceAdviceEntriesWithInvoiceWithDiffCurrencyExchangeRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133772,
+    "codeunitName": "Remittance Purch & Sales UT",
+    "method": "RemittanceAdviceJournalRemainingAndPaidAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134327,
+    "codeunitName": "ERM Purchase Order",
+    "method": "VendorRemainingPaymentDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134331,
+    "codeunitName": "ERM Purchase Payables",
+    "method": "PurchaseInvoiceBatchPostCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134331,
+    "codeunitName": "ERM Purchase Payables",
+    "method": "PurchaseInvoiceBatchPostCountSecondFailed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134331,
+    "codeunitName": "ERM Purchase Payables",
+    "method": "PurchaseOrderBatchPostCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostAndPrintInvoices_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostCreditMemos_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostInvoicesOneWithErrorBeforePosting_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostInvoicesOneWithErrorWhilePosting_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostInvoices_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostOrders_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostPurchaseInvoiceCalcInvDiscAndReplacePostingDateJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostPurchaseOrderReplacePostingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostRetryPurchaseOrderWithJobQueueAndZeroQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "BatchPostReturnOrders_OneJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "PrintBatchPostPurchaseInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134337,
+    "codeunitName": "ERM Purch. Batch Posting",
+    "method": "PrintBatchPostPurchaseInvoicesBackground",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestDeletePostedCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestPostPurchaseCrMemoTransfersId",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestPostPurchaseCrMemoWithDiscountAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestPostPurchaseCrMemoWithDiscountPrecentage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestPropagateDeletePurchaseAggregatePostedCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestRenamePostedCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestRenamingVendorLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134416,
+    "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
+    "method": "TestUpdateAggregateTable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134804,
+    "codeunitName": "RED Test Unit for Purch Doc",
+    "method": "T459058_PurchaseInvoiceDeferralScheduleStartDateChange_WithGeneralLedgerSetupDateLimits",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesPreservesVendorNonDeductibleVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesPreservesZeroRatedVendorVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesUsesGrossAmountWithStaleSourceAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateSingleAllocationKeepsOtherAllocationAccountInVATTotals",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134892,
+    "codeunitName": "Purch. Batch Document Posting",
+    "method": "ErrorOnPostSelectedCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134892,
+    "codeunitName": "Purch. Batch Document Posting",
+    "method": "ErrorOnPostSelectedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134892,
+    "codeunitName": "Purch. Batch Document Posting",
+    "method": "ErrorOnPostSelectedOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134892,
+    "codeunitName": "Purch. Batch Document Posting",
+    "method": "ErrorOnPostSelectedReturnOrder",
+    "scope": "BCApps"
+  }
+]

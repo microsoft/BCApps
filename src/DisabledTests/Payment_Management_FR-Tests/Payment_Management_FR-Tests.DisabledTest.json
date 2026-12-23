@@ -1,0 +1,326 @@
+[
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM Bank Account FR",
+    "method": "LastNoUsedUpdatesOnPaymentSlipLinesEnteredManually",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM Bank Account FR",
+    "method": "PaymentSlipPostForCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM Bank Account FR",
+    "method": "PaymentSlipPostForVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144013,
+    "codeunitName": "ERM Payment Management",
+    "method": "NoSeriesShouldNotCauseIssueWithPaymentSlipWhenPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144013,
+    "codeunitName": "ERM Payment Management",
+    "method": "VendLedgEntriesClosedAfterDelayedVATRealize",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144013,
+    "codeunitName": "ERM Payment Management",
+    "method": "VendLedgEntriesClosedAfterDelayedVATRealizeAndNonDelayedVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "ERM Payment Tolerance FR",
+    "method": "PmtTolWarningOnPmntLineAfterAppliesToIdCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "ERM Payment Tolerance FR",
+    "method": "PmtTolWarningOnPmntLineAfterAppliesToIdVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "ERM Payment Tolerance FR",
+    "method": "PmtToleranceWarningPaymentLineCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "ERM Payment Tolerance FR",
+    "method": "PmtToleranceWarningPaymentLineVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ExportPmtLineWithAppliesToDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ExportPmtLineWithAppliesToID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ExportSecondPmtHeaderWithoutError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ExportSuggestedInvoiceAndCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ExportSuggestedInvoiceAndCreditMemoSummarized",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "SEPA.02 DD Functional Test",
+    "method": "ReplaceClosedMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "ExportSEPACTSvcLvlCd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "LocalDataExported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileCreditor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileCreditorPreserveNonLatinChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileDebitor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileDeclarationAndVersion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileGroupHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileInitiatingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144023,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFilePaymentInformationHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "CheckPmtLineDeleteExportErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "CheckPmtLineExportErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "CheckPmtLinePartnerTypeError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineDiffThanCustomerNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineDiffThanInvoiceNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineOneToManyNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineWithAppliesToDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineWithAppliesToID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportPmtLineWithoutApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ExportSecondPmtHeaderWithoutError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ReplaceClosedMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "SuggestCustPayments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "SuggestCustPaymentsDiffPartnerType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ValidateBankAccCodeOnPmtLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ValidateMandateIdOnPmtLineWithBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144029,
+    "codeunitName": "SEPA.08 DD Functional Test",
+    "method": "ValidateMandateIdOnPmtLineWithoutBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "ExportSEPACTSvcLvlCd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "LocalDataExported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileCreditor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileCreditorPreserveNonLatinChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileDebitor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileDeclarationAndVersion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileGroupHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileInitiatingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144030,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFilePaymentInformationHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144034,
+    "codeunitName": "UT REP Payment Management",
+    "method": "OnAfterGetRecordPaymentLineBlankCurrencyDraftError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144034,
+    "codeunitName": "UT REP Payment Management",
+    "method": "OnAfterGetRecordPaymentLineWithCurrencyDraft",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144038,
+    "codeunitName": "UT SEPA",
+    "method": "MessagetoRecipientGenJournalLineFromCustLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144038,
+    "codeunitName": "UT SEPA",
+    "method": "MessagetoRecipientGenJournalLineFromVendLedgerEntries",
+    "scope": "BCApps"
+  }
+]

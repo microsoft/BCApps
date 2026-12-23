@@ -1,0 +1,410 @@
+[
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBECForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBECForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBankDataForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBankDataForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckDanskeBankForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckDanskeBankForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckNordeaForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckNordeaForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckSDCForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckSDCForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "ExportAgainCustLedgerEntryNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "ExportAgainCustLedgerEntryYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "ExportAgainVendorLedgerEntryNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "ExportAgainVendorLedgerEntryYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "PostCustPmtJnlLineWithExportDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "PostCustPmtJnlLineWithExportEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "PostVendPmtJnlLineWithExportDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148021,
+    "codeunitName": "Payment Export Sunshine",
+    "method": "PostVendPmtJnlLineWithExportEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "EditCustLedgEntryDomesticToInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "EditCustLedgEntryInternationalToDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "EditVendLedgEntryDomesticToInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "EditVendLedgEntryInternationalToDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "ExportCustLedgerEntryMissingExportXMLPort",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "ExportCustLedgerEntryMissingRecipientBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "ExportVendLedgerEntryMissingRecipientBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "PostPmtJnlLineMissingBeneficiaryBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "UpdateClosedCustLedgerEntryMsgToRecipient",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148022,
+    "codeunitName": "Payment Export Negative",
+    "method": "UpdateClosedVendLedgerEntryMsgToRecipient",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "ApplyFIKCustomerInvoiceToPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "ApplyFIKCustomerPaymentToInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryBankInfoExceedsRequiredForSender",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryPmtTypeValidationNotSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryPmtTypeValidationNotSupportedOnValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryTransferCurrencyIsEuro",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryTransferCurrencyIsLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryTransferCurrencyIsNotSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryTransferIsDomesticPmtMethodIsInt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "CustLedgEntryTransferIsIntPmtMethodIsDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "GenJnlLineBankInfoExceedsRequiredForCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsFIK01",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsFIK04",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsFIK71",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsFIK73",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "SuggestPaymentsPopulatePaymentDetailsInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryBankInfoExceedsRequiredForSender",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryCorrectCreditorDataOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryCreditorCurrencyIsLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryCreditorCurrencyIsNotSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryCreditorMissingPaymentReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryCreditorMissingPaymentReferenceFilterTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryErrorCreditorWithTransferData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryErrorGiroAccWithTransferData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryErrorTransferWithCreditorData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryGiroAccMissingPaymentReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryGiroAccMissingPaymentReferenceFilterTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryNoPaymentInfo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryTransferCurrencyIsEuro",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryTransferCurrencyIsLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryTransferCurrencyIsNotSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryTransferIsDomesticPmtMethodIsInt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148027,
+    "codeunitName": "TestPmtExport Validation DK UT",
+    "method": "VendLedgEntryTransferIsIntPmtMethodIsDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148029,
+    "codeunitName": "TestFIK",
+    "method": "ValidatePmtMethodTriggersPmtRefCheckOnVendLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148029,
+    "codeunitName": "TestFIK",
+    "method": "VendLedgerEntryPaymentReference04Padding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148029,
+    "codeunitName": "TestFIK",
+    "method": "VendLedgerEntryPaymentReference71Padding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148031,
+    "codeunitName": "Cash Mgmt E2E Scenarios",
+    "method": "InvoiceExportImportMatchPostReconcile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148031,
+    "codeunitName": "Cash Mgmt E2E Scenarios",
+    "method": "InvoiceExportPostImportNoMatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148033,
+    "codeunitName": "TestMatchFIKBankPmtApp",
+    "method": "TestMatchFIKEntryIsPaid",
+    "scope": "BCApps"
+  }
+]

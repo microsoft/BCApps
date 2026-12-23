@@ -1,0 +1,104 @@
+[
+  {
+    "codeunitId": 134101,
+    "codeunitName": "ERM Prepayment II",
+    "method": "PurchasePrepmtLineAmountErrorOnPartialPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134101,
+    "codeunitName": "ERM Prepayment II",
+    "method": "SalesPrepmtLineAmountErrorOnPartialPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134101,
+    "codeunitName": "ERM Prepayment II",
+    "method": "SalesPrepmtWithEmptyTaxGroupCodeThrowsError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134103,
+    "codeunitName": "ERM Prepayment IV",
+    "method": "PurchasePrepamentInvoiceUsingCopyDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134103,
+    "codeunitName": "ERM Prepayment IV",
+    "method": "SalesPrepaymentInvoiceUsingCopyDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "ErrorGLAccountMustHaveAValueIsShownForPurchasePrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "ErrorGLAccountMustHaveAValueIsShownForSalesPrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "PurchaseOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "PurchaseOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "SalesOrderConsequentCompressedPrepaymentPostingWithCommentLines_SetupDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134106,
+    "codeunitName": "ERM Prepayment V",
+    "method": "SalesOrderConsequentPrepaymentPostingWithCommentLines_SetupDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134333,
+    "codeunitName": "ERM Purchase Prepayments",
+    "method": "PostFCYPurchPrepCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134333,
+    "codeunitName": "ERM Purchase Prepayments",
+    "method": "PostFCYPurchasePrepayment",
+    "scope": "BCApps"
+  }
+]

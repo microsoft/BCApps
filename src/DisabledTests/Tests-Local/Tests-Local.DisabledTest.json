@@ -1,0 +1,6710 @@
+[
+  {
+    "codeunitId": 139007,
+    "codeunitName": "Test Instruction Mgt. SaaS",
+    "method": "PostingInstructionNotShownAfterPostingAndSending",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "ValidationErrorWhenBothTaxAccountsAreBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "ValidationErrorWhenCityBlankButCityRateGtZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "ValidationErrorWhenCountyBlankButCountyRateGtZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "ValidationErrorWhenStateBlankButStateRateGtZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateAndAssignTaxArea_All",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateAndAssignTaxArea_CompanyInfo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateAndAssignTaxArea_Customer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateAndAssignTaxArea_Location",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateAndAssignTaxArea_Vendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateRecordsWhenCityEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateRecordsWhenCountyEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateRecordsWhenStateEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxAreaBasedOnCityAndState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxAreaBasedOnCityWithNoState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxAreaBasedOnStateWithNoCity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxAreaBasedOnTruncatedCityAndState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyCreateTaxGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifySalesTaxSetupWizardInitializedWhenAccDeletedUT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyStatusCompletedWhenFinished",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyStatusNotCompletedWhenExitEarly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 140552,
+    "codeunitName": "Sales Tax Setup Wizard Test",
+    "method": "VerifyStatusNotCompletedWhenExitEarlyAndSayNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141011,
+    "codeunitName": "ERM WHT - AU",
+    "method": "PurchaseOrderPartialPrepaymentsAndCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141011,
+    "codeunitName": "ERM WHT - AU",
+    "method": "PurchaseOrderPartialPrepaymentsAndFinalInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141012,
+    "codeunitName": "UT REP General Ledger",
+    "method": "OnPreReportConsolidatedTrialBal4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141012,
+    "codeunitName": "UT REP General Ledger",
+    "method": "OnPreReportConsolidatedTrialBalance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141012,
+    "codeunitName": "UT REP General Ledger",
+    "method": "OnPreReportSubTitleConsolidatedTrialBalance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141020,
+    "codeunitName": "ERM Miscellaneous Features",
+    "method": "ExportConsolidationForAccountTypePosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141021,
+    "codeunitName": "ERM Electronic - Banking",
+    "method": "ExportEFTPaymentSkipWHT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141021,
+    "codeunitName": "ERM Electronic - Banking",
+    "method": "SuggestVendorPaymentsWithEFTPaymentCheckingVendorBank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141051,
+    "codeunitName": "Sales Price With Cost Plus",
+    "method": "CampaignSalesPriceDiscountAmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141051,
+    "codeunitName": "Sales Price With Cost Plus",
+    "method": "SingleCustomerSalesPriceDiscountAmtWithDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141051,
+    "codeunitName": "Sales Price With Cost Plus",
+    "method": "SingleCustomerSalesPriceDiscountAmtWithoutDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141076,
+    "codeunitName": "ERM APAC Miscellaneous Reports",
+    "method": "PurchaseOrderValueOnStockCardReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141077,
+    "codeunitName": "UT APAC Miscellaneous Reports",
+    "method": "IncomeStateReportShowsRoundedValueForThousands",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 141442,
+    "codeunitName": "ERM Sales Prepmt. Include Tax",
+    "method": "AmtInclVATOnSalesOrderWithPremptAdjustedOnlyOnPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsANSITagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsMacintoshTagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsOEMTagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsUTF16TagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsUTF7TagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataInsertsUTF8TagIntoIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "ExportBusinessDataSameTableWithSameFieldsIndexXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestCompanyInfoUmlautRemovedFromXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestCorrectFieldNameUsedInIndexXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestCorrectPKFieldNameUsedInIndexXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestCorrectTableNameUsedInIndexXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestFieldCountInIndexXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142006,
+    "codeunitName": "Export Business Data",
+    "method": "TestMediaNameTagInIndexXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142051,
+    "codeunitName": "ERM Sales/Purchase Tax II",
+    "method": "PrintOrderConfirmationW1Report",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142054,
+    "codeunitName": "SalesDocTotalsWithSalesTax",
+    "method": "SalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142054,
+    "codeunitName": "SalesDocTotalsWithSalesTax",
+    "method": "SalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142054,
+    "codeunitName": "SalesDocTotalsWithSalesTax",
+    "method": "SalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142054,
+    "codeunitName": "SalesDocTotalsWithSalesTax",
+    "method": "SalesTaxUpdatedInSalesInvoiceWhenShipToChanged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142054,
+    "codeunitName": "SalesDocTotalsWithSalesTax",
+    "method": "SalesTaxUpdatedInSalesOrderWhenShipToChanged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnAfterGetRecordAddCurrencyGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnAfterGetRecordTotalAmountGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnPreDataItemAddCurrencyGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnPreDataItemLCYCodeGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnPreReportNoOfEntriesGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnPreReportSelectionAllGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142064,
+    "codeunitName": "UT REP VATSTAT",
+    "method": "OnPreReportSelectionClosedGLVATReconciliation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142092,
+    "codeunitName": "ERM Sales/Purchase Tax III",
+    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_PrepmtExclTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142092,
+    "codeunitName": "ERM Sales/Purchase Tax III",
+    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_PrepmtInclTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142092,
+    "codeunitName": "ERM Sales/Purchase Tax III",
+    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_PrepmtExclTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142092,
+    "codeunitName": "ERM Sales/Purchase Tax III",
+    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_PrepmtInclTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateAccountListXSDSchema",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateAuxiliaryAccountXSDSchema_TypeDE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateAuxiliaryAccountXSDSchema_TypeFC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateBalanceSheetXSDSchema",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateBalanceSheetXSDSchema_ClosingBalance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateTransactionsXSDSchema_TypeAF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142096,
+    "codeunitName": "Export Electr. Accounting Test",
+    "method": "ValidateTransactionsXSDSchema_TypeDE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "ExportPayments_ACH_CustomerName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "ExportPayments_ACH_VendorName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "ExportPayments_Cecoban_CustomerName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "ExportPayments_Cecoban_VendorName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "TransmitExportedFileACH",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "TransmitExportedFileCecoban",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "TransmitExportedFileRB",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 142500,
+    "codeunitName": "Export Payments File Handling",
+    "method": "VerifyRBExportedFileData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "MX CFDI",
+    "method": "TimeZoneRequestStampPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "VAT Tools Test",
+    "method": "OnlyVATAmountInclNonDeductibleVATInVATReturnWithPropDed50",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "VAT Tools Test",
+    "method": "OnlyVATBaseInclNonDeductibleVATInVATReturnWithPropDed50",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "VAT Tools Test",
+    "method": "VATBaseAndAmountInclNonDeductibleVATInVATReturnWithPropDed0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "VAT Tools Test",
+    "method": "VATBaseAndAmountInclNonDeductibleVATInVATReturnWithPropDed50",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "CrMemoItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchUp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchDown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "NoEntryIfCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmtAndGLCorresp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "VendorPrepmtAppliedExchRateGainLossPostedAsItemChargeWithCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CancelDerogEntryAddAcqCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CheckBookValueForDepreciationWithDerogatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CheckDerogAmountAddAcqCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CheckDerogAmountAddAcqCostGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "CheckDerogAmountReportProjectedValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "ErrPostingAddAcqViaFAJnlWithGLInt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "FinalDepreciationWithNegativeDerogatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "ReverseDerogEntryAddAcqCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Fixed Assets - Local",
+    "method": "ReverseDerogEntryInitAcqCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Report Layout - Local",
+    "method": "AccountOfficialAccBookEntryWithCombinedPostingDatesAndTransactionNos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Report Layout - Local",
+    "method": "StandardSalesDraftInvoiceShowsVATClause",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Report Layout - Local",
+    "method": "StandardSalesInvoiceShowsVATClause",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Sales/Purchase Application",
+    "method": "JobLedgerEntryIsCreatedWhenPostingPreviewIsRunWithCopyLineDescrToGLEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Sales/Purchase Application",
+    "method": "JobLedgerEntryIsCreatedWhenPostingPreviewIsRunWithoutCopyLineDescrToGLEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithInvoiceDiscountExclVATNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithInvoiceDiscountInclVATNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithLineDiscountInclVATNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestPostPrepmtErrorWhenPurchLineVATPctGreaterThanPrepmtAccVATPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestPostPrepmtErrorWhenPurchLineVATPctLessThanPrepmtAccVATPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestPostPrepmtErrorWhenSalesLineVATPctGreaterThanPrepmtAccVATPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestPostPrepmtErrorWhenSalesLineVATPctLessThanPrepmtAccVATPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "AdjInvToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "AdjInvToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "AdjInvToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "AdjInvToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "ApplicationOfCustomerPrepaymentToIinvoiceBySeparateDocumentForTrackedItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "ApplicationOfCustomerPrepaymentToIinvoiceForTrackedIitem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "CrMemoItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchUp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "CustomerPrepmtAppliedExchRateGainLossPostedAsItemChargeWithCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "InvItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchDown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "InvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "InvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "InvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "NoEntryIfCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "RefundToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "RefundToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "RefundToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "RefundToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapInvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapInvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmtAndGLCorresp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Sales",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Payment Journal",
+    "method": "CheckExportedPaymentJournalLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Payment Journal",
+    "method": "CheckExportedPaymentJournalLinesInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Payment Journal",
+    "method": "ExportPmntJnlLinesWithBatchContainingDigits",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "ERM Payment Journal",
+    "method": "ExportPmntJnlLinesWithBatchContainingDigitsInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "IT - Activity Code",
+    "method": "PostingPossibleWithActivityCodeForPurchaseDocumentsNotMandatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144003,
+    "codeunitName": "IT - Activity Code",
+    "method": "PostingPossibleWithActivityCodeForSalesDocumentsNotMandatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "PaymentExportStrd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "PaymentExportStrdForign",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "PaymentExportStrdFromJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "PaymentExportStrdFromOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "PaymentExportUstrd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "SEPAExportV02HasStructuredInitgPtyAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "VerifyLinesAreRemovedAfterSend",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "VerifyOnlyOnePmtInfIsCreatedIfSameDateAndVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Bank Payments - SEPA V2",
+    "method": "VerifyVendorBankWithoutSwift",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Domicilations",
+    "method": "DimensionsTransferedInGenJournalLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Domicilations",
+    "method": "FileDomicilations_SaveFileForSimpleLine_FileCreated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Domicilations",
+    "method": "SuggestFileDomiciliationWithoutDomiciliationNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "CalcFADeprNextPeriodAfterMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "FAMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "PostingFAMovementTransfersDimensionSetID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30260_FADisposalTaxLedger",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE33744_FAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE35578_FAReclassification",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box10_ImportVATMed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box10_ImportVATMed_ReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box11_ImportVATNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box12_PurchServFromAbroad",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box12_PurchServFromAbroad_ReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box12_PurchServFromAbroad_ReverseChargeVATDeduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box12_PurchServFromAbroad_ReverseChargeVATPropDeduction0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box12_PurchServFromAbroad_ReverseChargeVATPropDeduction100",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box13_DomSubjectToReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box13_DomSubjectToReverse_ReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box14_DeductibleDomesticVATHigh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box15_DeductibleDomesticVATMed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box16_DeductibleDomesticVATLow",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box17_DeductibleImportVATHigh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box18_DeductibleImportVATMed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box3_DomesticVATHigh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box4_DomesticVATMedium",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box5_DomesticVATLow",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box6_DomesticNoVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box7_DomesticRevChrg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box8_ExportNoVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box9_ImportVATHigh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box9_ImportVATHigh_ReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box9_PurchServFromAbroad_ReverseChargeVATDeduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box9_PurchServFromAbroad_ReverseChargeVATPropDeduction0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Box9_PurchServFromAbroad_ReverseChargeVATPropDeduction100",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_BC_SalesCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_BF_SalesPurchaseDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_DEFG_PurchaseCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_DG_ImportCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_D_ImportCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_E_PurchRevChrgCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_F_DeductibleDomesticCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "Section_G_DeductibleImportCombine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "Trade Settlement 2017 - XML",
+    "method": "VerifyUnloopingBaseWithVATandBaseWithoutWATInfo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Annual Listing",
+    "method": "ExportAnnualListingDiskForLocalCustomerEnterpriseNoWithoutPrefix",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Tax Authority",
+    "method": "AuditFileWithClosingGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Tax Authority",
+    "method": "AuditReversalEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Tax Authority",
+    "method": "DescriptionWithExcludeBalanceFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Tax Authority",
+    "method": "DescriptionWithExcludeBalanceTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144005,
+    "codeunitName": "ERM Tax Authority",
+    "method": "VATRegistrationNoBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "FAAcquisitionRedStorno",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "FAAcquisitionReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "CreditMemoVATReinstatement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "FullVATReinstatement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "PurchDecrPrepmtDiffDebitCreditVATReinstatement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "PurchDecrPrepmtDiffDebitCreditVATReinstatementStorno",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "PurchIncrPrepmtDiffDebitCreditVATReinstatement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "PurchIncrPrepmtDiffDebitCreditVATReinstatementStorno",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "ReinstatedVATEntryNotIncludedIntoVATReinstatementCalc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_AmountGreaterThanAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_PostAlreadyReinstatedVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_PostingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_TotAmtOfTwoLinesGreatreThanAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_ZeroAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstatementDim",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATLedgerGeneration",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATReinstatementFromFAWriteOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATReinstatementSuggestDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "VAT On Sales/Purchase Document",
+    "method": "VATAmtOnStatsAfterPartialPostPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "VAT On Sales/Purchase Document",
+    "method": "VATAmtOnStatsAfterPartialPostPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "VAT On Sales/Purchase Document",
+    "method": "VATAmtOnStatsAfterPartialPostSalesOrderNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "VAT On Sales/Purchase Document",
+    "method": "VATAmtOnStatsAfterPartialPostSalesRetOrderNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ErrorOnExportBlockedCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ErrorOnExportBlockedVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ErrorOnExportPrivacyBlockedCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ErrorOnExportPrivacyBlockedVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportPaymentLinesWithModifiedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportPaymentWithAutomaticPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportPaymentWithoutAutomaticPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportPaymentsForAccountsWithSameNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportThreePaymentsAfterModifyTheSecondOneWithAutomaticPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "ExportThreePaymentsAfterModifyTheSecondOneWithoutAutomaticPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "FileSEPAPaymentsTempBlobExport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyCountryCodeInformationXMLNodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyCountryCodeInformationXMLNodesNonEuro",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyMessageToRecipientAndExportedToPaymentFileAfterExportPaymentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesCheckChrgBr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesCurrencyCodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesMultiCurrencyNonEuro",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesMultiPaymentCheckNegativeAmountErr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesNonEuro",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesNonEuroInEuroSepa",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesPaymentsOnSeparateLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesPmtTpInfWithInstrPrtyHIGH",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesPmtTpInfWithInstrPrtyNORM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyVendorLedgerEntryForCreditMemoAfterPostPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "MultilinePurchInvWithItemFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "MultilinePurchInvWithItemGLAccFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "MultilinePurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "PurchInvLineDimIsTransferedToPostedGLEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "PurchInvoiceWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "VATAllocOnAdvStatementWithCombinedDim",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "VATAllocOnAdvStatementWithDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "ERM VAT Allocation",
+    "method": "VATAllocationWithDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "ApplyPartialVATAgentPmtToInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "ApplyVATAgentPmtToInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "ConcurrentVATAgentVendorFundsSkipsReservations",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "GenJnlLineAFterSuggestVendorPayments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PostVATAgentPaymentAfterSuggestVendPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "SEPA DD Integration Test - BE",
+    "method": "ExportSEPADomJnlLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "CreateFEFromSoldFAGLIntegrationFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "CreateFEFromSoldFAGLIntegrationTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAddAquisitionCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAddAquisitionCostInMidMonth",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAnyEndingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithEndingDateEqFirstDay",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144011,
+    "codeunitName": "Prepayment Sales",
+    "method": "PartialPrepmtCreditMemoWithoutPrepmtIncludeTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144011,
+    "codeunitName": "Prepayment Sales",
+    "method": "PostSalesOrderPartialPrepmtInvoiceWithoutPrepmtIncludeTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144011,
+    "codeunitName": "Prepayment Sales",
+    "method": "SalesOrderPostPartialPrepmtInvoicePrepmtIncludeTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144011,
+    "codeunitName": "SEPADD08 IntegrationTest - BE",
+    "method": "ExportSEPADomJnlLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ContactCompanyWithVATRegNoIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "DatifatturaPurchaseDocumentsWithSameNoAndTypeForDifferenVendorExportedAsSeparateElements",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "DatifatturaSalesDocumentsWithSameNoAndTypeForDifferenVendorExportedAsSeparateElements",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ErrorIfContactCompanyWithBlankVATRegNoIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ErrorIfContactPersonWithBlankFirstnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ErrorIfContactPersonWithBlankSurnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportContactPersonWithSurnameAndFirstnameIsTaxRepresentativeOfVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportFiscalCodeFromIndividualCustomerInVATReport_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportFiscalCodeFromIndividualVendorInVATReport_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForCustomerWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForCustomerWithoutVATRegNo_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForIndividualCustomerWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForIndividualVendorWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForVendorWithoutFiscalCode_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForVendorWithoutVATRegNo_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportForeignGoodsPurchaseInvoiceWithLinkedCustomsAuthorityPurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportOneFileHaving1000CedentePrestatoreDTRCount_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "ExportOneFileHaving1000CessionarioCommittenteDTECount_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "LinesFromOnePurchDocumentCreateOneDatiFatturaBody",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "LinesFromOneSalesDocumentCreateOneDatiFatturaBody",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "LinesFromTwoPurchDocumentsWithSameNoCreateTwoDatiFatturaBody",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "LinesFromTwoSalesDocumentsWithSameNoCreateTwoDatiFatturaBody",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "SplitFileDependingOnCedentePrestatoreDTRCount_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "SplitFileDependingOnCessionarioCommittenteDTECount_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "IT - VAT Reporting - Export",
+    "method": "SplitFileOnSalesAndPurchases_Datifattura",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144013,
+    "codeunitName": "Sales Documents With Tax",
+    "method": "SpecialOrdersNeverCombined",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144014,
+    "codeunitName": "ERM Prepayments Local",
+    "method": "ApplyPrepmtToPurchInvWithEarlierDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144014,
+    "codeunitName": "ERM Prepayments Local",
+    "method": "ApplyPrepmtToSalesInvWithEarlierDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144014,
+    "codeunitName": "ERM Prepayments Local",
+    "method": "ApplyPurchInvToPrepmtWithEarlierDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144014,
+    "codeunitName": "ERM Prepayments Local",
+    "method": "ApplySalesInvToPrepmtWithEarlierDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "PurchaseMultipleApplication_CashOutgoing_ManualCheck_UnapplyAndVoid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "PurchaseMultipleApplication_CashOutgoing_ManualCheck_UnapplyAndVoid_AsCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "PurchaseMultipleApplication_CashOutgoing_ManualCheck_VoidOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "PurchaseMultipleApplication_CashOutgoing_ManualCheck_VoidOnly_AsCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "SalesMultipleApplication_CashOutgoing_ManualCheck_UnapplyAndVoid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "SalesMultipleApplication_CashOutgoing_ManualCheck_UnapplyAndVoid_AsCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "SalesMultipleApplication_CashOutgoing_ManualCheck_VoidOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "ERM RU Void Check",
+    "method": "SalesMultipleApplication_CashOutgoing_ManualCheck_VoidOnly_AsCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "InitialAndReversedGLCorrEntriesAreIdentical",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "PurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "PurchaseInvoiceAmountAndTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "PurchaseInvoiceAmountPlusTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "ReturnPurchasePrepayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "SalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "SalesInvoiceAmountAndTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144016,
+    "codeunitName": "ERM G/L Correspodence",
+    "method": "SalesInvoiceAmountPlusTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SanMarinoValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Exch. Rate Adjmt. Dimensions",
+    "method": "BankAccountExchRateAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Exch. Rate Adjmt. Dimensions",
+    "method": "CurAdjIncDimensionForPositiveNegative",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "CrMemoItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchUp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvItemChrgAssgntPostPmtToInvApplWithPrepmtDiffFCYExchDown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "NoEntryIfCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyPrepmtToInvWithCancelPrepmtAdjmtAndGLCorresp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "VendorPrepmtAppliedExchRateGainLossPostedAsItemChargeWithCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ManualVATCorrectionInVATFormReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ProcessVATFormReportInTransactionMonthAndValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ProcessVATFormReportInTransactionQuarterAndValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ProcessVATFormReportOutsideTransactionMonthAndValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ProcessVATFormReportOutsideTransactionQuarterAndValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ReportingCorrectedVATDeclarationInVATFormReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Test VAT - Form Report",
+    "method": "ReportingNonCorrectedVATDeclarationInVATFormReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "AdjInvToCancelPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "AdjInvToCancelPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "AdjInvToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "AdjInvToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "InvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "NoEntryIfCancelPrepmtAdjmtInTA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "RefundToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "RefundToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144022,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Sales",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144026,
+    "codeunitName": "Test SR G/L Entries Foreign C.",
+    "method": "VerifyGLEntriesForeignCurrencyReportWithFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144026,
+    "codeunitName": "Test SR G/L Entries Foreign C.",
+    "method": "VerifyGLEntriesForeignCurrencyReportWithGLRegisterInput",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144026,
+    "codeunitName": "Test SR G/L Entries Foreign C.",
+    "method": "VerifyGLEntriesForeignCurrencyReportWithNoConstraints",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144032,
+    "codeunitName": "ERM Purchase Doc. Amounts",
+    "method": "TestCorrectInvoiceWithInventoryItemFromCardPageWithCheckDocTotalAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144032,
+    "codeunitName": "ERM Purchase Doc. Amounts",
+    "method": "TestCorrectInvoiceWithInventoryItemFromListPageWithCheckDocTotalAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144032,
+    "codeunitName": "ERM Purchase Doc. Amounts",
+    "method": "TestCorrectInvoiceWithServiceItemFromCardPageWithCheckDocTotalAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144032,
+    "codeunitName": "ERM Purchase Doc. Amounts",
+    "method": "TestCorrectInvoiceWithServiceItemFromListPageWithCheckDocTotalAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144035,
+    "codeunitName": "Test G/L Acc Sheet Reports",
+    "method": "GLSheetForeignCurrGLAccNoProvBal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144035,
+    "codeunitName": "Test G/L Acc Sheet Reports",
+    "method": "GLSheetForeignCurrGLAccProvBalAccBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144035,
+    "codeunitName": "Test G/L Acc Sheet Reports",
+    "method": "GLSheetForeignCurrGLAccProvBalWithCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144035,
+    "codeunitName": "Test G/L Acc Sheet Reports",
+    "method": "GLSheetForeignCurrLCYBalance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144036,
+    "codeunitName": "SR Account Interest",
+    "method": "AccountInterestGLEntryTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144042,
+    "codeunitName": "UT REP XBRLIMPORT",
+    "method": "OnAfterGetRecordGLAccountExportFinancialDataToXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144042,
+    "codeunitName": "UT REP XBRLIMPORT",
+    "method": "OnPreDataItemGLAccount2ExportFinancialDataToXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144042,
+    "codeunitName": "UT REP XBRLIMPORT",
+    "method": "OnPreDataItemGLAccountExportFinancialDataToXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "ERM Finance Reports",
+    "method": "GLVATReconciliationWithUnrealizedVATFalseAndPmtDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "ERM Finance Reports",
+    "method": "GLVATReconciliationWithUnrealizedVATFalseMultipleDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "ERM Finance Reports",
+    "method": "GLVATReconciliationWithUnrealizedVATTrueAndPmtDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "ERM Finance Reports",
+    "method": "GLVATReconciliationWithUnrealizedVATTrueMultipleDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "UT TAB EVAT",
+    "method": "RunCheckCompanyInfoOnValidMod97VatWithLetterOrPlusOrAsterisk",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "UT TAB EVAT",
+    "method": "RunCheckCompanyInfoOnVatWithLowercaseLetters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144050,
+    "codeunitName": "UT TAB Purchase Header",
+    "method": "TaxAreaOnPurchaseOrderThroughRequisitionLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144051,
+    "codeunitName": "ERM EVAT",
+    "method": "ICPXBRLDocVerify",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144051,
+    "codeunitName": "ERM EVAT",
+    "method": "VATXBRLDocVerify",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144051,
+    "codeunitName": "ERM EVAT",
+    "method": "VATXBRLDocVerifyAgent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144051,
+    "codeunitName": "TELEBANK",
+    "method": "VerifyInternationalExportFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "RealizedVATAmountInExchRateOfPaymentWhenFCYPaymentToFCYInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "RealizedVATAmountInExchRateOfPaymentWhenFCYPaymentToFCYInvoiceUnapplyPurchase",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "RealizedVATAmountInExchRateOfPaymentWhenFCYPaymentToFCYInvoiceUnapplySales",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "RealizedVATAmountInManualExchRateOfPaymentFCYToPurchaseInvoiceFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "RealizedVATAmountInManualExchRateOfPaymentFCYToSalesInvoiceFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "VATRealizedGainLossForCustomerLCYPaymentToFCYInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "VATRealizedGainLossForVendorLCYPaymentToFCYInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144056,
+    "codeunitName": "ERM Cash Basis",
+    "method": "VerifyVATEntryAfterApplicationOfInvoiceWithCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144057,
+    "codeunitName": "CFDI Customer Consent Tests",
+    "method": "WizardSetupCompletedWithConsent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileCreditor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileCreditorPreserveNonLatinChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileDebitor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileDeclarationAndVersion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileGroupHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFileInitiatingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144076,
+    "codeunitName": "SEPA.03 CT Functional Test",
+    "method": "XmlFilePaymentInformationHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileCreditor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileCreditorPreserveNonLatinChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileDebitor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileDeclarationAndVersion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileGroupHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFileInitiatingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144078,
+    "codeunitName": "SEPA.09 CT Functional Test",
+    "method": "XmlFilePaymentInformationHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ChangeStatusProdOrderError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "MultipleSubconOrderWithOneReleasedProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "PostReceiptSubcontractingOrderWithTransportReasonCodeNoSeries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ProdOrderComponentIsReservedFromILECreatedOnSubconInboundTransferPost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ReturnSubconTransferOrderAfterAllGoodsReturnedError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ReturnSubconTransferOrderAfterPartialReceiveSubconOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ReturnSubconTransferOrderWithoutProcurement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "ShipSubcontractingTransferOrderWithPostedShptNos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubconTransferMovesExistingReservationOfProdOrderCompToInboundTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubconTransferOrderAfterAllGoodsTransferedError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubconTransferOrderDoesNotRequireWarehouseHandlingToShip",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubconTransferWithWIPAndOrdinaryItemCheckInventory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubconTransferWithWIPAndOrdinaryItemWhseEntryIsPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubcontractingOrderLocationCodeChange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubcontractingOrderWithBin",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "SubcontractingTransferOrdersCountryRegionCodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "VerifyCapacityLedgerEntryMustNotBeReversedWhenSubcontractingIsTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "VerifyPostReceiveOnSubcontractingTransferOrderForWIPItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "ERM G/L Reports",
+    "method": "FAGLTurnoverReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "ERM G/L Reports",
+    "method": "FATurnoverReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "ERM G/L Reports",
+    "method": "FATurnoverReportThreeFAWhenSecondWithoutDeprBook",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "ERM G/L Reports",
+    "method": "GLAccountEntriesAnalysisReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "ChargeBearerIsCredWhenDomesticAndForeignCostIsBalancingAccountHolder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "ChargeBearerIsDebtWhenDomesticAndForeignCostIsPrincipal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "ExportByReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "ExportByReportForEmployee",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPAExportsIBANWhenBankAccountIsBlanked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvDefault_WorldPaymentMode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvGBP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvEUR_WorldPaymentMode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "SEPA_ISO20022_Pain00800102_DecimalAmountFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "SEPA_ISO20022_Pain010103_DecimalAmountFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "SEPA_ISO20022_Pain010103_MultipleLineNodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "SepaCreditTransferCtrlSumDecimalFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144101,
+    "codeunitName": "Test SEPA CT v03",
+    "method": "SepaCreditTransferDoesNotContainBOMSymbol",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "StreetTownAndPostCodeNodesWhenExportSepaIso20022Pain03AndWorldPaymentNotSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "StreetTownAndPostCodeNodesWhenExportSepaIso20022Pain03AndWorldPaymentNotSetForDbtr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "StreetTownAndPostCodeNodesWhenExportSepaIso20022Pain03AndWorldPaymentSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "StreetTownAndPostCodeNodesWhenExportSepaIso20022Pain03AndWorldPaymentSetAndBlankAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "StreetTownAndPostCodeNodesWhenExportSepaIso20022Pain03AndWorldPaymentSetAndMaxLengthAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineCancellationExportSEPAISO20022",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineCancellationSEPAISO20022Pain00800102",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineCancellationSEPAISO20022Pain010103",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineRejectionExportSEPAISO20022",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineRejectionSEPAISO20022Pain00800102",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentLineRejectionSEPAISO20022Pain010103",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestPaymentRejection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLDiffDatesDiffMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLDiffDatesOneMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLMultipleLinesDiffMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLMultipleLinesOneMandate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLOneLinePmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "TestXMLWithEmptyPstlAdr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "VerifySEPAPmtInfDoesNotContainBOMSymbol",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144102,
+    "codeunitName": "Test SEPA PAIN 008.001.02",
+    "method": "VerifySEPAPmtInfInstdAmtRoundedValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "CreateEInvoiceSalesCrMemoFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "CreateEInvoiceSalesInvoiceFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvSalesCrMemoCreditedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvSalesCrMemoHeaderFixedValueAttributes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvSalesInvHeaderFixedValueAttributes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvSalesInvInvoicedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceBlankYourReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesBBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesCompanyID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesCrMemoDeliveryLocationOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesCrMemoEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesCrMemoFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesCrMemoFileNoEntRg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesIBANAndBBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesInvDeliveryLocationOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesInvEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesInvFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesInvFileNoEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceSalesPaymentIDWithKIDSetupDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "EInvoiceWithRoundingToWholeNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "ItemNameIsNotTruncatedInElectronicInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "NoAccCostCodeAddedInSalesCrMem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "NoAccCostCodeAddedInSalesInv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoAccountingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoForeignCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoOutsideTaxArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesCrMemoWithoutVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceAccountingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceForeignCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceOutsideTaxArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithInvoiceAndLineDiscounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithInvoiceAndLineDiscountsForTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithInvoiceAndLineDiscountsOfFiveDecimalsInQtyAndPrice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "SalesInvoiceWithoutVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "UnitOfMeasureInSalesCreditMemoWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "UnitOfMeasureInSalesInvoiceWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "ValidateEInvSalesCrMemoFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "E-Invoice Sales",
+    "method": "ValidateEInvSalesInvoiceFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "ERM Currency Adjustment",
+    "method": "BankAccountExchRateAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "ERM Currency Adjustment",
+    "method": "CurAdjDecDimensionForPositiveNegative",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "ERM Currency Adjustment",
+    "method": "CurAdjIncDimensionForPositiveNegative",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "ChargeBearerIsCredWhenDomesticAndForeignCostIsBalancingAccountHolder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "ChargeBearerIsDebtWhenDomesticAndForeignCostIsPrincipal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "ExportByReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "ExportByReportForEmployee",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPAExportProtocolDemodata",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPAExportsIBANWhenBankAccountIsBlanked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvDefault_WorldPaymentMode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankDefault_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvGBP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupEUR_BankUSD_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankDefault_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvEUR_WorldPaymentMode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankEUR_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvEUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "GenericSEPA_GLSetupGBP_BankUSD_InvUSD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "SEPA_ISO20022_Pain00800102_DecimalAmountFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "SEPA_ISO20022_Pain010103_DecimalAmountFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "SEPA_ISO20022_Pain010103_MultipleLineNodes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "SepaCreditTransferCtrlSumDecimalFormat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144103,
+    "codeunitName": "Test SEPA CT v09",
+    "method": "SepaCreditTransferDoesNotContainBOMSymbol",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "FAGLTurnoverPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_BlankedSourceTypeAndNoFilters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceNo_Customer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceNo_Vendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceTypeAndNo_Customer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceTypeAndNo_Vendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceType_Customer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144104,
+    "codeunitName": "ERM G/L Turnover Pages",
+    "method": "GLAccountEntriesAnalysis_SourceType_Vendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144108,
+    "codeunitName": "ERM Service Invoice ES",
+    "method": "ManualInvoiceDiscountAmountAllowInvoiceDiscountTrueNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144108,
+    "codeunitName": "ERM Service Invoice ES",
+    "method": "ServiceCreditMemoApplyEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144108,
+    "codeunitName": "ERM Service Invoice ES",
+    "method": "ServiceCreditMemoApplyEntriesWithLookup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "CreateEInvoiceServCrMemoFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "CreateEInvoiceServInvoiceFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServInvHeaderFixedValueAttributes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServiceCrMemoCreditedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServiceCrMemoFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServiceCrMemoFileNonEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServiceCrMemoHeaderFixedValueAttributes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvServiceInvInvoicedQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServBBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServCrMemoEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServIBANAndBBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServInvEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServiceCrMemoDeliveryLocationOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServiceInvDeliveryLocationOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServiceInvFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServiceInvFileNoEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceServicePaymentIDWithKIDSetupDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "NoAccCostCodeAddedInServCrMem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "NoAccCostCodeAddedInServInv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoAccountingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoForeignCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoOutsideTaxArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoWithReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceCrMemoWithVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceAccountingParty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceForeignCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceOutsideTaxArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceWithReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ServiceInvoiceWithVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ValidateEInvServCrMemoFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "ValidateEInvServInvoiceFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "CreateEInvoiceFinChMemoFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "DocumentReferenceMapping",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "EInvoiceFinChMemoEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "EmptyDocumentReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "FinChMemoFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "FinChMemoFileNoEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "FinChMemoWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "FinChMemoWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "FinChMemoWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144116,
+    "codeunitName": "E-Invoice Fin. Ch. Memo",
+    "method": "NoAccountingCostCodeAdded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "CreateEInvoiceReminderFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "DocumentReferenceMapping",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "EInvoiceReminderEndpointID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "EInvoiceReminderFileEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "EInvoiceReminderFileNonEntReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "EmptyDocumentReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "NoAccountingCostCodeAdded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithAllVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithCompanyInfoVATAndGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithCustomerGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithCustomerVATAndGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithOneVATGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithTwoVATGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144118,
+    "codeunitName": "E-Invoice Reminder",
+    "method": "ReminderWithVATExemption",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144122,
+    "codeunitName": "ERM Purchase VAT EC Calculate",
+    "method": "ECAmountOnPurchasePrepmtDocTestReportForSecondPrepayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144122,
+    "codeunitName": "ERM Purchase VAT EC Calculate",
+    "method": "PostedPurchCrMemoNormalVATWithCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144122,
+    "codeunitName": "ERM Purchase VAT EC Calculate",
+    "method": "PurchaseInvoicePaymentUnrealizedVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144122,
+    "codeunitName": "ERM Purchase VAT EC Calculate",
+    "method": "PurchaseInvoicePriceInclVATECPageStatistics",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144122,
+    "codeunitName": "ERM Purchase VAT EC Calculate",
+    "method": "VATEntryGLEntryAmountsOnPostedPurchaseInvoicePriceInclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentsWithExternalDocNoSingleHeaderInExportFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60563ExportWithSpecialChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60573ManualExportOfPaymentOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60574RunTheRemittanceExportBBSReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60574RunTheRemittanceExportBBSReportUnstructured",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60574RunTheRemittanceExportBBSReportWithKID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60574RunTheRemittanceExportBankReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60574RunTheRemittanceExportBankReportWithKID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "TC60633CreateAndWithNonLCYAndCheckAmountIsPostedInLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "WaitingJournalPaymentOverviewReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "ImportCorrectBBSPaymentFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "ImportingBBSFileWithoutClosingLineRaisesError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "ImportingFileWithControlBatchDoesntCreateEntriesInJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "ImportingFileWithDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "SelectingNoAfterPaymentIsImportedRemovesAllImportedEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144131,
+    "codeunitName": "Remittance - Import BBS",
+    "method": "SpecifyingJournalTemplateNameImportsToSpecifiedJournalAndShowsSettlementDialog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "ImportBankFileInternational",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "ImportingBankFileWithoutClosingLineRaisesError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "ImportingFileWithControlBatchRevertsTheEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "ImportingFileWithDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "ImporttBankFileDomestic",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "SelectingNoAfterPaymentIsImportedReversesTheEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144133,
+    "codeunitName": "Remittance - Import Bank",
+    "method": "SpecifyingJournalTemplateNameImportsToSpecifiedJournalAndShowsSettlementDialog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054File",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_Diff_BothAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_Diff_OnlyAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_Diff_OnlyAmountLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_NoDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_NoDiff_Currency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_NoDiff_LCYCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_DiffExchRateDetection_NoDiff_OnlyExchRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_MultiCurrExchFactor_TwoPmt_BothDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_MultiCurrExchFactor_TwoPmt_NoDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_MultiCurrExchFactor_TwoPmt_OnlyFirstDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportCamt054_MultiCurrExchFactor_TwoPmt_OnlySecondDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportPain002FileWithLongNoSeriesNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportRejectedPain002FileWithReasonAndAdditionalInfo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportRejectedPain002FileWithoutStatusInfo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportRejectedPain002FileWithoutStatusReason",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportingFileWithControlBatchAndRemittanceJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "ImportingFileWithControlBatchRevertsTheEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "SelectingNoAfterPaymentIsImportedReversesTheEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144136,
+    "codeunitName": "Remittance - Import SEPA",
+    "method": "SpecifyingJournalTemplateNameImportsToSpecifiedJournalAndShowsSettlementDialog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "ExportVATPmtCommReportFor3Months",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "ExportVATPmtCommReportQuarterWithAdvancedAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "ExportVATPmtCommReportQuarterWithoutAdvancedAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "ExportVATPmtCommReportWithNonDeductiblePurchaseVATAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "SettlementLinesMustNotBeExported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "TestLookup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "VATPaymentCommunicationReport_IvaDovuta_DifferentVATCalculationTypes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "VATPaymentCommunicationReport_IvaDovuta_FullVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "VATPaymentCommunicationReport_TotalSales_ReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "VATPmtCommReportExcludeBaseWhenVATAmountEqZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144150,
+    "codeunitName": "Periodic VAT Pmt. Comm. Tests",
+    "method": "VATPmtCommReportIncludeBaseWhenVATAmountEqZeroAndIncludeInVATCommRepInVATPostingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144192,
+    "codeunitName": "IT - Fiscal Reports",
+    "method": "GLBookReportsTToRunAfterFixedAssetsDeletion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144192,
+    "codeunitName": "IT - Fiscal Reports",
+    "method": "VATRegisterGroupedWithPrintCompanyInformation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144192,
+    "codeunitName": "IT - Fiscal Reports",
+    "method": "VATRegisterPageNumberingNextCalendarYearPrint",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesCrMemoBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesInvoiceBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesInvoiceBlankItemGTIN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesInvoicePrivateCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportSalesInvoicePrivateCompanyWithZeroPACode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportServiceCrMemoBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportServiceCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "ExportServiceInvoiceBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "PostAndSendSalesCreditMemoWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "PostAndSendSalesInvoiceWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "PostAndSendServiceCreditMemoWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "PostAndSendServiceInvoiceWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "SendPostedSalesCreditMemoWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "SendPostedSalesInvoiceWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "SendPostedServiceCreditMemoWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144200,
+    "codeunitName": "FatturaPA Test",
+    "method": "SendPostedServiceInvoiceWithMissingFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144201,
+    "codeunitName": "FatturaPA ValidateDocOnPosting",
+    "method": "SalesCrMemo_EnabledValidate_TypedPACode_BlankedPmtMethod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144201,
+    "codeunitName": "FatturaPA ValidateDocOnPosting",
+    "method": "SalesInvoice_EnabledValidate_TypedPACode_BlankedPmtMethod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144201,
+    "codeunitName": "FatturaPA ValidateDocOnPosting",
+    "method": "ServiceCrMemo_EnabledValidate_TypedPACode_BlankedPmtMethod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144201,
+    "codeunitName": "FatturaPA ValidateDocOnPosting",
+    "method": "ServiceInvoice_EnabledValidate_TypedPACode_BlankedPmtMethod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144350,
+    "codeunitName": "CH DTA/EZAG File Reports",
+    "method": "TestWriteTestFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "Customer_XMLExport_PaymentType22_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "Customer_XMLExport_PaymentType22_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "Customer_XMLExport_PaymentType6",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Always_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Always_50Payments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Auto_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Auto_50Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Never_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_BatchBooking_Never_50Payments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type1_Type3QRR_Type3SCOR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type1_Type3SCOR_Type3QRR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type3QRR_Type1_Type3SCOR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type3QRR_Type3SCOR_Type1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type3SCOR_Type1_Type3QRR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_Combined_Type3SCOR_Type3QRR_Type1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType1_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType1_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType21_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType21_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType21_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType21_QRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType22_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType22_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType22_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType22_QRReferenceQRIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType22_UnstrdReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_BlankReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_QRReferenceQRIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType3_UstrdReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType4_USD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType5_CRReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType5_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType5_QRReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_BankAccNoAndPstlAddr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_BankAccNoAndSWIFT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_IBANAndPstlAddr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_IBANAndSWIFTAndPstlAddrWithBlankCountryCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_IBANAndSWIFTAndPstlAddrWithCountryCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_MsgToRecipient",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144352,
+    "codeunitName": "Swiss SEPA CT Export",
+    "method": "XMLExport_PaymentType6_USD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "Customer_XMLExport_PaymentType22_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "Customer_XMLExport_PaymentType22_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "Customer_XMLExport_PaymentType6",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Always_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Always_50Payments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Auto_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Auto_50Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Never_1Payment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_BatchBooking_Never_50Payments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type1_Type3QRR_Type3SCOR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type1_Type3SCOR_Type3QRR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type3QRR_Type1_Type3SCOR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type3QRR_Type3SCOR_Type1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type3SCOR_Type1_Type3QRR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_Combined_Type3SCOR_Type3QRR_Type1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType1_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType1_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType21_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType21_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType21_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType21_QRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType22_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType22_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType22_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType22_QRReferenceQRIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType22_UnstrdReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_BlankReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_CRReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_QRReferenceQRIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType3_UstrdReferenceNormalIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType4_USD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType5_CRReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType5_EUR",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType5_QRReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_BankAccNoAndPstlAddr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_BankAccNoAndSWIFT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_CHF",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_IBANAndPstlAddr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_IBANAndSWIFTAndPstlAddrWithBlankCountryCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_IBANAndSWIFTAndPstlAddrWithCountryCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_MsgToRecipient",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144354,
+    "codeunitName": "Swiss SEPA CT 09 Export",
+    "method": "XMLExport_PaymentType6_USD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144501,
+    "codeunitName": "Test UK Postcode Config",
+    "method": "TestOnCancelProviderSelectionNothingHappens",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144501,
+    "codeunitName": "Test UK Postcode Config",
+    "method": "TestOnConfirmConfigurationThenSave",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144503,
+    "codeunitName": "Test Third Party Migrators",
+    "method": "SageExtensionNotInstalledMigratorRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144504,
+    "codeunitName": "ERM RU Apply Unapply Cust",
+    "method": "ApplyInvoiceAndPaymentDiffDateWithCheckApplicationDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144504,
+    "codeunitName": "ERM RU Apply Unapply Cust",
+    "method": "ApplyInvoiceAndPaymentDiffDateWithCheckApplicationPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144504,
+    "codeunitName": "ERM RU Apply Unapply Cust",
+    "method": "UnapplySalesPrepayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144505,
+    "codeunitName": "ERM RU Apply Unapply Vend",
+    "method": "UnapplyPaymentAtAllowedDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144505,
+    "codeunitName": "ERM RU Apply Unapply Vend",
+    "method": "UnapplyVendorPrepayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "ComparingDeprBookEntriesReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusAppreciationScenario",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusCancel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusCheck",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusCheckAddAcqCostTAX",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusDeprGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprBonusNormDepr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FADeprDoubleBonus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144507,
+    "codeunitName": "ERM FA Depreciation Bonus",
+    "method": "FAMarkUnmarkAsDeprBonus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144509,
+    "codeunitName": "ERM FA Depreciation Groups",
+    "method": "FAGroupGLJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144509,
+    "codeunitName": "ERM FA Depreciation Groups",
+    "method": "FAGroupPostedGLJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144509,
+    "codeunitName": "ERM FA Depreciation Groups",
+    "method": "FAGroupUnderMinGroupBalance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144510,
+    "codeunitName": "ERM FA Charges Allocation",
+    "method": "FACharge1FA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144510,
+    "codeunitName": "ERM FA Charges Allocation",
+    "method": "FAChargeCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144510,
+    "codeunitName": "ERM FA Charges Allocation",
+    "method": "FAChargeDeprBonus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144510,
+    "codeunitName": "ERM FA Charges Allocation",
+    "method": "FAChargeDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144514,
+    "codeunitName": "ERM FacturaInvoiceGovReg451",
+    "method": "FacturaPrepaymentDashPrint",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "WriteOffForTaxLedger",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "WriteOffForTaxLedgerGLIntegration",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "TaxRegisterCreate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144700,
+    "codeunitName": "ERM Cash Management",
+    "method": "PostGenJnlLineWithPaymentCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "FAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "NoOfMonthsCalculatedFromYearsOnFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "NoOfMonthsCalculatedFromYearsOnPostedFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "NoOfMonthsCalculatedFromYearsOnPostedSalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "NoOfMonthsCalculatedFromYearsOnSalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "PostedFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "PostedReleaseAct_DeprBookLineIsEmptyInCaseOfZeroAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "PostedSalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "PostedSales_DeprBookLineIsPrintedInCaseOfZeroAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "ReleaseAct_DeprBookLineIsEmptyInCaseOfZeroAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "SalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "Sales_DeprBookLineIsPrintedInCaseOfZeroAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "UT_FA1Helper_IsPrintFADeprBookLine_DeprAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "UT_FA1Helper_IsPrintFADeprBookLine_ZeroDeprAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "ZeroAcqPeriodWithBlankInitialReleaseDateOnFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "ZeroAcqPeriodWithBlankInitialReleaseDateOnPostedFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "ZeroAcqPeriodWithBlankInitialReleaseDateOnPostedSalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144711,
+    "codeunitName": "ERM FA-1 Report",
+    "method": "ZeroAcqPeriodWithBlankInitialReleaseDateOnSalesFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_FAData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_FAEntriesOnDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_InitialAcquisition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_InitialAcquisitionWithAccruedDeprAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_MainAssetComponents",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_PreciousMetal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_Transfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FA6_WriteOff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "FAMovementAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "PostedFA14",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "PostedFAMovementAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144714,
+    "codeunitName": "ERM FA Reports Test",
+    "method": "UnpostedFA14",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144715,
+    "codeunitName": "ERM FA-3 Report Test",
+    "method": "FAMovementReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144715,
+    "codeunitName": "ERM FA-3 Report Test",
+    "method": "PostedFAMovementReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "MultipleLineFAWriteOffFA4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "MultipleLineFAWriteOffFA4a",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "MultipleLinePostedFAWriteOffFA4a",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "SingleLineFAWriteOffFA4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "SingleLineFAWriteOffFA4a",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144717,
+    "codeunitName": "ERM FA-4 Report Test",
+    "method": "SingleLinePostedFAWriteOffFA4a",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144721,
+    "codeunitName": "ERM Tax Register Report",
+    "method": "TaxRegisterWithMultipleAccumLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToBiggerPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToBiggerPmtAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToPmtAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToPmtsAllOverWHTLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToPmtsOneIsUnderWHTLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMApplToTwoPmtsAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "CrMAppliedToPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "FCYCrMAppliedToPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "FCYInvAppliedToPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToBiggerPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToBiggerPmtAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToPmtAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToPmtsAllOverWHTLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToPmtsOneIsUnderWHTLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvApplToTwoPmtsAfterDiscDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "InvAppliedToPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlPmtLineApplIDTo2Of3PostedInv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlPmtLineApplToInvLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlPmtLineApplToPostedInvLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlRfdLineApplIDTo2Of3PostedCrM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlRfdLineApplToCrMLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145401,
+    "codeunitName": "WHT Purch.Pmt Disc. Jnl ApplTo",
+    "method": "JnlRfdLineApplToPostedCrMLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 145403,
+    "codeunitName": "AU Feature Bugs",
+    "method": "PostGeneralJnlLineAndReverseEntryWithGST",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147111,
+    "codeunitName": "SCM Item Documents",
+    "method": "PostItemShipmentWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewFAReleaseAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewFAWriteoffAct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewPurchPrepmtDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewSalesRobot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures2",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures3",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures5",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures6",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147124,
+    "codeunitName": "ERM VAT Lists Reporting",
+    "method": "JournalReceivedIssuedFactures7",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchDecrPrepmtDiffDebitCreditVATSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFAFullSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFAFullSettlementByPart",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFASettlementReleaseNextMonth",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullManualVATSettl1Line",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullManualVATSettlRndLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullUnrealizedVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchIncrPrepmtDiffDebitCreditVATSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlFullByPart1Line",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlFullByPartRndLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlZeroNonZeroVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlementAllowBeforeRel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlementWOutRelease",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchaseCM_IC_Settlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchaseCM_IC_Settlement2Lines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesCM_IC_Settlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesCM_IC_Settlement2Lines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullManualVATSettl1Line",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullManualVATSettlRandLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullUnrealizedVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlFullByPart1Line",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlFullByPartRandLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlZeroNonZeroVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlCancelCheck",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementUpdateDocVATAllocMustBeNegErr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportAddSheet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportAddSheetTwoPeriods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportAdvance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportAdvancePostInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic10",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic18",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic18FCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic18FCYConventional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic18FCYRelationalCurr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic18_10_0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic20",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic20FCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic20FCYConventional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic20FCYRelationalCurr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportBasic20_10_0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportRevCorr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportRevision",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportVATAgentPaymentAfterManualVATSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportVATAgentPrepaymentAfterManualVATSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147140,
+    "codeunitName": "ERM Sales VAT Ledger Export",
+    "method": "SalesVATLedgerReportVendorPrpmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportAddSheet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportAddSheetTwoPeriods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic10",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic18",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic18FCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic18FCYConventional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic18FCYRelationalCurr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic18_10_0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic20",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic20FCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic20FCYConventional",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic20FCYRelationalCurr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportBasic20_10_0",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportCustomerPrpmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportImportFullVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportImportFullVATExtDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportImportFullVATTwoPayments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportImportVATAgent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportRevCorr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportRevision",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportVendorVATAgentNonResident",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportVendorVATAgentPrpmtOnInvoiceDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "PurchVATLedgerReportVendorVATAgentPrpmtOnPrepaymentDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "SalesVATLedgerImportVATAgent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC2_InvCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC4_InvCorrCrMemoDiffPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC6_InvTwoCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC7_InvCorrInvCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC8_InvCorrInvCorrCrMemoDP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "SC9_InvCorrCrMemoCorrInvDP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "TFS_339699",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "TFS_339700",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "TFS_339701",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "TFS_339703",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147200,
+    "codeunitName": "ERM VAT Purchase Ledger Corr.",
+    "method": "TFS_339705",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "PrepaymentInOtherPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "PrepaymentInSamePeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC10_InvCorrCrMemoDP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC12_InvRevCrMemoRevInvDPAddSh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC2_InvCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC4_InvCorrCrMemoDiffPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC6_InvTwoCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC7_InvCorrInvCorrCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC8_InvCorrInvCorrCrMemoDP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "SC9_InvCorrCrMemoCorrInvDP",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147201,
+    "codeunitName": "ERM VAT Sales Ledger Corr.",
+    "method": "TFS_325343",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147312,
+    "codeunitName": "SEPA DD Integration Test - ES",
+    "method": "ExportBillGroupSEPA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147312,
+    "codeunitName": "SEPA DD Integration Test - ES",
+    "method": "ExportBillGroupSEPAN58",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147312,
+    "codeunitName": "SEPA DD Integration Test - ES",
+    "method": "ExportBillGroupSEPANoDecimals",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147312,
+    "codeunitName": "SEPA DD Integration Test - ES",
+    "method": "ExportBillGroupSEPAWithDecimals",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147312,
+    "codeunitName": "SEPA DD Integration Test - ES",
+    "method": "ExportBillGroupSEPAWithMultipleBills",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "CreateSalesXmlAndValidateImporteTotalWithSpecialSchemeCode09TravelAgencyServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "ImporteTotal_WhenPostPurchInvAndCrMemoWithSameNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "PurchInvWithMultipleLinesDiffVATGroupSameRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "PurchInvWithMultipleLinesDiffVATRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "PurchaseCreditMemoWithoutInvoiceReportedWithTypeI",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "SalesCreditMemoWithoutInvoiceReportedWithTypeI",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "SalesInvWithMultipleLinesDiffVATGroupSameRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "SalesInvWithMultipleLinesDiffVATRate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "SalesOrderHasCorrectSpecialSchemeCodeAfterDomesticCustomerValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateCashBasedPurchaseXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateCashBasedSalesXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateExemptSalesXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchCrMemoXmlDifference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchCrMemoXmlRemoval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchCrMemoXmlReplacement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchaseCrMemoReplacementXmlWithDiffPayToVend",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchaseCrMemoXmlWithDiffPayToVend",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchaseForeignXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchaseXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreatePurchaseXmlWithDiffPayToVend",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesCrMemoXmlDifference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesCrMemoXmlRemoval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesCrMemoXmlReplacement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesForeignXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesXmlWithDiffBillToCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesXmlWithNLVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147520,
+    "codeunitName": "SIIDocumentTests",
+    "method": "TestCreateSalesXmlWithVATRegNoStartingWithN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchCrMemoWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchCrMemoWithECAmountAndDiffCorrType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchInvWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "ReplacementPurchCrMemoWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "SalesInvNoTaxableEUServiceXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147524,
+    "codeunitName": "SII Documents No Taxable",
+    "method": "PurchWithOnlyNoTaxableLineXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147524,
+    "codeunitName": "SII Documents No Taxable",
+    "method": "SalesWithNoTaxableLineXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147524,
+    "codeunitName": "SII Documents No Taxable",
+    "method": "SalesWithOnlyNoTaxableLineXml",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedPurchasePayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedPurchasePaymentWithNonDefaultPmtCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedPurchasePaymentWithPmtCode05",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedPurchaseRefund",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedSalesPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedSalesPaymentWithNonDefaultSIIPmtCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedSalesPaymentWithPmtCode05",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "CashBasedSalesRefund",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchOneBillOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchOneBillTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchPaymentAppliesToBill",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsEachWithOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsEachWithTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsThreePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesOneBillOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesOneBillTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesPaymentAppliesToBill",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsEachWithOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsEachWithTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsThreePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastPurchOneFullPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastPurchOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastPurchTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastSalesOneFullPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastSalesOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastSalesTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLAskIsFilledAndInFile_Attribute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLAskIsFilledAndInFile_Element",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckAccTotalingDecimal_Element",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckAccTotalingIntegerAndDecimal_Attribute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckAccTotalingInteger_Attribute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckAccTotalingWithoutVATSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckECTotaling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckRowTotaling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147590,
+    "codeunitName": "Test VAT Statement",
+    "method": "TestTransferenceXMLCheckVATTotaling",
+    "scope": "BCApps"
+  }
+]

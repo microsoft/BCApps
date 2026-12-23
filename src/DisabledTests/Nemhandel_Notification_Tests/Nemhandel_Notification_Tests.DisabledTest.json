@@ -1,0 +1,56 @@
+[
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationNotShownWhenChangeCVRNumberFromRegToNotReg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownForAccountantWhenCompanyNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownForBusinessManagerWhenCompanyNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownForOrderProcessorWhenCompanyNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownForSalesManagerWhenCompanyNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownForSecurityAdminWhenCompanyNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownWhenCompanyStatusNotRegistered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownWhenCompanyStatusUnknown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148012,
+    "codeunitName": "Nemhandel Tests",
+    "method": "NotificationShownWhenSetNotRegisteredCVRNumber",
+    "scope": "BCApps"
+  }
+]

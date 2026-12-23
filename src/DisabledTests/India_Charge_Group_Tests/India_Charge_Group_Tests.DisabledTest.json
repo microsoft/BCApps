@@ -1,0 +1,248 @@
+[
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchCrMemoRegVendWithAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchCrMemoRegVendWithAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchCrMemoRegVendWithNonAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchCrMemoRegVendWithNonAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvCompositeVendWithAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvCompositeVendWithAvailmentFixValByAmtChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvCompositeVendWithNonAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvCompositeVendWithNonAvailmentFixValByAmtChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvImportVendWithAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvImportVendWithNonAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvRegVendWithAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvRegVendWithAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvRegVendWithNonAvailmentChargeGroupInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvRegVendWithNonAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvSezVendWithAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18990,
+    "codeunitName": "Purchase Charge Group",
+    "method": "PostFromPurchInvSezVendWithNonAvailmentChargeGroupIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "CorrectCancelFromPostedSalesInvRegCustIntraStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoExemptedCustInterStateWithChargeGroupAndGLCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoExemptedCustIntraStateWithChargeGroupAndGLCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoExemptedCustIntraStateWithChargeGroupGetPostedDoctoReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoExportCustInterStateWithChargeGroupGetPostedDoctoReversePostGSTtoCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustInterStateWithChargeGroupAndGlCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustInterStateWithChargeGroupGetPostedDoctoReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustIntraStateChargeGroupAndGlWithCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustIntraStateWithChargeGroupCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustIntraStateWithChargeGroupGetPostedDoctoReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoRegCustIntraStateWithChargeGroupPerGetPostedDoctoReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoSEZDevCustInterStateWithChargeGroupAndGLCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoSEZDevCustInterStateWithChargeGroupAndGLCopyDocPostGSTtoCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesCrMemoSEZDevCustInterStateWithChargeGroupAndGLCopyDocWithoutPayofDuty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvDeemedExportCustInterStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvDeemedExportCustInterStateWithChargeGroupPostGSTtoCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvDeemedExportCustInterStateWithChargeGroupWithOutPaymentodDuty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvExemptedCustInterStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvExemptedCustIntraStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvRegCustInterStateChargeItemAndGlWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvRegCustIntraStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvRegCustIntraStateWithChargeGroupandGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvSezDevCustInterStateWithChargeGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvSezDevCustInterStateWithChargeGroupPostGSTtoCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18991,
+    "codeunitName": "Sales Charge Group",
+    "method": "PostFromSalesInvSezDevCustInterStateWithChargeGroupWithOutPaymentodDuty",
+    "scope": "BCApps"
+  }
+]

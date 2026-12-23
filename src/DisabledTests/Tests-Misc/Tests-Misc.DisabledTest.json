@@ -1,0 +1,2126 @@
+[
+  {
+    "codeunitId": 132500,
+    "codeunitName": "Error Message Handling",
+    "method": "T010_UnhandledErrorAfterHandledOneEnabledHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132500,
+    "codeunitName": "Error Message Handling",
+    "method": "T031_NestedContexts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132500,
+    "codeunitName": "Error Message Handling",
+    "method": "T032_ContextsInBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132500,
+    "codeunitName": "Error Message Handling",
+    "method": "T100_ErrorMessageRegisterPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132500,
+    "codeunitName": "Error Message Handling",
+    "method": "T110_RegisterDrillDownErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132606,
+    "codeunitName": "Checklist Initialization Test",
+    "method": "TestChecklistInitialization",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132907,
+    "codeunitName": "AzureADUserMgtTest",
+    "method": "TestIsUserTenantAdminWhenItHasOnlyTheTenantAdminRole",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132907,
+    "codeunitName": "AzureADUserMgtTest",
+    "method": "TestIsUserTenantAdminWhenItHasTheTenantAdminRoleAndOtherRoles",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132907,
+    "codeunitName": "AzureADUserMgtTest",
+    "method": "TestPermissionsAppendedOnUserSyncNoCustomPermissions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132907,
+    "codeunitName": "AzureADUserMgtTest",
+    "method": "TestPermissionsAppendedOnUserSyncWithCustomPermissions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132926,
+    "codeunitName": "User Factboxes Test",
+    "method": "TestLoadingShownWhenFetchingGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132926,
+    "codeunitName": "User Factboxes Test",
+    "method": "TestNoLoadingWhenThereAreNoGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132926,
+    "codeunitName": "User Factboxes Test",
+    "method": "TestNoLoadingWhenUserIsDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132926,
+    "codeunitName": "User Factboxes Test",
+    "method": "TestSwitchingRecordsAfterPbtCompletion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132926,
+    "codeunitName": "User Factboxes Test",
+    "method": "TestSwitchingRecordsBeforePbtCompletion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133008,
+    "codeunitName": "Item Tracking Test",
+    "method": "PostedItemsWithExpirationDateError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133008,
+    "codeunitName": "Item Tracking Test",
+    "method": "PostedItemsWithNoExpirationDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133008,
+    "codeunitName": "Item Tracking Test",
+    "method": "ScanLotNoAndPostWithOneItemTrackingLineTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133008,
+    "codeunitName": "Item Tracking Test",
+    "method": "ScanSerialNoAndPostWithOneItemTrackingLineTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134164,
+    "codeunitName": "Company Init Unit Test II",
+    "method": "CompanyInit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrolMultipleExtensionsInstalledAllDisabledThenConfirmedButNothingSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrolMultipleExtensionsInstalledAllDisabledThenDeclined",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollMultipleExtensionsInstalledAllDisabledThenConfirmedOneSelectedAndEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollMultipleExtensionsInstalledAllDisabledThenConfirmedOneSelectedButStillDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollMultipleExtensionsInstalledOneEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndDisabledThenConfirmedAndEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndDisabledThenConfirmedButStillDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndDisabledThenConfirmedButUninstalled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndDisabledThenDeclined",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionInstalledAndEnabledWhenAnotherLineExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionWithIncompleteAssistedSetupDisabledThenConfirmedAndEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionWithIncompleteAssistedSetupDisabledThenConfirmedButStillDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestImportPayrollSingleExtensionWithIncompleteAssistedSetupDisabledThenConfirmedButUninstalled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestPayrollActionNotVisibleWhenThereAreNoExtensionsInstalled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134165,
+    "codeunitName": "Payroll Extension Support Test",
+    "method": "TestPayrollWhenAllExtensionsUnunstalledAfterJournalHasOpened",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134346,
+    "codeunitName": "Skipped Document Lines",
+    "method": "T100_CopySalesDocWithBlockedItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134346,
+    "codeunitName": "Skipped Document Lines",
+    "method": "T110_CopySalesDocWithBlockedResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134346,
+    "codeunitName": "Skipped Document Lines",
+    "method": "T200_CopyPurchaseDocWithBlockedItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134421,
+    "codeunitName": "Report Selections Tests",
+    "method": "PrintPostedReturnShipmentForVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestCancelWhenCreatingNewPaymentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestCreateNewPaymentServiceMultipleProviders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestCreateNewPaymentServiceSingleProvider",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestEnablingDisabledSalesInvoicesPaymentServicesFromSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestOpeningPaymentServicesWithNoProvidersPresentRaisesError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestOpeningPaymentServicesWithRecordsPresent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestRefusingToSetupNewPaymentServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSelectingEnabledPaymentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSettingUpNewPaymentServicesFromPostedSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSettingUpNewPaymentServicesFromSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSettingUpNewPaymentServicesFromSalesInvoiceDisabledExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSettingUpNewPaymentServicesFromSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestSettingUpNewPaymentServicesFromSalesSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestTermsOfServicesAreNotSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134425,
+    "codeunitName": "Payment Services Test",
+    "method": "TestTermsOfServicesAreSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingEqualTablePriorities",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingFirstTableWithHigherPriority",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingFirstTableWithLowerPriority",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingFirstTableWithPriority",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingNoTablePriorities",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "CheckDimValuePostingSecondTableWithPriority",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T100_SalesHeaderWithBlockedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T101_SalesHeaderWithDeletedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T102_SalesHeaderWithNotAllowedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T103_SalesHeaderWithBlockedDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T104_SalesHeaderWithDeletedDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T105_SalesHeaderWithBlockedDimensionAndDimValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T106_SalesHeaderWithBlankMandatoryDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T107_SalesHeaderWithBlankMandatoryAndBlockedDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T108_SalesHeaderWithWrongSameCodeDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T109_SalesHeaderWithBlockedDimComb",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T120_SalesLineWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T121_SalesLinesWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T130_SalesHeaderPreviewWithBlockedDimensionAndDimValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T140_BatchPostingSalesHeadersWithTwoDimErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T150_SalesHeaderPrepmtWithBlockedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T151_SalesLinesPrepmtWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T200_PurchHeaderWithBlockedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T201_PurchHeaderWithDeletedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T202_PurchHeaderWithNotAllowedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T203_PurchHeaderWithBlockedDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T204_PurchHeaderWithDeletedDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T205_PurchHeaderWithBlockedDimensionAndDimValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T206_PurchHeaderWithBlankMandatoryDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T207_PurchHeaderWithBlankMandatoryAndBlockedDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T208_PurchHeaderWithWrongSameCodeDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T209_PurchHeaderWithBlockedDimComb",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T220_PurchLineWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T221_PurchLinesWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T230_PurchHeaderPreviewWithBlockedDimensionAndDimValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T240_BatchPostingPurchHeadersWithTwoDimErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T250_PurchHeaderPrepmtWithBlockedDimensionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T251_PurchLinesPrepmtWithBlockedDimensionAndCombination",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T500_DimErrorsOpensDimValuesPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T501_DimErrorsOpensDefaultDimsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T502_DimErrorsOpensDimensionsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T503_DimErrorsOpensDimCombPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T504_DimErrorsOpensDimValueCombPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T510_DimErrorsOpensSalesDocDimsPageByDrilldownIfDimRecBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T511_DimErrorsOpensSalesDocDimsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T512_DimErrorsOpensSalesLineDimsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T520_DimErrorsOpensPurchDocDimsPageByDrilldownIfDimRecBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T521_DimErrorsOpensPurchDocDimsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134486,
+    "codeunitName": "Check Dimensions On Posting",
+    "method": "T522_DimErrorsOpensPurchLineDimsPageByDrilldown",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134487,
+    "codeunitName": "Default Dimension",
+    "method": "T010_DefaultDimForAllAllowedTables",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134776,
+    "codeunitName": "Document Attachment Tests",
+    "method": "TestDocAttachServiceCreditMemo_ToPostedServiceCreditMemo_PrintToAttachment_ShowPostedDocAttach",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134776,
+    "codeunitName": "Document Attachment Tests",
+    "method": "TestDocAttachServiceOrder_ToPostedServiceInvoice_PrintToAttachment_ShowPostedDocAttach",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134780,
+    "codeunitName": "Test OAuth 2.0 UT",
+    "method": "UI_PageIsNotEditable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134780,
+    "codeunitName": "Test OAuth 2.0 UT",
+    "method": "UI_RequestAuthCodeForEnabledSetup_OnPem_EncryptionConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134780,
+    "codeunitName": "Test OAuth 2.0 UT",
+    "method": "UI_RequestAuthCodeForEnabledSetup_OnPem_EncryptionConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135000,
+    "codeunitName": "Error Message Tests",
+    "method": "ErrorMessageFieldNameShowsContextField",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135000,
+    "codeunitName": "Error Message Tests",
+    "method": "ErrorMessageFieldNameShowsSourceFieldIfContextFieldBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135000,
+    "codeunitName": "Error Message Tests",
+    "method": "UTGetFieldNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135020,
+    "codeunitName": "Data Migration Tests",
+    "method": "TestErrorHandled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135020,
+    "codeunitName": "Data Migration Tests",
+    "method": "TestGLAccountsCleared",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135020,
+    "codeunitName": "Data Migration Tests",
+    "method": "TestRetry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135023,
+    "codeunitName": "Data Migration Status Test",
+    "method": "TestNextStep",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "DeleteJobPlanningLineSendsCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "InsertOrUpdateJobPlanningLineCalendar",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "JobPlanningLineSendToCalendar",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "JobPlanningLineSendToCalendarSkipsIfEmailEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "ModifyJobPlanningLineCalendarIncrementsSequence",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "ModifyJobPlanningLinePlanningDateSendsUpdate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "ModifyJobPlanningLineQuantitySendsUpdate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "ModifyJobPlanningLineResourceNoSendsCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "NoUpdateSentWhenNoChangesMade",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSAllowUnicodeCharacters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSDescriptionContainsCustomerName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSDescriptionContainsJobDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSDescriptionContainsJobTaskDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSMethodWhenCancelled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSMethodWhenNew",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSStatusWhenCancelled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyICSStatusWhenNew",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyLocationSetToCustomerAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyStartAndEndDateWhenMultipleDays",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifyStartAndEndDateWhenOneDayTask",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136315,
+    "codeunitName": "Send Job To Calendar",
+    "method": "VerifySummarySetToJobNoAndJobTaskNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "Attachment_Delete_InterLogEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "DiskAttachmentWithoutExtension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_Delete_InterTmplLang",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_Details",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_New",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_Open_InterTmplLang_OnAssistEdit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_Open_InteractionTemplate_OnAssistEdit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "EmailMergeAttachment_Remove",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "ExportAttachmentFromDiskToServerFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "ImportAttachmentFromServerTemporary",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "ImportAttachmentFromServerToDB",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "ImportAttachmentFromServerToDisk",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "RemoveAttachmentFromDisk",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "RemoveEmbededAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "SendAttachment_Other_ContactIsMandatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "SendAttachment_Other_NotEmail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "WizSaveDiskAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136450,
+    "codeunitName": "Attachment Storage Type",
+    "method": "WordAttachmentDetails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137214,
+    "codeunitName": "CameraBarcodeScanItemTrackTest",
+    "method": "CheckItemTrackingLineIsInBoundWithPurchaseLineTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "CountContacts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "CountPurchDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "CountSalesDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "PostSalesInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "VATPostingGroupsCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138200,
+    "codeunitName": "Normal DemoData",
+    "method": "VATReportSetup_ReturnPeriodDefaultSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "AutomaticCostPostingInInventorySetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "CompanyIsDemoCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "CountContacts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "CountPurchDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "CountSalesDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "DefaultNoSeriesInInventorySetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "Employees",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "GenPostingGroupCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "GenPostingSetupAccounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "InteractionGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "InteractionTemplates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "Locations",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "MarketingSetupDefaultFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "NontaxableInGenPostingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "O365BrandColors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "O365HTMLTemplates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "O365PaymentServiceLogos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "TaxGroupNonTaxable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "TransferOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "TransferReciepts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "TransferRoutes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "TransferShipments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138300,
+    "codeunitName": "RS Pack Content - Standard",
+    "method": "VATStatementNotEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "AnyCustomerHaveSalespersonCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "AutomaticCostPostingInInventorySetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "BOMs",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "Campaigns",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CompanyNameEqualsDisplayNameAndShipToName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "ContactsHaveBlankTerritiryCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CountContacts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CountItemLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CountPurchDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CountSalesDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CountSalesDocumentsWithShippingAgentCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "CustomersAreTaxLiableAndUseBankTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "DefaultNoSeriesInInventorySetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "Employees",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "GLAccounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "GenPostingGroupCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "GenPostingSetupAccounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "HistoricalSalesDataForAllItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "InteractionGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "InteractionTemplates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "ItemsHaveImages",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "Locations",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "MarketingSetupDefaultFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "NontaxableInGenPostingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "PostPurchInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "PostPurchOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "PostSalesInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "ShipToAddressIsInTheCorrectRegionCountry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TaxGroupNonTaxable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TestMonthlyPurchaseAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TransferOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TransferReciepts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TransferRoutes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "TransferShipments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VATPostingGroupsCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VATPostingSetupCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "ValidateItemSalesXML",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VendorsAreTaxLiableAndUseBankTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VerifyAmountsAreCalculatedSalesDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VerifyNoReleasedPurchaseDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138400,
+    "codeunitName": "RS Pack Content - Evaluation",
+    "method": "VerifySalesReturnReceiptNoSeriesPopulated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138500,
+    "codeunitName": "Common Demodata",
+    "method": "VATPostingGroupsCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138500,
+    "codeunitName": "Common Demodata",
+    "method": "VATPostingSetupCount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138695,
+    "codeunitName": "Resolving Caption Class",
+    "method": "CaptionClassResolution",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139016,
+    "codeunitName": "File Mgt. Tests",
+    "method": "BlobExport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139016,
+    "codeunitName": "File Mgt. Tests",
+    "method": "GetDirectory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139020,
+    "codeunitName": "Test Job Queue SNAP",
+    "method": "T201_AddMinIntMinutesToDateTime",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "EnqueueSameCategory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "EnqueueUserSessionTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "GracefullDotNetErrorHandlingTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_FinanceChargeMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_Reminder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_StandardSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_StandardSalesDraftInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_StandardSalesOrderConfirmation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "InteractionLogEntryNotCreatedWhenRunJobQueueWithIntLogDisabled_StandardSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "JobQueueEntriesPageStaleJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "JobQueueEntryRunConfirm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "JobQueueEntryRunConfirmWithGuiallowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139026,
+    "codeunitName": "Test Job Queue",
+    "method": "JobQueueLogEntriesPageStaleJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139031,
+    "codeunitName": "Change Log",
+    "method": "DeleteAllFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139031,
+    "codeunitName": "Change Log",
+    "method": "FormatValueDuration",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139031,
+    "codeunitName": "Change Log",
+    "method": "InsertAllFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139086,
+    "codeunitName": "Azure AD Mgt. Tests",
+    "method": "GetAuthCodeUrlSaasNoResourceCreatesValidGenericUrl",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139086,
+    "codeunitName": "Azure AD Mgt. Tests",
+    "method": "GetAuthCodeUrlSaasWithResourceCreatesValidResourceUrl",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139095,
+    "codeunitName": "Test System Constants",
+    "method": "TestChangeRoleCenterFromMySettings",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_BlankFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_CompInfGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_CompInfVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryAE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryZ",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceDocumentAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_BlankFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CheckTaxTotalWhenUnitPriceZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CompInfGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CompInfVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryAE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryZ",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemoFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoiceFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesCrMemoLCY_InvRounding_Positive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_Negative",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_NegativeTwoDiffVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_Positive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139145,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_ServiceInvoiceLCY_InvRounding_Positive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "ConsiderLastUsedReportSettingsOnSendingEmail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "SendEmailPostedSalesInvoiceForCustomerWithSeveralDocumentLayouts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestCustomEmailForPostedReturnReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestCustomEmailForPostedSalesShipments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestCustomEmailPostedReturnReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestCustomEmailPostedSalesShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestDiskInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestDiskServiceCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestDiskServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestElectronicServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintCreditMemoByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintInvoiceByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintPostedCreditMemoByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintPostedInvoiceByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintPostedServiceCrMemoByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintPostedServiceInvoiceByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintServiceCrMemoByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailAndPrintServiceInvoiceByUsingDefaultRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailPostedCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailPostedReturnReceipts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailPostedSalesShipments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailServiceCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestEmailServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestSendingFailsIfElectronicFormatCannotBeFound",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestSendingMultipleCreditMemosElectronicExportSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestSendingMultipleCreditMemosToDifferentCustomers",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestSendingMultipleInvoicesElectronicExportSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
+    "method": "TestSendingMultipleInvoicesToDifferentCustomers",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139210,
+    "codeunitName": "JSON Buffer Tests",
+    "method": "ReadLargeVariableValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139250,
+    "codeunitName": "Test Object Ranges",
+    "method": "TestCloudManagerObjectRangeUnused",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "LookupCity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "LookupPostCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestAssistedSetupApprovalWorkflowIsUpdated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestAssistedSetupInitialize",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestAssistedSetupIsInitialized",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestAssistedSetupMailStatusIsUpdated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestCompanySetupWizardCantBeEnabledOnExistingCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestDeleteInactiveExtensionAssistedSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestRegisterExtensionAssistedSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestRegisterMultipleExtensionAssistedSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestWizardValidatesCompanyHomePage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestWizardValidatesPhoneNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestWizardVerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestWizardVerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "TestWizardVerifyWizardNotExitedWhenConfirmIsNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "ValidateCity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "ValidateCountry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139301,
+    "codeunitName": "Assisted Company Setup Tests",
+    "method": "ValidatePostCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139305,
+    "codeunitName": "Data Migration Wizard Tests",
+    "method": "VerifyOnlyOneMigration",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139305,
+    "codeunitName": "Data Migration Wizard Tests",
+    "method": "VerifyStatusCompletedWhenFinished",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139305,
+    "codeunitName": "Data Migration Wizard Tests",
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139305,
+    "codeunitName": "Data Migration Wizard Tests",
+    "method": "VerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139305,
+    "codeunitName": "Data Migration Wizard Tests",
+    "method": "VerifyWizardNotExitedWhenConfirmIsNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139320,
+    "codeunitName": "Import Item Pictures Test",
+    "method": "UploadNoPictureMappedToItemFromArchiveWithTwo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139320,
+    "codeunitName": "Import Item Pictures Test",
+    "method": "UploadOnePictureMappedToItemFromArchiveWithTwo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139320,
+    "codeunitName": "Import Item Pictures Test",
+    "method": "UploadTwoPicturesMappedToItemsFromArchiveWithTwo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139320,
+    "codeunitName": "Import Item Pictures Test",
+    "method": "UploadTwoPicturesmappedToItemsAndReplaceOne",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139321,
+    "codeunitName": "Teams Centralized Depl. Tests",
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
+  }
+]

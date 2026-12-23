@@ -1,0 +1,8 @@
+[
+  {
+    "codeunitId": 137460,
+    "codeunitName": "Phys. Invt. Item Tracking",
+    "method": "CalcPhysInvtOrderLinesFilterServiceAndNonInventoryItems",
+    "scope": "BCApps"
+  }
+]

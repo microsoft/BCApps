@@ -1,0 +1,134 @@
+[
+  {
+    "codeunitId": 133504,
+    "codeunitName": "SCM Costing Performance",
+    "method": "FIFOAdjustingOptimisationForPurchaseOnceManySales",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133504,
+    "codeunitName": "SCM Costing Performance",
+    "method": "VSTF268387",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T115_UndoReceipt_PreCutoff_Blocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T116_InvoiceAfterReceipt_PostingDatePostCutoff_RedirectAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T117_AverageItem_InvoiceUpdate_PreCutoffCostPreserved",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T120_ItemChargeAppliedToPreCutoffReceipt_Blocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T123_FIFO_PreCutoffSale_AdjustedFromPostCutoffPurchase",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137085,
+    "codeunitName": "Cost Adjustment Features",
+    "method": "T124_Average_PreCutoffSale_AdjustedFromPostCutoffPurchase",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "AssembleToOrder_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "PurchasePost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "SalesPost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "UndoPurchaseReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "UndoReturnReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "UndoReturnShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137103,
+    "codeunitName": "Cost Adjustment Parallel Run",
+    "method": "UndoSalesShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137402,
+    "codeunitName": "SCM Costing Batch",
+    "method": "CapacityCostPostedToGLForTwoItemsInOneProductionOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137402,
+    "codeunitName": "SCM Costing Batch",
+    "method": "PurchasePostingDoesNotPropagateACYToSourceCurrencyOnGLEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137612,
+    "codeunitName": "SCM Costing Rollup Sev 2",
+    "method": "CalcSubcontractOrderForReleasedProdOrderWithNonBaseUOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137614,
+    "codeunitName": "SCM Costing Rollup Sev 3",
+    "method": "B256325_PostOutputJournalFromRelProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137614,
+    "codeunitName": "SCM Costing Rollup Sev 3",
+    "method": "B292993_GLEntriesAfterPostToGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137614,
+    "codeunitName": "SCM Costing Rollup Sev 3",
+    "method": "B292993_PostInvCostToGLPerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137616,
+    "codeunitName": "SCM Costing Rollup Sev 4",
+    "method": "PS49498",
+    "scope": "BCApps"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "codeunitId": 137014,
+    "codeunitName": "SCM Fulfillment",
+    "method": "CreateInvtPickOnlyForReservedFromStockPurchaseReturnLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137014,
+    "codeunitName": "SCM Fulfillment",
+    "method": "ReservedFromStockStatesOnPurchaseReturnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137014,
+    "codeunitName": "SCM Fulfillment",
+    "method": "ReservedQtyFromInventoryForPurchaseReturnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137014,
+    "codeunitName": "SCM Fulfillment",
+    "method": "ReservedQtyFromInventoryForPurchaseReturnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137068,
+    "codeunitName": "SCM Inventory Orders-II",
+    "method": "DropShipmentErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137156,
+    "codeunitName": "SCM Orders IV",
+    "method": "SalesLineDiscountStartingDateAfterEndingDateError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137156,
+    "codeunitName": "SCM Orders IV",
+    "method": "SalesPriceStartingDateAfterEndingDateError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137158,
+    "codeunitName": "SCM Orders V",
+    "method": "VerifyDueDateTimeShouldBeUpdatedInProdOrderComponentWhenRoutingLinkCodeIsUpdatedInRoutingLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137163,
+    "codeunitName": "SCM Orders VI",
+    "method": "PurchaseOrderExpectedReceiptDateError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137274,
+    "codeunitName": "Item Jnl. Error Handling",
+    "method": "ItemSourceError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137280,
+    "codeunitName": "SCM Inventory Basic",
+    "method": "CheckVATBusPostingGrPriceAvailableOnItemCardWithAdvAppArea",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137296,
+    "codeunitName": "SCM Inventory Misc. IV",
+    "method": "PurchLineDiscForVendorWithPartialQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137297,
+    "codeunitName": "SCM Inventory Misc. V",
+    "method": "CompItemLedgerEntryDocNoAfterPostSubcontractingPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137302,
+    "codeunitName": "SCM Inventory Reports - II",
+    "method": "MultilevelPhantomBOMWithBOMVersion",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137302,
+    "codeunitName": "SCM Inventory Reports - II",
+    "method": "MultilevelPhantomBOMWithDifferentUOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137350,
+    "codeunitName": "SCM Inventory Reports - III",
+    "method": "InventoryValueOnInventoryValuationAfterAdjustCostItemEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137350,
+    "codeunitName": "SCM Inventory Reports - III",
+    "method": "ValueOfWIPAfterRunningInventoryValuationWIPReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137351,
+    "codeunitName": "SCM Inventory Reports - IV",
+    "method": "ItemAgeCompositionReportAfterPostingSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137351,
+    "codeunitName": "SCM Inventory Reports - IV",
+    "method": "ItemBudgetReportWithWholeAmountOptionTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "CalculatingWhseAdjustmentForMultipleSerialNos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "ConsumptionWithTrackingPerformance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "GetReceiptLinesInvoiceDiscountRecalculatedOnce",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "InsertMultipleSerialNosOnPurchaseLineBoundToTransferOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "LookingThroughOnlyAdjustedSerialNosWhenCollectingItemTrackingForWhseAdjmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "PostingPurchaseWithMultipleSerialNosBoundToTransferOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "PostingWhseReceiptWithManyLinesAndItemTrackingHasLinearComplexity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "ProdOrderCapacityNeedRecalculatedOnce",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137380,
+    "codeunitName": "SCM Performance Tests",
+    "method": "UpdateDescriptionOnCreateRequisitionLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "ChangeItemAttributeValueMappingName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestClearingTheFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestDeleteAttributeInUse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestDeleteAttributeValueInUse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestRenameAttributeInUse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestRenameAttributeValueInUse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestSpecifyingMultipleAttributesInFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137413,
+    "codeunitName": "SCM Item Attributes",
+    "method": "TestVisibilityInApplicationAreas",
+    "scope": "BCApps"
+  }
+]

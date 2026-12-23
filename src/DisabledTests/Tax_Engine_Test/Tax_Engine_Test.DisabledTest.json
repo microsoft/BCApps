@@ -1,0 +1,164 @@
+[
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForBoolean",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForDecimal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForOption",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForStringBeginWith",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForStringEqual",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136752,
+    "codeunitName": "Condition Mgmt Tests",
+    "method": "TestCheckConditionForStringNotEqual",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestInitializeTaxRates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestUpdateFromAndToRangeAttributeForError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestUpdateFromAndToRangeAttributeOnTaxRates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestUpdateLinkdAttributeOnTaxRates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestUpdateTaxAttributeFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136802,
+    "codeunitName": "Tax Rate Setup Matrix Tests",
+    "method": "TestUpdateTaxRates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136816,
+    "codeunitName": "Tax Transaction Value Tests",
+    "method": "TestUpdateCaseID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136857,
+    "codeunitName": "Tax Document Stats Mgmt Tests",
+    "method": "TestClearBuffer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136857,
+    "codeunitName": "Tax Document Stats Mgmt Tests",
+    "method": "TestUpdateTaxComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetAttributeColumNameForAttribute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetAttributeColumNameForColumn",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetAttributeColumNameForComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetTransactionDatatypeforAttribute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetTransactionDatatypeforColumn",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestGetTransactionRecordID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137551,
+    "codeunitName": "Tax Document GL Posting Tests",
+    "method": "TestTransferTransactionValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137700,
+    "codeunitName": "Json Exchange and Exec. Tests",
+    "method": "TestTaxInformationFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137700,
+    "codeunitName": "Json Exchange and Exec. Tests",
+    "method": "TestUseCaseExecution",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137700,
+    "codeunitName": "Json Exchange and Exec. Tests",
+    "method": "TestUseCasePosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137700,
+    "codeunitName": "Json Exchange and Exec. Tests",
+    "method": "TestUseCasePostingExecution",
+    "scope": "BCApps"
+  }
+]

@@ -1,0 +1,128 @@
+[
+  {
+    "codeunitId": 137034,
+    "codeunitName": "SCM Production Journal",
+    "method": "MultipleOrphanReservEntriesDeletedWhenReopeningProductionJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137034,
+    "codeunitName": "SCM Production Journal",
+    "method": "OrphanReservEntryDeletedWhenReopeningProductionJournal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "B44327_CalcSubcontracting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "B44327_PostPurchOrderSubcontracting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "CalculateSubContractsShouldCreateOnlyThoseLinesIfProductionBlockedIsBlankOnItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "CalculateSubContractsShouldCreateOnlyThoseLinesIfProductionBlockedIsBlankOnItemVariant",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "CalculateSubcontractForReleasedProdOrderWithVariantCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "CalculateSubcontractsForMultilineProductionOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "ChangeRtngOnProdOrdLnWithSubcontr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "DeleteProdOrdLnWithSubcontr",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "SubcontractingWorksheetDescriptionIsPopulatedFromWorkCenter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "VendorItemNoBlankWhenCalculateSubcontractsNoItemVendorCatalogNoSKUBlankItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "VendorItemNoWhenCalculateSubcontractsItemVendorCatalog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "VendorItemNoWhenCalculateSubcontractsNoItemVendorCatalogNoSKU",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "VendorItemNoWhenCalculateSubcontractsSKUAndNoItemVendorCatalog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137063,
+    "codeunitName": "SCM Manufacturing 7.0",
+    "method": "VerifySubConWorkSheetOrderByOperationNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137079,
+    "codeunitName": "SCM Production Order III",
+    "method": "ErrorAssignTrackingOnPurchLineAfterCalcSubcontractOrderAndCarryOutForProdOrderWithTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137079,
+    "codeunitName": "SCM Production Order III",
+    "method": "PurchaseLineAfterUpdatingVATBusPostingGroupFromHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137079,
+    "codeunitName": "SCM Production Order III",
+    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137079,
+    "codeunitName": "SCM Production Order III",
+    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder_WithTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137080,
+    "codeunitName": "SCM Planning And Manufacturing",
+    "method": "VerifyAssemblyOrderIsCreatedForBothItemsUsingGetActionMessage",
+    "scope": "BCApps"
+  }
+]

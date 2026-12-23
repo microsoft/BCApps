@@ -1,0 +1,68 @@
+[
+  {
+    "codeunitId": 148090,
+    "codeunitName": "Compensations CZC",
+    "method": "AutomaticSuggestCompensationLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148090,
+    "codeunitName": "Compensations CZC",
+    "method": "BlockingEntriesOnReleasedCompensations",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148090,
+    "codeunitName": "Compensations CZC",
+    "method": "CustomerSourceEntryLookupRespectsEventFilters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148090,
+    "codeunitName": "Compensations CZC",
+    "method": "PostingCompensationWithCustLedgEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148091,
+    "codeunitName": "Compensations Reports CZC",
+    "method": "PrintingCompensationWithCustLedgEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148091,
+    "codeunitName": "Compensations Reports CZC",
+    "method": "PrintingCompensationWithVendLedgEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148091,
+    "codeunitName": "Compensations Reports CZC",
+    "method": "PrintingPostedCompensationWithCustLedgEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148091,
+    "codeunitName": "Compensations Reports CZC",
+    "method": "PrintingPostedCompensationWithVendLedgEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148110,
+    "codeunitName": "Incoming Documents CZC",
+    "method": "CreationCompensationDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148110,
+    "codeunitName": "Incoming Documents CZC",
+    "method": "DeletionRelatedCompensationDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148110,
+    "codeunitName": "Incoming Documents CZC",
+    "method": "TestIfCompensationAlreadyExists",
+    "scope": "BCApps"
+  }
+]

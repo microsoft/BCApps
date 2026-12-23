@@ -1,0 +1,1394 @@
+[
+  {
+    "codeunitId": 132900,
+    "codeunitName": "UserRoleTest",
+    "method": "AddApplicationIDInSaaSTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132900,
+    "codeunitName": "UserRoleTest",
+    "method": "AddFirstUserNoWindowsAuthenticationInfoShowsDialog",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132900,
+    "codeunitName": "UserRoleTest",
+    "method": "DeleteUserPermissionSetSUPERForAllCompanies",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132900,
+    "codeunitName": "UserRoleTest",
+    "method": "DeleteUserPermissionSetSUPERForCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddJustNumbersPassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddJustUppercasePassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddNoLowercasePassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddNoNumbersPassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddNoUppercasePassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddPasswordNotMatching",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddShortPassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AddSimplePassword",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailAcceptsUnicode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailCanBeCleared",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailDefaultsToEmpty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailIgnoresWhitespaces",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailMultipleValidatesLast",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailSizeLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailUnique",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "AuthenticationEmailValidDisplayName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "ChangeStateOfUserInSaaS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "ExchangeIdentifierMappingExistsOnlyWhenFieldHasValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "GenerateAcsPin",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "OnCreateFirstUserOnPremShowDialogIfCreateNewSuperForYourselfAnsNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "OnCreateFirstUserOnPremShowDialogIfCreateNewSuperForYourselfAnsYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "OnCreateUserOnPremDoNotShowDialogWhenUsersExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132903,
+    "codeunitName": "UserCardTest",
+    "method": "PlansNotVisibleInUserCardWhenNotSuperTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApprovalAdministratorApproveApprovalEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApprovalAdministratorDelegateApprovalEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApprovalAdministratorRejectApprovalEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestWithCommentForPurchQuoteAndMakeOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ApproveRequestWithCommentForSalesQuoteAndMakeOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "CancelRequestByRequestorForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateApprovalEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DelegateRequestForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "DoubleRequestApprovalForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "FilterApprovalEntriesWhenUserisApprovalAdministrator",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "FilterApprovalEntriesWhenUserisSenderOrApprover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ModifyApprovedSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "MultipleUsersApproveSequence",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "NotificationEmailUrlIsBasedOnRecipientNotificationSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PostingDropShipmentOrderForApprovalNotCompleted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventApproveApprovalEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventApproveApprovalEntriesWithoutUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventDelegateApprovalEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventDelegateApprovalEntriesWithoutUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventRejectApprovalEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PreventRejectApprovalEntriesWithoutUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PurchAmountApprovalLimitWithUnlimitedAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PurchOrderReleasedStatusAfterRequestApproval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "PurchaseOrderApprovalsAfterReopen",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RejectRequestForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestAmountApprovalLimitWithUnlimitedAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "RequestApprovalForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "SalesAmountApprovalLimitWithUnlimitedAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "SalesOrderApprovalsAfterReopen",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "SalesOrderReleasedStatusAfterRequestApproval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowApprovalEntryForApprovalAdministrator",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowApprovalEntryForApproverAndSender",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForPurchReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesBlanketOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "ShowDocumentFromApprovalEntryForSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserDefinedAsSelfApprover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserDefinedAsSelfSubstitute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserSetupMatchExistingUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserSetupWithApprover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserSetupWithEmailPhone",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "UserSetupWithSubstitute",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "VerifyRelatedRecordsForSalesInvoiceEmail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "ApprovalFactboxSenderAsApprover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "BlanketPurchaseOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "BlanketSalesOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "CreateNonWindowsUserUT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseBlanketOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseCreditMemoApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseCreditMemoCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseInvioceApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseInvoiceCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseOrderWithPrepaymentApproval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseQuoteApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseQuoteCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseReturnOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "PurchaseReturnOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesBlanketOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesCreditMemoApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesCreditMemoCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesInvioiceApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesInvoiceCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesOrderWithPrepaymentApproval",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesQuoteApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesQuoteCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesReturnOrderApprovalFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134203,
+    "codeunitName": "Document Approval - Documents",
+    "method": "SalesReturnOrderCommentFactbox",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestApprovingRejectedApprovalRequestForPurchInvWithLoopback",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestAutoApprovalOfPurchInvDoesNotGenerateNotification",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestRejectingApprovalRequestForPurchInvGeneratesNotification",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestRejectingApprovalRequestForPurchInvWithLoopbackToEvent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestRejectingApprovalRequestForPurchInvWithLoopbackToResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestRejectingApprovalRequestForPurchInvWithoutLoopback",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134302,
+    "codeunitName": "Workflow E2E Tests",
+    "method": "TestSendingApprovalRequestForPurchInvGeneratesNotification",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestAddPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestAddTenantPermissionSetToTenantPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestCreateSuperUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestPermissionSetByUserPage1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestPermissionSetByUserPageInvokeCopy",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134610,
+    "codeunitName": "Test User Permissions",
+    "method": "TestSubtractPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAddPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAddPermissionsBySecurityGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAddPermissionsBySecurityGroupAll",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAddPermissionsByUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAddPermissionsByUserAll",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestAggregatePermissionSetsTable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestPermissionSetByUserGroupPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestRemovePermissionsBySecurityGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestRemovePermissionsBySecurityGroupAll",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestRemovePermissionsByUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestRemovePermissionsByUserAll",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestRemoveSUPERPermissionsByUserAll",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestViewAggregatePermissionsSets",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestViewAggregatePermissionsSetsBySecurityGroup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134614,
+    "codeunitName": "Test App Permissions",
+    "method": "TestViewAggregatePermissionsSetsByUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134988,
+    "codeunitName": "ERM Purchase Reports III",
+    "method": "DocumentEntriesWithPhysInvtLedgEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138697,
+    "codeunitName": "Profile Import/Export Test",
+    "method": "ForceExportInvalidProfile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138697,
+    "codeunitName": "Profile Import/Export Test",
+    "method": "ImportWizardPageMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "NoAppProfilesArePresent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "NoDuplicateProfileIdsArePresent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "TestConfigureProfileAction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139004,
+    "codeunitName": "Test ApplicationArea Setup",
+    "method": "SpecialSalesPricesDiscountsOnItemList",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestChangingServiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestFailedTestConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsServiceUriReturnsFalseWithInvalidDocumentAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsServiceUriReturnsTrueWithValidDocumentAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestMultipleOperationsWithSameServiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveConnectionError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveExistingFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveSuccess",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveSuccessfulOverwrite",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSuccessfulTestConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139318,
+    "codeunitName": "Company Creation Wizard - User",
+    "method": "CreateCompanyWithoutUsersTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139460,
+    "codeunitName": "User Access in SaaS Tests",
+    "method": "CannotAccessWebServiceKeyForAnotherUserInSaaS",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139460,
+    "codeunitName": "User Access in SaaS Tests",
+    "method": "CannotAccessWebServiceKeyForAnotherUserOnPrem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139460,
+    "codeunitName": "User Access in SaaS Tests",
+    "method": "TestUpdateUserAccessForSaaSWithInvalidRoleCenter",
+    "scope": "BCApps"
+  }
+]

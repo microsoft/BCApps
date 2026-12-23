@@ -1,0 +1,194 @@
+[
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityByCustomerDontJumpOverPriority",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityByCustomerPriorityRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityWithBasicAndEquallyRules",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityWithBasicRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityWithEquallyRule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AllocatingQuantityWithNoRules",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AvailableQtyToReserveNotDoubleCountingWarehouseQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "AvailableQtyToReserveWithBlankLotNoReservation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "CheckingCurrentStockAndReservedQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "CheckingOutstandingQtyReservedQtyReservedFromStock",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "GettingDemandAddAndUpdateLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "GettingDemandAndValidateFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "GettingDemandWithDateFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "GettingDemandWithLocationFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "ItemWithReserveNeverNotInReservationWorksheet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "MakingReservation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "MakingReservationForDifferentLotCombinationsNoError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "MakingReservationForSalesLineItemTrackingExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "ReservationWorksheetGetDemandNoErrorForWarehousePickDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137023,
+    "codeunitName": "SCM Reservation Worksheet",
+    "method": "ShowingSourceDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137049,
+    "codeunitName": "SCM Reservation",
+    "method": "ReserveFromAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137059,
+    "codeunitName": "SCM RTAM Item Tracking-II",
+    "method": "InventoryPick_AllowsPartialLotShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137059,
+    "codeunitName": "SCM RTAM Item Tracking-II",
+    "method": "PurchaseInvoiceMustBePostedWithDropShipmentSerialNoWithoutPostingOfSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137262,
+    "codeunitName": "SCM Invt Item Tracking III",
+    "method": "MatchAssemblyOutputAndConsumptionOnItemTracing",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137262,
+    "codeunitName": "SCM Invt Item Tracking III",
+    "method": "OpeningItemTrackingEntriesOnPostedInvoiceSkipsNonItemValueEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137271,
+    "codeunitName": "SCM Reservation IV",
+    "method": "LotSpecificAutoReservationForAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137271,
+    "codeunitName": "SCM Reservation IV",
+    "method": "LotSpecificAutoReservationFromAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137271,
+    "codeunitName": "SCM Reservation IV",
+    "method": "ReservedQuantityOnSalesLineWithItemReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137405,
+    "codeunitName": "SCM Item Tracking",
+    "method": "QtyToHandleDistributionOnMultipleReservEntriesQtyFullCover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137405,
+    "codeunitName": "SCM Item Tracking",
+    "method": "QtyToHandleDistributionOnMultipleReservEntriesQtyPartialCover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137405,
+    "codeunitName": "SCM Item Tracking",
+    "method": "WhsePickIsCreatedForSrNoHavingExpDateAndNotForSrNoWithoutExpDateWhenStrictExpPostingIsTrueInItemTrkgCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137406,
+    "codeunitName": "SCM Item Reservation",
+    "method": "SalesQuoteToOrderAssemblyOrderWithReservation",
+    "scope": "BCApps"
+  }
+]

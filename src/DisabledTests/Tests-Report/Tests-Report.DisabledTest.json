@@ -1,0 +1,218 @@
+[
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "DayBookVATEntryCustomerVendorWithSameNos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordLedgerEntryDayBookVendorLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordVATEntryPurchWithVendorDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordVATEntryPurchWithoutVendorDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordVATEntrySaleWithCustDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordVATEntrySaleWithoutCustDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "OnAfterGetRecordVATEntryTypeSettlementDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133769,
+    "codeunitName": "Daily Report Tests",
+    "method": "TestDayBookVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133771,
+    "codeunitName": "Remittance REP Check UT",
+    "method": "RemittanceAdviceEntrieShouldAllPayedDocumentsWithPartiallyPaid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133771,
+    "codeunitName": "Remittance REP Check UT",
+    "method": "RemittanceAdviceEntrieShouldAllPayedDocumentsWithoutPartiallyPaid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134600,
+    "codeunitName": "Report Layout Test",
+    "method": "TestValidateCustomRrdlcOk",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134605,
+    "codeunitName": "Test Report Layout Selection",
+    "method": "TestPageServerPrinters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134761,
+    "codeunitName": "Test Custom Reports",
+    "method": "AgingBandTotalsOnStandaredStatementWhenDueDateIsEqualToEnDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134761,
+    "codeunitName": "Test Custom Reports",
+    "method": "ExcelReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134761,
+    "codeunitName": "Test Custom Reports",
+    "method": "XMLReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134775,
+    "codeunitName": "Word & RDLC Report Selections",
+    "method": "OneCustomer_TwoSelections_RDLC_Ok_WORD_Ok",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134775,
+    "codeunitName": "Word & RDLC Report Selections",
+    "method": "OneCustomer_TwoSelections_WORD_Ok_RDLC_Ok",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134775,
+    "codeunitName": "Word & RDLC Report Selections",
+    "method": "TwoCustomers_OneSelection_RDLC_Ok",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134775,
+    "codeunitName": "Word & RDLC Report Selections",
+    "method": "TwoCustomers_OneSelection_WORD_Ok",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134976,
+    "codeunitName": "ERM Sales Report",
+    "method": "CustDetailTrialBalCorrOfRemAmtAfterExchRateAdj",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxCompanies",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxContentByKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxContentDoesNotResolveAnotherCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxContentRequiresKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxFileByKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxFileForEntryInAnotherCompanyIsNotWidenedSilently",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxFileForEntryInAnotherCompanyWhenNamed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxFileRequiresKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxItemsAcrossCompanies",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestGetReportInboxItemsFiltersToCurrentUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestPatchReportInboxItemMarksRead",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestPostReportInboxCompaniesNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestPostReportInboxContentNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestPostReportInboxFileNotAllowed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135549,
+    "codeunitName": "Report Inbox API E2E",
+    "method": "TestPostReportInboxItemsNotAllowed",
+    "scope": "BCApps"
+  }
+]

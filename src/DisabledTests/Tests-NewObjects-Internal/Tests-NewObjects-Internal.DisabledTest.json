@@ -1,0 +1,62 @@
+[
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllAppObjectsAreInAtLeastOneNonO365FullPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllAppTablesAreInPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllD365PermissionsAreInD365PremiumBus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllLocalAppObjectsAreInLocalPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllLocalAppObjectsAreInO365BusFullPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllLocalAppObjectsAreInO365FullPermissionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllO365PermissionsAreInO365BusFull",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllO365PermissionsAreInO365Full",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132532,
+    "codeunitName": "Test Granules",
+    "method": "AllPermissionsAreObjects",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135160,
+    "codeunitName": "Cloud Migration Property Test",
+    "method": "TestReplicateDataProperty",
+    "scope": "BCApps"
+  }
+]

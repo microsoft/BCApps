@@ -1,0 +1,188 @@
+[
+  {
+    "codeunitId": 134045,
+    "codeunitName": "ERM VAT Sales/Purchase",
+    "method": "PostGenJournalLineOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134045,
+    "codeunitName": "ERM VAT Sales/Purchase",
+    "method": "PostSalesDocInClosedPeriodError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134045,
+    "codeunitName": "ERM VAT Sales/Purchase",
+    "method": "PostSalesDocInClosedPeriodError2",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134045,
+    "codeunitName": "ERM VAT Sales/Purchase",
+    "method": "PostSalesDocOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134045,
+    "codeunitName": "ERM VAT Sales/Purchase",
+    "method": "PostServiceDocOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "PurchCreditMemoWithVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "PurchInvoiceWithVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "PurchPmtDiscountVATWithHistoricalRegister",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "PurchPmtDiscountVATWithOriginalRegister",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "PurchPmtDiscountWithVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "SalesPmtDiscountVATWithHistoricalRegister",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "SalesPmtDiscountVATWithOriginalRegister",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134090,
+    "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
+    "method": "SalesPmtDiscountWithVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134096,
+    "codeunitName": "ERM VAT Return",
+    "method": "VATReportSetupAutoUpdatePeriodUI",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134126,
+    "codeunitName": "ERM Reversal VAT Entries",
+    "method": "VATAmountOnGeneralJournalLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134237,
+    "codeunitName": "Alt. Cust. VAT. Doc. Tests",
+    "method": "ChangeCustomerAfterShipToAddressConnectedToAlternativeCustVATSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134237,
+    "codeunitName": "Alt. Cust. VAT. Doc. Tests",
+    "method": "ChangeVATCountryCodeNoConnectionToAlternativeCustVATSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134237,
+    "codeunitName": "Alt. Cust. VAT. Doc. Tests",
+    "method": "ClearShipToAddressConnectedToAlternativeCustVATSetupSellToCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134286,
+    "codeunitName": "Non. Ded. VAT Currency",
+    "method": "BasicPurchInvWithACY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134289,
+    "codeunitName": "Non-Deductible VAT Pmt. Disc.",
+    "method": "NormalVATPurchInvAppliedToPmtAdjustForPmtDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134289,
+    "codeunitName": "Non-Deductible VAT Pmt. Disc.",
+    "method": "ReverseChargeVATPurchInvAppliedToPmtAdjustForPmtDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134289,
+    "codeunitName": "Non-Deductible VAT Pmt. Disc.",
+    "method": "TwoLinesNormalAndZeroVATWithNDVATAdjustForPmtDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationFullyDeductiblePurchVATDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationGenJnl100PctNonDedDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationGenJnl75PctNonDedDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationInvoiceVsJournalParityDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationPurchInv100PctNonDedDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationPurchInv75PctNonDedDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationReverseChargeNonDedDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationSalesVATUnaffectedByDeductibleOnly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134290,
+    "codeunitName": "Non-Deductible VAT Reports",
+    "method": "VATReconciliationZeroLineDoesNotContaminateNonDed",
+    "scope": "BCApps"
+  }
+]

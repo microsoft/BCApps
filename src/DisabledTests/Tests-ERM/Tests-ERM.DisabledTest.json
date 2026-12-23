@@ -1,0 +1,662 @@
+[
+  {
+    "codeunitId": 132571,
+    "codeunitName": "Payment Export Mgt Unit Test",
+    "method": "ExportDateToText",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132571,
+    "codeunitName": "Payment Export Mgt Unit Test",
+    "method": "FixedWidthTextSpacePadding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134071,
+    "codeunitName": "Test Suppress Commit in Post",
+    "method": "TestPostOneOfEachCommit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134071,
+    "codeunitName": "Test Suppress Commit in Post",
+    "method": "TestPostOneOfEachNoCommit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134071,
+    "codeunitName": "Test Suppress Commit in Post",
+    "method": "TestPostSalesPrepaymentInvoiceCommit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134071,
+    "codeunitName": "Test Suppress Commit in Post",
+    "method": "TestPostSalesPrepaymentInvoiceNoCommit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134118,
+    "codeunitName": "Price List Header UT",
+    "method": "VerifyUnitCostInJobJournalWhenUsingPurchasePriceList",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134154,
+    "codeunitName": "ERM Intercompany III",
+    "method": "VerifyShipmentFieldsInOutboxExportFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134157,
+    "codeunitName": "ERM Posting Rounding",
+    "method": "PurchaseInvoiceFCYGLSetupAmountRoundingNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "DiscountPreservedWhenSpuriousZeroPctVariantLineExists",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "PurchCurrencyZeroDiscountAfterGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "PurchCurrencyZeroDiscountBeforeGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "PurchVariantZeroDiscountAfterGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "PurchVariantZeroDiscountBeforeGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesCurrencyZeroDiscountAfterGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesCurrencyZeroDiscountBeforeGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesLineResourceUnitCostIsNetWhenPurchasePriceLineHasGrossCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesLineResourceUnitCostIsNetWhenSalesHeaderPricesInclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesLineResourceUnitCostWhenQuantityBeforeWorkType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesLineResourceUnitCostWhenWorkTypeBeforeQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesVariantZeroDiscountAfterGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "SalesVariantZeroDiscountBeforeGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "ServiceLineUnitCostFromPurchasePriceList",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "ServiceLineUnitCostNotResetOnQuantityValidate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "VariantDiscountSelectedWhenSpuriousZeroPctAndRealVariantDiscountExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "VariantSpecificDiscountOverridesHigherGenericDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "VerifySalesLineDiscountUpdateWhenIncludeVariant",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "VerifySalesLinePriceUpdateUsingGetPriceFunction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134159,
+    "codeunitName": "Test Price Calculation - V16",
+    "method": "VerifySalesPriceInSalesLineWhenSalesPriceIsUpdatedViaGetPriceFunction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134195,
+    "codeunitName": "ERM Multiple Posting Groups",
+    "method": "CheckPurchInvoiceApplyUnapplyMultiplePostingGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134195,
+    "codeunitName": "ERM Multiple Posting Groups",
+    "method": "CheckSalesInvoiceApplyUnapplyMultiplePostingGroups",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134265,
+    "codeunitName": "Payment Recon. E2E Tests 1",
+    "method": "TestSortingForReview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134265,
+    "codeunitName": "Payment Recon. E2E Tests 1",
+    "method": "TwoSaesInvoiceToPaymentReconciliationJournalDifferentDates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromBlanketPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromBlanketSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedPurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedPurchaseReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedReturnReceipt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPostedSalesShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPurchaseCreditMemoOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPurchaseReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromPurchaseReturnShipmentOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "OpenFromSalesReturnOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134347,
+    "codeunitName": "ERM Document Line Tracking",
+    "method": "VerifyDocumentLineTrackingOnBlanketPurchaseOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134351,
+    "codeunitName": "Doc. Backgr. Error Handling",
+    "method": "SalesOrderDimensionError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134361,
+    "codeunitName": "No Acc. Periods: Posting",
+    "method": "DeferralsPurchaseInvoiceDaysPerPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134361,
+    "codeunitName": "No Acc. Periods: Posting",
+    "method": "DeferralsPurchaseInvoiceStraightLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134406,
+    "codeunitName": "ERM SEPA Direct Debit Test",
+    "method": "VerifyXMLTags",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134565,
+    "codeunitName": "Recurring Sales Line Test",
+    "method": "AddAutomaticRecurringSalesLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedPurchCrMemoUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedPurchInvoiceUpdateSetValuesCancel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedPurchInvoiceUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedReturnReceiptUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedReturnShptUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedSalesCreditMemoUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedSalesShipmentUpdateSetValuesCancel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134658,
+    "codeunitName": "Edit Posted Documents",
+    "method": "PostedSalesShipmentUpdateSetValuesOK",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134803,
+    "codeunitName": "Test RED Setup Gen. Jnl.",
+    "method": "AssistEditOnDeferralCodeForNewLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134803,
+    "codeunitName": "Test RED Setup Gen. Jnl.",
+    "method": "T120_AllowDeferralPostingFromToOnGLSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134803,
+    "codeunitName": "Test RED Setup Gen. Jnl.",
+    "method": "T121_AllowDeferralPostingFromToOnUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountBeforeInterestPeriodAndAfterDueDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountBeforeInterestPeriodAndBeforeDueDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountGreaterThanAdditionalFeeMinAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountInFirstFinChargeInterestPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountInSecondFinChargeInterestPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountOnFirstDateAfterGracePeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountOnLastDateOfFirstFinChargeInterestPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountOnLastDateOfGracePeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountOnLastDateOfSecondFinChargeInterestPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestAmountSmallerThanAdditionalFeeMinAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "InterestPeriodStartsBetweenInvPostingDateAndGracePeriodEnd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "OnRunFinChrgMemoIssue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134929,
+    "codeunitName": "ERM MIR Test",
+    "method": "OnRunReminderIssue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CancelInvoiceWithChargeItemAssignedToMultipleShipmentLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CreateCorrectiveCreditMemoFromLargeInvoiceWithItemChargeTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CreateCorrectiveCreditMemoWithItemChargeAndCurrencyTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CreateCorrectiveCreditMemoWithItemChargeTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CreateCorrectiveCreditMemoWithItemChargesTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "CreateCorrectiveCreditMemoWithoutItemChargeTest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "TestRemovePostedReceiptWithChargeItemAssigned",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135300,
+    "codeunitName": "O365 Purch Item Charge Tests",
+    "method": "VariantCodeIsMandatoryDoesntDisruptItemChargePosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138015,
+    "codeunitName": "O365 Correct Sales Invoice",
+    "method": "TestPageActionCancelInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138015,
+    "codeunitName": "O365 Correct Sales Invoice",
+    "method": "TestPageActionCorrectInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138025,
+    "codeunitName": "O365 Correct Purchase Invoice",
+    "method": "CreditMemoQtyAboveRemainingReturnShipmentQtyBlockedForNonInventoryItemCopiedFromPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138025,
+    "codeunitName": "O365 Correct Purchase Invoice",
+    "method": "GetReturnShipmentLinesOnCreditMemoForNonInventoryItemCopiedFromPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138044,
+    "codeunitName": "Simple UI: Cust. Address Sync",
+    "method": "TestReplaceExistingSellToAndBillToCustomersByCustomerWithAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138044,
+    "codeunitName": "Simple UI: Cust. Address Sync",
+    "method": "TestReplaceExistingSellToAndBillToCustomersByCustomerWithoutAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138044,
+    "codeunitName": "Simple UI: Cust. Address Sync",
+    "method": "TestReplaceExistingSellToCustomerByCustomerWithoutAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138083,
+    "codeunitName": "O365 Ship-to Addr. P.O",
+    "method": "NewPurchaseOrderFromVendorCardWithBlankedLocation_DocNoVisibleFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138083,
+    "codeunitName": "O365 Ship-to Addr. P.O",
+    "method": "NewPurchaseOrderFromVendorCardWithBlankedLocation_DocNoVisibleTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138083,
+    "codeunitName": "O365 Ship-to Addr. P.O",
+    "method": "NewPurchaseOrderFromVendorCardWithLocation_DocNoVisibleFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138083,
+    "codeunitName": "O365 Ship-to Addr. P.O",
+    "method": "NewPurchasehOrderFromVendorCardWithLocation_DocNoVisibleTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138083,
+    "codeunitName": "O365 Ship-to Addr. P.O",
+    "method": "ShipToOptionIsCalculatedToCustomWhenNavigatedAwayAndBack",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138085,
+    "codeunitName": "O365 Ship-to Addr. P.Q",
+    "method": "NewPurchaseQuoteFromVendorCardWithBlankedLocation_DocNoVisibleFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138085,
+    "codeunitName": "O365 Ship-to Addr. P.Q",
+    "method": "NewPurchaseQuoteFromVendorCardWithBlankedLocation_DocNoVisibleTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138085,
+    "codeunitName": "O365 Ship-to Addr. P.Q",
+    "method": "NewPurchaseQuoteFromVendorCardWithLocation_DocNoVisibleFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138085,
+    "codeunitName": "O365 Ship-to Addr. P.Q",
+    "method": "NewPurchaseQuoteFromVendorCardWithLocation_DocNoVisibleTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_BlankedGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_ShipToAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_noShipToCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_BlankedGLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_ShipToAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_noShipToCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139155,
+    "codeunitName": "PEPPOL Management Tests",
+    "method": "PEPPOL_XMLExport_TaxCurrencyCode_DocumentTypeCode",
+    "scope": "BCApps"
+  }
+]

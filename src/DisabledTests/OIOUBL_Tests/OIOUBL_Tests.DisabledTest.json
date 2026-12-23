@@ -1,0 +1,182 @@
+[
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostSalesCreditMemoWithNegativeLineDiscAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostSalesInvoiceWithNegativeLineAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostSalesInvoiceWithNegativeLineDiscPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostSalesInvoiceWithOneNegativeLineButPositiveTotal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostServiceCreditMemoWithOneNegativeLineButPositiveTotal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostServiceOrderWithNegativeLineAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostServiceOrderWithNegativeLineDiscAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148050,
+    "codeunitName": "OIOUBL-Check Sales and Service",
+    "method": "PostServiceOrderWithNegativeLineDiscPct",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "PostSalesCrMemoWhenDocNoAsExtDocNoEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "PostSalesInvoiceWhenDocNoAsExtDocNoEnabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "PostSalesInvoiceWithTotalLineAmountPositive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "SalesCrMemoBlankDescError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "SalesCrMemoBlankUOMError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "SalesCrMemoPaymentTermsCodeNotNeeded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "SalesOrderBlankDescError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "SalesOrderBlankUOMError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceCrMemoBlankDescError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceCrMemoGLAccountBlankUOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceCrMemoItemBlankUOMError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceCrMemoPaymentTermsCodeNotNeeded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceInvoiceBlankDescError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceInvoiceGLAccountTypeBlankUOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148051,
+    "codeunitName": "OIOUBL-ERM Sales/Service Docs",
+    "method": "ServiceInvoiceItemTypeBlankUOMError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148053,
+    "codeunitName": "OIOUBL-ERM Elec Document Sales",
+    "method": "ElectronicSalesCreditMemoWithMultipleGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148053,
+    "codeunitName": "OIOUBL-ERM Elec Document Sales",
+    "method": "ElectronicSalesInvoiceWithMultipleGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148053,
+    "codeunitName": "OIOUBL-ERM Elec Document Sales",
+    "method": "PostPrePaymentFromSalesOrderOIOUBL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148054,
+    "codeunitName": "OIOUBL-UT ERM Elec. Doc Sales",
+    "method": "ElectronicSalesCreditMemoWithMultipleGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148054,
+    "codeunitName": "OIOUBL-UT ERM Elec. Doc Sales",
+    "method": "ElectronicSalesInvoiceWithMultipleGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148055,
+    "codeunitName": "OIOUBL-Elec. Service Document",
+    "method": "PostAndSendServiceInvoiceOIOUBLAndPDFWithPrintAndEmail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148055,
+    "codeunitName": "OIOUBL-Elec. Service Document",
+    "method": "SendPostedServiceInvoiceOIOUBLAndPDFWithPrintAndEmail",
+    "scope": "BCApps"
+  }
+]

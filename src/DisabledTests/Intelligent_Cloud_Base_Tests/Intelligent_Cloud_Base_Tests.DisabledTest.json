@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 139657,
+    "codeunitName": "ADL Migration Tests",
+    "method": "AdlMigrationActionNotVisibleIfNotSupported",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139657,
+    "codeunitName": "ADL Migration Tests",
+    "method": "AdlMigrationActionVisibleIfSupported",
+    "scope": "BCApps"
+  }
+]

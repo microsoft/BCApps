@@ -1,0 +1,224 @@
+[
+  {
+    "codeunitId": 134043,
+    "codeunitName": "ERM Additional Currency",
+    "method": "CustomerFCYFullApply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134043,
+    "codeunitName": "ERM Additional Currency",
+    "method": "VendorFCYFullApply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134391,
+    "codeunitName": "ERM Sales Batch Posting",
+    "method": "BatchPostRetrySalesOrderWithJobQueueAndZeroQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134443,
+    "codeunitName": "Acc. Schedule Creation Test",
+    "method": "AccountSchedulesForReporting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceFullVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceFullVATLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceNormalVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceNormalVATFCYDeferral",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceNormalVATFCYPaymentGain",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceNormalVATFCYPaymentLoss",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceNormalVATLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceReverseChargeVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceReverseChargeVATLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceSourceCurrencyRoundingPrecision",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134905,
+    "codeunitName": "ERM Issued Reminder Addnl Fee",
+    "method": "UpdateReminderText",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedNotStartingFromZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedStartingFromZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "IssueReminderForMultipleInvoicesWithDifferentReminderLevels",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelAlreadyCancelledFinChargeMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoDontUseSameDocumentNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoSunshine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoUseNewPostingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoWhenCustLedgerEntryAlreadyApplied",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelMultilevelReminderFirstLevel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CreateFinChargeMemoAfterCancel",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "DocumentEntriesForIssuedFinanceChargeMemoInFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "DocumentEntriesForIssuedFinanceChargeMemoInLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134924,
+    "codeunitName": "ERM Cues",
+    "method": "DelayedOrdersCountOnSalesCue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134986,
+    "codeunitName": "ERM Financial Reports II",
+    "method": "InterestAmountOnReminderStatistics",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134987,
+    "codeunitName": "ERM Financial Reports III",
+    "method": "PrintVendCheckForUpdatedAppToCrMemoAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134987,
+    "codeunitName": "ERM Financial Reports III",
+    "method": "PrintVendCheckForUpdatedAppToCrMemoAmountRounded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134987,
+    "codeunitName": "ERM Financial Reports III",
+    "method": "PrintVendCheckForUpdatedAppToInvoiceAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134987,
+    "codeunitName": "ERM Financial Reports III",
+    "method": "PrintVendCheckForUpdatedAppToInvoiceAmountRounded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134997,
+    "codeunitName": "Reminder - Add. Line fee",
+    "method": "SuggestUpdateReminderTextLineFeeAmountChanged",
+    "scope": "BCApps"
+  }
+]

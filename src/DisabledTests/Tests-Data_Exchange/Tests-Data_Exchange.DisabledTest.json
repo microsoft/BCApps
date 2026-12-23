@@ -1,0 +1,230 @@
+[
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportComma",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportCustom",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportOEM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportSemicolon",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportSpace",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132540,
+    "codeunitName": "Test Data Exch.Import - CSV",
+    "method": "TestImportTab",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132543,
+    "codeunitName": "Data Exch. Def UT",
+    "method": "CheckLineTypesExport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132573,
+    "codeunitName": "Payment Export XMLPort UT",
+    "method": "ExportCSVSunshine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132573,
+    "codeunitName": "Payment Export XMLPort UT",
+    "method": "ExportFixedWSunshine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132573,
+    "codeunitName": "Payment Export XMLPort UT",
+    "method": "ExportVariableTextWithSeparator",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134161,
+    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
+    "method": "CheckPmtJnlLineAmountAfterExport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134161,
+    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
+    "method": "ExportAgainPmtJnlLineAutoApplied",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134161,
+    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
+    "method": "ExportPaymentJournalWithEmployee",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134161,
+    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
+    "method": "ExportPmtJnlLineManuallyApplied",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134161,
+    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
+    "method": "ExportPmtJnlLineNotApplied",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestBuyFromNoGLNUnknownVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestBuyFromUnknownGLNEmptyVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestBuyFromUnknownGLNNoVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestBuyFromUnknownGLNUnknownVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestBuyFromWithNoGLNAndNoVATRegNoAndBadName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestCompanyInfoGLNMismatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestCompanyInfoNameMismatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestCompanyInfoVATMismatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestCurrencyMismatchOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestDocumentCurrencyCodeMissing",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestInvoicePremappingNonItemLinesMissingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestItemCurrencyMismatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestMissingDocumentTypeInDataExchangeDefinition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestMultipleErrorMessages",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestPayToWithEmptyGLNUnknownVATRegNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestPayToWithNoGLNAndNoVATRegNoAndBadName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestReferencedInvoiceMustBePosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnableToFindReferencedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnknownItemByGTIN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnknownItemByGTINAndVendorItemNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnknownItemByVendorItemNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnknownUnitOfMeasure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139157,
+    "codeunitName": "Invoice Premapping Tests",
+    "method": "TestUnsupportedDocumentTypeInDataExchangeDefinition",
+    "scope": "BCApps"
+  }
+]

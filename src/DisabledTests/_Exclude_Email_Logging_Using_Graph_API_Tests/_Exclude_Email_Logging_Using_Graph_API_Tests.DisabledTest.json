@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 139763,
+    "codeunitName": "Email Logging Tests",
+    "method": "TestIsContact",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139763,
+    "codeunitName": "Email Logging Tests",
+    "method": "TestIsContactAlt",
+    "scope": "BCApps"
+  }
+]

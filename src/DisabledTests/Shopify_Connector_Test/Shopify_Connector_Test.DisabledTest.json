@@ -1,0 +1,20 @@
+[
+  {
+    "codeunitId": 139636,
+    "codeunitName": "Shpfy Company Export Test",
+    "method": "UnitTestFillInShopifyCustomerData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139648,
+    "codeunitName": "Shpfy Suggest Payment Test",
+    "method": "UnitTestSuggestShopifyPaymentOneTransactionWithPresentmentCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139648,
+    "codeunitName": "Shpfy Suggest Payment Test",
+    "method": "UnitTestSuggestShopifyPaymentRefundWithPresentmentCurrency",
+    "scope": "BCApps"
+  }
+]

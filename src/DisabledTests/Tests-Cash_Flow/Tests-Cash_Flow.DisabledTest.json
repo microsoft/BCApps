@@ -1,0 +1,26 @@
+[
+  {
+    "codeunitId": 139315,
+    "codeunitName": "CF Forecast Wizard Tests",
+    "method": "VerifyLiquidFundsGLAccountFilterDefaultValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139315,
+    "codeunitName": "CF Forecast Wizard Tests",
+    "method": "VerifyStatusNotCompletedWhenExitRightAway",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139315,
+    "codeunitName": "CF Forecast Wizard Tests",
+    "method": "VerifyStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139315,
+    "codeunitName": "CF Forecast Wizard Tests",
+    "method": "VerifyWizardNotExitedWhenConfirmIsNo",
+    "scope": "BCApps"
+  }
+]

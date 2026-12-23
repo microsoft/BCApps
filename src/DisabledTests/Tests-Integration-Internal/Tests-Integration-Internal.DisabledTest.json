@@ -1,0 +1,158 @@
+[
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestForecastingOnFlowfields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestForecastingOnManuallyEnteredData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestForecastingOnNormalFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestInputPreparation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestParametersCreation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestPeriodStartDateOnTimeSeries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135200,
+    "codeunitName": "Time Series Tests",
+    "method": "TestResultsConversionFromCSVtoRecords",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestAnalyzeColors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestAnalyzeTags",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestAnalyzeTagsForCustomVision",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestAnalyzeTagsForCustomVisionV2",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestHandleGenericError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestHandleHttpError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestHandleHttpErrorForCustomVision",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestHandleTooManyCallsError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestOAuth2PartialConfigFallsBackToApiKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135206,
+    "codeunitName": "Image Analysis Management Test",
+    "method": "TestOAuth2SecretsNotConfiguredFallsBackToApiKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestDetailedError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestEvaluation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestFlowFieldsInData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestModelPlot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestPrediction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestSendToAzureMLCallIncrementsProcessingTime",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestTraining",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestTrainingDataWritten",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135208,
+    "codeunitName": "ML Prediction Management Test",
+    "method": "TestTypesInAMLCall",
+    "scope": "BCApps"
+  }
+]

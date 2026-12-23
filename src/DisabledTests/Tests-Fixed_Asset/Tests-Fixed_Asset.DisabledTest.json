@@ -1,0 +1,26 @@
+[
+  {
+    "codeunitId": 134451,
+    "codeunitName": "ERM Fixed Assets",
+    "method": "CalculateDepreciationWithErrorMessages",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135401,
+    "codeunitName": "Fixed Assets Plan-based E2E",
+    "method": "FixedAssetJourneyAsDeviceISVEmbUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135401,
+    "codeunitName": "Fixed Assets Plan-based E2E",
+    "method": "FixedAssetJourneyAsEssentialISVEmbUser",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135401,
+    "codeunitName": "Fixed Assets Plan-based E2E",
+    "method": "FixedAssetJourneyAsExternalAccountant",
+    "scope": "BCApps"
+  }
+]

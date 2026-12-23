@@ -1,0 +1,32 @@
+[
+  {
+    "codeunitId": 134002,
+    "codeunitName": "ERM Partial Payment Customer",
+    "method": "RefundAppliedToPaymentPartialFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134002,
+    "codeunitName": "ERM Partial Payment Customer",
+    "method": "RefundAppliedToPaymentPartialFCYCustomApplRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134008,
+    "codeunitName": "ERM VAT Settlement with Apply",
+    "method": "ExchangeRateAdjustmentRespectsClosedEntriesInVATEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134011,
+    "codeunitName": "ERM Application Vendor",
+    "method": "ApplyRefundToCreditMemoInvoiceWithPaymentDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134918,
+    "codeunitName": "ERM Sales/Purchase Application",
+    "method": "TestChangeFilteredFieldForCustomerWithDuplicateContacts",
+    "scope": "BCApps"
+  }
+]

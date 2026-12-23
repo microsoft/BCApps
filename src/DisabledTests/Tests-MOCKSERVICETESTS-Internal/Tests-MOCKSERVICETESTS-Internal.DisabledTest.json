@@ -1,0 +1,1148 @@
+[
+  {
+    "codeunitId": 132580,
+    "codeunitName": "Web Service Req./Resp.",
+    "method": "TestBankListRequestResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132580,
+    "codeunitName": "Web Service Req./Resp.",
+    "method": "TestPaymentRequestResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132581,
+    "codeunitName": "WebServiceReqMgtTests",
+    "method": "TestExpiredCertificateErrorCondition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132581,
+    "codeunitName": "WebServiceReqMgtTests",
+    "method": "TestInvaidCredentialsErrorCondition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132581,
+    "codeunitName": "WebServiceReqMgtTests",
+    "method": "TestInvalidCertificateErrorCondition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132581,
+    "codeunitName": "WebServiceReqMgtTests",
+    "method": "TestNonSoapResponseErrorCondition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132581,
+    "codeunitName": "WebServiceReqMgtTests",
+    "method": "TestSoapEnvelope",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CompanyInfoAllValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CompanyInfoPostCodeNotValidAccept",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "ContactAllValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "ContactCityNotValidAccept",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CustomerAllMatched",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CustomerAllValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CustomerNameNotValidAccept",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "CustomerValidNoDetails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "VendorAllValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134192,
+    "codeunitName": "ERM VAT VIES Lookup WebService",
+    "method": "VendorStreetNotValidAccept",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestAssistEditOnCaptionField",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestAssistEditOnSourceField",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestCreatingSetupE2E",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestEnableWithBlankParentNodeForCurrencyCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestPreviewWithBlankParentNodeForCurrencyCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134272,
+    "codeunitName": "Currency Web Serv. E2E Tests",
+    "method": "TestXE_XMLCurrencyImport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "DailyLimitBlankedLatestDateTime",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "DailyLimitBlankedLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "DailyLimitBlankedLimitYesterday",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "DailyLimitExceededYesterday",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "DailyLimitNotExceeded",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "ExpiredAccessTokenIsAutoRefreshed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "ExpiredAccessTokenIsNotAutoRefreshed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "HttpLogWithMaskedHeaders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_Failure_HttpError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_FromCOD_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_FromTAB_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_Success_BlankedRequest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_Success_BlankedRequestAndResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "InvokeRequest_Success_BlankedResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "NotExpiredAccessToken",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "NotExpiredAccessTokenIsAutoRefreshedOn401Error",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "NotExpiredAccessTokenIsNotAutoRefreshedOn401Error",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Failure_Parsing_Blanked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Failure_Parsing_Partial_OnlyAccessToken",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Failure_Parsing_Partial_OnlyRefreshToken",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Failure_Parsing_Wrong",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Failure_Reason",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RefreshAccessToken_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Failure_Parsing_Blanked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Failure_Parsing_Partial_OnlyAccessToken",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Failure_Parsing_Partial_OnlyRefreshToken",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Failure_Parsing_Wrong",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Failure_Reason",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "RequestAccessToken_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "UI_EnterAuthorizationCode_Failure_Reason",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "UI_EnterAuthorizationCode_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "UI_RefreshAccessToken_Failure_Reason",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134781,
+    "codeunitName": "Test OAuth 2.0 WebService",
+    "method": "UI_RefreshAccessToken_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135086,
+    "codeunitName": "Power BI REST Tests",
+    "method": "GetReports_MultipleWorkspaces_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135086,
+    "codeunitName": "Power BI REST Tests",
+    "method": "GetWorkspaces_Empty_Emptylist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135086,
+    "codeunitName": "Power BI REST Tests",
+    "method": "GetWorkspaces_Success",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135086,
+    "codeunitName": "Power BI REST Tests",
+    "method": "GetWorkspaces_Unauthorized_Emptylist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135086,
+    "codeunitName": "Power BI REST Tests",
+    "method": "Test_Select_Unselect",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestAggregateNotificationRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestCollectionNotificationRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestCollectionNotificationWithExtraRecordRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestCollectionNotificationWithMissingRecordRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestDeleteObsoleteNotifications",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestDeletesNotAggregated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestEntityWithCompositeKeyExcludedFromPayload",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestInsertsNotAggregated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNonSequentialUpdatesNotAggregated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNormalNotificationRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNotificationNotSentIfSubscriptionForAnotherCompany",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNotificationSentForSubscriptionIdWithSpecialChars",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNotificationsRescheduledOnRequestTimeoutFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNotificationsRescheduledOnServerErrorFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestNotificationsRescheduledOnTooManyRequestsFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithLastDateTimeModifiedWithDeletes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithLastDateTimeModifiedWithoutDeletes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithNewDeletesResending",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithOldDeletesResending",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithoutChangesAfterFailureResending",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithoutDeletesResending",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadCollectionWithoutLastDateTimeModified",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadMultipleEntitiesMultipleSubscriptionsMultipleNotificationUrls",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadMultipleEntitiesMultipleSubscriptionsSingleNotificationUrl",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadMultipleEntitiesSingleSubscription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadSingleEntityWithCodeKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadSingleEntityWithGuidKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestPayloadSingleEntityWithIntegerKey",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestSequentialUpdatesAggregated",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestSubscriptionDeletedAfterManyFailures",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestSubscriptionDeletedOnNotFoundFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135089,
+    "codeunitName": "API Webhook Sending Tests",
+    "method": "TestUpdatesAggregatedWhenCreateAndDeleteWithSameLastDateTimeModified",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "CorrectOCRDataFile",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "CorrectOCRDataFileNoVendorName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "E2E",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "E2ECreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "OCRSetupTestConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "ReceiveDocumentsDocumentJobPendingWithPaging",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "ReceiveDocumentsInvalidIdentifier",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "ReceiveSingleDocumentFailed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "ResetOriginalOCRData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "SendOCRDataWithFeedBackAndCreateDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "TestAuthenticateSuccessful",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "TestGetStatusUrl",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "UndoSetReadyForOCRApprovedDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135095,
+    "codeunitName": "OCR Web Service Tests",
+    "method": "UndoSetReadyForOCRNewDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135096,
+    "codeunitName": "OCR Web Service Tests with WF",
+    "method": "TestCheckMessagesWhenSendingToJobQueue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135096,
+    "codeunitName": "OCR Web Service Tests with WF",
+    "method": "TestCheckMessagesWhenSendingToOCRService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135096,
+    "codeunitName": "OCR Web Service Tests with WF",
+    "method": "TestWorkflowAssignment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestErrorInSyncResponseLeavesLastSyncTimeUnchanged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestNewSyncJobNotCreatedIfAnotherSyncJobReady",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestNoSyncResponseLeavesLastSyncTimeUnchanged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestServiceDisablingDeletesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestServiceEnablingCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSuccessSyncUpdatesLastSyncTime",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncDisablingDeletesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncEnablingCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncInPortions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncRequestContainsAccountNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncRequestContainsERSAccountNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncRequestContainsSWIFTAndIBAN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncRequestContainsVendorABN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestSyncRequestContainsVendorNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorBankAccountCreationCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorBankAccountDeletionCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorBankAccountModificationCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorCreationCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorDeletionCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135098,
+    "codeunitName": "OCR Master Data Sync Tests",
+    "method": "TestVendorModificationCreatesSyncJob",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchCUCheckStatusCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchCUCheckStatusInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchCUCheckStatusServiceCrMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchCUCheckStatusServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchReceive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchReceive_InvalidReference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchResendInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchResendSalesCrM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendSalesCrMSucces",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendSalesInvBadGuid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendSalesInvDispatchErrs",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendSalesInvDispatchLongError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendSalesInvSucces",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendServiceCMSucces",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendServiceInvSucces",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendUBLSalesCrM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchSendUBLSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusCrMemoDelivered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusCrMemoPendingConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusInvoiceDelivered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusInvoicePendingConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusServiceCrMemoDelivered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusServiceCrMemoPendingConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusServiceInvoiceDelivered",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestDocExchUICheckStatusServiceInvoicePendingConnection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestLogErrorOnConnectionFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestLogErrorOnDocumentSendFailure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestServiceHandles200",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestServiceHandles403",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestServiceHandles404",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139159,
+    "codeunitName": "Doc.Exch.Tests",
+    "method": "TestServiceHandles500",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139325,
+    "codeunitName": "Document Service Mock Tests",
+    "method": "DocumentService_OnPremSetup_CorrectLink",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139325,
+    "codeunitName": "Document Service Mock Tests",
+    "method": "DocumentService_SaasNoSetup_CorrectLink",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139325,
+    "codeunitName": "Document Service Mock Tests",
+    "method": "DocumentService_SaasSetup_CorrectLink",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144521,
+    "codeunitName": "ERM Tax Diff. Jnl. Posting",
+    "method": "AlreadyRecoveredDeprBonus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144521,
+    "codeunitName": "ERM Tax Diff. Jnl. Posting",
+    "method": "ChangedStartBalanceOfTaxDiff",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144521,
+    "codeunitName": "ERM Tax Diff. Jnl. Posting",
+    "method": "DiffTaxAmountOnDeprBonusRecover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144521,
+    "codeunitName": "ERM Tax Diff. Jnl. Posting",
+    "method": "DisposalDateLessThanPostingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "CalculateTemplateEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "CheckTaxRegLink",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "CheckTaxRegTerm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "MakeTermExpressionText",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "ShowExpressionValue_Norm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "ShowExpressionValue_TermWithGLAccountFormula",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "ShowExpressionValue_TermWithNetChangeFormula",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144523,
+    "codeunitName": "ERM Tax Register Term Mgt.",
+    "method": "ShowExpressionValue_TermWithNormFormula",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144524,
+    "codeunitName": "ERM Tax Calc. Entries",
+    "method": "BuildTaxCalcCorresp",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144524,
+    "codeunitName": "ERM Tax Calc. Entries",
+    "method": "TaxCalcEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144525,
+    "codeunitName": "Check Calculate Assessed Tax",
+    "method": "CalculateAssessedTaxQuarter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144525,
+    "codeunitName": "Check Calculate Assessed Tax",
+    "method": "CalculateAssessedTaxWithAllowance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144525,
+    "codeunitName": "Check Calculate Assessed Tax",
+    "method": "CalculateAssessedTaxWithAllowanceDecimal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144525,
+    "codeunitName": "Check Calculate Assessed Tax",
+    "method": "CalculateAssessedTaxWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144525,
+    "codeunitName": "Check Calculate Assessed Tax",
+    "method": "CalculateAssessedTaxYear",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144526,
+    "codeunitName": "ERM Create Tax Calc. Item",
+    "method": "CalculateTaxItemEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144527,
+    "codeunitName": "ERM Create Tax Calc. FA",
+    "method": "CalculateTaxFAEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144528,
+    "codeunitName": "ERM Stat. Repoting UT",
+    "method": "ReportDataCheckXmlValidationErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144528,
+    "codeunitName": "ERM Stat. Repoting UT",
+    "method": "SaveChangesOnStatRepTableCellMappingPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144529,
+    "codeunitName": "ERM Stat. Reporting",
+    "method": "ExportStatutoryReportData_FSI_4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144529,
+    "codeunitName": "ERM Stat. Reporting",
+    "method": "ExportStatutoryReportData_RSV_1",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144529,
+    "codeunitName": "ERM Stat. Reporting",
+    "method": "ExportStatutoryReportSettings_FSI_4",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144529,
+    "codeunitName": "ERM Stat. Reporting",
+    "method": "ExportStatutoryReportSettings_RSV_1",
+    "scope": "BCApps"
+  }
+]

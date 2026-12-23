@@ -1,0 +1,5444 @@
+[
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "CreateGSTPurchQuoteToRegisterdVendorWithResourceITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "CreateGSTPurchQuoteToSEZVendorWithResITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToCompositeVendorWithITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToCompositeVendorWithResWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToCompositeVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToCompositeVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToImportVendorWithResWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToImportVendorWithResWithoutITCLineDisce",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegVendorWithResITCIntraStateRevCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegisterdVendorWithResITCIntraStateInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegisterdVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegisterdVendorWithResWithoutITCRevChargeInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegisterdVendorWithResourceITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToRegisterdVendorWithResourceITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToSEZVendorWithITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToSEZVendorWithResWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToSEZVendorWithResWithoutITCLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToSEZVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToUnRegVendorWithITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToUnRegVendorWithResWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToUnRegVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchInvToUnRegVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToCompositeVendorWithResWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToCompositeVendorWithResWithITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToCompositeVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToImportVendorWithResWithITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToImportVendorWithResWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToRegVendorWithResITCIntraStateRevCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToRegisterdVendorWithResWithITCRevChargeInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToSEZVendorWithResWithITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToSEZVendorWithResWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrdToUnRegVendorWithResWithITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrderToCompositeVendorWithITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrderToRegisterdVendorWithResourceITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchOrderToUnRegVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchQuoteToImportVendorWithResWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchQuoteToRegVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchQuoteToUnRegVendorWithResourceITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18125,
+    "codeunitName": "GST Purchase Resource",
+    "method": "PostFromPurchQuoteToUnRegVendorWithoutITCResIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToCompositeVendorWithResIntraStateWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToCompositeVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToImportVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToRegVendorWithResInterStateWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToRegVendorWithResWithoutITCRevCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToSEZVendorWithResWithoutITCLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTCreditMemoToUnRegVendorWithResWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToCompositeVendorWithResInterStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToCompositeVendorWithResIntraStateWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToImportVendorWithResInterStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResInterStateITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResInterStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResIntraStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResIntraStateWithITCRevChrge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResIntraStateWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToRegVendorWithResIntraStateWithoutITCRevChrge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToSEZVendorWithResInterStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18126,
+    "codeunitName": "GST Purch Return Resource",
+    "method": "PostGSTReturnOrderToUnRegVendorWithResInterStateITCInvDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchInvToRegVendorWithRCMChargeItemITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchInvToRegVendorWithRCMChargeItemITCIntrState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchInvToRegVendorWithRCMChargeItemNonITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchInvToRegVendorWithRCMChargeItemNonITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchInvToRegVendorWithoutRCMChargeItemNonITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchOrdToRegVendorWithRCMChargeItemITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18127,
+    "codeunitName": "GST Purch RCM Charge Item",
+    "method": "PostFromPurchOrdToRegVendorWithRCMChargeItemNonITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCItemIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchInvSEZVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchInvUnregVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchOrdRegVendWithNonITCItemIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchOrdSEZVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromGSTPurchOrdUnregVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoSEZVendorWithNonITCGoodsAndChItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedFACessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedGoodsCessOrUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedGoodsCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedGoodsCessPlusUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedGoodsCessUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedGoodsThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchCrMemoWithNonITCImportedServicesCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvImportVendWithNonITCForGoodsCess",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithITCImportedFACessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithITCImportedServicesCessThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithNonITCImportedFACessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithNonITCImportedGoodsCessOrUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithNonITCImportedGoodsCessPlusUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithNonITCImportedGoodsCessUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchInvWithNonITCImportedServicesCessThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrdWithITCImportedGoodsCessOrUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrdWithITCImportedGoodsCessPlusUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrdWithITCImportedGoodsCessUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrdWithITCImportedServicesCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrdWithNonITCImportedServicesCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrderImportVendWithITCForGoodsThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchOrderImportVendWithNonITCForGoodsThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchQuoteImportVendWithITCForGoodsCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedFACessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedGoodsCessOrUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedGoodsCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedGoodsCessPlusUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedGoodsCessThreshold",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedGoodsCessUFactor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18128,
+    "codeunitName": "Cess On Purchase",
+    "method": "PostFromPurchRetOrdWithITCImportedServicesCessPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "CheckGovtVendorGSTRegistrationNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostApplicationFromPurchInvImportVendorWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostApplicationFromPurchRCMInvVendorWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostDistributionReversalOfCrMemoWithNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromGSTPurchCrMemoRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForImportVendorWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithAdvPaymentAndNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithOfflineApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithOfflineApplicationAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithUnApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromInterStatePurchInvServicesForRegVendorWithUnApplicationAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromIntraStatePurchInvServicesForImportVendorWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromIntraStatePurchInvServicesForRegVendorWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromIntraStatePurchInvServicesForRegVendorWithAdvPaymentAndNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromIntraStatePurchInvServicesForRegVendorWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostFromPurchInvServicesForRegVendorWithOfflineApplicationApplyPaymentToInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditAvailmentOfPurchInvoiceWithITCAndRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditLiabilityOfRCMPurchInvoiceWithGenerate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditLiabilityOfRCMPurchInvoiceWithReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditReAvailmentOfPurchInvoiceWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditRevarsalOfPurchInvoiceWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostGSTCreditReversalOfPurchInvoiceWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateCrMemoDistributionITCToITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateCrMemoDistributionITCToITCFromLocAsToLocforReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateCrMemoDistributionNonITCToNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateInvDistributionITCToITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateInvDistributionITCToITCWithLocationDistNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateInvDistributionITCToITCWithLocationDistNoWithCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostInterStateInvDistributionNonITCToNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostIntraStateCrMemoDistributionITCToITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostIntraStateCrMemoDistributionNonITCToNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostIntraStateInvDistributionITCToITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostIntraStateInvDistributionNonITCToNonITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "PostedPurchDocumentWithRCMForCancelFeature",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "VerifyTaxInformationDataExistInBlanketPurchaseOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "VerifyTaxInformationDataExistInPurchaseOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "VerifyTaxInformationDataExistInPurchaseQuoteArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18131,
+    "codeunitName": "GST On Purchase Tests",
+    "method": "VerifyTaxInformationDataExistInPurchaseReturnOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "CreatePurchOrdFromQuoteForCompositeWithAvailmentIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "CreatePurchQuoteExemptedServicesForCompositeWithAvailmentIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWitITCWithLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithITCForGoodsIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithoutITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithoutITCForGoodsInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchInvCompositeVendorWithoutITCWithLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrdCompositeVendorWithITCDiscountForGoodsInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrdCompositeVendorWithITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrdCompositeVendorWithITCWithLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrdCompositeVendorWithoutITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrdCompositeVendorWithoutITCWithLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromGSTPurchOrderCompositeVendorWithITCForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchCrMemoToCompositeVendWithInterStateNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchCrMemoToCompositeVendWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchCrMemoToCompositeVendWithServiceIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchCrMemoToCompositeVendWithServiceIntraStateAvailmentGetPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchOrdCompositeVendorWithITCForGoodsInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchOrdCompositeVendorWithoutITCDiscountForGoodsInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchOrdCompositeVendorWithoutITCForGoodsInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchRetOrdToCompositeVendWithGoodsIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchRetOrdToCompositeVendWithInterStateNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchRetOrdToCompositeVendWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchRetOrdToCompositeVendWithIntraStateNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchRetOrdToCompositeVendWithServiceIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostFromPurchaseOrderForCompostiteWithAvailmentIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostInterStateGSTPurchaseInvoiceCompositeVendorWithITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostInterStateGSTPurchaseInvoiceCompositeVendorWithITCWithDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18132,
+    "codeunitName": "GST Purchase Composite",
+    "method": "PostInterStateGSTPurchaseInvoiceCompositeVendorWithoutITCWithDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "CreatePurchOrdFromQuoteForImportVendorWithITCIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "CreatePurchOrdFromQuoteForServiceImportWithITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "CreatePurchQuoteForImportVendWithITCGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportAssoEntVendWithITCServicesGetReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportVendWithITCServicesGetReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportVendWithNonITCSGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportVendWithNonITCSGoodsCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportVendWithNonITCSGoodsGetReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchCrMemoToImportVendWithNonITCSServicesGetReverse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofGoodsFromForeignVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofGoodsFromForeignVendorWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofGoodsFromForeignVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofGoodsFromForeignVendorWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofGoodsFromForeignVendorWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofServicesFromForeignVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvImportofServicesFromForeignVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvWithImportAssoEntVendWithITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchInvWithImportAssoEntVendWithNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdForGoodsImportWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdForImportVendorWithITCInterSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdForServiceImportWithoutITCInterSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdImportVendWithITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdImportVendWithNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdImportofGoodsFromForeignVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdImportofGoodsFromForeignVendorWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdImportofGoodsFromForeignVendorwithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchOrdWithImportVendWithITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchRetOrdToImportVendWithITCSGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseGoodsOrderForAssociateVendorWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseGoodsQuoteForImportVendorWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseServicesOrderForImportVendorWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseServicesOrderForImportVendorWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseServicesQuoteForAssociateVendorWithITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18133,
+    "codeunitName": "GST Purchase Import",
+    "method": "PostFromPurchaseServicesQuoteForAssociateVendorWithoutITCInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckAfterChangeGSTGroupOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckAfterChangeInvoiceTypeOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckAfterChangeLocationCodeAndPOSonPurchaseHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckAfterChangeOrderAddressOnPurchaseHeaderDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckAfterChangePaytoVendorOnPurchaseHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckChangeExemptedOnPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckInvoiceTypeSupplementaryPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckOnPurchaseLineUpdateTypeNumberandQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CheckValidationForCustomDutyAmountandAssessableValueOnPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CreatePurchOrdFromQuoteForServiceRegVendorWithoutITCIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CreatePurchQuoteServicesForRegVendorWithAvailmentIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "CreatePurchaseOrderFromQuoteForGoodsRegisteredWithoutITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchInvRegVendWithITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCForFAIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCForServiceInterStateForDCA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchInvRegVendWithNonITCForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrdRegVendWithNonITCForFAIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrdRegVendWithNonITCForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrderRegVendWithITCForItemIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrderRegVendWithITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrderRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchOrderRegVendWithPaymentMethodCodeITCForItemIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchRetOrdRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromGSTPurchaseOrderWithITCWithMultipleHSNCodeWiseForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchInvForFAWithLineDiscWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchInvForFAWithLineDiscWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchInvMultipleLineRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchInvWithITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchInvWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdForFAWithLineDiscWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdForFAWithLineDiscWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdMultipleLineRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchOrdWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterStatePurchaseOrderWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseGoodsInvoiceForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseGoodsOrderForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseGoodsOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseGoodsQuoteForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseGoodsQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseServicesOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromInterstatePurchaseServicesQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvForFAWithITCWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvForFAWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvForRegVendorWithDebitNoteWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvForRegisteredWithSupplementaryAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvForServiceRegisteredWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvGoodsForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchInvWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdForFAWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdMultipleLineRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchOrdeGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseInvoiceForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseInvoiceGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseOrderForFAWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseQuoteGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesInvoiceForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesInvoiceWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesOrdereWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntraStatePurchaseServicesQuoteWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntrastatePurchOrdForRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromIntrastatePurchaseGoodsQuoteForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineInterstatePurchInvWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineInterstatePurchInvWithoutITCTForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineInterstatePurchOrdWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineInterstatePurchOrdWithoutITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineIntrastatePurchInvWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineIntrastatePurchOrdForRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromMultiLineIntrastatePurchOrdWithITCRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchCrMemoToRegVendWithFAInterStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchCrMemoToRegVendWithFAInterStateNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchCrMemoToRegVendWithFAIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchCrMemoToRegVendWithServiceInterStateAvailmentRCMGetPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchInvSEZVendorWithoutITCLineDisForFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchInvToRegVendWithFAIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchInvWithITCWithMultipleHSNCodeWiseForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchOrdToRegVendWithFAIntraStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithFAInterStateAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithFAInterStateNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithServiceInterStateAvailmentRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithServiceInterStateAvailmentRCMGetPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithServiceInterStateNonAvailmentRCMGetPosted",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchRetOrdToRegVendWithServiceIntraStateNonAvailmentRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchaseInvoiceForRegisteredWithDebitNoteAvailmentIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchaseInvoiceRegisterdVendorWithoutITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchaseOrderForRegisteredWithoutITCIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostFromPurchaseQuoteRegisterdVendorWithoutITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18134,
+    "codeunitName": "GST Purchase Registered",
+    "method": "PostPurchInvoiceWithInvRoundingTypeAsNearest",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "CreateIntraStatePurchOrdFromQuoteForGoodsUnRegVendorWithReverseExempt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "CreateIntraStatePurchOrdFromQuoteForServiceUnRegVendorWithReverseExempt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "CreatePurchQuoteUnregVendorWithNonITCIntraStateServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromGSTPurchCrMemoUnRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromGSTPurchInvImportVendWithNonITCItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromGSTPurchInvUnRegVendWithNonITCItemInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromGSTPurchRetOrdImportVendWithNonITCItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromInterStateUnRegVendorPurchInvWithITCWithMultipleHSNCod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromInterStateUnRegVendorPurchInvWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromInterStateUnRegVendorPurchOrdWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromInterStateUnRegVendorPurchOrdWithoutITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchCrMemoUnRegVendorForItemWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchInvForServiceUnRegVendorWithReverseExempt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchInvUnRegVendorForFALineDiscWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchInvUnRegVendorWithITCMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchOrdForServiceUnRegVendorWithReverseExempt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchOrdUnRegVendorForFALineDiscWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromIntraStatePurchOrdUnRegVendorWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithGoodsIntraStateITCRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithInterStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithInterStateNonITCFALineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithIntraStateGoodsITCRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchCrMemoToUnregVendWithIntraStateITCFALineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnRegVendorWithITCLineDiscForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnRegVendorWithoutITCLineDiscForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithITCItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithIntraStateNonITCFAWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithIntraStateNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchInvUnregVendorWithNonITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnRegVendorWithoutITCLineDiscForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithITCLineDiscForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithIntraStateNonITCSFAWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithIntraStateNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchOrdUnregVendorWithNonITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchQuoteUnregVendorWithITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchQuoteUnregVendorWithNonITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithGoodsIntraStateITCRCM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithInterStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithInterStateNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithIntraStateITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithIntraStateITCFALineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithIntraStateITCRCMServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18135,
+    "codeunitName": "GST Purchase Unregistered",
+    "method": "PostFromPurchRetOrdToUnregVendWithIntraStateNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceInvoiceReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceInvoiceReverseChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceOrderReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceOrderReverseChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceQuoteReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromInterStatePurchaseServiceQuoteReverseChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromPurchaseServiceInvoiceReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromPurchaseServiceOrdersReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromPurchaseServiceQuoteReverseChargeWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18136,
+    "codeunitName": "GST Purchase Reverse Charge",
+    "method": "PostFromPurchaseServiceQuoteReverseChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromMultiLineInterstatePurchaseInvoiceWithITCForSEZVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromMultiLineInterstatePurchaseOrderWithITCForSEZVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithITCFAIntra",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithNonITCFAIntra",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithNonITCGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchCrMemoToSEZVendWithNonITCGoodsCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchInvSEZVendorWithITCWithLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchInvSEZVendorWithoutITCLineDiscForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchInvSEZVendorWithoutITCLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchInvoiceToSEZVendWithNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdSEZVendorWithITCLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdSEZVendorWithoutITCLineDiscountForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdToSEZVendWithITCExempetedGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdToSEZVendWithITCGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdToSEZVendWithNonITCGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrdWithITCGSTForSEZVendorWithBillofEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrderToSEZVendWithNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchOrderToSEZVendWithNonITCServices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchRetOrderToSEZVendWithITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchRetOrderToSEZVendWithITCFAIntra",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchRetOrderToSEZVendWithNonITCFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchRetOrderToSEZVendWithNonITCFAIntra",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchaseOrderWithoutITCForSEZVendorWithBillofEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18137,
+    "codeunitName": "GST Purchase SEZ",
+    "method": "PostFromPurchaseServiceOrderWithITCForSEZVendorWithBillofEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromGSTPurchaseCreditMemoVendorWithoutITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCrMemoOfServicesFromRegVendorNonAvailmentForPOSAsVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoAssociatedTypeVendorWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoAssociatedVendorWithCopyDocumentWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoCompositeVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoCompositeVendorWithITCForGoodsIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoCompositeVendorWithoutITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoCopyDocumentImportVendorWithoutITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForImportedServiceFromAssociatesWithCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForImportedServiceFromAssociatesWithGetReversedDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForImportedServiceFromAssociatesWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForRegVendorWithITCGoodsIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForRegVendorWithoutITCGoodsIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoForRegVendorWithoutITCIntraStateCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoImportVendorWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoImportVendorWithITCForServiceWithCopyDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoImportVendorWithoutITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoImportedGoodsWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfFixedAssetFromRegVendorWitLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfFixedAssetFromRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfFixedAssetFromUnRegVendorInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfFixedAssetFromUnRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfFixedAssetFromUnRegVendorWithoutITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfGoodsFromCompositeVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfGoodsFromRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfGoodsFromRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfGoodsFromRegVendorWithITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoOfServicesFromRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoRegVendorForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoRegVendorForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoRegVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoRegVendorWithITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoRegVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoUnRegVendorForServicesIntraStateRevChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemoUnregistredVendorForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchCreditMemosCompositeVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdAssociatedTypeVendorWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdAssociatedVendorWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdCompositeVendorWithITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdCompositeVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdForeGoodWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdImportGoodsWithITCForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdImportVendorWithITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdImportVendorWithITCForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdImportVendorWithoutITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdImportedGoodsWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorWithITCForServiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorWithITCForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdRegVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdUnRegVendorForGoodsIntraStateWithoutITCRevCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrdUnRegVendorForServicesIntraStateRevChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderImportVendorWithoutITCForService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromRegVendorWithITCWithLineDis",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromRegVendorWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromRegVendorWithoutITCWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromUnRegVendorWithITCWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromUnRegVendorWithoutITCWithDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfGoodsFromUnRegVendorWithoutITCWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchReturnOrderOfImportedServiceFromAssociates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchasCreditMemoUnRegVendorForGoodsIntraStateRevChargeWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoCompositeVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoForImportedServiceFromAssociates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoImportedGoodsWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoOfGoodsFromRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoOfGoodsFromRegVendorForPOSAsVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseCreditMemoOfImportedGoodsUsingGetDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnCompositeVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnCompositeVendorWithoutITCForFixedAsset",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnOrderRegVendorWithITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnOrderRegVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnOrderRegisterdVendorForServiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18138,
+    "codeunitName": "GST Purchase Return Registered",
+    "method": "PostFromPurchaseReturnOrderVendorWithoutITCForGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckAfterChangeGSTGroupOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckAfterChangeInvoiceTypeOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckAfterChangeLocationCodeAndPOSOnPurchaseHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckAfterChangeOrderAddressOnPurchaseHeaderDocument",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckAfterChangePaytoVendoronPurchaseHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckChangeExemptedonPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckInvoiceTypeSupplementaryPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckOnPurchaseLineUpdateTypeNumberandQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CheckValidationforCustomDutyAmountandAssessableValueonPurchaseline",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CreateIntraStatePurchaseOrderFromQuoteForServiceRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "CreatePurchaseOrderFromQuoteForGoodsRegisteredWithoutITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchInvForFixedAssetWithLineDiscountWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchInvWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchInvWithoutITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchOrdRegisteredVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchOrdRegisteredVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchOrdWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchOrdWithITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchOrdWithoutITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchaseInvoiceForFixedAssetWithLineDisctWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchaseOrderForFAWithLineDiscWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterStatePurchaseOrderForFixedAssetWithLineDiscountWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseGoodsInvoiceForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseGoodsOrderForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseGoodsOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseGoodsQuoteForRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseGoodsQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseServicesOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromInterstatePurchaseServicesQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvForRegVendorWithDebitNoteAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvForRegisteredWithDebitNoteWithoutAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvForRegisteredWithSupplementaryAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchInvWithITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdMultipleLineRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdMultipleLineRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdRegisteredVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdWithITCWithMultipleHSNCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdWithITCWithMultipleHSNCodeWise",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchOrdeGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseInvoiceForFAWithITCWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseInvoiceForFixedAssetWithLineDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseInvoiceForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseOrderForFAWithLineDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseQuoteGoodsWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseServicesInvoiceWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseServicesOrdereWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntraStatePurchaseServicesQuoteWithDiscRegVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntrastatePurchaseGoodsQuoteForRegisteredVendorWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntrastatePurchaseServicesInvoiceForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntrastatePurchaseServicesOrderForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromIntrastatePurchaseServicesQuoteForRegVendorWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchInvRegVendorbyISDWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchInvWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchInvWithoutITCRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchOrdRegVendorbyISDWithITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchOrdWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineInterStatePurchOrdWithoutITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineIntraStatePurchInvWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromMultiLineIntraStatePurchOrdWithITCForRegVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchInvForServiceRegisteredWithITCIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchInvSEZVendorWithoutITCWithLineDiscForFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchaseInvoiceRegisteredVendorForGoodsForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchaseOrderForFixedAssetWithITCWithForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchaseOrderForRegisteredWithITCIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostFromPurchaseOrderForRegisteredWithoutITCIntraSate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostGSTPurchaseInvoiceRegisterdVendorWithoutITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18139,
+    "codeunitName": "GST Purchase Reg",
+    "method": "PostGSTPurchaseQuoteRegisterdVendorWithoutITCForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvInterstateWithFOCItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvInterstateWithShipToAddrFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvInterstateWithShipToAddrGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvInterstateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvInterstateWithShipToAddrRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvIntrastateWithShipToAddrFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvIntrastateWithShipToAddrGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvIntrastateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromRegCustSalesInvIntrastateWithShipToAddrRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromUnRegCustSalesInvInterstateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18191,
+    "codeunitName": "GST Sales Ship To Addr Tests",
+    "method": "PostFromUnRegCustSalesInvIntrastateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfGoodsThroughSalesInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfGoodsThroughSalesOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfGoodsThroughSalesQuotes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfServicesThroughSalesOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfServicesThroughSalesOrdersForUnregisteredCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSInterStateSalesOfServicesThroughSalesQuotes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSIntraStateSalesOfGoodsThroughSalesQuotes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSIntraStateSalesOfServicesThroughSalesInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSIntraStateSalesOfServicesThroughSalesOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18192,
+    "codeunitName": "GST TCS Transactions",
+    "method": "GSTTCSIntraStateSalesOfServicesThroughSalesQuotes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesCreditMemoOfGoodsForRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesCreditMemoOfGoodsForRegCustomerToCheckRefernceNoValidation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesCreditMemoOfServiceForRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesCreditMemoOfServiceForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesReturnOrderForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesReturnOrderOfServiceForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromInterStateSalesReturnOrderOfServiceForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoGoodsForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoGoodsForRegCustWithPostingNoseries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoGoodsForUnRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoOfGoodsForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoServicesForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesCreditMemoServicesForUnRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesReturnOrderGoodsForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesReturnOrderGoodsForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesReturnOrderServicesForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromIntraStateSalesReturnOrderServicesForUnRegCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromSalesCreditMemoForRegCustInterStateWithPIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromSalesCreditMemoForRegCustIntraStateWithPIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18193,
+    "codeunitName": "Sales Return Tests",
+    "method": "PostFromSalesReturnOrderForRegCustInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithDeemedExportCustInterstate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithExemptedCustInterstate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithExemptedCustIntrastate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithRegCustInterstate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithRegCustIntrastate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "PostFromFinChrgeMemoWithSEZDevelopmntCustInterstate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "VerifyGSTWithoutPaymentOfDutyErrorForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18194,
+    "codeunitName": "GST Fin Charge Memo",
+    "method": "VerifyInvoiceTypeErrorForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "CreateSalesInvoiceFromJobPlanningLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "CreateSalesOrderForExportCustomerInterStateWithShipToCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "CreateSalesOrderForRegisteredCustomerIntraStatePOSOutOfIndia",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "CreateSalesOrderWithNewSalesPriceWithPriceInclusiveofTax",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromDeemedExportCustomerSalesInvoiceofFixedAssetsWithPaymentDutyInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesInvoiceOfExemptedCustomeriWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesInvoiceOfExemptedCustomeriWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesOrderOfExemptedCustomeriWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesOrderOfExemptedCustomeriWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesQuoteOfExemptedCustomeriWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromInterstateSalesQuoteOfExemptedCustomeriWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromIntrastateSalesQuoteOfExemptedCustomeriWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromIntrastateSalesQuoteOfExemptedCustomeriWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsBlanketSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesInvoiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesInvoiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesInvoicesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesOrderPartialQtyInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesOrderPartialQtyIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesOrdersInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesQuoteIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustGoodsSalesQuotesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustSalesOrderIntraStateForEInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustSalesOrderIntraStateForEInvoiceWithTenLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustSalesOrderIntraStateWithDecimalValuesForEInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustServiceBlanketSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustServiceSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceInvoicesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceInvoicesIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceInvoicesIntraStateWithTwoLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceOrderInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegCustomerSalesServiceQuotesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesInvoiceofFixedAssetsOrdersIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesInvoiceofFixedAssetsWithLineDiscountInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesOrderofFixedAssetsIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesOrderofFixedAssetsWithLineDiscountInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesOrderofFixedAssetsWithLineDiscountIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromRegisteredCustomerSalesofFixedAssetsOrdersIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSaleInvoicesOfServiceToOverseasPlaceOfSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSaleOrderOfServiceToOverseasPlaceOfSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesCrMemoForRegisteredCustomerInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportDeemedCustomerWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportOfDeemedExportCustomerWithPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportOfDeemedExportCustomerWithoutPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZDevCustWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZDevCustWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZDevCustWithPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZDevCustWithPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZUnitCustomerWithPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZUnitCustomerWithPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZUnitCustomerWithoutPaymentOfDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvOfExportSEZUnitCustomerWithoutPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithExportCustServiceInterStateWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustInterStateWithOfflineApplicationAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceInterStateWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceInterStateWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceInterStateWithOfflineApplicationAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceInterStateWithUnApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceIntraStateWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceIntraStateWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceIntraStateWithOfflineApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvWithRegCustServiceIntraStateWithUnApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvoiceForExportFCYWithPaymentMethodCodeBank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvoiceForRegisteredCustomerInterStatePIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvoiceForRegisteredCustomerIntraStatePIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesInvoiceForSEZCustomerInterStatePIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportDeemedCustomerWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportDeemedExportCustomerWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportOfDeemedExportCustomeWithPaymentofDutyrWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportOfDeemedExportCustomerWithPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportOfDeemedExportCustomerWithPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportOfDeemedExportCustomerWithoutPaymentOfDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZDevCustWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZDevCustWithPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZDevCustWithPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZDevCustWithoutPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZUnitCustomerWithPaymentOfDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZUnitCustomerWithPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZUnitCustomerWithoutPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZUnitCustomerWithoutPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfExportSEZUnitCustomerWithoutPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfSEZDevelopmentCustomerWithPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrdOfSEZDevelopmentCustomerWithoutPaymentofDutyWithFA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrderForRegisteredCustomerInterStatePIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesOrderWithPartialShipForRegisteredCustomerIntraStatePIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportDeemedCustomerWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportOfDeemedExportCustomerWithPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportOfDeemedExportCustomerWithoutPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZDevCustWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZDevCustWithPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZDevCustWithPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZDevCustWithoutPaymentofDutyWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZUnitCustomerWithPaymentOfDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZUnitCustomerWithoutPaymentofDutyWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromSalesQuoteOfExportSEZUnitCustomerWithoutPaymentofDutyWithGoods",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoiceInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoiceInterStateWithEinvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoiceIntraStateWithEinvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoicesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesInvoicesIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrderIntraStateWithEinvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrderPartialQtyInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrderPartialQtyIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrdersInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesOrdersInterStateWithEinvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesQuotesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerGoodsSalesQuotesIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesInvoiceofFixedAssetsInvoiceIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesInvoiceofFixedAssetsOrdersIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesInvoiceofFixedAssetsWithLineDiscountInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesOrderofFixedAssetsWithLineDiscountInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesServiceInvoicesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesServiceInvoicesIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesServiceOrderInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesServiceQuotesInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerSalesServiceQuotesIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromUnRegCustomerServiceSalesOrderIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostFromWithKFCRegisteredCustomerServicesSalesQuotesInteraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "PostGSTSettlementEntriesForSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyExemptNonGSTSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyNatureofSupplyforUnregisteredCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyNoOfLinesInDGLEInfoFromDetailedGSTLedgerEntryOnBasisOfDocumentNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyTaxInformationDataExistInBlanketSalesOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyTaxInformationDataExistInSalesOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyTaxInformationDataExistInSalesQuoteArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18196,
+    "codeunitName": "GST Sales Tests",
+    "method": "VerifyTaxInformationDataExistInSalesReturnOrderArchive",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18197,
+    "codeunitName": "GST Service Preparations",
+    "method": "ValidateGSTFieldsOnServiceCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18197,
+    "codeunitName": "GST Service Preparations",
+    "method": "ValidateGSTFieldsOnServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18197,
+    "codeunitName": "GST Service Preparations",
+    "method": "ValidateGSTFieldsOnServiceOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18197,
+    "codeunitName": "GST Service Preparations",
+    "method": "ValidateGSTFieldsOnServiceQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckAppliestoDocNoValidationForExemptedItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTAssesabelValueLCYValiadtionsWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTAssesabelValueValiadtionsWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTGroupRevChargeForServiceInvWithCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTGroupRevChargeForServiceInvWithGLAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTGroupRevChargeForServiceInvWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTGroupRevChargeForServiceInvWithResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTGroupRevChargeValidationForItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckGSTWithoutPaymntofDutyValidationForRegCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckInvoiceTypeValidationOnServiceInvForDeemedExpCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckInvoiceTypeValidationOnServiceOrdForExemptedCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckInvoiceTypeValidationOnServiceOrdForExpCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckInvoiceTypeValidationOnServiceOrdForUnregCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "CheckPOSOutofIndiaValidationOnServiceOrdForExportCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceInvoiceInterStateWithResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceInvoiceIntraStateWithResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceInvoiceThroughServContrctWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceInvoiceThroughServContrctWithItemGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceInvoiceThroughServQuoteWithItemGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExemptCustServiceOrdIntraStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExportCustServiceOrdInterStateWithItemResAppWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromExportCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceInterStateWithGLResNonGST",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceInterStateWithResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceIntraStateWithGLResNonGST",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceIntraStateWithResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceThroughServContrctWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceInvoiceThroughServContrctWithItemGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResAppWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResAppWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResOfflineAppWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResWithNoramlPaymentUnapplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResWithOfflineApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdInterStateWithItemResWithUnApplication",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdIntraStateWithItemResAppWithAdvPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromRegCustServiceOrdIntraStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromSEZDevUnitCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromSEZUnitCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromSEZUnitCustServiceOrdWithItemResCostWithoutPaymntDuty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromServiceCrMemoForRegCustomerWithRefInv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnRegCustServiceInvoiceIntraStateWithGLRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnRegCustServiceInvoiceThroughServContrctWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnRegCustServiceInvoiceThroughServQuoteWithItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnRegCustServiceOrdInterStateWithItemResCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnRegCustServiceOrdIntraStateWithItemRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostFromUnregCustServiceOrdIntraStateWithItemResAppWithNormalPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "PostServiceInvWithGSTWithoutPaymntofDutyForExportCust",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18198,
+    "codeunitName": "GST Service Tests",
+    "method": "VerifyNonGSTLineCheckOnServiceInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckAccountNoPartyTypeCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckBalCustNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckCustomerInvoiceWithAppliestoDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckExemptedCustomerTaxableSalesInvoiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckExportCustomerExemptedSalesInvoiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckExportCustomerNotExemptedSalesInvoiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckFAInvoiceGSTPlaceofSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckPosOutofIndiaCustomerBlankGSTPlaceofSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckPosOutofIndiaExportCutomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckPosOutofIndiaIMultiLineCustomerLocationAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckRegisteredCustomerExemptedSalesInvoiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckRegisteredCustomerNotExemptedSalesInvoiceType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckRegisteredCustomerTaxableSalesInvoiceTypeRefInvNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "CheckShiptoCodeRegArnNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromBankReceiptVoucherWithGSTOnAdvanceReceiptForDeemedExports",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromBankReceiptVoucherWithGSTOnAdvanceReceiptForExemptedCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromBankReceiptVoucherWithGSTOnAdvanceReceiptForExport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromBankReceiptVoucherWithGSTOnAdvanceReceiptForSEZDevelopment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromBankReceiptVoucherWithGSTOnAdvanceReceiptForSEZUnit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForExportIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForRegisteredIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForSEZDevelopmentIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForServiceRegisteredIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForServiceUnregisteredInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForSezUnitIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromGeneralJournalForUnregisteredIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalCreditMemoForRegisteredCustomerWithRefInvNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalForExportWithFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalForGoodsRegisteredInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalForRegisteredIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalForServiceUnregisteredInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18271,
+    "codeunitName": "GST On Journals For Customer",
+    "method": "PostFromSalesJournalForUnregisteredIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckABSValueGSTAssessableValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckABSValueGSTCustomDutyAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckAccountNoPartyTypeVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckBalVendNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckGSTTDSTCSGSTJurisdictionType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckPosAsVendorStateWithPOSoutOfIndia",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "CheckPosOutofIndiaImportVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromFAGLournalCreditMemoForRegisteredWithAvailmentForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromFAGLournalCreditMemoForUnregisteredWithAvailmentForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromFAGLournalForImportWithAvailmentForInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromFAGLournalForRegisteredWithAvailmentForIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromGeneralJournalForServiceRegisteredWithAvailmentInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromGeneralJournalForServiceRegisteredWithoutAvailmentInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromGeneralJournalWithReverseChargeWithoutInputCreditAvailmentForUnregisetredVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalForGoodsRegisteredWithoutAvailmentInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalForRegisteredReverseInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalForRegisteredReverseInterStateCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithITCForAssociateVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithITCForImportVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithITCForRegisetredVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithITCForUnregisetredVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithReverseChargeWithAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18272,
+    "codeunitName": "GST On Journals For Vendor",
+    "method": "PostFromPurchaseJournalWithReverseChargeWithoutInputCreditAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "CheckMultipleBankChargesNotAllowedAgainstBankChagreJournalLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentVoucherWithInterstateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentVoucherWithInterstateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentVoucherWithIntrastateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentVoucherWithIntrastateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentVoucherWitheDeferralBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentWithIntrastateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentsWithInterstateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentsWithInterstateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankPaymentsWithIntrastateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankReceiptVoucherWithCurrencyCodeBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankReceiptVoucherWithInterstateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankReceiptVoucherWithInterstateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankReceiptVoucherWithIntrastateBankChargesAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18273,
+    "codeunitName": "Jnl Bank Charges Tests",
+    "method": "PostFromBankReceiptVoucherWithIntrastateBankChargesNonAvailment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18345,
+    "codeunitName": "GST Settlement Tests",
+    "method": "TestApplyGSTSettlement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18345,
+    "codeunitName": "GST Settlement Tests",
+    "method": "TestApplyGSTSettlementWithBlankPostingDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18346,
+    "codeunitName": "GST Adjustment Journal Tests",
+    "method": "PostGSTAdjForGoodsConsumedRegisteredVendorIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18346,
+    "codeunitName": "GST Adjustment Journal Tests",
+    "method": "PostGSTAdjForGoodsLostDestroyedRegisteredVendorIntraState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithInterStateStockTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithInterStateStockTransferAndCheckGSTApplicable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithInterStateStockTransferAndGenerateEInv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithInterStateStockTransferAndGenerateIRN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithInterStateStockTransferWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostFromTransferOrderwithIntraStateStockTransferITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostRevaluationFromTransferOrderwithInterStateStockTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostTransferOrderWithIterStateGSTAndSerialItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostTransferOrderwithInterStateAndGSTCessStockTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostTransferOrderwithInterStateStockTransferITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18427,
+    "codeunitName": "GST Stock Transfer Tests",
+    "method": "PostUndoTransferShipmentwithInterStateStockTransferITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "PostCustomDutyAmountwithZeroValueItemAndBondedWarehouse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "PostFromTransferOrderwithBondedWarehouseInterStateITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "PostTransferOrderwithInterStateBondedWarehouseWithoutITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "VerifyCustomDutyAmountwithBondedWarehouseInterStateITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "VerifyGSTAssesableValuewithBondedWarehouseInterStateITC",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "VerifywithBondedWarehouseInterStateITCWithAutomaticCostPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18428,
+    "codeunitName": "GST Bonded Warehouse Tests",
+    "method": "VerifywithMultiLineBondedInterStateITCWithAutomaticCostPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18429,
+    "codeunitName": "GST Service Transfer",
+    "method": "PostFromInterStateServiceTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18429,
+    "codeunitName": "GST Service Transfer",
+    "method": "PostFromIntraStateServiceTransfer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18460,
+    "codeunitName": "Calculate Depreciation Tests",
+    "method": "FAJournalWithCalcDepreciationReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderLineDeleteNotAllowedAfterDeliverSubConItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderMultipleToRegVendSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderMultipleToUnregVendIntraStateReceiveItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderMultipleToUnregVendIntraStateSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToCheckOutputDateInItemLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateCreateGSTLiability",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStatePostGSTLiability",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStatePostGSTLiabilityReceiveItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateReceiveItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateReceiveItemCheckOutstandingQtyBase",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateReceiveItemPartial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateReceiveItemPartialRejectCE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateReturnItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendInterStateWithCalcFormulaInProdBOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateCreateGSTLiability",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateItemAndDelete",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStatePostGSTLiability",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateReceiveItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateReceiveItemWithDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateReceiveItemWithTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToRegVendIntraStateSendItemWithLotTrackingAndExpiryDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateReceiveItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateReceiveItemPartial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateReceiveItemPartialRejectVE",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateReceiveItemPartialRejectVEDrNote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderToUnregVendIntraStateSendItemRework",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "SubconOrderWithBinCodeVendIntraStateSendItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18479,
+    "codeunitName": "GST Subcontracting",
+    "method": "TestDuplicateOrderThroughPlanningWhenSendToSubconLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceCrMemoInterstateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvInterstateWithShipToAddrCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvInterstateWithShipToAddrGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvInterstateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvInterstateWithShipToAddrRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvIntrastateWithShipToAddrCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvIntrastateWithShipToAddrGL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvIntrastateWithShipToAddrItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18480,
+    "codeunitName": "GST Service Ship To Addr Tests",
+    "method": "PostFromRegCustServiceInvIntrastateWithShipToAddrRes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18481,
+    "codeunitName": "GST Service Invoice Tests",
+    "method": "PostFromRegCustServiceInvInterstateWithBillToCustomerItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18488,
+    "codeunitName": "GST FA Reclass Journal Tests",
+    "method": "ReclassifyFixedAssetWithInterState",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18488,
+    "codeunitName": "GST FA Reclass Journal Tests",
+    "method": "ReclassifyFixedAssetWithIntraState",
+    "scope": "BCApps"
+  }
+]

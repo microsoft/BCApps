@@ -1,0 +1,290 @@
+[
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "PostingPostingNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "PostingReturnReceiptNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "PostingShippingNoConflictErrorHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T001_PostingDateIsInNotAllowedPeriodInGLSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T002_PostingDateIsInNotAllowedPeriodInUserSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T011_GenPostingSetupIsBlocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T012_VATPostingSetupIsBlocked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T013_TwoLinesWithBlockedPostingSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T1002_PostingDateIsInNotAllowedPeriodInGenJnlTemplate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T900_PreviewWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "T940_BatchPostingWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "VerifyPostShipmentForSpecialOrdersWithReservationsAndOneNonInventoryItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 132501,
+    "codeunitName": "Sales Document Posting Errors",
+    "method": "VerifyPostShipmentForSpecialOrdersWithReservationsAndOneServiceItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "CompanyContactWithoutCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "CreateCustomerForContactQuoteWithoutCustomerTemplate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "CreateCustomerFromQuoteContactWithMultipleCustomerTemplates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "CreateCustomerFromQuoteWithPersonContactLinkedToCompanyContact",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "DeleteExpiredQuotesViaJobQueueHonorsSavedValidToDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "DeleteOverdueQuotesConfirmNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "DeleteOverdueQuotesConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "DeleteOverdueQuotesEmptyQuoteValidUntilDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "SalesQuoteControlsDisabledBeforeCustomerSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "SalesQuoteControlsEnabledAfterCustomerSelected",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "SalesQuotePageIsCommentLineIsBlankLineResetOnChangeLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "UI_CreditLimitNotificationShownDeltaAmountUnderLimit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "UI_CreditLimitNotificationShownInSalesOrderCreatedFromQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "UI_ItemAvailabilityNotificationShownInSalesOrderCreatedFromQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "UpdatedShipToFieldsOfSalesQuoteFromTemplateMovedToSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134379,
+    "codeunitName": "ERM Sales Quotes",
+    "method": "WorkDescriptionCorrectlyCopiedToTheSalesOrderFromSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134385,
+    "codeunitName": "ERM Sales Document",
+    "method": "LookUpSecondCustomerSameNameAsSellToCustOnSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134386,
+    "codeunitName": "ERM Sales Documents II",
+    "method": "CustomerCreditLimitWithItemSalesPrices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134387,
+    "codeunitName": "ERM Sales Documents III",
+    "method": "SalespersonCommissionReportAdjustedProfitLCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134387,
+    "codeunitName": "ERM Sales Documents III",
+    "method": "Salesperson_SellTo_BillToBlank",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134396,
+    "codeunitName": "ERM Sales Invoice Aggregate UT",
+    "method": "VerifyTotalTaxAmountSameOnGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134763,
+    "codeunitName": "Test Sales Post Preview",
+    "method": "SalesCreditMemoOpensPreview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134763,
+    "codeunitName": "Test Sales Post Preview",
+    "method": "SalesInvoiceOpensPreview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134763,
+    "codeunitName": "Test Sales Post Preview",
+    "method": "SalesOrderOpensPreview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134763,
+    "codeunitName": "Test Sales Post Preview",
+    "method": "SalesPrepmtCrMemoOpensPreview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134763,
+    "codeunitName": "Test Sales Post Preview",
+    "method": "SalesPrepmtInvoiceOpensPreview",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134830,
+    "codeunitName": "Alloc. Account Sales E2E Tests",
+    "method": "TestAllocateToSameAccountFixedGLAllocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134830,
+    "codeunitName": "Alloc. Account Sales E2E Tests",
+    "method": "TestOverrideGLAllocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134830,
+    "codeunitName": "Alloc. Account Sales E2E Tests",
+    "method": "TestOverrideGLAllocationInheritFromParent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134830,
+    "codeunitName": "Alloc. Account Sales E2E Tests",
+    "method": "TestOverrideGLAllocationIsDeletedIfLineChanged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134830,
+    "codeunitName": "Alloc. Account Sales E2E Tests",
+    "method": "TestReplaceAllocationAccountWithLinesPerAmountGLAllocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134891,
+    "codeunitName": "Sales Batch Document Posting",
+    "method": "ErrorOnPostSelectedCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134891,
+    "codeunitName": "Sales Batch Document Posting",
+    "method": "ErrorOnPostSelectedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134891,
+    "codeunitName": "Sales Batch Document Posting",
+    "method": "ErrorOnPostSelectedOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134891,
+    "codeunitName": "Sales Batch Document Posting",
+    "method": "ErrorOnPostSelectedReturnOrder",
+    "scope": "BCApps"
+  }
+]

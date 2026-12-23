@@ -1,0 +1,20 @@
+[
+  {
+    "codeunitId": 139575,
+    "codeunitName": "LP Prediction Test",
+    "method": "PredictAllPaymentsDoesNotErrorWhenAllInvoicesClosed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139575,
+    "codeunitName": "LP Prediction Test",
+    "method": "TestCreateMyModelWhenNotEnoughDataAvailable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139575,
+    "codeunitName": "LP Prediction Test",
+    "method": "TestEvaluateMyModelSunshine",
+    "scope": "BCApps"
+  }
+]

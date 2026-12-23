@@ -1,0 +1,62 @@
+[
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "AttachIncomingDocFilesShouldNotGiveErrorWhenCreatePurchDocUsingRecurringLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "CashReceiptJournalUploadMainAndSupportAttachmentThenInsertNewLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "CashReceiptJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "GeneralJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "PaymentJournalPreviewPostingWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "PaymentJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "PurchaseJournalWithMainAttachmentInOneLineAndSupportingAttachmentOnOtherLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "PurchaseJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134408,
+    "codeunitName": "Incom. Doc. Attach. FactBox",
+    "method": "SalesJournal_Multiline_Attach_Prev_Next",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134932,
+    "codeunitName": "ERM Gen. Jnl. Error Handling",
+    "method": "GeneralJournalCatchCheckPostError",
+    "scope": "BCApps"
+  }
+]

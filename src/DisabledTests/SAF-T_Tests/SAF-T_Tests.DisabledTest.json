@@ -2,6 +2,12 @@
   {
     "codeunitId": 139511,
     "codeunitName": "SAF-T Tests",
+    "method": "ExportSourceDocuments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139511,
+    "codeunitName": "SAF-T Tests",
     "method": "ExportWithAllExportOptionsSourceDocuments",
     "scope": "BCApps",
     "bug": "Data-dependent cleanup leaves stale G/L - Item Ledger Relation records, causing duplicate keys when ledger entry numbers are reused."

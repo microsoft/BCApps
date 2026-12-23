@@ -1,0 +1,26 @@
+[
+  {
+    "codeunitId": 148700,
+    "codeunitName": "Intrastat Report Test DE",
+    "method": "ExportXMLWithCoreChannelSucceeds",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148700,
+    "codeunitName": "Intrastat Report Test DE",
+    "method": "ExportXMLWithCoreIgnoresMaterialNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148700,
+    "codeunitName": "Intrastat Report Test DE",
+    "method": "ExportXMLWithIDEVAndNoMaterialNoFails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148700,
+    "codeunitName": "Intrastat Report Test DE",
+    "method": "ExportXMLWithIDEVKeepsMaterialNoInId",
+    "scope": "BCApps"
+  }
+]

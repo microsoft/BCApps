@@ -1,0 +1,80 @@
+[
+  {
+    "codeunitId": 134626,
+    "codeunitName": "Person and Company Contacts",
+    "method": "CreateBankForPersonContactFails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134626,
+    "codeunitName": "Person and Company Contacts",
+    "method": "CreateCustomerForPersonContactWithSameDetails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134626,
+    "codeunitName": "Person and Company Contacts",
+    "method": "CreatePersonContactNotCreateCustomerAutomatically",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134626,
+    "codeunitName": "Person and Company Contacts",
+    "method": "CreateVendorForPersonContactFails",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134640,
+    "codeunitName": "Sales E2E",
+    "method": "SalesFromContactToPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136201,
+    "codeunitName": "Marketing Contacts",
+    "method": "CreateDuplicateContactFromBankAcc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136201,
+    "codeunitName": "Marketing Contacts",
+    "method": "CreateDuplicateContactFromCustomer",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136201,
+    "codeunitName": "Marketing Contacts",
+    "method": "CreateDuplicateContactFromVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136207,
+    "codeunitName": "Marketing Batch Jobs",
+    "method": "GenerateDuplicateConactSearchString",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136208,
+    "codeunitName": "Marketing Interaction",
+    "method": "CommentsForMakePhoneCallPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136212,
+    "codeunitName": "Marketing Contacts Search II",
+    "method": "CompanyContactDuplicatesFalse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136212,
+    "codeunitName": "Marketing Contacts Search II",
+    "method": "CompanyContactDuplicatesTrue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136216,
+    "codeunitName": "Marketing Cues",
+    "method": "ContactsDuplicate",
+    "scope": "BCApps"
+  }
+]

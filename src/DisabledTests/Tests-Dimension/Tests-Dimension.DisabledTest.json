@@ -1,0 +1,236 @@
+[
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestAddDimensionOnGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestChangeDimensionOnGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestChangeDimensionOnGLEntriesAddsDimensionWhereItDidNotExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestCorrectionWithPassesWithoutReopening",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestDimensionCorrectionEntriesWithSameTargetSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestDimensionCorrectionUndoEntriesWithSameTargetSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestGLEntriesRefreshWhenNavigatingBetweenDimensionCorrections",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestMultipleLevelUndo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestRemoveDimensionOnGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestRunCorrectionAfterVerifyChangesOnDimensionCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestSetDimensionsOnGLEntriesWithoutDimensionSet",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUndoDimensionCorrectionIsNotBlockedByUnrelatedCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUndoDimensionCorrectionOnGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUndoDimensionCorrectionOnGLEntriesToNoDimensionSetID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserAddsGLEntriesManually",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserExcludesGLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserRunsCorrectionWithExcludedEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserRunsUndoCorrectionWithExcludedEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserSelectsDimensionSetEntriesByDimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestUserSelectsDimensionSetEntriesByTransaction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestVerifyUndoDimensionCorrectionAfterValidation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134371,
+    "codeunitName": "Dimension Correction Tests",
+    "method": "TestVerifyUndoDimensionCorrectionIgnoresValidationErrors",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134382,
+    "codeunitName": "ERM Dimension Journals",
+    "method": "RunFixReportFromErrorMessagesForDimBalanceLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "DimensionOnInvoiceRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithNormalVATACYIsNotFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceFCYMultipleLinesAndDimensionsWithReverseChargeVATACYIsNotFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithNormalVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATACY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134476,
+    "codeunitName": "ERM Dimension Purchase",
+    "method": "PurchaseInvoiceMultipleLinesAndDimensionsWithReverseChargeVATFCY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134479,
+    "codeunitName": "ERM Dimension Combination",
+    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134479,
+    "codeunitName": "ERM Dimension Combination",
+    "method": "PostPurchaseInvoiceWithBlockedDimensionsOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134479,
+    "codeunitName": "ERM Dimension Combination",
+    "method": "PostSalesInvoiceWithBlockedDimensionsOnLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134483,
+    "codeunitName": "ERM Change Global Dimensions",
+    "method": "T111_ActionPrepareFillsTableList",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134483,
+    "codeunitName": "ERM Change Global Dimensions",
+    "method": "T112_NewDimCodesAreRestoredOnPageReopen",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134483,
+    "codeunitName": "ERM Change Global Dimensions",
+    "method": "T117_ActionPrepareDisabledIfLogEntriesAreInBlankStatus",
+    "scope": "BCApps"
+  }
+]

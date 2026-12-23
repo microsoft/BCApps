@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 136400,
+    "codeunitName": "Resource Employee",
+    "method": "EmployeeCardPaymentsTab",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136503,
+    "codeunitName": "RES Time Sheets Creation",
+    "method": "TimesheetManagerArchivePage",
+    "scope": "BCApps"
+  }
+]

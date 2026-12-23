@@ -1,0 +1,272 @@
+[
+  {
+    "codeunitId": 137044,
+    "codeunitName": "SCM Order Promising",
+    "method": "CheckAvailabilityAfterUpdateShipmentDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "CalculatePlanningWorksheetAndCarryOutWithBaseCalendar",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandEqualsMaximumInventoryAndReorderPointMQItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandFourSuppliesWithMaxOrderQtyFirstTwoSameDueDateLastTwoLessDueDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandGreaterThanMaximumInventoryAndReorderPointMQItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandLessThanMaximumInventoryWithReorderPointMQItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandMoreThanExistingInventoryLessThanMaximumInventoryMQItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandOnlyForFRQItemWithReorderPointAndSafetyStock",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandOnlyForMQItemWithReorderPointAndSafetyStock",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandProdOrderSupplySalesReturnReserveFromSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandProdOrderSupplyWithReserveFlexibilityNoneReplenishPurchaseReserveFromDemand",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandProdOrderSupplyWithReserveFlexibilityNoneReplenishPurchaseReserveFromSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyCarryOutActionMessageChildItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyCarryOutActionMessageParentItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyInReschedPeriodTwoMonthWithProdOrderReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyOutsideReschedPeriodCarryOutActionMessageReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyOutsideReschedPeriodWeekReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyOutsideReschedPeriodWithReserveFlexibilityNoneReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyOutsideReschedPeriodWithoutReserveFlexibilityNoneReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyPartialInReschedPeriodTwoWeekReplenishProdOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithChildAndParentItemWithDefaultDampenerPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithChildAndParentItemWithoutDefaultDampenerPeriod",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithChildItemOnRequisitionWorksheetNewBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithForecastAndCarryOutActionMessage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithForecastChangeReschedPeriodWithPostPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithForecastChangeReschedPeriodWithoutPostPurchaseOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithForecastWithPostSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithForecastWithoutPostSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithMaximumOrderQuantityAndChangeQtyOnDemand",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithMaximumOrderQuantityCarryOutActionMessageAndChangeQtyOnSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithMultipleUOMCarryOutActionMessageAndRerunRegenerativePlan",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithParentItemOnRequisitionWorksheetNewBatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithPurchaseOfChildItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithPurchaseOfChildItemCarryOutActionMessage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodWeekParentAndChildItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodWeekWithProdBOMOnItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodWeekWithProdComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodWeekWithoutChildItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodWeekWithoutProdBOMOnItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandSupplyWithReschedulingPeriodYearParentAndChildItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandThreeSuppliesWithMaxOrderQuantityThirdSupplyHasLessDueDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "DemandThreeSuppliesWithMaxOrderQuantityThirdSupplyHasLessDueDateAndLessQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "ModifyDueDateOnRequisitionLineWithBaseCalendar",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "ReCalcPlanForReschedulePlanningLinesAfterDeleteFirstPlanningLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137054,
+    "codeunitName": "SCM Supply Planning",
+    "method": "SuppliesRescheduledIfCancelNewActionsBlockedByLargeDampenerQty",
+    "scope": "BCApps"
+  }
+]

@@ -1,0 +1,1592 @@
+[
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "CostSharesATOSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "CostSharesIndCostSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "CostSharesTopItemAssembly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "DemandOverviewSunshine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "DemandOverviewTopItemAssembly",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "DemandOverviewTopItemProduced",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecATOAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecATOSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecFullPostingAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecIndCostAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecIndCostSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecPartialSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecRevalAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecRevalSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecTopItemAssemblySTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "InvtGLRecTopItemProducedAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestATOAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestATOSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestFullPostDimBlockCompSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestFullPostDimBlockHeaderAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestFullPostDimValBlockCompAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestFullPostDimValBlockHeaderSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestFullPostingSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestIndCostAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestIndCostSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestPartialAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestRevalAVG",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137390,
+    "codeunitName": "SCM Kitting -  Reports",
+    "method": "PostInvtToGLTestRevalSTD",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "AvailWarningPersistedToTableAfterStockAddition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "AvailWarningUpdatesAfterStockAddition",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "AvailabilityOfAssemblyComponentWithFutureDemands",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestAvailabilityWarning",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestAvailabilityWarningFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestAvailablilty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestCalcFieldsForOrderAndLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestCalcFieldsForOrderLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137906,
+    "codeunitName": "SCM Assembly Availability",
+    "method": "TestRemainingOnLineforOne",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "Description2InAssemblyLineMatching",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "DescriptionInAssemblyLineMatchingBOMComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "DimOnAssemblyLineCopiedFromHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "DimOnAssemblyLineCopiedFromItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "DimensionSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "DoNotShowConfirmForATOLineAfterUserConfirmsSalesLineChange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "ExplodeBOMDiffUnitOfMeasure",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "ExplodeBOMQuantityPerLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "ExplodeBomOneItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "ExplodeBomSkip",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "ExplodeBomTwoItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "Substitude",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "VSTF295357",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "VSTF295357DueDateBeforeWorkDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "VSTF333588",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137907,
+    "codeunitName": "SCM Assembly Order Functions",
+    "method": "VSTF333588DueDateBeforeWorkDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "AssembleToOrderSetsLocationForNonInventoryItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "AssemblyComponentQtyNotRoundedToWholeWhenUOMPrecisionIsZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "AssemblyLineQtyToConsumeIsCorrectlyCalculatedWithDifferentUoMforItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BUG232108TwoUOM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BUG232108TwoUOMUOMbeforeQty",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionOnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionOnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionSpecifiedOnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionSpecifiedOnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionUnspecifiedOnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyIsRoundedWithRoundingPrecisionUnspecifiedOnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyToAssembleIsRoundedWithRoundingPrecisionOnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyToAssembleIsRoundedWithRoundingPrecisionSpecifiedOnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyToConsumeIsRoundedWithRoundingPrecisionOnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BaseQtyToConsumeIsRoundedWithRoundingPrecisionSpecifiedOnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BomWithResourceUsageType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "BomWithResourceUsageTypeFixed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "Bug233632ChangeUOMConsume",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ChangeComponentItemToNonInventoryClearBinCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ChangeQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ChangeUOMHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ChangeUnitCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenBaseQtyIsRoundedTo0OnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenBaseQtyIsRoundedTo0OnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenBaseQtyToAssembleIsRoundedTo0OnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenBaseQtyToConsumeIsRoundedTo0OnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenQtyIsRoundedTo0OnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenQtyIsRoundedTo0OnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenQtyToAssembleIsRoundedTo0OnAssemblyHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ErrorThrownWhenQtyToConsumeIsRoundedTo0OnAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "GrossRequirementIsCorrectlyCalculatedWithDifferentUoMRForItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneCompAverage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderAddOneLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderNoLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderOneItemOneResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderOneItemandResourceandT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderOneLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderTwoLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderTwoLineChangeItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderTwoLineDelete",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneOrderTwoLineRefreshOneLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "OneResourceFixedChange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "PartiallypostedRefresh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "QtyToConsumeUpdatedAfterPartialPostingWithRounding",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "QuantityPerline",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "QuantityPerlineChange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "RoundingBaseUOMItemQuantityOnAssemblyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "RoundingPrecisioninItemQuantityOnAssembelyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VSTF294294",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ValidateQuantityPerOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VerifyDefaultDimensionsOnlyHasItemAndLocationDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VerifyDefaultDimensionsOnlyHasItemsDefaultDimensions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VerifyDimensionsAreNotReInitializedIfDefaultDimensionDoesntExist",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VerifyDimensionsAreUpdatedOnAssemblyLinesOnChangeDimensionOnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "VerifyPostAssemblyOrderForComponentItemWithAdditionalUoM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137908,
+    "codeunitName": "SCM Assembly Order",
+    "method": "ZeroQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "AssemblyOutputCostACY",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "BUG206635OverheadTwice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "BUG206865AwithIndirectCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "BUG235189",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "BUG236628Overheadmissiningsum",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "CalcAssemblyStdCostDoesNotDistortAssemblyOutputActualCost",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "EmptyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "MultipleLinesRegularItems",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OneAssemblyItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OneNestedAssemblyItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OneRegularItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OneResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OneResourceFixed",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OrderForAwithA",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "OrderForAwithOverhead",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137911,
+    "codeunitName": "SCM Calculate Assembly Cost",
+    "method": "VerifyAdjustCostItemEntriesMustBeExecutedForAssemblyItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "ChangeLocCheckDueDateLineUpd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "ChangeLocCheckDueDateNoLineUpd",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "ChangeVariantNoLocUpdConfirm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "CheckAvailWarning",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "DataConsistencyCheck",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "EarliestDatesCheck",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF231811",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF238472",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF238977",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF255987",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF257960A",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF257960B",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF258428",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF266309",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "VSTF267434",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "ValidateItemNoToParentItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137912,
+    "codeunitName": "SCM Assembly Availability II",
+    "method": "ValidateLocAfterSKUNewDueDate",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "DefaultBinCodeNotToBeFilledForResourceComponent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "DefaultBinCodeToBeFilledOnCarryoutAMForAsm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5111",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5112",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5113",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5121",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5122",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5123",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5124",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5131",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5132",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5133A",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5133B",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UT5134",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "UTInvtPickFromPage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137913,
+    "codeunitName": "SCM Whse.-Asm. To Stock",
+    "method": "VSTF278221",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryRequirePick_ChangingQtyToAsmRaisesError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryRequirePick_CreateInventoryPickForATO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryRequirePick_CreateInvtMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryRequirePick_NoAutoCreateInvtMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryRequirePick_SerialIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryWhseShpt_CreateWhseShpt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatoryWhseShpt_SerialIT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_AsmShptBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_BinCodeChangedWhenATSSalesLineChangedToATO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_ChangeItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_ChangeLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_ChangeVariant",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_ChangingBinCodeOnAsmOrderRaisesError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_DefaultBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "BinMandatory_FromAsmBinCodeCopiedFromSalesToAsmOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "CreateInvtPickWithoutWhseRqstAfterCreateAndPostInvtPickFromSalesOrdWithAsm",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "CreateWhsePickFromATOShpt2Components",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "FromAsmBinCodeAsDefaultBinForAssemblyToOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "InvtPickForATOAndNormalItemWithLotOnNewLocationBin",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "InvtPickWithLotTrackingOnATOWithOrderTrackingPolicy",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "PickingAsmToOrderComponentsWhenPickWorksheetPopulatedFromShipment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "RelationOfQtyToAsmToQtyToShipForPartATO",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "UnrelatedATOLineDoesNotBlockPostingInvtPickForNonATOLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "VSTF262634",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "VSTF262676",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "VSTF283949",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "VSTF297713",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137914,
+    "codeunitName": "SCM Whse.-Asm. To Order",
+    "method": "VSTF297713_BothWhseShptAndAsmHeaderCannotBeSelectedAsSourceDoc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "B230131",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "B231901",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "CreateAssemblyOrderWithDefaultDimensionOnLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1A_PostWithoutItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1B_PostWithoutQtyToAsmb",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1C_PostWithoutLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1D_PostOnlyTextLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1E_PostWithoutQtyToConsume",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC1F_PostWithoutCompAvailable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC2A_PostFull",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "TC2B_PostPartial",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "VSTF277421",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "VerifyGlobalDimensionOnItemLedgerEntryOnPostAssemblyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137915,
+    "codeunitName": "SCM Assembly Posting",
+    "method": "VerifyUpdatingIndirectCostPercentOnAssemblyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "CopyPostedSalesInvoiceToOrderAssemblyLotTrackingReserv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "CopyPostedSalesInvoiceToOrderAssemblyReservNoTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "CopyPostedSalesInvoiceToOrderAssemblySNTrackingReserv",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveAssemblyDemandCancelReservation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveAssemblyDemandDrillDownQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveAssemblyDemandFromAssemblySupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveAssemblyDemandFromPurchaseManually",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveAssemblyDemandFromTransferSupply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveFromAssemblySupplyCancelReservation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "ReserveFromAssemblySupplyDrillDownQuantity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestAsmHeaderFromSalesLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestAsmHeaderItemLedEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestAsmLineFromPurchaseLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestAssemblyToStockWithSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestReserveFromInventoryActionAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestReserveFromInventoryActionAssemblyLineInsufficientInventory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestReserveFromInventoryActionAssemblyLineWithItemTracking",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137916,
+    "codeunitName": "SCM Assembly Reservation I",
+    "method": "TestReserveFromInventoryActionAssemblyLineWithLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "BW_AssignITOnAsmLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "BW_AssignITOnInvtMovement",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "FullPostingWithLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "FullPostingWithSN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "LotOrderTrackingRemainsAfterPlanningAssemblyCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "LotOrderTrackingRemainsAfterPlanningAssemblyQuantityReduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "LotTrackingRemainsAfterPlanningAssemblyCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "LotTrackingRemainsAfterPlanningAssemblyQuantityReduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PartialPostingWithLot",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PostFailsWhenSecondLineHasPartialQtyToHandle",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PostNotAllwdIfMissingHeadLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PostNotAllwdIfMissingHeadSN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PostNotAllwdIfMissingLineLN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "PostNotAllwdIfMissingLineSN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "QuantityOnAsmCompItemTrackingAfterPartialPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SalesQuoteToOrderCompSN",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SerialOrderTrackingRemainsAfterPlanningAssemblyCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SerialOrderTrackingRemainsAfterPlanningAssemblyQuantityReduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SerialTrackedOnItemLedgerEntryForAssemblyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SerialTrackingRemainsAfterPlanningAssemblyCancellation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "SerialTrackingRemainsAfterPlanningAssemblyQuantityReduction",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "VerifyConsumptionEntriesAreGroupedCorrectlyOnItemTracingForPostedAndUndoPostedAssemblyOrderWithLotTrackedItem",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "WMS_PickWksh_AssingITOnAsmLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "WMS_PickWksh_AssingITOnPick",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "WMS_PickWksh_AssingITOnWksh",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "WMS_Pick_AssignITOnAsmLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137926,
+    "codeunitName": "SCM Assembly Item Tracking",
+    "method": "WMS_Pick_AssignITOnPick",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "CopyAssemblyToOrderWithFixedUsageResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "CopyingAssemblyOrderCopiesBinCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "DimensionSetInAssemblyOrderWhenCopyAssemblyOrderWithIncludeHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "DimensionSetInAssemblyOrderWhenCopyAssemblyOrderWithoutIncludeHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithRecalcLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "DimensionSetInAssemblyOrderWhenCopySalesOrderToOrderWithoutRecalcLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137927,
+    "codeunitName": "SCM Assembly Copy",
+    "method": "DimensionSetInAssemblyOrderWhenValidateShortCutDimenionInSalesLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137928,
+    "codeunitName": "SCM Assembly UT",
+    "method": "DeleteWhseItemTrackingOnDeleteAssemblyLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137928,
+    "codeunitName": "SCM Assembly UT",
+    "method": "ForceRereadAssemblyHeaderBeforeCheckStatus",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "AssemblyConsumpAsInvtMovement_CreatesInventoryMovementLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "AssemblyConsumpAsNoWhseHandling_ThrowsNothingToCreateMsg",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "AssemblyConsumpAsWhsePickMandatory_CreateWhsePickLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "AssemblyConsumpAsWhsePickOptional_CreateWhsePickLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "EnablingDisablingAsmConsumpWhseHandlingOnLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "PostingAssemblyConsumptionRespectsOnlyAsmConsumpWhseHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "RequirePickOrShipDoesNotInfluenceAssemblyConsumptionWhseHandling",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "ShowWarningWhenDeleteAssemblyLineHavingQtyPicked",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "ZoneCodeShouldFlowToWarehouseEntriesWhenCreatePickFromAssemblyOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137932,
+    "codeunitName": "SCM Assembly Whse. Handling",
+    "method": "ZoneCodeShouldFlowToWarehouseEntriesWhenPostAssemblyOrder",
+    "scope": "BCApps"
+  }
+]

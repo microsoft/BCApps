@@ -1,0 +1,134 @@
+[
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "ExistingCustomerQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteKeepsUserEnteredInformation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteSetsSameFieldsAsCreatingInvoiceWithSameData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteTransfersAllFields",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteTransfersAllFieldsWithAmountDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteTransfersAllFieldsWithPctDisc",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "MakeOrderFromQuoteTransfersComments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "SelectNoWhenMakingOrderFromQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138000,
+    "codeunitName": "O365 Simplify UI Sales Invoice",
+    "method": "UpdateCustomerNameWithExistingCustomerNameQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesInvoiceForCustomerWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesInvoiceWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesOrderForCustomerWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesOrderWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesQuoteAsSalesOrderForCustomerWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesQuoteAsSalesOrderWithShippingAgent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138007,
+    "codeunitName": "O365 Shipping Agent",
+    "method": "PostSalesQuoteAsSalesOrderWithShippingAgentService",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138008,
+    "codeunitName": "Cust/Vend/Item/Empl Templates",
+    "method": "ItemTemplCardControls",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138008,
+    "codeunitName": "Cust/Vend/Item/Empl Templates",
+    "method": "VendorTemplCardControls",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138009,
+    "codeunitName": "O365 Customer Statistics",
+    "method": "AmountOnOrders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138009,
+    "codeunitName": "O365 Customer Statistics",
+    "method": "AmountOnQuotes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138009,
+    "codeunitName": "O365 Customer Statistics",
+    "method": "AmountOnUnpostedCrMemos",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138009,
+    "codeunitName": "O365 Customer Statistics",
+    "method": "AmountOnUnpostedInvoices",
+    "scope": "BCApps"
+  }
+]

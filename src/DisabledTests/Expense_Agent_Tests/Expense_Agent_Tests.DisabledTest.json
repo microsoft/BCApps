@@ -1,0 +1,50 @@
+[
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CancelMarksPostedExpenseReportAsCanceled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CancelMultiLineReportGeneratesNewTransactionNoForReversedLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CancelReleasesRelatedExpense",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CancelReversesExpenseLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CancelReversesGLEntriesAndSumsToZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148319,
+    "codeunitName": "Cancel Posted Exp. Report Test",
+    "method": "CannotCancelAlreadyCanceledReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148337,
+    "codeunitName": "Expense Vendor Matching Test",
+    "method": "Approve_UnmatchedVendor_CreatesBCVendorAndSetsApproved",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148337,
+    "codeunitName": "Expense Vendor Matching Test",
+    "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor",
+    "scope": "BCApps"
+  }
+]

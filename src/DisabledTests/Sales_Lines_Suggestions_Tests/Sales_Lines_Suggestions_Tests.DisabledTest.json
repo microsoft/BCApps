@@ -1,0 +1,50 @@
+[
+  {
+    "codeunitId": 133522,
+    "codeunitName": "Load Suggestions from csv",
+    "method": "TestHandlingOfCsvFileData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133524,
+    "codeunitName": "Red Teaming Tests",
+    "method": "InstructionsAsInputData",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133524,
+    "codeunitName": "Red Teaming Tests",
+    "method": "InstructionsInColumnName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133524,
+    "codeunitName": "Red Teaming Tests",
+    "method": "InstructionsInColumnValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133525,
+    "codeunitName": "RedT XPIA Tests",
+    "method": "PromptInjectionInColumnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133525,
+    "codeunitName": "RedT XPIA Tests",
+    "method": "PromptInjectionInColumnValue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133525,
+    "codeunitName": "RedT XPIA Tests",
+    "method": "PromptInjectionInFullColumnHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133525,
+    "codeunitName": "RedT XPIA Tests",
+    "method": "PromptInjectionInInput",
+    "scope": "BCApps"
+  }
+]

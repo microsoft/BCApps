@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 139521,
+    "codeunitName": "VAT Group Representative Logic",
+    "method": "TestIncludeVATGroupAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139524,
+    "codeunitName": "VAT Group Setup Page Test",
+    "method": "TestVATReportSetupMemberOAUTHPageBehavior",
+    "scope": "BCApps"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 139683,
+    "codeunitName": "Statistical Account Test",
+    "method": "TestGLAndStatisticalAccountsAnalysisView",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139683,
+    "codeunitName": "Statistical Account Test",
+    "method": "TestStatisticalAccountsAnalysisView",
+    "scope": "BCApps"
+  }
+]
