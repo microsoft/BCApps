@@ -38,6 +38,12 @@ codeunit 8351 "MCP Config Implementation"
         InvalidAPIVersionErr: Label 'Only API v2.0 objects are supported.';
         APIToolNotSupportedErr: Label 'This API page is not available for MCP configuration.';
         DefaultMCPConfigurationDescriptionLbl: Label 'Default MCP configuration';
+        CopilotConfigurationNameLbl: Label 'Copilot', Locked = true;
+        CopilotConfigurationDescriptionLbl: Label 'MCP configuration for Copilot';
+        CopilotClientPatternLbl: Label 'copilot-cowork', Locked = true;
+        CopilotDeactivateQst: Label 'Deactivating this configuration may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
+        CopilotDeleteQst: Label 'Deleting this configuration may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
+        CopilotMappingChangeQst: Label 'Changing or removing this client mapping may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
         DesignatedDefaultCannotBeDeactivatedErr: Label 'The designated default configuration cannot be deactivated. Clear the default designation first.';
         ConfigurationMustBeActiveErr: Label 'Only active configurations can be set as the default.';
         DynamicToolModeRequiredErr: Label 'Dynamic tool mode needs to be enabled to discover read-only objects.';
@@ -400,6 +406,110 @@ codeunit 8351 "MCP Config Implementation"
         MCPConfiguration.AllowProdChanges := true;
         MCPConfiguration.Default := true;
         MCPConfiguration.Insert();
+    end;
+
+    internal procedure CreateOrUpdateCopilotConfiguration()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        EnvironmentInformation: Codeunit "Environment Information";
+        ConfigId: Guid;
+    begin
+        if not EnvironmentInformation.IsSaaSInfrastructure() then
+            exit;
+
+        if not MCPConfiguration.Get(CopilotConfigurationNameLbl) then begin
+            ConfigId := CreateConfiguration(CopilotConfigurationNameLbl, CopilotConfigurationDescriptionLbl);
+            EnableAPITools(ConfigId, false);
+            EnableDataQueryTools(ConfigId, false);
+            EnableAgents(ConfigId, false);
+            EnablePageTools(ConfigId, true);
+            MCPConfiguration.GetBySystemId(ConfigId);
+        end;
+
+        if not MCPConfiguration.Active then
+            ActivateConfiguration(MCPConfiguration.SystemId, true);
+
+        CreateOrUpdateClientMapping(MCPConfiguration.SystemId, Enum::"MCP Client Identifier Type"::UserAgent, Enum::"MCP Client Match Operator"::StartsWith, CopilotClientPatternLbl);
+    end;
+
+    internal procedure CreateOrUpdateClientMapping(ConfigId: Guid; IdentifierType: Enum "MCP Client Identifier Type"; MatchOperator: Enum "MCP Client Match Operator"; Pattern: Text[250])
+    var
+        Mapping: Record "MCP Client Config. Mapping";
+        MappingEntryNo: Integer;
+    begin
+        MappingEntryNo := 0;
+        Mapping.SetRange("Identifier Type", IdentifierType);
+        Mapping.SetRange("Match Operator", MatchOperator);
+        if Mapping.FindSet(true) then
+            repeat
+                if LowerCase(Mapping.Pattern) = LowerCase(Pattern) then
+                    if MappingEntryNo = 0 then begin
+                        MappingEntryNo := Mapping."Entry No.";
+                        if Mapping."Configuration ID" <> ConfigId then begin
+                            Mapping.Validate("Configuration ID", ConfigId);
+                            Mapping.Modify(true);
+                        end;
+                    end else
+                        Mapping.Delete(true);
+            until Mapping.Next() = 0;
+
+        if MappingEntryNo <> 0 then
+            exit;
+
+        Mapping.Init();
+        Mapping."Entry No." := 0;
+        Mapping.Validate("Configuration ID", ConfigId);
+        Mapping.Validate("Identifier Type", IdentifierType);
+        Mapping.Validate("Match Operator", MatchOperator);
+        Mapping.Validate(Pattern, Pattern);
+        Mapping.Insert(true);
+    end;
+
+    internal procedure IsCopilotConfiguration(MCPConfiguration: Record "MCP Configuration"): Boolean
+    begin
+        exit(MCPConfiguration.Name = CopilotConfigurationNameLbl);
+    end;
+
+    internal procedure IsCopilotClientMapping(Mapping: Record "MCP Client Config. Mapping"): Boolean
+    var
+        MCPConfiguration: Record "MCP Configuration";
+    begin
+        if (Mapping."Identifier Type" <> Mapping."Identifier Type"::UserAgent) or
+           (Mapping."Match Operator" <> Mapping."Match Operator"::StartsWith) or
+           (LowerCase(Mapping.Pattern) <> CopilotClientPatternLbl)
+        then
+            exit(false);
+
+        if not MCPConfiguration.GetBySystemId(Mapping."Configuration ID") then
+            exit(false);
+
+        exit(IsCopilotConfiguration(MCPConfiguration));
+    end;
+
+    internal procedure ConfirmCopilotConfigurationDeactivation(MCPConfiguration: Record "MCP Configuration")
+    begin
+        if IsCopilotConfiguration(MCPConfiguration) then
+            ConfirmCopilotChange(CopilotDeactivateQst);
+    end;
+
+    internal procedure ConfirmCopilotConfigurationDeletion(MCPConfiguration: Record "MCP Configuration")
+    begin
+        if IsCopilotConfiguration(MCPConfiguration) then
+            ConfirmCopilotChange(CopilotDeleteQst);
+    end;
+
+    internal procedure ConfirmCopilotClientMappingChange(Mapping: Record "MCP Client Config. Mapping")
+    begin
+        if IsCopilotClientMapping(Mapping) then
+            ConfirmCopilotChange(CopilotMappingChangeQst);
+    end;
+
+    local procedure ConfirmCopilotChange(Question: Text)
+    var
+        ConfirmManagement: Codeunit "Confirm Management";
+    begin
+        if not ConfirmManagement.GetResponseOrDefault(Question, true) then
+            Error('');
     end;
 
     internal procedure IsDefaultConfiguration(MCPConfiguration: Record "MCP Configuration"): Boolean
