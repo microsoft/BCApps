@@ -800,13 +800,21 @@ codeunit 134282 "Non-Deductible UT"
     procedure JournalExplicitZeroSurvivesRecalculation()
     var
         VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Amount, VAT and currency validation preserve a journal's explicit zero.
 
-        // [GIVEN] A purchase journal line starts with a 50% VAT setup default and the captured intent configured below.
+        // [GIVEN] A purchase journal line starts with a 50% VAT setup default and permits VAT amount validation.
         CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalTemplate.Get(GenJournalLine."Journal Template Name");
+        GenJournalTemplate.Validate("Allow VAT Difference", true);
+        GenJournalTemplate.Modify(true);
+        GenJournalBatch.Get(GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name");
+        GenJournalBatch.Validate("Allow VAT Difference", true);
+        GenJournalBatch.Modify(true);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
 
         // [WHEN] Amount, VAT amount, and currency are revalidated after capturing explicit zero.
@@ -7344,6 +7352,8 @@ codeunit 134282 "Non-Deductible UT"
         TempPurchaseLine."Non-Deductible VAT Base" := Round(TempPurchaseLine.Amount * 0.5);
         TempPurchaseLine."Non-Deductible VAT Amount" := Round((TempPurchaseLine."Amount Including VAT" - TempPurchaseLine.Amount) * 0.5);
         TempPurchaseLine.Insert();
+        TempPurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        TempPurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
     end;
 
     local procedure CreatePostedStatisticsFixture(var TempPurchInvHeader: Record "Purch. Inv. Header" temporary; var TempPurchInvLine: Record "Purch. Inv. Line" temporary)
