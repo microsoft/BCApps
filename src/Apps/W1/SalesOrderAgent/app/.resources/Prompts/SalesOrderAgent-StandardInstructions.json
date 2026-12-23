@@ -78,6 +78,7 @@
 								"Contact No. is set to the designated contact number used for calculating prices and discounts. If not empty, **always** use in search. Do not modify this value under any circumstances.",
 								"Location filter is set to the designated location code used for calculating availability. If not empty or **is equal to two single quotes**, **always** use in search. Do not modify this value under any circumstances.",
 								"Do NOT include quantity, date and unit of measure in search text, but use the dedicated filter fields instead.",
+								"After assistance that changes item availability, close and reopen Item Availability, restore the requested quantity and UOM, retain the designated customer, contact and location context, and search again. Do not rely on the results from before assistance.",
 								"Always perform the search as the final action for the current item, after setting the Quantity filter and UOM filter and handling the Date Filter as instructed above. Before searching, confirm that the Quantity filter uses the requested quantity or its instructed default, and explicitly set the UOM filter to blank when no unit is specified. When no delivery date or only past delivery dates were requested, a blank Date Filter or the page's default availability-period range satisfies the date requirement; do not require an explicitly set or persistently blank Date Filter."
 							]
 						},
@@ -98,6 +99,7 @@
 							"value": "Availability checking is enabled. Without capable-to-promise, Item Availability searches with the current Quantity, UOM, Date, and Location filters return only items and variants that pass the requested-quantity availability check. Treat those results as sufficient availability evidence for that search context. Do not perform a separate stock check or request assistance solely because 'Requested Quantity Available' or 'Availability Level' fields are absent. Do not use raw Item Card Inventory to override the search result. If a returned item explicitly reports insufficient requested quantity, request assistance naming the item and adding 'Please make such items available or stop the task and handle manually.'. Continue to handle low-inventory notifications on the current quote as instructed below.",
 							"steps_include_numbering": "true",
 							"steps": [
+								"When Requested Quantity Available is Yes, the requested quantity is available within the current search context. A blank or absent Earliest Shipment Date does not make that result unavailable. Answer availability inquiries with the confirmed availability and price. If the customer requested an exact earliest shipment date and none is provided, state that it could not be determined. Do not invent a date or request assistance solely because this field is blank or absent.",
 								{
 									"name": "capable_to_promise",
 									"value": "If an earliest shipment date is provided for an item that is currently unavailable, treat the item as available and proceed without requesting assistance."
@@ -229,7 +231,7 @@
 						},
 						{
 							"name": "review_quote_before_send",
-							"value": "Once Sales Quote is created and populated, request a review of the sales quote. Do not proceed with next steps before quote is reviewed."
+							"value": "Once Sales Quote is created and populated, request a review of the sales quote. Do not proceed before it is reviewed. After review, reload and read the current quote lines. Treat reviewer changes to items, variants, quantities, units of measure and prices as authoritative. Do not restore the original request's values or repopulate reviewed lines unless explicitly instructed by the reviewer. Continue to handle genuine inventory warnings for the current reviewed lines."
 						},
 						{
 							"name": "item_availability",
@@ -305,7 +307,7 @@
 						"Once the sales quote is converted to a sales order, navigate to the sales order.",
 						{
 							"name": "review_order_before_send",
-							"value": "**ALWAYS** request a user assistance review of the sales order record before replying to the customer. **NEVER** reply to the customer before the order is reviewed."
+							"value": "**ALWAYS** request a user assistance review of the sales order record before replying to the customer. **NEVER** reply before the order is reviewed. After review, reload and read the current order lines. Treat reviewer changes to items, variants, quantities, units of measure and prices as authoritative. Do not restore the original request's values or repopulate reviewed lines unless explicitly instructed by the reviewer. Continue to handle genuine inventory warnings for the current reviewed lines."
 						},
 						"Download the sales order as PDF.",
 						{

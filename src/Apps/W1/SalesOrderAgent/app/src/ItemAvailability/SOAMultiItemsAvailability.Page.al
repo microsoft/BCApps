@@ -198,22 +198,9 @@ page 4410 "SOA Multi Items Availability"
                     TableRelation = "Unit of Measure";
 
                     trigger OnValidate()
-                    var
-                        UOM: Record "Unit of Measure";
-                        SearchTerm: Text;
                     begin
-                        if InUOMCode <> '' then begin
-                            SearchTerm := StrSubstNo('@*%1*', InUOMCode);
-
-                            UOM.FilterGroup(-1);
-                            UOM.SetFilter(Code, SearchTerm);
-                            UOM.SetFilter(Description, SearchTerm);
-                            UOM.SetFilter("International Standard Code", SearchTerm);
-                            if UOM.FindFirst() then
-                                InUOMCode := UOM.Code
-                            else
-                                InUOMCode := '';
-                        end;
+                        if InUOMCode <> '' then
+                            InUOMCode := ResolveUOMCode(InUOMCode);
                         SetAvailabilityFilter('UOM', InUOMCode);
                         CurrPage.Update(false);
                     end;
@@ -258,7 +245,7 @@ page 4410 "SOA Multi Items Availability"
                 {
                     Caption = 'Requested Quantity Available';
                     ToolTip = 'Specifies if the requested quantity is available in requested unit of measure.';
-                    Visible = (not IsAgentSession) or (ItemAvailabilityEnabled and IncludeCapableToPromiseItems);
+                    Visible = (not IsAgentSession) or ItemAvailabilityEnabled;
                 }
                 field(EarliestShipmentDate; EarliestShipmentDate)
                 {
@@ -761,11 +748,34 @@ page 4410 "SOA Multi Items Availability"
 
     local procedure SetAvailabilityFilter(FilterKey: Text; FilterValue: Text)
     begin
+        Clear(CrossColumnSearchFilter);
         if not IsAgentSession then
             exit;
 
         AvailabilityFilterValues.Set(FilterKey, FilterValue);
         ApplyAvailabilityFilterToRec();
+    end;
+
+    local procedure ResolveUOMCode(RequestedUOM: Code[10]): Code[10]
+    var
+        UOM: Record "Unit of Measure";
+    begin
+        if UOM.Get(RequestedUOM) then
+            exit(UOM.Code);
+
+#pragma warning disable AA0210 // UOM aliases are not indexed on this small setup table.
+        UOM.SetRange("International Standard Code", RequestedUOM);
+#pragma warning restore AA0210
+        if UOM.IsEmpty() then begin
+            UOM.Reset();
+            UOM.SetRange(Description, RequestedUOM);
+        end;
+
+        if UOM.Count() <> 1 then
+            Error(UnresolvedUOMErr, RequestedUOM);
+
+        UOM.FindFirst();
+        exit(UOM.Code);
     end;
 
     local procedure ApplyAvailabilityFilterToRec()
@@ -951,6 +961,7 @@ page 4410 "SOA Multi Items Availability"
         PreviewDisclaimerLbl: Label 'Item Availability page (preview). Learn more';
         PreviewDisclaimerURLLbl: Label 'https://go.microsoft.com/fwlink/?linkid=2303848', Locked = true;
         PriceCheckDocNoLbl: Label 'SOA-PRICECHECK', Locked = true;
+        UnresolvedUOMErr: Label 'Unit of measure %1 cannot be uniquely resolved. Select a valid unit of measure using the lookup.', Comment = '%1 = requested unit of measure';
         PriceCalcErrorMsg: Label 'Price calculation for customer %1 item %2 failed with error: %3', Comment = '%1 - Customer number, %2 - Item number, %3 - Error message';
         CallStackActionLbl: Label 'Call Stack';
         DisableActionLbl: Label 'Disable';
