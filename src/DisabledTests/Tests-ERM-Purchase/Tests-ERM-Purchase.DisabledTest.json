@@ -2,1567 +2,1880 @@
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "DropShipmentSalesDimErrorContext"
+    "method": "DropShipmentSalesDimErrorContext",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "PostingInvoicePostingNoConflictErrorHandling"
+    "method": "PostingInvoicePostingNoConflictErrorHandling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "PostingReceivingNoConflictErrorHandling"
+    "method": "PostingReceivingNoConflictErrorHandling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "PostingReturnShipmentNoConflictErrorHandling"
+    "method": "PostingReturnShipmentNoConflictErrorHandling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T001_PostingDateIsInNotAllowedPeriodInGLSetup"
+    "method": "T001_PostingDateIsInNotAllowedPeriodInGLSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T002_PostingDateIsInNotAllowedPeriodInUserSetup"
+    "method": "T002_PostingDateIsInNotAllowedPeriodInUserSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T011_GenPostingSetupIsBlocked"
+    "method": "T011_GenPostingSetupIsBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T012_VATPostingSetupIsBlocked"
+    "method": "T012_VATPostingSetupIsBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T013_TwoLinesWithBlockedPostingSetup"
+    "method": "T013_TwoLinesWithBlockedPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T1002_PostingDateIsInNotAllowedPeriodInGenJnlTemplate"
+    "method": "T1002_PostingDateIsInNotAllowedPeriodInGenJnlTemplate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T900_PreviewWithOneLoggedAndOneDirectError"
+    "method": "T900_PreviewWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132502,
     "codeunitName": "Purch. Document Posting Errors",
-    "method": "T940_BatchPostingWithOneLoggedAndOneDirectError"
+    "method": "T940_BatchPostingWithOneLoggedAndOneDirectError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "OnAfterGetRecordRemittanceAdviceJournal"
+    "method": "OnAfterGetRecordRemittanceAdviceJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "OnAfterGetRecordRemittanceAdviceJournalWithPartialAmount"
+    "method": "OnAfterGetRecordRemittanceAdviceJournalWithPartialAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "OnPreDataItemVendorLedgerEntriesRemittanceAdviceEntries"
+    "method": "OnPreDataItemVendorLedgerEntriesRemittanceAdviceEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "RemittanceAdviceEntriesWithInvoiceWithDiffCurrencyExchangeRate"
+    "method": "RemittanceAdviceEntriesWithInvoiceWithDiffCurrencyExchangeRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "RemittanceAdviceJournalRemainingAndPaidAmount"
+    "method": "RemittanceAdviceJournalRemainingAndPaidAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "RemittanceAdviceJournalTotalAmount"
+    "method": "RemittanceAdviceJournalTotalAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133772,
     "codeunitName": "Remittance Purch & Sales UT",
-    "method": "RemittanceAdviceJournalWithInvoicesInDiffCurrencies"
+    "method": "RemittanceAdviceJournalWithInvoicesInDiffCurrencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134033,
     "codeunitName": "ERM Vendor Date Compression",
-    "method": "DateCompressionByMonth"
+    "method": "DateCompressionByMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134033,
     "codeunitName": "ERM Vendor Date Compression",
-    "method": "DateCompressionByWeek"
+    "method": "DateCompressionByWeek",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134033,
     "codeunitName": "ERM Vendor Date Compression",
-    "method": "DateCompressionByYear"
+    "method": "DateCompressionByYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "ApplyAndPostCustEntriesOnCashRcptJnl"
+    "method": "ApplyAndPostCustEntriesOnCashRcptJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "ApplyAndPostVendEntriesOnPmtJnl"
+    "method": "ApplyAndPostVendEntriesOnPmtJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "ApplyCustEntriesOnCashRcptJnl"
+    "method": "ApplyCustEntriesOnCashRcptJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "ApplyVendEntriesOnPmtJnl"
+    "method": "ApplyVendEntriesOnPmtJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "GLEntryGenPostingTypeAfterUnapplyCustWithDiscount"
+    "method": "GLEntryGenPostingTypeAfterUnapplyCustWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "GLEntryGenPostingTypeAfterUnapplyVendWithDiscount"
+    "method": "GLEntryGenPostingTypeAfterUnapplyVendWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "PurchasePaymentDisc"
+    "method": "PurchasePaymentDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "PurchPmtDiscountDateWhenUseZeroPmtDisc"
+    "method": "PurchPmtDiscountDateWhenUseZeroPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "PurchPmtDiscountDateWithGracePeriod"
+    "method": "PurchPmtDiscountDateWithGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "PurchPmtDiscountDateWithGracePeriodPostingDateExceedsPeriod"
+    "method": "PurchPmtDiscountDateWithGracePeriodPostingDateExceedsPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "SalePaymentDiscWithCurrency"
+    "method": "SalePaymentDiscWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "SalePaymentDiscWithoutCurrency"
+    "method": "SalePaymentDiscWithoutCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "SalesPmtDiscountDateWhenUseZeroPmtDisc"
+    "method": "SalesPmtDiscountDateWhenUseZeroPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "SalesPmtDiscountDateWithGracePeriod"
+    "method": "SalesPmtDiscountDateWithGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "SalesPmtDiscountDateWithGracePeriodPostingDateExceedsPeriod"
+    "method": "SalesPmtDiscountDateWithGracePeriodPostingDateExceedsPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "ServPmtDiscountDateWhenUseZeroPmtDisc"
+    "method": "ServPmtDiscountDateWhenUseZeroPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "UnapplyWithPmtDiscForCustomerExchRateAdjmt"
+    "method": "UnapplyWithPmtDiscForCustomerExchRateAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "UnapplyWithPmtDiscForCustomerRevCharge"
+    "method": "UnapplyWithPmtDiscForCustomerRevCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "UnapplyWithPmtDiscForVendorExchRateAdjmt"
+    "method": "UnapplyWithPmtDiscForVendorExchRateAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "UnapplyWithPmtDiscForVendorRevCharge"
+    "method": "UnapplyWithPmtDiscForVendorRevCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "VATEntryCntAfterUnapplyPurchSevDocsInOneTransaction"
+    "method": "VATEntryCntAfterUnapplyPurchSevDocsInOneTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "VATEntryCntAfterUnapplySalesSevDocsInOneTransaction"
+    "method": "VATEntryCntAfterUnapplySalesSevDocsInOneTransaction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "VendorCountyWithBalnkLinePostCodeCity"
+    "method": "VendorCountyWithBalnkLinePostCodeCity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134088,
     "codeunitName": "ERM Pmt Disc for Cust/Vendor",
-    "method": "VendorCountyWithCityPostCode"
+    "method": "VendorCountyWithCityPostCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesFromEmptyFilteredRecord"
+    "method": "GetReceiptLinesFromEmptyFilteredRecord",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesWithItemCharge_Receipt_UndoReceipt_Receipt"
+    "method": "GetReceiptLinesWithItemCharge_Receipt_UndoReceipt_Receipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesWithItemChargeFirstNormalOrder"
+    "method": "GetReceiptLinesWithItemChargeFirstNormalOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesWithItemChargeFirstReversedOrder"
+    "method": "GetReceiptLinesWithItemChargeFirstReversedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesWithItemChargeNormalOrder"
+    "method": "GetReceiptLinesWithItemChargeNormalOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "GetReceiptLinesWithItemChargeReversedOrder"
+    "method": "GetReceiptLinesWithItemChargeReversedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "NoInconsistencyErrorDuringPurchasePostingWithCurrency"
+    "method": "NoInconsistencyErrorDuringPurchasePostingWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PostedPurchaseInvoicePrintUsesSelfBillingLayout"
+    "method": "PostedPurchaseInvoicePrintUsesSelfBillingLayout",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PostPurchaseCreditMemoCardWithBlankQuantityIsFoundationFALSE"
+    "method": "PostPurchaseCreditMemoCardWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PostPurchaseCreditMemoListWithBlankQuantityIsFoundationFALSE"
+    "method": "PostPurchaseCreditMemoListWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PostPurchaseInvoiceCardWithBlankQuantityIsFoundationFALSE"
+    "method": "PostPurchaseInvoiceCardWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PostPurchaseInvoiceListWithBlankQuantityIsFoundationFALSE"
+    "method": "PostPurchaseInvoiceListWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PrintPurchaseQuoteCardWithBlankQuantityIsFoundationFALSE"
+    "method": "PrintPurchaseQuoteCardWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PrintPurchaseQuoteListWithBlankQuantityIsFoundationFALSE"
+    "method": "PrintPurchaseQuoteListWithBlankQuantityIsFoundationFALSE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "PurchPostSetsVendorInvoiceNoForSelfBilling"
+    "method": "PurchPostSetsVendorInvoiceNoForSelfBilling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorCrMemoNoNotificationForCreditMemo"
+    "method": "VendorCrMemoNoNotificationForCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorCrMemoNoNotificationForCreditMemoNoMyNotifications"
+    "method": "VendorCrMemoNoNotificationForCreditMemoNoMyNotifications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorCrMemoNoNotificationForReturnOrder"
+    "method": "VendorCrMemoNoNotificationForReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorInvoiceNoNotificationForInvoice"
+    "method": "VendorInvoiceNoNotificationForInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorInvoiceNoNotificationForOrder"
+    "method": "VendorInvoiceNoNotificationForOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VendorInvoiceNoNotificationNoMyNotifications"
+    "method": "VendorInvoiceNoNotificationNoMyNotifications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VerifySelfInvoicePrintForPurchaseInvoice"
+    "method": "VerifySelfInvoicePrintForPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134099,
     "codeunitName": "Purchase Documents",
-    "method": "VerifySelfInvoicePrintForPurchaseOrder"
+    "method": "VerifySelfInvoicePrintForPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "BlanketPurchaseOrderQtyReceiveFullPost"
+    "method": "BlanketPurchaseOrderQtyReceiveFullPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "BlanketPurchaseOrderQtyReceiveZeroPartialPost"
+    "method": "BlanketPurchaseOrderQtyReceiveZeroPartialPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "CrMemoFromBlanketOrderByGetDocLinesToReverse"
+    "method": "CrMemoFromBlanketOrderByGetDocLinesToReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "DeletePurchaseBlanketOrder"
+    "method": "DeletePurchaseBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "PostPurchOrderWithLinkedBlanketPurchOrderAndEmptyBlanketPurchOrderLineNo"
+    "method": "PostPurchOrderWithLinkedBlanketPurchOrderAndEmptyBlanketPurchOrderLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "PostSecondPurchaseInvoiceByCopyDocumentRecalculateNo"
+    "method": "PostSecondPurchaseInvoiceByCopyDocumentRecalculateNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "PurchaseInvoiceAfterCrMemoFromBlanketOrder"
+    "method": "PurchaseInvoiceAfterCrMemoFromBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "PurchaseInvoiceAfterCrMemoWithManuallySetBlanketFieldsFromBlanketOrder"
+    "method": "PurchaseInvoiceAfterCrMemoWithManuallySetBlanketFieldsFromBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "PurchaseOrderFromBlanketOrder"
+    "method": "PurchaseOrderFromBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "ReturnOrderFromBlanketOrderByGetDocLinesToReverse"
+    "method": "ReturnOrderFromBlanketOrderByGetDocLinesToReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134326,
     "codeunitName": "ERM Purchase Blanket Order",
-    "method": "SecondPurchaseInvoiceByCopyDocumentRecalculateYes"
+    "method": "SecondPurchaseInvoiceByCopyDocumentRecalculateYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "ArchieveVersionPurchaseOrder"
+    "method": "ArchieveVersionPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CheckPostingDateOnPurchRcptHeader"
+    "method": "CheckPostingDateOnPurchRcptHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CheckUnitCostLCYWithExchangeRate"
+    "method": "CheckUnitCostLCYWithExchangeRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CheckVATAmountOnPurchCrMemoWithReverseVAT"
+    "method": "CheckVATAmountOnPurchCrMemoWithReverseVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CheckVATAmountOnPurchInvoiceWithReverseVAT"
+    "method": "CheckVATAmountOnPurchInvoiceWithReverseVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CombinedDimOnPurchInvoiceWithItemChargeAssignedOnReceipt"
+    "method": "CombinedDimOnPurchInvoiceWithItemChargeAssignedOnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CombineGLEntriesForTheSameAccountIfCopyDocumentLineDescrToGLEntryIsFalse"
+    "method": "CombineGLEntriesForTheSameAccountIfCopyDocumentLineDescrToGLEntryIsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CopyDocumentLineDescriptionToGLEntry"
+    "method": "CopyDocumentLineDescriptionToGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CopyPurchaseOrderFromPartialPostingPurchaseOrder"
+    "method": "CopyPurchaseOrderFromPartialPostingPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CorrectiveCreditMemoShouldBePostedWihtCalcInvDisc"
+    "method": "CorrectiveCreditMemoShouldBePostedWihtCalcInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CreatePostReceivePurchOrderWithDiscount"
+    "method": "CreatePostReceivePurchOrderWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "CreatePurchInvoiceFromReceiptLineWithManualDiscount"
+    "method": "CreatePurchInvoiceFromReceiptLineWithManualDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "DeletePostedInvoicedPurchOrder"
+    "method": "DeletePostedInvoicedPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "DeletePostedNotInvoicedPuOrder"
+    "method": "DeletePostedNotInvoicedPuOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "DoNotThrowErrorOnPrintPurchOrderWithMixedDropShipmentAndNonInvtItem"
+    "method": "DoNotThrowErrorOnPrintPurchOrderWithMixedDropShipmentAndNonInvtItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "ErrorGLAccountMustHaveAValueIsShownForPurchaseOrderWithMissingGenBusPostingGroupInGLAccount"
+    "method": "ErrorGLAccountMustHaveAValueIsShownForPurchaseOrderWithMissingGenBusPostingGroupInGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "ExtendCopyDocumentLineDescriptionToGLEntry"
+    "method": "ExtendCopyDocumentLineDescriptionToGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "FieldsOnPurchaseInvoiceHeader"
+    "method": "FieldsOnPurchaseInvoiceHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "FillingInQtyToAssgnItemChargeAsmgtNotAllowedWithZeroQtyToInvoiceOnPurchLine"
+    "method": "FillingInQtyToAssgnItemChargeAsmgtNotAllowedWithZeroQtyToInvoiceOnPurchLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetPostedDocLinesFromPurchaseCrMemoWithAutoExtText"
+    "method": "GetPostedDocLinesFromPurchaseCrMemoWithAutoExtText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetPostedDocLinesFromPurchaseInvoiceWithAutoExtText"
+    "method": "GetPostedDocLinesFromPurchaseInvoiceWithAutoExtText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetPostedDocLinesFromPurchaseReceiptWithAutoExtText"
+    "method": "GetPostedDocLinesFromPurchaseReceiptWithAutoExtText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetPostedDocLinesFromPurchaseRetOrderWithAutoExtText"
+    "method": "GetPostedDocLinesFromPurchaseRetOrderWithAutoExtText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetReceiptLinesFromPurchOrderWithJobPrices"
+    "method": "GetReceiptLinesFromPurchOrderWithJobPrices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetReceiptLinesOnItemChargeAssignedOnMultipleShpts"
+    "method": "GetReceiptLinesOnItemChargeAssignedOnMultipleShpts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetReceiptLinesOnPurchaseInvoice"
+    "method": "GetReceiptLinesOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GetReceiptLinesOnPurchaseInvoiceWithNoError"
+    "method": "GetReceiptLinesOnPurchaseInvoiceWithNoError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "GLRegInSyncWithVLEAfterZeroAmountPurchaseInvoice"
+    "method": "GLRegInSyncWithVLEAfterZeroAmountPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "InvDiscAmtAfterGetReceiptLinesAndDisabledCalcDiscSetup"
+    "method": "InvDiscAmtAfterGetReceiptLinesAndDisabledCalcDiscSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "InvDiscAmtAfterGetReceiptLinesAndEnabledCalcDiscSetup"
+    "method": "InvDiscAmtAfterGetReceiptLinesAndEnabledCalcDiscSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "InvDiscAmtAfterGetReturnShipmentLinesAndDisabledCalcDiscSetup"
+    "method": "InvDiscAmtAfterGetReturnShipmentLinesAndDisabledCalcDiscSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "InvDiscAmtAfterGetReturnShipmentLinesAndEnabledCalcDiscSetup"
+    "method": "InvDiscAmtAfterGetReturnShipmentLinesAndEnabledCalcDiscSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "InvoiceDiscountOnPurchaseOrder"
+    "method": "InvoiceDiscountOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "ItemChargeAssignmentRoundingOnGetReceiptLines"
+    "method": "ItemChargeAssignmentRoundingOnGetReceiptLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "ItemChargeAssignmentWithPartialWarehouseReceipt"
+    "method": "ItemChargeAssignmentWithPartialWarehouseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "LineDiscountOnPurhcaseOrder"
+    "method": "LineDiscountOnPurhcaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "LocationForNonInventoryItemsAllowed"
+    "method": "LocationForNonInventoryItemsAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "NotInsertInvLineFromExtTextRcptLine"
+    "method": "NotInsertInvLineFromExtTextRcptLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PartialPurchInvoicePostingClearsQtyToAssignThatIsLessThanAssignedInInvoice"
+    "method": "PartialPurchInvoicePostingClearsQtyToAssignThatIsLessThanAssignedInInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PartialPurchInvoicePostingDontClearQtyToAssignInPrimaryDocument"
+    "method": "PartialPurchInvoicePostingDontClearQtyToAssignInPrimaryDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostAndNew"
+    "method": "PostAndNew",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedCreditMemoNavigate"
+    "method": "PostedCreditMemoNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedInvoiceNavigate"
+    "method": "PostedInvoiceNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedPurchaseInvoiceReport"
+    "method": "PostedPurchaseInvoiceReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedPurchaseInvoiceWithPartialQuantity"
+    "method": "PostedPurchaseInvoiceWithPartialQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedPurchaseReceiptNavigateDocumentNo"
+    "method": "PostedPurchaseReceiptNavigateDocumentNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedReturnShipmentNavigate"
+    "method": "PostedReturnShipmentNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostedShipmentNavigate"
+    "method": "PostedShipmentNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostingInvoiceFilledWithGetReceiptLinesFromMultipleReceivings"
+    "method": "PostingInvoiceFilledWithGetReceiptLinesFromMultipleReceivings",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostingPurchaseOrderPartialReceiveWithDisposedAssetError"
+    "method": "PostingPurchaseOrderPartialReceiveWithDisposedAssetError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostingPurchaseOrderReceiveWithDisposedAssetError"
+    "method": "PostingPurchaseOrderReceiveWithDisposedAssetError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostingPurchaseReceiptWithCalcInvDiscountForServiceCharge"
+    "method": "PostingPurchaseReceiptWithCalcInvDiscountForServiceCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPartialPurchaseOrder"
+    "method": "PostPartialPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchaseInvoiceWithItemChargeWhenReceiptLinesWithLocationDimension"
+    "method": "PostPurchaseInvoiceWithItemChargeWhenReceiptLinesWithLocationDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchaseOrderAfterLastAccoutningPeriodWithAutomaticCostAdjustment"
+    "method": "PostPurchaseOrderAfterLastAccoutningPeriodWithAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchaseOrderandInvoiceWithItemChargeAssignmentandReverseThroughCorrectAction"
+    "method": "PostPurchaseOrderandInvoiceWithItemChargeAssignmentandReverseThroughCorrectAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchaseOrderWithInvoiceDiscount"
+    "method": "PostPurchaseOrderWithInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchCrMemoDescriptionLine"
+    "method": "PostPurchCrMemoDescriptionLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchInvoiceDescriptionLine"
+    "method": "PostPurchInvoiceDescriptionLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchRcptDescriptionLine"
+    "method": "PostPurchRcptDescriptionLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PostPurchRetShptDescriptionLine"
+    "method": "PostPurchRetShptDescriptionLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PrintPurchOrderWithDropshipmentAndCommentLines"
+    "method": "PrintPurchOrderWithDropshipmentAndCommentLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PrintPurchOrderWithDropShipmentAndGLAccAndItemChargeLine"
+    "method": "PrintPurchOrderWithDropShipmentAndGLAccAndItemChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PrintPurchOrderWithDropShipmentAndStandardText"
+    "method": "PrintPurchOrderWithDropShipmentAndStandardText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PrintPurchOrderWithoutDropshipmentLine"
+    "method": "PrintPurchOrderWithoutDropshipmentLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseAnalysisReportMultipleColumns"
+    "method": "PurchaseAnalysisReportMultipleColumns",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypePurchase"
+    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypePurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypePurchaseAndValueTypeSale"
+    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypePurchaseAndValueTypeSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypeSaleAndValueTypeCost"
+    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypeSaleAndValueTypeCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypeSaleAndValueTypeSales"
+    "method": "PurchaseAnalysisReportWithItemLedgerEntryTypeSaleAndValueTypeSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseCreditMemoPostAndVerify"
+    "method": "PurchaseCreditMemoPostAndVerify",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseInvoicePostAndVerify"
+    "method": "PurchaseInvoicePostAndVerify",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseInvoiceForItemChargeWithVATDifferencePostValuesPricesInclVAT"
+    "method": "PurchaseInvoiceForItemChargeWithVATDifferencePostValuesPricesInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseInvoiceForItemChargeWithVATDifferencePostValuesPricesWoVAT"
+    "method": "PurchaseInvoiceForItemChargeWithVATDifferencePostValuesPricesWoVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderAsInvoice"
+    "method": "PurchaseOrderAsInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderAsReceive"
+    "method": "PurchaseOrderAsReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderAsReceiveWithDimension"
+    "method": "PurchaseOrderAsReceiveWithDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderCopyStandardCode"
+    "method": "PurchaseOrderCopyStandardCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderForWhseLocation"
+    "method": "PurchaseOrderForWhseLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderForWhseLocationAndItemChargeWithPrepayment"
+    "method": "PurchaseOrderForWhseLocationAndItemChargeWithPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderNegativeErrorMsg"
+    "method": "PurchaseOrderNegativeErrorMsg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderPostingFromVendorCard"
+    "method": "PurchaseOrderPostingFromVendorCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderRemitToEditableAfterVendorSelected"
+    "method": "PurchaseOrderRemitToEditableAfterVendorSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderWithChangeUOMAndVerifyGLAndJobLedger"
+    "method": "PurchaseOrderWithChangeUOMAndVerifyGLAndJobLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderWithFCY"
+    "method": "PurchaseOrderWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderWithFCYDiscount"
+    "method": "PurchaseOrderWithFCYDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderWithIndirectCostItemVerifyJobLedger"
+    "method": "PurchaseOrderWithIndirectCostItemVerifyJobLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchaseOrderWithQtyPerUoMVerifyJobLedger"
+    "method": "PurchaseOrderWithQtyPerUoMVerifyJobLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "PurchOrderWithItemInventoryValueZeroAndJob"
+    "method": "PurchOrderWithItemInventoryValueZeroAndJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "QtyToAssignAndQtyToHandleUpdateCorrectInPurchOrderWhenTotalItemChargeIsUsedByPurchaseInvoice"
+    "method": "QtyToAssignAndQtyToHandleUpdateCorrectInPurchOrderWhenTotalItemChargeIsUsedByPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "QtyToInvoiceDistributedEvenlyOnChargeAssgnmtWhilePartialyPostingPurchOrder"
+    "method": "QtyToInvoiceDistributedEvenlyOnChargeAssgnmtWhilePartialyPostingPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "SourceCurrencyAmountReflectCorrectInGLEntryWhenVATCalculationTypeReverseChargeTax"
+    "method": "SourceCurrencyAmountReflectCorrectInGLEntryWhenVATCalculationTypeReverseChargeTax",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "TwoGLEntriesAfterZeroAmountPurchaseInvoice"
+    "method": "TwoGLEntriesAfterZeroAmountPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "UndoPurchaseReceiptLineChargeItem"
+    "method": "UndoPurchaseReceiptLineChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "UndoPurchaseReceiptLineGLAccount"
+    "method": "UndoPurchaseReceiptLineGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "UndoPurchaseReceiptWithDefaultQtyBlank"
+    "method": "UndoPurchaseReceiptWithDefaultQtyBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "UndoPurchaseReturnShipmentLineChargeItem"
+    "method": "UndoPurchaseReturnShipmentLineChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "UndoPurchaseReturnShipmentLineGLAccount"
+    "method": "UndoPurchaseReturnShipmentLineGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VendorInvoiceNoPostedPurchaseInvoice"
+    "method": "VendorInvoiceNoPostedPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VendorRemainingPaymentDiscount"
+    "method": "VendorRemainingPaymentDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyPostPurchaseOrderWithChargeItemPostedFromPurchaseInvoiceRelatedToReceiptCreatedFromPurchaseOrder"
+    "method": "VerifyPostPurchaseOrderWithChargeItemPostedFromPurchaseInvoiceRelatedToReceiptCreatedFromPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyPrintPurchaseOrderAfterPostPrepaymentInvoiceAndUpdatePrepaymentPercent"
+    "method": "VerifyPrintPurchaseOrderAfterPostPrepaymentInvoiceAndUpdatePrepaymentPercent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyPurchAmountToAssignInItemChargeAssgmenAfterRevalidatingUnitCost"
+    "method": "VerifyPurchAmountToAssignInItemChargeAssgmenAfterRevalidatingUnitCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyPurchaseOrderCanBeInvoicedOnRenamedResourseWhichExistOnPurchaseLine"
+    "method": "VerifyPurchaseOrderCanBeInvoicedOnRenamedResourseWhichExistOnPurchaseLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyReceiptNoAndReceiptLineNo"
+    "method": "VerifyReceiptNoAndReceiptLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifySpecialSalesOrderLineValuesAreClearedOnExplodeBOMFromPurchaseOrder"
+    "method": "VerifySpecialSalesOrderLineValuesAreClearedOnExplodeBOMFromPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134327,
     "codeunitName": "ERM Purchase Order",
-    "method": "VerifyUpdateQuantityOnPurchaseOrderWithMultiplePartialReceiveAndAdditionalItemUnitOfMeasure"
+    "method": "VerifyUpdateQuantityOnPurchaseOrderWithMultiplePartialReceiveAndAdditionalItemUnitOfMeasure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "BalanceLCYonVendor"
+    "method": "BalanceLCYonVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "CopyPostedCrMemoRetRecDateOrderConfirm"
+    "method": "CopyPostedCrMemoRetRecDateOrderConfirm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "CopyPostedCrMemoRetRecDateOrderNonConfirm"
+    "method": "CopyPostedCrMemoRetRecDateOrderNonConfirm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "CopyPostedInvShptDateOrderConfirm"
+    "method": "CopyPostedInvShptDateOrderConfirm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "CopyPostedInvShptDateOrderNonConfirm"
+    "method": "CopyPostedInvShptDateOrderNonConfirm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "DeleteNonPostedInvoice"
+    "method": "DeleteNonPostedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "DueDateOnPurchaseCreditMemoAfterCopyDocument"
+    "method": "DueDateOnPurchaseCreditMemoAfterCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "DueDateOnPurchaseReturnOrderAfterCopyDocument"
+    "method": "DueDateOnPurchaseReturnOrderAfterCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "GLEntriesAfterGetReceiptLine"
+    "method": "GLEntriesAfterGetReceiptLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "InvDiscountOnPurchaseInvoice"
+    "method": "InvDiscountOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "InvDiscountPstdPurchStatistics"
+    "method": "InvDiscountPstdPurchStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "InvDiscountPurchStatistics"
+    "method": "InvDiscountPurchStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "LineDiscountOnPurchaseInvoice"
+    "method": "LineDiscountOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "NonStockItemOnPurchaseInvoice"
+    "method": "NonStockItemOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostAndNew"
+    "method": "PostAndNew",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostedPurchaseInvoiceReport"
+    "method": "PostedPurchaseInvoiceReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostPurchaseInvoice"
+    "method": "PostPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostPurchaseInvoiceAfterQuantityFilterOnGetReceiptLine"
+    "method": "PostPurchaseInvoiceAfterQuantityFilterOnGetReceiptLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostPurchaseInvoiceWhenAmountZero"
+    "method": "PostPurchaseInvoiceWhenAmountZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostPurchaseInvoiceWhileModifyingLineDuringPosting"
+    "method": "PostPurchaseInvoiceWhileModifyingLineDuringPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PostPurchaseInvoiceWithPreviewTokInPostingNo"
+    "method": "PostPurchaseInvoiceWithPreviewTokInPostingNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PrintSendDocumentsWithRemovedSalesPersonPurchaserCodesIsNotPossible"
+    "method": "PrintSendDocumentsWithRemovedSalesPersonPurchaserCodesIsNotPossible",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceFCYNormalVATAndLineDiscount"
+    "method": "PurchaseInvoiceFCYNormalVATAndLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceFCYReverseChargeVATAndLineDiscount"
+    "method": "PurchaseInvoiceFCYReverseChargeVATAndLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceFixedAssets"
+    "method": "PurchaseInvoiceFixedAssets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceForWhseLocation"
+    "method": "PurchaseInvoiceForWhseLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceRemitToEditableAfterVendorSelected"
+    "method": "PurchaseInvoiceRemitToEditableAfterVendorSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceVATWithACY"
+    "method": "PurchaseInvoiceVATWithACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceWithACY"
+    "method": "PurchaseInvoiceWithACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceWithFCY"
+    "method": "PurchaseInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseInvoiceWithSourceCurrency"
+    "method": "PurchaseInvoiceWithSourceCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaserCodePurchaseInvoice"
+    "method": "PurchaserCodePurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchaseReceiptInvoice"
+    "method": "PurchaseReceiptInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchCrMemoWithPostedReceiptNegativeQty"
+    "method": "PurchCrMemoWithPostedReceiptNegativeQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchInvoiceWithoutPriceInclVAT"
+    "method": "PurchInvoiceWithoutPriceInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchInvoiceWithPostedReceiptNegativeQty"
+    "method": "PurchInvoiceWithPostedReceiptNegativeQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchInvoiceWithPriceInclVAT"
+    "method": "PurchInvoiceWithPriceInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "PurchInvWithMultipleLinesFCY"
+    "method": "PurchInvWithMultipleLinesFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "ServiceItemOnPurchaseInvoice"
+    "method": "ServiceItemOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "TestCancellingInvoiceForBigAmount"
+    "method": "TestCancellingInvoiceForBigAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "VATEntryForPurchaseInvoiceWithICPartner"
+    "method": "VATEntryForPurchaseInvoiceWithICPartner",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134328,
     "codeunitName": "ERM Purchase Invoice",
-    "method": "VerifyDeferralEntry"
+    "method": "VerifyDeferralEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "ApplyInvoiceFromReturnOrder"
+    "method": "ApplyInvoiceFromReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "BatchPostWithCalcInvDiscount"
+    "method": "BatchPostWithCalcInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "BatchPostWithCalcInvDiscountBackground"
+    "method": "BatchPostWithCalcInvDiscountBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "BatchPostWithReturnShipmentLine"
+    "method": "BatchPostWithReturnShipmentLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "BatchPostWithReturnShipmentLineBackground"
+    "method": "BatchPostWithReturnShipmentLineBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "CopyUnappliedPurchLineToPurchRetOrderByCopyDocument"
+    "method": "CopyUnappliedPurchLineToPurchRetOrderByCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "CurrencyOnReturnOrder"
+    "method": "CurrencyOnReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "GetPostedDocToReverseMessageWhenAlreadyReversed"
+    "method": "GetPostedDocToReverseMessageWhenAlreadyReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "GetPostedDocToReverseWithTrackingMessageWhenAlreadyReversed"
+    "method": "GetPostedDocToReverseWithTrackingMessageWhenAlreadyReversed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "GetPostedDocumentLinesToReverseCopiesLinesWhenDefaultQtyToReceiveIsBlankInPurchPayablesSetup"
+    "method": "GetPostedDocumentLinesToReverseCopiesLinesWhenDefaultQtyToReceiveIsBlankInPurchPayablesSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "InvoiceDiscountOnReturnOrder"
+    "method": "InvoiceDiscountOnReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "LineDiscountforReturnOrder"
+    "method": "LineDiscountforReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "LocationforReturnOrder"
+    "method": "LocationforReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PostPurchaseReturnOrderFullyWithJob"
+    "method": "PostPurchaseReturnOrderFullyWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PostPurchaseReturnOrderPartiallyWithJob"
+    "method": "PostPurchaseReturnOrderPartiallyWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PostPurchaseReturnOrderWithMultipleJobLine"
+    "method": "PostPurchaseReturnOrderWithMultipleJobLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PostPurchRetOrderWithoutAppItemEntryWithIT"
+    "method": "PostPurchRetOrderWithoutAppItemEntryWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PostReverseChargeVATPurchaseOrderWithJob"
+    "method": "PostReverseChargeVATPurchaseOrderWithJob",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PurchaseCreditMemoTestReport"
+    "method": "PurchaseCreditMemoTestReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PurchaseReturnOrderForNonInvItem"
+    "method": "PurchaseReturnOrderForNonInvItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PurchaseReturnOrderPostAndPrintCreditMemo"
+    "method": "PurchaseReturnOrderPostAndPrintCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "PurchRetOrderShipmentCrMemo"
+    "method": "PurchRetOrderShipmentCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "ShipAndInvoiceReturnOrder"
+    "method": "ShipAndInvoiceReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "VendorLedgEntryWithDocumentTypeRefund"
+    "method": "VendorLedgEntryWithDocumentTypeRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134329,
     "codeunitName": "ERM Purchase Return Order",
-    "method": "VerifyRetrunShipmentNoAndReturnShpimentLineNo"
+    "method": "VerifyRetrunShipmentNoAndReturnShpimentLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CopyPurchaseDocumentWithDiffCurrency"
+    "method": "CopyPurchaseDocumentWithDiffCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CopyPurchaseInvoiceAndVerify"
+    "method": "CopyPurchaseInvoiceAndVerify",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CreditMemoLineDiscountNotRecalculatedAfterReducingLineQty"
+    "method": "CreditMemoLineDiscountNotRecalculatedAfterReducingLineQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CreditMemoLineDiscountRoundingUsingCopyDoc"
+    "method": "CreditMemoLineDiscountRoundingUsingCopyDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CreditMemoLineDiscountRoundingUsingGetPostedDocLines"
+    "method": "CreditMemoLineDiscountRoundingUsingGetPostedDocLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CreditMemoLineUnitCostNotRecalculatedAfterChangingLineQty"
+    "method": "CreditMemoLineUnitCostNotRecalculatedAfterChangingLineQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "CrMemoGetPostedDocumentLinesPostedPurchShptUnitPrice"
+    "method": "CrMemoGetPostedDocumentLinesPostedPurchShptUnitPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "GetDocLinesToReverseFromInvoiceWithTwoShipments"
+    "method": "GetDocLinesToReverseFromInvoiceWithTwoShipments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "GetPostedDocumentWithoutPriceIncludingVAT"
+    "method": "GetPostedDocumentWithoutPriceIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "GetPostedDocumentWithPriceIncludingVAT"
+    "method": "GetPostedDocumentWithPriceIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "InvDiscountPurchaseCreditMemo"
+    "method": "InvDiscountPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "LineDiscountPurchaseCreditMemo"
+    "method": "LineDiscountPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "LocationOnPurchaseCreditMemo"
+    "method": "LocationOnPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PostAndNew"
+    "method": "PostAndNew",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PostedPurchaseCreditMemoReport"
+    "method": "PostedPurchaseCreditMemoReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PostPurchaseCreditMemo"
+    "method": "PostPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PostPurchaseCrMemoUsingGetPostedDocLines"
+    "method": "PostPurchaseCrMemoUsingGetPostedDocLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PurchaseCreditMemoApplication"
+    "method": "PurchaseCreditMemoApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PurchaseCreditMemoWithFCY"
+    "method": "PurchaseCreditMemoWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PurchCreditMemoWithoutPriceIncludingVAT"
+    "method": "PurchCreditMemoWithoutPriceIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "PurchCreditMemoWithtPriceIncludingVAT"
+    "method": "PurchCreditMemoWithtPriceIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "UI_GetPostedDocumentLinesToReverseFromPurchCrMemoWithItem"
+    "method": "UI_GetPostedDocumentLinesToReverseFromPurchCrMemoWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "ValueEntryCostAmountActualIsCorrectWhenPostPurchaseCreditMemoUsingNonDeductibleVAT"
+    "method": "ValueEntryCostAmountActualIsCorrectWhenPostPurchaseCreditMemoUsingNonDeductibleVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "VATAmountOnPostedPurchaseInvoice"
+    "method": "VATAmountOnPostedPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134330,
     "codeunitName": "ERM Purchase Credit Memo",
-    "method": "VATAmountOnPurchaseCrMemoUsingCopyDocument"
+    "method": "VATAmountOnPurchaseCrMemoUsingCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyArchivedPartiallyPostedPurchOrderToOrderLastPostingNoIsBlank"
+    "method": "CopyArchivedPartiallyPostedPurchOrderToOrderLastPostingNoIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyArchivedPartiallyPostedPurchReturnOrderToOrderLastReturnShipmentNoIsBlank"
+    "method": "CopyArchivedPartiallyPostedPurchReturnOrderToOrderLastReturnShipmentNoIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyArchivedPurchOrderToOrderLastPrepaymentNoSAreBlank"
+    "method": "CopyArchivedPurchOrderToOrderLastPrepaymentNoSAreBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyPartiallyPostedPurchOrderToOrderLastPostingNoIsBlank"
+    "method": "CopyPartiallyPostedPurchOrderToOrderLastPostingNoIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyPartiallyPostedPurchReturnOrderToOrderLastReturnShipmentNoIsBlank"
+    "method": "CopyPartiallyPostedPurchReturnOrderToOrderLastReturnShipmentNoIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "CopyPurchOrderToOrderLastPrepaymentNoSAreBlank"
+    "method": "CopyPurchOrderToOrderLastPrepaymentNoSAreBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "DeleteInvdBlnktPurchOrders"
+    "method": "DeleteInvdBlnktPurchOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "GLAccountsAreBalancedAppyFullPaymentWithInvoiceWithCurrencyWhenUsingMultiplePostingGroups"
+    "method": "GLAccountsAreBalancedAppyFullPaymentWithInvoiceWithCurrencyWhenUsingMultiplePostingGroups",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchaseOrderWithChangedVATAmount"
+    "method": "PostPurchaseOrderWithChangedVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchaseOrderWithChangedVATAmountAndInvoiceDiscount"
+    "method": "PostPurchaseOrderWithChangedVATAmountAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchaseOrderWithChangedVATAmtAndInvoiceDiscount"
+    "method": "PostPurchaseOrderWithChangedVATAmtAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchInvoiceAndSuggestPaymentsWithDiffVendPostingGroup"
+    "method": "PostPurchInvoiceAndSuggestPaymentsWithDiffVendPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchInvoiceWithDiffVendPostingGroup"
+    "method": "PostPurchInvoiceWithDiffVendPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PostPurchOrderWithChangedVATAmount"
+    "method": "PostPurchOrderWithChangedVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PreciseCalcOfPlannedReceiptDateBackFromExpectedReceiptDate"
+    "method": "PreciseCalcOfPlannedReceiptDateBackFromExpectedReceiptDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceAmountExclVATWithInheritFromParentAllocationAccount"
+    "method": "PurchaseInvoiceAmountExclVATWithInheritFromParentAllocationAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceAmountInclVATWithInheritFromParentAllocationAccount"
+    "method": "PurchaseInvoiceAmountInclVATWithInheritFromParentAllocationAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceBatchPostCount"
+    "method": "PurchaseInvoiceBatchPostCount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceBatchPostCountBackground"
+    "method": "PurchaseInvoiceBatchPostCountBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceBatchPostCountSecondFailed"
+    "method": "PurchaseInvoiceBatchPostCountSecondFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceHavingAllocationAccountShouldPostGLEntriesWithCorrectDistributedAmounts"
+    "method": "PurchaseInvoiceHavingAllocationAccountShouldPostGLEntriesWithCorrectDistributedAmounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceHavingAllocationAccountShouldPostWhenStatusReleased"
+    "method": "PurchaseInvoiceHavingAllocationAccountShouldPostWhenStatusReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseInvoiceTransactionNo"
+    "method": "PurchaseInvoiceTransactionNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchPostCount"
+    "method": "PurchaseOrderBatchPostCount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchPostCountBackground"
+    "method": "PurchaseOrderBatchPostCountBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchPostInvDisc"
+    "method": "PurchaseOrderBatchPostInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchPostInvDiscBackground"
+    "method": "PurchaseOrderBatchPostInvDiscBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchReplaceDate"
+    "method": "PurchaseOrderBatchReplaceDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "PurchaseOrderBatchReplaceDateBackground"
+    "method": "PurchaseOrderBatchReplaceDateBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "ResponsibilityCenterOnPostedPurchaseDocument"
+    "method": "ResponsibilityCenterOnPostedPurchaseDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "SuggestVendorPaymentsAppliesToExtDocNoSummarizePerVendorFalse"
+    "method": "SuggestVendorPaymentsAppliesToExtDocNoSummarizePerVendorFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "SuggestVendorPaymentsAppliesToExtDocNoSummarizePerVendorTrue"
+    "method": "SuggestVendorPaymentsAppliesToExtDocNoSummarizePerVendorTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "SugVendPmtWithNegVendBal"
+    "method": "SugVendPmtWithNegVendBal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "SugVendPmtWithPosVendBal"
+    "method": "SugVendPmtWithPosVendBal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
@@ -1572,2236 +1885,2683 @@
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "ValidateSalesPrepayAccountGLWhenPurchasePrepayPosted"
+    "method": "ValidateSalesPrepayAccountGLWhenPurchasePrepayPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "VendorHistoryForPostedPurchaseCreditMemo"
+    "method": "VendorHistoryForPostedPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "VendorHistoryForPostedPurchaseInvoiceAndReceipt"
+    "method": "VendorHistoryForPostedPurchaseInvoiceAndReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "VendorHistoryForPostedPurchaseReturnShipment"
+    "method": "VendorHistoryForPostedPurchaseReturnShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134331,
     "codeunitName": "ERM Purchase Payables",
-    "method": "VerifyGLEntriesWithVATDifferenceWithAllocationAccount"
+    "method": "VerifyGLEntriesWithVATDifferenceWithAllocationAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CanGetSalesLineToExistingPurchSpecialOrderOnBlankLocAddrNotChanged"
+    "method": "CanGetSalesLineToExistingPurchSpecialOrderOnBlankLocAddrNotChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CannotGetSalesLineToExistingPurchSpecialOrderOnBlankLocAddrChanged"
+    "method": "CannotGetSalesLineToExistingPurchSpecialOrderOnBlankLocAddrChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CheckPriceIncludingVATFieldWhenCopySalesShptLineWithDiffersFromFalseUT"
+    "method": "CheckPriceIncludingVATFieldWhenCopySalesShptLineWithDiffersFromFalseUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CheckPriceIncludingVATFieldWhenCopySalesShptLineWithDiffersFromTrueUT"
+    "method": "CheckPriceIncludingVATFieldWhenCopySalesShptLineWithDiffersFromTrueUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyArchivedSalesOrderWithDropShipment"
+    "method": "CopyArchivedSalesOrderWithDropShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyArchivedSalesOrderWithSpecialOrder"
+    "method": "CopyArchivedSalesOrderWithSpecialOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyDropShipmentFromSalesQuote"
+    "method": "CopyDropShipmentFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedPurchaseCrMToDoc"
+    "method": "CopyPostedPurchaseCrMToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedPurchaseOrderToDoc"
+    "method": "CopyPostedPurchaseOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedPurchaseReturnOrderToDoc"
+    "method": "CopyPostedPurchaseReturnOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedPurchInvoiceDescriptionItemLine"
+    "method": "CopyPostedPurchInvoiceDescriptionItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedSalesCrMToDoc"
+    "method": "CopyPostedSalesCrMToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedSalesInvoiceDescriptionItemLine"
+    "method": "CopyPostedSalesInvoiceDescriptionItemLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedSalesOrderToDoc"
+    "method": "CopyPostedSalesOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPostedSalesReturnOrderToDoc"
+    "method": "CopyPostedSalesReturnOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPurchaseOrderFromPostedPurchaseInvoiceWithBlockedResource"
+    "method": "CopyPurchaseOrderFromPostedPurchaseInvoiceWithBlockedResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPurchaseOrderFromPostedPurchaseInvoiceWithResource"
+    "method": "CopyPurchaseOrderFromPostedPurchaseInvoiceWithResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPurchaseOrderFromPostedPurchaseReceiptWithResourceAndDeferral"
+    "method": "CopyPurchaseOrderFromPostedPurchaseReceiptWithResourceAndDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyPurchDocWithoutCopyFromLine"
+    "method": "CopyPurchDocWithoutCopyFromLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyReceiptPurchaseOrderToDoc"
+    "method": "CopyReceiptPurchaseOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyReleasedSalesDocWhenWorkflowIsEnabled"
+    "method": "CopyReleasedSalesDocWhenWorkflowIsEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesDocWithoutCopyFromLine"
+    "method": "CopySalesDocWithoutCopyFromLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesInvoiceWithDefaultItemQuantityAndZeroQuantityLine"
+    "method": "CopySalesInvoiceWithDefaultItemQuantityAndZeroQuantityLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesInvoiceWithInvDiscountAndItemOfSmallPrice"
+    "method": "CopySalesInvoiceWithInvDiscountAndItemOfSmallPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesInvoiceWithInvDiscountAndItemOfZeroPrice"
+    "method": "CopySalesInvoiceWithInvDiscountAndItemOfZeroPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrd"
+    "method": "CopySalesOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdCopyHead"
+    "method": "CopySalesOrdCopyHead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdCopyHeadRecalcLine"
+    "method": "CopySalesOrdCopyHeadRecalcLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrderToDocWithRecalculateLinesAndAutomaticExtText"
+    "method": "CopySalesOrderToDocWithRecalculateLinesAndAutomaticExtText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrderWithDropShipment"
+    "method": "CopySalesOrderWithDropShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrderWithSpecialOrder"
+    "method": "CopySalesOrderWithSpecialOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdFailsWithBlankInvRndAcc"
+    "method": "CopySalesOrdFailsWithBlankInvRndAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdRecalcLine"
+    "method": "CopySalesOrdRecalcLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdWithBlankInvRndAcc"
+    "method": "CopySalesOrdWithBlankInvRndAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdWithEmptySrcDocumentNoThrowsError"
+    "method": "CopySalesOrdWithEmptySrcDocumentNoThrowsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrdWithInvRoundingLine"
+    "method": "CopySalesOrdWithInvRoundingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyShippedSalesOrderToDoc"
+    "method": "CopyShippedSalesOrderToDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySpecialOrderFromSalesQuote"
+    "method": "CopySpecialOrderFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopyWorkDescriptionSalesArchiveShipment"
+    "method": "CopyWorkDescriptionSalesArchiveShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CorrectiveCreditMemoCostAmountHasCorrectValues"
+    "method": "CorrectiveCreditMemoCostAmountHasCorrectValues",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CorrectivePurchCreditMemoLineOrder"
+    "method": "CorrectivePurchCreditMemoLineOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CorrectiveSalesCreditMemoLineOrder"
+    "method": "CorrectiveSalesCreditMemoLineOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CorrectPostedPurchaseInvoiceWithStandardText"
+    "method": "CorrectPostedPurchaseInvoiceWithStandardText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "DoNotUnconditionallyAddExtendedTextInPurchaseOrderForDropShipment"
+    "method": "DoNotUnconditionallyAddExtendedTextInPurchaseOrderForDropShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "DoNotUnconditionallyAddExtendedTextInPurchaseOrderForSpecialOrder"
+    "method": "DoNotUnconditionallyAddExtendedTextInPurchaseOrderForSpecialOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ExtTextLinkCopiedToCorrectivePurchCreditMemo"
+    "method": "ExtTextLinkCopiedToCorrectivePurchCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ExtTextLinkCopiedToCorrectiveSalesCreditMemo"
+    "method": "ExtTextLinkCopiedToCorrectiveSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PostPurchaseOrderWithAmountCopiedFromZeroAmountPostedInvoice"
+    "method": "PostPurchaseOrderWithAmountCopiedFromZeroAmountPostedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PostSalesOrderWithAmountCopiedFromZeroAmountPostedInvoice"
+    "method": "PostSalesOrderWithAmountCopiedFromZeroAmountPostedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_ThreeDocs_GLAccountItemGLAccount"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_ThreeDocs_GLAccountItemGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_ThreeDocs_ItemGLAccountItem"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_ThreeDocs_ItemGLAccountItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccountItem"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccountItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccounts"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_ItemGLAccount"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_ItemGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_Items"
+    "method": "PurchaseCrMemo_GetPstdDocLinesToRev_TwoDocs_Items",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromPostedSalesCrMemo"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromPostedSalesInvoice"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromReturnReceipt"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesCreditMemo"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesReturnOrder"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesReturnOrderArchive"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesShipment"
+    "method": "ReceivedFromCopiedToSalesCreditMemoFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromPostedSalesCrMemo"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromPostedSalesInvoice"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromReturnReceipt"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesCreditMemo"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesReturnOrder"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesReturnOrderArchive"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesShipment"
+    "method": "ReceivedFromCopiedToSalesReturnOrderFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromEditableOnSalesCreditMemo"
+    "method": "ReceivedFromEditableOnSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromEditableOnSalesReturnOrder"
+    "method": "ReceivedFromEditableOnSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromPostedSalesCrMemo"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromPostedSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromReturnReceipt"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesCreditMemo"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesReturnOrder"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesReturnOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesShipment"
+    "method": "ReceivedFromNotCopiedToSalesBlanketOrderFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesCreditMemoFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromPostedSalesCrMemo"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromPostedSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromReturnReceipt"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesCreditMemo"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesReturnOrder"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesReturnOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesShipment"
+    "method": "ReceivedFromNotCopiedToSalesInvoiceFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromPostedSalesCrMemo"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromPostedSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromReturnReceipt"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesCreditMemo"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesReturnOrder"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesReturnOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesShipment"
+    "method": "ReceivedFromNotCopiedToSalesOrderFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromPostedSalesCrMemo"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromPostedSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromPostedSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromReturnReceipt"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesCreditMemo"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesReturnOrder"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesReturnOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesReturnOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesShipment"
+    "method": "ReceivedFromNotCopiedToSalesQuoteFromSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesBlanketOrder"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesBlanketOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesBlanketOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesInvoice"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesOrder"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesOrderArchive"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesOrderArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesQuote"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesQuoteArchive"
+    "method": "ReceivedFromNotCopiedToSalesReturnOrderFromSalesQuoteArchive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_ThreeDocs_GLAccountItemGLAccount"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_ThreeDocs_GLAccountItemGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_ThreeDocs_ItemGLAccountItem"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_ThreeDocs_ItemGLAccountItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccountItem"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccountItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccounts"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_GLAccounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_ItemGLAccount"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_ItemGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_Items"
+    "method": "SalesCrMemo_GetPstdDocLinesToRev_TwoDocs_Items",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesForeignTradeFieldsAreNotCopied"
+    "method": "SalesForeignTradeFieldsAreNotCopied",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "SalesHeaderForeignTradeFieldsAreNotCopied"
+    "method": "SalesHeaderForeignTradeFieldsAreNotCopied",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ShiptoAddrOfCompanyAfterCopySalesInvToCrMemo"
+    "method": "ShiptoAddrOfCompanyAfterCopySalesInvToCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ShiptoAddrOfCompanyAfterCopySalesInvToRetOrd"
+    "method": "ShiptoAddrOfCompanyAfterCopySalesInvToRetOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ShiptoAddrOfCustomerAfterCopyCrMemoToSalesInv"
+    "method": "ShiptoAddrOfCustomerAfterCopyCrMemoToSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ShiptoAddrSalesInvAfterPostInvCopyCrMemo"
+    "method": "ShiptoAddrSalesInvAfterPostInvCopyCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ShiptoAddrSalesInvAfterPostInvWithoutShiptoAddrCopyCrMemo"
+    "method": "ShiptoAddrSalesInvAfterPostInvWithoutShiptoAddrCopyCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VATClauseCode_SalesCrMemo_GetPstdDocLinesToRevFromInvoice"
+    "method": "VATClauseCode_SalesCrMemo_GetPstdDocLinesToRevFromInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VATClauseCode_SalesCrMemo_GetPstdDocLinesToRevFromShipment"
+    "method": "VATClauseCode_SalesCrMemo_GetPstdDocLinesToRevFromShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyReceivedFromCountryAfterPostingSalesCreditMemoWithoutReturnReceipt"
+    "method": "VerifyReceivedFromCountryAfterPostingSalesCreditMemoWithoutReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyReceivedFromCountryAfterPostingSalesCreditMemoWithReturnReceipt"
+    "method": "VerifyReceivedFromCountryAfterPostingSalesCreditMemoWithReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifySalesLineQtyToShipWhenMultipleCreditMemoPost"
+    "method": "VerifySalesLineQtyToShipWhenMultipleCreditMemoPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyShipToOnSalesCrMemoWithLocationDataAfterCopyingPostedSalesInv"
+    "method": "VerifyShipToOnSalesCrMemoWithLocationDataAfterCopyingPostedSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyShipToOnSalesCrMemoWithLocationDataAfterCopyingPostedSalesShpt"
+    "method": "VerifyShipToOnSalesCrMemoWithLocationDataAfterCopyingPostedSalesShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyShipToOnSalesRetOrdWithLocationDataAfterCopyingPostedSalesInv"
+    "method": "VerifyShipToOnSalesRetOrdWithLocationDataAfterCopyingPostedSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "VerifyShipToOnSalesRetOrdWithLocationDataAfterCopyingPostedSalesShpt"
+    "method": "VerifyShipToOnSalesRetOrdWithLocationDataAfterCopyingPostedSalesShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "ZeroAmountEntryNotPostedWithLineDiscAndDeferral"
+    "method": "ZeroAmountEntryNotPostedWithLineDiscAndDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "CheckFilterOnVendStatsByCurrLinesFromVendCard"
+    "method": "CheckFilterOnVendStatsByCurrLinesFromVendCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "CheckFilterOnVendStatsByCurrLinesFromVendList"
+    "method": "CheckFilterOnVendStatsByCurrLinesFromVendList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "CheckOverDueBalanceForVendor"
+    "method": "CheckOverDueBalanceForVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "DaysSinceLastPurchaseDifferentDates"
+    "method": "DaysSinceLastPurchaseDifferentDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "DaysSinceLastPurchaseDrillDown"
+    "method": "DaysSinceLastPurchaseDrillDown",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "DaysSinceLastPurchaseMultiplePurchases"
+    "method": "DaysSinceLastPurchaseMultiplePurchases",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "DaysSinceLastPurchaseToday"
+    "method": "DaysSinceLastPurchaseToday",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "DaysSinceLastPurchaseXDaysAgo"
+    "method": "DaysSinceLastPurchaseXDaysAgo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "NumberOfDistinctItemsBoughtMultipleItems"
+    "method": "NumberOfDistinctItemsBoughtMultipleItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "NumberOfDistinctItemsBoughtSameItemMultipleTimes"
+    "method": "NumberOfDistinctItemsBoughtSameItemMultipleTimes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "NumberOfPurchaseDocsMultiplePeriods"
+    "method": "NumberOfPurchaseDocsMultiplePeriods",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "VendorStatisticsAfterPost"
+    "method": "VendorStatisticsAfterPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134334,
     "codeunitName": "ERM Vendor Statistics",
-    "method": "VendorStatisticsAfterReceive"
+    "method": "VendorStatisticsAfterReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostAndPrintInvoices_OneJobQueue"
+    "method": "BatchPostAndPrintInvoices_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostCreditMemos_OneJobQueue"
+    "method": "BatchPostCreditMemos_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostInvoices_OneJobQueue"
+    "method": "BatchPostInvoices_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostInvoicesOneWithErrorBeforePosting_OneJobQueue"
+    "method": "BatchPostInvoicesOneWithErrorBeforePosting_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostInvoicesOneWithErrorWhilePosting_OneJobQueue"
+    "method": "BatchPostInvoicesOneWithErrorWhilePosting_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostOrders_OneJobQueue"
+    "method": "BatchPostOrders_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseCrMemo"
+    "method": "BatchPostPurchaseCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseCrMemoCalcInvDisc"
+    "method": "BatchPostPurchaseCrMemoCalcInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseCrMemoDiffPostingDate"
+    "method": "BatchPostPurchaseCrMemoDiffPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseCrMemos"
+    "method": "BatchPostPurchaseCrMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseCrMemosWithApprovals"
+    "method": "BatchPostPurchaseCrMemosWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoice"
+    "method": "BatchPostPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceCalcInvDisc"
+    "method": "BatchPostPurchaseInvoiceCalcInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceCalcInvDiscAndReplacePostingDate"
+    "method": "BatchPostPurchaseInvoiceCalcInvDiscAndReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceCalcInvDiscAndReplacePostingDateJobQueue"
+    "method": "BatchPostPurchaseInvoiceCalcInvDiscAndReplacePostingDateJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceDiffPostingDate"
+    "method": "BatchPostPurchaseInvoiceDiffPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoices"
+    "method": "BatchPostPurchaseInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoicesWithApprovals"
+    "method": "BatchPostPurchaseInvoicesWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceVATDifferenceAndReplacePostingDate"
+    "method": "BatchPostPurchaseInvoiceVATDifferenceAndReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseInvoiceWithConcurrentBatch"
+    "method": "BatchPostPurchaseInvoiceWithConcurrentBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseOrderReplacePostingDate"
+    "method": "BatchPostPurchaseOrderReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseOrdersWithApprovals"
+    "method": "BatchPostPurchaseOrdersWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseOrderWithInvoiceDiscountAndJobQueue"
+    "method": "BatchPostPurchaseOrderWithInvoiceDiscountAndJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchaseReturnOrdersWithApprovals"
+    "method": "BatchPostPurchaseReturnOrdersWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostPurchInvoiceVATDifferenceAndReplacePostingDate"
+    "method": "BatchPostPurchInvoiceVATDifferenceAndReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostRetryPurchaseOrderWithJobQueueAndZeroQuantity"
+    "method": "BatchPostRetryPurchaseOrderWithJobQueueAndZeroQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "BatchPostReturnOrders_OneJobQueue"
+    "method": "BatchPostReturnOrders_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "PrintBatchPostPurchaseInvoices"
+    "method": "PrintBatchPostPurchaseInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134337,
     "codeunitName": "ERM Purch. Batch Posting",
-    "method": "PrintBatchPostPurchaseInvoicesBackground"
+    "method": "PrintBatchPostPurchaseInvoicesBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "ChangeCustWithLocaltionCodeOnSalesOrderWithBlankLine"
+    "method": "ChangeCustWithLocaltionCodeOnSalesOrderWithBlankLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "CheckShippingAdviseDoNotCheckNonItemLines"
+    "method": "CheckShippingAdviseDoNotCheckNonItemLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "InvoicePurchaseReceiptNotAllowedPostingDate"
+    "method": "InvoicePurchaseReceiptNotAllowedPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "InvoiceSalesShipmentNotAllowedPostingDate"
+    "method": "InvoiceSalesShipmentNotAllowedPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostCorrectiveCreditMemoWithDefaultNoSetToFalseOnNoSeries"
+    "method": "PostCorrectiveCreditMemoWithDefaultNoSetToFalseOnNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchaseCreditMemoAfterFixedNoSeriesInPurchaseSetup"
+    "method": "PostPurchaseCreditMemoAfterFixedNoSeriesInPurchaseSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchaseCreditMemoManualNoSeries"
+    "method": "PostPurchaseCreditMemoManualNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchaseInvoiceAfterFixedNoSeriesInPurchaseSetup"
+    "method": "PostPurchaseInvoiceAfterFixedNoSeriesInPurchaseSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchaseOrderAfterFixedNoSeriesInPurchaseSetup"
+    "method": "PostPurchaseOrderAfterFixedNoSeriesInPurchaseSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchaseReturnOrderAfterFixedNoSeriesInPurchaseSetup"
+    "method": "PostPurchaseReturnOrderAfterFixedNoSeriesInPurchaseSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostPurchCorrectiveCrMemoWithDefaultNoSetToFalseOnNoSeriesAndThrowError"
+    "method": "PostPurchCorrectiveCrMemoWithDefaultNoSetToFalseOnNoSeriesAndThrowError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostSalesCreditMemoAfterFixedNoSeriesInSalesSetup"
+    "method": "PostSalesCreditMemoAfterFixedNoSeriesInSalesSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostSalesCreditMemoManualNoSeries"
+    "method": "PostSalesCreditMemoManualNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostSalesInvoiceAfterFixedNoSeriesInSalesSetup"
+    "method": "PostSalesInvoiceAfterFixedNoSeriesInSalesSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostSalesOrderAfterFixedNoSeriesInSalesSetup"
+    "method": "PostSalesOrderAfterFixedNoSeriesInSalesSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "PostSalesReturnOrderAfterFixedNoSeriesInSalesSetup"
+    "method": "PostSalesReturnOrderAfterFixedNoSeriesInSalesSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "ReceivePurchaseOrderNotAllowedPostingDate"
+    "method": "ReceivePurchaseOrderNotAllowedPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesCrMemoPrepaymentCrMemoNoSeriesValidation"
+    "method": "SalesCrMemoPrepaymentCrMemoNoSeriesValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesDocumentDimTestReport"
+    "method": "SalesDocumentDimTestReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesDocumentTestReport"
+    "method": "SalesDocumentTestReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderAllowInvDiscError"
+    "method": "SalesOrderAllowInvDiscError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderDeletion"
+    "method": "SalesOrderDeletion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderItemNoError"
+    "method": "SalesOrderItemNoError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderLineDiscountError"
+    "method": "SalesOrderLineDiscountError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderPrepaymentNoSeriesValidation"
+    "method": "SalesOrderPrepaymentNoSeriesValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderQuantityError"
+    "method": "SalesOrderQuantityError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderTypeError"
+    "method": "SalesOrderTypeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderUnitPriceError"
+    "method": "SalesOrderUnitPriceError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesOrderVATProdPostingError"
+    "method": "SalesOrderVATProdPostingError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderConfirmReport"
+    "method": "SalesReturnOrderConfirmReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderPrepaymentCrMemoNoSeriesValidation"
+    "method": "SalesReturnOrderPrepaymentCrMemoNoSeriesValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderUnitCostRemoveRetReasonInvValueZeroTrue"
+    "method": "SalesReturnOrderUnitCostRemoveRetReasonInvValueZeroTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderUnitCostRetReasonInvValueZeroFalse"
+    "method": "SalesReturnOrderUnitCostRetReasonInvValueZeroFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderUnitCostRetReasonInvValueZeroTrue"
+    "method": "SalesReturnOrderUnitCostRetReasonInvValueZeroTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "SalesReturnOrderUnitCostWhenValidateQtyAfterReturnReasonCodeWithInvValueZero"
+    "method": "SalesReturnOrderUnitCostWhenValidateQtyAfterReturnReasonCodeWithInvValueZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "ShipSalesOrderNotAllowedPostingDate"
+    "method": "ShipSalesOrderNotAllowedPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "UnitPriceAfterValidatingReturnReasonCode"
+    "method": "UnitPriceAfterValidatingReturnReasonCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "VATAmtAfterSalesCMOpen"
+    "method": "VATAmtAfterSalesCMOpen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "VATAmtAfterSalesCMRelease"
+    "method": "VATAmtAfterSalesCMRelease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "VATAmtAfterSalesOrderOpen"
+    "method": "VATAmtAfterSalesOrderOpen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134383,
     "codeunitName": "ERM Sales/Purch Status Error",
-    "method": "VATAmtAfterSalesOrderRelease"
+    "method": "VATAmtAfterSalesOrderRelease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "AceptConfirmationOnChangingInvDiscountAmountInPurchOrderWithPostedLine"
+    "method": "AceptConfirmationOnChangingInvDiscountAmountInPurchOrderWithPostedLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "CreditMemoPostPurchaseInvoiceWithDiscountAmount"
+    "method": "CreditMemoPostPurchaseInvoiceWithDiscountAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "CreditMemoPostPurchaseInvoiceWithDiscountPrecentage"
+    "method": "CreditMemoPostPurchaseInvoiceWithDiscountPrecentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "DeclineConfirmationOnChangingInvDiscountAmountInPurchOrderWithPostedLine"
+    "method": "DeclineConfirmationOnChangingInvDiscountAmountInPurchOrderWithPostedLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "InvoicePostWithDiscountAmount"
+    "method": "InvoicePostWithDiscountAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "InvoicePostWithDiscountPrecentage"
+    "method": "InvoicePostWithDiscountPrecentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "OrderPostWithDiscountAmount"
+    "method": "OrderPostWithDiscountAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "OrderPostWithDiscountPrecentage"
+    "method": "OrderPostWithDiscountPrecentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "ReturnOrderPostPurchaseInvoiceWithDiscountAmount"
+    "method": "ReturnOrderPostPurchaseInvoiceWithDiscountAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134394,
     "codeunitName": "ERM Purchase Subform",
-    "method": "ReturnOrderPostPurchaseInvoiceWithDiscountPrecentage"
+    "method": "ReturnOrderPostPurchaseInvoiceWithDiscountPrecentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CanCancelSalesInvoiceWithNonInventoryItemWhenCOGSAccountIsEmpty"
+    "method": "CanCancelSalesInvoiceWithNonInventoryItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CanCancelSalesInvoiceWithServiceItemWhenCOGSAccountIsEmpty"
+    "method": "CanCancelSalesInvoiceWithServiceItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CancelPurchaseInvoiceWithGLAccountAndEmptyDirectCostAppliedAccount"
+    "method": "CancelPurchaseInvoiceWithGLAccountAndEmptyDirectCostAppliedAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CancelPurchaseInvoiceWithResource"
+    "method": "CancelPurchaseInvoiceWithResource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CancelPurchaseInvoiceWithResourceAndEmptyDirectCostAppliedAccount"
+    "method": "CancelPurchaseInvoiceWithResourceAndEmptyDirectCostAppliedAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CantCancelSalesInvoiceWithInventoryItemWhenCOGSAccountIsEmpty"
+    "method": "CantCancelSalesInvoiceWithInventoryItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPostedSalesInvoiceWithZeroQuantityItemCharge"
+    "method": "CorrectPostedSalesInvoiceWithZeroQuantityItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoicewhenItemIsNonInventoriableType"
+    "method": "CorrectPurchaseInvoicewhenItemIsNonInventoriableType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoicewhenItemIsNonInventoriableTypeWithLocation"
+    "method": "CorrectPurchaseInvoicewhenItemIsNonInventoriableTypeWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetup"
+    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero"
+    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithoutAccountInSetup"
+    "method": "CorrectPurchaseInvoiceWithAllDiscountPostingAndWithoutAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithGLAccountWithoutSalesAccountInGenPostingSetup"
+    "method": "CorrectPurchaseInvoiceWithGLAccountWithoutSalesAccountInGenPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithGLAccountWithoutSalesCreditMemoAccountInGenPostingSetup"
+    "method": "CorrectPurchaseInvoiceWithGLAccountWithoutSalesCreditMemoAccountInGenPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetup"
+    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero"
+    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithoutAccountInSetup"
+    "method": "CorrectPurchaseInvoiceWithLineDiscountPostingAndWithoutAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithLinePointingRoundingAccount"
+    "method": "CorrectPurchaseInvoiceWithLinePointingRoundingAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectPurchaseInvoiceWithoutDiscountPosting"
+    "method": "CorrectPurchaseInvoiceWithoutDiscountPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetup"
+    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero"
+    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithoutAccountInSetup"
+    "method": "CorrectSalesInvoiceWithAllDiscountPostingAndWithoutAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithGLAccountWithoutSalesAccountInGenPostingSetup"
+    "method": "CorrectSalesInvoiceWithGLAccountWithoutSalesAccountInGenPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithGLAccountWithoutSalesCreditMemoAccountInGenPostingSetup"
+    "method": "CorrectSalesInvoiceWithGLAccountWithoutSalesCreditMemoAccountInGenPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetup"
+    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero"
+    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithBlockedAccountInSetupAndLineDiscountPctIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithoutAccountInSetup"
+    "method": "CorrectSalesInvoiceWithLineDiscountPostingAndWithoutAccountInSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithLinePointingRoundingAccount"
+    "method": "CorrectSalesInvoiceWithLinePointingRoundingAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithoutDiscountPosting"
+    "method": "CorrectSalesInvoiceWithoutDiscountPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "CorrectSalesInvoiceWithWMSLocationUT"
+    "method": "CorrectSalesInvoiceWithWMSLocationUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "PurchaseInvoiceShouldNotPostWithIncorrectDeferralScheduleValues"
+    "method": "PurchaseInvoiceShouldNotPostWithIncorrectDeferralScheduleValues",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "SalesInvoiceShouldNotPostWithIncorrectDeferralScheduleValues"
+    "method": "SalesInvoiceShouldNotPostWithIncorrectDeferralScheduleValues",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_GLAccount_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_GLAccount_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_GLAccount_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_GLAccount_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_Item_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_Item_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_Item_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_Item_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_ItemCharge_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_ItemCharge_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Purchase_ItemCharge_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Purchase_ItemCharge_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_GLAccount_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_GLAccount_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_GLAccount_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_GLAccount_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_Item_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_Item_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_Item_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_Item_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_ItemCharge_InventoryPeriod_Closed"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_ItemCharge_InventoryPeriod_Closed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134398,
     "codeunitName": "ERM Sales/Purch. Correct. Docs",
-    "method": "TestCorrectInvoiceIsAllowed_Sales_ItemCharge_InventoryPeriod_Open"
+    "method": "TestCorrectInvoiceIsAllowed_Sales_ItemCharge_InventoryPeriod_Open",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestDeletePostedCrMemo"
+    "method": "TestDeletePostedCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestPostPurchaseCrMemoTransfersId"
+    "method": "TestPostPurchaseCrMemoTransfersId",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestPostPurchaseCrMemoWithDiscountAmount"
+    "method": "TestPostPurchaseCrMemoWithDiscountAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestPostPurchaseCrMemoWithDiscountPrecentage"
+    "method": "TestPostPurchaseCrMemoWithDiscountPrecentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestPropagateDeletePurchaseAggregatePostedCrMemo"
+    "method": "TestPropagateDeletePurchaseAggregatePostedCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestRenamePostedCrMemo"
+    "method": "TestRenamePostedCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestRenamingVendorLedgerEntry"
+    "method": "TestRenamingVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134416,
     "codeunitName": "ERM Purch. Cr. Memo Aggr. UT",
-    "method": "TestUpdateAggregateTable"
+    "method": "TestUpdateAggregateTable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "ExtendedPostingPreviewPage"
+    "method": "ExtendedPostingPreviewPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "ExtendedPostingPreviewVATHierarchicalView"
+    "method": "ExtendedPostingPreviewVATHierarchicalView",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostedCrMemoNoStartsWithAsterisksOnPurchasePostingPreview"
+    "method": "PostedCrMemoNoStartsWithAsterisksOnPurchasePostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostedInvoiceNoStartsWithAsterisksOnPurchasePostingPreview"
+    "method": "PostedInvoiceNoStartsWithAsterisksOnPurchasePostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostedReceiptNoStartsWithAsterisksOnPostingPreview"
+    "method": "PostedReceiptNoStartsWithAsterisksOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostedReturnShipmentNoStartsWithAsterisksOnPostingPreview"
+    "method": "PostedReturnShipmentNoStartsWithAsterisksOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostingNoOnPurchaseCreditMemoIsNotAssignedOnPostingPreview"
+    "method": "PostingNoOnPurchaseCreditMemoIsNotAssignedOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostingNoOnPurchaseInvoiceIsNotAssignedOnPostingPreview"
+    "method": "PostingNoOnPurchaseInvoiceIsNotAssignedOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PostingNoOnPurchaseOrderIsNotAssignedOnPostingPreview"
+    "method": "PostingNoOnPurchaseOrderIsNotAssignedOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PreviewPostingTokInPurchasePostingNoFieldsIsReset"
+    "method": "PreviewPostingTokInPurchasePostingNoFieldsIsReset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchaseInvoiceInvAndDiscPreview"
+    "method": "PurchaseInvoiceInvAndDiscPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchaseInvoiceTotalDocumentAmountWorksProperlyDuringPreviewPosting"
+    "method": "PurchaseInvoiceTotalDocumentAmountWorksProperlyDuringPreviewPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchaseInvoiceWithCalcInvAndDiscPreview"
+    "method": "PurchaseInvoiceWithCalcInvAndDiscPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchaseOrderWithCalcInvAndDiscPreview"
+    "method": "PurchaseOrderWithCalcInvAndDiscPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchaseOrderWithCalcInvAndDiscPreviewPartialInvoice"
+    "method": "PurchaseOrderWithCalcInvAndDiscPreviewPartialInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchCreditMemoListOpensPreview"
+    "method": "PurchCreditMemoListOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchCreditMemoOpensPreview"
+    "method": "PurchCreditMemoOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchInvoiceListOpensPreview"
+    "method": "PurchInvoiceListOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchInvoiceOpensPreview"
+    "method": "PurchInvoiceOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchInvoicePreviewCorrectResults"
+    "method": "PurchInvoicePreviewCorrectResults",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchInvoicePreviewWorksWithApprovals"
+    "method": "PurchInvoicePreviewWorksWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchOrderListOpensPreview"
+    "method": "PurchOrderListOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchOrderOpensPreview"
+    "method": "PurchOrderOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchOrderPreviewCorrectResults"
+    "method": "PurchOrderPreviewCorrectResults",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchPrepmtCrMemoOpensPreview"
+    "method": "PurchPrepmtCrMemoOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchPrepmtInvoiceOpensPreview"
+    "method": "PurchPrepmtInvoiceOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchReturnOrderListOpensPreview"
+    "method": "PurchReturnOrderListOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "PurchReturnOrderOpensPreview"
+    "method": "PurchReturnOrderOpensPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "ReceivingNoOnPurchaseOrderIsNotAssignedOnPostingPreview"
+    "method": "ReceivingNoOnPurchaseOrderIsNotAssignedOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "ReturnShipmentNoOnPurchaseReturnOrderIsNotAssignedOnPostingPreview"
+    "method": "ReturnShipmentNoOnPurchaseReturnOrderIsNotAssignedOnPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "TestPartialPurchaseOrderPreview"
+    "method": "TestPartialPurchaseOrderPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134762,
     "codeunitName": "Test Purchase Preview",
-    "method": "VendLedgerEntryIsClosedInPostingPreview"
+    "method": "VendLedgerEntryIsClosedInPostingPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "PostDeferralsWithBlankDescriptionWhenOmitDefaultDescriptionDisabledOnDeferralGLAccount"
+    "method": "PostDeferralsWithBlankDescriptionWhenOmitDefaultDescriptionDisabledOnDeferralGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "PostDeferralsWithBlankDescriptionWhenOmitDefaultDescriptionEnabledOnDeferralGLAccount"
+    "method": "PostDeferralsWithBlankDescriptionWhenOmitDefaultDescriptionEnabledOnDeferralGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "PostDeferralsWithDescriptionWhenOmitDefaultDescriptionEnabledOnDeferralGLAccount"
+    "method": "PostDeferralsWithDescriptionWhenOmitDefaultDescriptionEnabledOnDeferralGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "T459058_PurchaseInvoiceDeferralScheduleStartDateChange_WithGeneralLedgerSetupDateLimits"
+    "method": "T459058_PurchaseInvoiceDeferralScheduleStartDateChange_WithGeneralLedgerSetupDateLimits",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestCopyPostedInvoiceWithDeferral"
+    "method": "TestCopyPostedInvoiceWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestCopyPostedInvoiceWithDeferralToReturnOrder"
+    "method": "TestCopyPostedInvoiceWithDeferralToReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestCopyPostedInvoiceWithResourceAndDeferral"
+    "method": "TestCopyPostedInvoiceWithResourceAndDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestOpenPostedPurchaseInvoiceDeferralScheduleNeg"
+    "method": "TestOpenPostedPurchaseInvoiceDeferralScheduleNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestOpenPostedPurchaseInvoiceDeferralSchedulePos"
+    "method": "TestOpenPostedPurchaseInvoiceDeferralSchedulePos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoCrMemosWithDeferralConfirmNo"
+    "method": "TestPostBatchTwoCrMemosWithDeferralConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoCrMemosWithDeferralConfirmYes"
+    "method": "TestPostBatchTwoCrMemosWithDeferralConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmNo"
+    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmYes"
+    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmYesBackground"
+    "method": "TestPostBatchTwoInvoicesWithDeferralConfirmYesBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoOrdersWithDeferralConfirmNo"
+    "method": "TestPostBatchTwoOrdersWithDeferralConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostBatchTwoOrdersWithDeferralConfirmYes"
+    "method": "TestPostBatchTwoOrdersWithDeferralConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostCreditMemoWithDeferral"
+    "method": "TestPostCreditMemoWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostCreditMemoWithPartialDeferral"
+    "method": "TestPostCreditMemoWithPartialDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceTwoLinesWithDeferral"
+    "method": "TestPostInvoiceTwoLinesWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithCurrencyAndDeferral"
+    "method": "TestPostInvoiceWithCurrencyAndDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferral"
+    "method": "TestPostInvoiceWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferralDeferralHeaderZero"
+    "method": "TestPostInvoiceWithDeferralDeferralHeaderZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferralDeletesDeferralHdrAndLines"
+    "method": "TestPostInvoiceWithDeferralDeletesDeferralHdrAndLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferralNoDeferralHeader"
+    "method": "TestPostInvoiceWithDeferralNoDeferralHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferralNoDeferralLines"
+    "method": "TestPostInvoiceWithDeferralNoDeferralLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithDeferralOneZeroDeferralLine"
+    "method": "TestPostInvoiceWithDeferralOneZeroDeferralLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostInvoiceWithPartialDeferral"
+    "method": "TestPostInvoiceWithPartialDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostOrderWithDeferral"
+    "method": "TestPostOrderWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostPartialOrderTwoLinesWithDeferral"
+    "method": "TestPostPartialOrderTwoLinesWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostPartialOrderWithCurrencyAndDeferral"
+    "method": "TestPostPartialOrderWithCurrencyAndDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostPartialOrderWithDeferral"
+    "method": "TestPostPartialOrderWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostPartialOrderWithDeferralMultipleTimes"
+    "method": "TestPostPartialOrderWithDeferralMultipleTimes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostPartialOrderWithPartialDeferral"
+    "method": "TestPostPartialOrderWithPartialDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPostReturnOrderWithDeferral"
+    "method": "TestPostReturnOrderWithDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPurchaseReturnOrderWithItem"
+    "method": "TestPurchaseReturnOrderWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134804,
     "codeunitName": "RED Test Unit for Purch Doc",
-    "method": "TestPurchaseReturnOrderWithItemReturnStartDate"
+    "method": "TestPurchaseReturnOrderWithItemReturnStartDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134824,
     "codeunitName": "UT Vendor Table",
-    "method": "TestGetVendorNoGetVendorByName_CaseSensitive_Blocked"
+    "method": "TestGetVendorNoGetVendorByName_CaseSensitive_Blocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "PostPurchaseInvoiceWithAllocationAccountUsingFixAccountSplitAmount"
+    "method": "PostPurchaseInvoiceWithAllocationAccountUsingFixAccountSplitAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "PostPurchaseInvoiceWithAllocationAccountUsingSplitQuantity"
+    "method": "PostPurchaseInvoiceWithAllocationAccountUsingSplitQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateBalancingAccountVariableGLAllocation"
+    "method": "TestAllocateBalancingAccountVariableGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToDifferentAccountsInheritFromParentVariableGLAllocation"
+    "method": "TestAllocateToDifferentAccountsInheritFromParentVariableGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToDifferentAccountsPerQuantityGLAllocation"
+    "method": "TestAllocateToDifferentAccountsPerQuantityGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToDifferentAccountsVariableGLAllocation"
+    "method": "TestAllocateToDifferentAccountsVariableGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToSameAccountDifferentDimensionsVariableGLAllocation"
+    "method": "TestAllocateToSameAccountDifferentDimensionsVariableGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToSameAccountDifferentDimensionsVariableGLAllocationIntheritFromParent"
+    "method": "TestAllocateToSameAccountDifferentDimensionsVariableGLAllocationIntheritFromParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToSameAccountFixedGLAllocation"
+    "method": "TestAllocateToSameAccountFixedGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestAllocateToSameAccountFixedPerQuantityGLAllocation"
+    "method": "TestAllocateToSameAccountFixedPerQuantityGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestOverrideGLAllocation"
+    "method": "TestOverrideGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestOverrideGLAllocationInheritFromParent"
+    "method": "TestOverrideGLAllocationInheritFromParent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestOverrideGLAllocationIsDeletedIfLineChanged"
+    "method": "TestOverrideGLAllocationIsDeletedIfLineChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestOverrideGLAllocationSplitPerQuantity"
+    "method": "TestOverrideGLAllocationSplitPerQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestReplaceAllocationAccountWithLinesPerAmountGLAllocation"
+    "method": "TestReplaceAllocationAccountWithLinesPerAmountGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestReplaceAllocationAccountWithLinesPerQuantityGLAllocation"
+    "method": "TestReplaceAllocationAccountWithLinesPerQuantityGLAllocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "PostPurchaseOrderWithOverReceipt"
+    "method": "PostPurchaseOrderWithOverReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "PostPurchaseOrderWithOverReceiptWithApproval"
+    "method": "PostPurchaseOrderWithOverReceiptWithApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "PurchaseOrderOverReceiptQuantityUndoReceipt"
+    "method": "PurchaseOrderOverReceiptQuantityUndoReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "ValidateOverReceiptQtyWithApprovalNeeded_WarehouseActivityLine"
+    "method": "ValidateOverReceiptQtyWithApprovalNeeded_WarehouseActivityLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "ValidateOverReceiptQtyWithApprovalNeeded2_WarehouseActivityLine"
+    "method": "ValidateOverReceiptQtyWithApprovalNeeded2_WarehouseActivityLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "ValidatePurchaseLineQtyToReceiveTwoTimesWithReceiveUT"
+    "method": "ValidatePurchaseLineQtyToReceiveTwoTimesWithReceiveUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134851,
     "codeunitName": "Purchase Over Receipt",
-    "method": "ValidateWarehouseReceiptLineQtyToReceiveTwoTimesWithReceiveUT"
+    "method": "ValidateWarehouseReceiptLineQtyToReceiveTwoTimesWithReceiveUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "ErrorMessagesPagePurchasePostBatchMgtRunWithUIPostsFilteredOutRecords"
+    "method": "ErrorMessagesPagePurchasePostBatchMgtRunWithUIPostsFilteredOutRecords",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "ErrorOnPostSelectedCreditMemo"
+    "method": "ErrorOnPostSelectedCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "ErrorOnPostSelectedInvoice"
+    "method": "ErrorOnPostSelectedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "ErrorOnPostSelectedOrder"
+    "method": "ErrorOnPostSelectedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "ErrorOnPostSelectedReturnOrder"
+    "method": "ErrorOnPostSelectedReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "PostSelectedCreditMemo"
+    "method": "PostSelectedCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "PostSelectedInvoice"
+    "method": "PostSelectedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "PostSelectedOrder"
+    "method": "PostSelectedOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "PostSelectedReturnOrder"
+    "method": "PostSelectedReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134892,
     "codeunitName": "Purch. Batch Document Posting",
-    "method": "PurchasePostBatchMgtRunWithUIPostsFilteredOutRecordsBackground"
+    "method": "PurchasePostBatchMgtRunWithUIPostsFilteredOutRecordsBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CanCancelPurchaseCrMemoWithNonInventoryItemWhenCOGSAccountIsEmpty"
+    "method": "CanCancelPurchaseCrMemoWithNonInventoryItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CanCancelPurchaseCrMemoWithServiceItemWhenCOGSAccountIsEmpty"
+    "method": "CanCancelPurchaseCrMemoWithServiceItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelCorrectiveCreditMemo"
+    "method": "CancelCorrectiveCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelCreditMemoAfterApplyUnapplyMultipleInvoices"
+    "method": "CancelCreditMemoAfterApplyUnapplyMultipleInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelCreditMemoAfterFullyApplyUnapplySingleInvoice"
+    "method": "CancelCreditMemoAfterFullyApplyUnapplySingleInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelCreditMemoAfterUnapplication"
+    "method": "CancelCreditMemoAfterUnapplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelOriginallInvoiceSecondTimeAfterCrMemoCancellation"
+    "method": "CancelOriginallInvoiceSecondTimeAfterCrMemoCancellation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CancelPurchCrMemoWithGLAccInLine"
+    "method": "CancelPurchCrMemoWithGLAccInLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCorrectiveInvoice"
+    "method": "CannotCancelCorrectiveInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCreditMemoIfInvoiceAppliedPartially"
+    "method": "CannotCancelCreditMemoIfInvoiceAppliedPartially",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfAlreadyCancelled"
+    "method": "CannotCancelCrMemoIfAlreadyCancelled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfInvPostPeriodIsClosed"
+    "method": "CannotCancelCrMemoIfInvPostPeriodIsClosed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfItemIsBlocked"
+    "method": "CannotCancelCrMemoIfItemIsBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfNotCorrectiveDoc"
+    "method": "CannotCancelCrMemoIfNotCorrectiveDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfPostingDateNotAllowed"
+    "method": "CannotCancelCrMemoIfPostingDateNotAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfVendorIsBlocked"
+    "method": "CannotCancelCrMemoIfVendorIsBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CannotCancelCrMemoIfVendorIsPrivacyBlocked"
+    "method": "CannotCancelCrMemoIfVendorIsPrivacyBlocked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CantCancelPurchaseCrMemoWithInventoryItemWhenCOGSAccountIsEmpty"
+    "method": "CantCancelPurchaseCrMemoWithInventoryItemWhenCOGSAccountIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CorrectiveInvoiceFailsIfCancelCrMemoHasBlockedAccount"
+    "method": "CorrectiveInvoiceFailsIfCancelCrMemoHasBlockedAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CorrectiveInvoiceIsRoundedWhenCancelCrMemo"
+    "method": "CorrectiveInvoiceIsRoundedWhenCancelCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "CostApplicationAfterReapplyOnSecondInvoiceCancellation"
+    "method": "CostApplicationAfterReapplyOnSecondInvoiceCancellation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_CancelCorrectiveCreditMemoFromPostedPurchCreditMemoPage"
+    "method": "UI_CancelCorrectiveCreditMemoFromPostedPurchCreditMemoPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_CancelCorrectiveCreditMemoFromPostedPurchCreditMemosPage"
+    "method": "UI_CancelCorrectiveCreditMemoFromPostedPurchCreditMemosPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_NotPossibleToCancelRegularPurchCreditMemo"
+    "method": "UI_NotPossibleToCancelRegularPurchCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_ShowCanceledCrMemoFromPostedPurchInvoicePage"
+    "method": "UI_ShowCanceledCrMemoFromPostedPurchInvoicePage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_ShowCanceledCrMemoFromPostedPurchInvoicesPage"
+    "method": "UI_ShowCanceledCrMemoFromPostedPurchInvoicesPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_ShowCorrectiveInvoiceFromPostedPurchCrMemoPage"
+    "method": "UI_ShowCorrectiveInvoiceFromPostedPurchCrMemoPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UI_ShowCorrectiveInvoiceFromPostedPurchCrMemosPage"
+    "method": "UI_ShowCorrectiveInvoiceFromPostedPurchCrMemosPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137028,
     "codeunitName": "Purch. Correct Cr. Memo",
-    "method": "UT_CannotCancelCreditMemoIfDetailedEntryDifferentFromInitialOrApplication"
+    "method": "UT_CannotCancelCreditMemoIfDetailedEntryDifferentFromInitialOrApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134831,
     "codeunitName": "Alloc. Acc. Purch. E2E Tests",
-    "method": "TestInheritFromParentRoundingDistributesCorrectly"
+    "method": "TestInheritFromParentRoundingDistributesCorrectly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134332,
     "codeunitName": "ERM Copy Purch/Sales Doc",
-    "method": "CopySalesOrderToQuoteClearsPromisedDeliveryDate"
+    "method": "CopySalesOrderToQuoteClearsPromisedDeliveryDate",
+    "scope": "BCApps"
   }
 ]

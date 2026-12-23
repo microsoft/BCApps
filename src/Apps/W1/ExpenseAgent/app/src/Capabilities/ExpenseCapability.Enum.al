@@ -145,4 +145,40 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Card Receipt Replace', Locked = true;
     }
+
+    /// <summary>
+    /// Enabled category policies require itemization except for mileage and per diem expenses.
+    /// </summary>
+    value(15; ItemizationForPolicies)
+    {
+        Caption = 'Itemization For Policies', Locked = true;
+    }
+
+    /// <summary>
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything, and
+    /// the receipt of a corporate card expense report line on an open expense report can be declared lost
+    /// (expenseReportLines create/cancelNoReceiptDeclaration). Requires Allow No Receipt in Expense Agent Setup.
+    /// </summary>
+    value(16; ReceiptCompliance)
+    {
+        Caption = 'Receipt Compliance', Locked = true;
+    }
+
+    /// <summary>
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Allow Change Interim Approver" are enabled in the Expense Agent Setup.
+    /// </summary>
+    value(17; InterimApproverChange)
+    {
+        Caption = 'Interim Approver Change', Locked = true;
+    }
+
+    /// <summary>
+    /// Travel requests, expenses and expense report lines accept startTimeZone and endTimeZone (Windows time zone IDs)
+    /// next to their UTC start and end date-times, and per diem uses the local calendar days of the trip.
+    /// </summary>
+    value(18; PerDiemTimeZones)
+    {
+        Caption = 'Per Diem Time Zones', Locked = true;
+    }
 }

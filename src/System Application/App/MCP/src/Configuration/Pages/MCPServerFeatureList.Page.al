@@ -130,10 +130,15 @@ page 8368 "MCP Server Feature List"
 
     local procedure InsertRow(NewFeature: Enum "MCP Server Feature")
     var
+        MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
         ServerFeature: Interface "MCP Server Features";
         ParentFeature: Enum "MCP Server Feature";
         Indentation: Integer;
     begin
+        if NewFeature = NewFeature::"Agent Tools" then
+            if not MCPAgentToolsFeature.IsAvailable() then
+                exit;
+
         ServerFeature := NewFeature;
         if ServerFeature.TryGetParentFeature(ParentFeature) then
             Indentation := 1; // sub-feature: always shown, indented beneath its parent
@@ -151,15 +156,8 @@ page 8368 "MCP Server Feature List"
 
     local procedure SetActive(NewActive: Boolean)
     var
-        MCPBillingConfirmation: Page "MCP Billing Confirmation";
         ServerFeature: Interface "MCP Server Features";
     begin
-        if NewActive and (Rec.Feature = Rec.Feature::"Data Query Tools") then begin
-            MCPBillingConfirmation.SetFeature(Rec.Feature);
-            if MCPBillingConfirmation.RunModal() <> Action::Yes then
-                exit;
-        end;
-
         ServerFeature := Rec.Feature;
         ServerFeature.SetActive(ParentSystemId, NewActive);
 

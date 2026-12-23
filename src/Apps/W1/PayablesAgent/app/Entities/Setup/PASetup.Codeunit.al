@@ -275,6 +275,11 @@ codeunit 3343 "PA Setup"
         exit(not PAV1V2Flag.IsV2Active());
     end;
 
+    internal procedure SupportsDraftReview(): Boolean
+    begin
+        exit(not PAV1V2Flag.IsV2Active());
+    end;
+
     internal procedure SupportsAdditionalFields(): Boolean
     begin
         exit(not IsV2);

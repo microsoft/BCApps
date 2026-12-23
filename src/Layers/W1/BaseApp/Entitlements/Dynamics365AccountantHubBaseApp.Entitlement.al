@@ -14,6 +14,7 @@ entitlement "Dynamics 365 - Accountant Hub BaseApp"
                          "D365 DIM CORRECTION",
                          "D365 JOBS, EDIT",
                          "D365 MONITOR FIELDS",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Security - Baseapp";
 }

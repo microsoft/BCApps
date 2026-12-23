@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
@@ -33,6 +34,7 @@ codeunit 148338 "Expense Permissions Test"
         AutomationPermissionSetTok: Label 'Exp. Auto Test', Locked = true;
         D365BasicPermissionSetTok: Label 'D365 BASIC', Locked = true;
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         DetailOnlyPermissionSetTok: Label 'Exp. Detail Test', Locked = true;
         HeaderModifyPermissionErr: Label 'TableData %1 %2 IndirectModify', Comment = '%1 = Spend Request table ID, %2 = Spend Request table caption', Locked = true;
         RequestMustBeOpenErr: Label 'The %1 %2 must have the status %3.', Comment = '%1 = document type description, %2 = document number, %3 = Open status';
@@ -94,6 +96,28 @@ codeunit 148338 "Expense Permissions Test"
     end;
 
     [Test]
+    procedure ExpenseAgentAndEditRoleConvertTripTimeZones()
+    var
+        TripDateTime: DateTime;
+        AgentLocalDate: Date;
+        EditRoleLocalDate: Date;
+    begin
+        // [SCENARIO] The Expense Agent and the Expense Management edit role can validate a trip time zone and convert trip date-times to local dates.
+        Initialize();
+
+        // [GIVEN] A trip date-time of 1 March 2025 23:30 UTC and the Tokyo time zone.
+        Evaluate(TripDateTime, '2025-03-01T23:30:00Z', 9);
+
+        // [WHEN] The time zone is validated and the trip date-time is converted to the local date, once with each permission set.
+        AgentLocalDate := ConvertTripTimeZoneWithPermissionSet(ExpenseAgentPermissionSetTok, TripDateTime, TokyoTimeZoneTxt);
+        EditRoleLocalDate := ConvertTripTimeZoneWithPermissionSet('Expense Mgmt. Edit', TripDateTime, TokyoTimeZoneTxt);
+
+        // [THEN] Both get the local date in Tokyo, 2 March.
+        Assert.AreEqual(20250302D, AgentLocalDate, 'The Expense Agent must get the local date in Tokyo.');
+        Assert.AreEqual(20250302D, EditRoleLocalDate, 'The Expense Management edit role must get the local date in Tokyo.');
+    end;
+
+    [Test]
     procedure ExpenseMgmtReadRetainsAppPermissions()
     begin
         // [SCENARIO] The read role retains app-owned reads without granting BaseApp request access.
@@ -112,6 +136,20 @@ codeunit 148338 "Expense Permissions Test"
     begin
         // [SCENARIO] The admin role retains app-owned writes without granting BaseApp request access.
         VerifyExpenseMgmtPermissions('Expense Mgmt. Admin', true, true);
+    end;
+
+    [Test]
+    procedure ExpenseMgmtEditCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management edit role can create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Edit');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtAdminCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management admin role inherits permission to create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Admin');
     end;
 
     [Test]
@@ -700,6 +738,40 @@ codeunit 148338 "Expense Permissions Test"
         Assert.AreEqual(ExpectedCount, AccessControl.Count(), 'The number of matching Expense Agent permissions is incorrect.');
     end;
 
+    local procedure VerifyAutomaticCardCreationWithRole(PermissionSetId: Code[20])
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeriesLine: Record "No. Series Line";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        CorpCardPage: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A provider has an automatic card number series, and the caller has only the selected Expense Management role.
+        CorpCardTestLib.InitializeCorpCardData();
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+
+        // [WHEN] A card is created through its page without entering an identifier.
+        CorpCardPage.OpenNew();
+        CorpCardPage."Provider Code".SetValue('CORPCARDCSV');
+        CorpCardPage."Masked Card No.".SetValue('0001');
+        CorpCardPage.Close();
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] The card is saved with the first automatic identifier, and the number series records its use.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", SeriesCode);
+        NoSeriesLine.SetRange("Series Code", SeriesCode);
+        NoSeriesLine.FindFirst();
+        NoSeriesLine.TestField("Last No. Used", 'CSV0001');
+    end;
+
     local procedure VerifyExpenseMgmtPermissions(PermissionSetId: Code[20]; CanEdit: Boolean; CanMaintainSetup: Boolean)
     var
         SpendRequest: Record "Spend Request";
@@ -946,6 +1018,16 @@ codeunit 148338 "Expense Permissions Test"
     begin
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
         Assert.IsFalse(ExpenseUser.ReadPermission(), 'The caller must not have direct access to Expense User.');
+    end;
+
+    local procedure ConvertTripTimeZoneWithPermissionSet(PermissionSetName: Code[20]; TripDateTime: DateTime; TimeZoneId: Text[180]) LocalDate: Date
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+    begin
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetName);
+        ExpenseTripTimeZone.ValidateTimeZone(TimeZoneId);
+        LocalDate := ExpenseTripTimeZone.GetLocalDate(TripDateTime, TimeZoneId);
+        RestoreFullPermissions();
     end;
 
     local procedure RestoreFullPermissions()

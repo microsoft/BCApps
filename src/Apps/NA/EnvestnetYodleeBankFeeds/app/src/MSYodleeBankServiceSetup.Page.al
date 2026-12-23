@@ -308,10 +308,8 @@ page 1450 "MS - Yodlee Bank Service Setup"
                 ToolTip = 'Verify that the Envestnet Yodlee service has been configured correctly. A consumer account is automatically created when the service is enabled.';
 
                 trigger OnAction();
-                var
-                    MSYodleeBankSession: Record "MS - Yodlee Bank Session";
                 begin
-                    MSYodleeBankSession.ResetSessionTokens();
+                    Rec.ResetSessionTokens();
                     Rec.CheckSetup();
                 end;
             }
@@ -323,10 +321,8 @@ page 1450 "MS - Yodlee Bank Service Setup"
                 ToolTip = 'Reset any active session tokens.';
 
                 trigger OnAction();
-                var
-                    MSYodleeBankSession: Record "MS - Yodlee Bank Session";
                 begin
-                    MSYodleeBankSession.ResetSessionTokens();
+                    Rec.ResetSessionTokens();
                 end;
             }
             action(Disable)
@@ -577,17 +573,10 @@ page 1450 "MS - Yodlee Bank Service Setup"
 
     local procedure ValidateEnabled();
     var
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
         MSYodleeServiceMgt: Codeunit "MS - Yodlee Service Mgt.";
         EmptyGuid: Guid;
     begin
-        if MSYodleeBankSession.GET() then begin
-            MSYodleeBankSession."Cob. Token Last Date Updated" := 0DT;
-            MSYodleeBankSession."Cons. Token Last Date Updated" := 0DT;
-            CLEAR(MSYodleeBankSession."Cobrand Session Token");
-            CLEAR(MSYodleeBankSession."Consumer Session Token");
-            MSYodleeBankSession.MODIFY(true);
-        end;
+        Rec.DeleteSessionTokens();
 
         if (not Rec.Enabled) and (Rec."Consumer Name" <> '') and Rec.HasPassword(Rec."Consumer Password") then
             if CONFIRM(RemoveConsumerOnDisableQst, true) then begin

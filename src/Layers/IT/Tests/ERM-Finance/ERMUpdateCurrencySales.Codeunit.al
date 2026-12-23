@@ -33,6 +33,84 @@
         CannotUpdateLCYCodeErr: Label 'You cannot update the local currency code because there are posted general ledger entries.';
 
     [Test]
+    procedure ModifyPostedSalesInvoiceUpdatesOnlyCurrencyFactor()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        UpdateCurrencyFactor: Codeunit "Update Currency Factor";
+    begin
+        // [SCENARIO 666333] Updating a posted sales invoice currency factor preserves unrelated header fields.
+
+        Initialize();
+
+        // [GIVEN] A sales invoice posted with a currency, posting description and posting date.
+        CreateSalesDocument(SalesHeader, CurrencyExchangeRate, SalesHeader."Document Type"::Invoice);
+        SalesHeader.Validate("Posting Date", WorkDate());
+        SalesHeader.Validate("Posting Description", 'Original description');
+        SalesHeader.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+
+        // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
+        SalesInvoiceHeader."Currency Factor" := 2;
+        SalesInvoiceHeader."Posting Description" := 'Changed description';
+        SalesInvoiceHeader."Posting Date" := WorkDate() + 1;
+
+        // [WHEN] The posted sales invoice currency factor is updated.
+        UpdateCurrencyFactor.ModifyPostedSalesInvoice(SalesInvoiceHeader);
+
+        // [THEN] Only the currency factor changes in the returned header.
+        SalesInvoiceHeader.TestField("Currency Factor", 2);
+        SalesInvoiceHeader.TestField("Posting Description", 'Original description');
+        SalesInvoiceHeader.TestField("Posting Date", WorkDate());
+
+        // [THEN] Only the currency factor changes in the stored header.
+        SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
+        SalesInvoiceHeader.TestField("Currency Factor", 2);
+        SalesInvoiceHeader.TestField("Posting Description", 'Original description');
+        SalesInvoiceHeader.TestField("Posting Date", WorkDate());
+    end;
+
+    [Test]
+    procedure ModifyPostedSalesCreditMemoUpdatesOnlyCurrencyFactor()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        UpdateCurrencyFactor: Codeunit "Update Currency Factor";
+    begin
+        // [SCENARIO 666333] Updating a posted sales credit memo currency factor preserves unrelated header fields.
+
+        Initialize();
+
+        // [GIVEN] A sales credit memo posted with a currency, posting description and posting date.
+        CreateSalesDocument(SalesHeader, CurrencyExchangeRate, SalesHeader."Document Type"::"Credit Memo");
+        SalesHeader.Validate("Posting Date", WorkDate());
+        SalesHeader.Validate("Posting Description", 'Original description');
+        SalesHeader.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+
+        // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
+        SalesCrMemoHeader."Currency Factor" := 2;
+        SalesCrMemoHeader."Posting Description" := 'Changed description';
+        SalesCrMemoHeader."Posting Date" := WorkDate() + 1;
+
+        // [WHEN] The posted sales credit memo currency factor is updated.
+        UpdateCurrencyFactor.ModifyPostedSalesCreditMemo(SalesCrMemoHeader);
+
+        // [THEN] Only the currency factor changes in the returned header.
+        SalesCrMemoHeader.TestField("Currency Factor", 2);
+        SalesCrMemoHeader.TestField("Posting Description", 'Original description');
+        SalesCrMemoHeader.TestField("Posting Date", WorkDate());
+
+        // [THEN] Only the currency factor changes in the stored header.
+        SalesCrMemoHeader.Get(SalesCrMemoHeader."No.");
+        SalesCrMemoHeader.TestField("Currency Factor", 2);
+        SalesCrMemoHeader.TestField("Posting Description", 'Original description');
+        SalesCrMemoHeader.TestField("Posting Date", WorkDate());
+    end;
+
+    [Test]
     [HandlerFunctions('CurrencyExchangeRateSendNotificationHandler')]
     [Scope('OnPrem')]
     procedure ModifyPostingDateOnInvoice()

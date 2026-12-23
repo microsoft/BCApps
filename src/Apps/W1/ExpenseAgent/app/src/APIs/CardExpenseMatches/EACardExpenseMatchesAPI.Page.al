@@ -54,7 +54,7 @@ page 7425 "EA Card Expense Matches API"
                 }
                 field(cardLast4; Rec."Card Last 4")
                 {
-                    Caption = 'Card Last 4';
+                    Caption = 'Card Identification Digits';
                 }
                 field(expenseId; Rec."Expense SystemId")
                 {

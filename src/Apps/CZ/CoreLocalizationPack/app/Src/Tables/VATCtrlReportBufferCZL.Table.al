@@ -49,7 +49,8 @@ table 31109 "VAT Ctrl. Report Buffer CZL"
         {
             Caption = 'Bill-to/Pay-to No.';
             DataClassification = SystemMetadata;
-            TableRelation = if (Type = const(Purchase)) Vendor else
+            TableRelation =
+            if (Type = const(Purchase)) Vendor else
             if (Type = const(Sale)) Customer;
         }
         field(16; "VAT Registration No."; Text[20])
@@ -129,7 +130,7 @@ table 31109 "VAT Ctrl. Report Buffer CZL"
         }
         field(43; "Corrections for Bad Receivable"; Enum "VAT Ctrl. Report Corect. CZL")
         {
-            Caption = 'Corrections for Bad Receivable';
+            Caption = 'Corrections';
             DataClassification = SystemMetadata;
         }
         field(45; "Ratio Use"; Boolean)
