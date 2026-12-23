@@ -2277,10 +2277,7 @@ xmlport 5801 "Export Item Data"
         NotTestEnvironmentErr: Label 'This function is only available in the demo company or in a sandbox environment.';
     begin
         CompanyInformation.Get();
-        if CompanyInformation."Demo Company" then
-            exit;
-
-        if not EnvironmentInformation.IsSandbox() then
+        if not (EnvironmentInformation.IsSandbox() or CompanyInformation."Demo Company") then
             Error(NotTestEnvironmentErr);
     end;
 }
