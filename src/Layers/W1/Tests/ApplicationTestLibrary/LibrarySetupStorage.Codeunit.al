@@ -92,10 +92,8 @@ codeunit 131009 "Library - Setup Storage"
         while Index > 0 do begin
             RecordRefSource := RecordRefStorage[Index];
             RecordRefDestination.Open(RecordRefSource.Number);
-            RecordRefDestination.Get(RecordRefSource.RecordId);
             CopyFields(RecordRefSource, RecordRefDestination);
-            if RecordRefDestination.IsDirty() then
-                RecordRefDestination.Modify();
+            RecordRefDestination.Modify();
             RecordRefDestination.Close();
             Index -= 1;
         end;
@@ -117,8 +115,7 @@ codeunit 131009 "Library - Setup Storage"
     begin
         for i := 1 to RecordRefSource.FieldCount do begin
             SourceFieldRef := RecordRefSource.FieldIndex(i);
-            // Modify only writes BLOBs that have been written to, so copying the saved BLOB values never restored them; it would only make IsDirty true.
-            if (SourceFieldRef.Class = FieldClass::Normal) and (SourceFieldRef.Type <> FieldType::BLOB) then begin
+            if SourceFieldRef.Class = FieldClass::Normal then begin
                 DestinationFieldRef := RecordRefDestination.Field(SourceFieldRef.Number);
                 DestinationFieldRef.Value(SourceFieldRef.Value)
             end;

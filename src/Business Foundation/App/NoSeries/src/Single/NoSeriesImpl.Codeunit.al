@@ -168,14 +168,12 @@ codeunit 304 "No. Series - Impl."
         end;
 
         // If Date Order is required for this No. Series, make sure the usage date is not before the last date used
-        if UsageDate < NoSeriesLine."Last Date Used" then begin
-            NoSeriesRec.SetLoadFields(Code, "Date Order");
-            NoSeriesRec.Get(NoSeriesCode);
-            if NoSeriesRec."Date Order" then begin
-                if HideErrorsAndWarnings then
-                    exit(false);
-                NoSeriesErrorsImpl.Throw(StrSubstNo(CannotAssignNewBeforeDateErr, NoSeriesRec.Code, NoSeriesLine."Last Date Used"), NoSeriesLine, NoSeriesErrorsImpl.OpenNoSeriesLinesAction());
-            end;
+        NoSeriesRec.SetLoadFields(Code, "Date Order");
+        NoSeriesRec.Get(NoSeriesCode);
+        if NoSeriesRec."Date Order" and (UsageDate < NoSeriesLine."Last Date Used") then begin
+            if HideErrorsAndWarnings then
+                exit(false);
+            NoSeriesErrorsImpl.Throw(StrSubstNo(CannotAssignNewBeforeDateErr, NoSeriesRec.Code, NoSeriesLine."Last Date Used"), NoSeriesLine, NoSeriesErrorsImpl.OpenNoSeriesLinesAction());
         end;
         exit(true);
     end;

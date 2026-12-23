@@ -463,21 +463,15 @@ codeunit 131000 "Library - Utility"
     var
         NoSeries: Record "No. Series";
         NoSeriesCodeunit: Codeunit "No. Series";
-        NextNo: Code[20];
     begin
-        // The series normally exists, so only read and lock the No. Series header when getting the next number fails.
-        NextNo := NoSeriesCodeunit.GetNextNo(GUIDTok, WorkDate(), true);
-        if NextNo = '' then begin
-            NoSeries.ReadIsolation(IsolationLevel::UpdLock);
-            if not NoSeries.Get(GUIDTok) then begin
-                LibraryNoSeries.CreateNoSeries(GUIDTok, true, true, false);
-                LibraryNoSeries.CreateNoSeriesLine(GUIDTok, 1,
-                    PadStr(InsStr(GUIDTok, '00000000', 3), 10),
-                    PadStr(InsStr(GUIDTok, '99999999', 3), 10));
-            end;
-            NextNo := NoSeriesCodeunit.GetNextNo(GUIDTok);
+        NoSeries.ReadIsolation(IsolationLevel::UpdLock);
+        if not NoSeries.Get(GUIDTok) then begin
+            LibraryNoSeries.CreateNoSeries(GUIDTok, true, true, false);
+            LibraryNoSeries.CreateNoSeriesLine(GUIDTok, 1,
+                PadStr(InsStr(GUIDTok, '00000000', 3), 10),
+                PadStr(InsStr(GUIDTok, '99999999', 3), 10));
         end;
-        exit(CopyStr(NextNo, 1, 10));
+        exit(CopyStr(NoSeriesCodeunit.GetNextNo(GUIDTok), 1, 10));
     end;
 
     procedure GetEmptyGuid(): Guid
