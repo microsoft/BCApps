@@ -43,12 +43,17 @@ codeunit 3353 "MX Interfactura Impl." implements IDocumentSender, IDocumentRecei
 
     procedure GetResponse(var EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"; SendContext: Codeunit SendContext): Boolean
     var
+        Status: Enum "E-Document Service Status";
         HttpRequest: HttpRequestMessage;
         HttpResponse: HttpResponseMessage;
         Success: Boolean;
     begin
         MXEDocumentFeature.CheckEnabled();
-        Success := InterfacturaProcessing.GetDocumentResponse(EDocument, EDocumentService, HttpRequest, HttpResponse);
+        if EDocument."CFDI Cancellation ID" <> '' then begin
+            Success := InterfacturaProcessing.CheckCancellationStatus(EDocument, EDocumentService, HttpRequest, HttpResponse, Status);
+            SendContext.Status().SetStatus(Status);
+        end else
+            Success := InterfacturaProcessing.GetDocumentResponse(EDocument, EDocumentService, HttpRequest, HttpResponse);
         SendContext.Http().SetHttpRequestMessage(HttpRequest);
         SendContext.Http().SetHttpResponseMessage(HttpResponse);
         exit(Success);

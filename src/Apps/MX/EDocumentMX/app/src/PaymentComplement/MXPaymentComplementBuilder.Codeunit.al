@@ -216,7 +216,7 @@ codeunit 3356 "MX Payment Complement Builder"
             Dom.AddElementWithPrefix(TransfersNode, 'TrasladoDR', '', 'pago20', PagosNamespaceTok, TransferNode);
             Helper.AddAttribute(TransferNode, 'BaseDR', FormatDecimal(Base, 2));
             Helper.AddAttribute(TransferNode, 'ImpuestoDR', '002');
-            if (Rate = 0) and (VATEntry.Base = 0) then begin
+            if IsVATExemptEntry(VATEntry) then begin
                 Helper.AddAttribute(TransferNode, 'TipoFactorDR', 'Exento');
                 BaseExempt += Base / EquivalenciaDR;
             end else begin
@@ -257,6 +257,15 @@ codeunit 3356 "MX Payment Complement Builder"
         AddPaymentTransfer(TransfersNode, Helper, Dom, Base8, Tax8, 8, false);
         AddPaymentTransfer(TransfersNode, Helper, Dom, Base0, Tax0, 0, false);
         AddPaymentTransfer(TransfersNode, Helper, Dom, BaseExempt, 0, 0, true);
+    end;
+
+    local procedure IsVATExemptEntry(VATEntry: Record "VAT Entry"): Boolean
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        if not VATPostingSetup.Get(VATEntry."VAT Bus. Posting Group", VATEntry."VAT Prod. Posting Group") then
+            exit(false);
+        exit(VATPostingSetup."CFDI VAT Exemption");
     end;
 
     local procedure GetVATRate(VATEntry: Record "VAT Entry"): Decimal

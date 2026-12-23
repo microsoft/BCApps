@@ -26,10 +26,10 @@ page 3377 "EDoc CFDI Data Part MX"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the SAT export code (Exportacion) sent in the CFDI.';
                 }
-                field("CFDI Exchange Rate USD"; Rec."CFDI Exchange Rate USD")
+                field("CFDI Exchange Rate"; Rec."CFDI Exchange Rate USD")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies the USD exchange rate (TipoCambioUSD) sent in the foreign trade complement.';
+                    ToolTip = 'Specifies the exchange rate (TipoCambioUSD) sent in the foreign trade complement.';
                 }
                 field("CFDI Foreign Trade"; Rec."CFDI Foreign Trade")
                 {

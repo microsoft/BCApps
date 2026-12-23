@@ -20,7 +20,7 @@ tableextension 3376 "E-Document MX" extends "E-Document"
         field(3354; "CFDI Exchange Rate USD"; Decimal)
         {
             DataClassification = CustomerContent;
-            Caption = 'Exchange Rate USD';
+            Caption = 'Exchange Rate';
             AutoFormatType = 0;
             DecimalPlaces = 0 : 6;
         }

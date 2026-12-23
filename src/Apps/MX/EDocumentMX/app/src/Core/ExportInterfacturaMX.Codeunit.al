@@ -432,9 +432,56 @@ codeunit 3354 "Export Interfactura MX"
         );
     end;
 
-    local procedure GetReportedLineAmount(SalesInvoiceLine: Record "Sales Invoice Line"): Decimal
+    local procedure AccumulateTaxByRate(var TempTaxByRate: Record "VAT Amount Line" temporary; VATPercent: Decimal; BaseAmount: Decimal)
+    var
+        VATIdentifier: Code[20];
     begin
-        exit(SalesInvoiceLine.Quantity * SalesInvoiceLine."Unit Price");
+        VATIdentifier := CopyStr(Format(VATPercent, 0, 9), 1, MaxStrLen(TempTaxByRate."VAT Identifier"));
+        if not TempTaxByRate.Get(VATIdentifier, TempTaxByRate."VAT Calculation Type"::"Normal VAT", '', '', false, true) then begin
+            TempTaxByRate.Init();
+            TempTaxByRate."VAT Identifier" := VATIdentifier;
+            TempTaxByRate."VAT Calculation Type" := TempTaxByRate."VAT Calculation Type"::"Normal VAT";
+            TempTaxByRate.Positive := true;
+            TempTaxByRate."VAT %" := VATPercent;
+            TempTaxByRate.Insert();
+        end;
+        TempTaxByRate."VAT Base" += BaseAmount;
+        TempTaxByRate."VAT Amount" += Round(BaseAmount * VATPercent / 100, 0.000001);
+        TempTaxByRate.Modify();
+    end;
+
+    local procedure AddTaxSummaryNode(var RootNode: XmlElement; var TempTaxByRate: Record "VAT Amount Line" temporary; CurrencyCode: Code[10]) TaxTotal: Decimal
+    var
+        ImpuestosNode: XmlElement;
+        TrasladosNode: XmlElement;
+        TrasladoNode: XmlElement;
+    begin
+        if not TempTaxByRate.FindSet() then
+            exit(0);
+
+        TrasladosNode := CreateCFDIElement('Traslados');
+        repeat
+            TrasladoNode := CreateCFDIElement('Traslado');
+            TrasladoNode.SetAttribute('Base', FormatAmount(TempTaxByRate."VAT Base", CurrencyCode));
+            TrasladoNode.SetAttribute('Impuesto', GetTaxCode(TempTaxByRate."VAT %", TempTaxByRate."VAT Amount"));
+            TrasladoNode.SetAttribute('TipoFactor', 'Tasa');
+            TrasladoNode.SetAttribute('TasaOCuota', PadStr(FormatDecimal(TempTaxByRate."VAT %" / 100, 6), 8, '0'));
+            TrasladoNode.SetAttribute('Importe', FormatAmount(TempTaxByRate."VAT Amount", CurrencyCode));
+            TrasladosNode.Add(TrasladoNode.AsXmlNode());
+            TaxTotal += RoundToCurrency(TempTaxByRate."VAT Amount", CurrencyCode);
+        until TempTaxByRate.Next() = 0;
+
+        ImpuestosNode := CreateCFDIElement('Impuestos');
+        ImpuestosNode.SetAttribute('TotalImpuestosTrasladados', FormatAmount(TaxTotal, CurrencyCode));
+        ImpuestosNode.Add(TrasladosNode.AsXmlNode());
+        RootNode.Add(ImpuestosNode.AsXmlNode());
+    end;
+
+    local procedure ExcludeVAT(Value: Decimal; PricesIncludingVAT: Boolean; VATPercent: Decimal): Decimal
+    begin
+        if (not PricesIncludingVAT) or (VATPercent = 0) then
+            exit(Value);
+        exit(Round(Value / (1 + VATPercent / 100), 0.000001));
     end;
 
     local procedure AddInformacionGlobalNode(var ParentNode: XmlElement; Customer: Record Customer; CFDIPeriod: Option "Diario","Semanal","Quincenal","Mensual"; PostingDate: Date)
@@ -496,9 +543,7 @@ codeunit 3354 "Export Interfactura MX"
         SubTotal: Decimal;
         Total: Decimal;
         TaxTotal: Decimal;
-        CalculatedTaxBase: Decimal;
-        CalculatedTaxTotal: Decimal;
-        SummaryVATPct: Decimal;
+        TempTaxByRate: Record "VAT Amount Line" temporary;
         CurrencyCode: Code[10];
         LineAmount: Decimal;
         LineDiscount: Decimal;
@@ -551,7 +596,7 @@ codeunit 3354 "Export Interfactura MX"
         ReceptorNode := CreateCFDIElement('Receptor');
         ReceptorNode.SetAttribute('Rfc', Customer."RFC No.");
         ReceptorNode.SetAttribute('Nombre', Customer.Name);
-        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', CompanyInfo."SAT Postal Code");
+        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', SalesCrMemoHeader."Bill-to Post Code");
         ReceptorNode.SetAttribute('RegimenFiscalReceptor', Customer."SAT Tax Regime Classification");
         ReceptorNode.SetAttribute('UsoCFDI', SalesCrMemoHeader."CFDI Purpose");
         RootNode.Add(ReceptorNode.AsXmlNode());
@@ -562,15 +607,15 @@ codeunit 3354 "Export Interfactura MX"
         if SalesCrMemoLine.FindSet() then
             repeat
                 ConceptoNode := CreateCFDIElement('Concepto');
-                LineAmount := SalesCrMemoLine.Quantity * SalesCrMemoLine."Unit Price";
-                LineDiscount := SalesCrMemoLine."Line Discount Amount";
+                LineAmount := ExcludeVAT(SalesCrMemoLine.Quantity * SalesCrMemoLine."Unit Price", SalesCrMemoHeader."Prices Including VAT", SalesCrMemoLine."VAT %");
+                LineDiscount := ExcludeVAT(SalesCrMemoLine."Line Discount Amount" + SalesCrMemoLine."Inv. Discount Amount", SalesCrMemoHeader."Prices Including VAT", SalesCrMemoLine."VAT %");
                 ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(SalesCrMemoLine.Type, SalesCrMemoLine."No."));
                 ConceptoNode.SetAttribute('NoIdentificacion', SalesCrMemoLine."No.");
                 ConceptoNode.SetAttribute('Cantidad', Format(SalesCrMemoLine.Quantity, 0, 9));
                 ConceptoNode.SetAttribute('ClaveUnidad', SATUtilities.GetSATUnitofMeasure(SalesCrMemoLine."Unit of Measure Code"));
                 ConceptoNode.SetAttribute('Unidad', SalesCrMemoLine."Unit of Measure Code");
                 ConceptoNode.SetAttribute('Descripcion', EncodeString(SalesCrMemoLine.Description));
-                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(SalesCrMemoLine."Unit Price", 6));
+                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(ExcludeVAT(SalesCrMemoLine."Unit Price", SalesCrMemoHeader."Prices Including VAT", SalesCrMemoLine."VAT %"), 6));
                 ConceptoNode.SetAttribute('Importe', FormatDecimal(LineAmount, 6));
                 ConceptoNode.SetAttribute('Descuento', FormatDecimal(LineDiscount, 6));
                 TotalDiscount += Round(LineDiscount, 0.000001);
@@ -578,9 +623,7 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptoNode.SetAttribute('ObjetoImp', '02');
 
                 if SalesCrMemoLine."VAT %" <> 0 then begin
-                    CalculatedTaxBase += SalesCrMemoLine.Amount;
-                    CalculatedTaxTotal += Round(SalesCrMemoLine.Amount * SalesCrMemoLine."VAT %" / 100, 0.000001);
-                    SummaryVATPct := SalesCrMemoLine."VAT %";
+                    AccumulateTaxByRate(TempTaxByRate, SalesCrMemoLine."VAT %", SalesCrMemoLine.Amount);
 
                     ImpuestosNode := CreateCFDIElement('Impuestos');
                     TrasladosNode := CreateCFDIElement('Traslados');
@@ -600,22 +643,8 @@ codeunit 3354 "Export Interfactura MX"
 
         RootNode.Add(ConceptosNode.AsXmlNode());
 
-        TaxTotal := CalculatedTaxTotal;
+        TaxTotal := AddTaxSummaryNode(RootNode, TempTaxByRate, CurrencyCode);
         SetDocumentTotals(RootNode, ConceptsSubTotal, TotalDiscount, TaxTotal, 0, CurrencyCode);
-        if TaxTotal <> 0 then begin
-            ImpuestosNode := CreateCFDIElement('Impuestos');
-            ImpuestosNode.SetAttribute('TotalImpuestosTrasladados', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode := CreateCFDIElement('Traslados');
-            TrasladoNode := CreateCFDIElement('Traslado');
-            TrasladoNode.SetAttribute('Base', FormatAmount(CalculatedTaxBase, CurrencyCode));
-            TrasladoNode.SetAttribute('Impuesto', GetTaxCode(SummaryVATPct, TaxTotal));
-            TrasladoNode.SetAttribute('TipoFactor', 'Tasa');
-            TrasladoNode.SetAttribute('TasaOCuota', PadStr(FormatDecimal(SummaryVATPct / 100, 6), 8, '0'));
-            TrasladoNode.SetAttribute('Importe', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode.Add(TrasladoNode.AsXmlNode());
-            ImpuestosNode.Add(TrasladosNode.AsXmlNode());
-            RootNode.Add(ImpuestosNode.AsXmlNode());
-        end;
     end;
 
     local procedure BuildServiceInvoiceNode(var RootNode: XmlElement; var ServiceInvoiceHeader: Record "Service Invoice Header"; var ServiceInvoiceLine: Record "Service Invoice Line")
@@ -633,9 +662,7 @@ codeunit 3354 "Export Interfactura MX"
         SubTotal: Decimal;
         Total: Decimal;
         TaxTotal: Decimal;
-        CalculatedTaxBase: Decimal;
-        CalculatedTaxTotal: Decimal;
-        SummaryVATPct: Decimal;
+        TempTaxByRate: Record "VAT Amount Line" temporary;
         CurrencyCode: Code[10];
         LineAmount: Decimal;
         LineDiscount: Decimal;
@@ -688,7 +715,7 @@ codeunit 3354 "Export Interfactura MX"
         ReceptorNode := CreateCFDIElement('Receptor');
         ReceptorNode.SetAttribute('Rfc', Customer."RFC No.");
         ReceptorNode.SetAttribute('Nombre', Customer.Name);
-        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', CompanyInfo."SAT Postal Code");
+        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', ServiceInvoiceHeader."Bill-to Post Code");
         ReceptorNode.SetAttribute('RegimenFiscalReceptor', Customer."SAT Tax Regime Classification");
         ReceptorNode.SetAttribute('UsoCFDI', ServiceInvoiceHeader."CFDI Purpose");
         RootNode.Add(ReceptorNode.AsXmlNode());
@@ -699,15 +726,15 @@ codeunit 3354 "Export Interfactura MX"
         if ServiceInvoiceLine.FindSet() then
             repeat
                 ConceptoNode := CreateCFDIElement('Concepto');
-                LineAmount := ServiceInvoiceLine.Quantity * ServiceInvoiceLine."Unit Price";
-                LineDiscount := ServiceInvoiceLine."Line Discount Amount";
+                LineAmount := ExcludeVAT(ServiceInvoiceLine.Quantity * ServiceInvoiceLine."Unit Price", ServiceInvoiceHeader."Prices Including VAT", ServiceInvoiceLine."VAT %");
+                LineDiscount := ExcludeVAT(ServiceInvoiceLine."Line Discount Amount" + ServiceInvoiceLine."Inv. Discount Amount", ServiceInvoiceHeader."Prices Including VAT", ServiceInvoiceLine."VAT %");
                 ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(MapServiceTypeToSalesType(ServiceInvoiceLine.Type), ServiceInvoiceLine."No."));
                 ConceptoNode.SetAttribute('NoIdentificacion', ServiceInvoiceLine."No.");
                 ConceptoNode.SetAttribute('Cantidad', Format(ServiceInvoiceLine.Quantity, 0, 9));
                 ConceptoNode.SetAttribute('ClaveUnidad', SATUtilities.GetSATUnitofMeasure(ServiceInvoiceLine."Unit of Measure Code"));
                 ConceptoNode.SetAttribute('Unidad', ServiceInvoiceLine."Unit of Measure Code");
                 ConceptoNode.SetAttribute('Descripcion', EncodeString(ServiceInvoiceLine.Description));
-                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(ServiceInvoiceLine."Unit Price", 6));
+                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(ExcludeVAT(ServiceInvoiceLine."Unit Price", ServiceInvoiceHeader."Prices Including VAT", ServiceInvoiceLine."VAT %"), 6));
                 ConceptoNode.SetAttribute('Importe', FormatDecimal(LineAmount, 6));
                 ConceptoNode.SetAttribute('Descuento', FormatDecimal(LineDiscount, 6));
                 TotalDiscount += Round(LineDiscount, 0.000001);
@@ -715,9 +742,7 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptoNode.SetAttribute('ObjetoImp', '02');
 
                 if ServiceInvoiceLine."VAT %" <> 0 then begin
-                    CalculatedTaxBase += ServiceInvoiceLine.Amount;
-                    CalculatedTaxTotal += Round(ServiceInvoiceLine.Amount * ServiceInvoiceLine."VAT %" / 100, 0.000001);
-                    SummaryVATPct := ServiceInvoiceLine."VAT %";
+                    AccumulateTaxByRate(TempTaxByRate, ServiceInvoiceLine."VAT %", ServiceInvoiceLine.Amount);
 
                     ImpuestosNode := CreateCFDIElement('Impuestos');
                     TrasladosNode := CreateCFDIElement('Traslados');
@@ -737,22 +762,8 @@ codeunit 3354 "Export Interfactura MX"
 
         RootNode.Add(ConceptosNode.AsXmlNode());
 
-        TaxTotal := CalculatedTaxTotal;
+        TaxTotal := AddTaxSummaryNode(RootNode, TempTaxByRate, CurrencyCode);
         SetDocumentTotals(RootNode, ConceptsSubTotal, TotalDiscount, TaxTotal, 0, CurrencyCode);
-        if TaxTotal <> 0 then begin
-            ImpuestosNode := CreateCFDIElement('Impuestos');
-            ImpuestosNode.SetAttribute('TotalImpuestosTrasladados', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode := CreateCFDIElement('Traslados');
-            TrasladoNode := CreateCFDIElement('Traslado');
-            TrasladoNode.SetAttribute('Base', FormatAmount(CalculatedTaxBase, CurrencyCode));
-            TrasladoNode.SetAttribute('Impuesto', GetTaxCode(SummaryVATPct, TaxTotal));
-            TrasladoNode.SetAttribute('TipoFactor', 'Tasa');
-            TrasladoNode.SetAttribute('TasaOCuota', PadStr(FormatDecimal(SummaryVATPct / 100, 6), 8, '0'));
-            TrasladoNode.SetAttribute('Importe', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode.Add(TrasladoNode.AsXmlNode());
-            ImpuestosNode.Add(TrasladosNode.AsXmlNode());
-            RootNode.Add(ImpuestosNode.AsXmlNode());
-        end;
     end;
 
     local procedure BuildServiceCreditMemoNode(var RootNode: XmlElement; var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var ServiceCrMemoLine: Record "Service Cr.Memo Line")
@@ -770,9 +781,7 @@ codeunit 3354 "Export Interfactura MX"
         SubTotal: Decimal;
         Total: Decimal;
         TaxTotal: Decimal;
-        CalculatedTaxBase: Decimal;
-        CalculatedTaxTotal: Decimal;
-        SummaryVATPct: Decimal;
+        TempTaxByRate: Record "VAT Amount Line" temporary;
         CurrencyCode: Code[10];
         LineAmount: Decimal;
         LineDiscount: Decimal;
@@ -825,7 +834,7 @@ codeunit 3354 "Export Interfactura MX"
         ReceptorNode := CreateCFDIElement('Receptor');
         ReceptorNode.SetAttribute('Rfc', Customer."RFC No.");
         ReceptorNode.SetAttribute('Nombre', Customer.Name);
-        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', CompanyInfo."SAT Postal Code");
+        ReceptorNode.SetAttribute('DomicilioFiscalReceptor', ServiceCrMemoHeader."Bill-to Post Code");
         ReceptorNode.SetAttribute('RegimenFiscalReceptor', Customer."SAT Tax Regime Classification");
         ReceptorNode.SetAttribute('UsoCFDI', ServiceCrMemoHeader."CFDI Purpose");
         RootNode.Add(ReceptorNode.AsXmlNode());
@@ -836,15 +845,15 @@ codeunit 3354 "Export Interfactura MX"
         if ServiceCrMemoLine.FindSet() then
             repeat
                 ConceptoNode := CreateCFDIElement('Concepto');
-                LineAmount := ServiceCrMemoLine.Quantity * ServiceCrMemoLine."Unit Price";
-                LineDiscount := ServiceCrMemoLine."Line Discount Amount";
+                LineAmount := ExcludeVAT(ServiceCrMemoLine.Quantity * ServiceCrMemoLine."Unit Price", ServiceCrMemoHeader."Prices Including VAT", ServiceCrMemoLine."VAT %");
+                LineDiscount := ExcludeVAT(ServiceCrMemoLine."Line Discount Amount" + ServiceCrMemoLine."Inv. Discount Amount", ServiceCrMemoHeader."Prices Including VAT", ServiceCrMemoLine."VAT %");
                 ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(MapServiceTypeToSalesType(ServiceCrMemoLine.Type), ServiceCrMemoLine."No."));
                 ConceptoNode.SetAttribute('NoIdentificacion', ServiceCrMemoLine."No.");
                 ConceptoNode.SetAttribute('Cantidad', Format(ServiceCrMemoLine.Quantity, 0, 9));
                 ConceptoNode.SetAttribute('ClaveUnidad', SATUtilities.GetSATUnitofMeasure(ServiceCrMemoLine."Unit of Measure Code"));
                 ConceptoNode.SetAttribute('Unidad', ServiceCrMemoLine."Unit of Measure Code");
                 ConceptoNode.SetAttribute('Descripcion', EncodeString(ServiceCrMemoLine.Description));
-                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(ServiceCrMemoLine."Unit Price", 6));
+                ConceptoNode.SetAttribute('ValorUnitario', FormatDecimal(ExcludeVAT(ServiceCrMemoLine."Unit Price", ServiceCrMemoHeader."Prices Including VAT", ServiceCrMemoLine."VAT %"), 6));
                 ConceptoNode.SetAttribute('Importe', FormatDecimal(LineAmount, 6));
                 ConceptoNode.SetAttribute('Descuento', FormatDecimal(LineDiscount, 6));
                 TotalDiscount += Round(LineDiscount, 0.000001);
@@ -852,9 +861,7 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptoNode.SetAttribute('ObjetoImp', '02');
 
                 if ServiceCrMemoLine."VAT %" <> 0 then begin
-                    CalculatedTaxBase += ServiceCrMemoLine.Amount;
-                    CalculatedTaxTotal += Round(ServiceCrMemoLine.Amount * ServiceCrMemoLine."VAT %" / 100, 0.000001);
-                    SummaryVATPct := ServiceCrMemoLine."VAT %";
+                    AccumulateTaxByRate(TempTaxByRate, ServiceCrMemoLine."VAT %", ServiceCrMemoLine.Amount);
 
                     ImpuestosNode := CreateCFDIElement('Impuestos');
                     TrasladosNode := CreateCFDIElement('Traslados');
@@ -874,22 +881,8 @@ codeunit 3354 "Export Interfactura MX"
 
         RootNode.Add(ConceptosNode.AsXmlNode());
 
-        TaxTotal := CalculatedTaxTotal;
+        TaxTotal := AddTaxSummaryNode(RootNode, TempTaxByRate, CurrencyCode);
         SetDocumentTotals(RootNode, ConceptsSubTotal, TotalDiscount, TaxTotal, 0, CurrencyCode);
-        if TaxTotal <> 0 then begin
-            ImpuestosNode := CreateCFDIElement('Impuestos');
-            ImpuestosNode.SetAttribute('TotalImpuestosTrasladados', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode := CreateCFDIElement('Traslados');
-            TrasladoNode := CreateCFDIElement('Traslado');
-            TrasladoNode.SetAttribute('Base', FormatAmount(CalculatedTaxBase, CurrencyCode));
-            TrasladoNode.SetAttribute('Impuesto', GetTaxCode(SummaryVATPct, TaxTotal));
-            TrasladoNode.SetAttribute('TipoFactor', 'Tasa');
-            TrasladoNode.SetAttribute('TasaOCuota', PadStr(FormatDecimal(SummaryVATPct / 100, 6), 8, '0'));
-            TrasladoNode.SetAttribute('Importe', FormatAmount(TaxTotal, CurrencyCode));
-            TrasladosNode.Add(TrasladoNode.AsXmlNode());
-            ImpuestosNode.Add(TrasladosNode.AsXmlNode());
-            RootNode.Add(ImpuestosNode.AsXmlNode());
-        end;
     end;
 
     local procedure BuildSalesHeaderNode(var RootNode: XmlElement; var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line")
@@ -2042,6 +2035,7 @@ codeunit 3354 "Export Interfactura MX"
         LineDiscount: Decimal;
         LineAmount: Decimal;
         CorrectedTotalTax: Decimal;
+        CorrectedTotalRetention: Decimal;
         ConceptsSubTotal: Decimal;
         ConceptsDiscount: Decimal;
     begin
@@ -2095,19 +2089,20 @@ codeunit 3354 "Export Interfactura MX"
         ConceptosNode := XMLNewChild;
         SalesInvoiceLine.SetRange("Retention Attached to Line No.", 0);
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
         if SalesInvoiceLine.FindSet() then
             repeat
                 CFDIXMLHelperMX.AddElementCFDI(ConceptosNode, 'Concepto', '', XMLNewChild);
                 ConceptoNode := XMLNewChild;
-                LineAmount := GetReportedLineAmount(SalesInvoiceLine);
-                LineDiscount := SalesInvoiceLine."Line Discount Amount";
+                LineAmount := ExcludeVAT(SalesInvoiceLine.Quantity * SalesInvoiceLine."Unit Price", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %");
+                LineDiscount := ExcludeVAT(SalesInvoiceLine."Line Discount Amount" + SalesInvoiceLine."Inv. Discount Amount", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ClaveProdServ', SATUtilities.GetSATClassification(SalesInvoiceLine.Type, SalesInvoiceLine."No."));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'NoIdentificacion', SalesInvoiceLine."No.");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Cantidad', Format(SalesInvoiceLine.Quantity, 0, 9));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ClaveUnidad', SATUtilities.GetSATUnitofMeasure(SalesInvoiceLine."Unit of Measure Code"));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Unidad', SalesInvoiceLine."Unit of Measure Code");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Descripcion', EncodeString(SalesInvoiceLine.Description));
-                CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ValorUnitario', FormatDecimal(SalesInvoiceLine."Unit Price", 6));
+                CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ValorUnitario', FormatDecimal(ExcludeVAT(SalesInvoiceLine."Unit Price", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %"), 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Importe', FormatDecimal(LineAmount, 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Descuento', FormatDecimal(LineDiscount, 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ObjetoImp', GetSubjectToTaxCode(SalesInvoiceLine));
@@ -2118,8 +2113,8 @@ codeunit 3354 "Export Interfactura MX"
                     AddNodeCuentaPredial(ConceptoNode, SalesInvoiceLine."No.");
             until SalesInvoiceLine.Next() = 0;
 
-        AddDocumentTaxNode(RootNode, SalesInvoiceHeader, SalesInvoiceLine, CorrectedTotalTax);
-        SetDocumentTotals(RootNode, ConceptsSubTotal, ConceptsDiscount, CorrectedTotalTax, TotalRetention, SalesInvoiceHeader."Currency Code");
+        AddDocumentTaxNode(RootNode, SalesInvoiceHeader, SalesInvoiceLine, CorrectedTotalTax, CorrectedTotalRetention);
+        SetDocumentTotals(RootNode, ConceptsSubTotal, ConceptsDiscount, CorrectedTotalTax, CorrectedTotalRetention, SalesInvoiceHeader."Currency Code");
 
         if SalesInvoiceHeader."Foreign Trade" then begin
             CurrentNode := RootNode.AsXmlNode();
@@ -2128,7 +2123,7 @@ codeunit 3354 "Export Interfactura MX"
         end;
     end;
 
-    local procedure AddDocumentTaxNode(var RootNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; var CorrectedTotalTax: Decimal)
+    local procedure AddDocumentTaxNode(var RootNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; var CorrectedTotalTax: Decimal; var CorrectedTotalRetention: Decimal)
     var
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         TotalTax: Decimal;
@@ -2136,6 +2131,7 @@ codeunit 3354 "Export Interfactura MX"
         CurrencyCode: Code[10];
     begin
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange("Retention Attached to Line No.");
         if not SalesInvoiceLine.FindSet() then
             exit;
 
@@ -2157,11 +2153,13 @@ codeunit 3354 "Export Interfactura MX"
 
         CurrencyCode := SalesInvoiceHeader."Currency Code";
         CorrectedTotalTax := TotalTax;
+        CorrectedTotalRetention := Abs(TotalRetention);
         AddDocumentTaxNodeFromTempVATAmountLine(RootNode, TempVATAmountLine, TotalTax, TotalRetention, CurrencyCode);
 
         SalesInvoiceLine.Reset();
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         SalesInvoiceLine.SetRange("Retention Attached to Line No.", 0);
+        SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
     end;
 
     local procedure AddDocumentTaxNodeFromTempVATAmountLine(var RootNode: XmlElement; var TempVATAmountLine: Record "VAT Amount Line" temporary; TotalTax: Decimal; TotalRetention: Decimal; CurrencyCode: Code[10])
@@ -2352,6 +2350,7 @@ codeunit 3354 "Export Interfactura MX"
         LineDiscount: Decimal;
         LineAmount: Decimal;
         CorrectedTotalTax: Decimal;
+        CorrectedTotalRetention: Decimal;
         CalculatedTotalDiscount: Decimal;
         ConceptsSubTotal: Decimal;
     begin
@@ -2405,19 +2404,20 @@ codeunit 3354 "Export Interfactura MX"
         SalesInvoiceLine.SetRange("Retention Attached to Line No.", 0);
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         SalesInvoiceLine.SetRange("Prepayment Line", false);
+        SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
         if SalesInvoiceLine.FindSet() then
             repeat
                 CFDIXMLHelperMX.AddElementCFDI(ConceptosNode, 'Concepto', '', XMLNewChild);
                 ConceptoNode := XMLNewChild;
-                LineAmount := GetReportedLineAmount(SalesInvoiceLine);
-                LineDiscount := SalesInvoiceLine."Line Discount Amount";
+                LineAmount := ExcludeVAT(SalesInvoiceLine.Quantity * SalesInvoiceLine."Unit Price", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %");
+                LineDiscount := ExcludeVAT(SalesInvoiceLine."Line Discount Amount" + SalesInvoiceLine."Inv. Discount Amount", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ClaveProdServ', SATUtilities.GetSATClassification(SalesInvoiceLine.Type, SalesInvoiceLine."No."));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'NoIdentificacion', SalesInvoiceLine."No.");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Cantidad', Format(SalesInvoiceLine.Quantity, 0, 9));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ClaveUnidad', SATUtilities.GetSATUnitofMeasure(SalesInvoiceLine."Unit of Measure Code"));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Unidad', SalesInvoiceLine."Unit of Measure Code");
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Descripcion', EncodeString(SalesInvoiceLine.Description));
-                CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ValorUnitario', FormatDecimal(SalesInvoiceLine."Unit Price", 6));
+                CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ValorUnitario', FormatDecimal(ExcludeVAT(SalesInvoiceLine."Unit Price", SalesInvoiceHeader."Prices Including VAT", SalesInvoiceLine."VAT %"), 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Importe', FormatDecimal(LineAmount, 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'Descuento', FormatDecimal(LineDiscount, 6));
                 CFDIXMLHelperMX.AddAttribute(ConceptoNode, 'ObjetoImp', GetSubjectToTaxCode(SalesInvoiceLine));
@@ -2426,8 +2426,8 @@ codeunit 3354 "Export Interfactura MX"
                 AddNodeImpuestoPerLine(ConceptoNode.AsXmlElement(), SalesInvoiceLine, SalesInvoiceRetentionLine);
             until SalesInvoiceLine.Next() = 0;
 
-        AddDocumentTaxNode(RootNode, SalesInvoiceHeader, SalesInvoiceLine, CorrectedTotalTax);
-        SetDocumentTotals(RootNode, ConceptsSubTotal, CalculatedTotalDiscount, CorrectedTotalTax, TotalRetention, SalesInvoiceHeader."Currency Code");
+        AddDocumentTaxNode(RootNode, SalesInvoiceHeader, SalesInvoiceLine, CorrectedTotalTax, CorrectedTotalRetention);
+        SetDocumentTotals(RootNode, ConceptsSubTotal, CalculatedTotalDiscount, CorrectedTotalTax, CorrectedTotalRetention, SalesInvoiceHeader."Currency Code");
 
         if SalesInvoiceHeader."Foreign Trade" then begin
             CurrentNode := RootNode.AsXmlNode();
@@ -2542,6 +2542,16 @@ codeunit 3354 "Export Interfactura MX"
         exit(2);
     end;
 
+    local procedure GetAdvanceAmountFromSettledInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"): Decimal
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+    begin
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange("Prepayment Line", true);
+        if SalesInvoiceLine.FindFirst() then
+            exit(Abs(SalesInvoiceLine."Amount Including VAT"));
+    end;
+
     internal procedure CreateAdvanceReverseSignedXML(SalesInvoiceHeader: Record "Sales Invoice Header"; AdvanceUUID: Text[50]; var ReverseSignedXmlTxt: Text): Boolean
     var
         ReverseXMLDoc: XmlDocument;
@@ -2562,7 +2572,7 @@ codeunit 3354 "Export Interfactura MX"
         XmlDocument.ReadFrom(GetBasicXMLHeader(false, false), ReverseXMLDoc);
         ReverseXMLDoc.GetRoot(ReverseRootNode);
         CreateXMLDocument33AdvanceReverse(
-            ReverseRootNode, SalesInvoiceHeader, '', CertificateText, CertificateSerialNo, AdvanceUUID, SalesInvoiceHeader.Amount);
+            ReverseRootNode, SalesInvoiceHeader, '', CertificateText, CertificateSerialNo, AdvanceUUID, GetAdvanceAmountFromSettledInvoice(SalesInvoiceHeader));
 
         RemoveRedeclaredNamespaces(ReverseXMLDoc);
         ReverseOriginalString := CreateOriginalStr33Document(ReverseXMLDoc);
