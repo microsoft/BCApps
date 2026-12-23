@@ -108,6 +108,8 @@ if (($null -ne $TestType) -and ($TestType -ne "Legacy")) {
 
 $parameters["disabledTests"] = @(Get-DisabledTestsForApp -AppName $parameters["appName"])
 $parameters["renewClientContextBetweenTests"] = $true
+# Match NAV's per-codeunit client interaction timeout.
+$parameters["interactionTimeout"] = [timespan]::FromMinutes(10)
 
 # When invoked from the per-project override on the parent process, $AppNamesToTest contains
 # the full ordered set of apps the project wants to run. We dispatch them all in parallel,
