@@ -163,4 +163,22 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Receipt Compliance', Locked = true;
     }
+
+    /// <summary>
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Allow Change Interim Approver" are enabled in the Expense Agent Setup.
+    /// </summary>
+    value(17; InterimApproverChange)
+    {
+        Caption = 'Interim Approver Change', Locked = true;
+    }
+
+    /// <summary>
+    /// Travel requests, expenses and expense report lines accept startTimeZone and endTimeZone (Windows time zone IDs)
+    /// next to their UTC start and end date-times, and per diem uses the local calendar days of the trip.
+    /// </summary>
+    value(18; PerDiemTimeZones)
+    {
+        Caption = 'Per Diem Time Zones', Locked = true;
+    }
 }

@@ -72,7 +72,7 @@ page 4585 "SOA Billing Overview"
 
     trigger OnOpenPage()
     var
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        AgentTaskConsumption: Record "Agent Task Consumption";
         CopilotQuota: Codeunit "Copilot Quota";
         CurrentModule: ModuleInfo;
     begin
@@ -82,13 +82,12 @@ page 4585 "SOA Billing Overview"
         if not CopilotQuota.IsV2ConsumptionActive() then
             exit;
 
-        AIConsumptionLogEntry.SetRange("App Id", CurrentModule.Id);
-        AIConsumptionLogEntry.SetFilter("Executing User Security Id", Rec.GetFilter("User Id"));
-        AIConsumptionLogEntry.SetFilter("Agent Task Id", Rec.GetFilter("Agent Task Id"));
-        AIConsumptionLogEntry.SetFilter("Company Name", Rec.GetFilter("Company Name"));
-        AIConsumptionLogEntry.SetFilter("Consumption DateTime", Rec.GetFilter("Consumption DateTime"));
-        AIConsumptionLogEntry.SetRange("Reporting State", AIConsumptionLogEntry."Reporting State"::Completed);
-        Page.RunModal(Page::"Agent AI Consumption", AIConsumptionLogEntry);
+        AgentTaskConsumption.SetRange("Agent App ID", CurrentModule.Id);
+        AgentTaskConsumption.SetFilter("Agent User Security ID", Rec.GetFilter("User Id"));
+        AgentTaskConsumption.SetFilter("Task ID", Rec.GetFilter("Agent Task Id"));
+        AgentTaskConsumption.SetFilter("Company Name", Rec.GetFilter("Company Name"));
+        AgentTaskConsumption.SetFilter("Consumption Timestamp", Rec.GetFilter("Consumption DateTime"));
+        Page.RunModal(Page::"Agent AI Consumption", AgentTaskConsumption);
         CurrPage.Close();
     end;
 

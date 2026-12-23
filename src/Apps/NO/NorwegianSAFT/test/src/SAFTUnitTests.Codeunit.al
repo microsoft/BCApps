@@ -26,6 +26,64 @@ codeunit 148102 "SAF-T Unit Tests"
         GenerateSAFTFileImmediatelyQst: Label 'Since you did not schedule the SAF-T file generation, it will be generated immediately which can take a while. Do you want to continue?';
 
     [Test]
+    procedure ISOCurrencyCodeForLCYDoesNotRequireCurrencyRecord()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] An explicit LCY code is exported without requiring a foreign-currency record.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        Currency.SetRange(Code, GeneralLedgerSetup."LCY Code");
+        Currency.DeleteAll();
+
+        Assert.AreEqual('NOK', SAFTExportMgt.GetISOCurrencyCode('NOK'), 'The explicit LCY code must be returned.');
+        Assert.AreEqual('NOK', SAFTExportMgt.GetISOCurrencyCode(''), 'A blank currency code must still resolve to LCY.');
+    end;
+
+    [Test]
+    procedure ISOCurrencyCodeForForeignCurrencyUsesISOCode()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] A foreign currency still exports its ISO code rather than its internal code.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
+
+        Assert.AreEqual('USD', SAFTExportMgt.GetISOCurrencyCode(Currency.Code), 'The foreign currency ISO code must be returned.');
+    end;
+
+    [Test]
+    procedure ISOCurrencyCodeForForeignCurrencyRejectsBlankISOCode()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] File generation rejects a foreign currency whose ISO code was cleared after validation.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", '');
+        Currency.Modify(true);
+
+        asserterror SAFTExportMgt.GetISOCurrencyCode(Currency.Code);
+        Assert.ExpectedError(Currency.FieldCaption("ISO Code"));
+    end;
+
+    [Test]
     procedure VATPostingSetupHasTaxCodesOnInsert()
     var
         VATBusinessPostingGroup: Record "VAT Business Posting Group";

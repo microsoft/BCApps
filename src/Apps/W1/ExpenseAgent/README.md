@@ -107,6 +107,11 @@ Cancellation also requires an Open, unreported expense. It removes only the
 generated declaration, clears its metadata, and recomputes the automatic
 exemption. Both actions use the existing updated-entity action result.
 
+An expense that is **Receipt not needed** can still be declared lost. The
+declaration switches it to **Lost Receipt** and is kept while it stays current,
+also when the expense is added to a report. Cancelling it restores
+**Receipt not needed**.
+
 Changing category, currency, date, amount, description, or reason makes a
 declaration stale. If proof is still required, the **Lost Receipt** type and
 old PDF remain until the user regenerates with fresh confirmation or cancels.
@@ -266,6 +271,37 @@ failure means the report is unchanged or retry without reconciling its state.
 the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
+
+# Trip time zones
+
+The `expenseCapabilities` entry `perDiemTimeZones` is always
+enabled when the backend supports trip time zones. If it's absent, don't send the
+fields below.
+
+`travelRequests`, `expenses` and `expenseReportLines` accept `startTimeZone` and
+`endTimeZone` next to their start and end date-times (`actualStartDateAndTime` /
+`actualEndDateAndTime`, or `startingDateAndTime` / `endingDateAndTime`).
+`postedExpenseReportLines` returns them read-only.
+
+- Send the date-times in UTC (ISO 8601), as before.
+- Send the time zones as Windows time zone IDs, for example `Romance Standard Time`.
+  Convert IANA names first, for example with
+  `TimeZoneInfo.TryConvertIanaIdToWindowsId`. Send exact IDs; an unknown ID is
+  rejected.
+- Send the time zones in the same request as the date-times, so the per diem is
+  calculated once.
+- A blank `endTimeZone` means the start time zone. A blank `startTimeZone` means UTC.
+
+Per diem days are the local calendar days in the trip's time zones, independently
+of the time zone of the session that calculates them. BC copies the time zones from
+a travel request to its per diem expense report line and on posting.
+
+In the client, the time zones are shown by display name and default to the user's
+time zone when the start or end date-time is first entered on the page. API calls
+get no default.
+
+`Expense Trip Time Zone Test` covers the per diem calculation, and `Expense
+Capabilities API Test` covers the capability.
 
 # Reserved codeunit IDs
 

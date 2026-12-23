@@ -39,6 +39,8 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::NoReceipt,
             Capability::ReceiptCompliance:
                 exit(IsNoReceiptEnabled());
+            Capability::InterimApproverChange:
+                exit(IsInterimApproverChangeEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,
             Capability::ApprovalConversation,
@@ -47,7 +49,8 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::ActiveApproverRouting,
             Capability::ApprovalsWithOutcome,
             Capability::CardReceiptReplace,
-            Capability::ItemizationForPolicies:
+            Capability::ItemizationForPolicies,
+            Capability::PerDiemTimeZones:
                 exit(true);
         end;
         exit(false);
@@ -104,6 +107,13 @@ codeunit 6906 "Expense Capabilities Provider"
     begin
         ExpenseAgentSetup.GetRecordOnce();
         exit(ExpenseAgentSetup."Allow Interim Approvers");
+    end;
+
+    local procedure IsInterimApproverChangeEnabled(): Boolean
+    var
+        ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
+    begin
+        exit(ExpenseReportApprovalMgmt.IsInterimApproverChangeAllowed());
     end;
 
     /// <summary>
