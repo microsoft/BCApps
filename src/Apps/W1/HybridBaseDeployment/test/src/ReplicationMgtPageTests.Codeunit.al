@@ -393,6 +393,12 @@ codeunit 139653 "Replication Mgt Page Tests"
         end;
 
         HybridCloudManagement.ValidateCustomMigrationTables();
+
+        foreach TableID in TableIDs do begin
+            TableMetadata.Get(TableID);
+            IntelligentCloudStatus.Get(TableMetadata.Name, '');
+            IntelligentCloudStatus.Delete();
+        end;
     end;
 
     [Test]

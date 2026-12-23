@@ -547,6 +547,8 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         HybridDeploymentSetup: Record "Hybrid Deployment Setup";
         HybridCloudManagement: Codeunit "Hybrid Cloud Management";
         PreviousHandlerCodeunitId: Integer;
+        PreviousReplicateData: Boolean;
+        PreviousSyncedVersion: BigInteger;
     begin
         Initialize();
         HybridDeploymentSetup.Get();
@@ -557,6 +559,8 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         HybridCloudManagement.EnableDisableOnPremDevelopment();
 
         Assert.IsTrue(IntelligentCloudStatus.FindFirst(), 'Enabling OnPrem development should populate missing migration status records.');
+        PreviousReplicateData := IntelligentCloudStatus."Replicate Data";
+        PreviousSyncedVersion := IntelligentCloudStatus."Synced Version";
         IntelligentCloudStatus."Replicate Data" := false;
         IntelligentCloudStatus."Synced Version" := 42;
         IntelligentCloudStatus.Modify();
@@ -576,6 +580,11 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'Refreshing migration status should preserve existing replication choices.');
         Assert.AreEqual(42, IntelligentCloudStatus."Synced Version", 'Refreshing migration status should preserve the synced version.');
 
+        IntelligentCloudStatus."Replicate Data" := PreviousReplicateData;
+        IntelligentCloudStatus."Synced Version" := PreviousSyncedVersion;
+        IntelligentCloudStatus.Modify();
+
+        HybridDeploymentSetup.Get();
         HybridDeploymentSetup."Handler Codeunit ID" := PreviousHandlerCodeunitId;
         HybridDeploymentSetup.Modify();
     end;
