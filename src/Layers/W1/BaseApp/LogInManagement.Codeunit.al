@@ -130,6 +130,7 @@ codeunit 40 LogInManagement
         ApplicationAreaMgmtFacade.SetupApplicationArea();
     end;
 
+    [InherentPermissions(PermissionObjectType::TableData, Database::"User Time Register", 'im', InherentPermissionsScope::Permissions)]
     local procedure LogInEnd()
     var
         UserSetup: Record "User Setup";

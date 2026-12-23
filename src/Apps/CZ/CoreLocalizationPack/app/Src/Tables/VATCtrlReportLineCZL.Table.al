@@ -7,6 +7,7 @@ namespace Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Navigate;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -56,7 +57,8 @@ table 31107 "VAT Ctrl. Report Line CZL"
         field(15; "Bill-to/Pay-to No."; Code[20])
         {
             Caption = 'Bill-to/Pay-to No.';
-            TableRelation = if (Type = const(Purchase)) Vendor else
+            TableRelation =
+            if (Type = const(Purchase)) Vendor else
             if (Type = const(Sale)) Customer;
             DataClassification = CustomerContent;
         }
@@ -146,8 +148,16 @@ table 31107 "VAT Ctrl. Report Line CZL"
         }
         field(43; "Corrections for Bad Receivable"; Enum "VAT Ctrl. Report Corect. CZL")
         {
-            Caption = 'Corrections for Bad Receivable';
+            Caption = 'Corrections';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            var
+                StatutoryReportingSetup: Record "Statutory Reporting Setup CZL";
+            begin
+                if Rec."Corrections for Bad Receivable" > Rec."Corrections for Bad Receivable"::"Bad Receivable (p.46 resp. 74a)" then
+                    StatutoryReportingSetup.CheckVATControlReportXMLFormat(Enum::"VAT Ctrl. Report Format CZL"::"03_01_17");
+            end;
         }
         field(45; "Ratio Use"; Boolean)
         {
