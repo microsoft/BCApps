@@ -1675,13 +1675,20 @@ codeunit 134282 "Non-Deductible UT"
 
         // [GIVEN] Purchase lines share a tax envelope but carry independently captured zero and 50% VAT rates.
         CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
-        TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
         OriginalFilters := TempPurchaseLine.GetFilters();
+        TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
+        Assert.AreEqual(0, TempPurchaseLine.FilterGroup(), 'Calculation must preserve the source filter group.');
+        Assert.AreEqual(OriginalFilters, TempPurchaseLine.GetFilters(), 'Calculation must preserve source filters.');
+        TempNonDedVATGroup.FindSet();
+        repeat
+            TempNonDedVATGroup.TestField("Source Filters", OriginalFilters);
+        until TempNonDedVATGroup.Next() = 0;
 
         // [WHEN] The calculated paired buffers are redistributed to their source lines.
         TempPurchaseLine.UpdateVATOnLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
 
         // [THEN] Caller filters and Explicit intent survive, with zero and 50% splits allocated only to their own lines.
+        Assert.AreEqual(0, TempPurchaseLine.FilterGroup(), 'Redistribution must preserve the source filter group.');
         Assert.AreEqual(OriginalFilters, TempPurchaseLine.GetFilters(), 'Redistribution must preserve source filters.');
         TempPurchaseLine.FindFirst();
         TempPurchaseLine.TestField("Non-Deductible VAT Base", 0);

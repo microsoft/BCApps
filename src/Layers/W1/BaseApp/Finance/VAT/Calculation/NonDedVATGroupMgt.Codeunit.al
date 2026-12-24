@@ -1039,14 +1039,18 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
     end;
 
     internal procedure CheckCompany(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line")
+    var
+        OriginalFilterGroup: Integer;
     begin
         if (PurchaseHeader.CurrentCompany() <> CompanyName()) or (PurchaseLine.CurrentCompany() <> CompanyName()) then
             Error(SourceCompanyErr);
-        if PurchaseLine.FilterGroup() = 100 then
+        OriginalFilterGroup := PurchaseLine.FilterGroup();
+        if OriginalFilterGroup = 100 then
             Error(ReservedFilterGroupErr);
         PurchaseLine.FilterGroup(100);
         if PurchaseLine.GetFilters() <> '' then
             Error(ReservedFilterGroupErr);
+        PurchaseLine.FilterGroup(OriginalFilterGroup);
     end;
 
     internal procedure AddLine(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; TempPreviousVATAmountLine: Record "VAT Amount Line"; TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
