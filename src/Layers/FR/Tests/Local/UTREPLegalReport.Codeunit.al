@@ -105,6 +105,9 @@ codeunit 144036 "UT REP Legal Report"
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryRandom: Codeunit "Library - Random";
         FileManagement: Codeunit "File Management";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryUtility: Codeunit "Library - Utility";
         BankAccountCreditAmountLCYCap: Label 'Bank_Account__Credit_Amount__LCY__';
         BankAccountDebitAmountLCYCap: Label 'Bank_Account__Debit_Amount__LCY__';
         BankAccountLedgerEntryCrAmtCap: Label 'Bank_Account_Ledger_Entry__Credit_Amount__LCY__';
@@ -126,9 +129,6 @@ codeunit 144036 "UT REP Legal Report"
         PreviousCreditAmountLCYCap: Label 'PreviousCreditAmountLCY';
         RangeCap: Label '%1..%2';
         VendorNoCap: Label 'Vendor__No__';
-        LibrarySales: Codeunit "Library - Sales";
-        LibraryPurchase: Codeunit "Library - Purchase";
-        LibraryUtility: Codeunit "Library - Utility";
 
     [Test]
     [HandlerFunctions('BankAccountTrialBalanceRequestPageHandler')]

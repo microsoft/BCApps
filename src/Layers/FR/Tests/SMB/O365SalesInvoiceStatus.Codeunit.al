@@ -15,10 +15,10 @@ codeunit 138010 "O365 Sales Invoice Status"
         LibrarySmallBusiness: Codeunit "Library - Small Business";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        ConfirmationMsg: Label 'Do you want to post the journal lines?';
-        LinesPostedMsg: Label 'The journal lines were successfully posted.';
         LibraryApplicationArea: Codeunit "Library - Application Area";
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
+        ConfirmationMsg: Label 'Do you want to post the journal lines?';
+        LinesPostedMsg: Label 'The journal lines were successfully posted.';
         isInitialized: Boolean;
 
     local procedure Initialize()

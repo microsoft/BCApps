@@ -570,10 +570,6 @@ table 10866 "Payment Line"
     end;
 
     var
-        Text000: Label 'You cannot use different currencies on the same payment header.';
-#if not CLEAN28        
-        Text001: Label 'You cannot delete this payment line.';
-#endif        
         Currency: Record Currency;
         CustomerBank: Record "Customer Bank Account";
         VendorBank: Record "Vendor Bank Account";
@@ -581,15 +577,19 @@ table 10866 "Payment Line"
         Customer: Record Customer;
         Vendor: Record Vendor;
         DefaultDimension: Record "Default Dimension";
-#if not CLEAN28        
+#if not CLEAN28
         RibKey: Codeunit "RIB Key";
-#endif        
+#endif
         NoSeries: Codeunit "No. Series";
-#if not CLEAN28         
+#if not CLEAN28
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
-#endif        
-        Text002: Label 'You cannot modify this payment line.';
+#endif
         DimMgt: Codeunit DimensionManagement;
+        Text000: Label 'You cannot use different currencies on the same payment header.';
+#if not CLEAN28
+        Text001: Label 'You cannot delete this payment line.';
+#endif
+        Text002: Label 'You cannot modify this payment line.';
         BankAccErr: Label 'You must use customer bank account, %1, which you specified in the selected direct debit mandate.';
 
     local procedure AddDocumentNoToList(var List: Text; DocumentNo: Code[35]; LenToCut: Integer)

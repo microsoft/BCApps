@@ -123,7 +123,9 @@ report 10820 "Export G/L Entries to XML"
     end;
 
     var
+        GLEntry: Record "G/L Entry";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        ExportGLEntries: XMLport "Export G/L Entries";
         FRGeneralLedgerXMLTok: Label 'FR Export General Ledger Entries to XML File', Locked = true;
         Text001: Label 'You must enter a Starting Date.';
         Text002: Label 'You must enter an Ending Date.';
@@ -132,8 +134,6 @@ report 10820 "Export G/L Entries to XML"
         Text005: Label 'XML Files (*.xml)|*.xml|All Files (*.*)|*.*';
         Text006: Label 'XML File created successfully.';
         Text007: Label 'There are no entries to export within the defined filter. The file was not created.';
-        GLEntry: Record "G/L Entry";
-        ExportGLEntries: XMLport "Export G/L Entries";
         OutputStream: OutStream;
         StartingDate: Date;
         EndingDate: Date;

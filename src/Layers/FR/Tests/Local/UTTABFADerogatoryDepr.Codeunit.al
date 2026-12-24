@@ -22,8 +22,8 @@ codeunit 144025 "UT TAB FA Derogatory Depr."
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        DialogErr: Label 'Dialog';
         LibraryRandom: Codeunit "Library - Random";
+        DialogErr: Label 'Dialog';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

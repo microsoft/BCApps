@@ -25,9 +25,9 @@ codeunit 144074 "ERM Fiscal Year France"
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibraryRandom: Codeunit "Library - Random";
         LibraryTimeSheet: Codeunit "Library - Time Sheet";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         PostingDateErr: Label 'Posting Date is not within your range of allowed posting dates in Gen. Journal Line Journal Template Name=''%1'',Journal Batch Name=''%2'',Line No.=''%3''.', Comment = '%1: Field Value;%2: Field Value2;%3: Field Value3';
         ModifyPostingRangeErr: Label 'you must first modify the fields Allow Posting From and Allow Posting To';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
         AccPeriodMustNotExistErr: Label 'Accounting period must not exist';
 
@@ -206,8 +206,8 @@ codeunit 144074 "ERM Fiscal Year France"
     procedure VerifyAllowPostingRangeinCloseFiscalYear()
     var
         AccountingPeriod: Record "Accounting Period";
-        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         UserSetup: Record "User Setup";
+        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
     begin
         // [SCENARIO 454771] Expect the error message at Field-"Allow Posting From" and "Allow Posting To"in User Setup when Fiscally Close Year.
         Initialize();

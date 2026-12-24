@@ -398,6 +398,9 @@ report 10801 Journals
     end;
 
     var
+        SourceCode2: Record "Source Code";
+        DateFilterCalc: Codeunit "DateFilter-Calc";
+        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         Text001: Label 'Journals';
         Text002: Label 'Centralized journals';
         Text003: Label 'Journals and Centralization';
@@ -406,9 +409,6 @@ report 10801 Journals
         Text006: Label 'Printed by %1';
         Text007: Label 'Page %1';
         Text008: Label 'Total %1 %2';
-        SourceCode2: Record "Source Code";
-        DateFilterCalc: Codeunit "DateFilter-Calc";
-        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

@@ -319,13 +319,13 @@ page 10869 "Payment Slip Subform"
     end;
 
     var
-        Text000: Label 'Assign No. ?';
         Header: Record "Payment Header";
         Status: Record "Payment Status";
+        Navigate: Page Navigate;
+        Text000: Label 'Assign No. ?';
         Text001: Label 'There is no line to modify.';
         Text002: Label 'A posted line cannot be modified.';
         Text003: Label 'You cannot assign numbers to a posted header.';
-        Navigate: Page Navigate;
         AccountNoEmphasize: Boolean;
         AcceptationCodeVisible: Boolean;
         AmountVisible: Boolean;

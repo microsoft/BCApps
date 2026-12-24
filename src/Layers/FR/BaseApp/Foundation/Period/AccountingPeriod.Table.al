@@ -157,9 +157,11 @@ table 50 "Accounting Period"
         AccountingPeriod2: Record "Accounting Period";
         InvtSetup: Record "Inventory Setup";
 #if not CLEAN28
-        Text10800: Label 'To delete the fiscal year from %1 to %2, you must first modify the fields %3 and %4 in the %5 and %6 so that they are outside the fiscal year that is being deleted.';
         GLSetup: Record "General Ledger Setup";
         UserSetup: Record "User Setup";
+#endif
+#if not CLEAN28
+        Text10800: Label 'To delete the fiscal year from %1 to %2, you must first modify the fields %3 and %4 in the %5 and %6 so that they are outside the fiscal year that is being deleted.';
 #endif
         Text10801: Label 'It is not allowed to have more than two open fiscal years. Please fiscally close the oldest open fiscal year first.';
         Text10802: Label 'You will not be able to post transactions in a closed period. Are you sure you want to close the period with starting date %1?';

@@ -171,12 +171,12 @@ table 10860 "Payment Class"
     end;
 
     var
+        PaymentStep: Record "Payment Step";
+        GLSetup: Record "General Ledger Setup";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         FRPaymentSlipTok: Label 'FR Create Payment Slips', Locked = true;
         Text001: Label 'You cannot delete this Payment Class because it is already in use.';
-        PaymentStep: Record "Payment Step";
         Text002: Label 'You cannot assign numbers longer than 10 characters.';
-        GLSetup: Record "General Ledger Setup";
         Text003: Label '%1 %2 has at least one %3 for which %4 is checked.';
 }
 #endif

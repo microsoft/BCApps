@@ -104,10 +104,10 @@ page 10875 "Payment Addresses"
     end;
 
     var
-        Text001: Label 'Customer';
-        Text002: Label 'Vendor';
         Cust: Record Customer;
         Vend: Record Vendor;
+        Text001: Label 'Customer';
+        Text002: Label 'Vendor';
         Legend: Text[250];
 
     local procedure AfterGetCurrentRecord()
