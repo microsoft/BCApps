@@ -2222,6 +2222,7 @@ codeunit 18080 "GST Purchase Subscribers"
         CountryRegion: Record "Country/Region";
         AssessableAmount: Decimal;
         TotalAmount: Decimal;
+        DiscountAmount: Decimal;
         CGSTRate: Decimal;
         SGSTRate: Decimal;
         IGSTRate: Decimal;
@@ -2292,7 +2293,8 @@ codeunit 18080 "GST Purchase Subscribers"
         JItem.Add('UnitPrice', Abs(ToLCY(PurchInvoiceLine."Direct Unit Cost", 0.001)));
         TotalAmount := Abs(ToLCY(PurchInvoiceLine."Line Amount" + PurchInvoiceLine."Line Discount Amount", 0.01));
         JItem.Add('TotAmt', TotalAmount);
-        JItem.Add('Discount', Abs(ToLCY(PurchInvoiceLine."Line Discount Amount" + PurchInvoiceLine."Inv. Discount Amount", 0.01)));
+        DiscountAmount := Abs(ToLCY(PurchInvoiceLine."Line Discount Amount" + PurchInvoiceLine."Inv. Discount Amount", 0.01));
+        JItem.Add('Discount', DiscountAmount);
         JItem.Add('AssAmt', AssessableAmount);
         if PurchInvoiceLine."GST Jurisdiction Type" = PurchInvoiceLine."GST Jurisdiction Type"::Intrastate then
             JItem.Add('GstRt', CGSTRate + SGSTRate)
@@ -2309,7 +2311,7 @@ codeunit 18080 "GST Purchase Subscribers"
         JItem.Add('StateCesNonAdvlAmt', 0);
         JItem.Add('OthChrg', 0);
         if PurchInvoiceHeader."GST Vendor Type" = PurchInvoiceHeader."GST Vendor Type"::Import then
-            JItem.Add('TotItemVal', TotalAmount + IGSTAmount)
+            JItem.Add('TotItemVal', TotalAmount - DiscountAmount + IGSTAmount)
         else
             JItem.Add('TotItemVal', AssessableAmount + CGSTAmount + SGSTAmount + IGSTAmount + CessAmount + CessNonAdvalAmount + StateCessAmount);
         if PurchInvoiceHeader."GST Vendor Type" = PurchInvoiceHeader."GST Vendor Type"::Import then begin
