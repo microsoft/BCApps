@@ -433,7 +433,7 @@ codeunit 37201 "PEPPOL30 Impl."
     procedure GetTaxTotalInfo(PurchaseHeader: Record "Purchase Header"; var VATAmtLine: Record "VAT Amount Line"; var TaxAmount: Text; var TaxTotalCurrencyID: Text)
     begin
         VATAmtLine.CalcSums(VATAmtLine."VAT Amount");
-        TaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        TaxAmount := Format(VATAmtLine."VAT Amount", 0, '<Standard Format,9>');
         TaxTotalCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
     end;
 
@@ -447,7 +447,7 @@ codeunit 37201 "PEPPOL30 Impl."
     begin
         TaxableAmount := Format(VATAmtLine."VAT Base" - VATAmtLine."Pmt. Discount Amount", 0, 9);
         TaxAmountCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
-        SubtotalTaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        SubtotalTaxAmount := Format(VATAmtLine."VAT Amount", 0, '<Standard Format,9>');
         TaxSubtotalCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
         GLSetup.Get();
         if GLSetup."LCY Code" <> GetPurchaseDocCurrencyCode(PurchaseHeader) then begin
@@ -875,7 +875,7 @@ codeunit 37201 "PEPPOL30 Impl."
         AllowanceChargeReasonCode := AllowanceChargeReasonCodeTxt;
         AllowanceChargeListID := GetUNCL4465ListID();
         AllowanceChargeReason := InvoiceDisAmtTxt;
-        Amount := Format(VATAmtLine."Invoice Discount Amount", 0, 9);
+        Amount := Format(VATAmtLine."Invoice Discount Amount", 0, '<Standard Format,9>');
         AllowanceChargeCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         TaxCategoryID := VATAmtLine."Tax Category";
         TaxCategorySchemeID := '';
@@ -912,7 +912,7 @@ codeunit 37201 "PEPPOL30 Impl."
     procedure GetTaxTotalInfo(SalesHeader: Record "Sales Header"; var VATAmtLine: Record "VAT Amount Line"; var TaxAmount: Text; var TaxTotalCurrencyID: Text)
     begin
         VATAmtLine.CalcSums(VATAmtLine."VAT Amount");
-        TaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        TaxAmount := Format(VATAmtLine."VAT Amount", 0, '<Standard Format,9>');
         TaxTotalCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
     end;
 
@@ -922,7 +922,7 @@ codeunit 37201 "PEPPOL30 Impl."
     begin
         TaxableAmount := Format(VATAmtLine."VAT Base" - VATAmtLine."Pmt. Discount Amount", 0, 9);
         TaxAmountCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
-        SubtotalTaxAmount := Format(VATAmtLine."VAT Amount", 0, 9);
+        SubtotalTaxAmount := Format(VATAmtLine."VAT Amount", 0, '<Standard Format,9>');
         TaxSubtotalCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         GLSetup.Get();
         if GLSetup."LCY Code" <> GetSalesDocCurrencyCode(SalesHeader) then begin
@@ -984,7 +984,7 @@ codeunit 37201 "PEPPOL30 Impl."
             PayableAmount := Format(Round(VATAmtLine."Amount Including VAT" - VATAmtLine."Pmt. Discount Amount", 0.01), 0, 9);
             PayableAmountCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         end else begin
-            PayableRoundingAmount := Format(TempSalesLine."Amount Including VAT", 0, 9);
+            PayableRoundingAmount := Format(TempSalesLine."Amount Including VAT", 0, '<Standard Format,9>');
             PayableRndingAmountCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
 
             PayableAmount := Format(Round(VATAmtLine."Amount Including VAT" + TempSalesLine."Amount Including VAT" - VATAmtLine."Pmt. Discount Amount", 0.01), 0, 9);
@@ -1013,7 +1013,7 @@ codeunit 37201 "PEPPOL30 Impl."
             PayableAmount := Format(Round(VATAmtLine."Amount Including VAT" - VATAmtLine."Pmt. Discount Amount", 0.01), 0, 9);
             PayableAmountCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
         end else begin
-            PayableRoundingAmount := Format(TempPurchaseLine."Amount Including VAT", 0, 9);
+            PayableRoundingAmount := Format(TempPurchaseLine."Amount Including VAT", 0, '<Standard Format,9>');
             PayableRndingAmountCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
 
             PayableAmount := Format(Round(VATAmtLine."Amount Including VAT" + TempPurchaseLine."Amount Including VAT" - VATAmtLine."Pmt. Discount Amount", 0.01), 0, 9);
@@ -1193,7 +1193,7 @@ codeunit 37201 "PEPPOL30 Impl."
         if SalesHeader."Prices Including VAT" and (SalesLine."VAT %" <> 0) then
             InvLnAllowanceChargeAmount := Format(Round(SalesLine."Line Discount Amount" / (1 + SalesLine."VAT %" / 100), 0.01), 0, 9)
         else
-            InvLnAllowanceChargeAmount := Format(SalesLine."Line Discount Amount", 0, 9);
+            InvLnAllowanceChargeAmount := Format(SalesLine."Line Discount Amount", 0, '<Standard Format,9>');
         InvLnAllowanceChargeAmtCurrID := GetSalesDocCurrencyCode(SalesHeader);
     end;
 
@@ -1337,7 +1337,7 @@ codeunit 37201 "PEPPOL30 Impl."
             VATBaseIdx := 1 + SalesLine."VAT %" / 100;
             InvoiceLinePriceAmount := Format(Round(SalesLine."Unit Price" / VATBaseIdx), 0, 9)
         end else
-            InvoiceLinePriceAmount := Format(SalesLine."Unit Price", 0, 9);
+            InvoiceLinePriceAmount := Format(SalesLine."Unit Price", 0, '<Standard Format,9>');
         InvLinePriceAmountCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         BaseQuantity := '1';
         GetLineUnitCodeInfo(SalesLine, UnitCode, unitCodeListID);
@@ -1352,7 +1352,7 @@ codeunit 37201 "PEPPOL30 Impl."
             VATBaseIdx := 1 + PurchaseLine."VAT %" / 100;
             InvoiceLinePriceAmount := Format(Round(PurchaseLine."Unit Cost" / VATBaseIdx), 0, 9)
         end else
-            InvoiceLinePriceAmount := Format(PurchaseLine."Unit Cost", 0, 9);
+            InvoiceLinePriceAmount := Format(PurchaseLine."Unit Cost", 0, '<Standard Format,9>');
         InvLinePriceAmountCurrencyID := GetPurchaseDocCurrencyCode(PurchaseHeader);
         BaseQuantity := '1';
         GetLineUnitCodeInfo(PurchaseLine, UnitCode, unitCodeListID);
@@ -1886,7 +1886,7 @@ codeunit 37201 "PEPPOL30 Impl."
         AllowanceChargeReasonCode := AllowanceChargePaymentDiscountReasonCodeTxt;
         AllowanceChargeListID := GetUNCL4465ListID();
         AllowanceChargeReason := PaymentDisAmtTxt;
-        Amount := Format(VATAmtLine."Pmt. Discount Amount", 0, 9);
+        Amount := Format(VATAmtLine."Pmt. Discount Amount", 0, '<Standard Format,9>');
         AllowanceChargeCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         TaxCategoryID := VATAmtLine."Tax Category";
         TaxCategorySchemeID := '';
