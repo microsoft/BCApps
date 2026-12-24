@@ -13,9 +13,9 @@ codeunit 142068 "UT Account Schedule"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        Assert: Codeunit Assert;
         DoubleUnderlineMsg: Label 'The Double Underline should be true when Totaling Type is Double Underline.';
         UnderlineMsg: Label 'The Underline should be true when Totaling Type is Underline.';
-        Assert: Codeunit Assert;
         IsInitialized: Boolean;
 
     [Test]

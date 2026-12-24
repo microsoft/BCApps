@@ -23,6 +23,8 @@ codeunit 142065 "Job Reports NA"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryResource: Codeunit "Library - Resource";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         AmountError: Label 'Amount must be Equal.';
         BillToCustomerNoCap: Label 'Project: Bill-to Customer No.: %1';
         PostingDateFilterCap: Label 'Project: Posting Date Filter: %1';
@@ -48,7 +50,6 @@ codeunit 142065 "Job Reports NA"
         PrintJobDescriptionsCap: Label 'PrintJobDescriptions';
         JobLedgerEntryNoCap: Label 'Job_Ledger_Entry__No__';
         RowMustNotExistErr: Label 'Row Must Not Exist.';
-        LibraryRandom: Codeunit "Library - Random";
         ContractPriceCap: Label 'ContractPrice';
         JobNoCap1: Label 'Job__No__';
         JobBilltoCustomerNoCap: Label 'Job__Bill_to_Customer_No__';
@@ -58,7 +59,6 @@ codeunit 142065 "Job Reports NA"
         BudgetOptionTextCap: Label 'BudgetOptionText';
         JobPlanningLineTotalCostLCYCap: Label 'Job_Planning_Line__Total_Cost__LCY__';
         JobPlanningLineTotalPriceLCYCap: Label 'Job_Planning_Line__Total_Price__LCY__';
-        LibraryApplicationArea: Codeunit "Library - Application Area";
         isInitialized: Boolean;
         XJOBTxt: Label 'JOB';
         XJ10Txt: Label 'J10';

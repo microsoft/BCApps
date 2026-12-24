@@ -344,12 +344,6 @@ page 10042 "Sales Stats."
     end;
 
     var
-        Text000: Label 'Sales %1 Statistics';
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalSalesLine: Record "Sales Line";
         TotalSalesLineLCY: Record "Sales Line";
         Cust: Record Customer;
@@ -359,6 +353,12 @@ page 10042 "Sales Stats."
         SalesTaxDifference: Record "Sales Tax Amount Difference";
         SalesPost: Codeunit "Sales-Post";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        Text000: Label 'Sales %1 Statistics';
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalAmount1: Decimal;
         TotalAmount2: Decimal;
         TaxAmount: Decimal;

@@ -1556,9 +1556,9 @@ table 112 "Sales Invoice Header"
         DimMgt: Codeunit DimensionManagement;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         UserSetupMgt: Codeunit "User Setup Management";
+        EInvoiceMgt: Codeunit "E-Invoice Mgt.";
         Text10000: Label 'There is no electronic stamp for document no. %1.';
         DocTxt: Label 'Invoice';
-        EInvoiceMgt: Codeunit "E-Invoice Mgt.";
         PaymentReference: Text;
         PaymentReferenceLbl: Text;
 

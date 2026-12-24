@@ -241,12 +241,12 @@ report 10059 "Salesperson Commissions"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         PeriodText: Text;
         ProfitCommission: Decimal;
         SalesCommission: Decimal;
         OnlyOnePerPage: Boolean;
-        CompanyInformation: Record "Company Information";
         PageGroupNo: Integer;
         CodeFilter: Text[30];
         Salesperson_CommissionsCaptionLbl: Label 'Salesperson Commissions';

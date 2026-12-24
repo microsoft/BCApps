@@ -415,6 +415,8 @@ report 14030 "Official journal ledger Summ."
     }
 
     var
+        AccountingPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
         FromDate: Date;
         ToDate: Date;
         FromFec: Date;
@@ -424,7 +426,6 @@ report 14030 "Official journal ledger Summ."
         j: Integer;
         AddPeriod: Integer;
         i: Integer;
-        AccountingPeriod: Record "Accounting Period";
         PrintClose: Boolean;
         PrintAmountsInAddCurrency: Boolean;
         Number: Code[20];
@@ -433,7 +434,6 @@ report 14030 "Official journal ledger Summ."
         TotalCreditAmt: Decimal;
         TotalDebitAmt: Decimal;
         HeaderText: Text[30];
-        GLSetup: Record "General Ledger Setup";
         PeriodDate: Date;
         Num: Integer;
         Pagina: Integer;

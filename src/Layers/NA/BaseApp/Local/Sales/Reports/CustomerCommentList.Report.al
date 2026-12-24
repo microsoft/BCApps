@@ -142,11 +142,11 @@ report 10043 "Customer Comment List"
     end;
 
     var
-        NewPagePer: Boolean;
-        FilterString: Text;
         Customer: Record Customer;
         CommentLine2: Record "Comment Line";
         CompanyInformation: Record "Company Information";
+        NewPagePer: Boolean;
+        FilterString: Text;
         Customer_Comment_ListCaptionLbl: Label 'Customer Comment List';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Comment_Line__No__CaptionLbl: Label 'Customer';

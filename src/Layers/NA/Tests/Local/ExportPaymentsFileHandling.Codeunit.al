@@ -23,9 +23,9 @@
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
-        FieldsAreNotEqualMsg: Label 'Actual value %2 is not equal to the expected value, which is %1.';
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        FieldsAreNotEqualMsg: Label 'Actual value %2 is not equal to the expected value, which is %1.';
         IsInitialized: Boolean;
         ExportedCVNameErr: Label 'Wrong Customer/Vendor Name in exported payment file.';
 

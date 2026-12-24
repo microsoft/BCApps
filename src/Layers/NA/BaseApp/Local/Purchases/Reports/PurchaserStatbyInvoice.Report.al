@@ -329,12 +329,12 @@ report 10100 "Purchaser Stat. by Invoice"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         SubTitle: Text[88];
         PeriodText: Text;
         PrintDetail: Boolean;
         "Payment&Credits": Decimal;
-        CompanyInformation: Record "Company Information";
         UseExternalDocNo: Boolean;
         DocNo: Code[50];
         Text000: Label '(Detail)';

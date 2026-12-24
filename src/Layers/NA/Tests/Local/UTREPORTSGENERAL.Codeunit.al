@@ -18,9 +18,9 @@ codeunit 142067 "UT REPORTS GENERAL"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        Assert: Codeunit Assert;
         CountryFilterTxt: Label '%1: %2';
         LastUsedTxt: Label 'Last used options and filters';
-        Assert: Codeunit Assert;
 
     [Test]
     [HandlerFunctions('CurrencyListRequestPageHandler')]

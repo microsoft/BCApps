@@ -532,9 +532,9 @@ report 10471 "Service Quote-Sales Tax"
 
                         trigger OnAfterGetRecord()
                         var
-                            ExchangeFactor: Decimal;
-                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
                             TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
+                            ExchangeFactor: Decimal;
                         begin
                             Amt := "Line Amount";
                             if "Service Header"."Currency Factor" = 0 then
@@ -760,12 +760,12 @@ report 10471 "Service Quote-Sales Tax"
         RespCenter: Record "Responsibility Center";
         DimSetEntry1: Record "Dimension Set Entry";
         DimSetEntry2: Record "Dimension Set Entry";
+        ServiceQuote: Report "Service Quote";
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
 #if not CLEAN28
-        ServiceQuote: Report "Service Quote";
 #endif
         NoOfCopies: Integer;
         NoOfLoops: Integer;

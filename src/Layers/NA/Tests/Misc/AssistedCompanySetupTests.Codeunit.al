@@ -12,12 +12,12 @@ codeunit 139301 "Assisted Company Setup Tests"
     var
         Assert: Codeunit Assert;
         LibraryUtility: Codeunit "Library - Utility";
-        NoConfigPackageFileMsg: Label 'There are no configuration package files defined in your system. Assisted company setup will not be fully functional. Please contact your system administrator.';
         LibraryRandom: Codeunit "Library - Random";
         LibraryApplicationArea: Codeunit "Library - Application Area";
         AssistedSetupMockEvents: Codeunit "Assisted Setup Mock Events";
         LibraryERM: Codeunit "Library - ERM";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        NoConfigPackageFileMsg: Label 'There are no configuration package files defined in your system. Assisted company setup will not be fully functional. Please contact your system administrator.';
         BankStatementProviderExist: Boolean;
         InvalidPhoneNumberErr: Label 'The phone number is invalid.';
         InvalidUriErr: Label 'The URI is not valid.';
@@ -640,8 +640,8 @@ codeunit 139301 "Assisted Company Setup Tests"
     procedure TestUpdateExtensionAssistedSetupStatus()
     var
         AssistedSetupTestLibrary: Codeunit "Assisted Setup Test Library";
-        AssistedSetupPag: TestPage "Assisted Setup";
         GuidedExperience: Codeunit "Guided Experience";
+        AssistedSetupPag: TestPage "Assisted Setup";
     begin
         InitializeEventSubscription();
 

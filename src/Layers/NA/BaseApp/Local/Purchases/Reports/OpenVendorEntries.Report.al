@@ -333,6 +333,7 @@ report 10093 "Open Vendor Entries"
         Currency: Record Currency;
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         FilterString2: Text;
         VendorBlockedText: Text[80];
@@ -342,7 +343,6 @@ report 10093 "Open Vendor Entries"
         ToDate: Date;
         OverDueDays: Integer;
         RemainAmountToPrint: Decimal;
-        CompanyInformation: Record "Company Information";
         UseExternalDocNo: Boolean;
         DocNo: Code[50];
         Text000: Label '(Open Entries Due as of';

@@ -582,9 +582,6 @@ report 10073 "Sales Credit Memo NA"
     end;
 
     var
-        TaxLiable: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyInfo: Record "Company Information";
         SalesSetup: Record "Sales & Receivables Setup";
@@ -599,6 +596,9 @@ report 10073 "Sales Credit Memo NA"
         FormatDocument: Codeunit "Format Document";
         SalesTaxCalc: Codeunit "Sales Tax Calculate";
         SegManagement: Codeunit SegManagement;
+        TaxLiable: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];

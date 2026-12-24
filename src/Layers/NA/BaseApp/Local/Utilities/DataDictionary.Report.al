@@ -897,9 +897,9 @@ report 10315 "Data Dictionary"
 
     procedure GetTableInfo(Input: Text[1024])
     var
+        DataDictionary: Record "Data Dictionary Info";
         Pos1: Integer;
         Pos2: Integer;
-        DataDictionary: Record "Data Dictionary Info";
     begin
         Pos1 := StrPos(Input, ObjectTag) + StrLen(ObjectTag) + 1;
         Input := CopyStr(Input, Pos1);
@@ -922,8 +922,8 @@ report 10315 "Data Dictionary"
 
     procedure GetTableProperties()
     var
-        InputText: Text[1024];
         DataDictionary: Record "Data Dictionary Info";
+        InputText: Text[1024];
     begin
         DataDictionary.SetRange("Table No.", CurrentTableNo);
         DataDictionary.SetRange(Type, DataDictionary.Type::Table);
@@ -1128,9 +1128,9 @@ report 10315 "Data Dictionary"
 
     procedure GetFieldCaptionML(var InputText: Text[1024])
     var
+        DataDictionary: Record "Data Dictionary Info";
         Pos1: Integer;
         Pos2: Integer;
-        DataDictionary: Record "Data Dictionary Info";
     begin
         Status.Update(6, 'Getting Field Caption ML ...');
 
@@ -1177,9 +1177,9 @@ report 10315 "Data Dictionary"
 
     procedure GetFieldOptionString(var InputText: Text[1024])
     var
+        DataDictionary: Record "Data Dictionary Info";
         Pos1: Integer;
         Pos2: Integer;
-        DataDictionary: Record "Data Dictionary Info";
     begin
         Status.Update(6, 'Getting Field Option String ...');
 
@@ -1213,9 +1213,9 @@ report 10315 "Data Dictionary"
 
     procedure GetFieldTableRelation(var InputText: Text[1024])
     var
+        DataDictionary: Record "Data Dictionary Info";
         Pos1: Integer;
         Pos2: Integer;
-        DataDictionary: Record "Data Dictionary Info";
     begin
         Status.Update(6, 'Getting Table Relations ...');
 
@@ -1269,9 +1269,9 @@ report 10315 "Data Dictionary"
 
     procedure GetFieldCalcFormula(var InputText: Text[1024])
     var
+        DataDictionary: Record "Data Dictionary Info";
         Pos1: Integer;
         Pos2: Integer;
-        DataDictionary: Record "Data Dictionary Info";
     begin
         Status.Update(6, 'Getting Field CalcFormula ...');
 

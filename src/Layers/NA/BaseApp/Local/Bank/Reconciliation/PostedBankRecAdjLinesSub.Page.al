@@ -276,10 +276,10 @@ page 10128 "Posted Bank Rec. Adj Lines Sub"
     end;
 
     var
-        AccName: Text[100];
-        BalAccName: Text[100];
         BankRecHdr: Record "Posted Bank Rec. Header";
         LastBankRecLine: Record "Posted Bank Rec. Line";
+        AccName: Text[100];
+        BalAccName: Text[100];
 
     protected var
         ShortcutDimCode: array[8] of Code[20];

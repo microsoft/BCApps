@@ -311,12 +311,12 @@ report 10060 "Salesperson Statistics by Inv."
     end;
 
     var
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         SubTitle: Text[88];
         PeriodText: Text;
         PrintDetail: Boolean;
         "Profit%": Decimal;
-        CompanyInformation: Record "Company Information";
         Salesperson_Statistics_by_InvoiceCaptionLbl: Label 'Salesperson Statistics by Invoice';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         For_the_periodCaptionLbl: Label 'For the period';

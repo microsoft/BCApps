@@ -22,6 +22,7 @@ codeunit 118842 "Create Dist. Customer"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XBlanemarkHifiShop: Label 'Blanemark Hifi Shop';
         X28BakerStreet: Label '28 Baker Street';
         XLondon: Label 'London';
@@ -36,7 +37,6 @@ codeunit 118842 "Create Dist. Customer"
         X14Days: Label '14 Days';
         X1M8D: Label '1M(8D)';
         XEXW: Label 'EXW';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(No: Code[20]; Name: Text[30]; Address: Text[30]; "Post Code": Text[30]; CountryCode: Code[10]; SearchName: Code[30]; SalesPersonCode: Code[10]; RespCenterCode: Code[10]; GenBusPostGrCode: Code[10]; VATBusPostGrCode: Code[10]; CustPostingGroupCode: Code[10]; ApplMethod: Option; PaymentTermCode: Code[10]; ReminderTermsCode: Code[10]; FinChargeTerms: Code[10]; LocationCode: Code[10])
     var

@@ -18,6 +18,8 @@ codeunit 142066 "UT REP Sales Tax"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryService: Codeunit "Library - Service";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryRandom: Codeunit "Library - Random";
         AreaFiltersCap: Label 'AreaFilters';
         CompanyAddressCap: Label 'CompanyAddress1';
         CopyNoCap: Label 'CopyNo';
@@ -25,8 +27,6 @@ codeunit 142066 "UT REP Sales Tax"
         CopyTxt: Label 'COPY';
         DialogErr: Label 'Dialog';
         FilterValuesTxt: Label '%1: %2';
-        LibraryERM: Codeunit "Library - ERM";
-        LibraryRandom: Codeunit "Library - Random";
         GeneralPostingSetupMsg: Label 'General Posting Setup %1 does not exist.';
         QuoteUnitPriceCap: Label 'AmountExclInvDisc_PurchLine';
         ServiceOrderUnitPriceCap: Label 'UnitPrice_ServLine';

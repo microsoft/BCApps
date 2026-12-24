@@ -540,9 +540,9 @@ report 10470 "Service Order-Sales Tax"
 
                         trigger OnAfterGetRecord()
                         var
-                            ExchangeFactor: Decimal;
-                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
                             TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
+                            ExchangeFactor: Decimal;
                         begin
                             if ShowQty = ShowQty::Quantity then begin
                                 Qty := Quantity;

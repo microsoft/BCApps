@@ -378,6 +378,8 @@ report 10056 "Outstanding Sales Order Status"
         Currency: Record Currency;
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         PeriodText: Text;
         OutstandExclInvDisc: Decimal;
@@ -388,8 +390,6 @@ report 10056 "Outstanding Sales Order Status"
         "UnitPrice($)": Decimal;
         PrintAmountsInLocal: Boolean;
         OnlyOnePerPage: Boolean;
-        SalesHeader: Record "Sales Header";
-        CompanyInformation: Record "Company Information";
         Text001: Label 'Currency: %1';
         Text002: Label 'Amounts are in the customer''s local currency (report totals are in %1).';
         Text003: Label 'Report Total (%1)';

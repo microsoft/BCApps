@@ -622,8 +622,8 @@ page 10039 "Purchase Order Stats."
     var
         PurchLine: Record "Purchase Line";
         TempPurchLine: Record "Purchase Line" temporary;
-        PurchPostPrepmt: Codeunit "Purchase-Post Prepayments";
         TempSalesTaxAmtLine: Record "Sales Tax Amount Line" temporary;
+        PurchPostPrepmt: Codeunit "Purchase-Post Prepayments";
         PrevPrintOrder: Integer;
         PrevTaxPercent: Decimal;
     begin
@@ -774,12 +774,6 @@ page 10039 "Purchase Order Stats."
     end;
 
     var
-        Text000: Label 'Purchase %1 Statistics';
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalPurchLine: array[3] of Record "Purchase Line";
         TotalPurchLineLCY: array[3] of Record "Purchase Line";
         Vend: Record Vendor;
@@ -792,6 +786,12 @@ page 10039 "Purchase Order Stats."
         PurchPost: Codeunit "Purch.-Post";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         VATLinesForm: Page "Sales Tax Lines Subform Dyn";
+        Text000: Label 'Purchase %1 Statistics';
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         PrepmtTotalAmount: Decimal;
         PrepmtVATAmount: Decimal;
         PrepmtTotalAmount2: Decimal;

@@ -326,6 +326,8 @@ report 10102 "Top __ Vendor List"
 
     var
         ExcelBuf: Record "Excel Buffer" temporary;
+        CompanyInformation: Record "Company Information";
+        ParagraphHandling: Codeunit "Paragraph Handling";
         FilterString: Text;
         MainTitle: Text[150];
         SubTitle: Text;
@@ -348,9 +350,7 @@ report 10102 "Top __ Vendor List"
         VendorsToRank: Integer;
         TopType: Option "Balances ($)","Purchases ($)";
         TopNo: array[100] of Code[20];
-        CompanyInformation: Record "Company Information";
         Window: Dialog;
-        ParagraphHandling: Codeunit "Paragraph Handling";
         Text000: Label 'Going through vendors   #1##################';
         Text001: Label '(by Balance Due)';
         Text002: Label 'Balances';

@@ -842,8 +842,8 @@ codeunit 134922 "ERM Budget"
         GLBudgetName2: Record "G/L Budget Name";
         GLBudgetEntry: Record "G/L Budget Entry";
         ExportBudgetToExcel: Report "Export Budget to Excel";
-        FileName: Text;
         PeriodLength: DateFormula;
+        FileName: Text;
     begin
         // Verify that G/L Budget can export to Excel Buffer correctly.
 

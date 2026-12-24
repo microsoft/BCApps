@@ -16,10 +16,10 @@ codeunit 138045 "Simple UI: Vend. Address Sync"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibraryUtility: Codeunit "Library - Utility";
-        HasAddressErr: Label 'HasAddress of the %1 record should return true.', Comment = 'HasAddress of the Vendor record should return true.';
-        DoesNotHaveAddressErr: Label 'HasAddress of the %1 record should return false.', Comment = 'HasAddress of the Vendor record should return false.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
+        HasAddressErr: Label 'HasAddress of the %1 record should return true.', Comment = 'HasAddress of the Vendor record should return true.';
+        DoesNotHaveAddressErr: Label 'HasAddress of the %1 record should return false.', Comment = 'HasAddress of the Vendor record should return false.';
         isInitialized: Boolean;
 
     [Test]

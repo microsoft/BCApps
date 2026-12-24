@@ -32,10 +32,10 @@ codeunit 142074 "UT REP Export Electronic Pmt."
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        TransitNoTxt: Label '095021007';
-        GenJournalLineJournalTemplateNameTxt: Label 'Gen__Journal_Line_Journal_Template_Name';
         LibraryERM: Codeunit "Library - ERM";
         Assert: Codeunit Assert;
+        TransitNoTxt: Label '095021007';
+        GenJournalLineJournalTemplateNameTxt: Label 'Gen__Journal_Line_Journal_Template_Name';
         VoidElectronicPaymentIATErr: Label 'Wrong result of Void Electronic Payment-IAT for field %1', Comment = '%1=Record field name being tested';
         VendRemittanceReportSelectionErr: Label 'You must add at least one Vendor Remittance report to the report selection.';
         CustomTransitNoTxt: Label '1234567800';

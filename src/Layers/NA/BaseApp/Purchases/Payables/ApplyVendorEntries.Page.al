@@ -850,9 +850,9 @@ page 233 "Apply Vendor Entries"
 
     procedure SetPurch(NewPurchHeader: Record "Purchase Header"; var NewVendLedgEntry: Record "Vendor Ledger Entry"; ApplnTypeSelect: Integer)
     var
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         PurchLine: Record "Purchase Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
     begin
         PurchHeader := NewPurchHeader;
         Rec.CopyFilters(NewVendLedgEntry);

@@ -16,12 +16,6 @@
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryRandom: Codeunit "Library - Random";
-        AccScheduleExportErr: Label 'Account Schedule has not been exported.';
-        PreviewColumnDefMissingErr: Label 'Specify a column definition in the Column Definition (for Preview) field before you preview this row definition.';
-        PreviewRowDefMissingErr: Label 'Specify a row definition in the Row Definition (for Preview) field before you preview this column definition.';
-        CopySuccessMsg: Label 'The new rows definition has been created successfully.';
-        CopyColumnLayoutSuccessMsg: Label 'The new column layout has been created.';
-        DimensionValueErr: Label 'Dimension Value record does not exist.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
@@ -29,6 +23,12 @@
         LibraryCostAccounting: Codeunit "Library - Cost Accounting";
         LibraryCashFlow: Codeunit "Library - Cash Flow";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        AccScheduleExportErr: Label 'Account Schedule has not been exported.';
+        PreviewColumnDefMissingErr: Label 'Specify a column definition in the Column Definition (for Preview) field before you preview this row definition.';
+        PreviewRowDefMissingErr: Label 'Specify a row definition in the Row Definition (for Preview) field before you preview this column definition.';
+        CopySuccessMsg: Label 'The new rows definition has been created successfully.';
+        CopyColumnLayoutSuccessMsg: Label 'The new column layout has been created.';
+        DimensionValueErr: Label 'Dimension Value record does not exist.';
         DimFilterErr: Label 'Wrong Dimension filter.';
         DimFilterStrTok: Label '%1 FILTER';
         DimFilterStringTok: Label 'Dimension 1 Filter: %1, Dimension 2 Filter: %2, Dimension 3 Filter: %3, Dimension 4 Filter: %4';
@@ -587,10 +587,10 @@
         ExcelBufferExpected: Record "Excel Buffer" temporary;
         ExcelBufferActual: Record "Excel Buffer" temporary;
         TempNameValueBuffer: Record "Name/Value Buffer" temporary;
-        AccScheduleOverview: TestPage "Acc. Schedule Overview";
         FileMgt: Codeunit "File Management";
         TempBlobExpected: Codeunit "Temp Blob";
         TempBlobActual: Codeunit "Temp Blob";
+        AccScheduleOverview: TestPage "Acc. Schedule Overview";
         OutStream: OutStream;
         InStreamExpected: InStream;
         InStreamActual: InStream;
@@ -1726,8 +1726,8 @@
         AccScheduleName: Record "Acc. Schedule Name";
         AccScheduleLine: Record "Acc. Schedule Line";
         ColumnLayout: Record "Column Layout";
-        LocalCurrencySymbol: Text[10];
         MatrixMgt: Codeunit "Matrix Management";
+        LocalCurrencySymbol: Text[10];
         AccountNo: Code[20];
         ZeroDecimal: Decimal;
     begin

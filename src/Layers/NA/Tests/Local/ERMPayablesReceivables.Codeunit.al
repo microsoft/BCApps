@@ -16,11 +16,11 @@ codeunit 142052 "ERM Payables/Receivables"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
-        AmountError: Label 'Amount must be equal.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibraryJournals: Codeunit "Library - Journals";
+        AmountError: Label 'Amount must be equal.';
         IsInitialized: Boolean;
         NothingToAdjustTxt: Label 'There is nothing to adjust.';
 

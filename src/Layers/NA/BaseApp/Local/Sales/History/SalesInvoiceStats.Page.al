@@ -256,8 +256,8 @@ page 10041 "Sales Invoice Stats."
 
     trigger OnAfterGetRecord()
     var
-        CostCalcMgt: Codeunit "Cost Calculation Management";
         TempSalesTaxAmtLine: Record "Sales Tax Amount Line" temporary;
+        CostCalcMgt: Codeunit "Cost Calculation Management";
         PrevPrintOrder: Integer;
         PrevTaxPercent: Decimal;
     begin

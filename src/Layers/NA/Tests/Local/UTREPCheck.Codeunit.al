@@ -14,15 +14,15 @@ codeunit 141002 "UT REP Check"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        CheckTextCap: Label 'CheckNoText';
-        DialogErr: Label 'Dialog';
-        PostingDescriptionCap: Label 'PostingDesc';
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
-        WrongCheckAmountErr: Label 'Check Amount value is incorrect';
         LibraryWorkflow: Codeunit "Library - Workflow";
         LibraryDocumentApprovals: Codeunit "Library - Document Approvals";
         LibraryUtility: Codeunit "Library - Utility";
+        CheckTextCap: Label 'CheckNoText';
+        DialogErr: Label 'Dialog';
+        PostingDescriptionCap: Label 'PostingDesc';
+        WrongCheckAmountErr: Label 'Check Amount value is incorrect';
         RecordNotFoundErr: Label '%1 was not found.', Comment = 'Gen. Journal Line was not found.';
         RestrictionRecordFoundErr: Label 'Restricted Record for %1 was found.', Comment = 'Restricted Record for Gen. Journal Line: GENERAL,GUAAAAABEE,20000 was found.';
         FormatNoTextSuccessMsg: Label 'FormatNoText should succeed for amount %1.', Comment = 'Amount';
@@ -2329,8 +2329,8 @@ codeunit 141002 "UT REP Check"
     [Scope('OnPrem')]
     procedure FormatNoTextUSAmountInWordsKeepsAndCentsTogether()
     var
-        CheckTranslationManagement: Report "Check Translation Management";
         Currency: Record Currency;
+        CheckTranslationManagement: Report "Check Translation Management";
         NoText: array[2] of Text[80];
         Amount: Decimal;
         LanguageCode: Integer;
