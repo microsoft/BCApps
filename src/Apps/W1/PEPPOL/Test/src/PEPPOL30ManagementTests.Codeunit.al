@@ -2010,7 +2010,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         VerifyGetLegalMonetaryInfo(InvoiceNo);
         FindSalesInvoiceLine(SalesInvoiceLine, InvoiceNo);
         SalesLine.TransferFields(SalesInvoiceLine);
-        VerifyGetLinePriceInfo(InvoiceNo, Format(SalesLine."Unit Price", 0, 9));
+        VerifyGetLinePriceInfo(InvoiceNo, Format(SalesLine."Unit Price", 0, '<Standard Format,9>'));
     end;
 
     [Test]
