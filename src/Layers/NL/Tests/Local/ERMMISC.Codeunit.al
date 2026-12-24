@@ -36,9 +36,9 @@ codeunit 144018 "ERM MISC"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
-        AmountError: Label '%1 must be %2 in %3.';
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryNLLocalization: Codeunit "Library - NL Localization";
+        AmountError: Label '%1 must be %2 in %3.';
         isInitialized: Boolean;
 
     [Test]

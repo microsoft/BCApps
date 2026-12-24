@@ -240,10 +240,10 @@ table 11409 "Elec. Tax Declaration Header"
     var
         ElecTaxDeclarationHeader: Record "Elec. Tax Declaration Header";
         ElecTaxDeclarationLine: Record "Elec. Tax Declaration Line";
-        Text000: Label 'You cannot delete a %1 if %2 is %3.';
         ElecTaxDeclarationSetup: Record "Elec. Tax Declaration Setup";
         ElecTaxDeclErrorLog: Record "Elec. Tax Decl. Error Log";
         ElecTaxDeclResponseMsg: Record "Elec. Tax Decl. Response Msg.";
+        Text000: Label 'You cannot delete a %1 if %2 is %3.';
         Text002: Label 'The value in %1 must be unique. Value %3 is already used in %2 %4 %5.';
         Text003: Label 'You cannot change %1 once a %2 is assigned to a %3.';
         Text004: Label 'can only contain letters, digits and dashes';

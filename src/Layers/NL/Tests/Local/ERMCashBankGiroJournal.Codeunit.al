@@ -95,6 +95,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryHumanResource: Codeunit "Library - Human Resource";
         LibraryJournals: Codeunit "Library - Journals";
+        LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
         AssertFailMsg: Label '%1 must be %2 in %3.', Comment = '%1: Fieldcaption;%2: Value;%3: Tablecaption';
         DateQst: Label 'You have modified Date';
         FilePathTxt: Label '.\%1.txt';
@@ -108,7 +109,6 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         CBGStatementLineAppliedErr: Label 'Reconciliation Status should be Applied if system matches record in CBG Statement Line';
         CBGStatementLineAmountErr: Label 'Wrong amount in CBG Statement Line after application.';
         WrongTemplateFilterErr: Label 'Wrong Gen. Journal Template filter';
-        LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
         isInitialized: Boolean;
         EarlierPostingDateErr: Label 'You cannot apply to an entry with a posting date before the posting date of the entry that you want to apply.';
         EmptyDateErr: Label 'Date must have a value in CBG Statement Line: Journal Template Name=%1, No.=%2, Line No.=%3. It cannot be zero or empty.';

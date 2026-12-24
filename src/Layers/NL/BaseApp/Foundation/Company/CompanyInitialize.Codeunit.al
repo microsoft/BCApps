@@ -131,6 +131,7 @@ codeunit 2 "Company-Initialize"
     end;
 
     var
+        ElecTaxDeclarationSetup: Record "Elec. Tax Declaration Setup";
 #pragma warning disable AA0074
         Text000: Label 'Initializing company...';
 #pragma warning restore AA0074
@@ -264,7 +265,6 @@ codeunit 2 "Company-Initialize"
         InvtOrderTxt: Label 'INVTORDER', Comment = 'INVENTORY ORDERS';
         Text1000000: Label 'CASHJNL';
         Text1000001: Label 'BANKJNL';
-        ElecTaxDeclarationSetup: Record "Elec. Tax Declaration Setup";
 #if not CLEAN29
         PEPPOLBIS3_ElectronicFormatTxt: Label 'PEPPOL BIS3', Locked = true;
         PEPPOLBIS3_ElectronicFormatDescriptionTxt: Label 'PEPPOL BIS3 Format (Pan-European Public Procurement Online)';

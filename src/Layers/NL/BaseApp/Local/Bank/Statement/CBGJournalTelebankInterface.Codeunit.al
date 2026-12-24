@@ -23,10 +23,10 @@ codeunit 11000002 "CBG Journal Telebank Interface"
     [Scope('OnPrem')]
     procedure InsertPaymentHistory(CBGStatement: Record "CBG Statement")
     var
-        PaymHistOverview: Page "Payment History List";
         PaymHist: Record "Payment History";
         PaymentHistLine: Record "Payment History Line";
         CBGStatementLine: Record "CBG Statement Line";
+        PaymHistOverview: Page "Payment History List";
         LineAmount: Decimal;
         IsConfirmHandled: Boolean;
         UseAdjustedAmount: Boolean;

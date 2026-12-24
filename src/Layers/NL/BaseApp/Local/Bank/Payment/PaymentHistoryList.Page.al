@@ -68,8 +68,8 @@ page 11000007 "Payment History List"
 
                     trigger OnDrillDown()
                     var
-                        PaymentHistory: Page "Payment History Card";
                         PaymHist: Record "Payment History";
+                        PaymentHistory: Page "Payment History Card";
                     begin
                         PaymHist.SetRange("Our Bank", Rec."Our Bank");
                         PaymHist.SetRange("Run No.", Rec."Run No.");

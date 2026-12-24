@@ -45,8 +45,8 @@ codeunit 118812 "Dist. Create Sales Header"
     end;
 
     var
-        CreateSalesHeader: Codeunit "Create Sales Header";
         "Sales & Receivables Setup": Record "Sales & Receivables Setup";
+        CreateSalesHeader: Codeunit "Create Sales Header";
         "Create No. Series": Codeunit "Create No. Series";
         XSORDD1: Label 'S-ORD-D1';
         XSalesOrderDist: Label 'Sales Order (Dist)';

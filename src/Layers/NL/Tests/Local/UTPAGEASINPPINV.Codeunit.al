@@ -13,9 +13,9 @@ codeunit 144034 "UT PAG EASINPPINV"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        MustBeEnabledMsg: Label 'Must be enabled';
         LibraryRandom: Codeunit "Library - Random";
         LibraryPurchase: Codeunit "Library - Purchase";
+        MustBeEnabledMsg: Label 'Must be enabled';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

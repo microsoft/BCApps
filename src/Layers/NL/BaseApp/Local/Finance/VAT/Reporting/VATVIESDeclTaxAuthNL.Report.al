@@ -588,15 +588,15 @@ report 11409 "VAT- VIES Decl. Tax Auth NL"
     end;
 
     var
-        Text1000000: Label 'There is no VAT Registration number filled in the company information.';
-        Text1000001: Label 'Antwoordnummer 999';
-        Text1000002: Label '7400 WZ Deventer';
-        Text1000003: Label 'No VAT Registration No. in VAT-entry with document number %1.';
         GLSetup: Record "General Ledger Setup";
         Company: Record "Company Information";
         Currency: Record Currency;
         TempICL: Record "Reporting ICP";
         FormatAddr: Codeunit "Format Address";
+        Text1000000: Label 'There is no VAT Registration number filled in the company information.';
+        Text1000001: Label 'Antwoordnummer 999';
+        Text1000002: Label '7400 WZ Deventer';
+        Text1000003: Label 'No VAT Registration No. in VAT-entry with document number %1.';
         CompanyAddr: array[8] of Text[100];
         "Date Filter": Text[250];
         "Reporting Currency": Boolean;

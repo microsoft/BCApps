@@ -123,11 +123,11 @@ table 11401 "CBG Statement Line"
             trigger OnValidate()
             var
                 GLAccount: Record "G/L Account";
-                OriginalDescription: Boolean;
                 Cust: Record Customer;
                 Vend: Record Vendor;
                 Employee: Record Employee;
                 BankAccount: Record "Bank Account";
+                OriginalDescription: Boolean;
                 DocType: Enum "Gen. Journal Document Type";
                 IsHandled: Boolean;
             begin
@@ -697,6 +697,13 @@ table 11401 "CBG Statement Line"
     end;
 
     var
+        Currency: Record Currency;
+        JrnlTemplate: Record "Gen. Journal Template";
+        DimManagement: Codeunit DimensionManagement;
+        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
+        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
+        TypeHelper: Codeunit "Type Helper";
+        FinancialInterfaceTelebank: Codeunit "Financial Interface Telebank";
         Text1000000: Label 'is not allowed in a Cash or Bank Journal';
         Text1000001: Label '%1 %2 is used before in %2 %4 line %5';
         Text1000002: Label 'The identification is only used with customers, vendors, and employees.';
@@ -724,14 +731,7 @@ table 11401 "CBG Statement Line"
         Text1000026: Label 'or\\';
         Text1000027: Label 'Use Show Column to display the necessary fields in this form';
         Text1000028: Label 'You can only apply VAT when %1 = G/L Account';
-        Currency: Record Currency;
-        JrnlTemplate: Record "Gen. Journal Template";
-        DimManagement: Codeunit DimensionManagement;
-        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
-        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
-        TypeHelper: Codeunit "Type Helper";
         DateParseErr: Label 'Could not read a date from text ''%1'' using format %2.', Comment = '%1=a string representing a date like 081001,%2=a string representing a format like yyMMdd';
-        FinancialInterfaceTelebank: Codeunit "Financial Interface Telebank";
         PostingDateEarlierErr: Label 'You cannot apply to an entry with a posting date before the posting date of the entry that you want to apply.';
 
     protected var

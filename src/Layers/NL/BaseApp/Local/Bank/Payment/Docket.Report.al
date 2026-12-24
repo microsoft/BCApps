@@ -819,17 +819,17 @@ report 11000004 Docket
     end;
 
     var
-        Text1000001: Label 'Page %1';
         PaymHist: Record "Payment History";
         CompanyInfo: Record "Company Information";
+        Cust: Record "Customer Bank Account";
+        VendBank: Record "Vendor Bank Account";
         GlobalLanguage: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
+        Text1000001: Label 'Page %1';
         CustAddr: array[8] of Text[100];
         VendAddr: array[8] of Text[100];
         EmplAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
-        Cust: Record "Customer Bank Account";
-        VendBank: Record "Vendor Bank Account";
         YourBank: Text[100];
         YourAccount: Text[30];
         YourIBAN: Code[50];

@@ -30,6 +30,19 @@ codeunit 11000006 "CBG Statement Reconciliation"
     end;
 
     var
+        PaymentHistoryLine: Record "Payment History Line";
+        TransactionMode: Record "Transaction Mode";
+        TempBankAccount: Record "Bank Account" temporary;
+        CustomerBankAccount: Record "Customer Bank Account";
+        VendorBankAccount: Record "Vendor Bank Account";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        Employee: Record Employee;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        TempReconciliationBuffer: Record "Reconciliation Buffer" temporary;
+        LocalFunctionalityMgt: Codeunit "Local Functionality Mgt.";
         Text1000000: Label 'Reconciliation\';
         Text1000001: Label 'Bank/Giro Journal\';
         Text1000002: Label 'Prepare reconciliation:     @1@@@@@@@@@@\';
@@ -46,19 +59,6 @@ codeunit 11000006 "CBG Statement Reconciliation"
         Text1000013: Label 'in total %1 CBGStatementlines.\';
         Text1000014: Label 'Number of lines changed: %1.\';
         Text1000015: Label 'Number of lined applied: %1.';
-        PaymentHistoryLine: Record "Payment History Line";
-        TransactionMode: Record "Transaction Mode";
-        TempBankAccount: Record "Bank Account" temporary;
-        CustomerBankAccount: Record "Customer Bank Account";
-        VendorBankAccount: Record "Vendor Bank Account";
-        Customer: Record Customer;
-        Vendor: Record Vendor;
-        Employee: Record Employee;
-        CustLedgerEntry: Record "Cust. Ledger Entry";
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        EmployeeLedgerEntry: Record "Employee Ledger Entry";
-        TempReconciliationBuffer: Record "Reconciliation Buffer" temporary;
-        LocalFunctionalityMgt: Codeunit "Local Functionality Mgt.";
         Name: Code[80];
         Address: Code[80];
         City: Code[80];
