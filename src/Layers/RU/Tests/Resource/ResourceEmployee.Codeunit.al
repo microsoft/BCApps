@@ -692,4 +692,3 @@ codeunit 136400 "Resource Employee"
         UpdateNeeded := true;
     end;
 }
-

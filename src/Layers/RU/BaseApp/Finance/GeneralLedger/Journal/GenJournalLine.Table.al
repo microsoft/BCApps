@@ -488,8 +488,8 @@ table 81 "Gen. Journal Line"
                     UpdateSource();
                     Clear("Balance Account Id");
                     CreateDimFromDefaultDim(FieldNo("Bal. Account No."));
-                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor]) then
-                        "Recipient Bank Account" := '';
+                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then
+                        "Recipient Bank Account Code" := '';
                     if xRec."Bal. Account No." <> '' then begin
                         ClearBalancePostingGroups();
                         "Bal. Tax Area Code" := '';
@@ -2773,7 +2773,25 @@ table 81 "Gen. Journal Line"
         }
         /// <summary>
         /// Bank account code of the payment recipient for electronic payment routing and processing.
+        /// For employees, this is the code of an employee bank account.
         /// </summary>
+        field(287; "Recipient Bank Account Code"; Code[20])
+        {
+            Caption = 'Recipient Bank Account';
+            ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the payment journal.';
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."))
+            else
+            if ("Bal. Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Bal. Account No."))
+            else
+            if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
+            else
+            if ("Bal. Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Bal. Account No."));
+        }
+#if not CLEANSCHEMA33
         field(288; "Recipient Bank Account"; Code[20])
         {
             Caption = 'Recipient Bank Account';
@@ -2789,7 +2807,16 @@ table 81 "Gen. Journal Line"
             if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
             else
             if ("Bal. Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Bal. Account No."));
+            ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         /// <summary>
         /// Message text to be included with electronic payments for recipient identification and reference.
         /// </summary>
@@ -3245,7 +3272,7 @@ table 81 "Gen. Journal Line"
                 TestField("Account Type", "Account Type"::Customer);
                 SEPADirectDebitMandate.Get("Direct Debit Mandate ID");
                 SEPADirectDebitMandate.TestField("Customer No.", "Account No.");
-                "Recipient Bank Account" := SEPADirectDebitMandate."Customer Bank Account Code";
+                "Recipient Bank Account Code" := SEPADirectDebitMandate."Customer Bank Account Code";
             end;
         }
         /// <summary>
@@ -7755,8 +7782,8 @@ table 81 "Gen. Journal Line"
         UpdateLineBalance();
         UpdateSource();
         CreateDimFromDefaultDim(0);
-        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor]) then
-            "Recipient Bank Account" := '';
+        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then
+            "Recipient Bank Account Code" := '';
         if xRec."Account No." <> '' then begin
             ClearPostingGroups();
             "Tax Area Code" := '';
@@ -9009,7 +9036,7 @@ table 81 "Gen. Journal Line"
         CheckICPartner(Cust."IC Partner Code", "Account Type", "Account No.");
         UpdateDescription(Cust.Name);
         "Payment Method Code" := Cust."Payment Method Code";
-        Validate("Recipient Bank Account", Cust."Preferred Bank Account Code");
+        Validate("Recipient Bank Account Code", Cust."Preferred Bank Account Code");
         "Posting Group" := Cust."Customer Posting Group";
         SetSalespersonPurchaserCode(Cust."Salesperson Code", "Salespers./Purch. Code");
         "Payment Terms Code" := Cust."Payment Terms Code";
@@ -9059,7 +9086,7 @@ table 81 "Gen. Journal Line"
         CheckICPartner(Cust."IC Partner Code", "Bal. Account Type", "Bal. Account No.");
         UpdateDescriptionFromBalAccount(Cust.Name);
         "Payment Method Code" := Cust."Payment Method Code";
-        Validate("Recipient Bank Account", Cust."Preferred Bank Account Code");
+        Validate("Recipient Bank Account Code", Cust."Preferred Bank Account Code");
         "Posting Group" := Cust."Customer Posting Group";
         SetSalespersonPurchaserCode(Cust."Salesperson Code", "Salespers./Purch. Code");
         "Payment Terms Code" := Cust."Payment Terms Code";
@@ -9102,7 +9129,7 @@ table 81 "Gen. Journal Line"
 
         OnGenJnlLineGetVendorAccount(Vend);
 
-        Validate("Recipient Bank Account", Vend."Preferred Bank Account Code");
+        Validate("Recipient Bank Account Code", Vend."Preferred Bank Account Code");
         "Posting Group" := Vend."Vendor Posting Group";
         SetSalespersonPurchaserCode(Vend."Purchaser Code", "Salespers./Purch. Code");
         "Payment Terms Code" := Vend."Payment Terms Code";
@@ -9159,6 +9186,8 @@ table 81 "Gen. Journal Line"
         Employee.Get("Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
         UpdateDescriptionWithEmployeeName(Employee);
+        "Payment Method Code" := Employee."Payment Method Code";
+        Validate("Recipient Bank Account Code", Employee."Preferred Bank Account Code");
         "Posting Group" := Employee."Employee Posting Group";
         SetSalespersonPurchaserCode(Employee."Salespers./Purch. Code", "Salespers./Purch. Code");
         if not SetCurrencyCode("Bal. Account Type", "Bal. Account No.") then
@@ -9177,7 +9206,7 @@ table 81 "Gen. Journal Line"
         CheckICPartner(Vend."IC Partner Code", "Bal. Account Type", "Bal. Account No.");
         UpdateDescriptionFromBalAccount(Vend.Name);
         "Payment Method Code" := Vend."Payment Method Code";
-        Validate("Recipient Bank Account", Vend."Preferred Bank Account Code");
+        Validate("Recipient Bank Account Code", Vend."Preferred Bank Account Code");
         "Posting Group" := Vend."Vendor Posting Group";
         SetSalespersonPurchaserCode(Vend."Purchaser Code", "Salespers./Purch. Code");
         "Payment Terms Code" := Vend."Payment Terms Code";
@@ -9213,6 +9242,8 @@ table 81 "Gen. Journal Line"
     begin
         Employee.Get("Bal. Account No.");
         Employee.CheckBlockedEmployeeOnJnls(false);
+        "Payment Method Code" := Employee."Payment Method Code";
+        Validate("Recipient Bank Account Code", Employee."Preferred Bank Account Code");
         if "Account No." = '' then
             UpdateDescriptionWithEmployeeName(Employee);
         "Posting Group" := Employee."Employee Posting Group";

@@ -333,7 +333,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         LibraryERM.CreateGeneralJnlLine(GenJnlLine,
           GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::Refund,
           GenJnlLine."Account Type"::Customer, Customer."No.", LibraryRandom.RandDec(1000, 2));
-        GenJnlLine."Recipient Bank Account" := Customer."Preferred Bank Account Code";
+        GenJnlLine."Recipient Bank Account Code" := Customer."Preferred Bank Account Code";
         GenJnlLine.MODIFY();
         SetPmtMethodTypeValidation(GenJnlLine."Payment Method Code", PaymentMethod.PaymentTypeValidation::Domestic, 'BTD');
         LibraryERM.PostGeneralJnlLine(GenJnlLine);
@@ -484,10 +484,10 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Exercise
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine.VALIDATE("Recipient Bank Account", VendorBankAcc.Code);
+        GenJnlLine.VALIDATE("Recipient Bank Account Code", VendorBankAcc.Code);
 
         // Verify
-        GenJnlLine.TESTFIELD("Recipient Bank Account", '');
+        GenJnlLine.TESTFIELD("Recipient Bank Account Code", '');
         GenJnlLine.TESTFIELD("Creditor No.");
     end;
 
@@ -516,7 +516,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Verify
         Assert.ExpectedError(
-          STRSUBSTNO(FieldIsNotEmptyErr, GenJnlLine.FIELDCAPTION("Creditor No."), GenJnlLine.FIELDCAPTION("Recipient Bank Account")));
+          STRSUBSTNO(FieldIsNotEmptyErr, GenJnlLine.FIELDCAPTION("Creditor No."), GenJnlLine.FIELDCAPTION("Recipient Bank Account Code")));
     end;
 
     [Test]
@@ -740,7 +740,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.MODIFY();
 
         // Exercise
@@ -749,7 +749,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           CopyStr(STRSUBSTNO(SimultaneousPaymentDetailsErr,
-            GenJnlLine.FIELDCAPTION("Recipient Bank Account"), GenJnlLine.FIELDCAPTION("Creditor No.")), 1, 250));
+            GenJnlLine.FIELDCAPTION("Recipient Bank Account Code"), GenJnlLine.FIELDCAPTION("Creditor No.")), 1, 250));
     end;
 
     [Test]
@@ -781,7 +781,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           CopyStr(STRSUBSTNO(SimultaneousPaymentDetailsErr,
-            GenJnlLine.FIELDCAPTION("Recipient Bank Account"), GenJnlLine.FIELDCAPTION("Creditor No.")), 1, 250));
+            GenJnlLine.FIELDCAPTION("Recipient Bank Account Code"), GenJnlLine.FIELDCAPTION("Creditor No.")), 1, 250));
     end;
 
     [Test]
@@ -805,7 +805,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.MODIFY();
 
         // Exercise
@@ -814,7 +814,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           CopyStr(STRSUBSTNO(SimultaneousPaymentDetailsErr,
-            GenJnlLine.FIELDCAPTION("Recipient Bank Account"), GenJnlLine.FIELDCAPTION(GiroAccNo)), 1, 250));
+            GenJnlLine.FIELDCAPTION("Recipient Bank Account Code"), GenJnlLine.FIELDCAPTION(GiroAccNo)), 1, 250));
     end;
 
     [Test]
@@ -836,7 +836,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         SetPmtMethodTypeValidation(GenJnlLine."Payment Method Code", PaymentMethod.PaymentTypeValidation::" ", '');
 
         // Setup
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine."Creditor No." := '';
         GenJnlLine.GiroAccNo := '';
         GenJnlLine."Payment Reference" := '';
@@ -847,7 +847,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
-          CopyStr(STRSUBSTNO(EmptyPaymentDetailsErr, GenJnlLine.FIELDCAPTION("Recipient Bank Account"), GenJnlLine.FIELDCAPTION("Creditor No."),
+          CopyStr(STRSUBSTNO(EmptyPaymentDetailsErr, GenJnlLine.FIELDCAPTION("Recipient Bank Account Code"), GenJnlLine.FIELDCAPTION("Creditor No."),
             GenJnlLine.FIELDCAPTION(GiroAccNo)), 1, 250));
     end;
 
@@ -1307,7 +1307,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         GenJnlLine."Account Type" := GenJnlLine."Account Type"::Vendor;
         GenJnlLine."Account No." := Vendor."No.";
         IF PaymentTypeValidation = PaymentMethod.PaymentTypeValidation::Domestic THEN
-            GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+            GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine."Creditor No." := CreditorNo;
         GenJnlLine.GiroAccNo := GiroNo;
         GenJnlLine."Bal. Account Type" := GenJnlLine."Bal. Account Type"::"Bank Account";
@@ -1391,7 +1391,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
           GenJnlLine."Account Type"::Vendor, Vendor."No.", -LibraryRandom.RandDec(1000, 2));
 
         if PaymentTypeValidation = PaymentMethod.PaymentTypeValidation::International then
-            GenJnlLine."Recipient Bank Account" := Vendor."Preferred Bank Account Code";
+            GenJnlLine."Recipient Bank Account Code" := Vendor."Preferred Bank Account Code";
         GenJnlLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(GenJnlLine);
 
@@ -1788,7 +1788,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.MODIFY();
         LibraryERM.PostGeneralJnlLine(GenJnlLine);
 
@@ -1874,7 +1874,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.MODIFY();
         LibraryERM.PostGeneralJnlLine(GenJnlLine);
 
@@ -1912,7 +1912,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         SetPmtMethodTypeValidation(GenJnlLine."Payment Method Code", PaymentMethod.PaymentTypeValidation::" ", '');
 
         // Setup
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine."Creditor No." := '';
         GenJnlLine.GiroAccNo := '';
         GenJnlLine."Payment Reference" := '';
@@ -1929,7 +1929,7 @@ codeunit 148027 "TestPmtExport Validation DK UT"
 
         // Verify
         Assert.ExpectedError(
-          STRSUBSTNO(EmptyPaymentDetailsErr, GenJnlLine.FIELDCAPTION("Recipient Bank Account"), GenJnlLine.FIELDCAPTION("Creditor No."),
+          STRSUBSTNO(EmptyPaymentDetailsErr, GenJnlLine.FIELDCAPTION("Recipient Bank Account Code"), GenJnlLine.FIELDCAPTION("Creditor No."),
             GenJnlLine.FIELDCAPTION(GiroAccNo)));
     end;
 
@@ -2607,25 +2607,25 @@ codeunit 148027 "TestPmtExport Validation DK UT"
         CASE PaymentTypeValidation OF
             PaymentMethod.PaymentTypeValidation::"FIK 01", PaymentMethod.PaymentTypeValidation::"FIK 04":
                 BEGIN
-                    GenJnlLine.TESTFIELD("Recipient Bank Account", '');
+                    GenJnlLine.TESTFIELD("Recipient Bank Account Code", '');
                     GenJnlLine.TESTFIELD("Creditor No.", '');
                     GenJnlLine.TESTFIELD(GiroAccNo, ExpGiroAccNo);
                 END;
             PaymentMethod.PaymentTypeValidation::"FIK 71", PaymentMethod.PaymentTypeValidation::"FIK 73":
                 BEGIN
-                    GenJnlLine.TESTFIELD("Recipient Bank Account", '');
+                    GenJnlLine.TESTFIELD("Recipient Bank Account Code", '');
                     GenJnlLine.TESTFIELD("Creditor No.", ExpCreditorNo);
                     GenJnlLine.TESTFIELD(GiroAccNo, '');
                 END;
             PaymentMethod.PaymentTypeValidation::Domestic, PaymentMethod.PaymentTypeValidation::International:
                 BEGIN
-                    GenJnlLine.TESTFIELD("Recipient Bank Account", ExpBankAccNo);
+                    GenJnlLine.TESTFIELD("Recipient Bank Account Code", ExpBankAccNo);
                     GenJnlLine.TESTFIELD("Creditor No.", '');
                     GenJnlLine.TESTFIELD(GiroAccNo, '');
                 END;
             PaymentMethod.PaymentTypeValidation::" ":
                 BEGIN
-                    GenJnlLine.TESTFIELD("Recipient Bank Account", ExpBankAccNo);
+                    GenJnlLine.TESTFIELD("Recipient Bank Account Code", ExpBankAccNo);
                     GenJnlLine.TESTFIELD("Creditor No.", ExpCreditorNo);
                     GenJnlLine.TESTFIELD(GiroAccNo, ExpGiroAccNo);
                 END;

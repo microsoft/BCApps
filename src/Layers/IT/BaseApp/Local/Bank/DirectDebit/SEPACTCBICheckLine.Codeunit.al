@@ -43,8 +43,8 @@ codeunit 12178 "SEPA CT CBI-Check Line"
         if GenJnlLine."Bal. Account No." = '' then
             AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption("Bal. Account No."), '');
 
-        if GenJnlLine."Recipient Bank Account" = '' then
-            AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption("Recipient Bank Account"), '');
+        if GenJnlLine."Recipient Bank Account Code" = '' then
+            AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption("Recipient Bank Account Code"), '');
 
         if not (GenJnlLine."Account Type" in [GenJnlLine."Account Type"::Vendor, GenJnlLine."Account Type"::Customer]) then
             GenJnlLine.InsertPaymentFileError(MustBeVendorOrCustomerErr);
@@ -81,17 +81,17 @@ codeunit 12178 "SEPA CT CBI-Check Line"
                     Customer.Get(GenJnlLine."Account No.");
                     if Customer.Name = '' then
                         AddFieldEmptyError(GenJnlLine, Customer.TableCaption(), Customer.FieldCaption(Name), GenJnlLine."Account No.");
-                    if GenJnlLine."Recipient Bank Account" = '' then
+                    if GenJnlLine."Recipient Bank Account Code" = '' then
                         GenJnlLine.InsertPaymentFileError(StrSubstNo(MissingBankAccErr, Customer.TableCaption()))
                     else begin
-                        CustomerBankAccount.Get(Customer."No.", GenJnlLine."Recipient Bank Account");
+                        CustomerBankAccount.Get(Customer."No.", GenJnlLine."Recipient Bank Account Code");
                         if CustomerBankAccount."SWIFT Code" = '' then
                             AddFieldEmptyError(
                               GenJnlLine, CustomerBankAccount.TableCaption(), CustomerBankAccount.FieldCaption("SWIFT Code"),
-                              GenJnlLine."Recipient Bank Account");
+                              GenJnlLine."Recipient Bank Account Code");
                         if CustomerBankAccount.IBAN = '' then
                             AddFieldEmptyError(
-                              GenJnlLine, CustomerBankAccount.TableCaption(), CustomerBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account");
+                              GenJnlLine, CustomerBankAccount.TableCaption(), CustomerBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account Code");
                     end;
                 end;
             GenJnlLine."Account Type"::Vendor:
@@ -99,7 +99,7 @@ codeunit 12178 "SEPA CT CBI-Check Line"
                     Vendor.Get(GenJnlLine."Account No.");
                     if Vendor.Name = '' then
                         AddFieldEmptyError(GenJnlLine, Vendor.TableCaption(), Vendor.FieldCaption(Name), GenJnlLine."Account No.");
-                    if GenJnlLine."Recipient Bank Account" = '' then
+                    if GenJnlLine."Recipient Bank Account Code" = '' then
                         GenJnlLine.InsertPaymentFileError(StrSubstNo(MissingBankAccErr, Vendor.TableCaption()));
                 end;
         end;

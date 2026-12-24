@@ -245,6 +245,7 @@ table 1206 "Credit Transfer Entry"
         Customer: Record Customer;
         CustomerBankAccount: Record "Customer Bank Account";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
     begin
@@ -282,10 +283,11 @@ table 1206 "Credit Transfer Entry"
                     if "Recipient Name" = '' then
                         if Employee.Get("Account No.") then
                             "Recipient Name" := Employee.FullName();
-                    if ("Recipient IBAN" = '') and ("Recipient Bank Account No." = '') then begin
-                        "Recipient IBAN" := Employee.IBAN;
-                        "Recipient Bank Account No." := Employee."Bank Account No.";
-                    end;
+                    if ("Recipient IBAN" = '') and ("Recipient Bank Account No." = '') then
+                        if EmployeeBankAccount.Get("Account No.", "Recipient Bank Acc. No.") then begin
+                            "Recipient IBAN" := EmployeeBankAccount.IBAN;
+                            "Recipient Bank Account No." := EmployeeBankAccount."Bank Account No.";
+                        end;
                 end;
         end;
 

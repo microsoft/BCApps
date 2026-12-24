@@ -65,16 +65,21 @@ table 11000002 "Payment History Line"
             Caption = 'Amount';
             Editable = false;
         }
+#if not CLEANSCHEMA33
         field(7; Bank; Code[20])
         {
             Caption = 'Bank';
             Editable = false;
-            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
-            else
-            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
-            else
-            if ("Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Account No."));
+            ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(8; "Our Bank"; Code[20])
         {
             Caption = 'Our Bank';
@@ -259,6 +264,16 @@ table 11000002 "Payment History Line"
         field(115; Urgent; Boolean)
         {
             Caption = 'Urgent';
+        }
+        field(119; "Bank Account Code"; Code[20])
+        {
+            Caption = 'Bank Account Code';
+            Editable = false;
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."));
         }
         field(120; "Bank Name"; Text[100])
         {

@@ -409,7 +409,7 @@ codeunit 148031 "Cash Mgmt E2E Scenarios"
         CheckColumnValue('2', Line, 60, 1);
         CheckColumnValue(GetBankAccountDetails(GenJnlLine."Bal. Account No."), Line, 65, 14);
         CheckColumnValue('2', Line, 82, 1);
-        VendorBankAcc.GET(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account");
+        VendorBankAcc.GET(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code");
         CheckColumnValue(VendorBankAcc."Bank Branch No.", Line, 86, 4);
         CheckColumnValue(VendorBankAcc."Bank Account No.", Line, 93, 10);
         CheckColumnValue('0', Line, 106, 1);

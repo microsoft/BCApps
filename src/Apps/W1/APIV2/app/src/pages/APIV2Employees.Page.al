@@ -183,9 +183,14 @@ page 30017 "APIV2 - Employees"
                 {
                     Caption = 'Statistics Group Code';
                 }
+#if not CLEAN30
+#pragma warning disable AL0432
                 field(bankBranchNumber; Rec."Bank Branch No.")
                 {
                     Caption = 'Bank Branch No.';
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
 
                     trigger OnValidate()
                     begin
@@ -195,6 +200,9 @@ page 30017 "APIV2 - Employees"
                 field(bankAccountNumber; Rec."Bank Account No.")
                 {
                     Caption = 'Bank Account No.';
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
 
                     trigger OnValidate()
                     begin
@@ -204,12 +212,17 @@ page 30017 "APIV2 - Employees"
                 field(iban; Rec.IBAN)
                 {
                     Caption = 'IBAN';
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
 
                     trigger OnValidate()
                     begin
                         RegisterFieldSet(Rec.FieldNo(IBAN));
                     end;
                 }
+#pragma warning restore AL0432
+#endif
                 field(lastModifiedDateTime; Rec.SystemModifiedAt)
                 {
                     Caption = 'Last Modified Date';

@@ -1109,7 +1109,7 @@ codeunit 144055 "SMTPEMail Custom Report Layout"
         GenJournalLine.Validate("Applies-to Doc. No.", AppliesToDocNo);
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Electronic Payment");
 
-        GenJournalLine.Validate("Recipient Bank Account", RecipientBankAccoutCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", RecipientBankAccoutCode);
 
         GenJournalLine.Modify(true);
     end;

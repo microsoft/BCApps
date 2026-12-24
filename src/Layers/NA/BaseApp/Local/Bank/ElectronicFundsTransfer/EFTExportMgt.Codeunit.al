@@ -118,6 +118,36 @@ codeunit 10331 "EFT Export Mgt"
         end;
     end;
 
+    /// <summary>
+    /// Overwrites the exported value of the columns that are mapped to the specified field, including columns that have a constant value in the data exchange definition.
+    /// </summary>
+    [Scope('OnPrem')]
+    procedure SetColumnValueForMappedField(var DataExch: Record "Data Exch."; LineNo: Integer; FieldID: Integer; NewValue: Text)
+    var
+        DataExchMapping: Record "Data Exch. Mapping";
+        DataExchFieldMapping: Record "Data Exch. Field Mapping";
+        DataExchColumnDef: Record "Data Exch. Column Def";
+        DataExchField: Record "Data Exch. Field";
+    begin
+        DataExchMapping.SetRange("Data Exch. Def Code", DataExch."Data Exch. Def Code");
+        DataExchMapping.SetRange("Data Exch. Line Def Code", DataExch."Data Exch. Line Def Code");
+        if not DataExchMapping.FindFirst() then
+            exit;
+
+        DataExchFieldMapping.SetRange("Data Exch. Def Code", DataExch."Data Exch. Def Code");
+        DataExchFieldMapping.SetRange("Data Exch. Line Def Code", DataExch."Data Exch. Line Def Code");
+        DataExchFieldMapping.SetRange("Table ID", DataExchMapping."Table ID");
+        DataExchFieldMapping.SetRange("Field ID", FieldID);
+        if DataExchFieldMapping.FindSet() then
+            repeat
+                DataExchColumnDef.Get(DataExch."Data Exch. Def Code", DataExch."Data Exch. Line Def Code", DataExchFieldMapping."Column No.");
+                if DataExchField.Get(DataExch."Entry No.", LineNo, DataExchFieldMapping."Column No.") then begin
+                    DataExchField.Value := CopyStr(PadStr(NewValue, DataExchColumnDef.Length), 1, MaxStrLen(DataExchField.Value));
+                    DataExchField.Modify();
+                end;
+            until DataExchFieldMapping.Next() = 0;
+    end;
+
     local procedure ProcessColumnMapping(var DataExch: Record "Data Exch."; var RecRef: RecordRef; LineNo: Integer; TableID: Integer)
     var
         DataExchDef: Record "Data Exch. Def";

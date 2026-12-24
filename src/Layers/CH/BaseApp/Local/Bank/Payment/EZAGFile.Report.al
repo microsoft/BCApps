@@ -28,8 +28,8 @@ report 3010542 "EZAG File"
 
             trigger OnAfterGetRecord()
             begin
-                if not VendBank.Get("Account No.", "Recipient Bank Account") then  // Bank connection
-                    Error(Text011, "Recipient Bank Account", "Account No.");
+                if not VendBank.Get("Account No.", "Recipient Bank Account Code") then  // Bank connection
+                    Error(Text011, "Recipient Bank Account Code", "Account No.");
 
                 TotalLCY := TotalLCY + "Amount (LCY)";  // For message
 
@@ -43,14 +43,14 @@ report 3010542 "EZAG File"
                 if (NextGlLine.Next() = 0) or
                    (SummaryPerVendor = false) or
                    (NextGlLine."Account No." <> "Account No.") or
-                   (NextGlLine."Recipient Bank Account" <> "Recipient Bank Account") or
+                   (NextGlLine."Recipient Bank Account Code" <> "Recipient Bank Account Code") or
                    (NextGlLine."Currency Code" <> "Currency Code") or
                    (VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"])
                 then begin
                     AdjustSummaryPmtText();
 
                     WriteEzagRecord(
-                      "Account No.", "Recipient Bank Account", "Currency Code", SummaryPmtAmt,
+                      "Account No.", "Recipient Bank Account Code", "Currency Code", SummaryPmtAmt,
                       "Posting Date", "Document No.", "Applies-to Doc. No.", Description, CopyStr(SummaryPmtTxt, 1, 70));
 
                     "Exported to Payment File" := true;

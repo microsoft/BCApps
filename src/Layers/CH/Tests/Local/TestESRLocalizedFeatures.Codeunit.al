@@ -237,7 +237,7 @@ codeunit 144061 "Test ESR Localized Features"
     begin
         LibraryJournals.CreateGenJournalLineWithBatch(
           GenJournalLine, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, VendorNo, Amount);
-        GenJournalLine.Validate("Recipient Bank Account", ReceiptBankAccount);
+        GenJournalLine.Validate("Recipient Bank Account Code", ReceiptBankAccount);
         if AppliesToInvoiceNo <> '' then begin
             GenJournalLine.Validate("Applies-to Doc. Type", GenJournalLine."Applies-to Doc. Type"::Invoice);
             GenJournalLine.Validate("Applies-to Doc. No.", AppliesToInvoiceNo);
