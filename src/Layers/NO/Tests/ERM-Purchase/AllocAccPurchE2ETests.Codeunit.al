@@ -1067,7 +1067,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
             HeaderVATPostingSetup, HeaderVATBusinessPostingGroup.Code, DestinationVATPostingSetup."VAT Prod. Posting Group",
             HeaderVATPostingSetup."VAT Calculation Type"::"Normal VAT", VendorVATPct);
         HeaderVATPostingSetup.Validate(
-            "VAT Identifier", LibraryERM.CreateRandomVATIdentifierAndGetCode());
+            "VAT Identifier", CopyStr(LibraryERM.CreateRandomVATIdentifierAndGetCode(), 1, MaxStrLen(HeaderVATPostingSetup."VAT Identifier")));
         if VendorVATPct <> 0 then begin
             LibraryNonDeductibleVAT.SetAllowNonDeductibleVATForVATPostingSetup(HeaderVATPostingSetup);
             HeaderVATPostingSetup.Validate("Non-Deductible VAT %", 50);
