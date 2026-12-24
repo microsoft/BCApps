@@ -16,8 +16,10 @@ codeunit 1235 "XML Buffer Writer"
         XmlUrlResolver: DotNet XmlUrlResolver;
         XmlDtdProcessing: DotNet DtdProcessing;
         XmlNodeType: DotNet XmlNodeType;
+        NetCredentialCache: DotNet CredentialCache;
         StringReader: DotNet StringReader;
         OnlyGenerateStructure: Boolean;
+        GlobalUseDefaultCredentials: Boolean;
         UnsupportedInputTypeErr: Label 'The supplied variable type is not supported.';
 
     [Scope('OnPrem')]
@@ -67,6 +69,17 @@ codeunit 1235 "XML Buffer Writer"
         ParseXML(XMLBuffer);
     end;
 
+    /// <summary>
+    /// Specifies whether XML URL resolution uses the default credentials of the Business Central service account.
+    /// Default credentials are not sent unless explicitly enabled. Only enable this for trusted endpoints that require Windows authentication.
+    /// </summary>
+    /// <param name="UseDefaultCredentials">True to send the default credentials; otherwise, false.</param>
+    [Scope('OnPrem')]
+    procedure SetUseDefaultCredentials(UseDefaultCredentials: Boolean)
+    begin
+        GlobalUseDefaultCredentials := UseDefaultCredentials;
+    end;
+
     local procedure CreateXMLReaderFrom(StreamOrServerFile: Variant)
     begin
         case true of
@@ -108,6 +121,8 @@ codeunit 1235 "XML Buffer Writer"
     local procedure InitializeXMLReaderSettings()
     begin
         XmlUrlResolver := XmlUrlResolver.XmlUrlResolver();
+        if GlobalUseDefaultCredentials then
+            XmlUrlResolver.Credentials := NetCredentialCache.DefaultNetworkCredentials;
 
         XmlReaderSettings := XmlReaderSettings.XmlReaderSettings();
         XmlReaderSettings.DtdProcessing := XmlDtdProcessing.Ignore;
