@@ -173,9 +173,9 @@ codeunit 1173 "Document Attachment Mgmt"
 
         OnAfterBuildZip(DocumentAttachment, DataCompression, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
 
-        VerifyZipEntries(DataCompression, IncludedEntryNames);
         DataCompression.SaveZipArchive(ZipTempBlob);
         DataCompression.CloseZipArchive();
+        VerifyZipEntries(ZipTempBlob, IncludedEntryNames);
     end;
 
     local procedure TryGetAttachmentContent(var DocumentAttachment: Record "Document Attachment"; var ContentTempBlob: Codeunit "Temp Blob"; var Reason: Text): Boolean
@@ -270,13 +270,20 @@ codeunit 1173 "Document Attachment Mgmt"
         exit(Candidate);
     end;
 
-    local procedure VerifyZipEntries(var DataCompression: Codeunit "Data Compression"; IncludedEntryNames: List of [Text])
+    local procedure VerifyZipEntries(var ZipTempBlob: Codeunit "Temp Blob"; IncludedEntryNames: List of [Text])
     var
+        DataCompression: Codeunit "Data Compression";
+        ZipInStream: InStream;
         EntryList: List of [Text];
         LowerCaseEntries: List of [Text];
         EntryName: Text;
     begin
+        // Entries can only be listed on a saved archive, so the finished ZIP is reopened for verification.
+        ZipTempBlob.CreateInStream(ZipInStream);
+        DataCompression.OpenZipArchive(ZipInStream, false);
         DataCompression.GetEntryList(EntryList);
+        DataCompression.CloseZipArchive();
+
         foreach EntryName in EntryList do begin
             if LowerCaseEntries.Contains(LowerCase(EntryName)) then
                 Error(ZipIntegrityErr);
