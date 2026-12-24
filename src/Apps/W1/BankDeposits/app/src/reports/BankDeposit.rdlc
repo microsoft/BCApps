@@ -1778,6 +1778,7 @@
                     <TablixCell>
                       <CellContents>
                         <Textbox Name="textbox101">
+                          <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
@@ -2346,6 +2347,7 @@
                     <TablixCell>
                       <CellContents>
                         <Textbox Name="textbox51">
+                          <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
                           <Paragraphs>
                             <Paragraph>
@@ -3111,7 +3113,7 @@ Shared SumAmount As Decimal
 Shared AmountTemp  As Decimal
 
 Public Function SetSumAmount(ByVal Value As Decimal)
-   SumAmount = SumAmount + Value 
+   SumAmount = SumAmount + Value
 End Function
 
 Public Function GetSumAmount()
@@ -3148,15 +3150,15 @@ Public Function SetPostedBankDepositHeaderNo(NewData As Object)
 End Function
 
 Public Function GetPageNoCaption()
-         Return PageNoCaption 
+         Return PageNoCaption
 End Function
 
 Public Function GetCompanyInformationName()
-         Return CompanyName 
+         Return CompanyName
 End Function
 
 Public Function GetPostedBankDepositHeaderNo()
-         Return HeaderNo 
+         Return HeaderNo
 End Function</Code>
   <Language>=User!Language</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
