@@ -554,6 +554,97 @@ codeunit 13926 "E-Document DE Tests"
         CheckPaymentDataAvailable(SalesHeader);
     end;
 
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateCreditorNoMissingRaisesError()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO 662506] A sales invoice that falls back to SEPA direct debit because of its mandate is checked as a direct debit, so a missing Creditor No. raises an error.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a valid SEPA Direct Debit Mandate
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+
+        // [GIVEN] A company bank account without a Creditor No.
+        CompanyBankAccountCode := CreateCompanyBankAccount('');
+
+        // [GIVEN] An otherwise valid Sales Invoice with the mandate ID and that company bank account set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Validate("Company Bank Account Code", CompanyBankAccountCode);
+        SalesHeader.Modify(true);
+
+        // [WHEN] XRechnungFormat.Check() is called
+        // [THEN] An error is raised, because the creditor identifier (BT-90) cannot be exported
+        asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError(StrSubstNo(CreditorNoMissingErr, CompanyBankAccountCode));
+    end;
+
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateIBANMissingRaisesError()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO 662506] A sales invoice that falls back to SEPA direct debit because of its mandate is checked as a direct debit, so a missing customer IBAN raises an error.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a SEPA Direct Debit Mandate referencing a Customer Bank Account with IBAN = ''
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+        CustomerBankAccount.IBAN := '';
+        CustomerBankAccount.Modify(true);
+
+        // [GIVEN] An otherwise valid Sales Invoice with the mandate ID and a company bank account with a Creditor No. set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Validate("Company Bank Account Code", CreateCompanyBankAccount(LibraryUtility.GenerateGUID()));
+        SalesHeader.Modify(true);
+
+        // [WHEN] XRechnungFormat.Check() is called
+        // [THEN] An error is raised, because the debited account (BT-91) cannot be exported
+        asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError('has no IBAN');
+    end;
+
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateOnSalesCrMemoIsAccepted()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO 662506] A credit document never falls back to SEPA direct debit, even when it carries a mandate.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a valid SEPA Direct Debit Mandate
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+
+        // [GIVEN] A Sales Credit Memo with the mandate ID set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::"Credit Memo", CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Modify(true);
+
+        // [WHEN] The payment data is checked
+        // [THEN] No error is raised, because credit documents keep the '58' credit transfer fallback, like the export
+        CheckPaymentDataAvailable(SalesHeader);
+    end;
+
     #endregion
 
     #region ShipToAddress
