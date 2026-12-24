@@ -975,8 +975,8 @@ codeunit 1100 "Cost Account Mgt"
     procedure OpenDimValueListFiltered(FieldNo: Integer)
     var
         DimValue: Record "Dimension Value";
-        FieldRef: FieldRef;
         RecRef: RecordRef;
+        FieldRef: FieldRef;
         DimCode: Code[20];
     begin
         CostAccSetup.Get();
