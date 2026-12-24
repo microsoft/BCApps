@@ -49,6 +49,7 @@ codeunit 137906 "SCM Assembly Availability"
         Initialized: Boolean;
         ObservedItemIsolation: IsolationLevel;
         ObservedItemCalculations: Integer;
+        TempComponentChecks: Integer;
         AvailabilityWarningErr: Label 'Availability warning should be false after adding sufficient stock.';
 
     [Normal]
@@ -138,6 +139,85 @@ codeunit 137906 "SCM Assembly Availability"
     begin
         ObservedItemCalculations += 1;
         ObservedItemIsolation := Item.ReadIsolation();
+    end;
+
+    [Test]
+    procedure SilentBOMRebuildChecksEachCompletedComponentOnce()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        BOMComponent: Record "BOM Component";
+        ShortComponent: Record Item;
+        StockedComponent: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        AssemblyLineManagement: Codeunit "Assembly Line Management";
+    begin
+        // [SCENARIO] A silent BOM rebuild calculates each component warning once using its final quantity.
+        Initialize();
+
+        // [GIVEN] One component is short and the second has enough inventory for all three assemblies.
+        CreateAssemblyWithComponent(AssemblyHeader, ShortComponent);
+        LibraryInventory.CreateItem(StockedComponent);
+        StockedComponent.Validate("Stockout Warning", StockedComponent."Stockout Warning"::Yes);
+        StockedComponent.Modify(true);
+        LibraryInventory.CreateBOMComponent(
+          BOMComponent, AssemblyHeader."Item No.", BOMComponent.Type::Item, StockedComponent."No.", 1, StockedComponent."Base Unit of Measure");
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, StockedComponent."No.", '', '', AssemblyHeader.Quantity);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        AssemblyLineManagement.SetWarningsOff();
+        TempComponentChecks := 0;
+        BindSubscription(this);
+
+        // [WHEN] Rebuilding the lines in the same silent mode used by assemble-to-order synchronization.
+        AssemblyLineManagement.UpdateAssemblyLines(
+          AssemblyHeader, AssemblyHeader, AssemblyHeader.FieldNo(Quantity), true, 0, AssemblyHeader.FieldNo(Quantity));
+        UnbindSubscription(this);
+
+        // [THEN] Each line was checked once and the persisted warnings distinguish the two stock levels.
+        Assert.AreEqual(2, TempComponentChecks, 'Expected one availability check per temporary component.');
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, ShortComponent."No.");
+        AssemblyLine.TestField(Quantity, 2 * AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", true);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, StockedComponent."No.");
+        AssemblyLine.TestField(Quantity, AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", false);
+    end;
+
+    [Test]
+    procedure SilentQuantityIncreaseRefreshesExistingComponentWarning()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        Component: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO] Updating an existing line still checks availability when dialogs are disabled.
+        Initialize();
+
+        // [GIVEN] Inventory covers exactly the current component requirement.
+        CreateAssemblyWithComponent(AssemblyHeader, Component);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Component."No.", '', '', AssemblyLine.Quantity);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        AssemblyLine.UpdateAvailWarning();
+        AssemblyLine.Modify();
+        AssemblyLine.TestField("Avail. Warning", false);
+        AssemblyHeader.SetWarningsOff();
+
+        // [WHEN] Increasing the assembly quantity beyond available inventory.
+        AssemblyHeader.Validate(Quantity, AssemblyHeader.Quantity + 1);
+
+        // [THEN] The existing component reflects both the larger quantity and the shortage.
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        AssemblyLine.TestField(Quantity, 2 * AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Assembly Line", 'OnBeforeUpdateAvailWarning', '', false, false)]
+    local procedure CountTemporaryComponentChecks(var AssemblyLine: Record "Assembly Line")
+    begin
+        if AssemblyLine.IsTemporary() and (AssemblyLine.Type = AssemblyLine.Type::Item) then
+            TempComponentChecks += 1;
     end;
 
     [Test]

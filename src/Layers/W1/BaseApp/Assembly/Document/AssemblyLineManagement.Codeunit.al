@@ -107,6 +107,9 @@ codeunit 905 "Assembly Line Management"
     begin
         SkipVerificationsThatChangeDatabase := AsmLineRecordIsTemporary;
         AssemblyLine.SetSkipVerificationsThatChangeDatabase(SkipVerificationsThatChangeDatabase);
+        // During silent BOM creation only the final component state needs a stockout calculation.
+        if AsmLineRecordIsTemporary and WarningModeOff and (BOMComponent.Type = BOMComponent.Type::Item) then
+            AssemblyLine.SetDeferAvailabilityCheck(true);
         AssemblyLine.Validate(Type, BOMComponent.Type);
         AssemblyLine.Validate("No.", BOMComponent."No.");
         OnAddBOMLineOnAfterValidatedNo(AssemblyHeader, AssemblyLine, BOMComponent);
@@ -145,6 +148,7 @@ codeunit 905 "Assembly Line Management"
         AssemblyLine."Position 3" := BOMComponent."Position 3";
         UpdateAssemblyLineLocationCode(AssemblyHeader, AssemblyLine);
         AssemblyLine.Validate("Consumed Quantity", AssemblyHeader."Assembled Quantity");
+        AssemblyLine.SetDeferAvailabilityCheck(false);
 
         OnAfterTransferBOMComponent(AssemblyLine, BOMComponent, AssemblyHeader);
 
@@ -362,7 +366,7 @@ codeunit 905 "Assembly Line Management"
             exit;
 
         if not ReplaceLinesFromBOM then
-            if TempAssemblyLine.Find('-') then
+            if TempAssemblyLine.FindSet() then
                 repeat
                     TempCurrAsmLine := TempAssemblyLine;
                     TempCurrAsmLine.Insert();
@@ -386,7 +390,7 @@ codeunit 905 "Assembly Line Management"
             TempAssemblyLine.Reset();
         end;
 
-        if TempAssemblyLine.Find('-') then
+        if TempAssemblyLine.FindSet() then
             repeat
                 if not ReplaceLinesFromBOM then
                     AssemblyLine.Get(TempAssemblyLine."Document Type", TempAssemblyLine."Document No.", TempAssemblyLine."Line No.");
@@ -606,7 +610,7 @@ codeunit 905 "Assembly Line Management"
         AssemblyLine.SetFilter(Type, '%1|%2', AssemblyLine.Type::Item, AssemblyLine.Type::Resource);
         ToAssemblyLine.Reset();
         ToAssemblyLine.DeleteAll();
-        if AssemblyLine.Find('-') then
+        if AssemblyLine.FindSet() then
             repeat
                 ToAssemblyLine := AssemblyLine;
                 ToAssemblyLine.Insert();
@@ -798,7 +802,7 @@ codeunit 905 "Assembly Line Management"
 
     local procedure DoVerificationsSkippedEarlier(ReplaceLinesFromBOM: Boolean; var TempNewAsmLine: Record "Assembly Line" temporary; var TempOldAsmLine: Record "Assembly Line" temporary; UpdateDimension: Boolean; NewHeaderSetID: Integer; OldHeaderSetID: Integer)
     begin
-        if TempNewAsmLine.Find('-') then
+        if TempNewAsmLine.FindSet() then
             repeat
                 TempNewAsmLine.SetSkipVerificationsThatChangeDatabase(false);
                 if not ReplaceLinesFromBOM then
