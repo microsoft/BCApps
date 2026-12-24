@@ -2485,43 +2485,6 @@ table 23 Vendor
         end;
     end;
 
-    local procedure GetMatchedPurchaseOrderFilter(var PurchaseLineOrder: Record "Purchase Line"; var PurchaseLineInvoice: Record "Purchase Line") MatchedOrderFilter: Text
-    var
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
-        MatchedOrderLine: Record "Matched Order Line";
-        MatchedOrderSystemIds: Dictionary of [Guid, Boolean];
-        MatchedOrderSystemId: Guid;
-        EmptyGuid: Guid;
-    begin
-        MatchedOrderLine.SetRange("Matched Rcpt./Shpt. Line SysId", EmptyGuid);
-        if PurchaseLineInvoice.FindSet() then
-            repeat
-                if (PurchaseLineInvoice."Receipt No." <> '') and
-                   PurchaseReceiptLine.Get(PurchaseLineInvoice."Receipt No.", PurchaseLineInvoice."Receipt Line No.")
-                then begin
-                    PurchaseLineOrder.SetRange("Document No.", PurchaseReceiptLine."Order No.");
-                    PurchaseLineOrder.SetRange("Line No.", PurchaseReceiptLine."Order Line No.");
-                    if PurchaseLineOrder.FindFirst() then
-                        MatchedOrderSystemIds.Set(PurchaseLineOrder.SystemId, true);
-                    PurchaseLineOrder.SetRange("Document No.");
-                    PurchaseLineOrder.SetRange("Line No.");
-                end;
-
-                MatchedOrderLine.SetRange("Document Line SystemId", PurchaseLineInvoice.SystemId);
-                if MatchedOrderLine.FindSet() then
-                    repeat
-                        MatchedOrderSystemIds.Set(MatchedOrderLine."Matched Order Line SystemId", true);
-                    until MatchedOrderLine.Next() = 0;
-            until PurchaseLineInvoice.Next() = 0;
-
-        foreach MatchedOrderSystemId in MatchedOrderSystemIds.Keys() do begin
-            if MatchedOrderFilter <> '' then
-                MatchedOrderFilter += '|';
-            MatchedOrderFilter += Format(MatchedOrderSystemId);
-        end;
-    end;
-
     local procedure GetReceiptMatchedQuantityBase(var InvoiceRemainingQuantities: Dictionary of [Guid, Decimal]; var ReceiptRemainingQuantities: Dictionary of [Guid, Decimal]; PurchaseLineInvoice: Record "Purchase Line"; ReceiptLineSystemId: Guid; QuantityBase: Decimal; OrderRemainingQuantityBase: Decimal): Decimal
     var
         ReceiptRemainingQuantityBase: Decimal;
