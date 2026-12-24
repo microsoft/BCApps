@@ -8,8 +8,10 @@ namespace Microsoft.ExternalStorage.DocumentAttachments.Test;
 using Microsoft.ExternalStorage.DocumentAttachments;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Purchases.History;
+using Microsoft.Sales.History;
 using System.Environment;
 using System.ExternalFileStorage;
+using System.IO;
 using System.TestLibraries.ExternalFileStorage;
 using System.TestLibraries.Utilities;
 using System.Text;
@@ -19,6 +21,7 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
     Permissions = tabledata "Document Attachment" = rimd,
                   tabledata "Tenant Media" = rmd,
                   tabledata "DA External Storage Setup" = rimd,
@@ -34,6 +37,7 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         SyncToInternalStorage: Boolean;
         MoveAttachments: Boolean;
         SyncMaxRecordsToProcess: Integer;
+        DownloadedContent: Text;
         CannotRetrieveExternalFileErr: Label 'could not be retrieved from external storage', Locked = true;
         DialogErrorCodeTok: Label 'Dialog', Locked = true;
         FeatureDisabledErr: Label 'External storage is not enabled.', Locked = true;
@@ -272,6 +276,53 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         VerifyTableFolderRoundTrip('');
         VerifyTableFolderRoundTrip('Attachments');
         VerifyTableFolderRoundTrip('Attachments/');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler')]
+    procedure PostedSalesInvoiceAttachmentListDownloadsExternalOnlyFile()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DAExternalStorageImpl: Codeunit "DA External Storage Impl.";
+        DAExtStorageImplTests: Codeunit "DA Ext. Storage Impl. Tests";
+        PostedSalesInvoices: TestPage "Posted Sales Invoices";
+        PostedSalesInvAttachments: TestPage "Posted Sales Inv. Attachments";
+        OriginalContent: Text;
+    begin
+        // [SCENARIO 15308] The posted sales invoice attachment list downloads a file that only exists in external storage.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        EnableFeature();
+        FileConnectorMock.SetStoreFileContent(true);
+
+        // [GIVEN] A posted sales invoice attachment whose content only exists in external storage
+        SalesInvoiceHeader."No." := CopyStr(Any.AlphanumericText(20), 1, MaxStrLen(SalesInvoiceHeader."No."));
+        SalesInvoiceHeader.Insert();
+        CreateDocumentAttachmentWithContent(DocumentAttachment);
+        DocumentAttachment.Rename(Database::"Sales Invoice Header", SalesInvoiceHeader."No.",
+            DocumentAttachment."Document Type", DocumentAttachment."Line No.", DocumentAttachment.ID);
+        OriginalContent := GetAttachmentContent(DocumentAttachment);
+        UploadDocumentAttachment(DocumentAttachment);
+        Assert.IsTrue(DAExternalStorageImpl.DeleteFromInternalStorage(DocumentAttachment), 'Internal content must be removed');
+
+        // [WHEN] The file is downloaded from the attachment list
+        PostedSalesInvoices.OpenView();
+        PostedSalesInvoices.Filter.SetFilter("No.", SalesInvoiceHeader."No.");
+        PostedSalesInvAttachments.Trap();
+        PostedSalesInvoices.ViewRelatedAttachments.Invoke();
+        PostedSalesInvAttachments.First();
+        BindSubscription(DAExtStorageImplTests);
+        PostedSalesInvAttachments.DownloadInRepeater.Invoke();
+        UnbindSubscription(DAExtStorageImplTests);
+
+        // [THEN] The content comes from external storage
+        Assert.AreEqual(OriginalContent, DAExtStorageImplTests.GetDownloadedContent(), 'Wrong content');
+
+        // [THEN] A retrieval failure is reported
+        FileConnectorMock.SetFailOnGetFile(true);
+        asserterror PostedSalesInvAttachments.DownloadInRepeater.Invoke();
+        Assert.ExpectedError(CannotRetrieveExternalFileErr);
     end;
 
     [Test]
@@ -2526,6 +2577,21 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         Assert.IsTrue(TenantMedia.Content.HasValue(), 'Actual internal bytes must remain');
         Assert.IsTrue(TenantMedia.Content.Length() > 0, 'Internal content must be nonempty');
         Assert.AreEqual('', FileConnectorMock.GetLastDeletedPath(), 'Local retirement must never send a remote DELETE');
+    end;
+
+    procedure GetDownloadedContent(): Text
+    begin
+        exit(DownloadedContent);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExport', '', false, false)]
+    local procedure CaptureDownloadOnBeforeBlobExport(var TempBlob: Codeunit "Temp Blob"; Name: Text; CommonDialog: Boolean; var IsHandled: Boolean)
+    var
+        ContentInStream: InStream;
+    begin
+        TempBlob.CreateInStream(ContentInStream, TextEncoding::UTF8);
+        ContentInStream.ReadText(DownloadedContent);
+        IsHandled := true;
     end;
 
     local procedure UploadDocumentAttachment(var DocumentAttachment: Record "Document Attachment")
