@@ -24,11 +24,11 @@ codeunit 2000000 PmtJrnlManagement
     end;
 
     var
+        LastPaymentJnlLine: Record "Payment Journal Line";
         Text000: Label 'DEFAULT', Comment = 'DEFAULT - default batch name';
         Text001: Label 'Default Payment Journal';
         Text002: Label 'Default Journal';
         Text003: Label 'It is not possible to display %1 in a field with a length of %2.';
-        LastPaymentJnlLine: Record "Payment Journal Line";
 
     procedure TemplateSelection(var PaymJnlLine: Record "Payment Journal Line"; var JnlSelected: Boolean)
     var

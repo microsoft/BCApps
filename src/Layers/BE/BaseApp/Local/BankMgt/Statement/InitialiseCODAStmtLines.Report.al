@@ -99,15 +99,15 @@ report 2000058 "Initialise CODA Stmt. Lines"
     }
 
     var
-        Text000: Label 'Statement No.         #2######\';
-        Text001: Label 'Line                  #3###### @4@@@@@@@@@@@@@\';
-        Text002: Label 'Transferring %1 ...';
-        Text003: Label 'Skipping %1 ...';
         CodBankStmt: Record "CODA Statement";
         CodBankStmtLine: Record "CODA Statement Line";
         CodBankStmtSrcLine2: Record "CODA Statement Source Line";
         PrevCodBankStmtSrcLine: Record "CODA Statement Source Line";
         CodaTrans: Codeunit "CODA Write Statements";
+        Text000: Label 'Statement No.         #2######\';
+        Text001: Label 'Line                  #3###### @4@@@@@@@@@@@@@\';
+        Text002: Label 'Transferring %1 ...';
+        Text003: Label 'Skipping %1 ...';
         Window: Dialog;
         Skip: Boolean;
         LineNo: Integer;

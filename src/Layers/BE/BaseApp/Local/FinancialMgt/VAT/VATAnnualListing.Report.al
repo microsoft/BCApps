@@ -387,12 +387,12 @@ report 11308 "VAT Annual Listing"
     end;
 
     var
-        Text001: Label 'Enterprise number in the Company Information table is not valid.';
-        Text002: Label 'Year must be at least 1900.';
         Company: Record "Company Information";
         VATCustomer: Record Customer;
         Buffer: Record "VAT Entry" temporary;
         CheckVatNo: Codeunit VATLogicalTests;
+        Text001: Label 'Enterprise number in the Company Information table is not valid.';
+        Text002: Label 'Year must be at least 1900.';
         VAT1: Text[30];
         VAT2: Text[30];
         VatRegNoFilter: Text[250];

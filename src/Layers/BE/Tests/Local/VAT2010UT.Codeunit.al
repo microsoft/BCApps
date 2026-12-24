@@ -12,9 +12,9 @@ codeunit 144053 "VAT 2010 - UT"
     var
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
+        VATLogicalTests: Codeunit VATLogicalTests;
         NegativeMsg: Label 'Error';
         PositiveMsg: Label 'OK';
-        VATLogicalTests: Codeunit VATLogicalTests;
 
     [Test]
     [Scope('OnPrem')]

@@ -332,10 +332,6 @@ report 11315 "VAT-VIES Declaration Disk BE"
     end;
 
     var
-        Text000: Label 'Enterprise number in the Company Information table is not valid.';
-        Text002: Label 'Quarter must be between 1 and 4.';
-        Text003: Label 'Year must be between 1997 and 2050.';
-        Text007: Label 'Problem when creating Intervat XML File.';
         CompanyInformation: Record "Company Information";
         Country: Record "Country/Region";
         VATCustomer: Record Customer;
@@ -345,6 +341,10 @@ report 11315 "VAT-VIES Declaration Disk BE"
         CheckVatNo: Codeunit VATLogicalTests;
         FileManagement: Codeunit "File Management";
         INTERVATHelper: Codeunit "INTERVAT Helper";
+        Text000: Label 'Enterprise number in the Company Information table is not valid.';
+        Text002: Label 'Quarter must be between 1 and 4.';
+        Text003: Label 'Year must be between 1997 and 2050.';
+        Text007: Label 'Problem when creating Intervat XML File.';
         Vfile: File;
         OutS: OutStream;
         No: Integer;

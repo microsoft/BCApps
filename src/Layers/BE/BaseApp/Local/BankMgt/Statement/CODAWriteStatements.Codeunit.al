@@ -21,18 +21,18 @@ codeunit 2000041 "CODA Write Statements"
     end;
 
     var
-        Text000: Label '%1 %2 %3 already exists. Replace?';
-        Text001: Label '%1 cannot be %2.';
-        Text002: Label 'Expected line with sequence number %1, detail number %2.\Returned sequence number %3, detail number %4\on line %5 %6 %7.', Comment = 'Parameters 1-4 are integer numbers, 5 - bank account number, 6 - statement number, 7 - line number.';
-        Text005: Label 'Did not expect line with Sequence no. %1, detail number %2\on line %3 %4 %5', Comment = 'Parameters 1 and 2 are integer numbers, 3 - bank account number, 4 - statement number, 5 - line number.';
-        Text007: Label '%1 was expected, got %2 on %3 %4 %5.', Comment = 'Parameters 1 and 2 are integer numbers, 3 - bank account number, 4 - statement number, 5 - line number.';
-        Text008: Label 'Could not find %1 %2 %3.', Comment = 'Parameter 1 - bank account number, 2 - statement number, 3 - line number.';
         BankAcc: Record "Bank Account";
         Currency: Record Currency;
         CodBankStmtSrcLine: Record "CODA Statement Source Line";
         LastCodBankStmtSrcLine: Record "CODA Statement Source Line";
         CodBankStmtLine: Record "CODA Statement Line";
         LastCodBankStmtLine: Record "CODA Statement Line";
+        Text000: Label '%1 %2 %3 already exists. Replace?';
+        Text001: Label '%1 cannot be %2.';
+        Text002: Label 'Expected line with sequence number %1, detail number %2.\Returned sequence number %3, detail number %4\on line %5 %6 %7.', Comment = 'Parameters 1-4 are integer numbers, 5 - bank account number, 6 - statement number, 7 - line number.';
+        Text005: Label 'Did not expect line with Sequence no. %1, detail number %2\on line %3 %4 %5', Comment = 'Parameters 1 and 2 are integer numbers, 3 - bank account number, 4 - statement number, 5 - line number.';
+        Text007: Label '%1 was expected, got %2 on %3 %4 %5.', Comment = 'Parameters 1 and 2 are integer numbers, 3 - bank account number, 4 - statement number, 5 - line number.';
+        Text008: Label 'Could not find %1 %2 %3.', Comment = 'Parameter 1 - bank account number, 2 - statement number, 3 - line number.';
         ArticleIsContinued: Boolean;
         ApplEntryWasSelected: Boolean;
         NextID: Option ,,,Information,"Free Message";

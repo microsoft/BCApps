@@ -1443,10 +1443,10 @@ codeunit 144044 "Ledger Reports"
     [Scope('OnPrem')]
     procedure SalesLedgerReportRequestPageHandler(var SalesLedgerReport: TestRequestPage "Sales Ledger")
     var
+        PeriodLength: DateFormula;
         StartDate: Variant;
         UseLcy: Variant;
         Period: Variant;
-        PeriodLength: DateFormula;
     begin
         // Start Date
         StartDate := WorkDate(); // Setting this to 0D should initialize the value to WorkDate but will cause a failure when the end date is calculated
@@ -1472,10 +1472,10 @@ codeunit 144044 "Ledger Reports"
     [Scope('OnPrem')]
     procedure PurchaseLedgerReportRequestPageHandler(var PurchaseLedgerReport: TestRequestPage "Purchase Ledger")
     var
+        PeriodLength: DateFormula;
         StartDate: Variant;
         UseLcy: Variant;
         Period: Variant;
-        PeriodLength: DateFormula;
     begin
         // Start Date
         StartDate := WorkDate(); // Setting this to 0D should initialize the value to WorkDate but will cause a failure when the end date is calculated
@@ -1516,9 +1516,9 @@ codeunit 144044 "Ledger Reports"
     [Scope('OnPrem')]
     procedure GenLedgerReportRequestPageHandler(var GenLedgerReport: TestRequestPage "General Ledger")
     var
+        PeriodLength: DateFormula;
         StartDate: Variant;
         UseLcy: Variant;
-        PeriodLength: DateFormula;
     begin
         // Start Date
         StartDate := WorkDate(); // Setting this to 0D should initialize the value to WorkDate but will cause a failure when the end date is calculated
@@ -1541,9 +1541,9 @@ codeunit 144044 "Ledger Reports"
     [Scope('OnPrem')]
     procedure CentralizationLedgerReportRequestPageHandler(var CentralizationLedgerReport: TestRequestPage "Centralization Ledger")
     var
+        PeriodLength: DateFormula;
         ShowDetails: Variant;
         StartDate: Variant;
-        PeriodLength: DateFormula;
     begin
         // Start Date
         LibraryVariableStorage.Dequeue(StartDate); // Dequeue posting date
@@ -1566,9 +1566,9 @@ codeunit 144044 "Ledger Reports"
     [Scope('OnPrem')]
     procedure FinancialLedgerReportRequestPageHandler(var FinancialLedgerReport: TestRequestPage "Financial Ledger")
     var
+        PeriodLength: DateFormula;
         StartDate: Variant;
         UseLcy: Variant;
-        PeriodLength: DateFormula;
     begin
         // Start Date
         StartDate := WorkDate();

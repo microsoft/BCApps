@@ -817,7 +817,6 @@ page 11300 "Financial Journal"
     end;
 
     var
-        Text11300: Label 'There is a difference of %1. Please check the lines.';
         GenJnlTemplate: Record "Gen. Journal Template";
         GLAccount: Record "G/L Account";
         BankAccount: Record "Bank Account";
@@ -826,6 +825,7 @@ page 11300 "Financial Journal"
         ReportPrint: Codeunit "Test Report-Print";
         ChangeExchangeRate: Page "Change Exchange Rate";
         GLReconcile: Page Reconciliation;
+        Text11300: Label 'There is a difference of %1. Please check the lines.';
         ShowBalance: Boolean;
         ShowTotalBalance: Boolean;
         Total: Decimal;

@@ -2412,8 +2412,8 @@ codeunit 134982 "ERM Financial Reports"
     local procedure PostCustomerApplicationOnDate(var CustLedgerEntry: Record "Cust. Ledger Entry"; var CustLedgerEntryPmt: Record "Cust. Ledger Entry"; ApplicationDate: Date)
     var
         DummyGenJournalBatch: Record "Gen. Journal Batch";
-        CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
         ApplyUnapplyParameters: Record "Apply Unapply Parameters";
+        CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
     begin
         LibraryERM.SetAppliestoIdCustomer(CustLedgerEntry);
         LibraryERM.SetAppliestoIdCustomer(CustLedgerEntryPmt);

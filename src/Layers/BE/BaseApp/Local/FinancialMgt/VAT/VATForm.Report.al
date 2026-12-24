@@ -316,6 +316,10 @@ report 11307 "VAT - Form"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        Representative: Record Representative;
+        INTERVATHelper: Codeunit "INTERVAT Helper";
+        FeatureTelemetry: Codeunit "Feature Telemetry";
         Text001: Label '%1 in table %2 is not valid.';
         Text005: Label 'Year must be between 1997 and 2050.';
         Text006: Label 'Quarter must be between 1 and 4.';
@@ -323,10 +327,6 @@ report 11307 "VAT - Form"
         Text012: Label 'Problem creating INTERVAT XML File.';
         Text013: Label 'Row [91] should only be filled in for transactions in the month of December.';
         BEVATTok: Label 'BE Periodic VAT Statement', Locked = true;
-        GLSetup: Record "General Ledger Setup";
-        Representative: Record Representative;
-        INTERVATHelper: Codeunit "INTERVAT Helper";
-        FeatureTelemetry: Codeunit "Feature Telemetry";
         IncludeVatEntries: Enum "VAT Statement Report Selection";
         IsCorrection: Boolean;
         ChoicePeriodType: Option Month,Quarter;

@@ -8,11 +8,11 @@ codeunit 144020 "Test Telebank Reports"
     end;
 
     var
-        Message1PrefixTxt: Label 'Message1:%1';
-        ReferencePrefixTxt: Label 'Reference:%1';
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
+        Message1PrefixTxt: Label 'Message1:%1';
+        ReferencePrefixTxt: Label 'Reference:%1';
 
     [HandlerFunctions('HandleDomiciliationJournalTestReport')]
     [TransactionModel(TransactionModel::AutoRollback)]

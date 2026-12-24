@@ -324,10 +324,11 @@ report 11303 "Centralization Ledger"
     end;
 
     var
+        GLAccount: Record "G/L Account";
+        PeriodLength: DateFormula;
         Text11300: Label 'Date Filter: ';
         Text11301: Label 'Date Filter: None';
         Text11302: Label '%1 : %2';
-        GLAccount: Record "G/L Account";
         OldName: Code[10];
         TotalDebit: Decimal;
         TotalCredit: Decimal;
@@ -339,7 +340,6 @@ report 11303 "Centralization Ledger"
         PeriodStartDate: Date;
         PeriodEndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         Startpage: Integer;
         PrintDetail: Boolean;
         Printed: Boolean;

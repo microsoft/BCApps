@@ -118,12 +118,12 @@ report 11313 "Link to Accon"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        FileMgt: Codeunit "File Management";
         BEFTok: Label 'BEF';
         Text11302: Label '<integer,12>', Locked = true;
         Text11303: Label '<integer,12>.', Locked = true;
         Text11304: Label '<Decimals,3>', Locked = true;
-        GLSetup: Record "General Ledger Setup";
-        FileMgt: Codeunit "File Management";
         UseAmtsInAddCurr: Boolean;
         ReportingCurr: Code[10];
         DebitAmt: Decimal;

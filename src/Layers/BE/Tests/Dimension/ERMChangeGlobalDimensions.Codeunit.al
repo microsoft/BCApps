@@ -24,8 +24,8 @@ codeunit 134483 "ERM Change Global Dimensions"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
         LibraryUtility: Codeunit "Library - Utility";
-        DimIsUsedInGLSetupErr: Label 'The dimension %1 is used in General Ledger Setup window as a shortcut dimension.', Comment = '%1 - a dimension code, like PROJECT';
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        DimIsUsedInGLSetupErr: Label 'The dimension %1 is used in General Ledger Setup window as a shortcut dimension.', Comment = '%1 - a dimension code, like PROJECT';
         IsInitialized: Boolean;
         FailOnModifyTAB134483: Boolean;
         CloseActiveSessionsMsg: Label 'Close all other active sessions.';
@@ -4171,8 +4171,8 @@ codeunit 134483 "ERM Change Global Dimensions"
 
     local procedure PKContainsOneField(TableID: Integer) Result: Boolean
     var
-        KeyRef: KeyRef;
         RecRef: RecordRef;
+        KeyRef: KeyRef;
     begin
         RecRef.Open(TableID);
         KeyRef := RecRef.KeyIndex(1);

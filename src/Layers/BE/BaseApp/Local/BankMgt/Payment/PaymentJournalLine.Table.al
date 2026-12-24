@@ -736,11 +736,6 @@ table 2000001 "Payment Journal Line"
     end;
 
     var
-        Text000: Label 'Payment has been posted, changes are not allowed.';
-        Text001: Label 'cannot be specified without %1.';
-        Text002: Label 'must have the same sign as %1.';
-        Text003: Label '%1 %2 is not a Customer Ledger Entry.', Comment = 'First parameter is a sales document type, second one - document number.';
-        Text004: Label '%1 %2 is not a Vendor Ledger Entry.', Comment = 'First parameter is a purchase document type, second one - document number.';
         Cust: Record Customer;
         Vend: Record Vendor;
         Currency: Record Currency;
@@ -756,6 +751,11 @@ table 2000001 "Payment Journal Line"
         DimMgt: Codeunit DimensionManagement;
         ApplyCustLedgEntries: Page "Apply Customer Entries";
         ApplyVendLedgEntries: Page "Apply Vendor Entries";
+        Text000: Label 'Payment has been posted, changes are not allowed.';
+        Text001: Label 'cannot be specified without %1.';
+        Text002: Label 'must have the same sign as %1.';
+        Text003: Label '%1 %2 is not a Customer Ledger Entry.', Comment = 'First parameter is a sales document type, second one - document number.';
+        Text004: Label '%1 %2 is not a Vendor Ledger Entry.', Comment = 'First parameter is a purchase document type, second one - document number.';
         AccNo: Code[20];
         AccType: Option "G/L Account",Customer,Vendor;
         Text005: Label 'BE';

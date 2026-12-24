@@ -490,18 +490,6 @@ report 2000021 "File Domiciliations"
     end;
 
     var
-        Text000: Label 'Enterprise number in the Company Information table is not valid.';
-        Text001: Label 'The %1 for posting is not specified.';
-        Text002: Label 'The balance account type in %1 must be G/L Account.';
-        Text003: Label 'The balance account number in %1 is not a valid G/L Account No.';
-        Text004: Label '%1 in Journal Template is not a G/L Account No.';
-        Text005: Label 'The account type in general ledger account %1 must be Posting.';
-        Text006: Label 'You must enter a file name.';
-        Text007: Label 'The bank account number in bank %1 is not valid.';
-        Text008: Label 'Do you want to include domiciliations that do not have bank account numbers?';
-        Text009: Label 'There are no domiciliation records.';
-        Text010: Label 'There are domiciliation lines with different posting dates.';
-        Text011: Label 'EUR';
         CompanyInfo: Record "Company Information";
         EBSetup: Record "Electronic Banking Setup";
         Cust: Record Customer;
@@ -521,6 +509,18 @@ report 2000021 "File Domiciliations"
         NoSeriesBatch: Codeunit "No. Series - Batch";
         RBMgt: Codeunit "File Management";
         ClientTypeManagement: Codeunit "Client Type Management";
+        Text000: Label 'Enterprise number in the Company Information table is not valid.';
+        Text001: Label 'The %1 for posting is not specified.';
+        Text002: Label 'The balance account type in %1 must be G/L Account.';
+        Text003: Label 'The balance account number in %1 is not a valid G/L Account No.';
+        Text004: Label '%1 in Journal Template is not a G/L Account No.';
+        Text005: Label 'The account type in general ledger account %1 must be Posting.';
+        Text006: Label 'You must enter a file name.';
+        Text007: Label 'The bank account number in bank %1 is not valid.';
+        Text008: Label 'Do you want to include domiciliations that do not have bank account numbers?';
+        Text009: Label 'There are no domiciliation records.';
+        Text010: Label 'There are domiciliation lines with different posting dates.';
+        Text011: Label 'EUR';
         xFile: File;
         PivotDate: Date;
         BankNo: Code[20];

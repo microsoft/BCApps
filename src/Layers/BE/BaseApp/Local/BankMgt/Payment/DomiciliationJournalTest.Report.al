@@ -349,6 +349,14 @@ report 2000020 "Domiciliation Journal - Test"
     end;
 
     var
+        DomJnlLine: Record "Domiciliation Journal Line";
+        Cust: Record Customer;
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        BankAcc: Record "Bank Account";
+        DomJnlTemplate: Record "Domiciliation Journal Template";
+        DimensionSetEntry: Record "Dimension Set Entry";
+        PaymJnlManagement: Codeunit PmtJrnlManagement;
+        DomJnlManagement: Codeunit DomiciliationJnlManagement;
         Text000: Label 'Customer ledger entry %1 %2 is not open.', Comment = 'Parameter 1 - document type ( ,Payment,Invoice,Credit Memo,Finance Charge Memo,Reminder,Refund), 2 - document number.';
         Text001: Label '%1 must have the same sign as %2.';
         Text002: Label 'Reference %1 fails the MOD97 test.';
@@ -358,14 +366,6 @@ report 2000020 "Domiciliation Journal - Test"
         Text005: Label 'Currency Code must always be local currency.';
         Text006: Label 'Domiciliation number is empty for customer %1.';
         Text007: Label 'Domiciliation number %1 fails the MOD97 test.';
-        DomJnlLine: Record "Domiciliation Journal Line";
-        Cust: Record Customer;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        BankAcc: Record "Bank Account";
-        DomJnlTemplate: Record "Domiciliation Journal Template";
-        DimensionSetEntry: Record "Dimension Set Entry";
-        PaymJnlManagement: Codeunit PmtJrnlManagement;
-        DomJnlManagement: Codeunit DomiciliationJnlManagement;
         DomJnlLineFilter: Text[250];
         AccName: Text[100];
         ErrorCount: Integer;
