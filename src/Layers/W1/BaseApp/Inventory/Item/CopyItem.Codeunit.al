@@ -80,6 +80,15 @@ codeunit 730 "Copy Item"
             SourceItem.Get(TempCopyItemBuffer."Source Item No.");
     end;
 
+    local procedure InitTargetItem(var TargetItem: Record Item; CopyCounter: Integer)
+    begin
+        TargetItem.TransferFields(SourceItem);
+
+        SetTargetItemNo(TargetItem, CopyCounter);
+
+        ResetTargetItemOperationalFields(TargetItem);
+    end;
+
     local procedure SetTargetItemNo(var TargetItem: Record Item; CopyCounter: Integer)
     var
         NoSeries: Codeunit "No. Series";
@@ -104,15 +113,14 @@ codeunit 730 "Copy Item"
         LastItemNo := TargetItem."No.";
     end;
 
-    local procedure InitTargetItem(var TargetItem: Record Item; CopyCounter: Integer)
+    local procedure ResetTargetItemOperationalFields(var TargetItem: Record Item)
     begin
-        TargetItem.TransferFields(SourceItem);
-
-        SetTargetItemNo(TargetItem, CopyCounter);
-
-        TargetItem."Last Date Modified" := Today;
         TargetItem."Created From Nonstock Item" := false;
         TargetItem."Cost is Adjusted" := true;
+        TargetItem."Allow Online Adjustment" := true;
+        TargetItem."Low-Level Code" := 0;
+        TargetItem."Application Wksh. User ID" := '';
+        TargetItem.SetLastDateTimeModified();
     end;
 
     procedure CopyItem(CopyCounter: Integer)
