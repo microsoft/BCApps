@@ -35,6 +35,7 @@ using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
+using Microsoft.Utilities;
 using System.Environment.Configuration;
 using System.Utilities;
 
@@ -77,6 +78,12 @@ codeunit 139235 "PEPPOL30 Management Tests"
         SubscriptionPriceUnitCodeErr: Label 'The exported subscription price must use the same unit code.';
         CommentLineUnitCodeErr: Label 'Comment lines must retain their existing unit code behavior.';
         CommentLineUnitCodeListErr: Label 'Comment lines must retain the UNECE unit code list.';
+        SalesTaxTotalXmlDecimalErr: Label 'Sales tax total must contain only an XML decimal.';
+        PurchaseTaxTotalXmlDecimalErr: Label 'Purchase tax total must contain only an XML decimal.';
+        SalesTaxSubtotalXmlDecimalErr: Label 'Sales tax subtotal must contain only an XML decimal.';
+        PurchaseTaxSubtotalXmlDecimalErr: Label 'Purchase tax subtotal must contain only an XML decimal.';
+        SalesUnitPriceXmlPrecisionErr: Label 'Sales unit price must retain XML decimal precision without currency text.';
+        PurchaseUnitPriceXmlPrecisionErr: Label 'Purchase unit price must retain XML decimal precision without currency text.';
 
     [Test]
     procedure UnknownFormatValidationRaisesControlledError()
@@ -1624,6 +1631,26 @@ codeunit 139235 "PEPPOL30 Management Tests"
         Assert.AreEqual(Format(SalesHeader."Currency Factor", 0, 9), CalculationRate, '');
         Assert.AreEqual('Multiply', MathematicOperatorCode, '');
         Assert.AreEqual(Format(SalesHeader."Posting Date", 0, 9), Date, '');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure MonetaryAmountsExcludeCurrencySymbols()
+    begin
+        // [FEATURE] [PEPPOL] [AI]
+        // [SCENARIO 665740] PEPPOL monetary values exclude currency symbols when currency display is enabled.
+        VerifyMonetaryAmountsExcludeCurrency(
+            Enum::"Show Currency"::"LCY and FCY Symbol", Enum::"Currency Symbol Position"::"After Amount");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure MonetaryAmountsExcludeCurrencyCodes()
+    begin
+        // [FEATURE] [PEPPOL] [AI]
+        // [SCENARIO 665740] PEPPOL monetary values exclude currency codes when currency display is enabled.
+        VerifyMonetaryAmountsExcludeCurrency(
+            Enum::"Show Currency"::"LCY and FCY Currency Code", Enum::"Currency Symbol Position"::"Before Amount");
     end;
 
     [Test]
@@ -4527,6 +4554,66 @@ codeunit 139235 "PEPPOL30 Management Tests"
         // [THEN] The refund document is exported as CreditNoteDocumentReference.
         Assert.IsTrue(XmlDoc.SelectSingleNode('/ra:RemittanceAdvice/cac:RemittanceAdviceLine/cac:BillingReference/cac:CreditNoteDocumentReference/cbc:ID', XmlNsManager, XmlNode), 'The refund should contain a CreditNoteDocumentReference.');
         Assert.AreEqual(ExpectedRefundDocNo, XmlNode.AsXmlElement().InnerText(), 'The credit document reference should contain the refund document number.');
+    end;
+
+    local procedure VerifyMonetaryAmountsExcludeCurrency(ShowCurrency: Enum "Show Currency"; SymbolPosition: Enum "Currency Symbol Position")
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header" temporary;
+        SalesLine: Record "Sales Line" temporary;
+        PurchaseHeader: Record "Purchase Header" temporary;
+        PurchaseLine: Record "Purchase Line" temporary;
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PEPPOL30: Codeunit PEPPOL30;
+        AmountAutoFormat: Codeunit "Amount Auto Format";
+        TaxAmount: Text;
+        CurrencyCode: Text;
+        TaxableAmount: Text;
+        TaxCurrencyCode: Text;
+        TransactionTaxAmount: Text;
+        TransactionCurrencyCode: Text;
+        TaxCategoryID: Text;
+        SchemeID: Text;
+        TaxPercent: Text;
+        TaxSchemeID: Text;
+        PriceAmount: Text;
+        BaseQuantity: Text;
+        UnitCode: Text;
+    begin
+        GLSetup.Get();
+        GLSetup."Show Currency" := ShowCurrency;
+        GLSetup."Currency Symbol Position" := SymbolPosition;
+        GLSetup."Local Currency Symbol" := '$';
+        GLSetup."Amount Decimal Places" := '2:2';
+        GLSetup."Unit-Amount Decimal Places" := '2:5';
+        GLSetup.Modify(true);
+        AmountAutoFormat.ClearGlobals();
+
+        TempVATAmountLine."VAT Identifier" := 'VAT';
+        TempVATAmountLine."VAT Base" := 106.8;
+        TempVATAmountLine."VAT Amount" := 26.7;
+        TempVATAmountLine.Insert();
+
+        PEPPOL30.GetTaxTotalInfo(SalesHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
+        Assert.AreEqual('26.70', TaxAmount, SalesTaxTotalXmlDecimalErr);
+        PEPPOL30.GetTaxTotalInfo(PurchaseHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
+        Assert.AreEqual('26.70', TaxAmount, PurchaseTaxTotalXmlDecimalErr);
+
+        PEPPOL30.GetTaxSubtotalInfo(
+            TempVATAmountLine, SalesHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
+            TransactionTaxAmount, TransactionCurrencyCode, TaxCategoryID, SchemeID, TaxPercent, TaxSchemeID);
+        Assert.AreEqual('26.70', TaxAmount, SalesTaxSubtotalXmlDecimalErr);
+        PEPPOL30.GetTaxSubtotalInfo(
+            TempVATAmountLine, PurchaseHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
+            TransactionTaxAmount, TransactionCurrencyCode, TaxCategoryID, SchemeID, TaxPercent, TaxSchemeID);
+        Assert.AreEqual('26.70', TaxAmount, PurchaseTaxSubtotalXmlDecimalErr);
+
+        SalesLine."Unit Price" := 35.60123;
+        PEPPOL30.GetLinePriceInfo(SalesLine, SalesHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
+        Assert.AreEqual('35.60123', PriceAmount, SalesUnitPriceXmlPrecisionErr);
+        PurchaseLine."Unit Cost" := 35.60123;
+        PEPPOL30.GetLinePriceInfo(PurchaseLine, PurchaseHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
+        Assert.AreEqual('35.60123', PriceAmount, PurchaseUnitPriceXmlPrecisionErr);
     end;
 
     var
