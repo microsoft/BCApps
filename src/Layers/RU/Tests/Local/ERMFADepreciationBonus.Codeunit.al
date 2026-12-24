@@ -12,9 +12,9 @@ codeunit 144507 "ERM FA Depreciation Bonus"
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
-        FAJournalNotEmptyErr: Label 'FA Journal is not empty';
         LibraryFixedAsset: Codeunit "Library - Fixed Asset";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        FAJournalNotEmptyErr: Label 'FA Journal is not empty';
         TaxDeprBookCode: Code[10];
         IncorrectAmountErr: Label 'FA Ledger Entry line Amount value is incorrect';
         DeprBonusFieldErr: Label 'FA Ledger Entry line Depr. Bonus field value is incorrect';

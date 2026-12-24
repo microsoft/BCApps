@@ -178,8 +178,8 @@ codeunit 134570 "Wizard Test - Pmt. Jnl App."
         WorkflowStep: Record "Workflow Step";
         WorkflowEventHandling: Codeunit "Workflow Event Handling";
         WorkflowResponseHandling: Codeunit "Workflow Response Handling";
-        PaymentJournal: TestPage "Payment Journal";
         WorkflowDefinition: Query "Workflow Definition";
+        PaymentJournal: TestPage "Payment Journal";
     begin
         // Setup
         Initialize();

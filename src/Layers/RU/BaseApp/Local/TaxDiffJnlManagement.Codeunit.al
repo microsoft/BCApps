@@ -9,6 +9,8 @@ codeunit 17300 TaxDiffJnlManagement
     end;
 
     var
+        LastTaxDiffJnlLine: Record "Tax Diff. Journal Line";
+        JournalErrorsMgt: Codeunit "Journal Errors Mgt.";
 #pragma warning disable AA0074
         Text000: Label 'Do you want to post the journals?';
 #pragma warning restore AA0074
@@ -38,8 +40,6 @@ codeunit 17300 TaxDiffJnlManagement
 #pragma warning disable AA0074
         Text1002: Label 'Default Journal';
 #pragma warning restore AA0074
-        LastTaxDiffJnlLine: Record "Tax Diff. Journal Line";
-        JournalErrorsMgt: Codeunit "Journal Errors Mgt.";
         OpenFromBatch: Boolean;
 
     [Scope('OnPrem')]

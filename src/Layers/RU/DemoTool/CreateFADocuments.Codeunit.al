@@ -90,11 +90,11 @@ codeunit 163421 "Create FA Documents"
     var
         FADocHeader: Record "FA Document Header";
         FADocLine: Record "FA Document Line";
+        CA: Codeunit "Make Adjustments";
         XWOFF: Label 'WOFF';
         XACTIA: Label 'ACTIA';
         XACTFA: Label 'ACTFA';
         XFA: Label 'FA';
-        CA: Codeunit "Make Adjustments";
         XIA: Label 'IA';
         XOPERATION: Label 'OPERATION';
         XUPGRADING: Label 'UPGRADING';

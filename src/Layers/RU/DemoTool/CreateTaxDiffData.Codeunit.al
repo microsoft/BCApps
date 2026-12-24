@@ -7,15 +7,16 @@ codeunit 163414 "Create Tax Diff. Data"
 
     var
         GLAccount: Record "G/L Account";
+        FA: Record "Fixed Asset";
+        FADeprBook: Record "FA Depreciation Book";
         PostInventoryCostToGL: Report "Post Inventory Cost to G/L";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         FAJnlPostLine: Codeunit "FA Jnl.-Post Line";
         SalesPost: Codeunit "Sales-Post";
         PurchPost: Codeunit "Purch.-Post";
         InvtAdjmt: Codeunit "Inventory Adjustment";
-        FA: Record "Fixed Asset";
-        FADeprBook: Record "FA Depreciation Book";
         CorrespManagement: Codeunit "G/L Corresp. Management";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XEX01: Label 'EX-01';
         XFUTEXNOINT: Label 'FUTEXNOINT';
         XReleasetoOperation: Label 'Release to Operation';
@@ -26,7 +27,6 @@ codeunit 163414 "Create Tax Diff. Data"
         XFASales: Label 'FA Sales';
         XREPREXP: Label 'REPREXP';
         XONEYEAR: Label 'ONEYEAR';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XAdvertisingExpenses: Label 'Advertising Expenses';
         XAdvert: Label 'Advert-';
         XRESALE00: Label 'RESALE00';
@@ -625,9 +625,9 @@ codeunit 163414 "Create Tax Diff. Data"
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
         InventorySetup: Record "Inventory Setup";
         GenPostSetup: Record "General Posting Setup";
-        AssignItemChargePurch: Codeunit "Item Charge Assgnt. (Purch.)";
         GLEntry: Record "G/L Entry";
         GLCorrespondenceEntry: Record "G/L Correspondence Entry";
+        AssignItemChargePurch: Codeunit "Item Charge Assgnt. (Purch.)";
     begin
         InventorySetup.Get();
         InventorySetup."Automatic Posting Date Adjmt." := 2;

@@ -675,6 +675,13 @@ report 12435 "G/L Corresp Entries Analysis"
     end;
 
     var
+        GLAcc1: Record "G/L Account";
+        GLEntry: Record "G/L Entry";
+        GLCorrespondenceBuffer: Record "G/L Correspondence Buffer";
+        GLCorrespondenceBuffer2: Record "G/L Correspondence Buffer";
+        ApplicationLocalization: Codeunit "Localisation Management";
+        InternalReportManagement: Codeunit "Internal Report Management";
+        GLAccURL: RecordRef;
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -684,12 +691,6 @@ report 12435 "G/L Corresp Entries Analysis"
 #pragma warning disable AA0074
         Text005: Label 'Net Changes ';
 #pragma warning restore AA0074
-        GLAcc1: Record "G/L Account";
-        GLEntry: Record "G/L Entry";
-        GLCorrespondenceBuffer: Record "G/L Correspondence Buffer";
-        GLCorrespondenceBuffer2: Record "G/L Correspondence Buffer";
-        ApplicationLocalization: Codeunit "Localisation Management";
-        InternalReportManagement: Codeunit "Internal Report Management";
         CurrentDate: Text[30];
         DebitAmountText: Text[30];
         CreditAmountText: Text[30];
@@ -715,7 +716,6 @@ report 12435 "G/L Corresp Entries Analysis"
 #pragma warning restore AA0074
         DifferenceExist: Boolean;
         PageCounter: Integer;
-        GLAccURL: RecordRef;
         Double_Entries_AnalysisCaptionLbl: Label 'Double Entries Analysis';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Beginning_period_balanceCaptionLbl: Label 'Beginning period balance';

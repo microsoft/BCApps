@@ -232,9 +232,9 @@ page 374 "Check Ledger Entries"
     end;
 
     var
-        Navigate: Page Navigate;
         BankAcc: Record "Bank Account";
         CheckLedgEntry: Record "Check Ledger Entry";
+        Navigate: Page Navigate;
 
     /// <summary>
     /// Integration event raised before opening the Check Ledger Entries page.

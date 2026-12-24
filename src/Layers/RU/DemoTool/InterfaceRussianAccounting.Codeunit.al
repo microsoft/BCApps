@@ -146,10 +146,10 @@ codeunit 163400 "Interface Russian Accounting"
         TempColumnLayoutName: Record "Column Layout Name" temporary;
         ColumnLayout: Record "Column Layout";
         AccSchExtension: Record "Acc. Schedule Extension";
-        StatReports: Page "Statutory Reports";
         Translate: Codeunit "Translate Accounting";
         Language: Codeunit Language;
         StatutoryReportMgt: Codeunit "Statutory Report Management";
+        StatReports: Page "Statutory Reports";
     begin
         DemoDataSetup.Get();
         if DemoDataSetup."Import Electronic Reporting" and

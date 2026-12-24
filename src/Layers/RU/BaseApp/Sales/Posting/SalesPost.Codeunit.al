@@ -7873,12 +7873,12 @@ codeunit 80 "Sales-Post"
         TempSalesShptLine: Record "Sales Shipment Line" temporary;
         TmpSalesLine: Record "Sales Line";
         CustLedgEntry: Record "Cust. Ledger Entry";
-        UseZeroVAT: Boolean;
         InvPostingGroup: Record "Inventory Posting Group";
         Currency: Record Currency;
-        AmtDiffMgt: Codeunit PrepmtDiffManagement;
-        RcptShptIsFound: Boolean;
         TempSalesReturnRcptLine: Record "Return Receipt Line";
+        AmtDiffMgt: Codeunit PrepmtDiffManagement;
+        UseZeroVAT: Boolean;
+        RcptShptIsFound: Boolean;
         AccountType: Option Vendor,Customer;
     begin
         if SalesHeader."Prepmt. Diff." then
@@ -8142,8 +8142,8 @@ codeunit 80 "Sales-Post"
     [Scope('OnPrem')]
     procedure SalesItemChargeAssgnt(var SalesLine: Record "Sales Line"; var TmpSalesShptLine: Record "Sales Shipment Line"; PricesIncludingVAT: Boolean)
     var
-        AssignItemChargeSales: Codeunit "Item Charge Assgnt. (Sales)";
         ItemChargeAssgntSales: Record "Item Charge Assignment (Sales)";
+        AssignItemChargeSales: Codeunit "Item Charge Assgnt. (Sales)";
         ItemChargeAssgntLineAmt: Decimal;
     begin
         ItemChargeAssgntSales.Init();
@@ -8168,8 +8168,8 @@ codeunit 80 "Sales-Post"
     [Scope('OnPrem')]
     procedure SalesReturnItemChargeAssgnt(var SalesLine: Record "Sales Line"; var TmpSalesReturnRcptLine: Record "Return Receipt Line"; PricesIncludingVAT: Boolean)
     var
-        AssignItemChargeSales: Codeunit "Item Charge Assgnt. (Sales)";
         ItemChargeAssgntSales: Record "Item Charge Assignment (Sales)";
+        AssignItemChargeSales: Codeunit "Item Charge Assgnt. (Sales)";
     begin
         ItemChargeAssgntSales.Init();
         ItemChargeAssgntSales."Document Type" := SalesLine."Document Type";

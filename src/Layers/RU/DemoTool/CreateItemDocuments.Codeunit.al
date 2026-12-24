@@ -31,10 +31,10 @@ codeunit 163420 "Create Item Documents"
     var
         InvtDocHeader: Record "Invt. Document Header";
         InvtDocLine: Record "Invt. Document Line";
+        CA: Codeunit "Make Adjustments";
         XBLUE: Label 'BLUE';
         XOM: Label 'OM';
         XMAT: Label 'MAT';
-        CA: Codeunit "Make Adjustments";
         XEXP: Label 'EXP';
         XConvAssembly: Label 'Conveyor assembly';
         XWorkingClothesTransfer: Label 'Transfer of working clothes in operation';

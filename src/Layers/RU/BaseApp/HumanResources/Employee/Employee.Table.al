@@ -890,10 +890,10 @@ table 5200 Employee
         EmployeeResUpdate: Codeunit "Employee/Resource Update";
         EmployeeSalespersonUpdate: Codeunit "Employee/Salesperson Update";
         DimMgt: Codeunit DimensionManagement;
+        EmpVendUpdate: Codeunit "EmployeeVendor-Update";
         BlockedEmplForJnrlErr: Label 'You cannot create this document because employee %1 is blocked due to privacy.', Comment = '%1 = employee no.';
         BlockedEmplForJnrlPostingErr: Label 'You cannot post this document because employee %1 is blocked due to privacy.', Comment = '%1 = employee no.';
         EmployeeLinkedToResourceErr: Label 'You cannot link multiple employees to the same resource. Employee %1 is already linked to that resource.', Comment = '%1 = employee no.';
-        EmpVendUpdate: Codeunit "EmployeeVendor-Update";
         NameInitialsTok: Label '%1 %2', Comment = '%1 - name, %2 - initials', Locked = true;
 #pragma warning disable AA0074
 #pragma warning disable AA0470

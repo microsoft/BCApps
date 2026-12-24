@@ -24,10 +24,10 @@ codeunit 103322 "WMS Test Use Case 28"
         TestCase: Record Table103301;
         TestScriptResult: Record Table103303;
         UseCase: Record Table103300;
-        SelectionForm: Page Page103317;
         GlobalPrecondition: Codeunit Codeunit103301;
         TestScriptMgmt: Codeunit Codeunit103303;
         CETAFTestscriptManagement: Codeunit Codeunit103492;
+        SelectionForm: Page Page103317;
         ShowAlsoPassTests: Boolean;
         TestUseCase: array [50] of Boolean;
         ItemJnlLineNo: Integer;

@@ -577,9 +577,6 @@ table 14902 "Customer Agreement"
     end;
 
     var
-#pragma warning disable AA0074
-        Text001: Label 'You cannot delete agreement if you already have ledger entries.';
-#pragma warning restore AA0074
         SalesSetup: Record "Sales & Receivables Setup";
         Cust: Record Customer;
         CustLedgEntry: Record "Cust. Ledger Entry";
@@ -590,6 +587,9 @@ table 14902 "Customer Agreement"
         CustAgrmt: Record "Customer Agreement";
         ShippingAgentService: Record "Shipping Agent Services";
         DimMgt: Codeunit DimensionManagement;
+#pragma warning disable AA0074
+        Text001: Label 'You cannot delete agreement if you already have ledger entries.';
+#pragma warning restore AA0074
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'You cannot rename %1.';

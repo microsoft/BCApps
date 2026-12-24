@@ -377,11 +377,6 @@ report 14963 "Create VAT Sales Led. Ad. Sh."
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text12400: Label 'cannot be %1 if Tax Invoice Amount Type is %2';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         CompanyInfo: Record "Company Information";
         LedgerConnBuffer: Record "VAT Ledger Connection" temporary;
         LedgerBuffer: Record "VAT Ledger Line" temporary;
@@ -390,6 +385,12 @@ report 14963 "Create VAT Sales Led. Ad. Sh."
         PaymentBuffer: Record "VAT Ledger Line" temporary;
         AmtDiffBuffer: Record "VAT Ledger Line" temporary;
         AmountBuffer: Record "VAT Ledger Line" temporary;
+        VATLedgMgt: Codeunit "VAT Ledger Management";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text12400: Label 'cannot be %1 if Tax Invoice Amount Type is %2';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         Details: Boolean;
         ShowRealVAT: Boolean;
         ShowUnrealVAT: Boolean;
@@ -412,7 +413,6 @@ report 14963 "Create VAT Sales Led. Ad. Sh."
         VATEntryNo: Integer;
         PaymentDate: Date;
         ShowVendPrepmt: Boolean;
-        VATLedgMgt: Codeunit "VAT Ledger Management";
         CorrectionNo: Code[20];
         CorrectionDate: Date;
         RevisionNo: Code[20];

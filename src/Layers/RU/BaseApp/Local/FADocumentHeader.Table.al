@@ -244,12 +244,12 @@ table 12470 "FA Document Header"
         FADocLine: Record "FA Document Line";
         FASetup: Record "FA Setup";
         DimMgt: Codeunit DimensionManagement;
+        DocSignMgt: Codeunit "Doc. Signature Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'You cannot rename a %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        DocSignMgt: Codeunit "Doc. Signature Management";
 #pragma warning disable AA0074
         Text064: Label 'You may have changed a dimension.\\Do you want to update the lines?';
 #pragma warning restore AA0074

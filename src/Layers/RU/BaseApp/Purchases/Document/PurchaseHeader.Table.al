@@ -6122,9 +6122,9 @@ table 38 "Purchase Header"
     procedure RecalculatePurchLines(TargetAmount: Decimal)
     var
         PurchLine: Record "Purchase Line";
+        PurchLine1: Record "Purchase Line";
         CalcAmount: Decimal;
         "Part": Decimal;
-        PurchLine1: Record "Purchase Line";
     begin
         CalcFields("Amount Including VAT");
         PurchLine.SetRange("Document Type", "Document Type");

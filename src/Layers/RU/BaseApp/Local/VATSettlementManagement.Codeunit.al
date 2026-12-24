@@ -9,6 +9,8 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     var
+        VATDocEntryBuffer: Record "VAT Document Entry Buffer";
+        DimMgt: Codeunit DimensionManagement;
 #pragma warning disable AA0074
         Text14701: Label 'VAT by Act - ';
 #pragma warning restore AA0074
@@ -61,8 +63,6 @@ codeunit 12411 "VAT Settlement Management"
 #pragma warning disable AA0074
         Text14715: Label 'Posted VAT Settlement entries exist. You should reverse these entries before unapply operation.';
 #pragma warning restore AA0074
-        VATDocEntryBuffer: Record "VAT Document Entry Buffer";
-        DimMgt: Codeunit DimensionManagement;
         RecalculationDate: Date;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -1037,10 +1037,10 @@ codeunit 12411 "VAT Settlement Management"
     procedure CalculateAllocation(VATEntryNo: Integer; Amount: Decimal; var PostingDate: Date)
     var
         VATAllocLine: Record "VAT Allocation Line";
+        MinDateFormula: DateFormula;
         TotalAmount: Decimal;
         Factor: Decimal;
         TotalAmountRnded: Decimal;
-        MinDateFormula: DateFormula;
         NewAmount: Decimal;
     begin
         VATAllocLine.SetFilter("Posting Date Filter", VATDocEntryBuffer.GetFilter("Date Filter"));

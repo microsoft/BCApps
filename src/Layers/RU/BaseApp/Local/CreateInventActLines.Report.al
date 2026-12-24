@@ -129,13 +129,13 @@ report 14913 "Create Invent. Act Lines"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         VendLedgerEntry: Record "Vendor Ledger Entry";
         InventActLine: Record "Invent. Act Line";
-#pragma warning disable AA0074
-        Text001: Label 'Incorrect using of report.';
-#pragma warning restore AA0074
         CustPostGroup: Record "Customer Posting Group";
         CustPostGroupBuffer: Record "Customer Posting Group" temporary;
         VendPostGroup: Record "Vendor Posting Group";
         VendPostGroupBuffer: Record "Vendor Posting Group" temporary;
+#pragma warning disable AA0074
+        Text001: Label 'Incorrect using of report.';
+#pragma warning restore AA0074
         DebtsAmount: Decimal;
         LiabilitiesAmount: Decimal;
 #pragma warning disable AA0074

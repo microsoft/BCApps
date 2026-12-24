@@ -1777,9 +1777,9 @@ page 52 "Purchase Credit Memo"
         FormatAddress: Codeunit "Format Address";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
+        DocPrint: Codeunit "Document-Print";
         ChangeExchangeRate: Page "Change Exchange Rate";
         JobQueueVisible: Boolean;
-        DocPrint: Codeunit "Document-Print";
         JobQueueUsed: Boolean;
         StatusStyleTxt: Text;
         HasIncomingDocument: Boolean;

@@ -12,8 +12,8 @@ codeunit 147201 "ERM VAT Sales Ledger Corr."
         LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
         LibraryUtility: Codeunit "Library - Utility";
-        VATLedgerLineCntErr: Label 'VAT Ledger lines count is incorrect';
         LibraryPurchase: Codeunit "Library - Purchase";
+        VATLedgerLineCntErr: Label 'VAT Ledger lines count is incorrect';
         UnitPrice: Decimal;
         IsInitialized: Boolean;
 

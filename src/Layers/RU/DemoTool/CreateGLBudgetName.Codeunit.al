@@ -10,9 +10,9 @@ codeunit 101095 "Create G/L Budget Name"
 
     var
         "G/L Budget Name": Record "G/L Budget Name";
+        DemoDataSetup: Record "Demo Data Setup";
         Xbudget: Label 'budget';
         Text000: Label '%1 %2';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(Name: Code[10]; BudgetDim1Code: Code[20]; BudgetDim2Code: Code[20]; BudgetDim3Code: Code[20]; BudgetDim4Code: Code[20])
     begin

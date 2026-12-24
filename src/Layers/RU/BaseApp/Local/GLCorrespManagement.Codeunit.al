@@ -25,12 +25,12 @@ codeunit 12404 "G/L Corresp. Management"
     end;
 
     var
+        TempGLEntry: Record "G/L Entry" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'Transaction No. #1#######';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TempGLEntry: Record "G/L Entry" temporary;
 
     [Scope('OnPrem')]
     procedure CreateCorrespEntries(var GLEntry: Record "G/L Entry")

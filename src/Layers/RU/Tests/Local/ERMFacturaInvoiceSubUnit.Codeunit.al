@@ -239,8 +239,8 @@ codeunit 144513 "ERM FacturaInvoiceSubUnit"
 
     local procedure FacturaInvoiceExcelExport(SalesHeader: Record "Sales Header"; IsProforma: Boolean) FileName: Text
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         OrderFacturaInvoice: Report "Order Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(SalesHeader."No.");
@@ -257,9 +257,9 @@ codeunit 144513 "ERM FacturaInvoiceSubUnit"
 
     local procedure PostedFacturaInvoiceExcelExport(DocumentNo: Code[20]) FileName: Text
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesInvHeader: Record "Sales Invoice Header";
         PostedFacturaInvoice: Report "Posted Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(DocumentNo);
@@ -400,8 +400,8 @@ codeunit 144513 "ERM FacturaInvoiceSubUnit"
 
     local procedure VerifyFacturaReportHeader(CustomerNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CompanyInformation: Record "Company Information";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         LocalReportMgt: Codeunit "Local Report Management";
         FileName: Text;
     begin

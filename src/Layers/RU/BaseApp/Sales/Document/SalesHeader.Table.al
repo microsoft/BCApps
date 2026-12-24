@@ -7287,9 +7287,9 @@ table 36 "Sales Header"
     procedure RecalculateSalesLines(TargetAmount: Decimal)
     var
         SalesLine: Record "Sales Line";
+        SalesLine1: Record "Sales Line";
         CalcAmount: Decimal;
         "Part": Decimal;
-        SalesLine1: Record "Sales Line";
     begin
         CalcFields("Amount Including VAT");
         SalesLine.SetRange("Document Type", "Document Type");

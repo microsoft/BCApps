@@ -384,6 +384,7 @@ report 12448 "Bank Account Card"
     end;
 
     var
+        ApplicationLocalization: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -402,7 +403,6 @@ report 12448 "Bank Account Card"
 #pragma warning disable AA0074
         Text007: Label 'Non-posted entries in current period total';
 #pragma warning restore AA0074
-        ApplicationLocalization: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         CurrentFilter: Text;
         SignBalanceBegining: Text[10];

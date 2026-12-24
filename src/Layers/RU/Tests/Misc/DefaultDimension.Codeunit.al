@@ -14,8 +14,8 @@ codeunit 134487 "Default Dimension"
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
-        NoValidateErr: Label 'The field No. of table Default Dimension contains a value (%1) that cannot be found in the related table (%2)';
         LibraryRapidStart: Codeunit "Library - Rapid Start";
+        NoValidateErr: Label 'The field No. of table Default Dimension contains a value (%1) that cannot be found in the related table (%2)';
         RenameErr: Label 'You cannot rename %1.';
 
     [Test]
@@ -247,9 +247,9 @@ codeunit 134487 "Default Dimension"
 
     local procedure NewRecord(TableID: Integer) PK: Code[20]
     var
+        RecRef: RecordRef;
         FieldRef: FieldRef;
         KeyRef: KeyRef;
-        RecRef: RecordRef;
     begin
         PK := LibraryUtility.GenerateGUID();
         RecRef.Open(TableID);
@@ -262,9 +262,9 @@ codeunit 134487 "Default Dimension"
 
     local procedure RenameRecord(TableID: Integer; PK: Code[20]) NewPK: Code[20]
     var
+        RecRef: RecordRef;
         FieldRef: FieldRef;
         KeyRef: KeyRef;
-        RecRef: RecordRef;
     begin
         NewPK := LibraryUtility.GenerateGUID();
         RecRef.Open(TableID);
@@ -278,8 +278,8 @@ codeunit 134487 "Default Dimension"
 
     local procedure PKContainsOneField(TableID: Integer) Result: Boolean
     var
-        KeyRef: KeyRef;
         RecRef: RecordRef;
+        KeyRef: KeyRef;
     begin
         RecRef.Open(TableID);
         KeyRef := RecRef.KeyIndex(1);

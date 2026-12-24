@@ -1072,9 +1072,9 @@ codeunit 17 "Gen. Jnl.-Post Reverse"
         NewVATEntry: Record "VAT Entry";
         ReversedVATEntry: Record "VAT Entry";
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
-        VATSettlementMgt: Codeunit "VAT Settlement Management";
         DtldCustLedgEntry2: Record "Detailed Cust. Ledg. Entry" temporary;
         VATEntry2: Record "VAT Entry" temporary;
+        VATSettlementMgt: Codeunit "VAT Settlement Management";
     begin
         DtldCustLedgEntry2.Reset();
         DtldCustLedgEntry2.DeleteAll();

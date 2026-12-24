@@ -7,10 +7,10 @@ codeunit 114000 "Interface Relationship Mgt."
 
     var
         DemoDataSetup: Record "Demo Data Setup";
+        ContactProfileAnswer: Record "Contact Profile Answer";
         Window: Dialog;
         Steps: Integer;
         MaxSteps: Integer;
-        ContactProfileAnswer: Record "Contact Profile Answer";
         XRelationshipManagement: Label 'Relationship Management';
 
     procedure Create()

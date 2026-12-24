@@ -154,10 +154,10 @@ page 17314 "Tax Calc. Line Select Subf"
     end;
 
     var
+        TaxCalcHeader: Record "Tax Calc. Header";
 #pragma warning disable AA0074
         Text1001: Label 'Present';
 #pragma warning restore AA0074
-        TaxCalcHeader: Record "Tax Calc. Header";
         DimFilters: Text[30];
         GLCorrDimFilters: Text[30];
 #pragma warning disable AA0074

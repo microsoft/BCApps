@@ -377,6 +377,9 @@ report 12437 "G/L Account Card"
     end;
 
     var
+        GLEntry1: Record "G/L Entry";
+        LocMgt: Codeunit "Localisation Management";
+        GLAccURL: RecordRef;
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -386,8 +389,6 @@ report 12437 "G/L Account Card"
 #pragma warning disable AA0074
         Text004: Label 'Balance at';
 #pragma warning restore AA0074
-        GLEntry1: Record "G/L Entry";
-        LocMgt: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         CurrentFilter: Text;
         SignBalanceBegining: Text[10];
@@ -407,7 +408,6 @@ report 12437 "G/L Account Card"
         CurrTransNo: Integer;
         LineAmount: array[10] of Decimal;
         PageNo: Integer;
-        GLAccURL: RecordRef;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text005: Label 'For Period from %1 to %2';

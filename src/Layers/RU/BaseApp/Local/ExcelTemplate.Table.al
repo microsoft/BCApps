@@ -44,12 +44,12 @@ table 14919 "Excel Template"
     }
 
     var
+        FileMgt: Codeunit "File Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'You should import template file for template code %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FileMgt: Codeunit "File Management";
 
     [Scope('OnPrem')]
     procedure OpenTemplate(TemplateCode: Code[10]) FileName: Text[1024]

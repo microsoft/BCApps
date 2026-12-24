@@ -398,6 +398,17 @@ report 17302 "Calculate FE Depreciation"
     end;
 
     var
+        GenJnlLine: Record "Gen. Journal Line";
+        GenJnlLineTmp: Record "Gen. Journal Line" temporary;
+        FAJnlLine: Record "FA Journal Line";
+        FAJnlLineTmp: Record "FA Journal Line" temporary;
+        DeprBook: Record "Depreciation Book";
+        FAJnlSetup: Record "FA Journal Setup";
+        CalendarPeriod: Record Date;
+        DatePeriod: Record Date;
+        CalculateDepr: Codeunit "Calculate Depreciation";
+        FAInsertGLAcc: Codeunit "FA Insert G/L Account";
+        PeriodReportManagement: Codeunit PeriodReportManagement;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You must specify %1.';
@@ -426,17 +437,6 @@ report 17302 "Calculate FE Depreciation"
         Text005: Label 'Inserting journal lines          #3##########';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GenJnlLine: Record "Gen. Journal Line";
-        GenJnlLineTmp: Record "Gen. Journal Line" temporary;
-        FAJnlLine: Record "FA Journal Line";
-        FAJnlLineTmp: Record "FA Journal Line" temporary;
-        DeprBook: Record "Depreciation Book";
-        FAJnlSetup: Record "FA Journal Setup";
-        CalendarPeriod: Record Date;
-        DatePeriod: Record Date;
-        CalculateDepr: Codeunit "Calculate Depreciation";
-        FAInsertGLAcc: Codeunit "FA Insert G/L Account";
-        PeriodReportManagement: Codeunit PeriodReportManagement;
         Window: Dialog;
         DeprUntilDate: Date;
         UseForceNoOfDays: Boolean;

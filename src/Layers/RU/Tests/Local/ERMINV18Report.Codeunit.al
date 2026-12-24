@@ -103,9 +103,9 @@ codeunit 144710 "ERM INV-18 Report"
 
     local procedure RunINV18Report()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAJournalLine: Record "FA Journal Line";
         INV18Rep: Report "FA Comparative Sheet INV-18";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());

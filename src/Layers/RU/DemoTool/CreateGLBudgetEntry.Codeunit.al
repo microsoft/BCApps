@@ -69,8 +69,8 @@ codeunit 101096 "Create G/L Budget Entry"
 
     var
         "G/L Budget Entry": Record "G/L Budget Entry";
-        "Entry No.": Integer;
         CA: Codeunit "Make Adjustments";
+        "Entry No.": Integer;
 
     procedure InsertData("G/L Account No.": Code[20]; Date: Date; "Global Dimension 2 Code": Code[20]; Amount: Decimal)
     begin

@@ -557,8 +557,8 @@ codeunit 147140 "ERM Sales VAT Ledger Export"
 
     local procedure Initialize()
     var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibrarySetupStorage.Restore();
         if IsInitialized then

@@ -107,8 +107,8 @@ codeunit 144721 "ERM Tax Register Report"
 
     local procedure RunTaxRegisterReport(var TaxRegister: Record "Tax Register")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TaxRegisterRep: Report "Tax Register";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         TaxRegister.SetRecFilter();

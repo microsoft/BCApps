@@ -359,8 +359,8 @@ codeunit 144712 "ERM TORG-29 Report"
 
     local procedure RunTORG29Report(LocationCode: Code[10]; PostingDate: Date)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TORG29Rep: Report "Item Report TORG-29";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesType: Option "Customer Price Group","All Customers",Campaign;
     begin
         BindSubscription(RUReportDownloadHandler);

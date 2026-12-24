@@ -16,13 +16,13 @@ codeunit 163418 "Setup Assessed Tax"
 
     var
         FALocation: Record "FA Location";
+        FixedAsset: Record "Fixed Asset";
+        OKATO: Record OKATO;
+        DemoSetup: Record "Demo Data Setup";
         XRECEPTION: Label 'RECEPTION';
         XADM: Label 'ADM';
         XSALES: Label 'SALES';
         XPROD: Label 'PROD';
-        FixedAsset: Record "Fixed Asset";
-        OKATO: Record OKATO;
-        DemoSetup: Record "Demo Data Setup";
         XBUILD2: Label 'BUILD_2';
 
     procedure ModifyFALocation(FALocationCode: Code[10]; OKATOCode: Code[11])

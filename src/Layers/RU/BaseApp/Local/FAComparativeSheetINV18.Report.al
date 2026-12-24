@@ -160,6 +160,7 @@ report 12485 "FA Comparative Sheet INV-18"
         CompanyInf: Record "Company Information";
         FALocation: Record "FA Location";
         Employee: Record Employee;
+        FixedAsset: Record "Fixed Asset";
         StdRepMgt: Codeunit "Local Report Management";
         INV18Helper: Codeunit "INV-18 Report Helper";
         Reason: Option "order",resolution,direction;
@@ -174,7 +175,6 @@ report 12485 "FA Comparative Sheet INV-18"
         AmountPlus: Decimal;
         AmountMinus: Decimal;
         UntilDate: Date;
-        FixedAsset: Record "Fixed Asset";
         Member1: Code[20];
         Member2: Code[20];
 #pragma warning disable AA0074

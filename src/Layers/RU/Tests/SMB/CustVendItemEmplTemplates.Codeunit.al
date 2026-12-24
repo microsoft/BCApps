@@ -678,10 +678,10 @@ codeunit 138008 "Cust/Vend/Item/Empl Templates"
     var
         Item: Record Item;
         ItemTempl: Record "Item Templ.";
+        ItemTrackingCode: Record "Item Tracking Code";
         ItemTemplMgt: Codeunit "Item Templ. Mgt.";
         CustVendItemEmplTemplates: Codeunit "Cust/Vend/Item/Empl Templates";
         ItemTemplCard: TestPage "Item Templ. Card";
-        ItemTrackingCode: Record "Item Tracking Code";
         SerialNosCode: Code[20];
         LotNosCode: Code[20];
     begin
@@ -1560,9 +1560,9 @@ codeunit 138008 "Cust/Vend/Item/Empl Templates"
     var
         Vendor: Record Vendor;
         VendorTempl: Record "Vendor Templ.";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         VendorTemplMgt: Codeunit "Vendor Templ. Mgt.";
         CustVendItemEmplTemplates: Codeunit "Cust/Vend/Item/Empl Templates";
-        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
     begin
         // [SCENARIO 388434] Create new vendor with empty "No. Series" in template
         Initialize();
@@ -1618,9 +1618,9 @@ codeunit 138008 "Cust/Vend/Item/Empl Templates"
     var
         Customer: Record Customer;
         CustomerTempl: Record "Customer Templ.";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
         CustomerTemplMgt: Codeunit "Customer Templ. Mgt.";
         CustVendItemEmplTemplates: Codeunit "Cust/Vend/Item/Empl Templates";
-        SalesReceivablesSetup: Record "Sales & Receivables Setup";
     begin
         // [SCENARIO 388434] Create new Customer with empty "No. Series" in template
         Initialize();
@@ -1676,9 +1676,9 @@ codeunit 138008 "Cust/Vend/Item/Empl Templates"
     var
         Item: Record Item;
         ItemTempl: Record "Item Templ.";
+        InventorySetup: Record "Inventory Setup";
         ItemTemplMgt: Codeunit "Item Templ. Mgt.";
         CustVendItemEmplTemplates: Codeunit "Cust/Vend/Item/Empl Templates";
-        InventorySetup: Record "Inventory Setup";
         SavedItemNosCode: Code[20];
     begin
         // [SCENARIO 388434] Create new Item with empty "No. Series" in template
@@ -1739,9 +1739,9 @@ codeunit 138008 "Cust/Vend/Item/Empl Templates"
     var
         Employee: Record Employee;
         EmployeeTempl: Record "Employee Templ.";
+        HumanResourcesSetup: Record "Human Resources Setup";
         EmployeeTemplMgt: Codeunit "Employee Templ. Mgt.";
         CustVendEmployeeEmplTemplates: Codeunit "Cust/Vend/Item/Empl Templates";
-        HumanResourcesSetup: Record "Human Resources Setup";
         SavedEmployeeNosCode: code[20];
     begin
         // [SCENARIO 388434] Create new Employee with empty "No. Series" in template

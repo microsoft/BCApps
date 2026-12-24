@@ -179,12 +179,6 @@ report 12400 "Bank Payment Order"
     var
         Vend: Record Vendor;
         BankAcc: Record "Bank Account";
-        DocumentNoTxt: Label 'XXXXXXXXXX', Locked = true;
-#pragma warning disable AA0470
-        PrintQst: Label 'If %1 is not empty then it will be changed during posting %2\\Do you want to continue printing?';
-#pragma warning restore AA0470
-        CanNotBeUsedErr: Label 'Cannot be used if %1 %2', Comment = '%1 - field caption, %2 - field value';
-        BankMarksTxt: Label 'Bank marks', Comment = 'Must be translated: ÄÔ¼ÑÔ¬¿ íá¡¬á';
         CheckLedgEntry: Record "Check Ledger Entry";
         CompanyInfo: Record "Company Information";
         VendorPayer: Record Vendor;
@@ -194,6 +188,12 @@ report 12400 "Bank Payment Order"
         LocMgt: Codeunit "Localisation Management";
         StdRepMgt: Codeunit "Local Report Management";
         BankPaymentOrderHelper: Codeunit "Bank Payment Order Helper";
+        DocumentNoTxt: Label 'XXXXXXXXXX', Locked = true;
+#pragma warning disable AA0470
+        PrintQst: Label 'If %1 is not empty then it will be changed during posting %2\\Do you want to continue printing?';
+#pragma warning restore AA0470
+        CanNotBeUsedErr: Label 'Cannot be used if %1 %2', Comment = '%1 - field caption, %2 - field value';
+        BankMarksTxt: Label 'Bank marks', Comment = 'Must be translated: ÄÔ¼ÑÔ¬¿ íá¡¬á';
         DocAmount: Decimal;
         PrintTest: Boolean;
         PaymentDocType: Option "Payment Order","Collection Payment Order","Payment Requisition";

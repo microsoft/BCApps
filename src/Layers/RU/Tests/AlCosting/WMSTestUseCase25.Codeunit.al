@@ -27,9 +27,9 @@ codeunit 103334 "WMS Test Use Case 25"
         UseCase: Record Table103300;
         ResEntry: Record "Reservation Entry";
         WhseWkshLine: Record "Whse. Worksheet Line";
-        SelectionForm: Page Page103317;
         GlobalPrecondition: Codeunit Codeunit103301;
         TestScriptMgmt: Codeunit Codeunit103303;
+        SelectionForm: Page Page103317;
         ShowAlsoPassTests: Boolean;
         TestUseCase: array [50] of Boolean;
         LastILENo: Integer;

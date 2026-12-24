@@ -127,6 +127,7 @@ table 330 "Currency Exchange Rate"
     var
         CurrencyExchRate2: array[2] of Record "Currency Exchange Rate";
         CurrencyExchRate3: array[3] of Record "Currency Exchange Rate";
+        Currency2: Record Currency;
         RelExchangeRateAmt: Decimal;
         ExchangeRateAmt: Decimal;
         RelCurrencyCode: Code[10];
@@ -135,7 +136,6 @@ table 330 "Currency Exchange Rate"
         UseAdjmtAmounts: Boolean;
         CurrencyCode2: array[2] of Code[10];
         Date2: array[2] of Date;
-        Currency2: Record Currency;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

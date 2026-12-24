@@ -5986,9 +5986,9 @@ codeunit 22 "Item Jnl.-Post Line"
     var
         FA: Record "Fixed Asset";
         FALedgerEntry: Record "FA Ledger Entry";
-        LastLine: Integer;
         FADepreciationBook: Record "FA Depreciation Book";
         ValueEntry2: Record "Value Entry";
+        LastLine: Integer;
     begin
         FA.Get(ItemLedgerEntry."FA No.");
         FADepreciationBook.Get(ItemLedgerEntry."FA No.", ItemLedgerEntry."Depreciation Book Code");

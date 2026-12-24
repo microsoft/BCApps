@@ -301,8 +301,8 @@ table 26550 "Statutory Report"
         FormatVersion: Record "Format Version";
         CompanyAddress: Record "Company Address";
         TempBlob: Codeunit "Temp Blob";
-        CompanyAddressList: Page "Company Address List";
         FileMgt: Codeunit "File Management";
+        CompanyAddressList: Page "Company Address List";
         XlWrkBkWriter: DotNet WorkbookWriter;
         XlWrkBkReader: DotNet WorkbookReader;
         XlWrkShtWriter: DotNet WorksheetWriter;

@@ -18,8 +18,8 @@ codeunit 163405 "Create VAT Sales Ledgers"
     var
         DemoDataSetup: Record "Demo Data Setup";
         VATLedger: Record "VAT Ledger";
-        CA: Codeunit "Make Adjustments";
         CreateVATSalesLedger: Report "Create VAT Sales Ledger";
+        CA: Codeunit "Make Adjustments";
         XSB: Label 'SB';
 
     procedure InsertLedger(Type: Option Purchase,Sales; "Code": Code[20]; StartDate: Date; EndDate: Date)

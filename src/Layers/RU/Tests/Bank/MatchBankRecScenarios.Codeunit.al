@@ -892,8 +892,8 @@ codeunit 134253 "Match Bank Rec. Scenarios"
     local procedure CreateAndPostVendorPaymentWithCheck(GenJournalBatch: Record "Gen. Journal Batch"; VendorNo: Code[20]; BankAccountNo: Code[20]; LineAmount: Decimal): Code[20]
     var
         GenJournalLine: Record "Gen. Journal Line";
-        MatchBankRecScenarios: Codeunit "Match Bank Rec. Scenarios";
         BankPaymentOrder: Report "Bank Payment Order";
+        MatchBankRecScenarios: Codeunit "Match Bank Rec. Scenarios";
     begin
         LibraryERM.CreateGeneralJnlLineWithBalAcc(
             GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Payment,

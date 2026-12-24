@@ -26,12 +26,12 @@ codeunit 118000 "Interface Distribution"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
-        Window: Dialog;
-        Steps: Integer;
-        MaxSteps: Integer;
         ModSalesSetup: Codeunit "Dist. Modify Sales Setup";
         ModPurchaseSetup: Codeunit "Dist. Modify Purchase Setup";
         CA: Codeunit "Make Adjustments";
+        Window: Dialog;
+        Steps: Integer;
+        MaxSteps: Integer;
         XDemonstrationDataTool3: Label 'Demonstration Data Tool:#3#############\\';
 
     procedure CreateData()
