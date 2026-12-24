@@ -149,38 +149,16 @@ report 10842 "G/L Account Statement"
                     GLEntryCopy: Record "G/L Entry";
                     Skip: Boolean;
                 begin
+                    GLEntryCopy := "G/L Entry";
+                    GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationDate, Skip);
+                    if Skip then begin
+                        CurrReport.Skip();
+                        exit;
+                    end;
+
                     TotalDebit := TotalDebit + "Debit Amount";
                     TotalCredit := TotalCredit + "Credit Amount";
                     TotalBalance := TotalBalance + "Debit Amount" - "Credit Amount";
-
-                    GLEntryCopy := "G/L Entry";
-                    GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationDate, Skip);
-                    if Skip then
-                        CurrReport.Skip();
-
-                    if EvaluationDate <> 0D then
-                        case ApplicationStatus of
-                            ApplicationStatus::Applied:
-                                if ((Letter <> UpperCase(Letter)) or (Letter = '')) or
-                                   ("Letter Date" > EvaluationDate)
-                                then
-                                    CurrReport.Skip();
-                            ApplicationStatus::"Not Applied":
-                                if ((Letter = UpperCase(Letter)) and (Letter <> '')) and
-                                   ("Letter Date" < EvaluationDate)
-                                then
-                                    CurrReport.Skip();
-                        end
-                    else
-                        case ApplicationStatus of
-                            ApplicationStatus::Applied:
-                                if (Letter <> UpperCase(Letter)) or (Letter = '') then
-                                    CurrReport.Skip();
-                            ApplicationStatus::"Not Applied":
-                                if (Letter = UpperCase(Letter)) and (Letter <> '') then
-                                    CurrReport.Skip();
-                        end;
-
                     GLAccBalance := GLAccBalance + "G/L Entry"."Debit Amount" - "G/L Entry"."Credit Amount";
                 end;
 
@@ -222,13 +200,19 @@ report 10842 "G/L Account Statement"
                         Caption = 'Evaluation Date';
                         ToolTip = 'Specifies the end of the period that the report covers.';
                     }
+#if not CLEAN30
                     field(GLEntries; ApplicationStatus)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Application Status';
                         OptionCaption = 'All,Applied,Not Applied';
                         ToolTip = 'Specifies which general ledger entries to include in the report. Choose Applied to include only fully-applied entries. Choose Not Applied to exclude fully-applied entries. Choose All to include all entries.';
+                        Visible = false;
+                        ObsoleteState = Pending;
+                        ObsoleteReason = 'G/L entry application (lettering) is no longer supported. The field has no effect on the report.';
+                        ObsoleteTag = '30.0';
                     }
+#endif
                     field(GLEntriesReviewStatus; ReviewStatus)
                     {
                         ApplicationArea = Basic, Suite;
@@ -257,23 +241,16 @@ report 10842 "G/L Account Statement"
 
     local procedure GLEntriesStatus(): Text
     begin
-        if (ApplicationStatus <> ApplicationStatus::All) and (ReviewStatus = ReviewStatus::All) then
-            exit(SelectStr(ApplicationStatus + 1, Text006));
-
-        if (ApplicationStatus = ApplicationStatus::All) and (ReviewStatus <> ReviewStatus::All) then
-            exit(SelectStr(ReviewStatus + 1, ReviewStatusTxt));
-
-        if (ApplicationStatus <> ApplicationStatus::All) and (ReviewStatus <> ReviewStatus::All) then
-            exit(StrSubstNo('%1, %2', SelectStr(ApplicationStatus + 1, Text006), SelectStr(ReviewStatus + 1, ReviewStatusTxt)));
-
-        exit(AllTxt);
+        exit(SelectStr(ReviewStatus + 1, ReviewStatusTxt));
     end;
 
     var
         Text001: Label 'Printed by %1';
         "Filter": Text;
         EvaluationDateStr: Text;
+#if not CLEAN30
         ApplicationStatus: Option All,Applied,"Not Applied";
+#endif
         ReviewStatus: Option All,Reviewed,"Not Reviewed";
         EvaluationDate: Date;
         GLAccBalance: Decimal;
@@ -283,9 +260,7 @@ report 10842 "G/L Account Statement"
         Text003: Label 'Total of account %1';
         Text004: Label 'Evaluation date : %1';
         Text005: Label 'G/L entries : %1';
-        Text006: Label 'All,Applied,Not Applied';
         ReviewStatusTxt: Label 'All,Reviewed,Not Reviewed';
-        AllTxt: Label 'All';
         GLBaljustificationCaptionLbl: Label 'G/L balance justification';
         LetterCaptionLbl: Label 'Letter';
         BalanceCaptionLbl: Label 'Balance';
@@ -298,4 +273,3 @@ report 10842 "G/L Account Statement"
         DescriptionCaptionLbl: Label 'Description';
         GrandTotalCaptionLbl: Label 'Grand Total';
 }
-
