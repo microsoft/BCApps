@@ -83,9 +83,9 @@ codeunit 160700 "Create SE"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
+        TransportMethod: Record "Transport Method";
         XONLY: Label 'ONLY';
         XGoteborgTxt: Label 'GÔÇØteborg';
-        TransportMethod: Record "Transport Method";
         XTurnoverinSweden: Label 'A. Sales subject to VAT or withdrawals excl. VAT';
         XSalesinSweden25: Label 'National Sale 25%';
         XSalesinSweden12: Label 'National Sale 12 %';
