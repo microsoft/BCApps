@@ -19,32 +19,39 @@ codeunit 144006 "UT REP Apply GL Entries"
         Assert: Codeunit Assert;
         CapitalLetterTxt: Label 'AAA';
         SmallLetterTxt: Label 'aaa';
+        ReqParametersTxt: Label '<?xml version="1.0" standalone="yes"?><ReportParameters name="G/L Account Statement" id="10842"><Options><Field name="EvaluationDate">%1</Field><Field name="ApplicationStatus">%2</Field><Field name="ReviewStatus">0</Field></Options><DataItems><DataItem name="G/L Account">VERSION(1) SORTING(Field1) WHERE(Field1=1(%3))</DataItem></DataItems></ReportParameters>', Locked = true;
 
     [Test]
-    [HandlerFunctions('GLAccountStatementRequestPageHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
-    procedure GLAccountStatementIncludesEntriesRegardlessOfLetter()
+    procedure GLAccountStatementIgnoresLegacyApplicationStatus()
     var
-        GLEntry: Record "G/L Entry";
-        GLEntry2: Record "G/L Entry";
+        GLAccount: Record "G/L Account";
+        AppliedGLEntry: Record "G/L Entry";
+        NotAppliedGLEntry: Record "G/L Entry";
+        ApplicationStatus: Option All,Applied,"Not Applied";
     begin
-        // [SCENARIO 664233] Report "G/L Account Statement" no longer filters G/L entries by application (lettering) status.
+        // [SCENARIO 664233] Report "G/L Account Statement" ignores a legacy saved Application Status value.
         Initialize();
 
-        // [GIVEN] G/L Entry "E1" with an applied (capital) letter and G/L Entry "E2" with a partially applied (small) letter.
-        CreateGLEntry(GLEntry, CreateGLAccount(), CapitalLetterTxt, WorkDate());
-        CreateGLEntry(GLEntry2, GLEntry."G/L Account No.", SmallLetterTxt, WorkDate());
+        // [GIVEN] Fully applied G/L Entry "E1" and not applied G/L Entry "E2".
+        GLAccount.Get(CreateGLAccount());
+        CreateGLEntry(AppliedGLEntry, GLAccount."No.", CapitalLetterTxt, WorkDate());
+        CreateGLEntry(NotAppliedGLEntry, GLAccount."No.", '', WorkDate());
 
-        // [WHEN] Run report "G/L Account Statement" for the G/L account.
-        LibraryVariableStorage.Enqueue(GLEntry."G/L Account No.");
-        LibraryVariableStorage.Enqueue(WorkDate());
-        REPORT.Run(REPORT::"G/L Account Statement");
+        // [WHEN] Run report "G/L Account Statement" with legacy Application Status = Applied.
+        RunGLAccountStatementWithApplicationStatus(GLAccount, ApplicationStatus::Applied);
 
         // [THEN] Both "E1" and "E2" are printed.
-        LibraryReportDataset.LoadDataSetFile();
-        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', GLEntry."Entry No.");
-        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', GLEntry2."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', AppliedGLEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', NotAppliedGLEntry."Entry No.");
+
+        // [WHEN] Run report "G/L Account Statement" with legacy Application Status = Not Applied.
+        RunGLAccountStatementWithApplicationStatus(GLAccount, ApplicationStatus::"Not Applied");
+
+        // [THEN] Both "E1" and "E2" are printed.
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', AppliedGLEntry."Entry No.");
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', NotAppliedGLEntry."Entry No.");
     end;
 
     [Test]
@@ -100,18 +107,13 @@ codeunit 144006 "UT REP Apply GL Entries"
         GLEntry.Insert();
     end;
 
-    [RequestPageHandler]
-    [Scope('OnPrem')]
-    procedure GLAccountStatementRequestPageHandler(var GLAccountStatement: TestRequestPage "G/L Account Statement")
-    var
-        EvaluationDate: Variant;
-        No: Variant;
+    local procedure RunGLAccountStatementWithApplicationStatus(var GLAccount: Record "G/L Account"; ApplicationStatus: Integer)
     begin
-        LibraryVariableStorage.Dequeue(No);
-        LibraryVariableStorage.Dequeue(EvaluationDate);
-        GLAccountStatement."G/L Account".SetFilter("No.", No);
-        GLAccountStatement.EvaluationDate.SetValue(EvaluationDate);
-        GLAccountStatement.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+        // Evaluation date after Letter Date, so the removed lettering logic would have skipped an entry for either status.
+        GLAccount.SetRecFilter();
+        LibraryReportDataset.RunReportAndLoad(
+          Report::"G/L Account Statement", GLAccount,
+          StrSubstNo(ReqParametersTxt, Format(WorkDate() + 1, 0, 9), ApplicationStatus, GLAccount."No."));
     end;
 
     [RequestPageHandler]

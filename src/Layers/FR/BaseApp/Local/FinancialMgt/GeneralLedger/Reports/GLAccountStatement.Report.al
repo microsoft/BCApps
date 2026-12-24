@@ -151,8 +151,10 @@ report 10842 "G/L Account Statement"
                 begin
                     GLEntryCopy := "G/L Entry";
                     GLEntryCopy.OnSkipGLEntryByReviewStatus(GLEntryCopy, ReviewStatus, EvaluationDate, Skip);
-                    if Skip then
+                    if Skip then begin
                         CurrReport.Skip();
+                        exit;
+                    end;
 
                     TotalDebit := TotalDebit + "Debit Amount";
                     TotalCredit := TotalCredit + "Credit Amount";
