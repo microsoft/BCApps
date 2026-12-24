@@ -100,12 +100,13 @@ page 152 "Vendor Statistics"
                         end;
                     }
                 }
-                field(GetTotalAmountLCY; Rec.GetTotalAmountLCY())
+                field(GetTotalAmountLCY; TotalAmountLCY)
                 {
                     ApplicationArea = Basic, Suite;
                     AutoFormatType = 1;
                     AutoFormatExpression = '';
                     Caption = 'Total (LCY)';
+                    Visible = TotalAmountLCYAvailable;
                     ToolTip = 'Specifies the payment amount that you owe the vendor for completed purchases plus purchases that are still ongoing.';
                 }
                 field("Balance Due (LCY)"; Rec.CalcOverDueBalance())
@@ -619,6 +620,11 @@ page 152 "Vendor Statistics"
     {
     }
 
+    trigger OnOpenPage()
+    begin
+        TotalAmountLCYAvailable := Rec.IsTotalAmountLCYAvailable();
+    end;
+
     trigger OnAfterGetRecord()
     begin
         if CurrentDate <> WorkDate() then begin
@@ -653,6 +659,9 @@ page 152 "Vendor Statistics"
             NumberOfDistinctItemsPurchased[i] := CalcNumberOfDistinctItemsPurchased(VendDateFilter[i]);
         end;
         Rec.SetRange("Date Filter", 0D, CurrentDate);
+        Clear(TotalAmountLCY);
+        if TotalAmountLCYAvailable then
+            TotalAmountLCY := Rec.GetTotalAmountLCY();
     end;
 
     var
@@ -661,6 +670,8 @@ page 152 "Vendor Statistics"
         OverdueAmountsLCYTxt: Label 'Overdue Amounts (LCY) as of %1';
 #pragma warning restore AA0470
         PlaceholderTxt: Label 'Placeholder';
+        TotalAmountLCY: Decimal;
+        TotalAmountLCYAvailable: Boolean;
 
     protected var
         VendDateFilter: array[4] of Text[30];

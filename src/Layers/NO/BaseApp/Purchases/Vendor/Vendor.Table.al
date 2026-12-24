@@ -2170,6 +2170,7 @@ table 23 Vendor
         CanNotChangeBlockedDueToPrivacyBlockedErr: Label 'The Blocked field cannot be changed because the user is blocked for privacy reasons.';
         PhoneNoCannotContainLettersErr: Label 'must not contain letters';
         FieldLengthErr: Label 'must not have the length more than 20 symbols';
+        TotalAmountUnavailableErr: Label 'The vendor total cannot be calculated because you do not have read permission for purchase lines, matched order lines, or purchase receipt lines.';
 
     procedure AssistEdit(OldVend: Record Vendor): Boolean
     var
@@ -2440,6 +2441,7 @@ table 23 Vendor
         if IsHandled then
             exit(TotalAmountLCY);
 
+        CheckTotalAmountLCYAvailable();
         CalcFields(
           "Balance (LCY)", "Outstanding Orders (LCY)", "Amt. Rcd. Not Invoiced (LCY)", "Outstanding Invoices (LCY)");
 
@@ -2447,6 +2449,24 @@ table 23 Vendor
           "Balance (LCY)" + "Outstanding Orders (LCY)" +
           "Amt. Rcd. Not Invoiced (LCY)" + "Outstanding Invoices (LCY)" - GetInvoicedPrepmtAmountLCY() - GetMatchedOrderAmountLCY() -
           GetReturnShpdNotInvAmountLCY());
+    end;
+
+    /// <summary>
+    /// Specifies whether all purchase data needed to calculate an accurate vendor total can be read.
+    /// </summary>
+    internal procedure IsTotalAmountLCYAvailable(): Boolean
+    var
+        PurchaseLine: Record "Purchase Line";
+        MatchedOrderLine: Record "Matched Order Line";
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+    begin
+        exit(PurchaseLine.ReadPermission() and MatchedOrderLine.ReadPermission() and PurchaseReceiptLine.ReadPermission());
+    end;
+
+    local procedure CheckTotalAmountLCYAvailable()
+    begin
+        if not IsTotalAmountLCYAvailable() then
+            Error(TotalAmountUnavailableErr);
     end;
 
     /// <summary>
@@ -2468,11 +2488,9 @@ table 23 Vendor
     end;
 
     internal procedure TryGetMatchedOrderAmountLCY(var MatchedOrderAmountLCY: Decimal): Boolean
-    var
-        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
     begin
         Clear(MatchedOrderAmountLCY);
-        if not PurchaseReceiptLine.ReadPermission() then
+        if not IsTotalAmountLCYAvailable() then
             exit(false);
 
         MatchedOrderAmountLCY := GetMatchedOrderAmountLCY();
@@ -2481,27 +2499,20 @@ table 23 Vendor
 
     /// <summary>
     /// Gets the order amount in LCY already represented by matched or receipt-linked purchase invoices within the vendor's flowfilters.
+    /// Invoice matches and candidate orders are read in bounded batches. Received and outstanding amounts retain their separate rounding.
     /// </summary>
     internal procedure GetMatchedOrderAmountLCY() MatchedOrderAmountLCY: Decimal
     var
-        GeneralLedgerSetup: Record "General Ledger Setup";
         [SecurityFiltering(SecurityFilter::Filtered)]
         PurchaseLineOrder: Record "Purchase Line";
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        PurchaseLineInvoice: Record "Purchase Line";
-        MatchedOrderLine: Record "Matched Order Line";
-        MatchedReceiptLine: Record "Matched Order Line";
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        TempPurchaseLineInvoice: Record "Purchase Line" temporary;
+        TempMatchedOrderLine: Record "Matched Order Line" temporary;
+        MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
         InvoiceRemainingQuantities: Dictionary of [Guid, Decimal];
-        ReceiptRemainingQuantities: Dictionary of [Guid, Decimal];
-        ReceiptLinkedInvoices: Dictionary of [Guid, Boolean];
-        MatchedOrderFilter: Text;
-        EmptyGuid: Guid;
-        RemainingQuantityBase: Decimal;
-        MatchedQuantityBase: Decimal;
-        QuantityBase: Decimal;
-        HasReceiptMatches: Boolean;
+        OrderLineSystemIds: Dictionary of [Guid, Boolean];
+        OrderLineSystemId: Guid;
+        SystemIdFilter: Text;
+        FilterValueCount: Integer;
     begin
         PurchaseLineOrder.SetCurrentKey("Document Type", "Pay-to Vendor No.");
         PurchaseLineOrder.SetRange("Document Type", PurchaseLineOrder."Document Type"::Order);
@@ -2509,16 +2520,111 @@ table 23 Vendor
         CopyFilter("Global Dimension 1 Filter", PurchaseLineOrder."Shortcut Dimension 1 Code");
         CopyFilter("Global Dimension 2 Filter", PurchaseLineOrder."Shortcut Dimension 2 Code");
         CopyFilter("Currency Filter", PurchaseLineOrder."Currency Code");
-        PurchaseLineInvoice.CopyFilters(PurchaseLineOrder);
+        if PurchaseLineOrder.IsEmpty() then
+            exit;
+
+        LoadVendorInvoiceMatches(PurchaseLineOrder.GetView(false), TempPurchaseLineInvoice, TempMatchedOrderLine, OrderLineSystemIds);
+        foreach OrderLineSystemId in OrderLineSystemIds.Keys() do begin
+            SystemIdFilter += Format(OrderLineSystemId) + '|';
+            FilterValueCount += 1;
+            if FilterValueCount = MatchedOrderLineMgmt.MaxFilterValues() then begin
+                PurchaseLineOrder.SetFilter(SystemId, CopyStr(SystemIdFilter, 1, StrLen(SystemIdFilter) - 1));
+                MatchedOrderAmountLCY += GetMatchedOrderAmountLCYForBatch(
+                    PurchaseLineOrder, TempPurchaseLineInvoice, TempMatchedOrderLine, InvoiceRemainingQuantities);
+                Clear(SystemIdFilter);
+                FilterValueCount := 0;
+            end;
+        end;
+        if SystemIdFilter <> '' then begin
+            PurchaseLineOrder.SetFilter(SystemId, CopyStr(SystemIdFilter, 1, StrLen(SystemIdFilter) - 1));
+            MatchedOrderAmountLCY += GetMatchedOrderAmountLCYForBatch(
+                PurchaseLineOrder, TempPurchaseLineInvoice, TempMatchedOrderLine, InvoiceRemainingQuantities);
+        end;
+    end;
+
+    local procedure LoadVendorInvoiceMatches(PurchaseLineOrderView: Text; var TempPurchaseLineInvoice: Record "Purchase Line" temporary; var TempMatchedOrderLine: Record "Matched Order Line" temporary; var OrderLineSystemIds: Dictionary of [Guid, Boolean])
+    var
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        PurchaseLineInvoice: Record "Purchase Line";
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        LinkedPurchaseLineOrder: Record "Purchase Line";
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
+        SystemIdFilter: Text;
+        FilterValueCount: Integer;
+    begin
+        PurchaseLineInvoice.SetView(PurchaseLineOrderView);
         PurchaseLineInvoice.SetRange("Document Type", PurchaseLineInvoice."Document Type"::Invoice);
         PurchaseLineInvoice.SetFilter("Outstanding Qty. (Base)", '<>0');
-        if PurchaseLineInvoice.IsEmpty() then
-            exit(0);
+        PurchaseLineInvoice.SetLoadFields(SystemId, "Outstanding Qty. (Base)", "Receipt No.", "Receipt Line No.");
+        LinkedPurchaseLineOrder.SetLoadFields(SystemId);
+        if PurchaseLineInvoice.FindSet() then begin
+            CheckTotalAmountLCYAvailable();
+            repeat
+                TempPurchaseLineInvoice.Init();
+                TempPurchaseLineInvoice."Document Type" := PurchaseLineInvoice."Document Type";
+                TempPurchaseLineInvoice."Document No." := PurchaseLineInvoice."Document No.";
+                TempPurchaseLineInvoice."Line No." := PurchaseLineInvoice."Line No.";
+                TempPurchaseLineInvoice.SystemId := PurchaseLineInvoice.SystemId;
+                TempPurchaseLineInvoice."Outstanding Qty. (Base)" := PurchaseLineInvoice."Outstanding Qty. (Base)";
+                TempPurchaseLineInvoice."Receipt No." := PurchaseLineInvoice."Receipt No.";
+                TempPurchaseLineInvoice."Receipt Line No." := PurchaseLineInvoice."Receipt Line No.";
+                TempPurchaseLineInvoice.Insert(false, true);
+                if PurchaseLineInvoice."Receipt No." <> '' then
+                    if PurchaseReceiptLine.Get(PurchaseLineInvoice."Receipt No.", PurchaseLineInvoice."Receipt Line No.") then
+                        if LinkedPurchaseLineOrder.Get(
+                            LinkedPurchaseLineOrder."Document Type"::Order, PurchaseReceiptLine."Order No.", PurchaseReceiptLine."Order Line No.")
+                        then
+                            OrderLineSystemIds.Set(LinkedPurchaseLineOrder.SystemId, true);
 
-        MatchedOrderFilter := GetMatchedPurchaseOrderFilter(PurchaseLineOrder, PurchaseLineInvoice);
-        if MatchedOrderFilter = '' then
-            exit(0);
-        PurchaseLineOrder.SetFilter(SystemId, MatchedOrderFilter);
+                SystemIdFilter += Format(PurchaseLineInvoice.SystemId) + '|';
+                FilterValueCount += 1;
+                if FilterValueCount = MatchedOrderLineMgmt.MaxFilterValues() then begin
+                    LoadVendorInvoiceMatchBatch(SystemIdFilter, TempMatchedOrderLine, OrderLineSystemIds);
+                    Clear(SystemIdFilter);
+                    FilterValueCount := 0;
+                end;
+            until PurchaseLineInvoice.Next() = 0;
+        end;
+        if SystemIdFilter <> '' then
+            LoadVendorInvoiceMatchBatch(SystemIdFilter, TempMatchedOrderLine, OrderLineSystemIds);
+    end;
+
+    local procedure LoadVendorInvoiceMatchBatch(SystemIdFilter: Text; var TempMatchedOrderLine: Record "Matched Order Line" temporary; var OrderLineSystemIds: Dictionary of [Guid, Boolean])
+    var
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        MatchedOrderLine: Record "Matched Order Line";
+    begin
+        MatchedOrderLine.SetFilter("Document Line SystemId", CopyStr(SystemIdFilter, 1, StrLen(SystemIdFilter) - 1));
+        if MatchedOrderLine.FindSet() then
+            repeat
+                TempMatchedOrderLine := MatchedOrderLine;
+                TempMatchedOrderLine.Insert();
+                if not IsNullGuid(MatchedOrderLine."Matched Order Line SystemId") then
+                    OrderLineSystemIds.Set(MatchedOrderLine."Matched Order Line SystemId", true);
+            until MatchedOrderLine.Next() = 0;
+    end;
+
+    local procedure GetMatchedOrderAmountLCYForBatch(var PurchaseLineOrder: Record "Purchase Line"; var PurchaseLineInvoice: Record "Purchase Line" temporary; var MatchedOrderLine: Record "Matched Order Line" temporary; var InvoiceRemainingQuantities: Dictionary of [Guid, Decimal]) MatchedOrderAmountLCY: Decimal
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        MatchedReceiptLine: Record "Matched Order Line" temporary;
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        ReceiptRemainingQuantities: Dictionary of [Guid, Decimal];
+        ReceiptLinkedInvoices: Dictionary of [Guid, Boolean];
+        EmptyGuid: Guid;
+        RemainingQuantityBase: Decimal;
+        MatchedQuantityBase: Decimal;
+        MatchedReceiptQuantityBase: Decimal;
+        OutstandingMatchedQuantityBase: Decimal;
+        QuantityBase: Decimal;
+        HasReceiptMatches: Boolean;
+    begin
+        PurchaseLineInvoice.Reset();
+        MatchedOrderLine.Reset();
+        MatchedReceiptLine.Copy(MatchedOrderLine, true);
         MatchedOrderLine.SetCurrentKey("Matched Order Line SystemId");
         MatchedOrderLine.SetRange("Matched Rcpt./Shpt. Line SysId", EmptyGuid);
         if PurchaseLineOrder.FindSet() then begin
@@ -2527,27 +2633,32 @@ table 23 Vendor
                 RemainingQuantityBase := PurchaseLineOrder."Outstanding Qty. (Base)" + PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)";
                 if RemainingQuantityBase <> 0 then begin
                     MatchedQuantityBase := 0;
+                    MatchedReceiptQuantityBase := 0;
                     Clear(ReceiptRemainingQuantities);
                     Clear(ReceiptLinkedInvoices);
                     PurchaseLineInvoice.SetRange(SystemId);
                     PurchaseReceiptLine.SetCurrentKey("Order No.", "Order Line No.");
                     PurchaseReceiptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
                     PurchaseReceiptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
-                    if PurchaseReceiptLine.FindSet() then
-                        repeat
-                            ReceiptRemainingQuantities.Set(
-                                PurchaseReceiptLine.SystemId,
-                                PurchaseReceiptLine."Quantity (Base)" - PurchaseReceiptLine."Qty. Invoiced (Base)");
-                            PurchaseLineInvoice.SetRange("Receipt No.", PurchaseReceiptLine."Document No.");
-                            PurchaseLineInvoice.SetRange("Receipt Line No.", PurchaseReceiptLine."Line No.");
-                            if PurchaseLineInvoice.FindSet() then
-                                repeat
-                                    ReceiptLinkedInvoices.Set(PurchaseLineInvoice.SystemId, true);
-                                    MatchedQuantityBase += GetReceiptMatchedQuantityBase(
-                                        InvoiceRemainingQuantities, ReceiptRemainingQuantities, PurchaseLineInvoice, PurchaseReceiptLine.SystemId,
-                                        PurchaseLineInvoice."Outstanding Qty. (Base)", RemainingQuantityBase - MatchedQuantityBase);
-                                until PurchaseLineInvoice.Next() = 0;
-                        until PurchaseReceiptLine.Next() = 0;
+                    if PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)" <> 0 then
+                        if PurchaseReceiptLine.FindSet() then
+                            repeat
+                                ReceiptRemainingQuantities.Set(
+                                    PurchaseReceiptLine.SystemId,
+                                    PurchaseReceiptLine."Quantity (Base)" - PurchaseReceiptLine."Qty. Invoiced (Base)");
+                                PurchaseLineInvoice.SetRange("Receipt No.", PurchaseReceiptLine."Document No.");
+                                PurchaseLineInvoice.SetRange("Receipt Line No.", PurchaseReceiptLine."Line No.");
+                                if PurchaseLineInvoice.FindSet() then
+                                    repeat
+                                        ReceiptLinkedInvoices.Set(PurchaseLineInvoice.SystemId, true);
+                                        QuantityBase := GetReceiptMatchedQuantityBase(
+                                            InvoiceRemainingQuantities, ReceiptRemainingQuantities, PurchaseLineInvoice, PurchaseReceiptLine.SystemId,
+                                            PurchaseLineInvoice."Outstanding Qty. (Base)",
+                                            PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)" - MatchedReceiptQuantityBase);
+                                        MatchedReceiptQuantityBase += QuantityBase;
+                                        MatchedQuantityBase += QuantityBase;
+                                    until PurchaseLineInvoice.Next() = 0;
+                            until PurchaseReceiptLine.Next() = 0;
                     PurchaseLineInvoice.SetRange("Receipt No.");
                     PurchaseLineInvoice.SetRange("Receipt Line No.");
 
@@ -2570,24 +2681,34 @@ table 23 Vendor
                                             QuantityBase += GetReceiptMatchedQuantityBase(
                                                 InvoiceRemainingQuantities, ReceiptRemainingQuantities, PurchaseLineInvoice,
                                                 MatchedReceiptLine."Matched Rcpt./Shpt. Line SysId", MatchedReceiptLine."Qty. to Invoice (Base)",
-                                                RemainingQuantityBase - MatchedQuantityBase - QuantityBase);
+                                                PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)" - MatchedReceiptQuantityBase - QuantityBase);
                                         until MatchedReceiptLine.Next() = 0;
                                     end;
                                 end;
-                                if not HasReceiptMatches then
+                                if HasReceiptMatches then
+                                    MatchedReceiptQuantityBase += QuantityBase
+                                else begin
                                     QuantityBase := GetInvoiceMatchedQuantityBase(
                                         InvoiceRemainingQuantities, PurchaseLineInvoice, QuantityBase, RemainingQuantityBase - MatchedQuantityBase);
+                                    OutstandingMatchedQuantityBase := PurchaseLineOrder."Outstanding Qty. (Base)" -
+                                        (MatchedQuantityBase - MatchedReceiptQuantityBase);
+                                    if Abs(QuantityBase) < Abs(OutstandingMatchedQuantityBase) then
+                                        OutstandingMatchedQuantityBase := QuantityBase;
+                                    MatchedReceiptQuantityBase += QuantityBase - OutstandingMatchedQuantityBase;
+                                end;
                                 MatchedQuantityBase += QuantityBase;
                             end;
                         until MatchedOrderLine.Next() = 0;
 
                     if (MatchedQuantityBase <> 0) and ((MatchedQuantityBase > 0) = (RemainingQuantityBase > 0)) then begin
-                        if Abs(MatchedQuantityBase) > Abs(RemainingQuantityBase) then
-                            MatchedQuantityBase := RemainingQuantityBase;
-                        MatchedOrderAmountLCY +=
-                            Round(
-                                (PurchaseLineOrder."Outstanding Amount (LCY)" + PurchaseLineOrder."Amt. Rcd. Not Invoiced (LCY)") *
-                                MatchedQuantityBase / RemainingQuantityBase, GeneralLedgerSetup."Amount Rounding Precision");
+                        if PurchaseLineOrder."Outstanding Qty. (Base)" <> 0 then
+                            MatchedOrderAmountLCY += Round(
+                                PurchaseLineOrder."Outstanding Amount (LCY)" * (MatchedQuantityBase - MatchedReceiptQuantityBase) /
+                                PurchaseLineOrder."Outstanding Qty. (Base)", GeneralLedgerSetup."Amount Rounding Precision");
+                        if PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)" <> 0 then
+                            MatchedOrderAmountLCY += Round(
+                                PurchaseLineOrder."Amt. Rcd. Not Invoiced (LCY)" * MatchedReceiptQuantityBase /
+                                PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)", GeneralLedgerSetup."Amount Rounding Precision");
                     end;
                 end;
             until PurchaseLineOrder.Next() = 0;

@@ -1282,7 +1282,7 @@ codeunit 5826 "Matched Order Line Mgmt."
         FeatureTelemetry.LogUptake('0000SIX', MatchedOrderLinesTok, Enum::"Feature Uptake Status"::"Set up");
     end;
 
-    local procedure MaxFilterValues(): Integer
+    internal procedure MaxFilterValues(): Integer
     begin
         // Business Central supports up to about 2000 filter values in a single request.
         // Use a conservative threshold to stay clear of both the value-count and filter-string-length limits.

@@ -2,6 +2,7 @@ codeunit 134334 "ERM Vendor Statistics"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    Permissions = tabledata "Purch. Inv. Header" = R;
 
     trigger OnRun()
     begin
@@ -34,6 +35,13 @@ codeunit 134334 "ERM Vendor Statistics"
         MatchedAmountExplanationErr: Label 'The unavailable matched amount must be explained.';
         TotalAmountExplanationErr: Label 'The unavailable total must be explained.';
         AmountUnavailableTxt: Label 'Not available';
+        VendorTotalUnavailableErr: Label 'The vendor total cannot be calculated';
+        PurchaseLineReadPermissionErr: Label 'The user must retain purchase line read permission.';
+        TotalMustBeUnavailableErr: Label 'The total must be unavailable.';
+        StatisticsTotalMustBeHiddenErr: Label 'The unavailable statistics total must be hidden.';
+        MatchedAmountMustBeHiddenErr: Label 'The unavailable matched amount must be hidden.';
+        FactBoxTotalMustBeHiddenErr: Label 'The unavailable FactBox total must be hidden.';
+        MatchingSqlBudgetErr: Label 'Matching used %1 SQL statements for 1,000 unmatched invoice lines, compared with %2 for 10.', Comment = '%1 = SQL statements for 1,000 lines, %2 = SQL statements for 10 lines';
 
     [Test]
     [Scope('OnPrem')]
@@ -2139,6 +2147,194 @@ codeunit 134334 "ERM Vendor Statistics"
         VerifyVendorMatchedTotal(Vendor, ExpectedAmountLCY);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorStatisticsWithoutReceiptReadPermission()
+    var
+        Vendor: Record Vendor;
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        PermissionsMock: Codeunit "Permissions Mock";
+        VendorStatistics: TestPage "Vendor Statistics";
+        VendorList: TestPage "Vendor List";
+    begin
+        // [SCENARIO 658521] Both statistics pages hide unavailable totals for a matched invoice without receipt read permission.
+        Initialize();
+
+        // [GIVEN] An invoice matched to an unreceived order and a user who cannot read purchase receipts.
+        LibraryPurchase.CreateVendor(Vendor);
+        MockVendorPurchaseLine(PurchaseLineOrder, Vendor."No.", PurchaseLineOrder."Document Type"::Order, 10, 100);
+        MockVendorPurchaseLine(PurchaseLineInvoice, Vendor."No.", PurchaseLineInvoice."Document Type"::Invoice, 4, 60);
+        MockVendorOrderMatch(PurchaseLineInvoice, PurchaseLineOrder, 4);
+        if not PermissionsMock.IsStarted() then
+            PermissionsMock.Start();
+        PermissionsMock.Set('D365 Basic - Read');
+        PermissionsMock.Assign('D365 VENDOR, VIEW');
+        Assert.IsFalse(PurchaseReceiptLine.ReadPermission(), ReceiptReadPermissionErr);
+        Assert.IsTrue(PurchaseLineInvoice.ReadPermission(), PurchaseLineReadPermissionErr);
+        Assert.IsFalse(Vendor.IsTotalAmountLCYAvailable(), TotalMustBeUnavailableErr);
+
+        // [WHEN] Request the total directly or open either statistics page.
+        // [THEN] Direct callers receive an explicit error and both pages open without displaying an inaccurate total.
+        asserterror Vendor.GetTotalAmountLCY();
+        Assert.ExpectedError(VendorTotalUnavailableErr);
+        Vendor.SetRange("No.", Vendor."No.");
+        VendorStatistics.Trap();
+        Page.Run(Page::"Vendor Statistics", Vendor);
+        Assert.IsFalse(VendorStatistics.GetTotalAmountLCY.Visible(), StatisticsTotalMustBeHiddenErr);
+        VendorStatistics.Close();
+        VendorList.Trap();
+        Page.Run(Page::"Vendor List", Vendor);
+        Assert.IsFalse(VendorList.VendorStatisticsFactBox.MatchedOrderAmountLCY.Visible(), MatchedAmountMustBeHiddenErr);
+        Assert.IsFalse(VendorList.VendorStatisticsFactBox.TotalAmountLCY.Visible(), FactBoxTotalMustBeHiddenErr);
+        VendorList.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTotalPreservesReceivedForeignCurrencyRounding()
+    var
+        Vendor: Record Vendor;
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        MatchedOrderLine: Record "Matched Order Line";
+    begin
+        // [SCENARIO 658521] Matching a received unit preserves its separately rounded foreign-currency amount.
+        Initialize();
+
+        // [GIVEN] Three units worth 100 FCY / 200 LCY, with one unit received for 33.33 FCY / 66.66 LCY.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        PurchaseHeaderOrder.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5));
+        PurchaseHeaderOrder.Modify(true);
+        CreatePurchaseLine(PurchaseHeaderOrder, PurchaseLineOrder);
+        PurchaseLineOrder.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        PurchaseLineOrder.Validate(Quantity, 3);
+        PurchaseLineOrder.Validate("Direct Unit Cost", 33.33333);
+        PurchaseLineOrder.Validate("Qty. to Receive", 1);
+        PurchaseLineOrder.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+        PurchaseLineOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.", PurchaseLineOrder."Line No.");
+        PurchaseLineOrder.TestField("Outstanding Amount (LCY)", 133.34);
+        PurchaseLineOrder.TestField("Amt. Rcd. Not Invoiced (LCY)", 66.66);
+        PurchaseReceiptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
+        PurchaseReceiptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
+        PurchaseReceiptLine.FindFirst();
+
+        // [GIVEN] A foreign-currency invoice for the one received unit.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeaderInvoice.Validate("Currency Code", PurchaseHeaderOrder."Currency Code");
+        PurchaseHeaderInvoice.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLineInvoice, PurchaseHeaderInvoice, PurchaseLineInvoice.Type::Item, PurchaseLineOrder."No.", 1);
+        PurchaseLineInvoice.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        PurchaseLineInvoice.Validate("Direct Unit Cost", 33.33);
+        PurchaseLineInvoice.Modify(true);
+        MatchedOrderLine := MockVendorOrderMatch(PurchaseLineInvoice, PurchaseLineOrder, 1);
+        MatchedOrderLine."Matched Rcpt./Shpt. Line SysId" := PurchaseReceiptLine.SystemId;
+        MatchedOrderLine.Insert();
+
+        // [WHEN] Calculate totals with an explicit receipt match, then with a standard receipt link as well.
+        // [THEN] Only 66.66 LCY is deducted, retaining the 133.34 LCY outstanding amount in both cases.
+        Assert.AreEqual(66.66, Vendor.GetMatchedOrderAmountLCY(), MatchedPurchasesTotalErr);
+        VerifyVendorMatchedTotal(Vendor, 200);
+        PurchaseLineInvoice."Receipt No." := PurchaseReceiptLine."Document No.";
+        PurchaseLineInvoice."Receipt Line No." := PurchaseReceiptLine."Line No.";
+        PurchaseLineInvoice.Modify();
+        Assert.AreEqual(66.66, Vendor.GetMatchedOrderAmountLCY(), MatchedPurchasesTotalErr);
+        VerifyVendorMatchedTotal(Vendor, 200);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTotalSharesInvoiceQuantityAcrossThousandsOfOrders()
+    var
+        Vendor: Record Vendor;
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        LineNo: Integer;
+    begin
+        // [SCENARIO 658521] Thousands of distinct matched order lines use bounded filters and share one invoice quantity across batches.
+        Initialize();
+
+        // [GIVEN] An invoice for 1,001 units with stale one-unit matches to 2,501 distinct order lines.
+        LibraryPurchase.CreateVendor(Vendor);
+        MockVendorPurchaseLine(PurchaseLineInvoice, Vendor."No.", PurchaseLineInvoice."Document Type"::Invoice, 1001, 1001);
+        for LineNo := 1 to 2501 do begin
+            MockVendorPurchaseLine(PurchaseLineOrder, Vendor."No.", PurchaseLineOrder."Document Type"::Order, 1, 1);
+            MockVendorOrderMatch(PurchaseLineInvoice, PurchaseLineOrder, 1);
+        end;
+
+        // [WHEN] Calculate the matched deduction and all vendor totals.
+        // [THEN] No oversized filter is used and the invoice cannot deduct more than its 1,001 units.
+        Assert.AreEqual(1001, Vendor.GetMatchedOrderAmountLCY(), MatchedPurchasesTotalErr);
+        VerifyVendorMatchedTotal(Vendor, 2501);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorTotalMatchingScalesWithUnmatchedInvoiceLines()
+    var
+        Vendor: array[2] of Record Vendor;
+        PurchaseLine: Record "Purchase Line";
+        StatementsForTenLines: BigInteger;
+        StatementsForThousandLines: BigInteger;
+        LineNo: Integer;
+    begin
+        // [SCENARIO 658521] Unmatched invoices do not trigger one matching lookup per invoice, even with an unrelated order.
+        Initialize();
+
+        // [GIVEN] Two vendors with ten and 1,000 unmatched invoice lines, respectively, and no purchase orders.
+        LibraryPurchase.CreateVendor(Vendor[1]);
+        LibraryPurchase.CreateVendor(Vendor[2]);
+        for LineNo := 1 to 10 do
+            MockVendorPurchaseLine(PurchaseLine, Vendor[1]."No.", PurchaseLine."Document Type"::Invoice, 1, 1);
+        for LineNo := 1 to 1000 do
+            MockVendorPurchaseLine(PurchaseLine, Vendor[2]."No.", PurchaseLine."Document Type"::Invoice, 1, 1);
+
+        // [WHEN] Compare matching for ten and 1,000 unmatched invoice lines.
+        StatementsForTenLines := MeasureVendorMatchingSqlStatements(Vendor[1]);
+        StatementsForThousandLines := MeasureVendorMatchingSqlStatements(Vendor[2]);
+
+        // [THEN] Matching without orders remains within a constant SQL-statement budget.
+        Assert.IsTrue(
+            StatementsForThousandLines <= StatementsForTenLines + 10,
+            StrSubstNo(MatchingSqlBudgetErr, StatementsForThousandLines, StatementsForTenLines));
+
+        // [GIVEN] An unrelated order for each vendor means matching must inspect invoices rather than exit early.
+        MockVendorPurchaseLine(PurchaseLine, Vendor[1]."No.", PurchaseLine."Document Type"::Order, 1, 1);
+        MockVendorPurchaseLine(PurchaseLine, Vendor[2]."No.", PurchaseLine."Document Type"::Order, 1, 1);
+
+        // [WHEN] Compare the same calculations with an order present.
+        StatementsForTenLines := MeasureVendorMatchingSqlStatements(Vendor[1]);
+        StatementsForThousandLines := MeasureVendorMatchingSqlStatements(Vendor[2]);
+
+        // [THEN] Batch reads, not per-invoice matching lookups, bound the SQL statements.
+        Assert.IsTrue(
+            StatementsForThousandLines <= StatementsForTenLines + 10,
+            StrSubstNo(MatchingSqlBudgetErr, StatementsForThousandLines, StatementsForTenLines));
+    end;
+
+    local procedure MeasureVendorMatchingSqlStatements(Vendor: Record Vendor): BigInteger
+    var
+        StatementsBefore: BigInteger;
+        MatchedAmountLCY: Decimal;
+    begin
+        StatementsBefore := SessionInformation.SqlStatementsExecuted();
+        MatchedAmountLCY := Vendor.GetMatchedOrderAmountLCY();
+        StatementsBefore := SessionInformation.SqlStatementsExecuted() - StatementsBefore;
+        Assert.AreEqual(0, MatchedAmountLCY, MatchedPurchasesTotalErr);
+        exit(StatementsBefore);
+    end;
+
     [ModalPageHandler]
     [Scope('OnPrem')]
     procedure VendorGetReceiptLinesHandler(var GetReceiptLines: TestPage "Get Receipt Lines")
@@ -2205,6 +2401,7 @@ codeunit 134334 "ERM Vendor Statistics"
         Vendor.SetRange("No.", Vendor."No.");
         VendorStatistics.Trap();
         Page.Run(Page::"Vendor Statistics", Vendor);
+        Assert.IsTrue(VendorStatistics.GetTotalAmountLCY.Visible(), FieldIsNotHiddenErr);
         Assert.AreEqual(ExpectedAmountLCY, VendorStatistics.GetTotalAmountLCY.AsDecimal(), 'Vendor Statistics page total with the selected FlowFilters.');
         VendorStatistics.Close();
         Vendor.Copy(SourceVendor);

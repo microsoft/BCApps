@@ -92,8 +92,8 @@ page 9094 "Vendor Statistics FactBox"
                 AutoFormatType = 1;
                 AutoFormatExpression = '';
                 Caption = 'Matched Order Amount (LCY)';
+                Visible = TotalAmountLCYAvailable;
                 Editable = false;
-                Visible = MatchedOrderAmountAvailable;
                 ToolTip = 'Specifies the purchase order amount already included in outstanding purchase invoices. This amount is subtracted when calculating Total (LCY) to avoid counting the same purchase twice.';
             }
             field(MatchedOrderAmountUnavailable; AmountUnavailableTxt)
@@ -101,7 +101,7 @@ page 9094 "Vendor Statistics FactBox"
                 ApplicationArea = Basic, Suite;
                 Caption = 'Matched Order Amount (LCY)';
                 Editable = false;
-                Visible = not MatchedOrderAmountAvailable;
+                Visible = not TotalAmountLCYAvailable;
                 ToolTip = 'The matched order amount is unavailable because you do not have permission to read purchase receipt lines.';
             }
             field(GetInvoicedPrepmtAmountLCY; InvoicedPrepmtAmountLCY)
@@ -128,7 +128,7 @@ page 9094 "Vendor Statistics FactBox"
                 AutoFormatType = 1;
                 AutoFormatExpression = '';
                 Caption = 'Total (LCY)';
-                Visible = MatchedOrderAmountAvailable;
+                Visible = TotalAmountLCYAvailable;
                 ToolTip = 'Specifies the payment amount that you owe the vendor for completed purchases plus purchases that are still ongoing.';
             }
             field(TotalAmountUnavailable; AmountUnavailableTxt)
@@ -136,7 +136,7 @@ page 9094 "Vendor Statistics FactBox"
                 ApplicationArea = Basic, Suite;
                 Caption = 'Total (LCY)';
                 Editable = false;
-                Visible = not MatchedOrderAmountAvailable;
+                Visible = not TotalAmountLCYAvailable;
                 ToolTip = 'The total is unavailable because calculating the matched order amount requires permission to read purchase receipt lines.';
             }
             field("Balance Due (LCY)"; OverDueBalance)
@@ -221,10 +221,8 @@ page 9094 "Vendor Statistics FactBox"
     }
 
     trigger OnOpenPage()
-    var
-        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
     begin
-        MatchedOrderAmountAvailable := PurchaseReceiptLine.ReadPermission();
+        TotalAmountLCYAvailable := Rec.IsTotalAmountLCYAvailable();
         Rec.SetAutoCalcFields("Balance (LCY)", "Outstanding Orders (LCY)", "Amt. Rcd. Not Invoiced (LCY)", "Outstanding Invoices (LCY)");
     end;
 
@@ -241,15 +239,17 @@ page 9094 "Vendor Statistics FactBox"
             VendorNoFilter := Rec.GetFilter("No.");
         end;
 
-        MatchedOrderAmountAvailable := Rec.TryGetMatchedOrderAmountLCY(MatchedOrderAmountLCY);
         ReturnShpdNotInvAmountLCY := Rec.GetReturnShpdNotInvAmountLCY();
         InvoicedPrepmtAmountLCY := Rec.GetInvoicedPrepmtAmountLCY();
+        Clear(MatchedOrderAmountLCY);
         Clear(TotalAmountLCY);
-        if MatchedOrderAmountAvailable then
+        if TotalAmountLCYAvailable then begin
+            MatchedOrderAmountLCY := Rec.GetMatchedOrderAmountLCY();
             TotalAmountLCY :=
                 Rec."Balance (LCY)" + Rec."Outstanding Orders (LCY)" + Rec."Amt. Rcd. Not Invoiced (LCY)" +
                 Rec."Outstanding Invoices (LCY)" - InvoicedPrepmtAmountLCY - MatchedOrderAmountLCY -
                 ReturnShpdNotInvAmountLCY;
+        end;
 
         VendorNo := CopyStr(VendorNoFilter, 1, MaxStrLen(VendorNo));
         if VendorNo <> CurrVendorNo then begin
@@ -272,7 +272,7 @@ page 9094 "Vendor Statistics FactBox"
         TaskIdCalculateCue: Integer;
         CurrVendorNo: Code[20];
         MatchedOrderAmountLCY: Decimal;
-        MatchedOrderAmountAvailable: Boolean;
+        TotalAmountLCYAvailable: Boolean;
         AmountUnavailableTxt: Label 'Not available';
         ReturnShpdNotInvAmountLCY: Decimal;
         LinkedCustomerNo: Code[20];
