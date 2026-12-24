@@ -5,7 +5,6 @@
 namespace Microsoft.Purchases.Vendor;
 
 using Microsoft.Purchases.Document;
-using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Receivables;
 
