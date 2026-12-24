@@ -508,36 +508,65 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
-    procedure TestProtectedStatusNoOpModificationRejected()
+    procedure TestExcludedProtectedStatusCanBeReset()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        PreviousIntelligentCloudStatus: Record "Intelligent Cloud Status";
+        TempPreviousIntelligentCloudStatus: Record "Intelligent Cloud Status" temporary;
+        HybridDeployment: Codeunit "Hybrid Deployment";
     begin
-        // [SCENARIO] A no-op modification cannot bypass protected-table status checks.
-        // [GIVEN] An excluded protected status row exists in the database.
+        // [SCENARIO] Resetting replication progress succeeds when excluded protected status rows exist.
         InitializeProtectedSystemTable(IntelligentCloudStatus);
 
-        // [WHEN] The row is modified without changing its values or running table triggers.
-        asserterror IntelligentCloudStatus.Modify(false);
+        // [GIVEN] Existing synchronization progress is saved for restoration after the test.
+        PreviousIntelligentCloudStatus.SetFilter("Synced Version", '<>0');
+        if PreviousIntelligentCloudStatus.FindSet() then
+            repeat
+                TempPreviousIntelligentCloudStatus := PreviousIntelligentCloudStatus;
+                TempPreviousIntelligentCloudStatus.Insert();
+            until PreviousIntelligentCloudStatus.Next() = 0;
 
-        // [THEN] The protected-table modification is rejected.
-        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+        // [GIVEN] An excluded protected table has saved replication progress.
+        IntelligentCloudStatus."Synced Version" := 42;
+        IntelligentCloudStatus.Modify(false);
+
+        // [WHEN] The existing full-reset operation clears synchronization progress.
+        HybridDeployment.ResetCloudData();
+
+        // [THEN] The protected table remains excluded and its progress is reset.
+        IntelligentCloudStatus.Get('Access Control', '');
+        Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'Resetting progress must not enable an excluded protected table.');
+        Assert.AreEqual(0, IntelligentCloudStatus."Synced Version", 'Excluded protected tables must not prevent synchronization progress from being reset.');
+
+        if TempPreviousIntelligentCloudStatus.FindSet() then
+            repeat
+                PreviousIntelligentCloudStatus.Get(TempPreviousIntelligentCloudStatus."Table Name", TempPreviousIntelligentCloudStatus."Company Name");
+                PreviousIntelligentCloudStatus."Synced Version" := TempPreviousIntelligentCloudStatus."Synced Version";
+                PreviousIntelligentCloudStatus.Modify(false);
+            until TempPreviousIntelligentCloudStatus.Next() = 0;
+        Commit();
     end;
 
     [Test]
-    procedure TestProtectedStatusSyncedVersionChangeRejected()
+    procedure TestWronglyIncludedProtectedTableCanBeExcluded()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
     begin
-        // [SCENARIO] Changing an unrelated status field does not bypass protected-table checks.
-        // [GIVEN] An excluded protected status row exists in the database.
+        // [SCENARIO] A wrongly included protected table can be excluded through the existing API.
         InitializeProtectedSystemTable(IntelligentCloudStatus);
-        IntelligentCloudStatus."Synced Version" := 1;
 
-        // [WHEN] The synced version is modified without running table triggers.
-        asserterror IntelligentCloudStatus.Modify(false);
+        // [GIVEN] A protected status row was populated with replication enabled.
+        IntelligentCloudStatus.Delete();
+        IntelligentCloudStatus."Replicate Data" := true;
+        IntelligentCloudStatus.Insert(false);
 
-        // [THEN] The protected-table modification is rejected.
-        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+        // [WHEN] The existing exclusion procedure is called.
+        CloudMigReplicateDataMgt.ExcludeTableFromReplication(Database::"Access Control", '');
+
+        // [THEN] The protected table is excluded without deleting its status row.
+        IntelligentCloudStatus.Get('Access Control', '');
+        Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'A wrongly included protected table must be excludable.');
     end;
 
     [Test]
@@ -569,23 +598,6 @@ codeunit 139656 "Hybrid Cloud Management Tests"
 
         // [WHEN] Replication is enabled through ModifyAll without running table triggers.
         asserterror IntelligentCloudStatus.ModifyAll("Replicate Data", true, false);
-
-        // [THEN] The protected-table modification is rejected.
-        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
-    end;
-
-    [Test]
-    procedure TestProtectedStatusPreserveDataChangeRejected()
-    var
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-    begin
-        // [SCENARIO] A protected table's preserve-data setting cannot be modified directly.
-        // [GIVEN] An excluded protected status row exists in the database.
-        InitializeProtectedSystemTable(IntelligentCloudStatus);
-        IntelligentCloudStatus."Preserve Cloud Data" := not IntelligentCloudStatus."Preserve Cloud Data";
-
-        // [WHEN] The preserve-data setting is modified without running table triggers.
-        asserterror IntelligentCloudStatus.Modify(false);
 
         // [THEN] The protected-table modification is rejected.
         Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
@@ -640,6 +652,66 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         IntelligentCloudStatus."Table Id" := Database::"Access Control";
         IntelligentCloudStatus."Table Name" := 'Access Control';
         IntelligentCloudStatus.Insert(false);
+        Commit();
+    end;
+
+    [Test]
+    procedure TestStatusTableIdCannotBeChanged()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        // [SCENARIO] Excluding a status row does not permit changing the ID assigned to its physical table name.
+        Initialize();
+        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+
+        // [GIVEN] A report-layout status row is assigned a different table ID and marked as excluded.
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
+        IntelligentCloudStatus.FindFirst();
+        IntelligentCloudStatus."Table Id" := Database::Customer;
+        IntelligentCloudStatus."Replicate Data" := false;
+
+        // [WHEN] The changed identity is persisted without running table triggers.
+        asserterror IntelligentCloudStatus.Modify(false);
+
+        // [THEN] The ID no longer matches the stored name-to-ID correspondence and is rejected.
+        Assert.ExpectedError('does not match its stored table ID');
+    end;
+
+    [Test]
+    procedure TestRefreshRepairsStatusTableIdentity()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        PreviousIntelligentCloudStatus: Record "Intelligent Cloud Status";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        // [SCENARIO] Native refresh repairs a mismatched table ID without resetting replication choices or progress.
+        Initialize();
+        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
+        IntelligentCloudStatus.FindFirst();
+        PreviousIntelligentCloudStatus := IntelligentCloudStatus;
+
+        // [GIVEN] An existing physical report-layout table has the wrong ID recorded in its status row.
+        IntelligentCloudStatus.Delete();
+        IntelligentCloudStatus."Table Id" := Database::Customer;
+        IntelligentCloudStatus."Replicate Data" := false;
+        IntelligentCloudStatus."Synced Version" := 42;
+        IntelligentCloudStatus.Insert(false);
+
+        // [WHEN] The native refresh used by table selection reconstructs the name-to-ID correspondence.
+        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+        SelectLatestVersion(Database::"Intelligent Cloud Status");
+
+        // [THEN] The ID matches the physical table, while the exclusion and saved progress are preserved.
+        IntelligentCloudStatus.Get(PreviousIntelligentCloudStatus."Table Name", PreviousIntelligentCloudStatus."Company Name");
+        Assert.AreEqual(Database::"Tenant Report Layout", IntelligentCloudStatus."Table Id", 'Refresh must restore the ID belonging to the physical table name.');
+        Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'Repairing the table ID must preserve an existing exclusion.');
+        Assert.AreEqual(42, IntelligentCloudStatus."Synced Version", 'Repairing the table ID must preserve synchronization progress.');
+
+        IntelligentCloudStatus."Replicate Data" := PreviousIntelligentCloudStatus."Replicate Data";
+        IntelligentCloudStatus."Synced Version" := PreviousIntelligentCloudStatus."Synced Version";
+        IntelligentCloudStatus.Modify(false);
         Commit();
     end;
 

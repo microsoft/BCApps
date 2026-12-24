@@ -9,6 +9,7 @@ using Microsoft.DataMigration;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Integration;
+using System.Security.AccessControl;
 
 codeunit 148498 "Cloud Mig Select Tables Tests"
 {
@@ -110,6 +111,66 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
 
         // [THEN] Replication is enabled and the change is logged.
         VerifyReplicateDataProperty(CloudMigSelectTables, true, Database::"Tenant Report Layout");
+    end;
+
+    [Test]
+    procedure TestProtectedTableExcludeThenIncludeRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigOverrideLog: Record "Cloud Migration Override Log";
+        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        PreviousLogEntryNo: Integer;
+        PreviousReplicateData: Boolean;
+        StatusExisted: Boolean;
+    begin
+        // [SCENARIO] A wrongly included protected table is visible for exclusion but cannot be included again.
+        Initialize();
+        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
+        if CloudMigOverrideLog.FindLast() then
+            PreviousLogEntryNo := CloudMigOverrideLog."Primary Key";
+
+        // [GIVEN] A protected table has replication enabled in its persisted status row.
+        StatusExisted := IntelligentCloudStatus.Get('Access Control', '');
+        if StatusExisted then begin
+            PreviousReplicateData := IntelligentCloudStatus."Replicate Data";
+            IntelligentCloudStatus.Delete();
+        end else begin
+            IntelligentCloudStatus.Init();
+            IntelligentCloudStatus."Table Name" := 'Access Control';
+            IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        end;
+
+        IntelligentCloudStatus."Replicate Data" := true;
+        IntelligentCloudStatus.Insert(false);
+        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
+        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Access Control"));
+        Assert.AreEqual(Database::"Access Control", CloudMigSelectTables."Table Id".AsInteger(), 'A wrongly included protected table must be visible for exclusion.');
+
+        // [WHEN] The user excludes the protected table.
+        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
+
+        // [THEN] Replication is disabled and the recovery change is logged.
+        VerifyReplicateDataProperty(CloudMigSelectTables, false, Database::"Access Control");
+        Commit();
+
+        // [WHEN] The user tries to include the protected table again.
+        asserterror CloudMigSelectTables.IncludeTablesInMigration.Invoke();
+
+        // [THEN] Inclusion is rejected by the existing eligibility check.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+
+        IntelligentCloudStatus.Get('Access Control', '');
+        if StatusExisted then begin
+            IntelligentCloudStatus.Delete();
+            IntelligentCloudStatus."Replicate Data" := PreviousReplicateData;
+            IntelligentCloudStatus.Insert(false);
+        end else
+            IntelligentCloudStatus.Delete();
+        CloudMigOverrideLog.SetRange("Table Id", Database::"Access Control");
+        CloudMigOverrideLog.SetRange("Company Name", '');
+        CloudMigOverrideLog.SetFilter("Primary Key", '>%1', PreviousLogEntryNo);
+        CloudMigOverrideLog.DeleteAll();
+        Commit();
     end;
 
     [Test]

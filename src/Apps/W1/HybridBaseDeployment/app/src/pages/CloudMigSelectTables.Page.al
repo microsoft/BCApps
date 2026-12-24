@@ -170,7 +170,6 @@ page 40041 "Cloud Mig - Select Tables"
                     IntelligentCloudStatus: Record "Intelligent Cloud Status";
                 begin
                     CurrPage.SetSelectionFilter(IntelligentCloudStatus);
-                    CloudMigReplicateDataMgt.CheckCanChangeTheTable(IntelligentCloudStatus);
                     CloudMigReplicateDataMgt.IncludeExcludeTablesFromCloudMigration(IntelligentCloudStatus, false);
                     CurrPage.Update(false);
                 end;
