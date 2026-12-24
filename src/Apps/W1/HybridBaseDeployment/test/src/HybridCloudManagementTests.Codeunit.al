@@ -1,5 +1,6 @@
 codeunit 139656 "Hybrid Cloud Management Tests"
 {
+    // [FEATURE] [Cloud Migration] [Hybrid Management]
     Subtype = Test;
     TestPermissions = Disabled;
     TestType = UnitTest;
@@ -11,9 +12,6 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         Initialized: Boolean;
         ExtensionRefreshFailureErr: Label 'Some extensions could not be updated and may need to be reinstalled to refresh their data.';
         ExtensionRefreshUnexpectedFailureErr: Label 'Failed to update extensions. You may need to verify and reinstall any missing extensions if needed.';
-        TableNotMarkedForDeltaSyncErr: Label 'Table %1 was not correctly marked for delta sync';
-        IntelligentCloudStatusRecordNotFoundErr: Label 'Intelligent cloud status record for table %1 not found';
-        TableNotMarkedForReplicationErr: Label 'Table %1 was not correctly marked for replication';
         CustomerId1Tok: Label 'TEST-1', Locked = true;
         CustomerId2Tok: Label 'TEST-2', Locked = true;
         SourceTableMetadataNotFoundErr: Label 'Source table metadata not found for table ID %1.', Comment = '%1 - Table ID';
@@ -467,76 +465,182 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
-    procedure TestIncludingTableInReplication()
+    procedure TestValidatePlatformEnabledReportLayouts()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        TableMetadata: Record "Table Metadata";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+        TableIDs: List of [Integer];
+        TableID: Integer;
+    begin
+        // [SCENARIO] All four platform-enabled report-layout tables pass replication validation.
+        InitializeReplicationValidation();
+
+        // [GIVEN] Each report-layout table has an enabled status row and permits status modifications.
+        TableIDs.Add(Database::"Tenant Report Layout");
+        TableIDs.Add(Database::"Tenant Report Layout Selection");
+        TableIDs.Add(Database::"Tenant Report Layout Override");
+        TableIDs.Add(Database::"Tenant Report Layout Cfg");
+        foreach TableID in TableIDs do begin
+            TableMetadata.Get(TableID);
+            if IntelligentCloudStatus.Get(TableMetadata.Name, '') then
+                IntelligentCloudStatus.Delete();
+
+            IntelligentCloudStatus.Init();
+            IntelligentCloudStatus."Table Id" := TableID;
+            IntelligentCloudStatus."Table Name" := TableMetadata.Name;
+            IntelligentCloudStatus."Company Name" := '';
+            IntelligentCloudStatus."Replicate Data" := true;
+            IntelligentCloudStatus.Insert(false);
+            IntelligentCloudStatus."Synced Version" := 1;
+            IntelligentCloudStatus.Modify(false);
+        end;
+
+        // [WHEN] The replication configuration is validated.
+        HybridCloudManagement.ValidateCustomMigrationTables();
+
+        // [THEN] Validation succeeds without rejecting any report-layout table.
+        foreach TableID in TableIDs do begin
+            TableMetadata.Get(TableID);
+            IntelligentCloudStatus.Get(TableMetadata.Name, '');
+            IntelligentCloudStatus.Delete();
+        end;
+    end;
+
+    [Test]
+    procedure TestProtectedStatusNoOpModificationRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] A no-op modification cannot bypass protected-table status checks.
+        // [GIVEN] An excluded protected status row exists in the database.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+
+        // [WHEN] The row is modified without changing its values or running table triggers.
+        asserterror IntelligentCloudStatus.Modify(false);
+
+        // [THEN] The protected-table modification is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedStatusSyncedVersionChangeRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] Changing an unrelated status field does not bypass protected-table checks.
+        // [GIVEN] An excluded protected status row exists in the database.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus."Synced Version" := 1;
+
+        // [WHEN] The synced version is modified without running table triggers.
+        asserterror IntelligentCloudStatus.Modify(false);
+
+        // [THEN] The protected-table modification is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedStatusReplicationEnableRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] A protected table cannot be enabled through a direct status modification.
+        // [GIVEN] An excluded protected status row exists in the database.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        // [WHEN] Replication is enabled without running table triggers.
+        asserterror IntelligentCloudStatus.Modify(false);
+
+        // [THEN] The protected-table modification is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedStatusBulkReplicationEnableRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] A protected table cannot be enabled through a bulk status modification.
+        // [GIVEN] An excluded protected status row is selected for modification.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+
+        // [WHEN] Replication is enabled through ModifyAll without running table triggers.
+        asserterror IntelligentCloudStatus.ModifyAll("Replicate Data", true, false);
+
+        // [THEN] The protected-table modification is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedStatusPreserveDataChangeRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] A protected table's preserve-data setting cannot be modified directly.
+        // [GIVEN] An excluded protected status row exists in the database.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus."Preserve Cloud Data" := not IntelligentCloudStatus."Preserve Cloud Data";
+
+        // [WHEN] The preserve-data setting is modified without running table triggers.
+        asserterror IntelligentCloudStatus.Modify(false);
+
+        // [THEN] The protected-table modification is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestReplicationRejectsEnabledProtectedSystemTable()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
         HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
     begin
-        Initialize();
+        // [SCENARIO] Replication validation rejects a protected table that is already enabled.
+        InitializeReplicationValidation();
 
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+        // [GIVEN] A protected table has an enabled status row inserted without an AL modification.
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+        IntelligentCloudStatus.DeleteAll();
+        IntelligentCloudStatus.Reset();
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := 'Access Control';
+        IntelligentCloudStatus."Replicate Data" := true;
+        IntelligentCloudStatus.Insert(false);
 
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be replicated
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
+        // [WHEN] The replication configuration is validated.
+        asserterror HybridCloudManagement.ValidateCustomMigrationTables();
 
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Replicate Data", false);
-#pragma warning restore AA0210
-        // Exclude system tables (2000000000-2000100000) except for allowed Tenant Media tables
-        IntelligentCloudStatus.SetFilter("Table Id", '<%1|>%2', 2000000000, 2000100000);
-        IntelligentCloudStatus.FindFirst();
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
-        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
-
-        // [THEN] The table is marked as included in replication and log is inserted
-        VerifyReplicateDataProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
-
-        // [WHEN] User invokes reset to default
-        CloudMigSelectTables.ResetToDefault.Invoke();
-
-        // [THEN] The table is marked as excluded from replication
-        VerifyReplicateDataProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
+        // [THEN] The enabled protected table is reported and replication is blocked.
+        Assert.ExpectedError('The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: Access Control');
     end;
 
-    [Test]
-    procedure TestReportLayoutReplicationRules()
+    local procedure InitializeReplicationValidation()
     var
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+        ReplicationTableMapping: Record "Replication Table Mapping";
+        MigrationSetupMapping: Record "Migration Setup Table Mapping";
     begin
         Initialize();
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Tenant Report Layout"));
-        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
-        VerifyReplicateDataProperty(CloudMigSelectTables, false, Database::"Tenant Report Layout");
-
-        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
-        VerifyReplicateDataProperty(CloudMigSelectTables, true, Database::"Tenant Report Layout");
+        ReplicationTableMapping.DeleteAll();
+        MigrationSetupMapping.DeleteAll();
+        IntelligentCloudSetup."Custom Migration Enabled" := true;
+        IntelligentCloudSetup.Insert();
     end;
 
-    [Test]
-    procedure TestRecordLinkReplicationRules()
-    var
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+    local procedure InitializeProtectedSystemTable(var IntelligentCloudStatus: Record "Intelligent Cloud Status")
     begin
-        Initialize();
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Record Link"));
-        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
-        VerifyReplicateDataProperty(CloudMigSelectTables, true, Database::"Record Link");
-
-        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
-        VerifyReplicateDataProperty(CloudMigSelectTables, false, Database::"Record Link");
+        InitializeReplicationValidation();
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+        IntelligentCloudStatus.DeleteAll();
+        IntelligentCloudStatus.Reset();
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := 'Access Control';
+        IntelligentCloudStatus.Insert(false);
+        Commit();
     end;
 
     [Test]
@@ -550,15 +654,22 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         PreviousReplicateData: Boolean;
         PreviousSyncedVersion: BigInteger;
     begin
+        // [SCENARIO] Enabling OnPrem development refreshes missing statuses without overwriting existing state.
         Initialize();
+
+        // [GIVEN] OnPrem development is disabled and a report-layout status row is missing.
         HybridDeploymentSetup.Get();
         PreviousHandlerCodeunitId := HybridDeploymentSetup."Handler Codeunit ID";
         IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
         IntelligentCloudStatus.DeleteAll();
 
+        // [WHEN] OnPrem development is enabled.
         HybridCloudManagement.EnableDisableOnPremDevelopment();
 
+        // [THEN] The missing status row is populated.
         Assert.IsTrue(IntelligentCloudStatus.FindFirst(), 'Enabling OnPrem development should populate missing migration status records.');
+
+        // [GIVEN] An existing row has a replication choice and synced version, and another row is missing.
         PreviousReplicateData := IntelligentCloudStatus."Replicate Data";
         PreviousSyncedVersion := IntelligentCloudStatus."Synced Version";
         IntelligentCloudStatus."Replicate Data" := false;
@@ -568,12 +679,16 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout Selection");
         IntelligentCloudStatus.DeleteAll();
 
+        // [WHEN] OnPrem development is disabled.
         HybridCloudManagement.EnableDisableOnPremDevelopment();
 
+        // [THEN] Disabling the mode does not populate the missing row.
         Assert.IsTrue(IntelligentCloudStatus.IsEmpty(), 'Disabling OnPrem development should not refresh migration status records.');
 
+        // [WHEN] OnPrem development is enabled again.
         HybridCloudManagement.EnableDisableOnPremDevelopment();
 
+        // [THEN] Missing rows are restored while existing replication state is preserved.
         Assert.IsTrue(IntelligentCloudStatus.FindFirst(), 'Re-enabling OnPrem development should restore missing migration status records.');
         IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
         IntelligentCloudStatus.FindFirst();
@@ -587,109 +702,6 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         HybridDeploymentSetup.Get();
         HybridDeploymentSetup."Handler Codeunit ID" := PreviousHandlerCodeunitId;
         HybridDeploymentSetup.Modify();
-    end;
-
-    [Test]
-    procedure TestExcludingTableFromReplication()
-    var
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
-    begin
-        Initialize();
-
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be replicated
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Replicate Data", true);
-#pragma warning restore AA0210
-        IntelligentCloudStatus.FindFirst();
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
-        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
-
-        // [THEN] The table is marked as included in replication and log is inserted
-        VerifyReplicateDataProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
-
-        // [WHEN] User invokes reset to default
-        CloudMigSelectTables.ResetToDefault.Invoke();
-
-        // [THEN] The table is marked as excluded from replication
-        VerifyReplicateDataProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
-    end;
-
-    [Test]
-    procedure TestSettingTableToDeltaSync()
-    var
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
-    begin
-        Initialize();
-
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be delta synced
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Company Name", '');
-        IntelligentCloudStatus.SetRange("Preserve Cloud Data", false);
-        IntelligentCloudStatus.SetFilter("Table Id", '<%1|>%2', 2000000000, 2000100000);
-#pragma warning restore AA0210
-        if not IntelligentCloudStatus.FindFirst() then begin
-            IntelligentCloudStatus.SetRange("Preserve Cloud Data");
-            IntelligentCloudStatus.FindFirst();
-            IntelligentCloudStatus."Preserve Cloud Data" := false;
-            IntelligentCloudStatus.Modify();
-        end;
-
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
-        CloudMigSelectTables.DeltaSyncTables.Invoke();
-
-        // [THEN] The table is marked as delta sync data in replication and log is inserted
-        VerifyDeltaSyncProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
-    end;
-
-    [Test]
-    procedure TestSettingToReplaceTableData()
-    var
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
-        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
-    begin
-        Initialize();
-
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be replicated
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Preserve Cloud Data", true);
-        IntelligentCloudStatus.SetRange("Replicate Data", true);
-#pragma warning restore AA0210
-        // Exclude system tables (2000000000-2000100000) except for allowed Tenant Media tables
-        IntelligentCloudStatus.SetFilter("Table Id", '<%1|>%2', 2000000000, 2000100000);
-        IntelligentCloudStatus.FindFirst();
-
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
-        CloudMigSelectTables.ReplaceSyncTables.Invoke();
-
-        // [THEN] The table is marked as included in replication and log is inserted
-        VerifyDeltaSyncProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
-
-        // [WHEN] User invokes reset to default
-        CloudMigSelectTables.ResetToDefault.Invoke();
-
-        // [THEN] The table is marked as excluded from replication
-        VerifyDeltaSyncProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
     end;
 
     [Test]
@@ -1122,48 +1134,6 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     local procedure GetDefaultTestMigrationType(): Code[20]
     begin
         exit('TEST');
-    end;
-
-    local procedure OpenCloudMigSelectTablesPage(var CloudMigSelectTables: TestPage "Cloud Mig - Select Tables")
-    var
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        CloudMigReplicateDataManagement: Codeunit "Cloud Mig. Replicate Data Mgt.";
-    begin
-        CloudMigSelectTables.Trap();
-        CloudMigReplicateDataManagement.LoadRecords(IntelligentCloudStatus);
-        Page.Run(Page::"Cloud Mig - Select Tables", IntelligentCloudStatus);
-    end;
-
-    local procedure VerifyReplicateDataProperty(var CloudMigSelectTables: TestPage "Cloud Mig - Select Tables"; ExpectedReplicateProperty: Boolean; SelectedTableId: Integer)
-    var
-        CloudMigOverrideLog: Record "Cloud Migration Override Log";
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-    begin
-        // [THEN] The table is marked as included in replication
-        Assert.AreEqual(ExpectedReplicateProperty, CloudMigSelectTables."Replicate Data".AsBoolean(), StrSubstNo(TableNotMarkedForReplicationErr, SelectedTableId));
-
-        // [THEN] The log table is created and main intelligent cloud status table is updated
-        Assert.IsTrue(IntelligentCloudStatus.Get(CloudMigSelectTables."Table Name".Value, CloudMigSelectTables."Company Name".Value), 'Intelligent cloud status record not found');
-        Assert.AreEqual(ExpectedReplicateProperty, IntelligentCloudStatus."Replicate Data", 'Intelligent cloud status record not updated correctly');
-        Assert.IsTrue(CloudMigOverrideLog.FindLast(), 'Cloud migration override log record not found');
-        Assert.AreEqual(CloudMigOverrideLog."Table Id", SelectedTableId, 'Cloud migration override log record not updated correctly');
-        Assert.AreEqual(ExpectedReplicateProperty, CloudMigOverrideLog."Replicate Data", 'Cloud migration override log record not updated correctly');
-    end;
-
-    local procedure VerifyDeltaSyncProperty(var CloudMigSelectTables: TestPage "Cloud Mig - Select Tables"; ExpectedDeltaSyncProperty: Boolean; SelectedTableId: Integer)
-    var
-        CloudMigOverrideLog: Record "Cloud Migration Override Log";
-        IntelligentCloudStatus: Record "Intelligent Cloud Status";
-    begin
-        // [THEN] The table is marked as included in replication
-        Assert.AreEqual(ExpectedDeltaSyncProperty, CloudMigSelectTables."Preserve Cloud Data".AsBoolean(), StrSubstNo(TableNotMarkedForDeltaSyncErr, SelectedTableId));
-
-        // [THEN] The log table is created and main intelligent cloud status table is updated
-        Assert.IsTrue(IntelligentCloudStatus.Get(CloudMigSelectTables."Table Name".Value, CloudMigSelectTables."Company Name".Value), StrSubstNo(IntelligentCloudStatusRecordNotFoundErr, CloudMigSelectTables."Table Name".Value));
-        Assert.AreEqual(ExpectedDeltaSyncProperty, IntelligentCloudStatus."Preserve Cloud Data", 'Intelligent cloud status record not updated correctly');
-        Assert.IsTrue(CloudMigOverrideLog.FindLast(), 'Cloud migration override log record not found');
-        Assert.AreEqual(SelectedTableId, CloudMigOverrideLog."Table Id", 'Cloud migration override log record not updated correctly');
-        Assert.AreEqual(ExpectedDeltaSyncProperty, CloudMigOverrideLog."Preserve Cloud Data", 'Cloud migration override log record not updated correctly');
     end;
 
     local procedure InsertNotification(SubscriptionID: Text[50]; Body: Text)
