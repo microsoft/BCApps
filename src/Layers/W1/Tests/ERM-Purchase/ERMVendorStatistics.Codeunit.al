@@ -1975,6 +1975,7 @@ codeunit 134334 "ERM Vendor Statistics"
         PurchaseLine: Record "Purchase Line";
         PurchaseReceiptLine: Record "Purch. Rcpt. Line";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        PermissionsMock: Codeunit "Permissions Mock";
         VendorStatisticsFactBox: TestPage "Vendor Statistics FactBox";
         MatchedOrderAmountLCY: Decimal;
     begin
@@ -1982,6 +1983,8 @@ codeunit 134334 "ERM Vendor Statistics"
         LibraryPurchase.CreateVendor(Vendor);
         MockVendorPurchaseLine(PurchaseLine, Vendor."No.", PurchaseLine."Document Type"::Order, 1, 100);
 
+        if not PermissionsMock.IsStarted() then
+            PermissionsMock.Start();
         LibraryLowerPermissions.SetExactPermissionSet('D365 BASIC');
         LibraryLowerPermissions.AddPermissionSet('D365 VENDOR, VIEW');
         Assert.IsFalse(PurchaseReceiptLine.ReadPermission(), ReceiptReadPermissionErr);
