@@ -53,6 +53,7 @@ codeunit 149050 "AIT Run Data Export"
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
         AgentTaskDetails: JsonArray;
         Dataset: JsonObject;
+        EvaluationScores: JsonObject;
         EvaluationResult: JsonObject;
         Result: JsonObject;
         ResultText: Text;
@@ -82,6 +83,9 @@ codeunit 149050 "AIT Run Data Export"
 
         AddTextAsJson(EvaluationResult, InputTok, AITLogEntry.GetInputBlob());
         AddTextAsJson(EvaluationResult, OutputTok, AITLogEntry.GetOutputBlob());
+        EvaluationScores := AITLogEntry.GetEvaluationScores();
+        if EvaluationScores.Keys().Count() > 0 then
+            EvaluationResult.Add(EvaluationScoresTok, EvaluationScores);
 
         Result.Add(StatusTok, GetStatus(AITLogEntry));
         Result.Add(MessageTok, AITLogEntry.GetMessage());
@@ -318,6 +322,7 @@ codeunit 149050 "AIT Run Data Export"
         DurationMsTok: Label 'durationMs', Locked = true;
         EndTimeTok: Label 'endTime', Locked = true;
         ErrorCallStackTok: Label 'errorCallStack', Locked = true;
+        EvaluationScoresTok: Label 'evaluationScores', Locked = true;
         EvaluationsTok: Label 'evaluations', Locked = true;
         ExportStatusFileTok: Label 'exportStatusFile', Locked = true;
         GroupCodeTok: Label 'groupCode', Locked = true;
