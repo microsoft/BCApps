@@ -24,6 +24,7 @@ codeunit 137906 "SCM Assembly Availability"
     Permissions = TableData "Item Ledger Entry" = rimd;
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -46,6 +47,8 @@ codeunit 137906 "SCM Assembly Availability"
         WorkDate2: Date;
         MSG_IS_BEFORE_WORKDATE: Label 'is before work date';
         Initialized: Boolean;
+        ObservedItemIsolation: IsolationLevel;
+        ObservedItemCalculations: Integer;
         AvailabilityWarningErr: Label 'Availability warning should be false after adding sufficient stock.';
 
     [Normal]
@@ -59,6 +62,82 @@ codeunit 137906 "SCM Assembly Availability"
         Initialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Assembly Availability");
+    end;
+
+    [Test]
+    procedure AssemblyStockoutWarningUsesCommittedReads()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        Component: Record Item;
+        SalesLine: Record "Sales Line";
+    begin
+        // [SCENARIO] A component shortage is reported without requesting update locks for the warning.
+        Initialize();
+
+        // [GIVEN] A component with no inventory in a transaction that has locked sales lines.
+        CreateAssemblyWithComponent(AssemblyHeader, Component);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        SalesLine.LockTable();
+        ObservedItemCalculations := 0;
+        BindSubscription(this);
+
+        // [WHEN] Checking the component for a stockout.
+        AssemblyLine.UpdateAvailWarning();
+        UnbindSubscription(this);
+
+        // [THEN] The warning is raised and the ATP calculation uses committed reads.
+        AssemblyLine.TestField("Avail. Warning", true);
+        Assert.IsTrue(ObservedItemCalculations > 0, 'Expected a component availability calculation.');
+        Assert.IsTrue(ObservedItemIsolation = IsolationLevel::ReadCommitted, 'Unexpected component warning isolation.');
+    end;
+
+    [Test]
+    procedure OrdinaryAvailabilityPreservesExplicitIsolation()
+    var
+        Item: Record Item;
+        AvailableToPromise: Codeunit "Available to Promise";
+    begin
+        // [SCENARIO] An explicit read isolation on a normal ATP request is preserved.
+        Initialize();
+
+        // [GIVEN] A caller requesting update locks.
+        LibraryInventory.CreateItem(Item);
+        Item.ReadIsolation := IsolationLevel::UpdLock;
+        ObservedItemCalculations := 0;
+        BindSubscription(this);
+
+        // [WHEN] Calculating gross requirements outside an assembly warning.
+        AvailableToPromise.CalcGrossRequirement(Item);
+        UnbindSubscription(this);
+
+        // [THEN] The calculation and the caller retain the requested isolation.
+        Assert.IsTrue(ObservedItemCalculations > 0, 'Expected a gross requirement calculation.');
+        Assert.IsTrue(ObservedItemIsolation = IsolationLevel::UpdLock, 'ATP changed the requested isolation.');
+        Assert.IsTrue(Item.ReadIsolation() = IsolationLevel::UpdLock, 'ATP changed the caller isolation.');
+    end;
+
+    local procedure CreateAssemblyWithComponent(var AssemblyHeader: Record "Assembly Header"; var Component: Record Item)
+    var
+        AssemblyItem: Record Item;
+        BOMComponent: Record "BOM Component";
+    begin
+        LibraryInventory.CreateItem(AssemblyItem);
+        AssemblyItem.Validate("Replenishment System", AssemblyItem."Replenishment System"::Assembly);
+        AssemblyItem.Modify(true);
+        LibraryInventory.CreateItem(Component);
+        Component.Validate("Stockout Warning", Component."Stockout Warning"::Yes);
+        Component.Modify(true);
+        LibraryInventory.CreateBOMComponent(
+          BOMComponent, AssemblyItem."No.", BOMComponent.Type::Item, Component."No.", 2, Component."Base Unit of Measure");
+        LibraryAssembly.CreateAssemblyHeader(AssemblyHeader, WorkDate() + 7, AssemblyItem."No.", '', 3, '');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Available to Promise", 'OnCalcAllItemFieldsOnBeforeItemCalcFields', '', false, false)]
+    local procedure ObserveItemCalculation(var Item: Record Item)
+    begin
+        ObservedItemCalculations += 1;
+        ObservedItemIsolation := Item.ReadIsolation();
     end;
 
     [Test]
