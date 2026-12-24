@@ -571,6 +571,8 @@ page 5701 "Stockkeeping Unit List"
 
     var
         ItemAvailFormsMgt: Codeunit "Item Availability Forms Mgt";
+
+    protected var
         IsNonInventoriable: Boolean;
 }
 
