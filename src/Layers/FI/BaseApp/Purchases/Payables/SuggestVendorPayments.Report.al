@@ -780,8 +780,8 @@ report 393 "Suggest Vendor Payments"
     var
         GenJnlLine1: Record "Gen. Journal Line";
         DimBuf: Record "Dimension Buffer";
-        RemainingAmtAvailable: Decimal;
         RefPaymentLines: Record "Ref. Payment - Exported";
+        RemainingAmtAvailable: Decimal;
         HandledEntry: Boolean;
     begin
         TempVendorPaymentBuffer.Reset();

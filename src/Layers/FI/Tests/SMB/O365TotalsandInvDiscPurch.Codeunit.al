@@ -35,10 +35,10 @@ codeunit 138024 "O365 Totals and Inv.Disc.Purch"
 
     local procedure Initialize()
     var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         PurchasesSetup: Record "Purchases & Payables Setup";
         InventorySetup: Record "Inventory Setup";
         PurchaseHeader: Record "Purchase Header";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         ItemNoSeries: Text[20];
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"O365 Totals and Inv.Disc.Purch");

@@ -1356,13 +1356,17 @@ page 255 "Cash Receipt Journal"
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        ReadBankFile: Report "Import Ref. Payment";
+        ReferenceReport: Report "Ref. Payment Imported";
         ClientTypeManagement: Codeunit "Client Type Management";
         JournalErrorsMgt: Codeunit "Journal Errors Mgt.";
         BackgroundErrorHandlingMgt: Codeunit "Background Error Handling Mgt.";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
         ApprovalMgmt: Codeunit "Approvals Mgmt.";
+        PostRefLines: Codeunit "Ref. Payment Management";
         ChangeExchangeRate: Page "Change Exchange Rate";
+        ApplyReperenceLines: Page "Apply Ref. Payment";
         GenJnlBatchApprovalStatus: Text[20];
         GenJnlLineApprovalStatus: Text[20];
         TotalBalance: Decimal;
@@ -1371,10 +1375,6 @@ page 255 "Cash Receipt Journal"
         ShowTotalBalance: Boolean;
         BalanceVisible: Boolean;
         TotalBalanceVisible: Boolean;
-        ReadBankFile: Report "Import Ref. Payment";
-        ReferenceReport: Report "Ref. Payment Imported";
-        ApplyReperenceLines: Page "Apply Ref. Payment";
-        PostRefLines: Codeunit "Ref. Payment Management";
         IsPostingGroupEditable: Boolean;
         IsPowerAutomatePrivacyNoticeApproved: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;
