@@ -758,6 +758,7 @@ report 12105 "Compensation Details"
     end;
 
     var
+        Country: Record "Country/Region";
         Text1033: Label 'From Payment Date and To Payment Date must be filled.';
         Text1034: Label 'From Related Date and To Related Date must be filled.';
         Text1035: Label 'Resident';
@@ -767,7 +768,6 @@ report 12105 "Compensation Details"
         Text1039: Label 'Withholding Tax in advance';
         Text1040: Label 'Total Withholding Tax';
         Text1041: Label 'Total Social Security';
-        Country: Record "Country/Region";
         Certified: Boolean;
         PrintOnlyOneForPage: Boolean;
         SubjectType: Text[30];

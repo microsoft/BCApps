@@ -24,13 +24,13 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryService: Codeunit "Library - Service";
         LibraryUtility: Codeunit "Library - Utility";
-        IsInitialized: Boolean;
         EmptyDateFormula: DateFormula;
         CustomDateFormula: DateFormula;
-        ExpectedMessageQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
-        UnexpectedCFWorksheetLineCountErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2.', Comment = '%1 - Cash Flow No.; %2 - Document No.';
         PlusOneDayFormula: DateFormula;
         MinusOneDayFormula: DateFormula;
+        IsInitialized: Boolean;
+        ExpectedMessageQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
+        UnexpectedCFWorksheetLineCountErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2.', Comment = '%1 - Cash Flow No.; %2 - Document No.';
         SourceType: Enum "Cash Flow Source Type";
         UnexpectedCFWorksheetLineCountForMultipleSourcesErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2, %3, %4.', Comment = 'Unexpected Cash Flow journal line count within filter: Cash Flow No.: Cash Flow No, Document No.: Sales Order No, Purchase Order No, Service Order No.';
         CFPaymentTermsNotSupportedInITMsg: Label 'Cash Flow payment terms are not supported in IT.';
@@ -82,11 +82,11 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        DueDateCalculation: DateFormula;
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
         ConsiderSource: array[16] of Boolean;
-        DueDateCalculation: DateFormula;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount
         // This scenario covers a discounted payment AFTER the payment discount date,
@@ -126,10 +126,10 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         PaymentTerms: Record "Payment Terms";
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
         ConsiderSource: array[16] of Boolean;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount
         // This scenario covers a discounted payment from a customer w/ discount default pmt terms
@@ -165,10 +165,10 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
         ConsiderSource: array[16] of Boolean;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers an opened customer ledger entry w/o payment where the CF forecast is done within the tolerance period
@@ -211,11 +211,11 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a total discounted sales invoice payment within payment discount tolerance date.
@@ -261,12 +261,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
-        Amount: Decimal;
-        DiscountedAmount: Decimal;
         PmtDiscountGracePeriod: DateFormula;
-        ConsiderSource: array[16] of Boolean;
         DiscountDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        Amount: Decimal;
+        DiscountedAmount: Decimal;
+        ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a CF forecast ran after the pmt dsct tol date of a customer ledger entry w/o payment
@@ -309,12 +309,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        Amount: Decimal;
-        DiscountedAmount: Decimal;
         PmtDiscountGracePeriod: DateFormula;
-        ConsiderSource: array[16] of Boolean;
         DiscountDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        Amount: Decimal;
+        DiscountedAmount: Decimal;
+        ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a partial payment AFTER the payment discount tolerance date, no discount allowed, therefore the expected
@@ -361,12 +361,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        Amount: Decimal;
-        DiscountedAmount: Decimal;
         PmtDiscountGracePeriod: DateFormula;
-        ConsiderSource: array[16] of Boolean;
         DiscountDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        Amount: Decimal;
+        DiscountedAmount: Decimal;
+        ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance period
         // Covers a discounted payment AFTER the payment discount tolerance, no discount allowed,
@@ -495,11 +495,11 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers an opened vendor ledger entry w/o payment where the CF forecast is done within the discount period
@@ -542,11 +542,11 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
+        DiscountDateCalculation: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a total discounted sales invoice payment within payment discount tolerance date.
@@ -591,12 +591,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
-        Amount: Decimal;
-        DiscountedAmount: Decimal;
         PmtDiscountGracePeriod: DateFormula;
-        ConsiderSource: array[16] of Boolean;
         DiscountDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        Amount: Decimal;
+        DiscountedAmount: Decimal;
+        ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a partial purchase invoice payment within payment discount tolerance date.
@@ -638,12 +638,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        Amount: Decimal;
-        DiscountedAmount: Decimal;
         PmtDiscountGracePeriod: DateFormula;
-        ConsiderSource: array[16] of Boolean;
         DueDateCalculation: DateFormula;
         DiscountDateCalculation: DateFormula;
+        Amount: Decimal;
+        DiscountedAmount: Decimal;
+        ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount and payment discount tolerance date
         // Covers a discounted purchase invoice payment outside payment discount tolerance date.
@@ -779,12 +779,12 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         SalesHeader: Record "Sales Header";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        DiscountDateCalculation: DateFormula;
         ExpectedSOAmount: Decimal;
         ExpectedPrePmtAmount: Decimal;
         PrePmtInvNo: Code[20];
         ConsiderSource: array[16] of Boolean;
         DiscountPercentage: Decimal;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill Batch where only discount is considered,
         // with a sales order which requires prepayment. The prepayment invoice has been posted and the prepayment is pending.
@@ -836,13 +836,13 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         PurchaseHeader: Record "Purchase Header";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         PurchInvHeader: Record "Purch. Inv. Header";
+        DiscountDateCalculation: DateFormula;
         ExpectedPOAmount: Decimal;
         ExpectedPrePmtAmount: Decimal;
         TotalCheckAmount: Decimal;
         PrePmtInvNo: Code[20];
         ConsiderSource: array[16] of Boolean;
         DiscountPercentage: Decimal;
-        DiscountDateCalculation: DateFormula;
     begin
         // Test filling a CF journal using Fill Batch where only discount is considered,
         // with a Purchase order which requires prepayment. The prepayment invoice has been posted and the prepayment is pending.

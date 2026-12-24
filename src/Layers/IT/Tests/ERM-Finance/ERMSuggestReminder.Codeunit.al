@@ -306,8 +306,8 @@
 
     local procedure CreateReminderForCustomer(var ReminderHeader: Record "Reminder Header"; CustomerNo: Code[20]; DueDate: Date)
     var
-        DocumentDate: Date;
         GracePeriod: DateFormula;
+        DocumentDate: Date;
     begin
         GetReminderLevel(GracePeriod, CustomerNo);
         DocumentDate := CalcDate('<' + Format(LibraryRandom.RandInt(10)) + 'D>', CalcDate(GracePeriod, DueDate));

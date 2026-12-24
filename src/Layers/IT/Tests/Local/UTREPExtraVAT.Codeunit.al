@@ -64,6 +64,7 @@ codeunit 144077 "UT REP Extra VAT"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         DialogErr: Label 'Dialog';
         PeriodStartingDateErr: Label 'DB:NothingInsideFilter';
         CompanyInfoNameCap: Label 'CompanyInformation_1_';
@@ -79,7 +80,6 @@ codeunit 144077 "UT REP Extra VAT"
         PeriodInputVATYearInputVATCap: Label 'PeriodInputVATYearInputVAT';
         RemUnrealizedAmtVATEntryCap: Label 'RemUnrealizedAmt_VATEntry';
         RemUnrealizedBaseVATEntryCap: Label 'RemUnrealizedBase_VATEntry';
-        LibraryRandom: Codeunit "Library - Random";
         SignumUnrealizedAmountCap: Label 'VATBookEntryTemp__Unrealized_Amount__Control1130196';
         StartingDateCap: Label 'StartingDate';
         TotalVATNondeducAmntCap: Label 'TotalVATNondeducAmnt';

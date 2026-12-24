@@ -481,12 +481,6 @@ report 12113 "Close/Open Balance Sheet"
     end;
 
     var
-        Text000: Label 'Please enter the ending date for the fiscal year.';
-        Text001: Label 'Please enter a Document No.';
-        AddRepCurrUsageQst: Label 'With the use of an additional reporting currency, this batch job will post closing entries directly to the general ledger. These closing entries will not be transferred to a general journal before the program posts them to the general ledger.\Do you want to continue?';
-        ProgressBarTxt: Label 'Creating general journal lines...\\Account No.          #1##########';
-        Text014: Label 'The fiscal year must be closed before the income statement can be closed.';
-        Text015: Label 'The fiscal year does not exist.';
         AccountingPeriod: Record "Accounting Period";
         SourceCodeSetup: Record "Source Code Setup";
         GenJnlBatch: Record "Gen. Journal Batch";
@@ -499,6 +493,12 @@ report 12113 "Close/Open Balance Sheet"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DimMgt: Codeunit DimensionManagement;
         DimBufMgt: Codeunit "Dimension Buffer Management";
+        Text000: Label 'Please enter the ending date for the fiscal year.';
+        Text001: Label 'Please enter a Document No.';
+        AddRepCurrUsageQst: Label 'With the use of an additional reporting currency, this batch job will post closing entries directly to the general ledger. These closing entries will not be transferred to a general journal before the program posts them to the general ledger.\Do you want to continue?';
+        ProgressBarTxt: Label 'Creating general journal lines...\\Account No.          #1##########';
+        Text014: Label 'The fiscal year must be closed before the income statement can be closed.';
+        Text015: Label 'The fiscal year does not exist.';
         Window: Dialog;
         FiscalYearStartDate: Date;
         FiscYearClosingDate: Date;

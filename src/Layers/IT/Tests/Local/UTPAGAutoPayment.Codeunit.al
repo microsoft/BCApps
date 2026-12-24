@@ -72,12 +72,12 @@ codeunit 144055 "UT PAG Auto Payment"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         DialogErr: Label 'Dialog';
         FieldMustNotBeEmptyErr: Label 'Field %1 must not be empty.';
         OperationMsg: Label 'This operation will cause a gap in the numbering of %1. Continue anyway?';
         TestFieldErr: Label 'TestField';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryRandom: Codeunit "Library - Random";
         ValueEqualMsg: Label 'Value must be equal.';
 
     [Test]

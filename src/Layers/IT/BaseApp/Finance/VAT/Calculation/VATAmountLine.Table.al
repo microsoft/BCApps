@@ -373,10 +373,10 @@ table 290 "VAT Amount Line"
 
     var
         Currency: Record Currency;
+        GLSetup: Record "General Ledger Setup";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         AllowVATDifference: Boolean;
         GlobalsInitialized: Boolean;
-        GLSetup: Record "General Ledger Setup";
         GLSetupRead: Boolean;
 
 #pragma warning disable AA0074

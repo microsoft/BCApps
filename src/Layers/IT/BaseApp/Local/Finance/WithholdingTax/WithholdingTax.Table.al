@@ -256,17 +256,17 @@ table 12116 "Withholding Tax"
     end;
 
     var
+        WithholdCode: Record "Withhold Code";
+        WithholdCodeLine: Record "Withhold Code Line";
+        WithholdingTax: Record "Withholding Tax";
+        Vend: Record Vendor;
+        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
         Text1033: Label 'Paid and/or certified withholding taxes cannot be modified.';
         DeductionWarningQst: Label 'Warning: This deduction was not certified. Do you want to continue?';
         OperationCanceledErr: Label 'Operation canceled.';
         Text1036: Label 'Paid and certified withholding taxes cannot be deleted.';
         Text1037: Label 'Certified and not paid withholding taxes cannot be deleted.';
         InvalidBaseExcludedAmountErr: Label 'The Base - Excluded Amount must not be greater than %1.';
-        WithholdCode: Record "Withhold Code";
-        WithholdCodeLine: Record "Withhold Code Line";
-        WithholdingTax: Record "Withholding Tax";
-        Vend: Record Vendor;
-        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
         BaseExcludedAmtGreaterThanTotalErr: Label 'The Base - Excluded Amount must not be greater than Total Amount.';
         InvalidNonTaxableAmountByTreatyErr: Label 'The Non Taxable Amount By Treaty must not be greater than %1.';
         WithholdingTaxEntryAlreadyExistsErr: Label 'Withholding Tax Entry %1 already exists for vendor ledger entry Document No.: %2 ,Posting Date: %3.', Comment = 'Parameter 1 - entry no, 2 - document no., 3- posting date';

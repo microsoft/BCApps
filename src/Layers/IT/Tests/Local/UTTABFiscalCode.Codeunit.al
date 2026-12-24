@@ -15,13 +15,13 @@ codeunit 144145 "UT TAB Fiscal Code"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryUTUtility: Codeunit "Library UT Utility";
-        VATRegistrationNoMsg: Label 'Value is not correct';
-        VATRegistrationNoValidationMsg: Label 'Value %1 is not correct';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         LibraryTemplates: Codeunit "Library - Templates";
+        VATRegistrationNoMsg: Label 'Value is not correct';
+        VATRegistrationNoValidationMsg: Label 'Value %1 is not correct';
         IsInitialized: Boolean;
 
     [Test]

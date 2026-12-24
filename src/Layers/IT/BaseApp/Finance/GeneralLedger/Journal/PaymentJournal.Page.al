@@ -1928,6 +1928,8 @@ page 256 "Payment Journal"
         BackgroundErrorHandlingMgt: Codeunit "Background Error Handling Mgt.";
         ApprovalMgmt: Codeunit "Approvals Mgmt.";
         ClientTypeManagement: Codeunit "Client Type Management";
+        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
+        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
         ChangeExchangeRate: Page "Change Exchange Rate";
         SpendRequestNotificationID: Guid;
         GenJnlBatchApprovalStatus: Text[20];
@@ -1946,8 +1948,6 @@ page 256 "Payment Journal"
         IsPostingGroupEditable: Boolean;
         StyleTxt: Text;
         OverdueWarningText: Text;
-        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
-        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
         EventFilter: Text;
         IsPowerAutomatePrivacyNoticeApproved: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;

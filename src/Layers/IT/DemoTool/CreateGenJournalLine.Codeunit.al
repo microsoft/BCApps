@@ -1827,14 +1827,6 @@
     end;
 
     var
-        XxBANK2: Label 'BANK2';
-        XOfficeSupplies: Label 'Office Supplies';
-        XDiffOnDailyEntries1on2PERC: Label 'Difference on Daily entries: %1 on %2\\';
-        XDoYouWantToContinue: Label 'Do you want to continue?';
-        XProgramTerminatedByTheUser: Label 'Program terminated by the user';
-        XDiffOnOpeningEntries1on2PERC: Label 'Difference on Opening entries: %1 on %2\\';
-        XDiffOnPeriodicEntries1on2PERC: Label 'Difference on Periodic entries: %1 on %2\\';
-        XDiffOnOtherEntries1on2PERC: Label 'Difference on Other entries: %1 on %2\\';
         DemoDataSetup: Record "Demo Data Setup";
         "Gen. Journal Batch": Record "Gen. Journal Batch";
         Customer: Record Customer;
@@ -1846,6 +1838,14 @@
         DimVal: Record "Dimension Value";
         CA: Codeunit "Make Adjustments";
         DimMgt: Codeunit DimensionManagement;
+        XxBANK2: Label 'BANK2';
+        XOfficeSupplies: Label 'Office Supplies';
+        XDiffOnDailyEntries1on2PERC: Label 'Difference on Daily entries: %1 on %2\\';
+        XDoYouWantToContinue: Label 'Do you want to continue?';
+        XProgramTerminatedByTheUser: Label 'Program terminated by the user';
+        XDiffOnOpeningEntries1on2PERC: Label 'Difference on Opening entries: %1 on %2\\';
+        XDiffOnPeriodicEntries1on2PERC: Label 'Difference on Periodic entries: %1 on %2\\';
+        XDiffOnOtherEntries1on2PERC: Label 'Difference on Other entries: %1 on %2\\';
         "Entry Balance": Decimal;
         "Exactly Balanced": Boolean;
         "Line No.": Integer;

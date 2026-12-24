@@ -705,10 +705,10 @@ codeunit 333 "Req. Wksh.-Make Order"
     procedure InsertPurchOrderLine(var ReqLine2: Record "Requisition Line"; var PurchOrderHeader: Record "Purchase Header")
     var
         PurchOrderLine2: Record "Purchase Line";
-        DimensionSetIDArr: array[10] of Integer;
 #if not CLEAN28
         LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
+        DimensionSetIDArr: array[10] of Integer;
         IsHandled: Boolean;
     begin
         IsHandled := false;

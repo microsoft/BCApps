@@ -119,9 +119,9 @@ table 5409 "Prod. Order Routing Line"
             var
                 PurchLine: Record "Purchase Line";
                 PurchHeader: Record "Purchase Header";
+                LicensePermission: Record "License Permission";
                 SubcontractingManagement: Codeunit SubcontractingManagement;
                 LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
-                LicensePermission: Record "License Permission";
 #endif
             begin
 #if not CLEAN28
@@ -1002,10 +1002,18 @@ table 5409 "Prod. Order Routing Line"
         CapLedgEntry: Record "Capacity Ledger Entry";
 #if not CLEAN28
         PurchLine: Record "Purchase Line";
+#endif
+#if not CLEAN28
         PurchHeader: Record "Purchase Header";
-        SubcontractingManagement: Codeunit SubcontractingManagement;
-        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+#endif
+#if not CLEAN28
         SubcontractorPrices: Record "Subcontractor Prices";
+#endif
+#if not CLEAN28
+        SubcontractingManagement: Codeunit SubcontractingManagement;
+#endif
+#if not CLEAN28
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
     begin
         if Status = Status::Finished then

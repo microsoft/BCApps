@@ -3,8 +3,8 @@ codeunit 161380 "Create Bills"
 
     trigger OnRun()
     var
-        CreateNoSeries: Codeunit "Create No. Series";
         NoSeries: Record "No. Series";
+        CreateNoSeries: Codeunit "Create No. Series";
         TempSeriesCode: Code[10];
     begin
         InsertData(XxBB, XBankTransfer, false, false, '', '', '', '', '', 0, '', XxVNBILLIST, XxBANKTRANSF, '', XxVNBILLS);

@@ -863,6 +863,10 @@ report 12106 Certifications
     end;
 
     var
+        CompanyInfo: Record "Company Information";
+        Country: Record "Country/Region";
+        WithholdTaxCode: Record "Withhold Code";
+        INPSContribCode: Record "Contribution Code";
         Text1033: Label 'Please select at least a certification.';
         Text1034: Label 'Please enter both From Payment Date and To Payment Date.';
         Text1035: Label 'Please enter both From Related Date and To Related Date.';
@@ -882,10 +886,6 @@ report 12106 Certifications
         Text1051: Label 'It is certified that compensation referring to period from ';
         Text1052: Label ' has been subject to Social Security contribution charged to ';
         Text1053: Label 'the recipient as per the following rate.';
-        CompanyInfo: Record "Company Information";
-        Country: Record "Country/Region";
-        WithholdTaxCode: Record "Withhold Code";
-        INPSContribCode: Record "Contribution Code";
         SubstituteData: Boolean;
         FinalReporting: Boolean;
         INPS: Boolean;

@@ -11,6 +11,17 @@ codeunit 144005 "Report Layout - Local"
     end;
 
     var
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryJournals: Codeunit "Library - Journals";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryReportDataSet: Codeunit "Library - Report Dataset";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryReportValidation: Codeunit "Library - Report Validation";
+        Assert: Codeunit Assert;
         VendLedgEntry1DocumentTypeCap: Label 'VendLedgEntry1__Document_Type_';
         VendLedgEntry1DocumentNoCap: Label 'VendLedgEntry1__Document_No__';
         DetailedVLEDocumentTypeCap: Label 'Detailed_Vendor_Ledg__Entry__Document_Type_';
@@ -23,17 +34,6 @@ codeunit 144005 "Report Layout - Local"
         CreditMemoCap: Label 'Credit Memo';
         PaymentCap: Label 'Payment';
         RefundCap: Label 'Refund';
-        LibraryERM: Codeunit "Library - ERM";
-        LibraryJournals: Codeunit "Library - Journals";
-        LibraryPurchase: Codeunit "Library - Purchase";
-        LibrarySales: Codeunit "Library - Sales";
-        LibraryReportDataSet: Codeunit "Library - Report Dataset";
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryRandom: Codeunit "Library - Random";
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryReportValidation: Codeunit "Library - Report Validation";
-        Assert: Codeunit Assert;
         IsInitialized: Boolean;
         WrongNoOfExportedEntriesErr: Label 'Wrong no. of exported entries';
         VendLedgEntry1AmountTok: Label 'VendLedgEntry1__Amount__LCY__';

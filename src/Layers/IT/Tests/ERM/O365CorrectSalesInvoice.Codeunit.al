@@ -1401,9 +1401,9 @@
         SalesHeader: Record "Sales Header";
         SalesLine: record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
         SalesLineType: Enum "Sales Line Type";
         PostedSalesInvoiceNo: Code[20];
-        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
     begin
         // [SCENARIO 352180] Posted Sales Invoice with zero linr amount line can be corrected
         Initialize();

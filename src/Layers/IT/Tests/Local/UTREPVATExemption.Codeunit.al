@@ -15,8 +15,9 @@ codeunit 144073 "UT REP VAT Exemption"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DialogErr: Label 'Dialog';
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
+        DialogErr: Label 'Dialog';
         GLAccSettlementNumberCap: Label 'GLAccSettleNo';
         PostSettlementCap: Label 'PostSettlement';
         PreviousPlafondAmountCap: Label 'PrevPlafondAmount';
@@ -39,7 +40,6 @@ codeunit 144073 "UT REP VAT Exemption"
         VATExemptionPeriodLbl: Label 'VATExemptionPeriod';
         VATExemptionEndingDateLbl: Label 'VATExemptionEndingDate';
         VATExemptionOurProtocolNoLbl: Label 'VATExemptionOurProtocolNo';
-        LibraryUtility: Codeunit "Library - Utility";
         PrintTypeRef: Option "Test Print","Final Print",Reprint;
         NameVendLbl: Label 'Name_Vend';
         VATRegistrationNoVendLbl: Label 'VATRegistrationNoVend';

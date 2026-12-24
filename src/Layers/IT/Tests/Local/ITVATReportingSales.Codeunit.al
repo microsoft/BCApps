@@ -862,8 +862,8 @@ codeunit 144007 "IT - VAT Reporting - Sales"
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
-        FieldRef: FieldRef;
         RecordRef: RecordRef;
+        FieldRef: FieldRef;
         LineAmount: Decimal;
         ExpectedError: Text;
     begin
@@ -1069,8 +1069,8 @@ codeunit 144007 "IT - VAT Reporting - Sales"
 
     local procedure ClearField(RecordRef: RecordRef; FieldRef: FieldRef)
     var
-        FieldRef2: FieldRef;
         RecordRef2: RecordRef;
+        FieldRef2: FieldRef;
     begin
         RecordRef2.Open(RecordRef.Number, true); // Open temp table.
         FieldRef2 := RecordRef2.Field(FieldRef.Number);

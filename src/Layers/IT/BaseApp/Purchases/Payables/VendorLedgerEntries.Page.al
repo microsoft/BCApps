@@ -864,8 +864,8 @@ page 29 "Vendor Ledger Entries"
     var
         CalcRunningVendBalance: Codeunit "Calc. Running Vend. Balance";
         Navigate: Page Navigate;
-        Text12100: Label 'You cannot create the withhold entry from entry %1 because it''s an %2 Document.';
         DimensionSetIDFilter: Page "Dimension Set ID Filter";
+        Text12100: Label 'You cannot create the withhold entry from entry %1 because it''s an %2 Document.';
         HasIncomingDocument: Boolean;
         HasDocumentAttachment: Boolean;
         AmountVisible: Boolean;

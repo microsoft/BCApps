@@ -1130,10 +1130,10 @@ table 5407 "Prod. Order Component"
         ProdOrderBOMComment: Record "Prod. Order Comp. Cmt Line";
         ItemLedgEntry: Record "Item Ledger Entry";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
-        NewQuantity: Decimal;
 #if not CLEAN28
         LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
+        NewQuantity: Decimal;
         IsHandled: Boolean;
     begin
         if Status = Status::Finished then

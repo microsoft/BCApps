@@ -14,13 +14,6 @@ codeunit 144561 "ERM Split VAT"
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
         LibrarySplitVAT: Codeunit "Library - Split VAT";
-        ChangeQuantityTxt: Label 'If you change';
-        DoYouWantToGenerateLinesTxt: Label 'Do you want to generate split VAT lines automatically?';
-        NoLinesTxt: Label 'There are no invoice lines to be used for generating split VAT lines.';
-        RegenerateLinesTxt: Label 'Split VAT Lines have already been generated automatically. Do you want to delete and regenerate them?';
-        TriggerDoesntWorkTxt: Label '%1 change didn''t trigger line re-generation.', Comment = '%1=The field that changed';
-        TriggerShouldNotWorkTxt: Label '%1 change should not trigger line re-generation.', Comment = '%1=The field that changed';
-        WrongLineAmountTxt: Label 'Unexpected amount on the invoice line.';
         LibraryRandom: Codeunit "Library - Random";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -29,6 +22,13 @@ codeunit 144561 "ERM Split VAT"
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryNotificationMgt: Codeunit "Library - Notification Mgt.";
         LibraryInventory: Codeunit "Library - Inventory";
+        ChangeQuantityTxt: Label 'If you change';
+        DoYouWantToGenerateLinesTxt: Label 'Do you want to generate split VAT lines automatically?';
+        NoLinesTxt: Label 'There are no invoice lines to be used for generating split VAT lines.';
+        RegenerateLinesTxt: Label 'Split VAT Lines have already been generated automatically. Do you want to delete and regenerate them?';
+        TriggerDoesntWorkTxt: Label '%1 change didn''t trigger line re-generation.', Comment = '%1=The field that changed';
+        TriggerShouldNotWorkTxt: Label '%1 change should not trigger line re-generation.', Comment = '%1=The field that changed';
+        WrongLineAmountTxt: Label 'Unexpected amount on the invoice line.';
         ChangeTriggeredCalled: Boolean;
         ReGenerateQuestionAsked: Boolean;
         IsInitialized: Boolean;

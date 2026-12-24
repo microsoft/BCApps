@@ -876,8 +876,8 @@ codeunit 144009 "IT - VAT Reporting - Service"
         Customer: Record Customer;
         ServiceHeader: Record "Service Header";
         ServiceLine: Record "Service Line";
-        FieldRef: FieldRef;
         RecordRef: RecordRef;
+        FieldRef: FieldRef;
         LineAmount: Decimal;
     begin
         Initialize();
@@ -1008,8 +1008,8 @@ codeunit 144009 "IT - VAT Reporting - Service"
 
     local procedure ClearField(RecordRef: RecordRef; FieldRef: FieldRef)
     var
-        FieldRef2: FieldRef;
         RecordRef2: RecordRef;
+        FieldRef2: FieldRef;
     begin
         RecordRef2.Open(RecordRef.Number, true); // Open temp table.
         FieldRef2 := RecordRef2.Field(FieldRef.Number);

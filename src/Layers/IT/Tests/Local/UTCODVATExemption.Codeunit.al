@@ -13,10 +13,10 @@ codeunit 144072 "UT COD VAT Exemption"
 
     var
         Assert: Codeunit Assert;
-        DialogErr: Label 'Dialog';
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
+        DialogErr: Label 'Dialog';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

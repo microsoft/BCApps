@@ -184,8 +184,8 @@ codeunit 135023 "Data Migration Status Test"
         VendorDataMigrationFacade: Codeunit "Vendor Data Migration Facade";
         CustomerDataMigrationFacade: Codeunit "Customer Data Migration Facade";
         LibrarySales: Codeunit "Library - Sales";
-        DataMigrationOverview: TestPage "Data Migration Overview";
         CalculationFormula: DateFormula;
+        DataMigrationOverview: TestPage "Data Migration Overview";
     begin
         // [SCENARIO] The Next Task column open the proper page when drilled down
 

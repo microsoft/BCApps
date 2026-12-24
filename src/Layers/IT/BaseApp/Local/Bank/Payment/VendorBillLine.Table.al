@@ -235,9 +235,9 @@ table 12182 "Vendor Bill Line"
 
     var
         VendorBillHeader: Record "Vendor Bill Header";
-        Text1130001: Label '%1 must not be less than zero or greater than %2.';
         VendBillWithhTax: Record "Vendor Bill Withholding Tax";
         DimMgt: Codeunit DimensionManagement;
+        Text1130001: Label '%1 must not be less than zero or greater than %2.';
         WithholdCode: Code[20];
         SocialSecurityCode: Code[20];
         Text12100: Label 'Invoice %1 does not exist.';

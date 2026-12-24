@@ -16,12 +16,12 @@ codeunit 118831 "Create Whse. Journal Template"
     end;
 
     var
-        XxT06000: Label 'T06000';
-        XxT07000: Label 'T07000';
-        XxT08000: Label 'T08000';
         SourceCodeSetup: Record "Source Code Setup";
         "Warehouse Journal Template": Record "Warehouse Journal Template";
         "Create No. Series": Codeunit "Create No. Series";
+        XxT06000: Label 'T06000';
+        XxT07000: Label 'T07000';
+        XxT08000: Label 'T08000';
         XADJMT: Label 'ADJMT';
         XAdjustmentJournal: Label 'Adjustment Journal';
         XWJNLADJ: Label 'WJNL-ADJ';

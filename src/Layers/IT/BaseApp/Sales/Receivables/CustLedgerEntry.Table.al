@@ -356,8 +356,8 @@ table 21 "Cust. Ledger Entry"
             trigger OnValidate()
             var
                 ReminderEntry: Record "Reminder/Fin. Charge Entry";
-                ReminderIssue: Codeunit "Reminder-Issue";
                 PostedPaymentLines: Record "Posted Payment Lines";
+                ReminderIssue: Codeunit "Reminder-Issue";
             begin
                 TestField(Open, true);
                 if "Due Date" <> xRec."Due Date" then begin

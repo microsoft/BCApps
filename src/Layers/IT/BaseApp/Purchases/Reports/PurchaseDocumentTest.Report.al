@@ -817,10 +817,10 @@ report 402 "Purchase Document - Test"
 
                         trigger OnAfterGetRecord()
                         var
+                            VATPostingSetup: Record "VAT Posting Setup";
                             TableID: array[10] of Integer;
                             No: array[10] of Code[20];
                             Fraction: Decimal;
-                            VATPostingSetup: Record "VAT Posting Setup";
                         begin
                             if Number = 1 then
                                 TempPurchaseLine.Find('-')
@@ -1422,9 +1422,9 @@ report 402 "Purchase Document - Test"
             trigger OnAfterGetRecord()
             var
                 VendorMgt: Codeunit "Vendor Mgt.";
+                InclInVATReportValidation: Codeunit "Incl. in VAT Report Validation";
                 TableID: array[10] of Integer;
                 No: array[10] of Code[20];
-                InclInVATReportValidation: Codeunit "Incl. in VAT Report Validation";
             begin
                 DimSetEntry1.SetRange("Dimension Set ID", "Dimension Set ID");
 

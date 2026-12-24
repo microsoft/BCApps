@@ -103,12 +103,12 @@ codeunit 144078 "ERM Extra VAT"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryJournals: Codeunit "Library - Journals";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
         AmountErr: Label '%1 must be %2 in %3.';
         VATPeriodTxt: Label '%1/%2', Comment = '%1=Field Value,%2=Field Value';
         VATPeriodActivityCodeClosedErr: Label 'VAT Period Closed must be equal to ''No''  in Periodic VAT Settlement Entry: VAT Period=%1/%2, Activity Code=%3. Current value is ''Yes''.', Comment = '%1=Field Value,%2=Field Value,%3=Field Value';
         VATFieldErr: Label 'Field %1 contains wrong value';
-        LibraryJournals: Codeunit "Library - Journals";
-        NoSeriesBatch: Codeunit "No. Series - Batch";
         IsInitialized: Boolean;
 
     [Test]

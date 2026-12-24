@@ -237,11 +237,11 @@ page 12111 "Show Computed Withh. Contrib."
     end;
 
     var
-        Text1033: Label 'INPS AND WITHH. TAXES - Vendor - ';
         GenJnlLine: Record "Gen. Journal Line";
         GenJnlLine2: Record "Gen. Journal Line";
         TmpGenJnlLine: Record "Gen. Journal Line" temporary;
         Vend: Record Vendor;
+        Text1033: Label 'INPS AND WITHH. TAXES - Vendor - ';
         PurchSetup: Integer;
 
     local procedure OKOnPush()

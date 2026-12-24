@@ -259,15 +259,15 @@ report 6653 "Combine Return Receipts"
         ReturnRcptLine: Record "Return Receipt Line";
         SalesSetup: Record "Sales & Receivables Setup";
         Cust: Record Customer;
+        OperationType: Record "No. Series";
         LanguageMgt: Codeunit Language;
         SalesCalcDisc: Codeunit "Sales-Calc. Discount";
         SalesPost: Codeunit "Sales-Post";
+        LocalAppMgt: Codeunit LocalApplicationManagement;
         Window: Dialog;
         HideDialog: Boolean;
         NoOfSalesInvErrors: Integer;
         NoOfSalesInv: Integer;
-        OperationType: Record "No. Series";
-        LocalAppMgt: Codeunit LocalApplicationManagement;
         OperationDateFrom: Date;
         OperationDateTo: Date;
         ReportLanguage: Integer;

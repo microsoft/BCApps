@@ -272,9 +272,9 @@ table 12185 "Vendor Bill Withholding Tax"
     }
 
     var
+        Currency: Record Currency;
         Text12100: Label '%1 must be greater than 0.';
         Text12101: Label '%1 %2 does not exist in table %3.';
-        Currency: Record Currency;
 
     [Scope('OnPrem')]
     procedure CalculateWithholdingTax()

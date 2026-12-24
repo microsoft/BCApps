@@ -36,10 +36,10 @@ codeunit 101800 "Create Fixed Asset"
     end;
 
     var
-        XxFA000010: Label 'FA000010';
-        XxFA000020: Label 'FA000020';
         "Fixed Asset": Record "Fixed Asset";
         CA: Codeunit "Make Adjustments";
+        XxFA000010: Label 'FA000010';
+        XxFA000020: Label 'FA000020';
         "Vendor No.": Code[20];
         XFA000010: Label 'FA000010';
         XMercedes300: Label 'Mercedes 300';

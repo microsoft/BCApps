@@ -20,7 +20,6 @@ codeunit 144186 "UT VAT Settlement"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        VATPeriodTxt: Label '2014/13';
         LibraryERM: Codeunit "Library - ERM";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
@@ -29,10 +28,11 @@ codeunit 144186 "UT VAT Settlement"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
+        VATPeriodTxt: Label '2014/13';
         CellEmptyContentErr: Label 'Excel cell''s (row=%1, column=%2) content must not be empty', Comment = '%1 - row, %2 - column';
         PriorPeriodColumnNameTxt: Label 'Prior Period Input VAT';
         CellValueNotFoundErr: Label 'Excel cell (row=%1, column=%2) value is not found.', Comment = '%1 - row, %2 - column';
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         IsInitialized: Boolean;
 
     [Test]

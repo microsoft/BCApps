@@ -78,12 +78,12 @@ codeunit 144054 "UT TAB Auto Payment"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         DialogErr: Label 'Dialog';
         IBANMandatoryMsg: Label 'The field IBAN is mandatory.';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LineMustNotExistsErr: Label '%1 must not exists.';
         NotAssignedErr: Label '%1 not assigned.';
-        LibraryRandom: Codeunit "Library - Random";
 
     [Test]
     [HandlerFunctions('ConfirmHandler')]

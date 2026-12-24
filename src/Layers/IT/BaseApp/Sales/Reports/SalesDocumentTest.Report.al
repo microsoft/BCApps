@@ -1516,9 +1516,9 @@ report 202 "Sales Document - Test"
 
             trigger OnAfterGetRecord()
             var
+                InclInVATReportValidation: Codeunit "Incl. in VAT Report Validation";
                 TableID: array[10] of Integer;
                 No: array[10] of Code[20];
-                InclInVATReportValidation: Codeunit "Incl. in VAT Report Validation";
             begin
                 DimSetEntry1.SetRange("Dimension Set ID", "Dimension Set ID");
 

@@ -1913,11 +1913,11 @@ codeunit 144010 "IT - VAT Reporting - Get Lines"
         SalesLine: Record "Sales Line";
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
+        VATEntry: Record "VAT Entry";
         LineAmount: Decimal;
         OrderAmount: Decimal;
         AccountNo: Code[20];
         DocumentNo: Code[20];
-        VATEntry: Record "VAT Entry";
     begin
         Initialize();
 
@@ -2019,8 +2019,8 @@ codeunit 144010 "IT - VAT Reporting - Get Lines"
         SalesLine: Record "Sales Line";
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        LineAmount: Decimal;
         VATEntry: Record "VAT Entry";
+        LineAmount: Decimal;
     begin
         Initialize();
 

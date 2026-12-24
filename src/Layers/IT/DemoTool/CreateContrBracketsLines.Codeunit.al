@@ -9,9 +9,9 @@ codeunit 161309 "Create Contr. Brackets Lines"
     end;
 
     var
+        ContributionBracketLine: Record "Contribution Bracket Line";
         XxA2000P: Label 'A2000P';
         XxA2000V: Label 'A2000V';
-        ContributionBracketLine: Record "Contribution Bracket Line";
 
     procedure InsertData("Code": Code[10]; Amount: Decimal; TaxableBasePercent: Decimal; ContributionType: Option)
     begin

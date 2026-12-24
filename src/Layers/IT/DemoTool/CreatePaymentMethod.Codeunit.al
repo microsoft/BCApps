@@ -20,15 +20,15 @@ codeunit 101289 "Create Payment Method"
     end;
 
     var
+        "Payment Method": Record "Payment Method";
+        "G/L Account": Record "G/L Account";
+        CA: Codeunit "Make Adjustments";
         XxWWBUSD: Label 'WWB-USD';
         XxBANKTRANSF: Label 'BANKTRANSF';
         XxBB: Label 'BB';
         XxRIBA: Label 'RIBA';
         XBankReceipt: Label 'Bank Receipt';
         XxRB: Label 'RB';
-        "Payment Method": Record "Payment Method";
-        "G/L Account": Record "G/L Account";
-        CA: Codeunit "Make Adjustments";
         XGIRO: Label 'GIRO';
         XGirotransfer: Label 'Giro transfer';
         XBANK: Label 'BANK';

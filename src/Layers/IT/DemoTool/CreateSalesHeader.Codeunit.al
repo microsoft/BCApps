@@ -55,13 +55,13 @@ codeunit 101036 "Create Sales Header"
     end;
 
     var
-        XxITVNSLS: Label 'IT-VN-SLS';
-        XxEXTVNSLS: Label 'EXT-VN-SLS';
-        XxEUVNSLS: Label 'EU-VN-SLS';
         CurrencyExchRate: Record "Currency Exchange Rate";
         "Sales Header": Record "Sales Header";
         DemoDataSetup: Record "Demo Data Setup";
         CA: Codeunit "Make Adjustments";
+        XxITVNSLS: Label 'IT-VN-SLS';
+        XxEXTVNSLS: Label 'EXT-VN-SLS';
+        XxEUVNSLS: Label 'EU-VN-SLS';
         i: Integer;
         "Date Displacement": Text[1];
 

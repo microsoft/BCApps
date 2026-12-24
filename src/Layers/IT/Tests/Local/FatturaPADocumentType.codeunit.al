@@ -170,10 +170,10 @@ codeunit 144210 "FatturaPA Document Type"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         FatturaDocType: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Export]
         // [SCENARIO 352458] A FatturaPA xml file has Fattura Document Type code manually entered in the sales document
@@ -197,10 +197,10 @@ codeunit 144210 "FatturaPA Document Type"
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         FatturaDocType: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Export]
         // [SCENARIO 352458] A FatturaPA xml file has Fattura Document Type code manually entered in the service document

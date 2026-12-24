@@ -111,7 +111,6 @@ codeunit 144190 "IT - Annual VAT Communication"
     end;
 
     var
-        FieldNotFoundErr: Label 'Field %1 is not available.', Comment = '.';
         LibraryERM: Codeunit "Library - ERM";
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryRandom: Codeunit "Library - Random";
@@ -119,6 +118,7 @@ codeunit 144190 "IT - Annual VAT Communication"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         Assert: Codeunit Assert;
+        FieldNotFoundErr: Label 'Field %1 is not available.', Comment = '.';
         IsInitialized: Boolean;
         SalesOfCapitalGoodsLbl: Label 'Sales of capital goods';
         PurchaseOfCapitalGoodsLbl: Label 'Purchases of capital goods';
