@@ -324,9 +324,9 @@ page 9303 "Blanket Sales Orders"
 
                 trigger OnAction()
                 var
-                    ApprovalsMgmt: Codeunit "Approvals Mgmt.";
                     SalesHeader: Record "Sales Header";
                     CreateRepeatingOrder: Report "Create Recurring Orders";
+                    ApprovalsMgmt: Codeunit "Approvals Mgmt.";
                 begin
                     if Rec."Recurring Group Code" = '' then begin
                         if ApprovalsMgmt.PrePostApprovalCheckSales(Rec) then

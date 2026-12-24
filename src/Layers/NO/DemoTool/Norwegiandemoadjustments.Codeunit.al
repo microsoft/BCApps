@@ -39,13 +39,13 @@ codeunit 160803 "Norwegian demo-adjustments"
 #if not CLEAN29
         VATProdPostGrp: Record "VAT Product Posting Group";
 #endif
+        ConvertGLAcc: Report "Convert GL Accounts";
+        ConvertFormels: Report "Convert Formulas";
         CreateDemostrationData: Codeunit "Create Demonstration Data";
         ImportConvertScheme: Codeunit "GL Account Convert Scheme";
         IndentGLAcc: Codeunit "G/L Account conveted -Indent";
         ImportAccSch: Codeunit "Import GLAcc. Scheme";
         CreatePmtTypeAbroad: Codeunit "Create Payment Type (abroad)";
-        ConvertGLAcc: Report "Convert GL Accounts";
-        ConvertFormels: Report "Convert Formulas";
 #if not CLEAN29
         xOUTSIDE: Label 'OUTSIDE';
 #endif

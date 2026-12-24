@@ -13,8 +13,6 @@
         ServPEPPOLManagement: Codeunit "PEPPOL30";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryPaymentFormat: Codeunit "Library - Payment Format";
-        NamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
-        TableErrorMsg: Label '%1 Line:%2', Comment = '%1 - error message, %2 - line number';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryIncomingDocuments: Codeunit "Library - Incoming Documents";
         LibraryERM: Codeunit "Library - ERM";
@@ -26,6 +24,9 @@
         LibraryItemReference: Codeunit "Library - Item Reference";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        FileManagement: Codeunit "File Management";
+        NamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
+        TableErrorMsg: Label '%1 Line:%2', Comment = '%1 - error message, %2 - line number';
         AssertMsg: Label '%1 Field:"%2" different from expected.', Comment = '%1 - error message, %2 - field number';
         SalesLineCodeTxt: Label 'SL';
         SalesHeaderCodeTxt: Label 'SH';
@@ -35,7 +36,6 @@
         SalesHeaderDescriptionTxt: Label 'Sales Header';
         IncorrectNamespaceErr: Label 'The imported file contains unsupported namespace "%1". The supported namespace is ''%2''.', Comment = '%1=File XML Namespace,%2=Supported XML Namespace';
         UTF8Txt: Label 'UTF-8', Locked = true;
-        FileManagement: Codeunit "File Management";
         CannotCreateErr: Label 'Cannot create the document. Make sure the data exchange definition is correct.';
         CannotFindColumnErr: Label 'Cannot find Column No. %1 for Line Definition %2.', Comment = '%1 - column number,%2 - line definition code';
         AutomMsg: Label 'selected Incoming Documents.\\Are you sure you want to create documents manually?';

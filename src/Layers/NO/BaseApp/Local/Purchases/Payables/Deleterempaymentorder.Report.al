@@ -112,14 +112,14 @@ report 15000004 "Delete rem. payment order"
     }
 
     var
+        AccountingPeriod: Record "Accounting Period";
+        WaitingJournalLine: Record "Waiting Journal";
         Text000: Label 'Only payment orders in closed accounting periods can be deleted.\Starting date %1 is prior to the first closed accounting period.';
         Text002: Label 'Only payment orders in closed accounting periods can be deleted.\Ending date %1 is after the last closed accounting period.';
         Text003: Label 'There are %1 payment orders in the period.\Delete?';
         Text004: Label 'There are no remittance payment orders in the period.';
         Text005: Label 'Deleting remittance payment order...\Deleting  @1@@@@@@@@@@@@@@@@@@@';
         Text007: Label 'Only the payment order in closed accounting periods can be closed.\Not all periods are closed.';
-        AccountingPeriod: Record "Accounting Period";
-        WaitingJournalLine: Record "Waiting Journal";
         Window: Dialog;
         StartDate: Date;
         EndDate: Date;

@@ -402,12 +402,12 @@ codeunit 144200 "Recurring Orders Tests"
         SalesOrderLine: Record "Sales Line";
         RecurringGroup: Record "Recurring Group";
         Item: Record Item;
+        PriceListLine: Record "Price List Line";
         LibraryPriceCalculation: Codeunit "Library - Price Calculation";
         NewDF: DateFormula;
         PriceChoice: Integer;
         ProcessingDate: Date;
         OriginalDate: Date;
-        PriceListLine: Record "Price List Line";
     begin
         Initialize();
         LibraryPriceCalculation.EnableExtendedPriceCalculation();

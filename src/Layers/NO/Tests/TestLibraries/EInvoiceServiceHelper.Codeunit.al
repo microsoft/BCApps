@@ -10,8 +10,8 @@ codeunit 143010 "E-Invoice Service Helper"
         LibraryERM: Codeunit "Library - ERM";
         LibraryService: Codeunit "Library - Service";
         LibraryRandom: Codeunit "Library - Random";
-        TestValueTxt: Label 'Test Value';
         EInvoiceSalesHelper: Codeunit "E-Invoice Sales Helper";
+        TestValueTxt: Label 'Test Value';
 
     [Scope('OnPrem')]
     procedure SetupEInvoiceForService(Path: Text)

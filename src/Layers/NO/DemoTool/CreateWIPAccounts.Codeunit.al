@@ -131,6 +131,8 @@ codeunit 119032 "Create WIP Accounts"
         GLAccountCategory: Record "G/L Account Category";
         Adjust: Codeunit "Make Adjustments";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
+        CreateGLAccount: Codeunit "Create G/L Account";
         XDirectCostAppliedRetail: Label 'Direct Cost Applied, Retail';
         XOverheadAppliedRetail: Label 'Overhead Applied, Retail';
         XPurchaseVarianceRetail: Label 'Purchase Variance, Retail';
@@ -150,8 +152,6 @@ codeunit 119032 "Create WIP Accounts"
         XMfgOverheadVariance: Label 'Mfg. Overhead Variance';
         XTotalVariance: Label 'Total Variance';
         XWIPAccountFinishedgoods: Label 'WIP Account, Finished goods';
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
-        CreateGLAccount: Codeunit "Create G/L Account";
         XCapacities: Label 'Capacities';
         XCUSTDOM: Label 'CUSTDOM';
         XCUSTFOR: Label 'CUSTFOR';

@@ -19,8 +19,6 @@ codeunit 10637 "Import CAMT054"
     end;
 
     var
-        UnexpectedStatusErr: Label 'Unexpected status %1.', Comment = '%1 is the status.';
-        UnknownStatusErr: Label 'Unknown status %1.', Comment = '%1 is the status.';
         RemittancePaymentOrder: Record "Remittance Payment Order";
         CurrentGenJournalLine: Record "Gen. Journal Line";
         LatestRemittanceAccount: Record "Remittance Account";
@@ -28,6 +26,8 @@ codeunit 10637 "Import CAMT054"
         GLSetup: Record "General Ledger Setup";
         XMLDOMManagement: Codeunit "XML DOM Management";
         ImportSEPACommon: Codeunit "Import SEPA Common";
+        UnexpectedStatusErr: Label 'Unexpected status %1.', Comment = '%1 is the status.';
+        UnknownStatusErr: Label 'Unknown status %1.', Comment = '%1 is the status.';
         XmlDocumentCAMT054: DotNet XmlDocument;
         XmlNamespaceManagerCAMT054: DotNet XmlNamespaceManager;
         NumberApproved: Integer;

@@ -9,8 +9,8 @@ codeunit 143017 "E-Invoice Reminder Helper"
         EInvoiceHelper: Codeunit "E-Invoice Helper";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
-        TestValueTxt: Label 'Test Value';
         EInvoiceSalesHelper: Codeunit "E-Invoice Sales Helper";
+        TestValueTxt: Label 'Test Value';
 
     [Scope('OnPrem')]
     procedure CreateReminder(): Code[20]

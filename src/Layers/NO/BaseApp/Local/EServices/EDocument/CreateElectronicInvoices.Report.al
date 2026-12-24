@@ -152,13 +152,13 @@ report 10640 "Create Electronic Invoices"
     end;
 
     var
-        Text000: Label 'One or more invoice documents that match your filter criteria are not electronic invoices and will be skipped.\\Do you want to continue?';
-        Text001: Label 'One or more invoice documents that match your filter criteria have been created before.\\Do you want to continue?';
-        Text002: Label 'Successfully created %1 electronic invoice documents.';
 #if not CLEAN29
         TempEInvoiceTransferFile: Record "E-Invoice Transfer File" temporary;
 #endif
         SegManagement: Codeunit SegManagement;
+        Text000: Label 'One or more invoice documents that match your filter criteria are not electronic invoices and will be skipped.\\Do you want to continue?';
+        Text001: Label 'One or more invoice documents that match your filter criteria have been created before.\\Do you want to continue?';
+        Text002: Label 'Successfully created %1 electronic invoice documents.';
         Counter: Integer;
         Text003: Label 'Nothing to create.';
         LogInteraction: Boolean;
