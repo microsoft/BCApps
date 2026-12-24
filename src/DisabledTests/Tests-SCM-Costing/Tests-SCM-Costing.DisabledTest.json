@@ -116,6 +116,12 @@
   {
     "codeunitId": 137614,
     "codeunitName": "SCM Costing Rollup Sev 3",
+    "method": "B256325_PostOutputJournalWithAppliesToEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137614,
+    "codeunitName": "SCM Costing Rollup Sev 3",
     "method": "B292993_GLEntriesAfterPostToGL",
     "scope": "BCApps"
   },

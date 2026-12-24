@@ -492,6 +492,90 @@
     "scope": "BCApps"
   },
   {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckUsingNoVATForReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckUsingVATForReverseCharge",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATAmountOnPurchCrMemoWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATAmountOnPurchInvoiceWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATAmtOnPurchInvoiceWithSingleLineNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATAmtOnPurchInvoiceWithSingleLineReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATBaseAmountOnPurchaseInvoiceWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "CheckVATBaseAmountOnSalesInvoiceWithReverseVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "PurchaseDocumentTotalsOnSequenceOfUpdateLineAmountAndNonDeductibleVATPercent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "PurchaseDocumentUpdateDeferralCodeAndNonDeductibleVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "VATBaseAmountOnVATEntriesWithVATBaseDiscountAnd100PctNonDeductibleVATNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "VATBaseAmountOnVATEntriesWithVATBaseDiscountAnd100PctNonDeductibleVATReverseChargeVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "VATBaseAmountOnVATEntriesWithVATBaseDiscountAnd70PctNonDeductibleVATNormalVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Non-Deductible VAT Tests",
+    "method": "VATBaseAmountOnVATEntriesWithVATBaseDiscountAnd70PctNonDeductibleVATReverseChargeVAT",
+    "scope": "BCApps"
+  },
+  {
     "codeunitId": 144001,
     "codeunitName": "MX CFDI",
     "method": "TimeZoneRequestStampPayment",
@@ -1622,6 +1706,12 @@
   {
     "codeunitId": 144008,
     "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesCurrencyCodesMustFail",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
     "method": "VerifyPaymentInformationXMLNodesMultiCurrencyNonEuro",
     "scope": "BCApps"
   },
@@ -1809,6 +1899,12 @@
     "codeunitId": 144011,
     "codeunitName": "SEPADD08 IntegrationTest - BE",
     "method": "ExportSEPADomJnlLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144012,
+    "codeunitName": "Checklist Revenue and VAT Test",
+    "method": "AmountVATBaseDiffIncludedDataItem",
     "scope": "BCApps"
   },
   {
@@ -2697,6 +2793,12 @@
     "codeunitId": 144078,
     "codeunitName": "SEPA.09 CT Functional Test",
     "method": "XmlFilePaymentInformationHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "CalculateSubcontractsWithBlockedAndNonBlockedItems",
     "scope": "BCApps"
   },
   {
@@ -4053,6 +4155,36 @@
     "codeunitId": 144122,
     "codeunitName": "ERM Purchase VAT EC Calculate",
     "method": "VATEntryGLEntryAmountsOnPostedPurchaseInvoicePriceInclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWhenLimitIsZero",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndEmptyPaymentTypeCodeAbroadConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndEmptySpecConfirmYes",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndFilledPaymentTypeCodeAbroad",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndFilledSpec",
     "scope": "BCApps"
   },
   {

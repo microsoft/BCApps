@@ -38,6 +38,18 @@
   {
     "codeunitId": 139624,
     "codeunitName": "E-Doc E2E Test",
+    "method": "ImportPEPPOLInvoiceWithHierarchicalLineIds",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139624,
+    "codeunitName": "E-Doc E2E Test",
+    "method": "ImportPEPPOLInvoiceWithTextOnlyDocumentReferences",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139624,
+    "codeunitName": "E-Doc E2E Test",
     "method": "InterfaceAsyncSendingSuccess26",
     "scope": "BCApps"
   },

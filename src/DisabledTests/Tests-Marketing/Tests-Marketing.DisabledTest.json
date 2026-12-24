@@ -30,6 +30,12 @@
     "scope": "BCApps"
   },
   {
+    "codeunitId": 134640,
+    "codeunitName": "Sales E2E",
+    "method": "TestCustomerLastStatementNo",
+    "scope": "BCApps"
+  },
+  {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
     "method": "CreateDuplicateContactFromBankAcc",

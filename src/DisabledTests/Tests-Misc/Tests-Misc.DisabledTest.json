@@ -1916,6 +1916,12 @@
   {
     "codeunitId": 139197,
     "codeunitName": "DocumentSendingPostTests",
+    "method": "TestPrintPostedSalesShipments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139197,
+    "codeunitName": "DocumentSendingPostTests",
     "method": "TestSendingFailsIfElectronicFormatCannotBeFound",
     "scope": "BCApps"
   },

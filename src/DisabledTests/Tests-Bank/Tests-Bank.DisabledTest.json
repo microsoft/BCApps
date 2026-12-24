@@ -32,6 +32,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustCertainMatchAndDocNoAndAmountWithAmountTolerance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
     "method": "TestCustDocAndMultipleAmountMatch",
     "scope": "BCApps"
   },
@@ -50,6 +56,12 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustMultipleAmountMatchWithAmountTolerance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
     "method": "TestCustNoMatchCustLegerEntriesDisabled",
     "scope": "BCApps"
   },
@@ -62,7 +74,19 @@
   {
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustSingleAmountMatchWithAmountPercentageTolerance",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
     "method": "TestCustSingleAmountMatchWithAmountToleranceLowerRange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustomerMultipleMatchAllEntriesAppliedOneUnderPaid",
     "scope": "BCApps"
   },
   {
@@ -81,6 +105,12 @@
     "codeunitId": 134261,
     "codeunitName": "Bank Pmt. Appl. Algorithm",
     "method": "TestSalesBankAccLedgerEntrySingleAmountMatch",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestVendSingleAmountMatchWithAmountPercentageTolerance",
     "scope": "BCApps"
   },
   {

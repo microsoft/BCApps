@@ -222,6 +222,30 @@
     "scope": "BCApps"
   },
   {
+    "codeunitId": 136145,
+    "codeunitName": "Service Contracts II",
+    "method": "PostedServiceCrMemoFromContractForCustomerPricesExclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136145,
+    "codeunitName": "Service Contracts II",
+    "method": "PostedServiceCrMemoFromContractForCustomerPricesInclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136145,
+    "codeunitName": "Service Contracts II",
+    "method": "PostedServiceInvoiceFromContractForCustomerPricesExclVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136145,
+    "codeunitName": "Service Contracts II",
+    "method": "PostedServiceInvoiceFromContractForCustomerPricesInclVAT",
+    "scope": "BCApps"
+  },
+  {
     "codeunitId": 136146,
     "codeunitName": "Service Item Tracking",
     "method": "AvailabilityWarningAfterLotNoLookupOnItemTrackingPage",

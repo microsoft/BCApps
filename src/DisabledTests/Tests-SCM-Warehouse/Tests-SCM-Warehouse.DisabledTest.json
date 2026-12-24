@@ -140,7 +140,19 @@
   {
     "codeunitId": 137159,
     "codeunitName": "SCM Warehouse VII",
+    "method": "InvtMovementProhibitsExceedingBinMaxCubageOnSplitLineMovements",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137159,
+    "codeunitName": "SCM Warehouse VII",
     "method": "InvtMvmtIsRegisteredEvenIfQtyInAOIsMoreThanInBinContent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137159,
+    "codeunitName": "SCM Warehouse VII",
+    "method": "VerifyPickRegistersAfterDeletingPickWithChangedSerial",
     "scope": "BCApps"
   },
   {

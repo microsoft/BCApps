@@ -134,6 +134,12 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoSeveralInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
     "method": "CancelFinChargeMemoSunshine",
     "scope": "BCApps"
   },
@@ -182,7 +188,25 @@
   {
     "codeunitId": 134924,
     "codeunitName": "ERM Cues",
+    "method": "CompletelyReservedFromStockActivitiesCue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134924,
+    "codeunitName": "ERM Cues",
+    "method": "CompletelyReservedFromStockSalesCue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134924,
+    "codeunitName": "ERM Cues",
     "method": "DelayedOrdersCountOnSalesCue",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134924,
+    "codeunitName": "ERM Cues",
+    "method": "ReservedFromStockActivitiesCueWithNonInventoryItem",
     "scope": "BCApps"
   },
   {

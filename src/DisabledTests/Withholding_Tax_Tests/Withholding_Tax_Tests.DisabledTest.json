@@ -8,6 +8,12 @@
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
+    "method": "InvoiceToCreditMemoApplyUnapply",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148321,
+    "codeunitName": "ERM Withholding Tax Tests I",
     "method": "MultipleGenJournalWithDiffAccountTypeAmountOnGLEntry",
     "scope": "BCApps"
   },
