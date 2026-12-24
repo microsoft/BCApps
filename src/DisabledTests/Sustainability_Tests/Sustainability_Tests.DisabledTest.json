@@ -170,6 +170,18 @@
   {
     "codeunitId": 148218,
     "codeunitName": "Sustainability Service Tests",
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148218,
+    "codeunitName": "Sustainability Service Tests",
+    "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPartiallyPostedWithShipAndInvoiceForResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148218,
+    "codeunitName": "Sustainability Service Tests",
     "method": "SustainabilityValueEntryShouldBeCreatedWhenServiceDocumentIsPostedWithShipAndConsume",
     "scope": "BCApps"
   },
