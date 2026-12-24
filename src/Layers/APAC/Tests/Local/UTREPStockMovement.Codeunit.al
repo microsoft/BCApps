@@ -11,6 +11,8 @@ codeunit 141072 "UT REP Stock Movement"
     var
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         DocumentNoCap: Label 'Item_Ledger_Entry__Document_No__';
         EntryTypeCap: Label 'Item_Ledger_Entry__Entry_Type_';
         ItemNoCap: Label 'Item__No__';
@@ -20,8 +22,6 @@ codeunit 141072 "UT REP Stock Movement"
         TotalQuantityCap: Label 'TotalQuantity';
         TotalPositiveCap: Label 'TotalPos';
         TotalNegativeCap: Label 'TotalNeg';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryRandom: Codeunit "Library - Random";
 
     [HandlerFunctions('StockMovementRequestPageHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]

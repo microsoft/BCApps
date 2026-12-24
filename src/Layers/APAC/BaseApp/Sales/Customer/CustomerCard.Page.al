@@ -2747,8 +2747,8 @@ page 21 "Customer Card"
 
     var
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
-        CalendarMgmt: Codeunit "Calendar Management";
         PostDatedCheck: Record "Post Dated Check Line";
+        CalendarMgmt: Codeunit "Calendar Management";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         CRMIntegrationManagement: Codeunit "CRM Integration Management";
         CustomerMgt: Codeunit "Customer Mgt.";

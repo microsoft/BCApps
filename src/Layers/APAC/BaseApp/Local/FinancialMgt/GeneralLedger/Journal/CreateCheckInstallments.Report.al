@@ -122,10 +122,12 @@ report 28091 "Create Check Installments"
     }
 
     var
+        PostDatedCheck: Record "Post Dated Check Line";
+        GLSetup: Record "General Ledger Setup";
+        TempPostDatedCheck: Record "Post Dated Check Line";
+        "Period Length": DateFormula;
         NoInstallments: Integer;
         "Interest %": Decimal;
-        "Period Length": DateFormula;
-        PostDatedCheck: Record "Post Dated Check Line";
         LineNo: Integer;
         TempAmount: Decimal;
         i: Integer;
@@ -134,9 +136,7 @@ report 28091 "Create Check Installments"
         NextDocNo: Code[20];
         Text000: Label 'The number of Installments should be greater than 1';
         text001: Label 'Please enter Start Document No ';
-        GLSetup: Record "General Ledger Setup";
         AmountExcVAT: Decimal;
-        TempPostDatedCheck: Record "Post Dated Check Line";
         CheckNo: Code[20];
 
     [Scope('OnPrem')]
@@ -149,8 +149,8 @@ report 28091 "Create Check Installments"
     procedure CalAmtExcVAT() VATBaseAmt: Decimal
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        AmtVAT: Decimal;
         PurchInvLine: Record "Purch. Inv. Line";
+        AmtVAT: Decimal;
     begin
         if TempPostDatedCheck."Account Type" = TempPostDatedCheck."Account Type"::Vendor then
             if (TempPostDatedCheck."Applies-to Doc. Type" = TempPostDatedCheck."Applies-to Doc. Type"::Invoice) and

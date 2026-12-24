@@ -17,11 +17,6 @@ codeunit 141021 "ERM Electronic - Banking"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         LibraryUtility: Codeunit "Library - Utility";
-        EFTTypeBlankErr: Label 'EFT Type must not be blank';
-        ValueMustBeSameMsg: Label 'Value must be same.';
-        ValueMustExistMsg: Label 'Value must be exist.';
-        WrongRegNoErr: Label 'Wrong Company Registration Number';
-        WrongRegNoLblErr: Label 'Wrong "ABN" field caption';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibraryPaymentExport: Codeunit "Library - Payment Export";
@@ -29,6 +24,11 @@ codeunit 141021 "ERM Electronic - Banking"
         ERMElectronicBanking: Codeunit "ERM Electronic - Banking";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        EFTTypeBlankErr: Label 'EFT Type must not be blank';
+        ValueMustBeSameMsg: Label 'Value must be same.';
+        ValueMustExistMsg: Label 'Value must be exist.';
+        WrongRegNoErr: Label 'Wrong Company Registration Number';
+        WrongRegNoLblErr: Label 'Wrong "ABN" field caption';
         IsInitialized: Boolean;
         NothingToExportErr: Label 'There is nothing to export.';
         CancelExportRequiredErr: Label 'You cannot delete line number %3 in journal template name %1, journal batch name %2 because it has been exported. You must cancel the export first.', Comment = '%1 - journal template name, %2 - journal batch name, %3 - line number';

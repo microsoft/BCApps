@@ -389,6 +389,8 @@ report 14303 "WHT Certificate"
         PurchSetup: Record "Purchases & Payables Setup";
         WHTEntry2: Record "WHT Entry";
         WHTPostingSetup: Record "WHT Posting Setup";
+        PayToVendor: Record Vendor;
+        PaytoCustomer: Record Customer;
         FormatAddr: Codeunit "Format Address";
         ReportManagementAPAC: Codeunit "Report Management APAC";
         TotalAmountLCY: Decimal;
@@ -408,9 +410,7 @@ report 14303 "WHT Certificate"
         CheckBox53: Code[10];
         CheckBox55: Code[10];
         PayToVendAddr: array[8] of Text[100];
-        PayToVendor: Record Vendor;
         PrintPayToVendor: Boolean;
-        PaytoCustomer: Record Customer;
         Text1500001: Label 'Please enter Bill-to/Pay-to Vendor No. and Original Document No. ';
         Text1500000Lbl: Label 'Withholding Certificate';
         WHT_Registration_IDCaptionLbl: Label 'WHT Registration ID';

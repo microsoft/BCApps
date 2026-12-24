@@ -13,15 +13,15 @@
         LibraryAPACLocalization: Codeunit "Library - APAC Localization";
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
-        ValueMustBeSameMsg: Label 'Value must be same.';
         LibraryJournals: Codeunit "Library - Journals";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        WHTAccountCodeEmptyErr: Label '%1 must have a value in WHT Posting Setup: WHT Business Posting Group=%2, WHT Product Posting Group=%3. It cannot be zero or empty.';
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        ValueMustBeSameMsg: Label 'Value must be same.';
+        WHTAccountCodeEmptyErr: Label '%1 must have a value in WHT Posting Setup: WHT Business Posting Group=%2, WHT Product Posting Group=%3. It cannot be zero or empty.';
         IsInitialized: Boolean;
 
     [Test]

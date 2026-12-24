@@ -1934,13 +1934,13 @@ page 51 "Purchase Invoice"
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
         ReportPrint: Codeunit "Test Report-Print";
         UserMgt: Codeunit "User Setup Management";
-        VendorExchangeRateACYEditable: Boolean;
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         OfficeMgt: Codeunit "Office Management";
         FormatAddress: Codeunit "Format Address";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
         ChangeExchangeRate: Page "Change Exchange Rate";
+        VendorExchangeRateACYEditable: Boolean;
         StatusStyleTxt: Text;
         HasIncomingDocument: Boolean;
         DocNoVisible: Boolean;

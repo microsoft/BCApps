@@ -420,6 +420,9 @@ report 28163 "G/L Detail Trial Balance"
     end;
 
     var
+        GLAccount2: Record "G/L Account";
+        Period: Record Date;
+        FiltreDateCalc: Codeunit "DateFilter-Calc";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
@@ -428,8 +431,6 @@ report 28163 "G/L Detail Trial Balance"
         Text006: Label 'Balance at %1 ';
         Text007: Label 'Balance at %1';
         Text008: Label 'Total';
-        GLAccount2: Record "G/L Account";
-        FiltreDateCalc: Codeunit "DateFilter-Calc";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;
@@ -442,7 +443,6 @@ report 28163 "G/L Detail Trial Balance"
         "Filter": Text[250];
         Text010: Label 'The selected starting date %1 is not the start of a %2.';
         Text011: Label 'The selected ending date %1 is not the end of a %2.';
-        Period: Record Date;
         FiscalYearStatusText: Text[80];
         TotalByInt: Integer;
         Text009Lbl: Label 'This report includes simulation entries.';

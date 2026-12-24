@@ -495,9 +495,10 @@ report 16628 "Annual Information Return  WHT"
     }
 
     var
-        LastFieldNo: Integer;
         CI: Record "Company Information";
         WHTEntry1: Record "WHT Entry";
+        Vend: Record Vendor;
+        LastFieldNo: Integer;
         rcount: Integer;
         ForMonth: Integer;
         AmtJan: Decimal;
@@ -514,7 +515,6 @@ report 16628 "Annual Information Return  WHT"
         AmtDec: Decimal;
         CurrYear: Integer;
         VendName: Text[30];
-        Vend: Record Vendor;
         ForYear: Integer;
         i: Integer;
         j: Integer;

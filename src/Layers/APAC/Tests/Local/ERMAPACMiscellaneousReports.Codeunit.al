@@ -16,6 +16,7 @@ codeunit 141076 "ERM APAC Miscellaneous Reports"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
         AmtRcdNotInvoicedCap: Label 'Purchase_Line__Amt__Rcd__Not_Invoiced_';
         BuyFromVendorNoFilterTxt: Label '%1|%2';
         NextRowExistMsg: Label 'Next Row exist.';
@@ -26,7 +27,6 @@ codeunit 141076 "ERM APAC Miscellaneous Reports"
         ReceivedQuantityCap: Label 'ReceivedQty';
         ReceivedCostCap: Label 'ReceivedCost';
         TotalBalanceAmountCap: Label 'TotalBalanceAmount';
-        LibraryUtility: Codeunit "Library - Utility";
         RoundingFactor: Option " ",Tens,Hundreds,Thousands,"Hundred Thousands",Millions;
 
     [Test]

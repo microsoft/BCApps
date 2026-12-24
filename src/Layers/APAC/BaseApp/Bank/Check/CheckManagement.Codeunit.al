@@ -54,6 +54,8 @@ codeunit 367 CheckManagement
         FALedgEntry: Record "FA Ledger Entry";
         BankAccLedgEntry3: Record "Bank Account Ledger Entry";
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        Vendor: Record Vendor;
+        VendorPostingGr: Record "Vendor Posting Group";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         UpdateAnalysisView: Codeunit "Update Analysis View";
         NextCheckEntryNo: BigInteger;
@@ -65,8 +67,6 @@ codeunit 367 CheckManagement
         PaymentOrRefundErr: Label '%1 must be either %2 or %3.', Comment = '%1=Document Type for the payment., %2=Payment Document Type., %3=Refund Document Type.';
         BankAccountTypeErr: Label 'Either the %1 or the %2 must refer to a Bank Account.', Comment = '%1=Account type., %2=Balancing Account type.';
         NoAppliedEntryErr: Label 'Cannot find an applied entry within the specified filter.';
-        Vendor: Record Vendor;
-        VendorPostingGr: Record "Vendor Posting Group";
 
     /// <summary>
     /// Creates a new check ledger entry with sequential numbering and duplicate validation.

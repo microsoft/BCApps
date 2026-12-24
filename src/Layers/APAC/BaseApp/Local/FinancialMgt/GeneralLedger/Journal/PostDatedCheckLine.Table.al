@@ -559,26 +559,27 @@ table 28090 "Post Dated Check Line"
         Customer: Record Customer;
         Vendor: Record Vendor;
         CurrExchRate: Record "Currency Exchange Rate";
-        CurrencyCode: Code[20];
         Currency: Record Currency;
         GLAccount: Record "G/L Account";
         GenJnlLine: Record "Gen. Journal Line";
-        JournalBatch: Page "General Journal Batches";
         JnlBatch: Record "Gen. Journal Batch";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        SalesSetup: Record "Sales & Receivables Setup";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PurchSetup: Record "Purchases & Payables Setup";
         GenJnlApply: Codeunit "Gen. Jnl.-Apply";
         CustEntrySetApplID: Codeunit "Cust. Entry-SetAppl.ID";
         VendEntrySetApplID: Codeunit "Vend. Entry-SetAppl.ID";
+        DimMgt: Codeunit DimensionManagement;
+        JournalBatch: Page "General Journal Batches";
+        ApplyCustEntries: Page "Apply Customer Entries";
+        ApplyVendEntries: Page "Apply Vendor Entries";
+        CurrencyCode: Code[20];
         TempAmount: Decimal;
         AccNo: Code[20];
         FromCurrencyCode: Code[10];
         ToCurrencyCode: Code[10];
         AccType: Option "G/L Account",Customer,Vendor,"Bank Account","Fixed Asset";
-        ApplyCustEntries: Page "Apply Customer Entries";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        SalesSetup: Record "Sales & Receivables Setup";
-        ApplyVendEntries: Page "Apply Vendor Entries";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        PurchSetup: Record "Purchases & Payables Setup";
         Text002: Label 'cannot be specified without %1';
         Text009: Label 'LCY';
         Text003: Label 'The %1 in the %2 will be changed from %3 to %4.\';
@@ -586,7 +587,6 @@ table 28090 "Post Dated Check Line"
         Text005: Label 'The update has been interrupted to respect the warning.';
         Text006: Label 'must be negative';
         Text007: Label 'must be positive';
-        DimMgt: Codeunit DimensionManagement;
 
     local procedure GetCurrency()
     begin
