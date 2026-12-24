@@ -137,6 +137,8 @@ codeunit 5069 "Word Template Interactions"
                 InteractionMergeData."Contact No." := InteractionLogEntry."Contact No.";
                 InteractionMergeData."Salesperson Code" := InteractionLogEntry."Salesperson Code";
                 InteractionMergeData."Log Entry Number" := InteractionLogEntry."Entry No.";
+                InteractionMergeData."Opportunity No." := InteractionLogEntry."Opportunity No.";
+                InteractionMergeData."Interaction Date" := InteractionLogEntry.Date;
                 OnExecuteMergeOnBeforeInteractionMergeDataInsert(InteractionMergeData, InteractionLogEntry);
                 InteractionMergeData.Insert();
 
