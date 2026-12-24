@@ -4559,10 +4559,10 @@ codeunit 139235 "PEPPOL30 Management Tests"
     local procedure VerifyMonetaryAmountsExcludeCurrency(ShowCurrency: Enum "Show Currency"; SymbolPosition: Enum "Currency Symbol Position")
     var
         GLSetup: Record "General Ledger Setup";
-        SalesHeader: Record "Sales Header" temporary;
-        SalesLine: Record "Sales Line" temporary;
-        PurchaseHeader: Record "Purchase Header" temporary;
-        PurchaseLine: Record "Purchase Line" temporary;
+        TempSalesHeader: Record "Sales Header" temporary;
+        TempSalesLine: Record "Sales Line" temporary;
+        TempPurchaseHeader: Record "Purchase Header" temporary;
+        TempPurchaseLine: Record "Purchase Line" temporary;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         PEPPOL30: Codeunit PEPPOL30;
         AmountAutoFormat: Codeunit "Amount Auto Format";
@@ -4594,25 +4594,25 @@ codeunit 139235 "PEPPOL30 Management Tests"
         TempVATAmountLine."VAT Amount" := 26.7;
         TempVATAmountLine.Insert();
 
-        PEPPOL30.GetTaxTotalInfo(SalesHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
+        PEPPOL30.GetTaxTotalInfo(TempSalesHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
         Assert.AreEqual('26.70', TaxAmount, SalesTaxTotalXmlDecimalErr);
-        PEPPOL30.GetTaxTotalInfo(PurchaseHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
+        PEPPOL30.GetTaxTotalInfo(TempPurchaseHeader, TempVATAmountLine, TaxAmount, CurrencyCode);
         Assert.AreEqual('26.70', TaxAmount, PurchaseTaxTotalXmlDecimalErr);
 
         PEPPOL30.GetTaxSubtotalInfo(
-            TempVATAmountLine, SalesHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
+            TempVATAmountLine, TempSalesHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
             TransactionTaxAmount, TransactionCurrencyCode, TaxCategoryID, SchemeID, TaxPercent, TaxSchemeID);
         Assert.AreEqual('26.70', TaxAmount, SalesTaxSubtotalXmlDecimalErr);
         PEPPOL30.GetTaxSubtotalInfo(
-            TempVATAmountLine, PurchaseHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
+            TempVATAmountLine, TempPurchaseHeader, TaxableAmount, CurrencyCode, TaxAmount, TaxCurrencyCode,
             TransactionTaxAmount, TransactionCurrencyCode, TaxCategoryID, SchemeID, TaxPercent, TaxSchemeID);
         Assert.AreEqual('26.70', TaxAmount, PurchaseTaxSubtotalXmlDecimalErr);
 
-        SalesLine."Unit Price" := 35.60123;
-        PEPPOL30.GetLinePriceInfo(SalesLine, SalesHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
+        TempSalesLine."Unit Price" := 35.60123;
+        PEPPOL30.GetLinePriceInfo(TempSalesLine, TempSalesHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
         Assert.AreEqual('35.60123', PriceAmount, SalesUnitPriceXmlPrecisionErr);
-        PurchaseLine."Unit Cost" := 35.60123;
-        PEPPOL30.GetLinePriceInfo(PurchaseLine, PurchaseHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
+        TempPurchaseLine."Unit Cost" := 35.60123;
+        PEPPOL30.GetLinePriceInfo(TempPurchaseLine, TempPurchaseHeader, PriceAmount, CurrencyCode, BaseQuantity, UnitCode);
         Assert.AreEqual('35.60123', PriceAmount, PurchaseUnitPriceXmlPrecisionErr);
     end;
 
