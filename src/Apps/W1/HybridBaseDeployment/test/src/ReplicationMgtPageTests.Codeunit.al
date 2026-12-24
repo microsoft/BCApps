@@ -173,10 +173,14 @@ codeunit 139653 "Replication Mgt Page Tests"
 
         // [GIVEN] The Access Control table is excluded from replication
         IntelligentCloudStatus.SetRange("Table Name", 'Access Control');
-        if IntelligentCloudStatus.IsEmpty() then begin
+        if IntelligentCloudStatus.FindFirst() then begin
+            IntelligentCloudStatus."Replicate Data" := false;
+            IntelligentCloudStatus.Modify(false);
+        end else begin
             IntelligentCloudStatus.Init();
             IntelligentCloudStatus."Table Id" := Database::"Access Control";
             IntelligentCloudStatus."Table Name" := 'Access Control';
+            IntelligentCloudStatus."Replicate Data" := false;
             IntelligentCloudStatus.Insert();
         end;
 
@@ -339,10 +343,14 @@ codeunit 139653 "Replication Mgt Page Tests"
 
         // [GIVEN] The Access Control table is excluded from replication
         IntelligentCloudStatus.SetRange("Table Name", 'Access Control');
-        if IntelligentCloudStatus.IsEmpty() then begin
+        if IntelligentCloudStatus.FindFirst() then begin
+            IntelligentCloudStatus."Replicate Data" := false;
+            IntelligentCloudStatus.Modify(false);
+        end else begin
             IntelligentCloudStatus.Init();
             IntelligentCloudStatus."Table Id" := Database::"Access Control";
             IntelligentCloudStatus."Table Name" := 'Access Control';
+            IntelligentCloudStatus."Replicate Data" := false;
             IntelligentCloudStatus.Insert();
         end;
 

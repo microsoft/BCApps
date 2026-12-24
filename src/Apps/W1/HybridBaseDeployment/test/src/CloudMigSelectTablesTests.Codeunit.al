@@ -54,35 +54,42 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
     procedure TestIncludingTableInReplication()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
         CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        PreviousLogEntryNo: Integer;
     begin
-        // [SCENARIO] Including an excluded table can be undone by resetting its replication rules.
-        Initialize();
+        // [SCENARIO] Including an excluded table enables replication and records the change.
+        // [GIVEN] An excluded table is selected and replication-rule changes are allowed.
+        InitializeReplicationTest(false, IntelligentCloudStatus, CloudMigSelectTables, PreviousLogEntryNo);
 
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be replicated
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Replicate Data", false);
-#pragma warning restore AA0210
-        IntelligentCloudStatus.SetFilter("Table Id", '<%1|>%2', 2000000000, 2000100000);
-        IntelligentCloudStatus.FindFirst();
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
+        // [WHEN] The user includes the selected table.
         CloudMigSelectTables.IncludeTablesInMigration.Invoke();
 
-        // [THEN] The table is marked as included in replication and log is inserted
+        // [THEN] Replication is enabled and the change is logged.
         VerifyReplicateDataProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
 
-        // [WHEN] User invokes reset to default
+        RestoreReplicationTestStatus(IntelligentCloudStatus, false, PreviousLogEntryNo);
+    end;
+
+    [Test]
+    procedure TestResetIncludedTableToDefault()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        PreviousLogEntryNo: Integer;
+    begin
+        // [SCENARIO] Resetting an inclusion restores the original excluded setting.
+        // [GIVEN] A table originally excluded from replication has been included.
+        InitializeReplicationTest(false, IntelligentCloudStatus, CloudMigSelectTables, PreviousLogEntryNo);
+        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
+
+        // [WHEN] The user resets the selected table's replication rules.
         CloudMigSelectTables.ResetToDefault.Invoke();
 
-        // [THEN] The table is marked as excluded from replication
+        // [THEN] The original excluded setting is restored and the reset is logged.
         VerifyReplicateDataProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
+
+        RestoreReplicationTestStatus(IntelligentCloudStatus, false, PreviousLogEntryNo);
     end;
 
     [Test]
@@ -205,34 +212,42 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
     procedure TestExcludingTableFromReplication()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
-        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
         CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        PreviousLogEntryNo: Integer;
     begin
-        // [SCENARIO] Excluding an included table can be undone by resetting its replication rules.
-        Initialize();
+        // [SCENARIO] Excluding an included table disables replication and records the change.
+        // [GIVEN] An included table is selected and replication-rule changes are allowed.
+        InitializeReplicationTest(true, IntelligentCloudStatus, CloudMigSelectTables, PreviousLogEntryNo);
 
-        // [GIVEN] The intelligent cloud is enabled
-        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
-        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
-
-        // [WHEN] User opens the cloud migration select tables page and selects a table to be replicated
-        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
-
-#pragma warning disable AA0210
-        IntelligentCloudStatus.SetRange("Replicate Data", true);
-#pragma warning restore AA0210
-        IntelligentCloudStatus.FindFirst();
-        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
+        // [WHEN] The user excludes the selected table.
         CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
 
-        // [THEN] The table is excluded from replication and the change is logged.
+        // [THEN] Replication is disabled and the change is logged.
         VerifyReplicateDataProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
 
-        // [WHEN] User invokes reset to default
+        RestoreReplicationTestStatus(IntelligentCloudStatus, true, PreviousLogEntryNo);
+    end;
+
+    [Test]
+    procedure TestResetExcludedTableToDefault()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+        PreviousLogEntryNo: Integer;
+    begin
+        // [SCENARIO] Resetting an exclusion restores the original included setting.
+        // [GIVEN] A table originally included in replication has been excluded.
+        InitializeReplicationTest(true, IntelligentCloudStatus, CloudMigSelectTables, PreviousLogEntryNo);
+        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, false, IntelligentCloudStatus."Table Id");
+
+        // [WHEN] The user resets the selected table's replication rules.
         CloudMigSelectTables.ResetToDefault.Invoke();
 
-        // [THEN] The table is included in replication again.
+        // [THEN] The original included setting is restored and the reset is logged.
         VerifyReplicateDataProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
+
+        RestoreReplicationTestStatus(IntelligentCloudStatus, true, PreviousLogEntryNo);
     end;
 
     [Test]
@@ -304,6 +319,43 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
 
         // [THEN] Existing cloud data will be preserved again.
         VerifyDeltaSyncProperty(CloudMigSelectTables, true, IntelligentCloudStatus."Table Id");
+    end;
+
+    local procedure InitializeReplicationTest(InitialReplicateData: Boolean; var IntelligentCloudStatus: Record "Intelligent Cloud Status"; var CloudMigSelectTables: TestPage "Cloud Mig - Select Tables"; var PreviousLogEntryNo: Integer)
+    var
+        CloudMigOverrideLog: Record "Cloud Migration Override Log";
+    begin
+        Initialize();
+        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
+        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
+
+        IntelligentCloudStatus.SetRange("Replicate Data", InitialReplicateData);
+        IntelligentCloudStatus.SetFilter("Table Id", '<%1|>%2', 2000000000, 2000100000);
+        IntelligentCloudStatus.FindFirst();
+        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(IntelligentCloudStatus."Table Id"));
+        CloudMigSelectTables.GoToRecord(IntelligentCloudStatus);
+
+        if CloudMigOverrideLog.FindLast() then
+            PreviousLogEntryNo := CloudMigOverrideLog."Primary Key";
+
+        Clear(CloudMigOverrideLog);
+        CloudMigOverrideLog.TransferFields(IntelligentCloudStatus, true);
+        CloudMigOverrideLog."Change Type" := CloudMigOverrideLog."Change Type"::"Initial Entry";
+        CloudMigOverrideLog.Insert(false);
+    end;
+
+    local procedure RestoreReplicationTestStatus(var IntelligentCloudStatus: Record "Intelligent Cloud Status"; InitialReplicateData: Boolean; PreviousLogEntryNo: Integer)
+    var
+        CloudMigOverrideLog: Record "Cloud Migration Override Log";
+    begin
+        IntelligentCloudStatus.Get(IntelligentCloudStatus."Table Name", IntelligentCloudStatus."Company Name");
+        IntelligentCloudStatus."Replicate Data" := InitialReplicateData;
+        IntelligentCloudStatus.Modify(false);
+        CloudMigOverrideLog.SetRange("Table Name", IntelligentCloudStatus."Table Name");
+        CloudMigOverrideLog.SetRange("Company Name", IntelligentCloudStatus."Company Name");
+        CloudMigOverrideLog.SetFilter("Primary Key", '>%1', PreviousLogEntryNo);
+        CloudMigOverrideLog.DeleteAll();
+        Commit();
     end;
 
     local procedure OpenCloudMigSelectTablesPage(var CloudMigSelectTables: TestPage "Cloud Mig - Select Tables")
