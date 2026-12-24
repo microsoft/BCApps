@@ -15,14 +15,14 @@ codeunit 11110 "Update VAT-AT"
     end;
 
     var
-        DeleteVATStatementQst: Label 'Do you want to delete the existing VAT Statement Template %1 and create a new one?', Comment = '%1 = Template Name';
-        CreateVATStatementQst: Label 'Do you want to create a new VAT Statement Template %1?', Comment = '%1 = Template Name';
-        TemplateUpdatedMsg: Label 'The VAT Statement Template %1 has been successfully updated or created.', Comment = '%1 = Template Name';
-        NoTemplateUpdatedErr: Label 'No VAT Statement Template has been created or updated.';
         VATPostingSetup: Record "VAT Posting Setup";
         VATStatementTemplate: Record "VAT Statement Template";
         VATStatementName: Record "VAT Statement Name";
         VATStatementLine: Record "VAT Statement Line";
+        DeleteVATStatementQst: Label 'Do you want to delete the existing VAT Statement Template %1 and create a new one?', Comment = '%1 = Template Name';
+        CreateVATStatementQst: Label 'Do you want to create a new VAT Statement Template %1?', Comment = '%1 = Template Name';
+        TemplateUpdatedMsg: Label 'The VAT Statement Template %1 has been successfully updated or created.', Comment = '%1 = Template Name';
+        NoTemplateUpdatedErr: Label 'No VAT Statement Template has been created or updated.';
         LineNo: Integer;
         VATStatementNameTxt: Label 'DEFAULT', Comment = 'VAT Statement Name';
         KZ0009Txt: Label '  5% Base Amount for revenue for Par.28 Sec.52 N.1', Comment = 'Must be up to 50 characters in total with 2 leading spaces. Paragraph 28 Section 52 Number 1.';

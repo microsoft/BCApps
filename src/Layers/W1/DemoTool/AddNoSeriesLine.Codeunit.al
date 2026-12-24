@@ -23,6 +23,7 @@ codeunit 117557 "Add No. Series Line"
     end;
 
     var
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSMCNTTEMP: Label 'SM-CNTTEMP';
         XSMCONTRAC: Label 'SM-CONTRAC';
         XSMINVCON: Label 'SM-INV-CON';
@@ -55,7 +56,6 @@ codeunit 117557 "Add No. Series Line"
         XSM00001: Label 'SM00001';
         XPRE000001: Label 'PRE000001';
         XSCCR0000001: Label 'SCCR0000001';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XSCR00001: Label 'SCR00001';
         XSCSP00001: Label 'SCSP00001';
         XSP00001: Label 'SP00001';

@@ -23,12 +23,12 @@ codeunit 7000003 "BG/PO-Post and Print"
     end;
 
     var
+        CarteraReportSelection: Record "Cartera Report Selections";
         Text1100000: Label 'This Bill Group has not been printed. Do you want to continue?';
         Text1100001: Label 'The posting process has been cancelled by the user.';
         Text1100002: Label 'Do you want to post the Bill Group?';
         Text1100003: Label 'This Payment Order has not been printed. Do you want to continue?';
         Text1100004: Label 'Do you want to post the Payment Order?';
-        CarteraReportSelection: Record "Cartera Report Selections";
 
     procedure ReceivablePostOnly(BillGr: Record "Bill Group")
     begin

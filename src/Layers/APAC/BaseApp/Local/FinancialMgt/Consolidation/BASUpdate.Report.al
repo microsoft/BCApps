@@ -433,17 +433,18 @@ report 11604 "BAS-Update"
     end;
 
     var
-        Text1450000: Label 'GST entries before and within the period';
-        Text1450002: Label 'All amounts are in %1';
-        Text1450003: Label 'Please specify filter for %1.';
-        Text1450004: Label 'GST entries within the period';
-        Text1450005: Label 'Period: %1..%2';
         BASCalcSheet: Record "BAS Calculation Sheet";
         BASCalcSheet1: Record "BAS Calculation Sheet";
         BASCalcSheet2: Record "BAS Calculation Sheet";
         BASCalcEntry: Record "BAS Calc. Sheet Entry";
         BASBusUnits: Record "BAS Business Unit";
         GLSetup: Record "General Ledger Setup";
+        BASCalcEntry1: Record "BAS Calc. Sheet Entry";
+        Text1450000: Label 'GST entries before and within the period';
+        Text1450002: Label 'All amounts are in %1';
+        Text1450003: Label 'Please specify filter for %1.';
+        Text1450004: Label 'GST entries within the period';
+        Text1450005: Label 'Period: %1..%2';
         Selection: Enum "VAT Statement Report Selection";
         RowNo: array[6] of Code[10];
         SetupName: Code[20];
@@ -473,7 +474,6 @@ report 11604 "BAS-Update"
         Text1450015: Label 'Version %1 of BAS Document %2 has already been exported.';
         Text1450016: Label 'If you continue with the update of version %3, you must re export BAS Document %2 to close the entries for this period.';
         Text1450017: Label 'Do you want to continue ?';
-        BASCalcEntry1: Record "BAS Calc. Sheet Entry";
         Text1450018: Label 'You have not selected the print option for Row No %1, this is mandatory for updating values on BAS calculation sheet.';
         SelectionTypeNo: Integer;
         PageGroupNo: Integer;

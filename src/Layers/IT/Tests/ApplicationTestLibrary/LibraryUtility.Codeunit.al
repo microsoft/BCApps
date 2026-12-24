@@ -11,11 +11,11 @@ codeunit 131000 "Library - Utility"
     end;
 
     var
+        LibraryRandom: Codeunit "Library - Random";
+        LibraryNoSeries: Codeunit "Library - No. Series";
         KeyNotFoundError: Label 'Field "%1" must be part of the primary key in the Table "%2".';
         ERR_NotCompatible: Label 'The two records are not compatible to compare. Field number %1 has a type mismatch. Type %2 cannot be compared with type %3.';
         PrimaryKeyNotCodeFieldErr: Label 'The primary key must be a single field of type Code to use this function.';
-        LibraryRandom: Codeunit "Library - Random";
-        LibraryNoSeries: Codeunit "Library - No. Series";
         FieldOptionTypeErr: Label 'Field %1 in Table %2 must be option type.', Comment = '%1 - Field Name, %2 - Table Name';
         GlobalNoSeriesCodeTok: Label 'GLOBAL', Locked = true;
         GUIDTok: Label 'GUID', Locked = true;

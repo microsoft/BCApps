@@ -477,13 +477,6 @@ report 11100 "Fixed Assets - List AT"
     end;
 
     var
-        Text000: Label 'Fixed Assets List AT';
-        Text001: Label '(budgeted)';
-        Text002: Label 'Grouptotal';
-        Text003: Label 'GroupTotals';
-        Text004: Label 'in Period';
-        Text005: Label 'Disposal';
-        Text006: Label 'Appreciation';
         FASetup: Record "FA Setup";
         FABook: Record "Depreciation Book";
         FADeprBook: Record "FA Depreciation Book";
@@ -492,6 +485,13 @@ report 11100 "Fixed Assets - List AT"
         Vendor: Record Vendor;
         FAGenReport: Codeunit "FA General Report";
         BudgDepr: Codeunit "Budget Depreciation";
+        Text000: Label 'Fixed Assets List AT';
+        Text001: Label '(budgeted)';
+        Text002: Label 'Grouptotal';
+        Text003: Label 'GroupTotals';
+        Text004: Label 'in Period';
+        Text005: Label 'Disposal';
+        Text006: Label 'Appreciation';
         DeprBookCode: Code[10];
         FAFilter: Text;
         MainHeadLineText: Text[100];

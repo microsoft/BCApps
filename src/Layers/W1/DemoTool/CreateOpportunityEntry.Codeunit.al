@@ -77,6 +77,7 @@ codeunit 101593 "Create Opportunity Entry"
 
     var
         "Opportunity Entry": Record "Opportunity Entry";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XOP100001: Label 'OP100001';
         XOP100015: Label 'OP100015';
         XBUSINESSW: Label 'BUSINESS_W';
@@ -127,7 +128,6 @@ codeunit 101593 "Create Opportunity Entry"
         XPRESL: Label 'PRES_L';
         XSALESREPL: Label 'SALESREP_L';
         XWALKEDL: Label 'WALKED_L';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Entry No.": Integer; "Opportunity No.": Code[10]; "Sales Cycle Stage": Integer; "Estimated Close Date": Date; "Campaign No.": Code[10]; "Date of Change": Date; Active: Boolean; "Date Closed": Date; "Action Taken": Option; "Estimated Value (LCY)": Decimal; "Completed %": Decimal; "Chances of Success %": Decimal; "Close Opportunity Code": Code[10]; "Previous Sales Cycle Stage": Decimal)
     var

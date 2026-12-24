@@ -185,9 +185,9 @@ report 11517 "Inventory Value (Help Report)"
     end;
 
     var
-        Text001: Label 'Enter the Status Date';
         ValueEntry: Record "Value Entry";
         TempItemStatisticsBuffer: Record "Item Statistics Buffer" temporary;
+        Text001: Label 'Enter the Status Date';
         StatusDate: Date;
         ItemFilter: Text[250];
         FirstLoop: Boolean;

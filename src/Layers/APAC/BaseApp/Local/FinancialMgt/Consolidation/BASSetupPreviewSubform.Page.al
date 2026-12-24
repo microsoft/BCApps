@@ -92,9 +92,9 @@ page 11610 "BAS Setup Preview Subform"
     end;
 
     var
-        Text000: Label 'Drilldown not possible when %1 is %2.';
         BASCalcSheet: Record "BAS Calculation Sheet";
         BASUpdate: Report "BAS-Update";
+        Text000: Label 'Drilldown not possible when %1 is %2.';
         ColumnValue: Decimal;
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelection: Enum "VAT Statement Report Period Selection";
@@ -121,9 +121,9 @@ page 11610 "BAS Setup Preview Subform"
     var
         GLEntry: Record "G/L Entry";
         VATEntry: Record "VAT Entry";
+        BASCalcEntry1: Record "BAS Calc. Sheet Entry";
         VATEntries: Page "VAT Entries";
         GLEntries: Page "General Ledger Entries";
-        BASCalcEntry1: Record "BAS Calc. Sheet Entry";
     begin
         case Rec.Type of
             Rec.Type::"Account Totaling":

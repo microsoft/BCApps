@@ -37,6 +37,9 @@ codeunit 7000000 CarteraManagement
     end;
 
     var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        ElectPmtMgmt: Codeunit "Elect. Pmts Management";
         Text1100000: Label 'The Bill Group does not exist.';
         Text1100001: Label 'This Bill Group has already been printed. Proceed anyway?';
         Text1100002: Label 'The process has been interrupted to respect the warning.';
@@ -47,14 +50,11 @@ codeunit 7000000 CarteraManagement
         Text1100007: Label 'Bill %1/%2 settl. rev.';
         Text1100008: Label 'Redrawing a settled bill is only possible for bills in posted or closed bill groups.';
         Text1100009: Label 'Redrawing a settled bill is only possible for bills in posted or closed payment orders.';
-        VATPostingSetup: Record "VAT Posting Setup";
         VATEntryNo: Integer;
         VATUnrealAcc: Code[20];
         VATAcc: Code[20];
         TotalVATAmount: Decimal;
         EntryIsAppliedErr: Label 'The document %1/%2 is marked to apply.';
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        ElectPmtMgmt: Codeunit "Elect. Pmts Management";
 
     procedure CategorizeDocs(var Doc: Record "Cartera Doc.")
     begin
@@ -95,9 +95,9 @@ codeunit 7000000 CarteraManagement
 
     procedure NavigateDoc(var CarteraDoc: Record "Cartera Doc.")
     var
-        Navigate: Page Navigate;
         VendLedgEntry: Record "Vendor Ledger Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";
+        Navigate: Page Navigate;
     begin
         case CarteraDoc.Type of
             CarteraDoc.Type::Receivable:
@@ -118,9 +118,9 @@ codeunit 7000000 CarteraManagement
 
     procedure NavigatePostedDoc(var PostedCarteraDoc: Record "Posted Cartera Doc.")
     var
-        Navigate: Page Navigate;
         VendLedgEntry: Record "Vendor Ledger Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";
+        Navigate: Page Navigate;
     begin
         case PostedCarteraDoc.Type of
             PostedCarteraDoc.Type::Receivable:
@@ -141,9 +141,9 @@ codeunit 7000000 CarteraManagement
 
     procedure NavigateClosedDoc(var ClosedCarteraDoc: Record "Closed Cartera Doc.")
     var
-        Navigate: Page Navigate;
         VendLedgEntry: Record "Vendor Ledger Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";
+        Navigate: Page Navigate;
     begin
         case ClosedCarteraDoc.Type of
             ClosedCarteraDoc.Type::Receivable:

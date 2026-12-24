@@ -447,8 +447,8 @@ xmlport 12100 "CBI Payment Request.00.04.00"
 
     var
         TempPaymentExportRemittanceTxt: Record "Payment Export Remittance Text" temporary;
-        NoDataToExportErr: Label 'There is no data to export.';
         TempGroupedGenJnlLine: Record "Gen. Journal Line" temporary;
+        NoDataToExportErr: Label 'There is no data to export.';
 
     local procedure InitData()
     var

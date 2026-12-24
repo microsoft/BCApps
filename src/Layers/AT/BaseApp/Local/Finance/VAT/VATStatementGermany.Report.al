@@ -313,15 +313,15 @@ report 11005 "VAT Statement Germany"
     end;
 
     var
+        GLAcc: Record "G/L Account";
+        VATEntry: Record "VAT Entry";
+        GLSetup: Record "General Ledger Setup";
+        VATStmtLine: Record "VAT Statement Line";
         Text1140000: Label 'VAT entries before and within the period';
         Text1140001: Label 'All amounts are in %1';
         Text1140002: Label 'Amounts are rounded down to a whole %1 amount';
         Text1140003: Label 'VAT entries within the period';
         Text1140004: Label 'Period: %1..%2';
-        GLAcc: Record "G/L Account";
-        VATEntry: Record "VAT Entry";
-        GLSetup: Record "General Ledger Setup";
-        VATStmtLine: Record "VAT Statement Line";
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelection: Enum "VAT Statement Report Period Selection";
         PrintInIntegers: Boolean;

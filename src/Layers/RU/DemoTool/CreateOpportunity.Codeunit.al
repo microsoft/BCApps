@@ -105,6 +105,7 @@ codeunit 101592 "Create Opportunity"
 
     var
         Opportunity: Record Opportunity;
+        MakeAdjustments: Codeunit "Make Adjustments";
         XOP100001: Label 'OP100001';
         XOP100002: Label 'OP100002';
         XOP100004: Label 'OP100004';
@@ -234,7 +235,6 @@ codeunit 101592 "Create Opportunity"
         XInterestedintheROMEchair: Label 'Interested in the ROME chair';
         XStorageunitsorshelves: Label 'Storage units or shelves';
         XCT100226: Label 'CT100226';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XEXISTING: Label 'EXISTING';
         XNEW: Label 'NEW';
         XCRM: Label 'CRM-';

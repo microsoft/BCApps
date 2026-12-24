@@ -465,6 +465,7 @@ report 11503 "Item ABC Analysis"
     end;
 
     var
+        Buffer: Record "Item Amount" temporary;
         SameColumnValuesErr: Label 'Column 1 and 2 must show different values. Select the option <blank> if only 1 column should be displayed.';
         Text002: Label 'Column 1 must no be empty because this is the base for the ranking.';
         Text003: Label 'Preparing Analysis\';
@@ -474,7 +475,6 @@ report 11503 "Item ABC Analysis"
         Text010: Label 'Filter: ';
         d: Dialog;
         i: Integer;
-        Buffer: Record "Item Amount" temporary;
         NoOfRecs: Integer;
         NoCalculated: Integer;
         Apct: Decimal;

@@ -776,11 +776,6 @@ report 26100 "Swiss VAT Statement"
     end;
 
     var
-        FeatureTelemetry: Codeunit "Feature Telemetry";
-        CHVATTok: Label 'CH Creat and Print VAT Statement', Locked = true;
-        Text000: Label 'VAT entries before and within the period';
-        Text004: Label 'VAT entries within the period';
-        Text005: Label 'Period: %1..%2', Comment = '%1=Start Date;%2=End Date';
         VATStmtLine: Record "VAT Statement Line";
         GLReg: Record "G/L Register";
         SourceCodeSetup: Record "Source Code Setup";
@@ -790,6 +785,11 @@ report 26100 "Swiss VAT Statement"
         GLSetup: Record "General Ledger Setup";
         VATCipherSetup: Record "VAT Cipher Setup";
         TempVATReportLine: Record "VAT Report Line" temporary;
+        FeatureTelemetry: Codeunit "Feature Telemetry";
+        CHVATTok: Label 'CH Creat and Print VAT Statement', Locked = true;
+        Text000: Label 'VAT entries before and within the period';
+        Text004: Label 'VAT entries within the period';
+        Text005: Label 'Period: %1..%2', Comment = '%1=Start Date;%2=End Date';
         ErrorText: Text[80];
         Heading2: Text[80];
         Heading: Text[80];

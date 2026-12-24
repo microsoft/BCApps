@@ -594,13 +594,6 @@ page 344 Navigate
         PostedInvtShptHeader: Record "Invt. Shipment Header";
         ItemTrackingFilters: Record Item;
         NewItemTrackingSetup: Record "Item Tracking Setup";
-        FilterTokens: Codeunit "Filter Tokens";
-        ItemTrackingNavigateMgt: Codeunit "Item Tracking Navigate Mgt.";
-        Window: Dialog;
-        DocType: Text[100];
-        SourceType: Text[30];
-        SourceNo: Code[20];
-        SourceName: Text[100];
         [SecurityFiltering(SecurityFilter::Filtered)]
         CarteraDoc: Record "Cartera Doc.";
         [SecurityFiltering(SecurityFilter::Filtered)]
@@ -615,6 +608,13 @@ page 344 Navigate
         PostedPmtOrd: Record "Posted Payment Order";
         [SecurityFiltering(SecurityFilter::Filtered)]
         ClosedPmtOrd: Record "Closed Payment Order";
+        FilterTokens: Codeunit "Filter Tokens";
+        ItemTrackingNavigateMgt: Codeunit "Item Tracking Navigate Mgt.";
+        Window: Dialog;
+        DocType: Text[100];
+        SourceType: Text[30];
+        SourceNo: Code[20];
+        SourceName: Text[100];
         CarteraDocNoFilter: Text[250];
         ShowEnable: Boolean;
         PrintEnable: Boolean;

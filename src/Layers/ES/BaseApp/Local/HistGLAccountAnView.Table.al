@@ -485,12 +485,12 @@ table 10725 "Hist. G/L Account (An. View)"
     }
 
     var
+        GLSetup: Record "General Ledger Setup";
+        AnalysisView: Record "Analysis View";
         Text1100000: Label '1,6,,Dimension 1 Filter';
         Text1100001: Label '1,6,,Dimension 2 Filter';
         Text1100002: Label '1,6,,Dimension 3 Filter';
         Text1100003: Label '1,6,,Dimension 4 Filter';
-        GLSetup: Record "General Ledger Setup";
-        AnalysisView: Record "Analysis View";
         GLSetupRead: Boolean;
 
     [Scope('OnPrem')]

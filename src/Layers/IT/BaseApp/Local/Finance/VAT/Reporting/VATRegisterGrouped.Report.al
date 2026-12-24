@@ -538,11 +538,11 @@ report 12108 "VAT Register Grouped"
     end;
 
     var
-        Text000: Label 'Register Summary ';
-        Text001: Label 'Totals for register ';
         VATRegister: Record "VAT Register";
         CompInfo: Record "Company Information";
         AccPeriod: Record "Accounting Period";
+        Text000: Label 'Register Summary ';
+        Text001: Label 'Totals for register ';
         StartingDate: Date;
         EndingDate: Date;
         Signum: Integer;

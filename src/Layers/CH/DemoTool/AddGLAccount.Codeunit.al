@@ -26,12 +26,12 @@ codeunit 117559 "Add G/L Account"
         DemoDataSetup: Record "Demo Data Setup";
         GLAccountCategory: Record "G/L Account Category";
         GLAccIndent: Codeunit "G/L Account-Indent";
-        XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
-        XPrepaidSoftwareContractslc: Label 'Prepaid Software Contracts';
-        XServiceContractSalelc: Label 'Service Contract Sale';
         CreateGLAccount: Codeunit "Create G/L Account";
         MakeAdjustments: Codeunit "Make Adjustments";
         GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
+        XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
+        XPrepaidSoftwareContractslc: Label 'Prepaid Software Contracts';
+        XServiceContractSalelc: Label 'Service Contract Sale';
         XVATHotel: Label 'HOTEL';
 
     procedure InsertData(Fld1: Code[20]; Fld2: Text[50]; Fld4: Text[250]; Fld9: Text[250]; Fld14: Text[250]; Fld19: Text[250]; Fld34: Text[250]; Fld43: Text[250]; Fld44: Code[10]; Fld45: Code[10]; Fld57: Code[10]; Fld58: Code[10])

@@ -53,8 +53,8 @@ report 11502 "Import Post Codes"
     end;
 
     var
-        EntriesWillBeDeletedQst: Label 'The existing entries in the range of 1000 to 9999 will be deleted before the import. Do you want to continue?';
         PostCode: Record "Post Code";
+        EntriesWillBeDeletedQst: Label 'The existing entries in the range of 1000 to 9999 will be deleted before the import. Do you want to continue?';
         ImportSuccessfulMsg: Label 'The new post codes have been successfully imported.';
         FileName: Text;
         TitleTxt: Label 'Upload CSV or ZIP file';
