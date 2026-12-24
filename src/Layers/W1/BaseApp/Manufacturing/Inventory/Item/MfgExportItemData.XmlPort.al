@@ -2704,8 +2704,11 @@ xmlport 99000751 "Mfg. Export Item Data"
         EnvironmentInformation: Codeunit "Environment Information";
         NotTestEnvironmentErr: Label 'This function is only available in the demo company or in a sandbox environment.';
     begin
+        if EnvironmentInformation.IsSandbox() then
+            exit;
+
         CompanyInformation.Get();
-        if not (EnvironmentInformation.IsSandbox() or CompanyInformation."Demo Company") then
+        if not CompanyInformation."Demo Company" then
             Error(NotTestEnvironmentErr);
     end;
 }
