@@ -24,13 +24,13 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryService: Codeunit "Library - Service";
         LibraryUtility: Codeunit "Library - Utility";
-        IsInitialized: Boolean;
         EmptyDateFormula: DateFormula;
         CustomDateFormula: DateFormula;
-        ExpectedMessageQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
-        UnexpectedCFWorksheetLineCountErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2.', Comment = '%1 - Cash Flow No.; %2 - Document No.';
         PlusOneDayFormula: DateFormula;
         MinusOneDayFormula: DateFormula;
+        IsInitialized: Boolean;
+        ExpectedMessageQst: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
+        UnexpectedCFWorksheetLineCountErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2.', Comment = '%1 - Cash Flow No.; %2 - Document No.';
         SourceType: Enum "Cash Flow Source Type";
         UnexpectedCFWorksheetLineCountForMultipleSourcesErr: Label 'ENU=Unexpected Cash Flow journal line count within filter: Cash Flow No.: %1, Document No.: %2, %3, %4.', Comment = 'Unexpected Cash Flow journal line count within filter: Cash Flow No.: Cash Flow No, Document No.: Sales Order No, Purchase Order No, Service Order No.';
         DescriptionTxt: Label 'Taxes from VAT Entries';
@@ -204,9 +204,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -255,9 +255,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -299,9 +299,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -347,9 +347,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance period
@@ -478,9 +478,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -522,9 +522,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -572,9 +572,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CashFlowForecast: Record "Cash Flow Forecast";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date
@@ -615,9 +615,9 @@ codeunit 134553 "ERM Cash Flow - Filling II"
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PmtDiscountGracePeriod: DateFormula;
         Amount: Decimal;
         DiscountedAmount: Decimal;
-        PmtDiscountGracePeriod: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal using Fill batch considering discount, CF pmt terms and payment discount tolerance date

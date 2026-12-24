@@ -175,6 +175,7 @@ codeunit 147505 "Cart. Vend. Overdue Scenarios"
     procedure ReportData_ApplyInvoiceToPayment_Overdue()
     var
         Vendor: Record Vendor;
+        PostingDeltaDateFormula: DateFormula;
         ShowPayments: Option Overdue,"Legally Overdue",All;
         PostingDate: Date;
         DocumentDate: Date;
@@ -185,7 +186,6 @@ codeunit 147505 "Cart. Vend. Overdue Scenarios"
         MaxNoOfDays: Integer;
         NumberOfInstallments: Integer;
         NumberOfInvoices: Integer;
-        PostingDeltaDateFormula: DateFormula;
     begin
         // Test verifies report results if overdue exists
         // Setup: create Vendor with Payment Terms, create and apply invoice to payment
@@ -221,6 +221,7 @@ codeunit 147505 "Cart. Vend. Overdue Scenarios"
     procedure ReportData_ApplyInvoiceToPayment_LegallyOverdue()
     var
         Vendor: Record Vendor;
+        PostingDeltaDateFormula: DateFormula;
         ShowPayments: Option Overdue,"Legally Overdue",All;
         PostingDate: Date;
         DocumentDate: Date;
@@ -231,7 +232,6 @@ codeunit 147505 "Cart. Vend. Overdue Scenarios"
         MaxNoOfDays: Integer;
         NumberOfInstallments: Integer;
         NumberOfInvoices: Integer;
-        PostingDeltaDateFormula: DateFormula;
     begin
         // Test verifies report results if legally overdue exists
         // Setup: create Vendor with Payment Terms, create and apply invoice to payment
@@ -268,10 +268,10 @@ codeunit 147505 "Cart. Vend. Overdue Scenarios"
         Vendor: Record Vendor;
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         LibraryERMUnapply: Codeunit "Library - ERM Unapply";
+        PostingDeltaDateFormula: DateFormula;
         ShowPayments: Option Overdue,"Legally Overdue",All;
         PostingDate: Date;
         DocumentDate: Date;
-        PostingDeltaDateFormula: DateFormula;
         StartingDate: Date;
         EndingDate: Date;
         DueDateCalculationFormula: Integer;

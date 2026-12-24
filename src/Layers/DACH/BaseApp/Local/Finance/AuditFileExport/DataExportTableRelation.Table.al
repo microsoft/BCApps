@@ -172,9 +172,9 @@ table 11006 "Data Export Table Relation"
     end;
 
     var
-        MustSpecifyErr: Label 'You must specify %1.';
-        MustBeSameErr: Label 'Fields %1 (data type %2) and %3 (data type %4) should have same data type.';
         FromField: Record "Field";
         ToField: Record "Field";
+        MustSpecifyErr: Label 'You must specify %1.';
+        MustBeSameErr: Label 'Fields %1 (data type %2) and %3 (data type %4) should have same data type.';
 }
 

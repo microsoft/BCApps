@@ -298,15 +298,6 @@ table 7000020 "Payment Order"
     end;
 
     var
-        Text1100000: Label 'This Payment Order is not empty. Remove all its bills and invoices and try again.';
-        Text1100001: Label 'can only be changed when the %1 is empty';
-        Text1100002: Label 'The operation is not allowed for payment order using %1. Check your currency setup.';
-        Text1100003: Label 'This payment order has already been printed. Proceed anyway?';
-        Text1100004: Label 'The update has been interrupted by the user.';
-        Text1100005: Label 'Payment Order';
-        Text1100006: Label ' is currently in use in a Posted Payment Order.';
-        Text1100007: Label ' is currently in use in a Closed Payment Order.';
-        Text1100008: Label 'untitled';
         PmtOrd: Record "Payment Order";
         PostedPmtOrd: Record "Posted Payment Order";
         ClosedPmtOrd: Record "Closed Payment Order";
@@ -316,6 +307,15 @@ table 7000020 "Payment Order"
         BankAcc: Record "Bank Account";
         BGPOCommentLine: Record "BG/PO Comment Line";
         Currencies: Page Currencies;
+        Text1100000: Label 'This Payment Order is not empty. Remove all its bills and invoices and try again.';
+        Text1100001: Label 'can only be changed when the %1 is empty';
+        Text1100002: Label 'The operation is not allowed for payment order using %1. Check your currency setup.';
+        Text1100003: Label 'This payment order has already been printed. Proceed anyway?';
+        Text1100004: Label 'The update has been interrupted by the user.';
+        Text1100005: Label 'Payment Order';
+        Text1100006: Label ' is currently in use in a Posted Payment Order.';
+        Text1100007: Label ' is currently in use in a Closed Payment Order.';
+        Text1100008: Label 'untitled';
         ExportAgainQst: Label 'The selected payment order has already been exported. Do you want to export again?';
 
     [Scope('OnPrem')]

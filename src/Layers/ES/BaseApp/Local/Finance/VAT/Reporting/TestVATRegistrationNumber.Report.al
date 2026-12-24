@@ -309,10 +309,10 @@ report 10742 "Test VAT Registration Number"
     end;
 
     var
-        Text1100000: Label 'VAT Registration No. is blank.';
-        Text1100001: Label 'The number is not in agreement with the format specified for Country/Region Code.';
         CompanyInfo: Record "Company Information";
         VATRegistrationNoFormat: Record "VAT Registration No. Format";
+        Text1100000: Label 'VAT Registration No. is blank.';
+        Text1100001: Label 'The number is not in agreement with the format specified for Country/Region Code.';
         ErrorText: Text[120];
         CountryRegionCode: Code[10];
         Check: Boolean;

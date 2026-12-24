@@ -18,12 +18,12 @@ codeunit 144050 "ERM Make 340 Declar. for CAC"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
-        ValueNotFoundMsg: Label 'Value Not found.';
-        DocNoNotFoundInLineErr: Label 'not found on expected position 218';
         Library340347Declaration: Codeunit "Library - 340 347 Declaration";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryCarteraPayables: Codeunit "Library - Cartera Payables";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        ValueNotFoundMsg: Label 'Value Not found.';
+        DocNoNotFoundInLineErr: Label 'not found on expected position 218';
         NoRecordsInDeclErr: Label 'No records were found to be included in the declaration';
         WrongOperationCodeErr: Label 'Operation Code must not be %1 in 340 Declaration Line Key=''%2';
         WrongTotalNoOfRecsErr: Label 'Wrong total no. of records';

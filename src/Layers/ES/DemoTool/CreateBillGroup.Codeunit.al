@@ -138,17 +138,17 @@ codeunit 161005 "Create Bill Group"
     var
         CarteraDoc: Record "Cartera Doc.";
         OldCarteraDoc: Record "Cartera Doc.";
-        GJPostLine: Codeunit "Gen. Jnl.-Post Line";
-        FinanceCoType: Integer;
-        GroupNo: Code[20];
-        i: Integer;
         BillGr: Record "Bill Group";
-        PostBillGr: Report "Post Bill Group";
-        SettleDocsInPostedBillGr: Report "Settle Docs. in Post. Bill Gr.";
         PostedDoc: Record "Posted Cartera Doc.";
         GenJnlLine: Record "Gen. Journal Line";
         CGCta: Record "G/L Account";
         DemoDataSetup: Record "Demo Data Setup";
+        PostBillGr: Report "Post Bill Group";
+        SettleDocsInPostedBillGr: Report "Settle Docs. in Post. Bill Gr.";
+        GJPostLine: Codeunit "Gen. Jnl.-Post Line";
+        FinanceCoType: Integer;
+        GroupNo: Code[20];
+        i: Integer;
         XNBL: Label 'NBL';
         XCARTERA: Label 'CARTERA';
         XDEFAULT: Label 'DEFAULT';

@@ -240,8 +240,8 @@ table 84 "Acc. Schedule Name"
     /// <param name="DimNumber">Dimension number (1-4) to clear totaling values for</param>
     procedure ClearDimTotalingLines(DimNumber: Integer)
     var
-        FieldRef: FieldRef;
         RecRef: RecordRef;
+        FieldRef: FieldRef;
     begin
         AccSchedLine.Reset();
         AccSchedLine.SetRange("Schedule Name", Name);

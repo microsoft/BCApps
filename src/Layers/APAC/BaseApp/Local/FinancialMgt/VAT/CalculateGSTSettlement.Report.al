@@ -718,7 +718,10 @@ report 11603 "Calculate GST Settlement"
         GenJnlTemplate: Record "Gen. Journal Template";
         GenJnlBatch: Record "Gen. Journal Batch";
         GenJnlLine1: Record "Gen. Journal Line";
+        VATEntry1: Record "VAT Entry";
+        VATEntry2: Record "VAT Entry";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
         PostDate: Date;
         AccType: Option "G/L Account",Vendor;
         DescTxt: Text[30];
@@ -750,9 +753,6 @@ report 11603 "Calculate GST Settlement"
         LineNo: Integer;
         InterCompany: Boolean;
         JnlBatch: Code[20];
-        NoSeriesBatch: Codeunit "No. Series - Batch";
-        VATEntry1: Record "VAT Entry";
-        VATEntry2: Record "VAT Entry";
         VATApplyEntryNo: Integer;
         Calculate_GST_SettlementCaptionLbl: Label 'Calculate GST Settlement';
         PageCaptionLbl: Label 'Page';

@@ -15,12 +15,6 @@
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryJob: Codeunit "Library - Job";
-        CreditMemoError: Label 'Credit Memo must not exist.';
-        ThereIsNothingToChangeError: Label 'There is nothing to change.';
-        TotalAmountError: Label 'Total amount must be equal.';
-        SalesLineMustNotExistError: Label 'Sales Line must not exist.';
-        UnknownError: Label 'Unknown Error';
-        SalesInvoiceExistErr: Label '%1 should be empty.';
         LibraryCosting: Codeunit "Library - Costing";
         LibraryERM: Codeunit "Library - ERM";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -35,6 +29,12 @@
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        CreditMemoError: Label 'Credit Memo must not exist.';
+        ThereIsNothingToChangeError: Label 'There is nothing to change.';
+        TotalAmountError: Label 'Total amount must be equal.';
+        SalesLineMustNotExistError: Label 'Sales Line must not exist.';
+        UnknownError: Label 'Unknown Error';
+        SalesInvoiceExistErr: Label '%1 should be empty.';
         CancelJobTransferToCreditMemo: Boolean;
         ChangeCurrencyDate: Boolean;
         ChangePlanningDate: Boolean;

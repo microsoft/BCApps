@@ -14,7 +14,6 @@ codeunit 147523 "SII Documents With EU Service"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
         LibraryERM: Codeunit "Library - ERM";
-        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -22,6 +21,7 @@ codeunit 147523 "SII Documents With EU Service"
         Assert: Codeunit Assert;
         LibrarySII: Codeunit "Library - SII";
         SIIXMLCreator: Codeunit "SII XML Creator";
+        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         XmlType: Option Invoice,"Intra Community",Payment;
         XPathPurchBaseImponibleTok: Label '//soapenv:Body/siiRL:SuministroLRFacturasRecibidas/siiRL:RegistroLRFacturasRecibidas/siiRL:FacturaRecibida/sii:DesgloseFactura/sii:DesgloseIVA/sii:DetalleIVA';
         XPathSalesBaseImponibleTok: Label '//soapenv:Body/siiRL:SuministroLRFacturasEmitidas/siiRL:RegistroLRFacturasEmitidas/siiRL:FacturaExpedida/sii:TipoDesglose/sii:DesgloseFactura/sii:Sujeta/sii:NoExenta/sii:DesgloseIVA/sii:DetalleIVA';

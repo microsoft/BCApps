@@ -36,11 +36,11 @@ codeunit 232 "Gen. Jnl.-Post+Print"
         GenJnlTemplate: Record "Gen. Journal Template";
         GenJnlLine: Record "Gen. Journal Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        GLReg2: Record "G/L Register";
         GenJnlPostviaJobQueue: Codeunit "Gen. Jnl.-Post via Job Queue";
         JournalErrorsMgt: Codeunit "Journal Errors Mgt.";
         GenJnlsScheduled: Boolean;
         TempJnlBatchName: Code[10];
-        GLReg2: Record "G/L Register";
 
         JournalsScheduledMsg: Label 'Journal lines have been scheduled for posting.';
 #pragma warning disable AA0074

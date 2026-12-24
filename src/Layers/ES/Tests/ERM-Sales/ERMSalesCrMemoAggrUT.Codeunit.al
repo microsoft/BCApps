@@ -1697,9 +1697,9 @@ codeunit 134397 "ERM Sales Cr. Memo Aggr. UT"
         SalesLine: Record "Sales Line";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         DataTypeManagement: Codeunit "Data Type Management";
+        SourceRecordRef: RecordRef;
         SalesCreditMemo: TestPage "Sales Credit Memo";
         PostedSalesCreditMemo: TestPage "Posted Sales Credit Memo";
-        SourceRecordRef: RecordRef;
         ExpectedCrMemoDiscountAmount: Decimal;
         ExpectedTotalInclTaxAmount: Decimal;
         ExpectedTotalExclTaxAmount: Decimal;

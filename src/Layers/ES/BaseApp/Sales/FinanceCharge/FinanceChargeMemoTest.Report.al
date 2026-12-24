@@ -792,6 +792,7 @@ report 123 "Finance Charge Memo - Test"
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         DimSetEntry: Record "Dimension Set Entry";
         CurrExchRate: Record "Currency Exchange Rate";
+        VATPostingSetup: Record "VAT Posting Setup";
         DimMgt: Codeunit DimensionManagement;
         FormatAddr: Codeunit "Format Address";
         CustAddr: array[8] of Text[100];
@@ -839,7 +840,6 @@ report 123 "Finance Charge Memo - Test"
         CurrFactor: Decimal;
         TotalAmount: Decimal;
         TotalVatAmount: Decimal;
-        VATPostingSetup: Record "VAT Posting Setup";
         Text1100000: Label 'Total %1 Incl. VAT+EC';
         Finance_Charge_Memo___TestCaptionLbl: Label 'Finance Charge Memo - Test';
         Finance_Charge_Memo_Header___Document_Date_CaptionLbl: Label 'Document Date';

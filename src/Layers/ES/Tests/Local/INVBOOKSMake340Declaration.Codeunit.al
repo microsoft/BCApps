@@ -84,15 +84,15 @@ codeunit 147302 "INVBOOKS - Make340 Declaration"
 
     var
         Assert: Codeunit Assert;
-        ES: Label 'ES';
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
-        ContactPerson: Label 'Contact Person';
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryMake340Declaration: Codeunit "Library - Make 340 Declaration";
         LibraryRandom: Codeunit "Library - Random";
+        ES: Label 'ES';
+        ContactPerson: Label 'Contact Person';
         IsInitialized: Boolean;
         FieldsAreNotEqual: Label 'Actual value %2 is not equal to the expected value, which is %1.';
         TelephoneNumber: Label '123456789';

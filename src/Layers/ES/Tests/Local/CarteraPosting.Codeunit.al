@@ -1372,9 +1372,9 @@ codeunit 147305 "Cartera Posting"
         Vendor: Record Vendor;
         BankAccount: Record "Bank Account";
         PaymentOrder: Record "Payment Order";
-        POPostAndPrint: Codeunit "BG/PO-Post and Print";
         GLEntry: Record "G/L Entry";
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
+        POPostAndPrint: Codeunit "BG/PO-Post and Print";
         InvNo: Code[20];
         DimSetId: Integer;
     begin

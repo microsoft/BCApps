@@ -61,6 +61,7 @@ codeunit 144040 "UT REP Debit Credit"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         AllAmountsInCurrencyCap: Label 'All Amounts in %1';
         CreditAmtGLEntryCap: Label 'DebitAmt_GLEntry';
         CreditAmtLCYCap: Label 'CreditAmtLCY';
@@ -83,7 +84,6 @@ codeunit 144040 "UT REP Debit Credit"
         TransactionOutOfBalanceErr: Label 'Transaction %1 is out of balance by %2.';
         VendCreditAmtCap: Label 'VendCreditAmt';
         VendDebitAmtCap: Label 'VendDebitAmt';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         isInitialized: Boolean;
 
     [Test]

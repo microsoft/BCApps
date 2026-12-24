@@ -324,17 +324,17 @@ report 7000002 "Closed Bill Group Listing"
     }
 
     var
+        CompanyInfo: Record "Company Information";
+        BankAcc: Record "Bank Account";
+        Customer: Record Customer;
+        FormatAddress: Codeunit "Format Address";
+        PrintCounter: Codeunit "BG/PO-Post and Print";
         Text1100000: Label 'For Discount';
         Text1100001: Label 'For Collection';
         Text1100002: Label 'COPY';
         Text1100003: Label 'Bill Group %1';
         Text1100005: Label 'Risked Factoring';
         Text1100006: Label 'Unrisked Factoring';
-        CompanyInfo: Record "Company Information";
-        BankAcc: Record "Bank Account";
-        Customer: Record Customer;
-        FormatAddress: Codeunit "Format Address";
-        PrintCounter: Codeunit "BG/PO-Post and Print";
         BankAccAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         Operation: Text[80];

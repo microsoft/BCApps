@@ -209,10 +209,10 @@ report 16629 "Quarterly VAT Return"
 
     var
         CompanyInfo: Record "Company Information";
+        VATEntry: Record "VAT Entry";
         FormatAddr: Codeunit "Format Address";
         CompanyAddr: array[8] of Text[100];
         AmtPurchases: Decimal;
-        VATEntry: Record "VAT Entry";
         Text004Lbl: Label 'Value Added Tax Declaration';
         Telephone_NoCaptionLbl: Label 'Telephone No';
         Zip_CodeCaptionLbl: Label 'Zip Code';

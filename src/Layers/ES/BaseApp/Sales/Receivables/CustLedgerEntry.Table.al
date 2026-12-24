@@ -1220,13 +1220,13 @@ table 21 "Cust. Ledger Entry"
     }
 
     var
+        DocMisc: Codeunit "Document-Misc";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'must have the same sign as %1';
         Text001: Label 'must not be larger than %1';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        DocMisc: Codeunit "Document-Misc";
         CannotChangePmtMethodErr: Label 'For Cartera-based bills and invoices, you cannot change the Payment Method Code to this value.';
         CheckBillSituationGroupErr: Label '%1 cannot be applied because it is included in a bill group. To apply the document, remove it from the bill group and try again.', Comment = '%1 - document type and number';
         CheckBillSituationPostedErr: Label '%1 cannot be applied because it is included in a posted bill group.', Comment = '%1 - document type and number';

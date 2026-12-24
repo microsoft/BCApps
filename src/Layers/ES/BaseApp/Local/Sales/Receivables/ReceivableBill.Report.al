@@ -234,6 +234,15 @@ report 7000003 "Receivable Bill"
     }
 
     var
+        Doc: Record "Cartera Doc.";
+        PostedDoc: Record "Posted Cartera Doc.";
+        BillGr: Record "Bill Group";
+        PostedBillGr: Record "Posted Bill Group";
+        CompanyInfo: Record "Company Information";
+        Customer: Record Customer;
+        CustBankAcc: Record "Customer Bank Account";
+        GLSetup: Record "General Ledger Setup";
+        FormatAddress: Codeunit "Format Address";
         Text1100000: Label 'The total amount of %1';
         Text1100001: Label '%1 is too big to be text-formatted';
         Text1100002: Label 'CERO ';
@@ -302,15 +311,6 @@ report 7000003 "Receivable Bill"
         Text1100065: Label 'MILESIMA';
         Text1100066: Label 'DIEZMILESIMA';
         Text1100067: Label '%1 \results in a written number which is too long.';
-        Doc: Record "Cartera Doc.";
-        PostedDoc: Record "Posted Cartera Doc.";
-        BillGr: Record "Bill Group";
-        PostedBillGr: Record "Posted Bill Group";
-        CompanyInfo: Record "Company Information";
-        Customer: Record Customer;
-        CustBankAcc: Record "Customer Bank Account";
-        GLSetup: Record "General Ledger Setup";
-        FormatAddress: Codeunit "Format Address";
         PaymentMethod: Code[10];
         CustAddr: array[8] of Text[100];
         CollectionAgent: Option Direct,Bank;

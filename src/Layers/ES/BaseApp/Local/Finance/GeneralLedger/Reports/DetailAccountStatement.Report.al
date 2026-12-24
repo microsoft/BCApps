@@ -837,14 +837,14 @@ report 10711 "Detail Account Statement"
     end;
 
     var
-        Text1100000: Label 'You cannot deactivate the field "Only Accs. With Entries at Date" with a "C" date';
-        Text1100002: Label 'Period: %1';
-        Text1100003: Label 'All Amounts are in %1';
-        Text1100005: Label 'There is not any period in this range of date';
         GLSetup: Record "General Ledger Setup";
         GLAccount: Record "G/L Account";
         GLEntry3: Record "G/L Entry";
         GLAcc2: Record "G/L Account";
+        Text1100000: Label 'You cannot deactivate the field "Only Accs. With Entries at Date" with a "C" date';
+        Text1100002: Label 'Period: %1';
+        Text1100003: Label 'All Amounts are in %1';
+        Text1100005: Label 'There is not any period in this range of date';
         NumAcc: Code[20];
         GLFilterAccType: Text;
         GLFilterAcc: Text;

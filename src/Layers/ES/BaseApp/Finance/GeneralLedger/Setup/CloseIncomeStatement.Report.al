@@ -513,6 +513,8 @@ report 94 "Close Income Statement"
         SelectedDim: Record "Selected Dimension";
         TempSelectedDim: Record "Selected Dimension" temporary;
         TempEntryNoAmountBuffer: Record "Entry No. Amount Buffer" temporary;
+        GenJnlLine2: Record "Gen. Journal Line";
+        BalLineBuffer: Record "Inc. Stmt. Clos. Buffer" temporary;
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DimMgt: Codeunit DimensionManagement;
         DimBufMgt: Codeunit "Dimension Buffer Management";
@@ -556,8 +558,6 @@ report 94 "Close Income Statement"
         MaxEntry: BigInteger;
         EntryCount: Integer;
         LastWindowUpdateDateTime: DateTime;
-        GenJnlLine2: Record "Gen. Journal Line";
-        BalLineBuffer: Record "Inc. Stmt. Clos. Buffer" temporary;
         ClosingAmountsACY: Dictionary of [Integer, Decimal];
         LineCount: Integer;
         NoOfRecords: Integer;

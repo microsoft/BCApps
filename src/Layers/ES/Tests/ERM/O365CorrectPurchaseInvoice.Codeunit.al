@@ -1437,9 +1437,9 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         PurchaseHeader: Record "Purchase Header";
         PurchLine: record "Purchase Line";
         PurchInvoiceHeader: Record "Purch. Inv. Header";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
         PurchLineType: Enum "Purchase Line Type";
         PostedPurchInvoiceNo: Code[20];
-        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
         Type: Enum "Item Type";
     begin
         // [SCENARIO 352180] Posted Purchase Invoice with zero linr amount line can be corrected

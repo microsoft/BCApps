@@ -697,9 +697,9 @@ codeunit 7000006 "Document-Post"
     local procedure "Code"(var GenJnlLine: Record "Gen. Journal Line"; var PostOk: Boolean; Print: Boolean)
     var
         GenJnlTemplate: Record "Gen. Journal Template";
+        GLReg: Record "G/L Register";
         GenJnlPostBatch: Codeunit "Gen. Jnl.-Post Batch";
         TempJnlBatchName: Code[10];
-        GLReg: Record "G/L Register";
         IsHandled: Boolean;
     begin
         GenJnlTemplate.Get(GenJnlLine."Journal Template Name");
@@ -924,8 +924,8 @@ codeunit 7000006 "Document-Post"
     var
         SalesInvHeader: Record "Sales Invoice Header";
         PostedBillGroup: Record "Posted Bill Group";
-        CurrFact: Decimal;
         CurrExchRate: Record "Currency Exchange Rate";
+        CurrFact: Decimal;
     begin
         if SalesInvHeader.Get(PostedCarteraDoc."Document No.") then
             if SalesInvHeader."Currency Factor" <> 0 then begin
@@ -1009,11 +1009,11 @@ codeunit 7000006 "Document-Post"
         ClosedCarteraDoc: Record "Closed Cartera Doc.";
         CarteraDoc2: Record "Cartera Doc.";
         ClosedCarteraDoc2: Record "Closed Cartera Doc.";
+        DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DocLock: Boolean;
         Text1100101: Label ' Remove it from its bill group and try again.';
         Text1100102: Label '%1 cannot be unapplied, since it is included in a bill group.';
         InBillGroup: Boolean;
-        DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         IsRejection: Boolean;
     begin
         InBillGroup := false;

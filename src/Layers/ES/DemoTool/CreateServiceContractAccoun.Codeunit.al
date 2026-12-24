@@ -10,11 +10,11 @@ codeunit 117074 "Create Service Contract Accoun"
     end;
 
     var
+        Adjust: Codeunit "Make Adjustments";
         XHARDWARE: Label 'HARDWARE';
         XHardwarelc: Label 'Hardware';
         XSOFTWARE: Label 'SOFTWARE';
         XSoftwarelc: Label 'Software';
-        Adjust: Codeunit "Make Adjustments";
 
     procedure InsertData("Code": Text[250]; Description: Text[250]; "Non-Prepaid Contract Acc.": Text[250]; "Prepaid Contract Acc.": Text[250])
     var

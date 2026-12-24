@@ -229,6 +229,12 @@ report 7000089 "Bill group - Export factoring"
     end;
 
     var
+        CompanyInfo: Record "Company Information";
+        Customer: Record Customer;
+        BankAcc: Record "Bank Account";
+        PaymentMethod: Record "Payment Method";
+        GLSetup: Record "General Ledger Setup";
+        DocMisc: Codeunit "Document-Misc";
         Text1100000: Label 'Bank Suffix cannot be blank.';
         Text1100001: Label 'The Bank Suffix selected belongs to a %1  different than the %2. \';
         Text1100002: Label 'Do you want to continue?.';
@@ -244,12 +250,6 @@ report 7000089 "Bill group - Export factoring"
         Text1100013: Label 'T';
         Text1100014: Label 'F';
         Text1100015: Label 'ES';
-        CompanyInfo: Record "Company Information";
-        Customer: Record Customer;
-        BankAcc: Record "Bank Account";
-        PaymentMethod: Record "Payment Method";
-        GLSetup: Record "General Ledger Setup";
-        DocMisc: Codeunit "Document-Misc";
         OutFile: File;
         ExternalFile: Text[1024];
         CCCBankNo: Text[4];

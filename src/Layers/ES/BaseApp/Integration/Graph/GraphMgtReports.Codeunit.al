@@ -389,8 +389,8 @@ codeunit 5488 "Graph Mgt - Reports"
         Vendor: Record Vendor;
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        RecRef: RecordRef;
         PeriodLength: DateFormula;
+        RecRef: RecordRef;
         PeriodStartDate: array[5] of Date;
         FilterPeriodStart: Date;
         PeriodStartFilter: Text;
