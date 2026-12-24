@@ -23,6 +23,7 @@ codeunit 130130 "MCP Config Test"
         Assert: Codeunit "Library Assert";
         MCPConfig: Codeunit "MCP Config";
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
+        ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
     #region Configurations
 
@@ -45,6 +46,8 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.AreEqual(Name, MCPConfiguration.Name, 'Name mismatch');
         Assert.AreEqual(Description, MCPConfiguration.Description, 'Description mismatch');
+        Assert.IsFalse(MCPConfiguration.EnableAgents, 'Agent Tools should require an opt-in');
+        AssertConfigurationAgentCount(ConfigId, 0);
     end;
 
     [Test]
@@ -238,6 +241,7 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(NewMCPConfiguration.Description, 'Copy of ' + SourceMCPConfiguration.Description, 'Description mismatch');
         Assert.AreEqual(NewMCPConfiguration.Active, SourceMCPConfiguration.Active, 'Active is not true');
         Assert.AreEqual(NewMCPConfiguration.EnableDynamicToolMode, SourceMCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode is not true');
+        Assert.AreEqual(NewMCPConfiguration.EnableAgents, SourceMCPConfiguration.EnableAgents, 'EnableAgents mismatch');
         Assert.AreEqual(NewMCPConfiguration.AllowProdChanges, SourceMCPConfiguration.AllowProdChanges, 'AllowProdChanges is not true');
 
         NewMCPConfigurationTool.SetRange(ID, NewConfigId);
@@ -249,6 +253,7 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(NewMCPConfigurationTool."Allow Modify", SourceMCPConfigurationTool."Allow Modify", 'Allow Modify mismatch');
         Assert.AreEqual(NewMCPConfigurationTool."Allow Delete", SourceMCPConfigurationTool."Allow Delete", 'Allow Delete mismatch');
         Assert.AreEqual(NewMCPConfigurationTool."Allow Bound Actions", SourceMCPConfigurationTool."Allow Bound Actions", 'Allow Bound Actions mismatch');
+        AssertConfigurationAgentCount(NewConfigId, 0);
     end;
 
     #endregion
@@ -325,6 +330,215 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnableDataQueryTools(ConfigId, false);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled');
+    end;
+
+    #endregion
+
+    #region Agent Tools
+
+    [Test]
+    procedure TestDeactivateAgentToolsKeepsSelection()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        ConfigId: Guid;
+        AgentId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAgents(ConfigId, true);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+
+        MCPConfigTestLibrary.DeactivateAgentToolsFeature(ConfigId);
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnableAgents, 'Deactivation must be allowed regardless of availability');
+        MCPConfigurationAgent.Get(ConfigId, AgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Configured agent');
+    end;
+
+    [Test]
+    procedure TestEnableAgentsMissingConfigurationDoesNothing()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+
+        MCPConfig.EnableAgents(CreateGuid(), true);
+        MCPConfig.EnableAgents(CreateGuid(), false);
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnableAgents, 'Unrelated configuration was changed');
+    end;
+
+    [Test]
+    procedure TestCopyConfigurationCopiesAgents()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        SourceConfigId: Guid;
+        NewConfigId: Guid;
+        FirstAgentId: Guid;
+        SecondAgentId: Guid;
+    begin
+        SourceConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAgents(SourceConfigId, true);
+        FirstAgentId := CreateGuid();
+        SecondAgentId := CreateGuid();
+        InsertConfigurationAgent(SourceConfigId, FirstAgentId, 'First agent');
+        InsertConfigurationAgent(SourceConfigId, SecondAgentId, 'Second agent');
+
+        NewConfigId := MCPConfig.CopyConfiguration(SourceConfigId, CopyStr(Format(CreateGuid()), 1, 100), 'Copied configuration');
+
+        MCPConfiguration.GetBySystemId(NewConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not copied');
+        AssertConfigurationAgentCount(NewConfigId, 2);
+        MCPConfigurationAgent.Get(NewConfigId, FirstAgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'First agent');
+        MCPConfigurationAgent.Get(NewConfigId, SecondAgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Second agent');
+        AssertConfigurationAgentCount(SourceConfigId, 2);
+    end;
+
+    [Test]
+    procedure TestDeleteConfigurationRemovesOnlyOwnedAgents()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        DeletedConfigId: Guid;
+        OtherConfigId: Guid;
+        SharedAgentId: Guid;
+    begin
+        DeletedConfigId := CreateMCPConfig(false, false, true, false);
+        OtherConfigId := CreateMCPConfig(false, false, true, false);
+        SharedAgentId := CreateGuid();
+        InsertConfigurationAgent(DeletedConfigId, SharedAgentId, 'Deleted agent');
+        InsertConfigurationAgent(DeletedConfigId, CreateGuid(), 'Second agent');
+        InsertConfigurationAgent(OtherConfigId, SharedAgentId, 'Retained agent');
+
+        MCPConfig.DeleteConfiguration(DeletedConfigId);
+
+        Assert.IsFalse(MCPConfiguration.GetBySystemId(DeletedConfigId), 'Deleted configuration still exists');
+        AssertConfigurationAgentCount(DeletedConfigId, 0);
+        AssertConfigurationAgentCount(OtherConfigId, 1);
+        MCPConfigurationAgent.Get(OtherConfigId, SharedAgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Retained agent');
+    end;
+
+    [Test]
+    procedure TestDeleteConfigurationRecordRemovesAgents()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        InsertConfigurationAgent(ConfigId, CreateGuid(), 'Configured agent');
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfiguration.Delete(true);
+
+        AssertConfigurationAgentCount(ConfigId, 0);
+    end;
+
+    [Test]
+    procedure TestCreateAgentToolWithMissingAgent()
+    var
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        Commit();
+
+        asserterror MCPConfig.CreateAgentTool(ConfigId, CreateGuid());
+
+        Assert.ExpectedError('The selected agent no longer exists.');
+        AssertConfigurationAgentCount(ConfigId, 0);
+    end;
+
+    [Test]
+    procedure TestGetAgentToolId()
+    var
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        ConfigId: Guid;
+        AgentId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfigurationAgent.Get(ConfigId, AgentId);
+
+        Assert.AreEqual(MCPConfigurationAgent.SystemId, MCPConfig.GetAgentToolId(ConfigId, AgentId), 'Agent tool ID mismatch');
+        Assert.IsTrue(IsNullGuid(MCPConfig.GetAgentToolId(ConfigId, CreateGuid())), 'Missing agent tool should return an empty GUID');
+    end;
+
+    [Test]
+    procedure TestDeleteAgentToolDoesNotDeleteAPIToolWithSameSystemId()
+    var
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        MCPConfigurationTool: Record "MCP Configuration Tool";
+        ConfigId: Guid;
+        SharedSystemId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        SharedSystemId := CreateMCPConfigTool(ConfigId);
+        MCPConfigurationAgent.ID := ConfigId;
+        MCPConfigurationAgent."Agent ID" := CreateGuid();
+        MCPConfigurationAgent."Agent Name" := 'Configured agent';
+        MCPConfigurationAgent.SystemId := SharedSystemId;
+        MCPConfigurationAgent.Insert(false, true);
+
+        MCPConfig.DeleteAgentTool(SharedSystemId);
+
+        Assert.IsFalse(MCPConfigurationAgent.GetBySystemId(SharedSystemId), 'Agent tool was not deleted');
+        Assert.IsTrue(MCPConfigurationTool.GetBySystemId(SharedSystemId), 'API tool with the same SystemId was deleted');
+    end;
+
+    [Test]
+    procedure TestSavedAgentSelectionFollowsAvailability()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        MCPConfigCard: TestPage "MCP Config Card";
+        MCPConfigList: TestPage "MCP Config List";
+        AgentId: Guid;
+        ConfigId: Guid;
+        AgentToolsAvailable: Boolean;
+    begin
+        // [GIVEN] A saved Agent Tools opt-in with one agent that can no longer be resolved
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, true);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        AgentToolsAvailable := MCPConfigTestLibrary.AreAgentToolsAvailable();
+
+        // [WHEN] The saved configuration is viewed in the list and on the card
+        MCPConfigList.OpenView();
+        MCPConfigList.GoToRecord(MCPConfiguration);
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigList.AgentTools.Visible(), 'Agent Tools column should follow platform availability');
+        if AgentToolsAvailable then
+            Assert.IsTrue(MCPConfigList.AgentTools.AsBoolean(), 'Agent Tools column should show the saved opt-in');
+        MCPConfigList.Close();
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        // [THEN] Only effectively active agent tools are shown
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigCard.AgentList.Visible(), 'Available Agents should follow effective activation');
+        if AgentToolsAvailable then begin
+            Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
+            Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
+            AssertAgentSystemTools(MCPConfigCard);
+        end else
+            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Unavailable agent tools must not appear in Active System Tools');
+
+        // [THEN] Availability never clears the opt-in or changes the saved selection
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'The saved Agent Tools opt-in was cleared');
+        AssertConfigurationAgentCount(ConfigId, 1);
+        MCPConfigurationAgent.Get(ConfigId, AgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Configured agent');
     end;
 
     #endregion
@@ -1072,15 +1286,22 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
         JsonText: Text;
         ConfigJson: JsonObject;
+        AgentJson: JsonObject;
         JsonToken: JsonToken;
+        AgentToken: JsonToken;
+        AgentsArray: JsonArray;
+        AgentId: Guid;
     begin
-        // [GIVEN] Configuration with two tools and both tool features enabled is created
+        // [GIVEN] Configuration with API, data query, and agent tools enabled is created
         ConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(ConfigId);
         CreateMCPConfigTool(ConfigId);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
+        MCPConfiguration.EnableAgents := true;
         MCPConfiguration.Modify();
 
         // [WHEN] Export configuration is called
@@ -1104,8 +1325,20 @@ codeunit 130130 "MCP Config Test"
         ConfigJson.Get('enableAlQueryTools', JsonToken);
         Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnableAlQueryTools mismatch');
 
+        ConfigJson.Get('enableAgents', JsonToken);
+        Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnableAgents mismatch');
+
         ConfigJson.Get('tools', JsonToken);
         Assert.AreEqual(2, JsonToken.AsArray().Count(), 'Tools count mismatch');
+
+        ConfigJson.Get('agents', JsonToken);
+        AgentsArray := JsonToken.AsArray();
+        Assert.AreEqual(1, AgentsArray.Count(), 'Agents count mismatch');
+        AgentsArray.Get(0, AgentToken);
+        AgentJson := AgentToken.AsObject();
+        Assert.AreEqual(Format(AgentId, 0, 9), AgentJson.GetText('agentId'), 'Agent ID mismatch');
+        Assert.IsFalse(AgentJson.Contains('agentName'), 'Agent name should not be exported');
+        Assert.IsFalse(AgentJson.Contains('agentDescription'), 'Agent description should not be exported');
     end;
 
     [Test]
@@ -1121,13 +1354,14 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
         NewDescription: Text[250];
     begin
-        // [GIVEN] Configuration with two tools and both tool features enabled is created and exported
+        // [GIVEN] Configuration with API, data query, and agent tools enabled is created and exported
         SourceConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(SourceConfigId);
         CreateMCPConfigTool(SourceConfigId);
         MCPConfiguration.GetBySystemId(SourceConfigId);
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
+        MCPConfiguration.EnableAgents := true;
         MCPConfiguration.Modify();
 
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
@@ -1148,12 +1382,37 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.DiscoverReadOnlyObjects, 'DiscoverReadOnlyObjects mismatch');
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
         Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents mismatch');
 
         // [THEN] Tools are imported with correct API version
         MCPConfigurationTool.SetRange(ID, ImportedConfigId);
         Assert.RecordCount(MCPConfigurationTool, 2);
         MCPConfigurationTool.FindFirst();
         Assert.AreEqual('v2.0', MCPConfigurationTool."API Version", 'API Version mismatch');
+    end;
+
+    [Test]
+    procedure TestImportConfigurationSkipsMissingAgent()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        MissingAgentId: Guid;
+        NewName: Text[100];
+    begin
+        MissingAgentId := CreateGuid();
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(StrSubstNo(ConfigurationWithMissingAgentJsonTxt, Format(MissingAgentId, 0, 9)));
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
+
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'Agent Tools should remain enabled');
+        AssertConfigurationAgentCount(ImportedConfigId, 0);
     end;
 
     [Test]
@@ -1216,6 +1475,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.Active, 'Default configuration is not active');
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'Dynamic tool mode is not enabled');
         Assert.IsTrue(MCPConfiguration.DiscoverReadOnlyObjects, 'Access to all read-only objects is not enabled');
+        Assert.IsFalse(MCPConfiguration.EnableAgents, 'Agent Tools should not be enabled by default');
     end;
 
     [Test]
@@ -1479,7 +1739,7 @@ codeunit 130130 "MCP Config Test"
     #region Server Features
 
     [Test]
-    procedure TestServerFeaturesListShowsAllFeatures()
+    procedure TestServerFeaturesListShowsAvailableFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigCard: TestPage "MCP Config Card";
@@ -1493,13 +1753,17 @@ codeunit 130130 "MCP Config Test"
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
 
-        // [THEN] The Server Features list shows all three features in enum order
+        // [THEN] The Server Features list shows only available features in enum order
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
         Assert.AreEqual('API Tools', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected first feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
         Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
         Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
+        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
+            Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        end;
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -1527,6 +1791,8 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be enabled for Dynamic Tool Mode');
         MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Data Query Tools');
+        if MCPConfigCard.ServerFeatureList.Next() then // Agent Tools, when available
+            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
     end;
 
     [Test]
@@ -1577,6 +1843,42 @@ codeunit 130130 "MCP Config Test"
 
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools was not enabled');
+    end;
+
+    [Test]
+    procedure TestActivateAgentToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
+        if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Commit();
+            // Invoke the same feature action that an already-open row would dispatch.
+            asserterror MCPConfigTestLibrary.ActivateAgentToolsFeature(ConfigId);
+            Assert.ExpectedError('Agent tools are no longer available in this environment. Reopen the configuration');
+            MCPConfiguration.GetBySystemId(ConfigId);
+            Assert.IsFalse(MCPConfiguration.EnableAgents, 'Rejected activation must not opt in the configuration');
+            exit;
+        end;
+
+        GoToAgentToolsFeature(MCPConfigCard);
+        MCPConfigCard.ServerFeatureList.Activate.Invoke();
+
+        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Agent Tools row is not Active');
+        Assert.IsTrue(MCPConfigCard.AgentList.Visible(), 'Available Agents should be visible');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not set');
+        AssertConfigurationAgentCount(ConfigId, 0);
+        AssertAgentSystemTools(MCPConfigCard);
     end;
 
     [Test]
@@ -1749,6 +2051,50 @@ codeunit 130130 "MCP Config Test"
         MCPConfigurationTool."Allow Bound Actions" := false;
         MCPConfigurationTool.Insert();
         exit(MCPConfigurationTool.SystemId);
+    end;
+
+    local procedure InsertConfigurationAgent(ConfigId: Guid; AgentId: Guid; AgentName: Text[80])
+    var
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+    begin
+        MCPConfigurationAgent.ID := ConfigId;
+        MCPConfigurationAgent."Agent ID" := AgentId;
+        MCPConfigurationAgent."Agent Name" := AgentName;
+        MCPConfigurationAgent.Insert();
+    end;
+
+    local procedure AssertConfigurationAgentCount(ConfigId: Guid; ExpectedCount: Integer)
+    var
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+    begin
+        MCPConfigurationAgent.SetRange(ID, ConfigId);
+        Assert.AreEqual(ExpectedCount, MCPConfigurationAgent.Count(), 'Unexpected configured agent count');
+    end;
+
+    local procedure GoToAgentToolsFeature(var MCPConfigCard: TestPage "MCP Config Card")
+    begin
+        Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
+        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview)' do
+            if not MCPConfigCard.ServerFeatureList.Next() then
+                Error('Agent Tools row is missing.');
+    end;
+
+    local procedure AssertAgentSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
+    var
+        ExpectedSystemTools: Dictionary of [Text, Text];
+        ToolName: Text;
+        ToolCount: Integer;
+    begin
+        MCPConfigTestLibrary.GetAgentSystemTools(ExpectedSystemTools);
+        if MCPConfigCard.SystemToolList.First() then
+            repeat
+                ToolCount += 1;
+                ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
+                Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
+                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Agent system tool description mismatch');
+            until not MCPConfigCard.SystemToolList.Next();
+
+        Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
     end;
 
     local procedure EnsureSystemDefaultExists()
