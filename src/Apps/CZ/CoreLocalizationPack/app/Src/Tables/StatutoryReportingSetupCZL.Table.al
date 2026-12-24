@@ -519,4 +519,11 @@ table 31105 "Statutory Reporting Setup CZL"
             Clustered = true;
         }
     }
+
+    internal procedure CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL: Enum "VAT Ctrl. Report Corect. CZL")
+    var
+        VATCtrlReportMgtCZL: Codeunit "VAT Ctrl. Report Mgt. CZL";
+    begin
+        VATCtrlReportMgtCZL.CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL, Rec."VAT Control Report XML Format");
+    end;
 }
