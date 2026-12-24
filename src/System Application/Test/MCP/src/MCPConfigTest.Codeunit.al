@@ -521,8 +521,7 @@ codeunit 130130 "MCP Config Test"
         if AgentToolsAvailable then
             Assert.IsTrue(MCPConfigList.AgentTools.AsBoolean(), 'Agent Tools column should show the saved opt-in');
         MCPConfigList.Close();
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
+        OpenConfigCardForRecord(MCPConfigCard, MCPConfiguration);
 
         // [THEN] Only effectively active agent tools are shown
         Assert.AreEqual(AgentToolsAvailable, MCPConfigCard.AgentList.Visible(), 'Available Agents should follow effective activation');
@@ -1856,8 +1855,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnableAPITools(ConfigId, false);
         MCPConfig.EnableDataQueryTools(ConfigId, false);
         MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
+        OpenConfigCardForRecord(MCPConfigCard, MCPConfiguration);
         Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
         Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
         if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
@@ -2069,6 +2067,15 @@ codeunit 130130 "MCP Config Test"
     begin
         MCPConfigurationAgent.SetRange(ID, ConfigId);
         Assert.AreEqual(ExpectedCount, MCPConfigurationAgent.Count(), 'Unexpected configured agent count');
+    end;
+
+    local procedure OpenConfigCardForRecord(var MCPConfigCard: TestPage "MCP Config Card"; MCPConfiguration: Record "MCP Configuration")
+    begin
+        // Open directly on the test record so another configuration cannot populate the temporary Active System Tools FactBox first.
+        MCPConfiguration.SetRecFilter();
+        MCPConfigCard.Trap();
+        Page.Run(Page::"MCP Config Card", MCPConfiguration);
+        MCPConfigCard.Name.AssertEquals(MCPConfiguration.Name);
     end;
 
     local procedure GoToAgentToolsFeature(var MCPConfigCard: TestPage "MCP Config Card")
