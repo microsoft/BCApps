@@ -308,6 +308,8 @@ codeunit 367 CheckManagement
                                 BalanceAmountLCY := BalanceAmountLCY + GenJnlLine2."Amount (LCY)";
                                 GenJnlLine2."Journal Template Name" := BankAccLedgEntry2."Journal Templ. Name";
                                 GenJnlLine2."Journal Batch Name" := BankAccLedgEntry2."Journal Batch Name";
+                                if GenJnlLine2."Posting Group" <> CustLedgEntry."Customer Posting Group" then
+                                    GenJnlLine2."Posting Group" := CustLedgEntry."Customer Posting Group";
                                 OnFinancialVoidCheckOnBeforePostBalAccLine(GenJnlLine2, CheckLedgEntry);
                                 GenJnlPostLine.RunWithCheck(GenJnlLine2);
                                 OnFinancialVoidCheckOnAfterPostBalAccLine(GenJnlLine2, CheckLedgEntry, GenJnlPostLine);
@@ -411,6 +413,8 @@ codeunit 367 CheckManagement
                                   GenJnlLine2, -EmployeeLedgerEntry."Original Amount", EmployeeLedgerEntry."Currency Code", CheckLedgEntry."Document No.",
                                   EmployeeLedgerEntry."Global Dimension 1 Code", EmployeeLedgerEntry."Global Dimension 2 Code", EmployeeLedgerEntry."Dimension Set ID");
                                 BalanceAmountLCY := BalanceAmountLCY + GenJnlLine2."Amount (LCY)";
+                                if GenJnlLine2."Posting Group" <> EmployeeLedgerEntry."Employee Posting Group" then
+                                    GenJnlLine2."Posting Group" := EmployeeLedgerEntry."Employee Posting Group";
                                 OnFinancialVoidCheckOnBeforePostBalAccLine(GenJnlLine2, CheckLedgEntry);
                                 GenJnlLine2."Journal Template Name" := BankAccLedgEntry2."Journal Templ. Name";
                                 GenJnlLine2."Journal Batch Name" := BankAccLedgEntry2."Journal Batch Name";
@@ -1051,7 +1055,7 @@ codeunit 367 CheckManagement
     /// <param name="CheckLedgerEntry">Check ledger entry that was financially voided</param>
     /// <remarks>
     /// Raised from FinancialVoidCheck procedure after all void entries are posted and analysis view is updated.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnAfterFinancialVoidCheck(var CheckLedgerEntry: Record "Check Ledger Entry")
@@ -1066,7 +1070,7 @@ codeunit 367 CheckManagement
     /// <param name="BankAccountLedgerEntry">Associated bank account ledger entry</param>
     /// <remarks>
     /// Raised from FinancialVoidCheckPreValidation procedure after verifying transaction balance is zero.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnAfterFinancialVoidCheckPreValidation(CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountLedgerEntry: Record "Bank Account Ledger Entry")
@@ -1081,7 +1085,7 @@ codeunit 367 CheckManagement
     /// <param name="IsHandled">Set to true to skip standard void processing</param>
     /// <remarks>
     /// Raised from VoidCheck procedure before any void processing begins.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnBeforeVoidCheck(var GenJnlLine: Record "Gen. Journal Line"; var IsHandled: Boolean)
@@ -1097,7 +1101,7 @@ codeunit 367 CheckManagement
     /// <param name="IsHandled">Set to true to skip standard void marking logic</param>
     /// <remarks>
     /// Raised from MarkCheckEntriesVoid procedure before updating entry status to Financially Voided.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnBeforeMarkCheckEntriesVoid(var OriginalCheckLedgerEntry: Record "Check Ledger Entry"; VoidDate: Date; var IsHandled: Boolean)
@@ -1285,7 +1289,7 @@ codeunit 367 CheckManagement
     /// <param name="GenJnlPostLine">General journal posting codeunit reference</param>
     /// <remarks>
     /// Raised from FinancialVoidCheck procedure after posting each void journal line entry.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnFinancialVoidCheckOnAfterPostVoidCheckLine(var GenJournalLine: Record "Gen. Journal Line"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
@@ -1300,7 +1304,7 @@ codeunit 367 CheckManagement
     /// <param name="BankAccLedgEntry">Bank account ledger entry context for filtering</param>
     /// <remarks>
     /// Raised from FinancialVoidCheck procedure after filtering vendor ledger entries.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnFinancialVoidCheckOnAfterVendorLedgEntrySetFilters(var VendorLedgEntry: Record "Vendor Ledger Entry"; BankAccLedgEntry: Record "Bank Account Ledger Entry")
@@ -1316,7 +1320,7 @@ codeunit 367 CheckManagement
     /// <param name="BankAccLedgEntry2">Bank account ledger entry associated with the check</param>
     /// <remarks>
     /// Raised from FinancialVoidCheck procedure before posting each void journal line entry.
-    /// 
+    ///
     /// </remarks>
     [IntegrationEvent(false, false)]
     local procedure OnFinancialVoidCheckOnBeforePostVoidCheckLine(var GenJournalLine: Record "Gen. Journal Line"; var CheckLedgEntry: Record "Check Ledger Entry"; var BankAccLedgEntry2: Record "Bank Account Ledger Entry")
