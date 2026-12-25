@@ -135,8 +135,7 @@ page 99000959 "Order Promising Lines"
 
                     trigger OnAction()
                     begin
-                        CheckCalculationDone();
-                        AvailabilityMgt.CalcAvailableToPromise(Rec);
+                        RunCalculation(false);
                     end;
                 }
                 action(CapableToPromise)
@@ -148,8 +147,7 @@ page 99000959 "Order Promising Lines"
 
                     trigger OnAction()
                     begin
-                        CheckCalculationDone();
-                        AvailabilityMgt.CalcCapableToPromise(Rec, CrntSourceID);
+                        RunCalculation(true);
                     end;
                 }
             }
@@ -168,12 +166,18 @@ page 99000959 "Order Promising Lines"
                 var
                     ReqLine: Record "Requisition Line";
                 begin
-                    Accepted := true;
+                    if RestartPending then
+                        Error(RestartNotCompletedErr);
+                    if Restarted then
+                        if LinesHiddenByFilters() then
+                            Error(ClearFiltersBeforeAcceptErr);
                     AvailabilityMgt.UpdateSource(Rec);
                     ReqLine.SetCurrentKey("Order Promising ID", "Order Promising Line ID", "Order Promising Line No.");
                     ReqLine.SetRange("Order Promising ID", CrntSourceID);
                     ReqLine.ModifyAll("Accept Action Message", true);
                     OnAcceptButtonOnActionOnBeforeClosePage(Rec, CrntSourceType, CrntSourceID, OrderPromisingCalculationDone);
+                    // Set only after the source has been updated, so a failed Accept still cleans up the results on close.
+                    Accepted := true;
                     CurrPage.Close();
                 end;
             }
@@ -198,13 +202,9 @@ page 99000959 "Order Promising Lines"
     }
 
     trigger OnClosePage()
-    var
-        CapableToPromise2: Codeunit "Capable to Promise";
     begin
-        if not Accepted then begin
-            CapableToPromise2.RemoveReqLines(CrntSourceID, 0, 0, true);
-            AvailabilityMgt.CancelReservations();
-        end;
+        if not Accepted then
+            CleanUpNotAcceptedResults();
     end;
 
     trigger OnInit()
@@ -216,8 +216,13 @@ page 99000959 "Order Promising Lines"
     begin
         OrderPromisingCalculationDone := false;
         Accepted := false;
-        if Rec.GetFilter("Source ID") <> '' then
-            OnOpenPageOnSetSource(Rec, CrntSourceType, CrntSourceID, AvailabilityMgt, AcceptButtonEnable);
+        RestartPending := false;
+        Restarted := false;
+        InitialSourceType := CrntSourceType;
+        SourceTypeFilter := Rec.GetFilter("Source Type");
+        SourceIDFilter := Rec.GetFilter("Source ID");
+        SourceLineNoFilter := Rec.GetFilter("Source Line No.");
+        LoadSourceLines(Rec, CrntSourceType, CrntSourceID, AvailabilityMgt, AcceptButtonEnable);
     end;
 
     var
@@ -225,25 +230,125 @@ page 99000959 "Order Promising Lines"
         Accepted: Boolean;
         CrntSourceID: Code[20];
         CrntSourceType: Enum "Order Promising Line Source Type";
+        InitialSourceType: Enum "Order Promising Line Source Type";
+        SourceTypeFilter: Text;
+        SourceIDFilter: Text;
+        SourceLineNoFilter: Text;
         AcceptButtonEnable: Boolean;
         OrderPromisingCalculationDone: Boolean;
-#pragma warning disable AA0074
-        Text000: Label 'The order promising lines are already calculated. You must close and open the window again to perform a new calculation.';
-#pragma warning restore AA0074
-
-
-
+        RestartPending: Boolean;
+        Restarted: Boolean;
+        StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
+        RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
+        ClearFiltersBeforeAcceptErr: Label 'The new calculation includes lines that are hidden by the filters in this window. Remove the filters before you accept the dates.';
 
     procedure SetSource(SourceType: Enum "Order Promising Line Source Type")
     begin
         CrntSourceType := SourceType;
     end;
 
-    local procedure CheckCalculationDone()
+    local procedure RunCalculation(UseCapableToPromise: Boolean)
     begin
-        if OrderPromisingCalculationDone then
-            Error(Text000);
-        OrderPromisingCalculationDone := true;
+        if not OrderPromisingCalculationDone then begin
+            OrderPromisingCalculationDone := true;
+            Calculate(Rec, AvailabilityMgt, CrntSourceID, UseCapableToPromise);
+            exit;
+        end;
+
+        if not Confirm(StartNewCalculationQst, false) then
+            exit;
+        RestartOrderPromising(UseCapableToPromise);
+    end;
+
+    local procedure RestartOrderPromising(UseCapableToPromise: Boolean)
+    var
+        TempNewOrderPromisingLine: Record "Order Promising Line" temporary;
+        NewAvailabilityMgt: Codeunit AvailabilityManagement;
+        NewSourceType: Enum "Order Promising Line Source Type";
+        NewSourceID: Code[20];
+        NewAcceptButtonEnable: Boolean;
+    begin
+        // Same result as closing the page without accepting and opening it again for the same source.
+        // The lines are rebuilt and calculated in a separate buffer that only has the filters the page was opened with,
+        // so user filters on the page cannot hide or keep stale lines. The page lines and the current AvailabilityMgt,
+        // which tracks the previous reservations, are only replaced when the new calculation succeeds,
+        // because an error rolls back the database cleanup but not the page and codeunit state.
+        RestartPending := true;
+        CleanUpNotAcceptedResults();
+
+        TempNewOrderPromisingLine.SetCurrentKey("Requested Shipment Date");
+        SetSourceFilters(TempNewOrderPromisingLine);
+        NewSourceType := InitialSourceType;
+        NewSourceID := CrntSourceID;
+        NewAcceptButtonEnable := true;
+        LoadSourceLines(TempNewOrderPromisingLine, NewSourceType, NewSourceID, NewAvailabilityMgt, NewAcceptButtonEnable);
+        Calculate(TempNewOrderPromisingLine, NewAvailabilityMgt, NewSourceID, UseCapableToPromise);
+
+        ReplaceLines(TempNewOrderPromisingLine);
+        AvailabilityMgt := NewAvailabilityMgt;
+        CrntSourceType := NewSourceType;
+        CrntSourceID := NewSourceID;
+        AcceptButtonEnable := NewAcceptButtonEnable;
+        RestartPending := false;
+        Restarted := true;
+        CurrPage.Update(false);
+    end;
+
+    local procedure LinesHiddenByFilters(): Boolean
+    var
+        TempScopeOrderPromisingLine: Record "Order Promising Line" temporary;
+    begin
+        // A restart calculates every line in the scope the page was opened with, but Accept only updates the visible lines.
+        TempScopeOrderPromisingLine.Copy(Rec, true);
+        TempScopeOrderPromisingLine.Reset();
+        SetSourceFilters(TempScopeOrderPromisingLine);
+        exit(TempScopeOrderPromisingLine.Count() <> Rec.Count());
+    end;
+
+    local procedure SetSourceFilters(var OrderPromisingLine: Record "Order Promising Line")
+    begin
+        OrderPromisingLine.SetFilter("Source Type", SourceTypeFilter);
+        OrderPromisingLine.SetFilter("Source ID", SourceIDFilter);
+        OrderPromisingLine.SetFilter("Source Line No.", SourceLineNoFilter);
+    end;
+
+    local procedure ReplaceLines(var TempNewOrderPromisingLine: Record "Order Promising Line" temporary)
+    var
+        TempAllOrderPromisingLine: Record "Order Promising Line" temporary;
+    begin
+        // Shares the page's temporary table without its filters, so every old line is removed and the page filters stay intact.
+        TempAllOrderPromisingLine.Copy(Rec, true);
+        TempAllOrderPromisingLine.Reset();
+        TempAllOrderPromisingLine.DeleteAll();
+
+        TempNewOrderPromisingLine.Reset();
+        if TempNewOrderPromisingLine.FindSet() then
+            repeat
+                TempAllOrderPromisingLine := TempNewOrderPromisingLine;
+                TempAllOrderPromisingLine.Insert();
+            until TempNewOrderPromisingLine.Next() = 0;
+    end;
+
+    local procedure Calculate(var OrderPromisingLine: Record "Order Promising Line"; var CalcAvailabilityMgt: Codeunit AvailabilityManagement; var OrderPromisingID: Code[20]; UseCapableToPromise: Boolean)
+    begin
+        if UseCapableToPromise then
+            CalcAvailabilityMgt.CalcCapableToPromise(OrderPromisingLine, OrderPromisingID)
+        else
+            CalcAvailabilityMgt.CalcAvailableToPromise(OrderPromisingLine);
+    end;
+
+    local procedure LoadSourceLines(var OrderPromisingLine: Record "Order Promising Line"; var SourceType: Enum "Order Promising Line Source Type"; var SourceID: Code[20]; var SourceAvailabilityMgt: Codeunit AvailabilityManagement; var SourceAcceptButtonEnable: Boolean)
+    begin
+        if OrderPromisingLine.GetFilter("Source ID") <> '' then
+            OnOpenPageOnSetSource(OrderPromisingLine, SourceType, SourceID, SourceAvailabilityMgt, SourceAcceptButtonEnable);
+    end;
+
+    local procedure CleanUpNotAcceptedResults()
+    var
+        CapableToPromiseMgt: Codeunit "Capable to Promise";
+    begin
+        CapableToPromiseMgt.RemoveReqLines(CrntSourceID, 0, 0, true);
+        AvailabilityMgt.CancelReservations();
     end;
 
     [IntegrationEvent(false, false)]
