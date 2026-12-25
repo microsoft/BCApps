@@ -11,6 +11,7 @@ codeunit 130131 "MCP Config Test Library"
 {
     var
         MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
+        MCPPageToolsFeature: Codeunit "MCP Page Tools Feature";
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
 
     procedure LookupAPIObjects(): Boolean
@@ -81,6 +82,36 @@ codeunit 130131 "MCP Config Test Library"
         MCPAgentToolsFeature.SetActive(ConfigId, true);
     end;
 
+    /// <summary>
+    /// Returns whether MCP page tools are available in the current environment, regardless of any configuration's opt-in.
+    /// </summary>
+    /// <returns>True if page tools are available; otherwise, false.</returns>
+    procedure ArePageToolsAvailable(): Boolean
+    begin
+        exit(MCPPageToolsFeature.IsAvailable());
+    end;
+
+    /// <summary>
+    /// Activates or deactivates Page Tools through the same feature implementation as the Server Features page.
+    /// Raises an error when activating unavailable page tools.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
+    /// <param name="Active">Whether to activate Page Tools.</param>
+    procedure SetPageToolsFeatureActive(ConfigId: Guid; Active: Boolean)
+    begin
+        MCPPageToolsFeature.SetActive(ConfigId, Active);
+    end;
+
+    /// <summary>
+    /// Returns whether Page Tools are available and enabled for the specified configuration.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
+    /// <returns>True if Page Tools are effectively active; otherwise, false.</returns>
+    procedure IsPageToolsFeatureActive(ConfigId: Guid): Boolean
+    begin
+        exit(MCPPageToolsFeature.IsActive(ConfigId));
+    end;
+
     procedure GetAgentSystemTools(var SystemTools: Dictionary of [Text, Text])
     var
         TempMCPSystemTool: Record "MCP System Tool" temporary;
@@ -92,4 +123,17 @@ codeunit 130131 "MCP Config Test Library"
                 SystemTools.Add(TempMCPSystemTool."Tool Name", TempMCPSystemTool."Tool Description");
             until TempMCPSystemTool.Next() = 0;
     end;
+
+    procedure GetPageSystemTools(var SystemTools: Dictionary of [Text, Text])
+    var
+        TempMCPSystemTool: Record "MCP System Tool" temporary;
+    begin
+        Clear(SystemTools);
+        MCPPageToolsFeature.LoadSystemTools(TempMCPSystemTool);
+        if TempMCPSystemTool.FindSet() then
+            repeat
+                SystemTools.Add(TempMCPSystemTool."Tool Name", TempMCPSystemTool."Tool Description");
+            until TempMCPSystemTool.Next() = 0;
+    end;
+
 }
