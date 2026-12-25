@@ -85,12 +85,11 @@ codeunit 131337 "Library - XPath XML Reader"
 
     local procedure LoadXMLDocumentFromInStream(var InStream: InStream)
     var
-        NullResolver: DotNet XmlUrlResolver;
+        XmlUrlResolver: DotNet XmlUrlResolver;
     begin
         XMLDocOut := XMLDocOut.XmlDocument();
         // Keep the stream's XML encoding detection without resolving external resources.
-        Clear(NullResolver);
-        XMLDocOut.XmlResolver := NullResolver;
+        XMLDocOut.XmlResolver := XmlUrlResolver.ThrowingResolver;
         XMLDocOut.Load(InStream);
     end;
 

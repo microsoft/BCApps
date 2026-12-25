@@ -38,13 +38,12 @@ codeunit 131341 "Library - XML Read OnServer"
     [Scope('OnPrem')]
     procedure LoadXMLDocFromInStream(FileInStream: InStream)
     var
-        NullResolver: DotNet XmlUrlResolver;
+        XmlUrlResolver: DotNet XmlUrlResolver;
     begin
         Clear(XMLDocOut);
         XMLDocOut := XMLDocOut.XmlDocument();
         // Keep the stream's XML encoding detection without resolving external resources.
-        Clear(NullResolver);
-        XMLDocOut.XmlResolver := NullResolver;
+        XMLDocOut.XmlResolver := XmlUrlResolver.ThrowingResolver;
         XMLDocOut.Load(FileInStream);
     end;
 
