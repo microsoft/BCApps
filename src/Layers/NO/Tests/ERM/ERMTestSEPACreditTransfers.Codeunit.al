@@ -839,6 +839,8 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         RemittanceAgreement: Record "Remittance Agreement";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
+        RemittanceNodes: XmlNodeList;
+        RemittanceNode: XmlNode;
         RequiredMessageLength: Integer;
         RecRef1Txt: Text[80];
         RecRef2Txt: Text[80];
@@ -865,11 +867,14 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         TempBlob.CreateOutStream(OutStr);
         XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
 
-        // [THEN] The exported file contains a two ustrd tags which are equal to "X" and "Y"
+        // [THEN] The two <Ustrd> elements contain the recipient references in order.
         LibraryXPathXMLReader.InitializeXml(TempBlob, NamespaceTxt);
-
-        Assert.AreEqual(GenJnlLine."Recipient Ref. 1", LibraryXPathXMLReader.GetXmlNodeInnerTextByXPathWithIndex('//ns:Ustrd', 0), 'Unexpected Recipient Ref. 1 value.');
-        Assert.AreEqual(GenJnlLine."Recipient Ref. 2", LibraryXPathXMLReader.GetXmlNodeInnerTextByXPathWithIndex('//ns:Ustrd', 1), 'Unexpected Recipient Ref. 2 value.');
+        RemittanceNodes := LibraryXPathXMLReader.GetXmlNodesByXPath('//ns:Ustrd');
+        Assert.AreEqual(2, RemittanceNodes.Count(), 'Expected two <Ustrd> nodes.');
+        RemittanceNodes.Get(1, RemittanceNode);
+        Assert.AreEqual(GenJnlLine."Recipient Ref. 1", RemittanceNode.AsXmlElement().InnerText(), 'Unexpected Recipient Ref. 1 value.');
+        RemittanceNodes.Get(2, RemittanceNode);
+        Assert.AreEqual(GenJnlLine."Recipient Ref. 2", RemittanceNode.AsXmlElement().InnerText(), 'Unexpected Recipient Ref. 2 value.');
 
         // [THEN] The exported file contains a tag <Cd> with "BANK" value within tag <SchmeNm>
         // TFS 217316: The tag <Cd> contains "BANK" value

@@ -774,9 +774,9 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         GenJnlLine: Record "Gen. Journal Line";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
-        ContainsReqCharacters: Boolean;
-        i: Integer;
-        NodeCount: Integer;
+        RemittanceNodes: XmlNodeList;
+        RemittanceNode: XmlNode;
+        RemittanceText: Text;
         RequiredMessageLength: Integer;
     begin
         // [SCENARIO 109389] Message to recipient is not stored in the exported file for FR
@@ -798,22 +798,15 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         TempBlob.CreateOutStream(OutStr);
         XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
 
-        // [THEN] TFS 227779: One line only of <Ustrd> can be validated
-        // [THEN] The exported file does not contain "Message to recipient" under <Ustrd> tag
+        // [THEN] TFS 227779: Exactly one <Ustrd> contains the invoice number, not the message to the recipient.
         LibraryXPathXMLReader.InitializeXml(TempBlob, NamespaceTxt);
-        NodeCount := LibraryXPathXMLReader.GetXmlNodeCountByXPath('//ns:Ustrd');
-
-        ContainsReqCharacters := false;
-        for i := 1 to NodeCount do
-            if GenJnlLine."Message to Recipient" = LibraryXPathXMLReader.GetXmlNodeInnerTextByXPathWithIndex('//ns:Ustrd', i - 1) then
-                ContainsReqCharacters := true;
-        Assert.IsFalse(ContainsReqCharacters, MessageToRecipientNotFoundErr);
-
-        // [THEN] One <Ustrd> tag is created
-        Assert.AreEqual(1, NodeCount, 'One <Ustrd> node is allowed.');
-        // [THEN] Invoice Number "Applies-to Ext. Doc. No." is exported under <Ustrd> tag
+        RemittanceNodes := LibraryXPathXMLReader.GetXmlNodesByXPath('//ns:Ustrd');
+        Assert.AreEqual(1, RemittanceNodes.Count(), 'One <Ustrd> node is allowed.');
+        RemittanceNodes.Get(1, RemittanceNode);
+        RemittanceText := RemittanceNode.AsXmlElement().InnerText();
+        Assert.AreNotEqual(GenJnlLine."Message to Recipient", RemittanceText, MessageToRecipientNotFoundErr);
         Assert.AreEqual(
-          GenJnlLine."Applies-to Ext. Doc. No.", DelChr(LibraryXPathXMLReader.GetXmlNodeInnerTextByXPathWithIndex('//ns:Ustrd', i - 1), '<'),
+          GenJnlLine."Applies-to Ext. Doc. No.", DelChr(RemittanceText, '<'),
           GenJnlLine.FieldCaption("Applies-to Ext. Doc. No."));
     end;
 

@@ -69,19 +69,28 @@ codeunit 131337 "Library - XPath XML Reader"
     local procedure LoadXMLDocumentFromFile(FullFilePath: Text)
     var
         FileManagement: Codeunit "File Management";
-        TypeHelper: Codeunit "Type Helper";
         TempBlob: Codeunit "Temp Blob";
+        StreamReader: Codeunit DotNet_StreamReader;
         InStream: InStream;
+        Content: Text;
     begin
-        // Read as UTF-8 text first, so the encoding in the XML declaration is ignored
         FileManagement.BLOBImportFromServerFile(TempBlob, FullFilePath);
-        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
-        LoadXMLDocumentFromText(TypeHelper.ReadAsTextWithSeparator(InStream, TypeHelper.LFSeparator()));
+        TempBlob.CreateInStream(InStream);
+        // Match File.ReadAllText: detect UTF-8/16/32 BOMs, otherwise use UTF-8 regardless of the XML declaration.
+        StreamReader.StreamReader(InStream, true);
+        Content := StreamReader.ReadToEnd();
+        StreamReader.Dispose();
+        LoadXMLDocumentFromText(Content);
     end;
 
     local procedure LoadXMLDocumentFromInStream(var InStream: InStream)
+    var
+        NullResolver: DotNet XmlUrlResolver;
     begin
         XMLDocOut := XMLDocOut.XmlDocument();
+        // Keep the stream's XML encoding detection without resolving external resources.
+        Clear(NullResolver);
+        XMLDocOut.XmlResolver := NullResolver;
         XMLDocOut.Load(InStream);
     end;
 
@@ -197,12 +206,14 @@ codeunit 131337 "Library - XPath XML Reader"
         exit(Node.AsXmlElement().InnerText());
     end;
 
-    procedure GetXmlNodeCountByXPath(XPath: Text): Integer
-    var
-        NodeList: XmlNodeList;
+    procedure GetXmlNodesByXPath(XPath: Text) NodeList: XmlNodeList
     begin
         XmlDocumentNative.SelectNodes(XPath, XmlNamespaceManagerNative, NodeList);
-        exit(NodeList.Count);
+    end;
+
+    procedure GetXmlNodeCountByXPath(XPath: Text): Integer
+    begin
+        exit(GetXmlNodesByXPath(XPath).Count());
     end;
 
     procedure VerifyXmlNodeCountByXPath(XPath: Text; ExpectedNodeCount: Integer)
