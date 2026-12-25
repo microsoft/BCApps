@@ -29,22 +29,19 @@ codeunit 131337 "Library - XPath XML Reader"
         DeclarationStandaloneErr: Label 'XMLDeclaration: Wrong Standalone property.';
         DeclarationVersionErr: Label 'XMLDeclaration: Wrong Version property.';
         UnexpectedElementValueErr: Label 'Unexpected value in xml file for element <%1>', Comment = '%1 - element name';
+        DtdProhibitedErr: Label 'For security reasons DTD is prohibited in this XML document.';
 
     procedure Initialize(FullFilePath: Text; NameSpace: Text)
-    var
-        XMLDOMManagement: Codeunit "XML DOM Management";
     begin
-        XMLDOMManagement.LoadXMLDocumentFromFile(FullFilePath, XMLDocOut);
+        LoadXMLDocumentFromFile(FullFilePath);
 
         XMLNsMgr := XMLNsMgr.XmlNamespaceManager(XMLDocOut.NameTable);
         XMLNsMgr.AddNamespace(DefaultNamespacePrefixTxt, NameSpace);
     end;
 
     procedure InitializeWithPrefix(FullFilePath: Text; Prefix: Text; NameSpace: Text)
-    var
-        XMLDOMManagement: Codeunit "XML DOM Management";
     begin
-        XMLDOMManagement.LoadXMLDocumentFromFile(FullFilePath, XMLDocOut);
+        LoadXMLDocumentFromFile(FullFilePath);
 
         XMLNsMgr := XMLNsMgr.XmlNamespaceManager(XMLDocOut.NameTable);
         XMLNsMgr.AddNamespace(Prefix, NameSpace);
@@ -52,26 +49,94 @@ codeunit 131337 "Library - XPath XML Reader"
 
     procedure InitializeWithBlob(TempBlob: Codeunit "Temp Blob"; NameSpace: Text)
     var
-        XMLDOMManagement: Codeunit "XML DOM Management";
         InStream: InStream;
     begin
         TempBlob.CreateInStream(InStream);
-        XMLDOMManagement.LoadXMLDocumentFromInStream(InStream, XMLDocOut);
+        LoadXMLDocumentFromInStream(InStream);
 
         XMLNsMgr := XMLNsMgr.XmlNamespaceManager(XMLDocOut.NameTable);
         XMLNsMgr.AddNamespace(DefaultNamespacePrefixTxt, NameSpace);
     end;
 
     procedure InitializeWithText(Content: Text; NameSpace: Text)
-    var
-        XMLDOMManagement: Codeunit "XML DOM Management";
-        XmlDocumentNode: DotNet XmlNode;
     begin
-        XMLDOMManagement.LoadXMLNodeFromText(Content, XmlDocumentNode);
-        XMLDocOut := XmlDocumentNode.OwnerDocument;
+        LoadXMLDocumentFromText(Content);
 
         XMLNsMgr := XMLNsMgr.XmlNamespaceManager(XMLDocOut.NameTable);
         XMLNsMgr.AddNamespace(DefaultNamespacePrefixTxt, NameSpace);
+    end;
+
+    local procedure LoadXMLDocumentFromFile(FullFilePath: Text)
+    var
+        FileManagement: Codeunit "File Management";
+        TempBlob: Codeunit "Temp Blob";
+        StreamReader: Codeunit DotNet_StreamReader;
+        InStream: InStream;
+        Content: Text;
+    begin
+        FileManagement.BLOBImportFromServerFile(TempBlob, FullFilePath);
+        TempBlob.CreateInStream(InStream);
+        // Match File.ReadAllText: detect UTF-8/16/32 BOMs, otherwise use UTF-8 regardless of the XML declaration.
+        StreamReader.StreamReader(InStream, true);
+        Content := StreamReader.ReadToEnd();
+        StreamReader.Dispose();
+        LoadXMLDocumentFromText(Content);
+    end;
+
+    local procedure LoadXMLDocumentFromInStream(var InStream: InStream)
+    var
+        XmlUrlResolver: DotNet XmlUrlResolver;
+    begin
+        XMLDocOut := XMLDocOut.XmlDocument();
+        // Keep the stream's XML encoding detection without resolving external resources.
+        XMLDocOut.XmlResolver := XmlUrlResolver.ThrowingResolver;
+        XMLDocOut.Load(InStream);
+    end;
+
+    local procedure LoadXMLDocumentFromText(Content: Text)
+    var
+        ByteOrderMark: Char;
+    begin
+        XMLDocOut := XMLDocOut.XmlDocument();
+        if Content = '' then
+            exit;
+        ByteOrderMark := 65279;
+        if Content[1] = ByteOrderMark then
+            Content := CopyStr(Content, 2);
+        CheckNoDocumentTypeDeclaration(Content);
+        XMLDocOut.LoadXml(Content);
+    end;
+
+    local procedure CheckNoDocumentTypeDeclaration(Content: Text)
+    var
+        Position: Integer;
+        EndPosition: Integer;
+    begin
+        // DTD processing is prohibited, as with the default XmlReaderSettings. A DOCTYPE can only appear in the prolog.
+        Position := 1;
+        while Position <= StrLen(Content) do
+            case true of
+                Content[Position] in [9, 10, 13, 32]:
+                    Position += 1;
+                CopyStr(Content, Position, 2) = '<?':
+                    begin
+                        EndPosition := StrPos(CopyStr(Content, Position), '?>');
+                        if EndPosition = 0 then
+                            exit;
+                        Position += EndPosition + 1;
+                    end;
+                CopyStr(Content, Position, 4) = '<!--':
+                    begin
+                        EndPosition := StrPos(CopyStr(Content, Position), '-->');
+                        if EndPosition = 0 then
+                            exit;
+                        Position += EndPosition + 2;
+                    end;
+                CopyStr(Content, Position, 9) = '<!DOCTYPE':
+                    Error(DtdProhibitedErr);
+                else
+                    exit;
+            end;
     end;
 
     #region NativeXmlTypes
@@ -138,6 +203,22 @@ codeunit 131337 "Library - XPath XML Reader"
         Assert.AreNotEqual(0, NodeList.Count, StrSubstNo(NodeNotFoundErr, XPath));
         Assert.IsTrue(NodeList.Get(Index + 1, Node), StrSubstNo(NodeIndexOutOfBoundsErr, XPath, Index, NodeList.Count));
         exit(Node.AsXmlElement().InnerText());
+    end;
+
+    /// <summary>Selects nodes in the document loaded by InitializeXml.</summary>
+    /// <param name="XPath">An XPath expression using the registered namespace prefixes.</param>
+    /// <returns>The matching nodes in document order, or an empty list if none match.</returns>
+    procedure GetXmlNodesByXPath(XPath: Text) NodeList: XmlNodeList
+    begin
+        XmlDocumentNative.SelectNodes(XPath, XmlNamespaceManagerNative, NodeList);
+    end;
+
+    /// <summary>Counts matching nodes in the document loaded by InitializeXml.</summary>
+    /// <param name="XPath">An XPath expression using the registered namespace prefixes.</param>
+    /// <returns>The number of matching nodes, or zero if none match.</returns>
+    procedure GetXmlNodeCountByXPath(XPath: Text): Integer
+    begin
+        exit(GetXmlNodesByXPath(XPath).Count());
     end;
 
     procedure VerifyXmlNodeCountByXPath(XPath: Text; ExpectedNodeCount: Integer)

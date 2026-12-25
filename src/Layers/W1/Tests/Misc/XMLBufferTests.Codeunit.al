@@ -841,6 +841,106 @@ codeunit 139200 "XML Buffer Tests"
     end;
 
     [Test]
+    [Scope('OnPrem')]
+    procedure XPathReaderUsesByteOrderMarkBeforeXmlDeclaration()
+    begin
+        // [SCENARIO] Saving a file in another Unicode encoding does not require updating its XML declaration.
+        // [GIVEN] Files with UTF-8, UTF-16 and UTF-32 BOMs that declare a different encoding.
+        // [WHEN] The XPath reader loads each file.
+        // [THEN] The original Unicode text is preserved in both byte orders.
+        VerifyXPathFileEncoding(65001);
+        VerifyXPathFileEncoding(1200);
+        VerifyXPathFileEncoding(1201);
+        VerifyXPathFileEncoding(12000);
+        VerifyXPathFileEncoding(12001);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XPathReaderDefaultsToUtf8WithoutByteOrderMark()
+    begin
+        // [SCENARIO] Files without a BOM are decoded as UTF-8, not according to the XML declaration.
+        // [GIVEN] A UTF-8 file without a BOM declaring ISO-8859-1.
+        // [WHEN] The XPath reader loads the file.
+        // [THEN] Non-ASCII characters are decoded as UTF-8.
+        VerifyXPathFileEncoding(0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XmlReadersUseStreamEncodingDeclaration()
+    var
+        XPathReader: Codeunit "Library - XPath XML Reader";
+        LibraryXMLReadOnServer: Codeunit "Library - XML Read OnServer";
+        TempBlob: Codeunit "Temp Blob";
+        XmlInStream: InStream;
+        Value: Text[1];
+    begin
+        // [SCENARIO] Unlike file input, a byte stream retains its declared encoding.
+        // [GIVEN] An ISO-8859-1 document with a non-ASCII character.
+        Value[1] := 248;
+        WriteEncodedXml(TempBlob, Value, 28591);
+
+        // [WHEN] Both stream readers load the same bytes.
+        XPathReader.InitializeWithBlob(TempBlob, 'urn:test');
+        TempBlob.CreateInStream(XmlInStream);
+        LibraryXMLReadOnServer.LoadXMLDocFromInStream(XmlInStream);
+
+        // [THEN] Both readers preserve the character.
+        XPathReader.VerifyNodeValueByXPath('/root', Value);
+        Assert.AreEqual(Value, LibraryXMLReadOnServer.GetElementValue('root'), 'Unexpected value in the XML stream.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XPathReaderRejectsDocumentTypeAfterComment()
+    begin
+        // [SCENARIO] A comment before the document type does not change the text reader's DTD policy.
+        // [GIVEN] An XML prolog containing a comment followed by a document type.
+        // [WHEN] Loading the document as text.
+        asserterror LibraryXPathXMLReader.InitializeWithText('<!-- comment --><!DOCTYPE root><root/>', '');
+
+        // [THEN] Loading fails specifically because of the document type.
+        Assert.ExpectedError('DTD is prohibited');
+    end;
+
+    local procedure VerifyXPathFileEncoding(CodePage: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XPathReader: Codeunit "Library - XPath XML Reader";
+        FileName: Text;
+        Value: Text[3];
+    begin
+        // U+00F8 and a UTF-16 surrogate pair for U+1F600.
+        Value[1] := 248;
+        Value[2] := 55357;
+        Value[3] := 56832;
+        WriteEncodedXml(TempBlob, Value, CodePage);
+        FileName := FileManagement.ServerTempFileName('xml');
+        FileManagement.BLOBExportToServerFile(TempBlob, FileName);
+        XPathReader.Initialize(FileName, 'urn:test');
+        Erase(FileName);
+        XPathReader.VerifyNodeValueByXPath('/root', Value);
+    end;
+
+    local procedure WriteEncodedXml(var TempBlob: Codeunit "Temp Blob"; Value: Text; CodePage: Integer)
+    var
+        StreamWriter: Codeunit DotNet_StreamWriter;
+        Encoding: Codeunit DotNet_Encoding;
+        XmlOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(XmlOutStream);
+        if CodePage = 0 then
+            StreamWriter.StreamWriter(XmlOutStream) // UTF-8 without a BOM
+        else begin
+            Encoding.Encoding(CodePage);
+            StreamWriter.StreamWriter(XmlOutStream, Encoding);
+        end;
+        StreamWriter.Write('<?xml version="1.0" encoding="iso-8859-1"?><root xmlns="urn:test">' + Value + '</root>');
+        StreamWriter.Dispose();
+    end;
+
+    [Test]
     procedure SaveXmlBufferWithNamespaces_Incident_250724617()
     var
         TempBlob: Codeunit "Temp Blob";
