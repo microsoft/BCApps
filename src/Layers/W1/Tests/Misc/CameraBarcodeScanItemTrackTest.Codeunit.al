@@ -1,5 +1,6 @@
 namespace Microsoft.Inventory.Tracking;
 
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
@@ -942,6 +943,8 @@ codeunit 137214 CameraBarcodeScanItemTrackTest
         TrackingSpecification: Record "Tracking Specification";
         PurchaseLine: Record "Purchase Line";
         PurchaseHeader: Record "Purchase Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
         PurchLineReserve: Codeunit "Purch. Line-Reserve";
         ItemTrackingLines: Page "Item Tracking Lines";
     begin
@@ -951,10 +954,15 @@ codeunit 137214 CameraBarcodeScanItemTrackTest
 
         // [GIVEN] Create item 
         LibraryItemTracking.CreateSerialItem(Item);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
         // [GIVEN] Init Purchase Header 
-        LibraryPurchase.CreatePurchaseCreditMemo(PurchaseHeader);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::"Credit Memo",
+            LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
         // [GIVEN] Init Purchase Line
-        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, "Purchase Document Type"::Invoice, Item."No.", 1);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
         // [GIVEN] Init Item tracking Lines
         PurchLineReserve.InitFromPurchLine(TrackingSpecification, PurchaseLine);
         ItemTrackingLines.SetSourceSpec(TrackingSpecification, ItemJournalLine."Posting Date");

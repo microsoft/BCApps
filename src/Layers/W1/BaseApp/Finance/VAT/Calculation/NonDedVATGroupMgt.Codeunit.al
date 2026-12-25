@@ -567,6 +567,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             TempVATAmountLine."Non-Deductible VAT %" := 0;
             TempVATAmountLine.Modify();
         end;
+        OnAfterAddPostedStatisticsLine(TempVATAmountLine, TempNonDedVATGroup);
         TempNonDedVATGroup.Reset();
     end;
 
@@ -1177,6 +1178,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                     Error(GroupTotalsErr);
                 TempVATAmountLine.Modify();
             until TempVATAmountLine.Next() = 0;
+        OnAfterComplete(PurchaseHeader, Currency, TempVATAmountLine, TempNonDedVATGroup);
         TempNonDedVATGroup.Reset();
     end;
 
@@ -1467,12 +1469,14 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                         NonDeductibleBase := Remainder + TempNonDedVATGroup."Non-Deductible VAT Base" * Part / Total;
                     PurchaseLine."Non-Deductible VAT Base" := Round(NonDeductibleBase, Currency."Amount Rounding Precision");
                     Remainder := NonDeductibleBase - PurchaseLine."Non-Deductible VAT Base";
-                    if ApplyEdits then begin
-                        PreviousNonDeductibleVATAmount := PurchaseLine."Non-Deductible VAT Amount";
+                    PreviousNonDeductibleVATAmount := PurchaseLine."Non-Deductible VAT Amount";
+                    if ApplyEdits or (QtyType = QtyType::Invoicing) then
                         DeferralAmount := PurchaseLine.GetDeferralAmount();
+                    if QtyType = QtyType::Invoicing then
+                        PurchaseLine."Non-Deductible VAT Amount" :=
+                            DividePostingComponent(TempNonDedVATGroup."Non-Deductible VAT Amount", Part, Total, VATRemainder, Currency."Amount Rounding Precision");
+                    if ApplyEdits then begin
                         if QtyType = QtyType::Invoicing then begin
-                            PurchaseLine."Non-Deductible VAT Amount" :=
-                                DividePostingComponent(TempNonDedVATGroup."Non-Deductible VAT Amount", Part, Total, VATRemainder, Currency."Amount Rounding Precision");
                             TotalInvoiceDiscount += PurchaseLine."Inv. Disc. Amount to Invoice";
                         end else begin
                             CheckPostingSplit(TempNonDedVATGroup."VAT Amount", PurchaseLine."Amount Including VAT" - PurchaseLine.Amount);
@@ -1493,11 +1497,13 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                                 DividePostingComponent(TempNonDedVATGroup."Non-Deductible VAT Diff.", DifferencePart, DifferenceTotal, NonDeductibleDifferenceRemainder, Currency."Amount Rounding Precision");
                             TotalInvoiceDiscount += PurchaseLine."Inv. Discount Amount";
                         end;
-                        if PreviousNonDeductibleVATAmount <> PurchaseLine."Non-Deductible VAT Amount" then
-                            UpdateLineDependencies(PurchaseLine, true, DeferralAmount);
                         TotalVATDifference += PurchaseLine."VAT Difference";
                         TotalNonDeductibleDifference += PurchaseLine."Non-Deductible VAT Diff.";
                     end;
+                    if (ApplyEdits or (QtyType = QtyType::Invoicing)) and
+                       (PreviousNonDeductibleVATAmount <> PurchaseLine."Non-Deductible VAT Amount")
+                    then
+                        UpdateLineDependencies(PurchaseLine, true, DeferralAmount);
                     TotalNonDeductibleBase += PurchaseLine."Non-Deductible VAT Base";
                     TotalNonDeductibleVAT += PurchaseLine."Non-Deductible VAT Amount";
                     PurchaseLine.Modify();
@@ -1515,6 +1521,16 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             Error(GroupTotalsErr);
         if ApplyEdits and (QtyType = QtyType::General) and (CumulativeVATAmount <> TempNonDedVATGroup."VAT Amount") then
             Error(GroupTotalsErr);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAddPostedStatisticsLine(var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterComplete(PurchaseHeader: Record "Purchase Header"; Currency: Record Currency; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
     end;
 
     local procedure UpdateLineDependencies(var PurchaseLine: Record "Purchase Line"; UpdateCost: Boolean; PreviousDeferralAmount: Decimal)

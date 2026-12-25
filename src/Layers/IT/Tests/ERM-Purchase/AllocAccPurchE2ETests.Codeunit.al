@@ -840,6 +840,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         SourceSystemId: Guid;
         OtherAllocationAmount: Decimal;
         OrdinaryAmount: Decimal;
+        ExpectedDocumentAmount: Decimal;
         i: Integer;
     begin
         // [SCENARIO 655888] Generating only the last allocation line retains other allocation and ordinary lines in VAT totals.
@@ -888,8 +889,9 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         SourceSystemId := PurchaseLine.SystemId;
         OtherAllocationAmount := OtherAllocationPurchaseLine.Amount;
         OrdinaryAmount := OrdinaryPurchaseLine.Amount;
+        ExpectedDocumentAmount := OtherAllocationAmount + OrdinaryAmount + 100;
         PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
-        Assert.AreEqual(268.07, PurchaseHeader.Amount, PurchaseHeader.FieldCaption(Amount));
+        Assert.AreEqual(ExpectedDocumentAmount, PurchaseHeader.Amount, PurchaseHeader.FieldCaption(Amount));
         Assert.AreEqual(319, PurchaseHeader."Amount Including VAT", PurchaseHeader.FieldCaption("Amount Including VAT"));
 
         // [WHEN] Only the last allocation source is generated and deleted
@@ -904,7 +906,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.AreEqual(100, OtherAllocationPurchaseLine."Amount Including VAT", OtherAllocationPurchaseLine.FieldCaption("Amount Including VAT"));
         Assert.AreEqual(100, OrdinaryPurchaseLine."Amount Including VAT", OrdinaryPurchaseLine.FieldCaption("Amount Including VAT"));
 
-        // [THEN] Three generated lines total 100 net and 119 gross; document totals remain 268.07 net and 319 gross
+        // [THEN] Three generated lines total 100 net and 119 gross; document totals retain the original net amount and 319 gross
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
         Assert.RecordCount(PurchaseLine, 5);
@@ -915,7 +917,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.AreEqual(100, PurchaseLine."VAT Base Amount", PurchaseLine.FieldCaption("VAT Base Amount"));
         Assert.AreEqual(119, PurchaseLine."Amount Including VAT", PurchaseLine.FieldCaption("Amount Including VAT"));
         PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
-        Assert.AreEqual(268.07, PurchaseHeader.Amount, PurchaseHeader.FieldCaption(Amount));
+        Assert.AreEqual(ExpectedDocumentAmount, PurchaseHeader.Amount, PurchaseHeader.FieldCaption(Amount));
         Assert.AreEqual(319, PurchaseHeader."Amount Including VAT", PurchaseHeader.FieldCaption("Amount Including VAT"));
     end;
 

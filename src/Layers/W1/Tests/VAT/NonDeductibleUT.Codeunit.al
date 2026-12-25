@@ -1828,6 +1828,7 @@ codeunit 134282 "Non-Deductible UT"
         // [GIVEN] Purchase lines share a tax envelope but carry independently captured zero and 50% VAT rates.
         CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
         TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
+        Commit();
 
         // [WHEN] Redistribution is requested with the wrong quantity scope and later with changed source amounts.
         asserterror TempPurchaseLine.UpdateVATOnLines(1, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
