@@ -155,6 +155,7 @@ codeunit 117042 "Create Service Item Component"
 
     var
         ServiceItemComponent: Record "Service Item Component";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XPentiumIII533MHz: Label 'Pentium III 533 MHz';
         XPentiumIII600MHz: Label 'Pentium III 600 MHz';
         XEnterprisePentium667MHz: Label 'Enterprise Pentium 667 MHz';
@@ -190,7 +191,6 @@ codeunit 117042 "Create Service Item Component"
         XDrive250: Label 'Drive 250';
         X250MBDisksslash2pack: Label '250MB Disks/2pack';
         XComputerIII533MHz: Label 'Computer III 533 MHz';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData(Active: Boolean; "Parent Service Item No.": Text[250]; "Line No.": Integer; Type: Enum "Service Item Component Type"; "No.": Text[250]; "Date Installed": Date; "Variant Code": Text[250]; "Serial No.": Text[250]; Description: Text[250]; "Description 2": Text[250]; "Service Order No.": Text[250]; "From Line No.": Integer; "Last Date Modified": Date)
     var

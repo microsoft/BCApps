@@ -105,6 +105,16 @@ report 3010839 "LSV Write DebitDirect File"
     }
 
     var
+        LsvSetup: Record "LSV Setup";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        LsvJour: Record "LSV Journal";
+        LastLsvJour: Record "LSV Journal";
+        Customer: Record Customer;
+        DebBank: Record "Customer Bank Account";
+        NextCustEntry: Record "Cust. Ledger Entry";
+        GLSetup: Record "General Ledger Setup";
+        LSVJournalLine: Record "LSV Journal Line";
+        FileMgt: Codeunit "File Management";
         Text000: Label 'Only one journal can be processed. Set a filter to the journal number.';
         Text001: Label 'The file for journal %1 was already written on %2.\Do you want to write it again?';
         Text003: Label 'Do you want to write the LSV file for Journal %1?';
@@ -126,16 +136,6 @@ report 3010839 "LSV Write DebitDirect File"
         Text035: Label 'File %1 for the account verification has been created successfully.\It is now saved in the folder %2.\\%3 records with each %4 1.00 have been processed.', Comment = 'Parameter 1 - file name, 2 - folder name, 3 - number, 4 - currency code.';
         Text038: Label 'Invoice ';
         Text039: Label 'etc.';
-        LsvSetup: Record "LSV Setup";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        LsvJour: Record "LSV Journal";
-        LastLsvJour: Record "LSV Journal";
-        Customer: Record Customer;
-        DebBank: Record "Customer Bank Account";
-        NextCustEntry: Record "Cust. Ledger Entry";
-        GLSetup: Record "General Ledger Setup";
-        LSVJournalLine: Record "LSV Journal Line";
-        FileMgt: Codeunit "File Management";
         Window: Dialog;
         Filename: File;
         xValuta: Text[10];

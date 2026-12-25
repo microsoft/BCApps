@@ -39,8 +39,8 @@ codeunit 101281 "Create Item Ledger,Phys. Invt."
     var
         DemoDataSetup: Record "Demo Data Setup";
         GLEntry: Record "G/L Entry";
-        "Line No.": Integer;
         CalcQty: Report "Calculate Inventory";
+        "Line No.": Integer;
         XPHYS1: Label 'PHYS1';
         XBLUE: Label 'BLUE';
         XRED: Label 'RED';

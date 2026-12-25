@@ -7,8 +7,8 @@ codeunit 101998 "Create Customer Template"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
-        CreateTemplateHelper: Codeunit "Create Template Helper";
         Customer: Record Customer;
+        CreateTemplateHelper: Codeunit "Create Template Helper";
         xCashDescriptionTxt: Label 'Cash-Payment / Retail Customer (Cash)', Comment = 'Translate.';
         xBusinessDescriptionTxt: Label 'Business-to-Business Customer (Bank)', Comment = 'Translate.';
         xEuDescriptionTxt: Label 'EU Customer (EUR, Bank)', Comment = 'Translate.';

@@ -27,6 +27,11 @@ codeunit 161551 "Create Demodata GlForeign Curr"
     end;
 
     var
+        GenJnlBatch: Record "Gen. Journal Batch";
+        GenJnlLine: Record "Gen. Journal Line";
+        DemoDataSetup: Record "Demo Data Setup";
+        GlAccountIndent: Codeunit "G/L Account-Indent";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         Text11508: Label 'Generate G/L FC demo data';
         Text11509: Label 'General';
         Text11510: Label 'FC';
@@ -44,11 +49,6 @@ codeunit 161551 "Create Demodata GlForeign Curr"
         Text11523: Label 'Transfer Bank DKK -> CHF';
         Text11524: Label 'Transfer Bank CHF -> DKK';
         Text11525: Label 'FC1';
-        GenJnlBatch: Record "Gen. Journal Batch";
-        GenJnlLine: Record "Gen. Journal Line";
-        DemoDataSetup: Record "Demo Data Setup";
-        GlAccountIndent: Codeunit "G/L Account-Indent";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         d: Dialog;
         LastLineNo: Integer;
         LastDocNo: Code[10];

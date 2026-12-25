@@ -82,6 +82,9 @@ codeunit 161550 "Create Demodata ESR"
     end;
 
     var
+        ESRSetup: Record "ESR Setup";
+        PaymentMethod: Record "Payment Method";
+        CompanyInfo: Record "Company Information";
         Text11504: Label 'Generate ESR demo data';
         Text11506: Label 'ESR';
         Text11507: Label 'ESR with CS';
@@ -93,9 +96,6 @@ codeunit 161550 "Create Demodata ESR"
         Text11514: Label '6301 Zug';
         Text11515: Label 'In favor:';
         Text11521: Label 'GIRO';
-        ESRSetup: Record "ESR Setup";
-        PaymentMethod: Record "Payment Method";
-        CompanyInfo: Record "Company Information";
         d: Dialog;
 }
 

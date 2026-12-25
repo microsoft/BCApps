@@ -13,6 +13,7 @@ codeunit 101576 "Create Segment Header"
     var
         "Segment Header": Record "Segment Header";
         DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSM10001: Label 'SM10001';
         XIncreasesale: Label 'Increase sale';
         XCP1001: Label 'CP1001';
@@ -31,7 +32,6 @@ codeunit 101576 "Create Segment Header"
         XSM10004: Label 'SM10004';
         XWorkingplacearrangementCust: Label 'Working place arrangement, Customer';
         XABSTRACT: Label 'ABSTRACT';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("No.": Code[10]; Description: Text[50]; "Campaign No.": Code[10]; "Salesperson Code": Code[10]; "Interaction Template Code": Code[10]; Date: Date)
     begin

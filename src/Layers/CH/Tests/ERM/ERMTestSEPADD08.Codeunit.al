@@ -11,21 +11,21 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         BankAccount: Record "Bank Account";
         Assert: Codeunit Assert;
-        NonSepaTxt: Label 'NON-SEPA', Locked = true;
-        SepaDDTxt: Label 'SEPA-TEST', Locked = true;
-        DontPayTxt: Label 'DONTPAY', Locked = true;
         LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryRandom: Codeunit "Library - Random";
+        LibraryJournals: Codeunit "Library - Journals";
+        StringConversionMgt: Codeunit StringConversionManagement;
+        NonSepaTxt: Label 'NON-SEPA', Locked = true;
+        SepaDDTxt: Label 'SEPA-TEST', Locked = true;
+        DontPayTxt: Label 'DONTPAY', Locked = true;
         NoEntriesErr: Label 'No entries have been created.', Comment = '%1=Field;%2=Table;%3=Field;%4=Table';
         XMLNoChildrenErr: Label 'XML Document has no child nodes.';
         XMLUnknownElementErr: Label 'Unknown element: %1.', Comment = '%1 = xml element name.';
         PartnerTypeBlankErr: Label '%1 must be filled.';
         NotActiveMandateErr: Label 'The mandate %1 is not active.';
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryRandom: Codeunit "Library - Random";
-        LibraryJournals: Codeunit "Library - Journals";
-        StringConversionMgt: Codeunit StringConversionManagement;
         Initialized: Boolean;
         DefaultLineAmount: Decimal;
         TooManyDebitsErr: Label '%1 must not be %2 in %3 ID=''%4''.';

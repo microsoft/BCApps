@@ -313,21 +313,21 @@ report 11535 "SR Cust. Orders per Period"
     end;
 
     var
-        Text000: Label 'All amounts without VAT in %1.';
-        Text001: Label 'Amounts without VAT in Currency of Customer';
-        Text002: Label 'The period length is not defined.';
-        Text003: Label 'Filter: ';
-        Text004: Label 'Key Date: ';
         CurrExRate: Record "Currency Exchange Rate";
         SalesSetup: Record "Sales & Receivables Setup";
         GLSetup: Record "General Ledger Setup";
         SalesHeader: Record "Sales Header";
         Currency: Record Currency;
+        PeriodLength: DateFormula;
+        Text000: Label 'All amounts without VAT in %1.';
+        Text001: Label 'Amounts without VAT in Currency of Customer';
+        Text002: Label 'The period length is not defined.';
+        Text003: Label 'Filter: ';
+        Text004: Label 'Key Date: ';
         CustFilter: Text[250];
         OrderAmt: Decimal;
         OrderAmtLCY: Decimal;
         AmtFilterTxt: Text[100];
-        PeriodLength: DateFormula;
         PeriodStartDate: array[5] of Date;
         SaleAmtInOrderLCY: array[5] of Decimal;
         ShowAmtInLCY: Boolean;

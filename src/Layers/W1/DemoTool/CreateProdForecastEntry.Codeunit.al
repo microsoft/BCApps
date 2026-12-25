@@ -21,8 +21,8 @@ codeunit 119064 "Create Prod. Forecast Entry"
     var
         DemoDataSetup: Record "Demo Data Setup";
         ProductionForecastEntry: Record "Production Forecast Entry";
-        "Entry No.": Integer;
         CA: Codeunit "Make Adjustments";
+        "Entry No.": Integer;
 
     procedure InsertData(ItemNo: Code[20]; Date: Date; LocationCode: Code[10]; "ForecastQuantity(Base)": Decimal)
     begin

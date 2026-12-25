@@ -5,12 +5,12 @@ codeunit 122001 "Interface Evaluation Data"
     end;
 
     var
-        XEvalDataMsg: Label 'Create evaluation demo data';
         CreatePaymentTerms: Codeunit "Create Payment Terms";
         CreatePaymentMethod: Codeunit "Create Payment Method";
         MakeAdjustments: Codeunit "Make Adjustments";
         CreateLocation: Codeunit "Create Location";
         CreateGenJournalBatch: Codeunit "Create Gen. Journal Batch";
+        XEvalDataMsg: Label 'Create evaluation demo data';
         Seed: Integer;
         FirstPostingDate: Date;
         LastPostingDate: Date;

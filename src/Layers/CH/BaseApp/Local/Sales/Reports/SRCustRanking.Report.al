@@ -339,6 +339,7 @@ report 11539 "SR Cust. Ranking"
     end;
 
     var
+        CustAmt: Record "Customer Amount" temporary;
         Text000: Label 'Columns 1 and 2 must show different values. Select the option <blank> if only one column should be displayed.';
         Text002: Label 'Column 1 must not be empty because this is the base for the ranking.';
         Text003: Label 'Prepare statistic      #1##########';
@@ -346,7 +347,6 @@ report 11539 "SR Cust. Ranking"
         Text006: Label 'Period: ';
         Text007: Label 'Filter: ';
         Text008: Label 'Share ';
-        CustAmt: Record "Customer Amount" temporary;
         Window: Dialog;
         CustFilter: Text[250];
         CustDateFilter: Text[30];

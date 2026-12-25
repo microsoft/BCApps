@@ -382,6 +382,7 @@ codeunit 101225 "Create Post Code"
 
     var
         "Post Code": Record "Post Code";
+        DemoDataSetup: Record "Demo Data Setup";
         XKobenhavn: Label 'Copenhagen', Comment = 'Translate';
         XVedbek: Label 'Vedbaek', Comment = 'Translate';
         XKoge: Label 'Koge', Comment = 'Translate';
@@ -712,7 +713,6 @@ codeunit 101225 "Create Post Code"
         XGraz: Label 'Graz';
         XEisenstadt: Label 'Eisenstadt';
         XRosenstadt: Label 'Rosenstadt';
-        DemoDataSetup: Record "Demo Data Setup";
 
     local procedure ImportLocalPostCodes()
     var
@@ -771,8 +771,8 @@ codeunit 101225 "Create Post Code"
     procedure RemoveCountryPrefix(var PostCode: Code[20])
     var
         DemoDataSetup: Record "Demo Data Setup";
-        CountryCodeLength: Integer;
         "Country/Region": Record "Country/Region";
+        CountryCodeLength: Integer;
         CountryPrefix: Text[10];
     begin
         DemoDataSetup.Get();

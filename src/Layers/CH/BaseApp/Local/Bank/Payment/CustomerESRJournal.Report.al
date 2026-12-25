@@ -356,14 +356,14 @@ report 3010531 "Customer ESR Journal"
     }
 
     var
+        Customer: Record Customer;
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        ExchRate: Record "Currency Exchange Rate";
         Text000: Label 'Customer ledger entry not found';
         Text001: Label 'Correction posting';
         Text002: Label 'Correction';
         Text003: Label 'Customer not found';
         Text004: Label 'Entry no longer open';
-        Customer: Record Customer;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        ExchRate: Record "Currency Exchange Rate";
         TA: Code[3];
         Microfilm: Code[10];
         Francs: Decimal;

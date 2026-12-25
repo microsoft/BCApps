@@ -18,10 +18,10 @@ codeunit 144061 "ERM Test SEPA CT 09 APC"
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryUtility: Codeunit "Library - Utility";
-        InvalidLengthTxt: Label 'The lengths are not identical';
-        NamespaceTxt: Label 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.09';
         LibraryRandom: Codeunit "Library - Random";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        InvalidLengthTxt: Label 'The lengths are not identical';
+        NamespaceTxt: Label 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.09';
         Initialized: Boolean;
         DefaultLineAmount: Decimal;
         EURCode: Code[10];

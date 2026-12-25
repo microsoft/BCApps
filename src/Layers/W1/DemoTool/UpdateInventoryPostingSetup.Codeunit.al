@@ -14,9 +14,9 @@ codeunit 118013 "Update Inventory Posting Setup"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
+        CreateInventoryPostingSetup: Codeunit "Create Inventory Posting Setup";
         XOUTLOG: Label 'OUT. LOG.';
         XOWNLOG: Label 'OWN LOG.';
-        CreateInventoryPostingSetup: Codeunit "Create Inventory Posting Setup";
 
     procedure CreateEvaluationData()
     begin

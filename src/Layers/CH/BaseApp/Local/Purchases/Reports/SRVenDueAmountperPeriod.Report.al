@@ -344,6 +344,11 @@ report 11553 "SR Ven. Due Amount per Period"
     end;
 
     var
+        Currency: Record Currency;
+        Currency2: Record Currency temporary;
+        DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        PeriodLength: DateFormula;
+        NegPeriodLength: DateFormula;
         Text000: Label 'All amounts in LCY';
         Text001: Label 'Amounts in Currency of Vendor';
         Text002: Label 'The period length is not defined.';
@@ -351,17 +356,12 @@ report 11553 "SR Ven. Due Amount per Period"
         Text004: Label ' Days';
         Text006: Label 'Due after Key Date ';
         Text007: Label 'Filter: ';
-        Currency: Record Currency;
-        Currency2: Record Currency temporary;
-        DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         VendFilter: Text[250];
         AmtFilterTxt: Text[70];
         ShowAmtInLCY: Boolean;
         KeyDate: Date;
         KeyDateTxt: Text[70];
         "Layout": Option "Columns before Key Date","Columns after Key Date";
-        PeriodLength: DateFormula;
-        NegPeriodLength: DateFormula;
         StartDate: array[6] of Date;
         DayTxt: array[5] of Text[20];
         DateTxt: array[5] of Text[20];

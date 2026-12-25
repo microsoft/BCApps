@@ -7,6 +7,11 @@ codeunit 161556 "Create Demodata Offers"
     end;
 
     var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        QuoteMgt: Codeunit QuoteMgt;
+        ArchiveManagement: Codeunit ArchiveManagement;
+        SalesQuoteToOrder: Codeunit "Sales-Quote to Order";
         Text11509: Label 'Office Equipment';
         Text11514: Label 'Variant:';
         Text11517: Label 'Meeting Room';
@@ -18,11 +23,6 @@ codeunit 161556 "Create Demodata Offers"
         Text11528: Label 'Thank you for your inquiry.';
         Text11530: Label 'Sales Department';
         Text11534: Label 'Purchasing Department';
-        SalesHeader: Record "Sales Header";
-        SalesLine: Record "Sales Line";
-        QuoteMgt: Codeunit QuoteMgt;
-        ArchiveManagement: Codeunit ArchiveManagement;
-        SalesQuoteToOrder: Codeunit "Sales-Quote to Order";
         Counter: Integer;
         NextLineNo: Integer;
 

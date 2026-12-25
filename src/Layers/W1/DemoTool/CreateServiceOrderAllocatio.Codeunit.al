@@ -10,10 +10,10 @@ codeunit 117051 "Create Service Order Allocatio"
 
     var
         ServiceOrderAllocation: Record "Service Order Allocation";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSO000001: Label 'SO000001';
         XSO000002: Label 'SO000002';
         XKatherine: Label 'Katherine';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Entry No.": Integer; Status: Option; "Document No.": Text[250]; "Allocation Date": Date; "Resource No.": Text[250]; "Resource Group No.": Text[250]; "Service Item Line No.": Integer; "Allocated Hours": Decimal; "Starting Time": Time; "Finishing Time": Time; Description: Text[250]; "Reason Code": Text[250]; "Service Item No.": Text[250]; Posted: Boolean; "Service Item Serial No.": Text[250]; "Service Started": Boolean; "Document Type": Enum "Service Document Type")
     var

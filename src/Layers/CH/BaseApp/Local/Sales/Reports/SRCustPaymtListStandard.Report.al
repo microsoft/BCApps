@@ -242,11 +242,11 @@ report 11568 "SR Cust. Paymt List Standard"
     end;
 
     var
-        Text004: Label 'Filter: ';
-        Text005: Label 'Total Customer';
         GlSetup: Record "General Ledger Setup";
         Customer: Record Customer;
         TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
+        Text004: Label 'Filter: ';
+        Text005: Label 'Total Customer';
         Sorting: Option Customer,Chronological;
         LinesPerGrp: Integer;
         NoOfPmts: Integer;

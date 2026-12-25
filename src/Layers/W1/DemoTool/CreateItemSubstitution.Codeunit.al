@@ -12,10 +12,10 @@ codeunit 118800 "Create Item Substitution"
 
     var
         ItemSubst: Record "Item Substitution";
+        DemoDataSetup: Record "Demo Data Setup";
         XMOSCOWSwivelChairred: Label 'MOSCOW Swivel Chair, red';
         XSAPPOROWhiteboardblack: Label 'SAPPORO Whiteboard, black';
         XSEOULGuestChairred: Label 'SEOUL Guest Chair, red';
-        DemoDataSetup: Record "Demo Data Setup";
 
     local procedure InsertData("Item No.": Code[20]; "Substitute Item No.": Code[20]; Description: Text[30]; Interchangeable: Boolean)
     begin

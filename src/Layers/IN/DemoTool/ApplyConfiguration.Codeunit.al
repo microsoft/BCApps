@@ -90,8 +90,8 @@ codeunit 101940 "Apply Configuration"
         GuidedExperience: Codeunit "Guided Experience";
         CashFlowManagement: Codeunit "Cash Flow Management";
         LogInManagement: Codeunit LogInManagement;
-        TaxablePeriod: Option Monthly,Quarterly,"Accounting Period",Yearly;
         TaxPaymentWindow: DateFormula;
+        TaxablePeriod: Option Monthly,Quarterly,"Accounting Period",Yearly;
     begin
         // Imitate that the user has run the Cash Flow Forecasting Setup wizard
         WorkDate := LogInManagement.GetDefaultWorkDate();

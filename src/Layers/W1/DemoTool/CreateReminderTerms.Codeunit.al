@@ -9,9 +9,9 @@ codeunit 101292 "Create Reminder Terms"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XDomesticCustomers: Label 'Domestic Customers';
         XForeignCustomers: Label 'Foreign Customers';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData("Code": Code[10]; Description: Text[30])
     var

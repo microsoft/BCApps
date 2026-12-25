@@ -11,9 +11,9 @@ codeunit 117001 "Create Service Header"
 
     var
         ServiceHeader: Record "Service Header";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSO000001: Label 'SO000001';
         XSO000002: Label 'SO000002';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Document Type": Enum "Service Document Type"; "No.": Text[20]; Priority: Enum "Service Priority"; "Customer No.": Text[250]; "Responsibility Center": Text[250]; "Bill-to Customer No.": Text[250]; "Job No.": Text[250]; "Ship-to Code": Text[250]; "Order Date": Date; "Order Time": Time; "Expected Finishing Date": Date; "Starting Date": Date; "Starting Time": Time; "Finishing Date": Date; "Finishing Time": Time)
     var

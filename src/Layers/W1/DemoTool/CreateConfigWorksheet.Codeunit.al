@@ -6,6 +6,10 @@ codeunit 101932 "Create Config. Worksheet"
     end;
 
     var
+        ConfigMgt: Codeunit "Config. Management";
+        ConfigPackageManagement: Codeunit "Config. Package Management";
+        CreateLocalRapidStartPack: Codeunit "Create Local RapidStart Pack";
+        CreateConfigPackageHelper: Codeunit "Create Config. Package Helper";
         XSalesCompanyTxt: Label 'Sales Company', Locked = true;
         XMasterDataTxt: Label 'Master Data', Locked = true;
         XChartofAccountsTxt: Label 'Chart of Accounts', Locked = true;
@@ -15,10 +19,6 @@ codeunit 101932 "Create Config. Worksheet"
         XJournalsandOpeningBalancesTxt: Label 'Journals and Opening Balances', Locked = true;
         XGeneralSettingsTxt: Label 'General Settings', Locked = true;
         XSalesTaxSetupTxt: Label 'Sales Tax Setup';
-        ConfigMgt: Codeunit "Config. Management";
-        ConfigPackageManagement: Codeunit "Config. Package Management";
-        CreateLocalRapidStartPack: Codeunit "Create Local RapidStart Pack";
-        CreateConfigPackageHelper: Codeunit "Create Config. Package Helper";
 
     local procedure Intialize()
     var

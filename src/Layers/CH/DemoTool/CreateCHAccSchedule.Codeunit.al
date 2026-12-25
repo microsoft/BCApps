@@ -60,6 +60,8 @@ codeunit 161510 "Create CH Acc. Schedule"
     end;
 
     var
+        KtoSchemaName: Record "Acc. Schedule Name";
+        KtoSchemaZeile: Record "Acc. Schedule Line";
         xSchemaAbsatz: Label 'SALES IS';
         xSchemaKFR: Label 'ST LIQUID';
         xSchemaKam: Label 'CAMPAIGN';
@@ -96,8 +98,6 @@ codeunit 161510 "Create CH Acc. Schedule"
         Text50033: Label 'Purchases, Trade - Export';
         Text50034: Label 'Trade Margin, Export';
         Text50035: Label 'Campaign Result';
-        KtoSchemaName: Record "Acc. Schedule Name";
-        KtoSchemaZeile: Record "Acc. Schedule Line";
 
     procedure InsertSchemaName(_Name: Code[10]; _Beschreibung: Text[80])
     begin
