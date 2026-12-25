@@ -260,7 +260,6 @@ codeunit 4591 "SOA Item Search"
 
         if SearchFilter = CrossColumnSearchFilter then //If the search filter is the same as the last one, then we don't need to search
             exit;
-        CrossColumnSearchFilter := SearchFilter;
         Clear(ResolvedItemVariants);
         Rec.SetRange(SystemId);
         if SearchFilter = '=''<>*''' then //If the search filter is empty, clear the previous search state without running a new search
@@ -367,6 +366,7 @@ codeunit 4591 "SOA Item Search"
         else
             TelemetryCustomDimension.Add('Tier1CandidateCount', Format(CountBeforeAvailabilityCheck));
 
+        CrossColumnSearchFilter := SearchFilter;
         IsHandled := true;
         OnAfterFindRecordItem(ItemFilter, Which, CrossColumnSearchFilter, Found, RequiredQuantity, InUOMCode);
     end;
