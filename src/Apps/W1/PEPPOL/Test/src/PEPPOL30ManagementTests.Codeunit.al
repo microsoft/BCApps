@@ -3751,65 +3751,100 @@ codeunit 139235 "PEPPOL30 Management Tests"
     procedure PEPPOLValidation_ShipToAddress_OnlyAddressFilled()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A partially filled ship-to address must still be complete: City is missing
+        // [SCENARIO 15566] A ship-to address with only an address line passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Address" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to City"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_OnlyAddress2Filled()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A filled "Ship-to Address 2" alone makes the ship-to address subject to validation
+        // [SCENARIO 15566] A ship-to address with only a second address line passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Address 2" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Address 2" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Address"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_OnlyCityFilled()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A filled "Ship-to City" alone makes the ship-to address subject to validation
+        // [SCENARIO 15566] A ship-to address with only a city passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to City" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Address"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_OnlyPostCodeFilled()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A filled "Ship-to Post Code" alone makes the ship-to address subject to validation
+        // [SCENARIO 15566] A ship-to address with only a post code passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Post Code" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Address"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_OnlyCountyFilled()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A filled "Ship-to County" alone makes the ship-to address subject to validation
+        // [SCENARIO 15566] A ship-to address with only a county passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to County" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to County" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Address"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
@@ -3817,43 +3852,112 @@ codeunit 139235 "PEPPOL30 Management Tests"
     var
         CountryRegion: Record "Country/Region";
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A filled "Ship-to Country/Region Code" alone makes the ship-to address subject to validation
+        // [SCENARIO 15566] A ship-to address with only a country passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Country/Region Code" is filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         LibraryERM.FindCountryRegion(CountryRegion);
         SalesHeader."Ship-to Country/Region Code" := CountryRegion.Code;
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Address"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_PostCodeMissing()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A partially filled ship-to address must still be complete: Post Code is missing (BR-DE-11)
+        // [SCENARIO 15566] A ship-to address without a post code passes the validation
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Address" and "Ship-to City" are filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
         SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Post Code"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
     end;
 
     [Test]
     procedure PEPPOLValidation_ShipToAddress_CountryMissing()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A partially filled ship-to address must still be complete: Country/Region Code is missing (BR-57)
+        // [SCENARIO 15566] A ship-to address without a country passes the validation, because the company country is used (BR-57)
         Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Address", "Ship-to City" and "Ship-to Post Code" are filled
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
         SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
         SalesHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Country/Region Code"));
+
+        // [WHEN] Run PEPPOL validation for the Sales Credit Memo
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
+
+        // [THEN] No error
+    end;
+
+    [Test]
+    procedure PEPPOLValidation_ShipToAddress_CountryMissingInDocumentAndCompany()
+    var
+        SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 15566] A ship-to address needs a country (BR-57): without a ship-to country the company country is required
+        Initialize();
+
+        // [GIVEN] Company Information without "Country/Region Code"
+        CompanyInformation.Get();
+        CompanyInformation."Country/Region Code" := '';
+        CompanyInformation.Modify(false);
+
+        // [GIVEN] Sales Credit Memo with a ship-to address without "Ship-to Country/Region Code"
+        CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
+        SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+
+        // [WHEN] Check the ship-to address
+        asserterror PEPPOL30SalesValidation.CheckShipToAddress(SalesHeader);
+
+        // [THEN] "Country/Region Code" of the company must have a value
+        Assert.ExpectedTestFieldError(CompanyInformation.FieldCaption("Country/Region Code"), '');
+    end;
+
+    [Test]
+    procedure PEPPOLValidation_ShipToAddress_CountryWithoutISOCode()
+    var
+        CountryRegion: Record "Country/Region";
+        SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 15566] The country of a partially filled ship-to address is still validated
+        Initialize();
+
+        // [GIVEN] Sales Credit Memo where only "Ship-to Country/Region Code" is filled, with a country without "ISO Code"
+        CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
+        SalesHeader."Ship-to Country/Region Code" := CreateCountryRegionWithoutISOCode();
+
+        // [WHEN] Check the ship-to address
+        asserterror PEPPOL30SalesValidation.CheckShipToAddress(SalesHeader);
+
+        // [THEN] "ISO Code" must have a value
+        Assert.ExpectedTestFieldError(CountryRegion.FieldCaption("ISO Code"), '');
     end;
 
     [Test]
@@ -3866,9 +3970,9 @@ codeunit 139235 "PEPPOL30 Management Tests"
         // [SCENARIO 9815] A subscriber to OnBeforeCheckShipToAddress can skip the ship-to address validation
         Initialize();
 
-        // [GIVEN] Sales Credit Memo where only "Ship-to City" is filled
+        // [GIVEN] Sales Credit Memo with a "Ship-to Country/Region Code" without "ISO Code", which the validation does not accept
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
-        SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Country/Region Code" := CreateCountryRegionWithoutISOCode();
         SalesHeader.Modify(false);
 
         // [GIVEN] A subscriber to OnBeforeCheckShipToAddress sets IsHandled
@@ -5181,6 +5285,16 @@ codeunit 139235 "PEPPOL30 Management Tests"
         SalesHeader.Modify(false);
     end;
 
+    local procedure CreateCountryRegionWithoutISOCode(): Code[10]
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := '';
+        CountryRegion.Modify(false);
+        exit(CountryRegion.Code);
+    end;
+
     local procedure GetShipToAddressFieldNos() ShipToFieldNos: List of [Integer]
     var
         SalesHeader: Record "Sales Header";
@@ -5387,14 +5501,6 @@ codeunit 139235 "PEPPOL30 Management Tests"
         PEPPOLDeliveryInfoProvider := GetFormat();
         ActualGLN := PEPPOLDeliveryInfoProvider.GetGLNForHeader(SalesHeader);
         Assert.AreEqual(ExpectedGLN, ActualGLN, 'Incorrect GLN');
-    end;
-
-    local procedure VerifyShipToAddressValidationError(SalesHeader: Record "Sales Header"; MissingFieldCaption: Text)
-    var
-        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
-    begin
-        asserterror PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
-        Assert.ExpectedTestFieldError(MissingFieldCaption, '');
     end;
 
     local procedure VerifyGetLegalMonetaryInfo(PostedInvoiceNo: Code[20])

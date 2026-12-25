@@ -1527,24 +1527,86 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure CheckSalesInvoiceInXRechnungFormatPartialShipToAddressFails()
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithPartialShipToAddressExportsDeliveryPartyNameOnly()
     var
         SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 9815] A partially filled deliver-to address must still be complete
+        // [SCENARIO 15566] A sales invoice with a deliver-to address without city and post code is released, posted and exported with the deliver-to name and without the address
         Initialize();
 
-        // [GIVEN] Sales Invoice where only "Ship-to City" is filled
+        // [GIVEN] Sales Invoice with "Ship-to Name", "Ship-to Address" and "Ship-to Country/Region Code", without "Ship-to City" and "Ship-to Post Code"
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         ClearShipToAddress(SalesHeader);
-        SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Country/Region Code" := CompanyInformation."Country/Region Code";
         SalesHeader.Modify(false);
 
-        // [WHEN] Check the Sales Invoice for XRechnung
-        asserterror CheckSalesHeader(SalesHeader);
+        // [WHEN] Check the Sales Invoice for release, post it and export XRechnung Electronic Document
+        CheckSalesHeader(SalesHeader);
+        ResetPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] "Ship-to Address" must have a value
-        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Address"), '');
+        // [THEN] Delivery holds the deliver-to party name and no DeliveryLocation (BR-DE-10, BR-DE-11)
+        Assert.AreEqual(SalesHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok), StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryLocation');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithPartialShipToAddressKeepsGLN()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 15566] A deliver-to address without a post code is omitted, the deliver-to GLN is kept
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice for a customer that uses GLN, with a ship-to address without "Ship-to Post Code"
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomerWithGLNAndShipToGLN(CustomerGLN(), '', true));
+        SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryLocation holds the GLN and no Address
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, DeliveryLocationIdTok);
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryAddressTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithCityFromEventExportsDeliveryAddress()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        DeliveryCity: Text[30];
+    begin
+        // [SCENARIO 15566] A deliver-to address that a subscriber completes is exported, because the check runs after the event
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a ship-to address without "Ship-to City"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Ship-to City" := '';
+        SalesInvoiceHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Modify(false);
+
+        // [GIVEN] A subscriber passes back a deliver-to city
+        DeliveryCity := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.ClearXRechnungOverrides();
+        LibraryEDocDE.SetXRechnungValueOverrides('', '', 0D, DeliveryCity, '', '');
+
+        // [WHEN] Export XRechnung Electronic Document
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] Address holds the city of the subscriber and the post code of the document
+        Assert.AreEqual(DeliveryCity, GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:CityName'), StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:CityName'));
+        Assert.AreEqual(SalesInvoiceHeader."Ship-to Post Code", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:PostalZone'), StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:PostalZone'));
     end;
 
     [Test]
@@ -1573,31 +1635,34 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInXRechnungFormatWithShipToCityOnlyOmitsEmptyAddressFields()
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithShipToCityAndPostCodeOnlyOmitsEmptyAddressFields()
     var
         CompanyInfo: Record "Company Information";
         CountryRegion: Record "Country/Region";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
-        // [SCENARIO 9815] A partially filled deliver-to address exports no empty StreetName or PostalZone
+        // [SCENARIO 9815] A deliver-to address without an address line and a country exports no empty StreetName and falls back to the company country
         Initialize();
 
-        // [GIVEN] Posted Sales Invoice where only "Ship-to City" is filled
+        // [GIVEN] Posted Sales Invoice where only "Ship-to City" and "Ship-to Post Code" are filled
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         ClearShipToAddress(SalesInvoiceHeader);
         SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
         SalesInvoiceHeader.Modify(false);
 
         // [WHEN] Export XRechnung Electronic Document
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] Address holds the CityName and the company country, and no empty StreetName or PostalZone
+        // [THEN] Address holds the CityName, the PostalZone and the company country, and no empty StreetName
         Assert.AreEqual(
             SalesInvoiceHeader."Ship-to City", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:CityName'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:CityName'));
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Post Code", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:PostalZone'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:PostalZone'));
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName');
-        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:PostalZone');
         CompanyInfo.Get();
         CountryRegion.Get(CompanyInfo."Country/Region Code");
         Assert.AreEqual(
@@ -1606,13 +1671,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInXRechnungFormatAnyShipToFieldExportsDeliveryAddress()
+    procedure ExportPostedSalesInvoiceInXRechnungFormatSingleShipToFieldOmitsDelivery()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         ShipToFieldNo: Integer;
     begin
-        // [SCENARIO 9815] Each ship-to address field on its own makes the delivery Address exported
+        // [SCENARIO 15566] No ship-to address field on its own makes the delivery Address exported, because city and post code are both required (BR-DE-10, BR-DE-11)
         Initialize();
 
         // [GIVEN] Posted Sales Invoice without "Shipment Date", for a customer that does not use GLN
@@ -1629,9 +1694,8 @@ codeunit 13918 "XRechnung XML Document Tests"
             TempXMLBuffer.DeleteAll();
             ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-            // [THEN] DeliveryLocation holds an Address without empty elements
-            Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, InvoiceDeliveryAddressTok), StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok));
-            VerifyNoEmptyDeliveryAddressElement(TempXMLBuffer);
+            // [THEN] No Delivery is exported
+            VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok);
         end;
     end;
 
@@ -8726,15 +8790,6 @@ codeunit 13918 "XRechnung XML Document Tests"
             SalesInvoiceHeaderRecRef.Field(ShipToFieldNo).Value := LibraryUtility.GenerateGUID();
         SalesInvoiceHeaderRecRef.Modify(false);
         SalesInvoiceHeaderRecRef.SetTable(SalesInvoiceHeader);
-    end;
-
-    local procedure VerifyNoEmptyDeliveryAddressElement(var TempXMLBuffer: Record "XML Buffer" temporary)
-    var
-        ElementName: Text;
-    begin
-        foreach ElementName in '/cbc:StreetName,/cbc:AdditionalStreetName,/cbc:CityName,/cbc:PostalZone,/cbc:CountrySubentity'.Split(',') do
-            if NodeExistsByPath(TempXMLBuffer, InvoiceDeliveryAddressTok + ElementName) then
-                Assert.AreNotEqual('', GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + ElementName), StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + ElementName));
     end;
 
     local procedure ResetPostingNoSeriesDateUsage()
