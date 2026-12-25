@@ -1200,6 +1200,31 @@ codeunit 139685 "Contract Test Library"
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
+    internal procedure DeleteGeneralJournalPaymentLines()
+    var
+        FieldRef: FieldRef;
+        RecordRef: RecordRef;
+    begin
+        // Table "Payment Lines" exists only in the IT localization. Posting there can leave a line of type "General Journal" behind,
+        // which makes the next posting fail with "The record in table Payment Lines already exists".
+        if not PaymentLinesTableExists() then
+            exit;
+        RecordRef.Open(12170); // Table "Payment Lines"
+        FieldRef := RecordRef.Field(1); // Field "Type"
+        FieldRef.SetRange(5); // "General Journal"
+        RecordRef.DeleteAll();
+        RecordRef.Close();
+    end;
+
+    [TryFunction]
+    local procedure PaymentLinesTableExists()
+    var
+        RecordRef: RecordRef;
+    begin
+        RecordRef.Open(12170); // Table "Payment Lines"
+        RecordRef.Close();
+    end;
+
     procedure SetAutomaticDimensions(NewValue: Boolean)
     var
         ServiceContractSetup: Record "Subscription Contract Setup";

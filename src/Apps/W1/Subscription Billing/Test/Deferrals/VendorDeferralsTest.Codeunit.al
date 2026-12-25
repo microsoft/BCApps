@@ -349,6 +349,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         PurchaseLine.FindLast();
         PurchaseLine.Delete(false);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
 
         // [THEN] Matching Deferral entries have been created for the first invoice line but not for the second invoice line
@@ -691,6 +692,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseCrMemoHeader.Insert(true);
 
         CopyDocumentMgt.CopyPurchDoc(Enum::"Purchase Document Type From"::"Posted Invoice", PurchaseInvoiceHeader."No.", PurchaseCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
         asserterror FetchVendorContractDeferrals(CorrectedDocumentNo);
     end;
@@ -814,6 +816,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
         PurchaseCrMemoHeader.Modify(false);
         PostingDate := PurchaseCrMemoHeader."Posting Date";
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
 
         VendorContractDeferral.Reset();
@@ -889,6 +892,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseCrMemoHeader."Applies-to Doc. No." := '';
         PurchaseCrMemoHeader.Modify(false);
         ClearCorrectionDocumentNoFromBillingLines(PurchaseCrMemoHeader."No.");
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
 
         // [THEN] Deferral entries are created for the standalone credit memo
@@ -1033,6 +1037,7 @@ codeunit 139913 "Vendor Deferrals Test"
         CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
 
         // [GIVEN] Post credit memo document
+        ContractTestLibrary.SetReasonCode(PurchaseHeader);
         PostPurchDocumentAndFetchDeferrals();
 
         // [WHEN] Run Subscription Contract Deferral Release for credit memo
@@ -1548,6 +1553,7 @@ codeunit 139913 "Vendor Deferrals Test"
         ClearAll();
         GLSetup.Get();
         ContractTestLibrary.InitContractsApp();
+        ContractTestLibrary.DeleteGeneralJournalPaymentLines();
 
         if IsInitialized then
             exit;
