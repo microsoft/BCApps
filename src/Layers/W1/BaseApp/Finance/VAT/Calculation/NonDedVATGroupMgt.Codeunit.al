@@ -533,10 +533,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             TempNonDedVATGroup.Captured := Captured;
             TempNonDedVATGroup."Captured Rate" := Rate;
             TempNonDedVATGroup."Taxable Base" := PurchaseLine."VAT Base Amount";
-            SetScope(PurchaseHeader, PurchaseLine, 0, TempNonDedVATGroup);
-            if StrLen(SourceFilters) > MaxStrLen(TempNonDedVATGroup."Source Filters") then
-                Error(SourceFiltersErr);
-            TempNonDedVATGroup."Source Filters" := CopyStr(SourceFilters, 1, MaxStrLen(TempNonDedVATGroup."Source Filters"));
+            SetScope(PurchaseHeader, SourceFilters, 0, TempNonDedVATGroup);
             TempNonDedVATGroup."Source Table ID" := SourceTableID;
             TempNonDedVATGroup.Insert();
         end else begin
@@ -1053,7 +1050,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         PurchaseLine.FilterGroup(OriginalFilterGroup);
     end;
 
-    internal procedure AddLine(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; TempPreviousVATAmountLine: Record "VAT Amount Line"; TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    internal procedure AddLine(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; SourceFilters: Text; QtyType: Option General,Invoicing,Shipping; TempPreviousVATAmountLine: Record "VAT Amount Line"; TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
     var
         VATPostingSetup: Record "VAT Posting Setup";
         DefaultGLAccount: Record "G/L Account";
@@ -1088,7 +1085,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             TempNonDedVATGroup."VAT %" := TempVATAmountLine."VAT %";
             TempNonDedVATGroup."VAT Clause Code" := TempVATAmountLine."VAT Clause Code";
             TempNonDedVATGroup."Tax Category" := TempVATAmountLine."Tax Category";
-            SetScope(PurchaseHeader, PurchaseLine, QtyType, TempNonDedVATGroup);
+            SetScope(PurchaseHeader, SourceFilters, QtyType, TempNonDedVATGroup);
             TempNonDedVATGroup.Modified := true;
             TempNonDedVATGroup.Insert();
         end;
@@ -1588,9 +1585,9 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         TempNonDedVATGroup.Reset();
     end;
 
-    local procedure SetScope(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    local procedure SetScope(PurchaseHeader: Record "Purchase Header"; SourceFilters: Text; QtyType: Option General,Invoicing,Shipping; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
     begin
-        if StrLen(PurchaseLine.GetFilters()) > MaxStrLen(TempNonDedVATGroup."Source Filters") then
+        if StrLen(SourceFilters) > MaxStrLen(TempNonDedVATGroup."Source Filters") then
             Error(SourceFiltersErr);
         if StrLen(CompanyName()) > MaxStrLen(TempNonDedVATGroup."Source Company") then
             Error(SourceCompanyErr);
@@ -1599,7 +1596,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         TempNonDedVATGroup."Quantity Type" := QtyType;
         TempNonDedVATGroup."Currency Code" := PurchaseHeader."Currency Code";
         TempNonDedVATGroup."Source Company" := CopyStr(CompanyName(), 1, MaxStrLen(TempNonDedVATGroup."Source Company"));
-        TempNonDedVATGroup."Source Filters" := CopyStr(PurchaseLine.GetFilters(), 1, MaxStrLen(TempNonDedVATGroup."Source Filters"));
+        TempNonDedVATGroup."Source Filters" := CopyStr(SourceFilters, 1, MaxStrLen(TempNonDedVATGroup."Source Filters"));
         TempNonDedVATGroup."Prices Including VAT" := PurchaseHeader."Prices Including VAT";
         TempNonDedVATGroup."VAT Base Discount %" := PurchaseHeader."VAT Base Discount %";
         TempNonDedVATGroup."Currency Factor" := PurchaseHeader."Currency Factor";

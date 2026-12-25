@@ -7852,7 +7852,7 @@ table 39 "Purchase Line"
                     TotalVATAmountACY += PurchLine."Amount Including VAT (ACY)" - PurchLine."Amount (ACY)";
                     OnCalcVATAmountLinesOnAfterCalcLineTotals(TempVATAmountLine, PurchHeader, PurchLine, Currency, QtyType, TotalVATAmount);
                     if UseRateGroups then
-                        NonDedVATGroupMgt.AddLine(PurchHeader, PurchLine, QtyType, TempPreviousVATAmountLine, TempVATAmountLine, TempNonDedVATGroup);
+                        NonDedVATGroupMgt.AddLine(PurchHeader, PurchLine, PurchLine.GetFilters(), QtyType, TempPreviousVATAmountLine, TempVATAmountLine, TempNonDedVATGroup);
                 end;
             until PurchLine.Next() = 0;
         TempVATAmountLine.Reset();
