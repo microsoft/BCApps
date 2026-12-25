@@ -35,6 +35,7 @@ using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
+using Microsoft.Utilities;
 using System.IO;
 using System.Text;
 using System.Utilities;
@@ -1079,6 +1080,70 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [THEN] Supplier party contains the bank assigned creditor identifier (BT-90)
         VerifyDirectDebitCreditorNo(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party', BankAccount."Creditor No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithDirectDebitPaymentMethodExportsCreditTransfer();
+    var
+        BankAccount: Record "Bank Account";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO] Export posted sales credit memo with a SEPA direct debit payment method exports a credit transfer, because a credit memo has no mandate and is refunded by transfer
+        Initialize();
+
+        // [GIVEN] Create and Post Sales Credit Memo with a Payment Method for SEPA direct debit (59) and a company Bank Account with a Creditor No.
+        SalesCrMemoHeader.Get(CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod(CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Payment means code is 58 (SEPA credit transfer) with the company account as payment account (BT-84, BR-DE-23-a)
+        VerifyPaymentMeans(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans', BankAccount.IBAN, BankAccount."SWIFT Code");
+
+        // [THEN] No mandate (BT-89) and no payer account (BT-91) is exported (BR-DE-23-b)
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans/cac:PaymentMandate'), 'PaymentMandate must not be exported for a credit memo.');
+
+        // [THEN] The bank assigned creditor identifier (BT-90) is not exported on the supplier party (BR-DE-23-b)
+        VerifyNoCreditorIdentifier(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party', BankAccount."Creditor No.");
+    end;
+
+    [Test]
+    procedure CancelPostedSalesInvoiceWithMandateWithoutPaymentMeansCodeInXRechnungFormatExportsCreditTransferOnCreditMemo();
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        BankAccount: Record "Bank Account";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO] A posted sales invoice with a direct debit mandate and no payment means code on the payment method is exported as SEPA direct debit, its cancelling credit memo as credit transfer without direct debit data (BG-19)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a Payment Method without Payment Means Code, a Direct Debit Mandate, and a company Bank Account with a Creditor No.
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithDirectDebit(LibraryEDocDE.CreatePaymentMethodWithMeansCode(''), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+
+        // [WHEN] The invoice is cancelled, and the invoice and the cancelling credit memo are exported
+        CancelPostedSalesInvoice(SalesInvoiceHeader, SalesCrMemoHeader);
+
+        // [THEN] The invoice is exported with payment means code 59, the mandate reference (BT-89) and the customer account as payer (BT-91)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/ubl:Invoice/cac:PaymentMeans', SEPADirectDebitMandate.ID, CustomerBankAccount.IBAN);
+
+        // [THEN] The credit memo is exported with payment means code 58 and the company account as payment account (BT-84)
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.DeleteAll();
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+        VerifyPaymentMeans(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans', BankAccount.IBAN, BankAccount."SWIFT Code");
+
+        // [THEN] The credit memo contains no mandate (BT-89), no payer account (BT-91) and no creditor identifier (BT-90)
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans/cac:PaymentMandate'), 'PaymentMandate must not be exported for a credit memo.');
+        VerifyNoCreditorIdentifier(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party', BankAccount."Creditor No.");
     end;
 
     [Test]
@@ -6770,6 +6835,36 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreateAndPostSalesCrMemoWithDirectDebitPaymentMethod(var CompanyBankAccountCode: Code[20]): Code[20]
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // A credit memo never carries a mandate, but it inherits the direct debit payment method of the customer and of a cancelled invoice.
+        PaymentMethodCode := LibraryEDocDE.CreateDirectDebitPaymentMethod();
+        CustomerNo := LibraryEDocDE.AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, CreateCustomer(), PaymentMethodCode);
+        CompanyBankAccountCode := CreateCreditorBankAccount();
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Company Bank Account Code", CompanyBankAccountCode);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CancelPostedSalesInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
+    var
+        CancelledDocument: Record "Cancelled Document";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+    begin
+        CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
+        CancelledDocument.FindSalesCancelledInvoice(SalesInvoiceHeader."No.");
+        SalesCrMemoHeader.Get(CancelledDocument."Cancelled By Doc. No.");
+    end;
+
     local procedure CreateAndPostServiceInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     begin
         exit(CreateAndPostServiceInvoiceWithDirectDebit(LibraryEDocDE.CreateDirectDebitPaymentMethod(), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
@@ -7750,6 +7845,28 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentTok + '/cac:PayeeFinancialAccount'), 'BG-17 PayeeFinancialAccount must not be exported for direct debit (BR-DE-25-b).');
         Path := DocumentTok + '/cac:PaymentMandate/cac:PayerFinancialAccount/cbc:ID';
         Assert.AreEqual(ExpectedPayerIBAN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyNoCreditorIdentifier(var TempXMLBuffer: Record "XML Buffer" temporary; PartyTok: Text; CreditorNo: Code[35])
+    var
+        TempXMLBufferAttribute: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Path := PartyTok + '/cac:PartyIdentification/cbc:ID';
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, Path);
+        if TempXMLBuffer.FindSet() then
+            repeat
+                Assert.AreNotEqual(CreditorNo, TempXMLBuffer.Value, 'The creditor identifier (BT-90) must not be exported for a credit transfer (BR-DE-23-b).');
+                TempXMLBufferAttribute.Copy(TempXMLBuffer, true);
+                TempXMLBufferAttribute.Reset();
+                TempXMLBufferAttribute.SetRange("Parent Entry No.", TempXMLBuffer."Entry No.");
+                TempXMLBufferAttribute.SetRange(Type, TempXMLBufferAttribute.Type::Attribute);
+                TempXMLBufferAttribute.SetRange(Name, 'schemeID');
+                if TempXMLBufferAttribute.FindFirst() then
+                    Assert.AreNotEqual('SEPA', TempXMLBufferAttribute.Value, 'A SEPA party identification (BT-90) must not be exported for a credit transfer (BR-DE-23-b).');
+            until TempXMLBuffer.Next() = 0;
     end;
 
     local procedure VerifyDirectDebitCreditorNo(var TempXMLBuffer: Record "XML Buffer" temporary; PartyTok: Text; ExpectedCreditorNo: Code[35])
