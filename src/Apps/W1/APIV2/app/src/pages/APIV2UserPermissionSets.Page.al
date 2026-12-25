@@ -71,6 +71,16 @@ page 20769 "APIV2 - User Permission Sets"
                 {
                     Caption = 'App Name';
                 }
+                field(aboutTitle; AboutTitle)
+                {
+                    Caption = 'About Title';
+                    Editable = false;
+                }
+                field(aboutText; AboutText)
+                {
+                    Caption = 'About Text';
+                    Editable = false;
+                }
             }
         }
     }
@@ -79,4 +89,14 @@ page 20769 "APIV2 - User Permission Sets"
     begin
         Rec.FillBuffer();
     end;
+
+    trigger OnAfterGetRecord()
+    begin
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
+    end;
+
+    var
+        PermissionSetAbout: Codeunit "Permission Set About";
+        AboutTitle: Text;
+        AboutText: Text;
 }

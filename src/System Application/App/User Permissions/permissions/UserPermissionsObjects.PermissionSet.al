@@ -13,5 +13,7 @@ permissionset 166 "User Permissions - Objects"
     Assignable = false;
 
     Permissions = page "Lookup Permission Set" = X,
+                  codeunit "Permission Set About" = X,
+                  page "Permission Set About" = X,
                   page "User Subform" = X;
 }
