@@ -1,0 +1,57 @@
+{
+  "id": "e6162cc1-dff2-460e-920c-f2bff667a0ff",
+  "name": "Company Hub Tests",
+  "publisher": "Microsoft",
+  "brief": "Tests for Company Hub.",
+  "description": "Tests for Company Hub.",
+  "version": "30.0.0.0",
+  "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
+  "EULA": "https://go.microsoft.com/fwlink/?LinkId=2182906",
+  "url": "https://go.microsoft.com/fwlink/?LinkId=724011",
+  "help": "https://go.microsoft.com/fwlink/?linkid=2206520",
+  "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2206520",
+  "logo": "ExtensionLogo.png",
+  "dependencies": [
+    {
+      "id": "40860557-a18d-42ad-aecb-22b7dd80dc80",
+      "name": "Permissions Mock",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "d852d5d2-a39d-4179-baeb-f99a19e32510",
+      "name": "Application Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "c512d720-63b9-4b26-b062-a0c09b4ed322",
+      "name": "Company Hub",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "dd0be2ea-f733-4d65-bb34-a28f4624fb14",
+      "name": "Library Assert",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    }
+  ],
+  "platform": "30.0.0.0",
+  "application": "30.0.0.0",
+  "idRanges": [
+    {
+      "from": 142000,
+      "to": 142000
+    }
+  ],
+  "target": "OnPrem",
+  "resourceExposurePolicy": {
+    "allowDebugging": false,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "features": [
+    "TranslationFile"
+  ]
+}
