@@ -25,6 +25,7 @@ using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
+using Microsoft.Projects.Resources.Resource;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -33,6 +34,7 @@ using Microsoft.Sales.History;
 using Microsoft.Sales.Setup;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
+using Microsoft.Service.Pricing;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
 using System.IO;
@@ -63,6 +65,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryService: Codeunit "Library - Service";
+        LibraryResource: Codeunit "Library - Resource";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
         LibraryERM: Codeunit "Library - ERM";
@@ -3551,6 +3554,102 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatIncludesGTINForItemLine()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        GTIN: Code[14];
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification of a service item line in a service invoice contains the item's GTIN and GS1 scheme
+        Initialize();
+        GTIN := '4006381333931';
+
+        // [GIVEN] A posted service invoice with an item line where the item has a GTIN
+        ServiceInvoiceHeader.Get(CreateAndPostServiceInvoiceWithLine(Enum::"Service Line Type"::Item, CreateItemNoWithGTIN(GTIN)));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The product identification contains the GTIN with scheme 0160
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Assert.AreEqual('0160', GetNodeByPathWithError(TempXMLBuffer, Path + '/@schemeID'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatOmitsGTINForResourceLineWithSameNoAsItem()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ItemNo: Code[20];
+        ResourceNo: Code[20];
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification of a service resource line in a service invoice omits the GTIN of an item with the same number as the resource
+        Initialize();
+
+        // [GIVEN] An item with a GTIN
+        ItemNo := CreateItemNoWithGTIN('4006381333931');
+
+        // [GIVEN] A resource with the same number as the item
+        ResourceNo := CreateResourceNoWithNoOfItem(ItemNo);
+
+        // [GIVEN] A posted service invoice with a resource line for this resource
+        ServiceInvoiceHeader.Get(CreateAndPostServiceInvoiceWithLine(Enum::"Service Line Type"::Resource, ResourceNo));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatOmitsGTINForCostLine()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification omits the GTIN for a service cost line in a service invoice
+        Initialize();
+
+        // [GIVEN] A posted service invoice with a cost line
+        ServiceInvoiceHeader.Get(CreateAndPostServiceInvoiceWithLine(Enum::"Service Line Type"::Cost, CreateServiceCostCode()));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatOmitsGTINForGLAccountLine()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification omits the GTIN for a service G/L account line in a service invoice
+        Initialize();
+
+        // [GIVEN] A posted service invoice with a G/L account line
+        ServiceInvoiceHeader.Get(CreateAndPostServiceInvoiceWithLine(Enum::"Service Line Type"::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup()));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
     #endregion
 
     #region ServiceCreditMemo
@@ -3871,6 +3970,102 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatIncludesGTINForItemLine()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        GTIN: Code[14];
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification of a service item line in a service credit memo contains the item's GTIN and GS1 scheme
+        Initialize();
+        GTIN := '4006381333931';
+
+        // [GIVEN] A posted service credit memo with an item line where the item has a GTIN
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoWithLine(Enum::"Service Line Type"::Item, CreateItemNoWithGTIN(GTIN)));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The product identification contains the GTIN with scheme 0160
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Assert.AreEqual('0160', GetNodeByPathWithError(TempXMLBuffer, Path + '/@schemeID'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatOmitsGTINForResourceLineWithSameNoAsItem()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ItemNo: Code[20];
+        ResourceNo: Code[20];
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification of a service resource line in a service credit memo omits the GTIN of an item with the same number as the resource
+        Initialize();
+
+        // [GIVEN] An item with a GTIN
+        ItemNo := CreateItemNoWithGTIN('4006381333931');
+
+        // [GIVEN] A resource with the same number as the item
+        ResourceNo := CreateResourceNoWithNoOfItem(ItemNo);
+
+        // [GIVEN] A posted service credit memo with a resource line for this resource
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoWithLine(Enum::"Service Line Type"::Resource, ResourceNo));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatOmitsGTINForCostLine()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification omits the GTIN for a service cost line in a service credit memo
+        Initialize();
+
+        // [GIVEN] A posted service credit memo with a cost line
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoWithLine(Enum::"Service Line Type"::Cost, CreateServiceCostCode()));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatOmitsGTINForGLAccountLine()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO] Exported ZUGFeRD product identification omits the GTIN for a service G/L account line in a service credit memo
+        Initialize();
+
+        // [GIVEN] A posted service credit memo with a G/L account line
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoWithLine(Enum::"Service Line Type"::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup()));
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The product identification does not exist
+        Path := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:GlobalID';
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
+    end;
+
     #endregion
 
     #region ExtensibilityEvents
@@ -7248,6 +7443,67 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 200, 2));
         ServiceLine.Validate("Unit of Measure", UnitOfMeasure.Code);
         ServiceLine.Modify(true);
+    end;
+
+    local procedure CreateAndPostServiceInvoiceWithLine(LineType: Enum "Service Line Type"; LineNo: Code[20]): Code[20]
+    var
+        ServiceHeader: Record "Service Header";
+    begin
+        CreateServiceHeader(ServiceHeader);
+        CreateServiceLineOfType(ServiceHeader, LineType, LineNo);
+        exit(PostServiceDocument(ServiceHeader));
+    end;
+
+    local procedure CreateAndPostServiceCrMemoWithLine(LineType: Enum "Service Line Type"; LineNo: Code[20]): Code[20]
+    var
+        ServiceHeader: Record "Service Header";
+    begin
+        CreateServiceCrMemoHeader(ServiceHeader);
+        CreateServiceLineOfType(ServiceHeader, LineType, LineNo);
+        exit(PostServiceCrMemoDocument(ServiceHeader));
+    end;
+
+    local procedure CreateServiceLineOfType(ServiceHeader: Record "Service Header"; LineType: Enum "Service Line Type"; LineNo: Code[20])
+    var
+        ServiceLine: Record "Service Line";
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, LineType, LineNo);
+        ServiceLine.Validate(Quantity, LibraryRandom.RandDecInRange(10, 20, 2));
+        ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 200, 2));
+        if LineType in [LineType::Item, LineType::Resource] then begin
+            LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+            UnitOfMeasure."International Standard Code" := LibraryUtility.GenerateGUID();
+            UnitOfMeasure.Modify(true);
+            ServiceLine.Validate("Unit of Measure", UnitOfMeasure.Code);
+        end;
+        ServiceLine.Modify(true);
+    end;
+
+    local procedure CreateItemNoWithGTIN(GTIN: Code[14]): Code[20]
+    var
+        ItemNo: Code[20];
+    begin
+        ItemNo := LibraryInventory.CreateItemNo();
+        SetItemGTIN(ItemNo, GTIN);
+        exit(ItemNo);
+    end;
+
+    local procedure CreateResourceNoWithNoOfItem(ItemNo: Code[20]): Code[20]
+    var
+        Resource: Record Resource;
+    begin
+        LibraryResource.CreateResourceNew(Resource);
+        Resource.Rename(ItemNo);
+        exit(Resource."No.");
+    end;
+
+    local procedure CreateServiceCostCode(): Code[20]
+    var
+        ServiceCost: Record "Service Cost";
+    begin
+        LibraryService.CreateServiceCost(ServiceCost);
+        exit(ServiceCost.Code);
     end;
 
     local procedure CreateServiceCrMemoDocumentWithLine(): Code[20]
