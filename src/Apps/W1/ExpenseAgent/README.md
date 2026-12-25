@@ -322,12 +322,15 @@ reporting to the platform again. Different consumption IDs create separate
 companion records, even when the source fields are identical or empty.
 
 The server determines trial status for new companion entries.
-New companion entries also inherit trial status from any existing trial entry
-with the same source type and nonempty source ID, even after trial quota runs
-out. Paid-only sources and empty source IDs don't confer trial status.
-This action counts the first companion entry for each source type and nonempty
-source ID against the existing 50-record limit, regardless of operation.
-Further companion entries for the same source don't increment the trial.
+New companion entries also inherit trial status from any existing counted trial
+entry with the same source type and nonempty source ID, even after trial quota
+runs out. Paid-only sources, policy evaluations from the older consumption
+actions, and empty source IDs don't confer trial status.
+This action counts the first trial companion entry for each source type and
+nonempty source ID against the existing 50-record limit, regardless of operation.
+Further trial companion entries for the same source don't increment the trial.
+Earlier paid companions and older-action policy evaluations don't count against
+the trial, so they don't prevent counting the first trial entry.
 For trial usage with an empty source ID, each new consumption ID increments
 the count. New usage is handed to the platform with the stored trial flag,
 including trial usage.
