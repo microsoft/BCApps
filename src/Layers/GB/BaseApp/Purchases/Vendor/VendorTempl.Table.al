@@ -311,13 +311,7 @@ table 1383 "Vendor Templ."
             ToolTip = 'Specifies the vendor''s email address.';
             ExtendedDatatype = EMail;
         }
-#if not CLEAN27
-#pragma warning disable AS0086
-#endif
         field(103; "Home Page"; Text[255])
-#if not CLEAN27
-#pragma warning restore AS0086
-#endif
         {
             Caption = 'Home Page';
             ToolTip = 'Specifies the vendor''s web site.';
@@ -467,7 +461,7 @@ table 1383 "Vendor Templ."
             ToolTip = 'Specifies the policy that will be used for the vendor if more items than ordered are received.';
             TableRelation = "Over-Receipt Code";
         }
-#if not CLEANSCHEMA26
+#if not CLEANSCHEMA27
         field(10501; "Exclude from Pmt. Pract. Rep."; Boolean)
         {
             Caption = 'Exclude from Payment Practices Report';

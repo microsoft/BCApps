@@ -130,6 +130,17 @@ page 149033 "AIT Log Entries"
                         Page.Run(Page::"AIT Test Data Compare", Rec);
                     end;
                 }
+                field("Evaluation Scores Text"; EvaluationScoresText)
+                {
+                    Caption = 'Evaluation Scores';
+                    ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
+                    Editable = false;
+
+                    trigger OnDrillDown()
+                    begin
+                        Message(EvaluationScoresText);
+                    end;
+                }
                 field("Tokens Consumed"; Rec."Tokens Consumed")
                 {
                 }
@@ -367,6 +378,7 @@ page 149033 "AIT Log Entries"
         InputText: Text;
         TurnsText: Text;
         OutputText: Text;
+        EvaluationScoresText: Text;
         ErrorMessage: Text;
         ErrorCallStack: Text;
         ErrorMessageWithCallStack: Text;
@@ -383,9 +395,15 @@ page 149033 "AIT Log Entries"
         TestRunDuration := Rec."Duration (ms)";
         TurnsText := AITTestSuiteMgt.GetTurnsAsText(Rec);
         SetInputOutputDataFields();
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
         SetErrorFields();
         SetStatusStyleExpr();
         SetTurnsStyleExpr();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
     end;
 
     local procedure SetStatusStyleExpr()

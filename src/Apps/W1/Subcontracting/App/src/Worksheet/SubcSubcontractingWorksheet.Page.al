@@ -8,7 +8,11 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.WorkCenter;
+using Microsoft.Purchases.Document;
 using System.Security.User;
+using System.Utilities;
 
 page 20504 "Subc. Subcontracting Worksheet"
 {
@@ -78,6 +82,12 @@ page 20504 "Subc. Subcontracting Worksheet"
                 {
                     ToolTip = 'Specifies an action to take to rebalance the demand-supply situation.';
                 }
+                field("Ref. Order No."; Rec."Ref. Order No.")
+                {
+                    Editable = false;
+                    ToolTip = 'Specifies the purchase order referenced by the worksheet line, if any.';
+                }
+
                 field("Prod. Order No."; Rec."Prod. Order No.")
                 {
                     ToolTip = 'Specifies the number of the related production order.';
@@ -145,6 +155,7 @@ page 20504 "Subc. Subcontracting Worksheet"
 
                     trigger OnValidate()
                     begin
+                        OfferOperationSubcontractorChange();
                         ReqJnlManagement.GetDescriptionAndRcptName(Rec, Description2, BuyFromVendorName);
                     end;
                 }
@@ -271,6 +282,23 @@ page 20504 "Subc. Subcontracting Worksheet"
             {
                 Caption = 'Line';
                 Image = Line;
+                action(ShowPurchaseOrder)
+                {
+                    Caption = 'Show purchase order';
+                    Enabled = CanShowPurchaseOrder;
+                    Image = Document;
+                    ToolTip = 'Open the purchase order referenced by the current worksheet line.';
+
+                    trigger OnAction()
+                    var
+                        PurchaseHeader: Record "Purchase Header";
+                        MissingOrderErr: Label 'Purchase order %1 referenced by worksheet line %2 no longer exists.', Comment = '%1 = purchase order number, %2 = worksheet line number';
+                    begin
+                        if not PurchaseHeader.Get(PurchaseHeader."Document Type"::Order, Rec."Ref. Order No.") then
+                            Error(MissingOrderErr, Rec."Ref. Order No.", Rec."Line No.");
+                        Page.Run(Page::"Purchase Order", PurchaseHeader);
+                    end;
+                }
                 action(Card)
                 {
                     Caption = 'Card';
@@ -330,6 +358,61 @@ page 20504 "Subc. Subcontracting Worksheet"
                         CalculateSubContract.RunModal();
                     end;
                 }
+                action(AssignPurchaseOrder)
+                {
+                    Caption = 'Assign purchase order';
+                    Image = Purchase;
+                    ToolTip = 'Select an open purchase order for the current new subcontracting suggestion.';
+
+                    trigger OnAction()
+                    var
+                        PurchaseHeader: Record "Purchase Header";
+                    begin
+                        // Look up before saving: a modal page cannot open once SaveRecord has written in this transaction.
+                        if not Rec.LookupPurchaseOrderTarget(PurchaseHeader) then
+                            exit;
+                        CurrPage.SaveRecord();
+                        Rec.SetPurchaseOrderTarget(PurchaseHeader."No.");
+                    end;
+                }
+                action(ClearPurchaseOrder)
+                {
+                    Caption = 'Clear purchase order target';
+                    Image = Cancel;
+                    ToolTip = 'Remove the selected purchase order from the current new suggestion.';
+
+                    trigger OnAction()
+                    begin
+                        if not Rec.HasPurchaseOrderTarget() then
+                            exit;
+
+                        CurrPage.SaveRecord();
+                        Rec.ClearPurchaseOrderTarget();
+                        Rec.Modify(true);
+                    end;
+                }
+                action(AcceptAllActionMessages)
+                {
+                    Caption = 'Accept all action messages';
+                    Image = Approve;
+                    ToolTip = 'Select Accept Action Message on the selected lines. If only one line is selected, all lines that match the filters in the current worksheet batch are updated.';
+
+                    trigger OnAction()
+                    begin
+                        SetAcceptActionMessages(true);
+                    end;
+                }
+                action(ClearAllAcceptances)
+                {
+                    Caption = 'Clear all acceptances';
+                    Image = ClearFilter;
+                    ToolTip = 'Clear Accept Action Message on the selected lines. If only one line is selected, all lines that match the filters in the current worksheet batch are updated.';
+
+                    trigger OnAction()
+                    begin
+                        SetAcceptActionMessages(false);
+                    end;
+                }
                 action(CarryOutActionMessage)
                 {
                     Caption = 'Carry Out Action Message';
@@ -351,6 +434,12 @@ page 20504 "Subc. Subcontracting Worksheet"
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
                 actionref("Calculate Subcontracts_Promoted"; "Calculate Subcontracts")
+                {
+                }
+                actionref(AcceptAllActionMessages_Promoted; AcceptAllActionMessages)
+                {
+                }
+                actionref(ClearAllAcceptances_Promoted; ClearAllAcceptances)
                 {
                 }
                 actionref(CarryOutActionMessage_Promoted; CarryOutActionMessage)
@@ -378,6 +467,7 @@ page 20504 "Subc. Subcontracting Worksheet"
     trigger OnAfterGetCurrRecord()
     begin
         ReqJnlManagement.GetDescriptionAndRcptName(Rec, Description2, BuyFromVendorName);
+        UpdateCanShowPurchaseOrder();
     end;
 
     trigger OnAfterGetRecord()
@@ -386,6 +476,7 @@ page 20504 "Subc. Subcontracting Worksheet"
     begin
         if Rec."Variant Code" = '' then
             VariantCodeMandatory := Item.IsVariantMandatory(Rec.Type = Rec.Type::Item, Rec."No.");
+        UpdateCanShowPurchaseOrder();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
@@ -395,19 +486,22 @@ page 20504 "Subc. Subcontracting Worksheet"
 
     trigger OnOpenPage()
     var
+        SubcFeatureTelemetry: Codeunit "Subc. Feature Telemetry";
         JnlSelected: Boolean;
     begin
         OpenedFromBatch := (Rec."Journal Batch Name" <> '') and (Rec."Worksheet Template Name" = '');
         if OpenedFromBatch then begin
             CurrentJnlBatchName := Rec."Journal Batch Name";
             ReqJnlManagement.OpenJnl(CurrentJnlBatchName, Rec);
-            exit;
+        end else begin
+            ReqJnlManagement.WkshTemplateSelection(
+                PAGE::"Subc. Subcontracting Worksheet", false, "Req. Worksheet Template Type"::Subcontracting, Rec, JnlSelected);
+            if not JnlSelected then
+                Error('');
+            ReqJnlManagement.OpenJnl(CurrentJnlBatchName, Rec);
         end;
-        ReqJnlManagement.WkshTemplateSelection(
-            PAGE::"Subc. Subcontracting Worksheet", false, "Req. Worksheet Template Type"::Subcontracting, Rec, JnlSelected);
-        if not JnlSelected then
-            Error('');
-        ReqJnlManagement.OpenJnl(CurrentJnlBatchName, Rec);
+
+        SubcFeatureTelemetry.LogFeatureUptakeDiscovered();
     end;
 
     var
@@ -415,16 +509,114 @@ page 20504 "Subc. Subcontracting Worksheet"
         CurrentJnlBatchName: Code[10];
         OpenedFromBatch: Boolean;
         VariantCodeMandatory: Boolean;
+        CanShowPurchaseOrder: Boolean;
+        UpdateSubcontractorQst: Label 'Do you want to update the subcontractor on operation %1 of production order %2 from %3 to %4?', Comment = '%1 = operation number, %2 = production order number, %3 = current operation subcontractor, %4 = replacement vendor number';
+        OperationChangedErr: Label 'Operation %1 of production order %2 has changed. Reopen the worksheet and try again.', Comment = '%1 = operation number, %2 = production order number';
 
     protected var
         Description2: Text[100];
         BuyFromVendorName: Text[100];
+
+    local procedure OfferOperationSubcontractorChange()
+    var
+        Routing, Snapshot: Record "Prod. Order Routing Line";
+        ProductionLine, LineSnapshot: Record "Prod. Order Line";
+        WorkCenter: Record "Work Center";
+        ReqLineExtension: Codeunit "Subc. Req.Line Extension";
+        ConfirmManagement: Codeunit "Confirm Management";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+#if not CLEAN28
+#pragma warning disable AL0432
+        FeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
+#pragma warning restore AL0432
+#endif
+        CurrentVendor: Code[20];
+        WorkCenterRowVersion: BigInteger;
+    begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not FeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+        if (Rec."Vendor No." = '') or (xRec."Vendor No." = '') or
+           (Rec."Vendor No." = xRec."Vendor No.") or not ReqLineExtension.IsProductionSuggestion(Rec)
+        then
+            exit;
+        if not GetLinkedOperation(Routing, ProductionLine) then
+            exit;
+        CurrentVendor := Routing.GetEffectiveSubcontractorNo();
+        if (CurrentVendor = '') or (CurrentVendor = Rec."Vendor No.") then
+            exit;
+        WorkCenter.Get(Routing."No.");
+        WorkCenterRowVersion := WorkCenter.SystemRowVersion;
+        Snapshot := Routing;
+        LineSnapshot := ProductionLine;
+        if not ConfirmManagement.GetResponseOrDefault(
+             StrSubstNo(UpdateSubcontractorQst, Routing."Operation No.", Routing."Prod. Order No.", CurrentVendor, Rec."Vendor No."), false)
+        then
+            exit;
+
+        SubcontractingManagement.ProtectOperationChange(Routing);
+        ProductionLine.ReadIsolation := IsolationLevel::UpdLock;
+        Routing.ReadIsolation := IsolationLevel::UpdLock;
+        WorkCenter.ReadIsolation := IsolationLevel::UpdLock;
+        if not GetLinkedOperation(Routing, ProductionLine) then
+            Error(OperationChangedErr, Snapshot."Operation No.", Snapshot."Prod. Order No.");
+        WorkCenter.Get(Routing."No.");
+        if (Routing.SystemRowVersion <> Snapshot.SystemRowVersion) or
+           (ProductionLine.SystemRowVersion <> LineSnapshot.SystemRowVersion) or
+           (WorkCenter.SystemRowVersion <> WorkCenterRowVersion) or
+           (Routing.GetEffectiveSubcontractorNo() <> CurrentVendor)
+        then
+            Error(OperationChangedErr, Snapshot."Operation No.", Snapshot."Prod. Order No.");
+        Routing.SetOperationSubcontractor(Rec."Vendor No.");
+    end;
+
+    local procedure GetLinkedOperation(var Routing: Record "Prod. Order Routing Line"; var ProductionLine: Record "Prod. Order Line"): Boolean
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        if (Rec."Ref. Order Type" = Rec."Ref. Order Type"::"Prod. Order") and
+           ((Rec."Ref. Order Status" <> Rec."Ref. Order Status"::Released) or
+            (Rec."Ref. Order No." <> Rec."Prod. Order No."))
+        then
+            exit(false);
+        if not ProductionLine.Get(ProductionLine.Status::Released, Rec."Prod. Order No.", Rec."Prod. Order Line No.") then
+            exit(false);
+        SubcontractingManagement.CheckSubcontractingSuggestionIdentity(Rec, ProductionLine);
+        if (ProductionLine."Routing No." <> Rec."Routing No.") or
+           (ProductionLine."Routing Reference No." <> Rec."Routing Reference No.")
+        then
+            exit(false);
+        if not Routing.Get(Routing.Status::Released, Rec."Prod. Order No.", Rec."Routing Reference No.", Rec."Routing No.", Rec."Operation No.") then
+            exit(false);
+        exit((Routing.Type = Routing.Type::"Work Center") and (Routing."Routing Status" < Routing."Routing Status"::Finished) and
+             (Routing."No." = Rec."Work Center No.") and (Routing."Work Center No." = Rec."Work Center No."));
+    end;
+
+    local procedure UpdateCanShowPurchaseOrder()
+    begin
+        CanShowPurchaseOrder := (Rec."Ref. Order Type" = Rec."Ref. Order Type"::Purchase) and (Rec."Ref. Order No." <> '');
+    end;
 
     local procedure CurrentJnlBatchNameOnAfterVali()
     begin
         CurrPage.SaveRecord();
         ReqJnlManagement.SetName(CurrentJnlBatchName, Rec);
         CurrPage.Update(false);
+    end;
+
+    local procedure SetAcceptActionMessages(Accept: Boolean)
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        CurrPage.SaveRecord();
+        CurrPage.SetSelectionFilter(RequisitionLine);
+        if RequisitionLine.Count() <= 1 then
+            RequisitionLine.Copy(Rec);
+        if ReqJnlManagement.SetAcceptActionMessages(RequisitionLine, Accept) then
+            CurrPage.Update(false);
     end;
 
     local procedure CarryOutActionMsg()

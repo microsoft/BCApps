@@ -14,6 +14,7 @@ entitlement "Dynamics 365 Business Central External Accountant BaseApp"
                          "D365 DIM CORRECTION",
                          "D365 MONITOR FIELDS",
                          "D365 READ",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Reten. Pol. Setup - BaseApp",
                          "Security - Baseapp";

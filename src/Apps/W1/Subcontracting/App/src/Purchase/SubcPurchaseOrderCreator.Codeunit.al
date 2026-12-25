@@ -31,7 +31,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         PageManagement: Codeunit "Page Management";
         UnitofMeasureManagement: Codeunit "Unit of Measure Management";
         SubcontractingManagement: Codeunit "Subcontracting Management";
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
@@ -51,7 +51,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         BaseQtyToPurch: Decimal;
         QtyToPurch: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -90,7 +90,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         ProdOrderLine: Record "Prod. Order Line";
         PurchaseLine: Record "Purchase Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -223,12 +223,13 @@ codeunit 20557 "Subc. Purchase Order Creator"
         SubContractorWorkCenterNo: Code[20];
         DimensionSetIDArr: array[10] of Integer;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
             exit;
 #endif
+        SubcontractingManagement.CheckNewSubcontractingPurchase(RequisitionLine);
         GetManufacturingSetup();
         ProdOrderRoutingLine.SetLoadFields("Work Center No.", Status, "Prod. Order No.", "Routing Link Code");
         if ProdOrderRoutingLine.Get("Production Order Status"::Released, RequisitionLine."Prod. Order No.", RequisitionLine."Routing Reference No.", RequisitionLine."Routing No.", RequisitionLine."Operation No.") then begin
@@ -265,10 +266,10 @@ codeunit 20557 "Subc. Purchase Order Creator"
                             PurchaseLine."Dimension Set ID" :=
                                 DimensionManagement.GetCombinedDimensionSetID(
                                     DimensionSetIDArr, PurchaseLine."Shortcut Dimension 1 Code", PurchaseLine."Shortcut Dimension 2 Code");
-                            PurchaseLine."Order Date" := WorkDate();
 
                             PurchaseLine."Subc. Prod. Order No." := ProdOrderRoutingLine."Prod. Order No.";
-                            PurchaseLine."Subc. Prod. Order Line No." := ProdOrderRoutingLine."Routing Reference No.";
+                            PurchaseLine."Subc. Prod. Order Line No." := RequisitionLine."Prod. Order Line No.";
+                            PurchaseLine."Subc. Prod. Comp. Line No." := ProdOrderComponent."Line No.";
                             PurchaseLine."Subc. Routing No." := ProdOrderRoutingLine."Routing No.";
                             PurchaseLine."Subc. Rtng Reference No." := ProdOrderRoutingLine."Routing Reference No.";
                             PurchaseLine."Subc. Operation No." := ProdOrderRoutingLine."Operation No.";
@@ -279,6 +280,31 @@ codeunit 20557 "Subc. Purchase Order Creator"
                 end;
             end
         end;
+    end;
+
+    /// <summary>
+    /// Aligns purchase dates on the first synchronization, then recalculates only when the component due date changes.
+    /// Preserves the component due date as the expected receipt date after standard calendar scheduling.
+    /// </summary>
+    internal procedure SetVendorSuppliedComponentPurchaseDates(var PurchaseLine: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"): Boolean
+    begin
+        if PurchaseLine."Subc. Comp. Date Initialized" and
+           (PurchaseLine."Subc. Last Comp. Due Date" = ProdOrderComponent."Due Date")
+        then
+            exit(false);
+
+        if ProdOrderComponent."Due Date" <> 0D then begin
+            // A stale promise suppresses standard backward calculation of the order date.
+            PurchaseLine."Promised Receipt Date" := 0D;
+            PurchaseLine.Validate("Expected Receipt Date", ProdOrderComponent."Due Date");
+            if PurchaseLine."Requested Receipt Date" <> PurchaseLine."Planned Receipt Date" then
+                PurchaseLine."Requested Receipt Date" := PurchaseLine."Planned Receipt Date";
+            // Standard forward scheduling can move a nonworking component due date to a later working day.
+            PurchaseLine."Expected Receipt Date" := ProdOrderComponent."Due Date";
+        end;
+        PurchaseLine."Subc. Last Comp. Due Date" := ProdOrderComponent."Due Date";
+        PurchaseLine."Subc. Comp. Date Initialized" := true;
+        exit(true);
     end;
 
     /// <summary>
@@ -293,7 +319,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         NoOfMarkedPurchaseOrders: Integer;
         IsHandled: Boolean;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -409,7 +435,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         WorkCenter.Get(ProdOrderRoutingLine."Work Center No.");
 
         Vendor.SetLoadFields("Subc. Location Code");
-        if not Vendor.Get(WorkCenter."Subcontractor No.") then
+        if not Vendor.Get(ProdOrderRoutingLine.GetEffectiveSubcontractorNo()) then
             exit(true);
 
         ProdOrderComponent.SetRange(Status, ProdOrderRoutingLine.Status);
@@ -516,6 +542,9 @@ codeunit 20557 "Subc. Purchase Order Creator"
         PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
         PurchaseLine.SetRange("Routing Reference No.", ProdOrderRoutingLine."Routing Reference No.");
         PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchaseLine.SetRange("Buy-from Vendor No.", ProdOrderRoutingLine.GetEffectiveSubcontractorNo());
+        PurchaseLine.SetRange("No.", ProdOrderLine."Item No.");
+        PurchaseLine.SetRange("Variant Code", ProdOrderLine."Variant Code");
         PurchaseLine.SetRange("Planning Flexibility", "Reservation Planning Flexibility"::Unlimited);
         PurchaseLine.SetRange("Quantity Received", 0);
         PurchaseLine.SetLoadFields("Document No.");
@@ -645,10 +674,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         PurchaseLine."Item Category Code" := Item."Item Category Code";
         PurchaseLine.Validate("Purchasing Code", RequisitionLine."Purchasing Code");
 
-        if RequisitionLine."Due Date" <> 0D then begin
-            PurchaseLine.Validate("Expected Receipt Date", RequisitionLine."Due Date");
-            PurchaseLine."Requested Receipt Date" := PurchaseLine."Planned Receipt Date";
-        end;
+        SetVendorSuppliedComponentPurchaseDates(PurchaseLine, ProdOrderComponent);
     end;
 
     local procedure InsertReqWkshLine(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ProdOrderLine: Record "Prod. Order Line"; ReqWkshTemplateName: Code[10]; WkshName: Code[10]; QtyToPurch: Decimal)
@@ -713,7 +739,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         RequisitionLine."Work Center No." := ProdOrderRoutingLine."Work Center No.";
         RequisitionLine."Variant Code" := ProdOrderLine."Variant Code";
 
-        RequisitionLine.Validate("Vendor No.", WorkCenter."Subcontractor No.");
+        RequisitionLine.Validate("Vendor No.", ProdOrderRoutingLine.GetEffectiveSubcontractorNo());
         SubcontractingManagement.SetSubcontractingOrderDate(RequisitionLine, ProdOrderRoutingLine."Starting Date");
 
         RequisitionLine.Description := ProdOrderRoutingLine.Description;
@@ -737,15 +763,14 @@ codeunit 20557 "Subc. Purchase Order Creator"
             RequisitionLine."Accept Action Message" := true;
         end else begin
             RequisitionLine."Replenishment System" := "Replenishment System"::"Prod. Order";
-            RequisitionLine."Ref. Order No." := ProdOrderLine."Prod. Order No.";
-            RequisitionLine."Ref. Order Type" := RequisitionLine."Ref. Order Type"::"Prod. Order";
-            RequisitionLine."Ref. Order Status" := ProdOrderLine.Status;
-            RequisitionLine."Ref. Line No." := ProdOrderLine."Line No.";
+            RequisitionLine."Ref. Order Type" := RequisitionLine."Ref. Order Type"::Purchase;
             RequisitionLine."Action Message" := "Action Message Type"::New;
             RequisitionLine."Accept Action Message" := true;
         end;
 
-        if RequisitionLine."Ref. Order No." <> '' then
+        if RequisitionLine."Action Message" = "Action Message Type"::New then
+            RequisitionLine.GetDimFromProdOrderLine(ProdOrderLine, true)
+        else
             RequisitionLine.GetDimFromRefOrderLine(true);
 
         RequisitionLine.Insert();
@@ -773,15 +798,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
 
     local procedure PurchLineExists(var PurchaseLine: Record "Purchase Line"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
     begin
-        PurchaseLine.SetCurrentKey("Prod. Order No.", "Prod. Order Line No.", "Routing No.", "Operation No.");
-        PurchaseLine.SetRange("Prod. Order No.", ProdOrderLine."Prod. Order No.");
-        PurchaseLine.SetRange("Prod. Order Line No.", ProdOrderLine."Line No.");
-        PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Document Type", "Purchase Document Type"::Order);
-        PurchaseLine.SetRange(Type, "Purchase Line Type"::Item);
-        PurchaseLine.SetRange("Planning Flexibility", "Reservation Planning Flexibility"::Unlimited);
-        PurchaseLine.SetRange("Quantity Received", 0);
+        FilterSubcPurchaseLineForRoutingLine(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine);
         exit(PurchaseLine.FindFirst());
     end;
 

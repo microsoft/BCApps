@@ -6,11 +6,13 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.TestLibraries.Utilities;
@@ -22,6 +24,7 @@ codeunit 148153 "Usage Based Billing Test"
     TestType = Uncategorized;
     TestPermissions = Disabled;
     Access = Internal;
+    EventSubscriberInstance = Manual;
 
     var
         BillingLine: Record "Billing Line";
@@ -77,6 +80,7 @@ codeunit 148153 "Usage Based Billing Test"
         UsageBasedDocTypeConverter: Codeunit "Usage Based Doc. Type Conv.";
         RRef: RecordRef;
         IsInitialized: Boolean;
+        LimitUsageBasedBillingPeriodToFirstMonth: Boolean;
         PostDocument: Boolean;
         CorrectedDocumentNo: Code[20];
         i: Integer;
@@ -89,11 +93,16 @@ codeunit 148153 "Usage Based Billing Test"
         BillingLineStartDateLbl: Label 'Billing Line should start at the earliest Charge Start Date.', Locked = true;
         BillingLineStretchedEndDateLbl: Label 'Billing Line should be stretched to the Charge End Date of the crossing usage entry.', Locked = true;
         BillingLineRhythmEndDateLbl: Label 'Billing Line should end at the billing rhythm period end.', Locked = true;
+        CreditMemoAmountMismatchLbl: Label 'The posted credit memo must credit the negative usage amount as a positive amount.', Locked = true;
+        CustomerNotCreditedLbl: Label 'The customer ledger entry of the credit memo must reduce the customer balance.', Locked = true;
         FirstBillingLineEndDateLbl: Label 'First Billing Line should end at the first rhythm period end.', Locked = true;
         FirstBillingLineStartDateLbl: Label 'First Billing Line should start at the first Charge Start Date.', Locked = true;
         NextBillingDateLbl: Label 'Next Billing Date should follow the stretched billing period.', Locked = true;
+        NoBillingLineForUsageDataLbl: Label 'A Billing Line should be created for the open Usage Data Billing of the following period.', Locked = true;
         SecondBillingLineEndDateLbl: Label 'Second Billing Line should end at the second rhythm period end.', Locked = true;
         SecondBillingLineStartDateLbl: Label 'Second Billing Line should start at the second rhythm period start.', Locked = true;
+        VendorNotCreditedLbl: Label 'The vendor ledger entry of the credit memo must reduce the amount owed to the vendor.', Locked = true;
+        ZeroUsageAmountQuantitySignLbl: Label 'A zero usage amount must not change the sign of the document line quantity.', Locked = true;
 
     #region Tests
 
@@ -234,6 +243,96 @@ codeunit 148153 "Usage Based Billing Test"
         UsageDataImport.SetRecFilter();
         asserterror UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
         Assert.ExpectedError(UsageDataImport.FieldCaption("Processing Status"));
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,CreateCustomerBillingDocumentPageHandler,MessageHandler')]
+    procedure CreditMemoFromNegativeUsageCreditsCustomer()
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        UsageDataBilling: Record "Usage Data Billing";
+        PostedCreditMemoNo: Code[20];
+        UsageAmount: Decimal;
+    begin
+        // [SCENARIO] Customer usage with a negative amount is billed as a contract credit memo that credits the customer
+
+        // [GIVEN] Processed customer usage data with a negative usage amount
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Fixed Quantity", LibraryRandom.RandDec(10, 2));
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Ok);
+        UsageAmount := NegateUsageDataBillingAmounts("Service Partner"::Customer);
+
+        // [WHEN] The contract billing document is created and posted
+        UsageDataImport.CollectCustomerContractsAndCreateInvoices(UsageDataImport);
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Customer, UsageDataBilling."Document Type"::"Credit Memo");
+        UsageDataBilling.FindFirst();
+        SalesHeader.Get(SalesHeader."Document Type"::"Credit Memo", UsageDataBilling."Document No.");
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedCreditMemoNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The posted credit memo carries the usage amount as a positive (credited) amount
+        SalesCrMemoLine.SetRange("Document No.", PostedCreditMemoNo);
+        SalesCrMemoLine.CalcSums(Amount);
+        Assert.AreEqual(-UsageAmount, SalesCrMemoLine.Amount, CreditMemoAmountMismatchLbl);
+
+        // [THEN] The sign is carried by the quantity, the unit price stays positive
+        SalesCrMemoLine.SetFilter("Unit Price", '<0');
+        Assert.RecordIsEmpty(SalesCrMemoLine);
+
+        // [THEN] The customer ledger entry of the credit memo reduces the customer balance
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::"Credit Memo");
+        CustLedgerEntry.SetRange("Document No.", PostedCreditMemoNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.CalcFields(Amount);
+        Assert.IsTrue(CustLedgerEntry.Amount < 0, CustomerNotCreditedLbl);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,CreateVendorBillingDocumentPageHandler,MessageHandler')]
+    procedure CreditMemoFromNegativeUsageCreditsVendor()
+    var
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        UsageDataBilling: Record "Usage Data Billing";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PostedCreditMemoNo: Code[20];
+        UsageCostAmount: Decimal;
+    begin
+        // [SCENARIO] Vendor usage with a negative cost amount is billed as a contract credit memo that credits the vendor
+
+        // [GIVEN] Processed vendor usage data with a negative usage cost amount
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Fixed Quantity", LibraryRandom.RandDec(10, 2));
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Ok);
+        UsageCostAmount := NegateUsageDataBillingAmounts("Service Partner"::Vendor);
+
+        // [WHEN] The contract billing document is created and posted
+        UsageDataImport.CollectVendorContractsAndCreateInvoices(UsageDataImport);
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Vendor, UsageDataBilling."Document Type"::"Credit Memo");
+        UsageDataBilling.FindFirst();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::"Credit Memo", UsageDataBilling."Document No.");
+        PurchaseHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(false);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        PostedCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The posted credit memo carries the usage cost amount as a positive (credited) amount
+        PurchCrMemoLine.SetRange("Document No.", PostedCreditMemoNo);
+        PurchCrMemoLine.CalcSums(Amount);
+        Assert.AreEqual(-UsageCostAmount, PurchCrMemoLine.Amount, CreditMemoAmountMismatchLbl);
+
+        // [THEN] The sign is carried by the quantity, the direct unit cost stays positive
+        PurchCrMemoLine.SetFilter("Direct Unit Cost", '<0');
+        Assert.RecordIsEmpty(PurchCrMemoLine);
+
+        // [THEN] The vendor ledger entry of the credit memo reduces the amount owed to the vendor
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::"Credit Memo");
+        VendorLedgerEntry.SetRange("Document No.", PostedCreditMemoNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields(Amount);
+        Assert.IsTrue(VendorLedgerEntry.Amount > 0, VendorNotCreditedLbl);
     end;
 
     [Test]
@@ -853,6 +952,64 @@ codeunit 148153 "Usage Based Billing Test"
         Assert.RecordCount(FilteredUsageDataBilling, 1);
         FilteredUsageDataBilling.FindFirst();
         FilteredUsageDataBilling.TestField("Usage Base Pricing", Enum::"Usage Based Pricing"::"Test Above Unit Cost Surcharge");
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,CreateCustomerBillingDocumentPageHandler,MessageHandler')]
+    procedure NegativeQuantityIsKeptOnSalesLineWhenUsageAmountIsZero()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        ReversalQuantity: Decimal;
+    begin
+        // [SCENARIO] Customer usage that is reversed within the period sums up to a zero amount; the invoice line keeps the negative quantity of the last usage entry
+
+        // [GIVEN] Customer and vendor usage with usage quantity pricing, reversed by a negative usage entry so that quantity and amounts sum up to zero
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Usage Quantity", LibraryRandom.RandIntInRange(1, 10));
+        ReversalQuantity := ReverseUsageDataBilling("Service Partner"::Customer);
+        ReverseUsageDataBilling("Service Partner"::Vendor);
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Ok);
+
+        // [WHEN] The customer contract billing document is created
+        PostDocument := false;
+        UsageDataImport.CollectCustomerContractsAndCreateInvoices(UsageDataImport);
+
+        // [THEN] The sales line keeps the negative quantity of the reversing usage entry and has a zero amount
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Customer, UsageDataBilling."Document Type"::Invoice);
+        UsageDataBilling.FindFirst();
+        SalesLine.Get(SalesLine."Document Type"::Invoice, UsageDataBilling."Document No.", UsageDataBilling."Document Line No.");
+        Assert.AreEqual(ReversalQuantity, SalesLine.Quantity, ZeroUsageAmountQuantitySignLbl);
+        SalesLine.TestField("Line Amount", 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,CreateVendorBillingDocumentPageHandler,MessageHandler')]
+    procedure NegativeQuantityIsKeptOnPurchaseLineWhenUsageCostAmountIsZero()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        ReversalQuantity: Decimal;
+    begin
+        // [SCENARIO] Vendor usage that is reversed within the period sums up to a zero cost amount; the invoice line keeps the negative quantity of the last usage entry
+
+        // [GIVEN] Customer and vendor usage with usage quantity pricing, reversed by a negative usage entry so that quantity and amounts sum up to zero
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Usage Quantity", LibraryRandom.RandIntInRange(1, 10));
+        ReverseUsageDataBilling("Service Partner"::Customer);
+        ReversalQuantity := ReverseUsageDataBilling("Service Partner"::Vendor);
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Ok);
+
+        // [WHEN] The vendor contract billing document is created
+        PostDocument := false;
+        UsageDataImport.CollectVendorContractsAndCreateInvoices(UsageDataImport);
+
+        // [THEN] The purchase line keeps the negative quantity of the reversing usage entry and has a zero amount
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Vendor, UsageDataBilling."Document Type"::Invoice);
+        UsageDataBilling.FindFirst();
+        PurchaseLine.Get(PurchaseLine."Document Type"::Invoice, UsageDataBilling."Document No.", UsageDataBilling."Document Line No.");
+        Assert.AreEqual(ReversalQuantity, PurchaseLine.Quantity, ZeroUsageAmountQuantitySignLbl);
+        PurchaseLine.TestField("Line Amount", 0);
     end;
 
     [HandlerFunctions('ExchangeRateSelectionModalPageHandler,CreateCustomerBillingDocumentPageHandler,MessageHandler')]
@@ -2435,6 +2592,125 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure UsageDataOfLaterPeriodIsBilledByNextCustomerBillingProposal()
+    var
+        InPeriodUsageDataBilling: Record "Usage Data Billing";
+        LaterUsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Customer usage data of a later period that arrives after the billing proposal is billed by the next billing proposal
+        Initialize();
+
+        // [GIVEN] A customer billing proposal for the period of the processed usage data
+        SetupUsageDataBillingAndBillingProposal("Service Partner"::Customer, InPeriodUsageDataBilling);
+
+        // [GIVEN] Usage data of the following period is added after the billing proposal was created
+        AddUsageDataBillingForChargePeriod(LaterUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing to" + 1, CalcDate('<1M-1D>', BillingLine."Billing to" + 1));
+
+        // [GIVEN] The sales invoice is created from the billing proposal and posted
+        ResetSalesPostingNoSeriesDateUsage();
+        CreateBillingDocumentsFromBillingProposal(true);
+
+        // [WHEN] The next customer billing proposal is created
+        CreateBillingProposalForPartner("Service Partner"::Customer, LaterUsageDataBilling."Charge End Date");
+
+        // [THEN] A billing line is created for the usage data of the following period
+        VerifyBillingLineCreatedForUsageDataBilling(LaterUsageDataBilling);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure UsageDataOfLaterPeriodIsBilledByNextVendorBillingProposal()
+    var
+        InPeriodUsageDataBilling: Record "Usage Data Billing";
+        LaterUsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Vendor usage data of a later period that arrives after the billing proposal is billed by the next billing proposal
+        Initialize();
+
+        // [GIVEN] A vendor billing proposal for the period of the processed usage data
+        SetupUsageDataBillingAndBillingProposal("Service Partner"::Vendor, InPeriodUsageDataBilling);
+
+        // [GIVEN] Usage data of the following period is added after the billing proposal was created
+        AddUsageDataBillingForChargePeriod(LaterUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing to" + 1, CalcDate('<1M-1D>', BillingLine."Billing to" + 1));
+
+        // [GIVEN] The purchase invoice is created from the billing proposal and posted
+        CreateBillingDocumentsFromBillingProposal(false);
+        ResetPurchasePostingNoSeriesDateUsage();
+        PostPurchaseDocuments();
+
+        // [WHEN] The next vendor billing proposal is created
+        CreateBillingProposalForPartner("Service Partner"::Vendor, LaterUsageDataBilling."Charge End Date");
+
+        // [THEN] A billing line is created for the usage data of the following period
+        VerifyBillingLineCreatedForUsageDataBilling(LaterUsageDataBilling);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure UsageDataOutsideBillingPeriodIsNotAssignedToPurchaseInvoice()
+    var
+        BoundaryUsageDataBilling: Record "Usage Data Billing";
+        EarlierUsageDataBilling: Record "Usage Data Billing";
+        InPeriodUsageDataBilling: Record "Usage Data Billing";
+        LaterUsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Creating a purchase invoice from a billing line assigns only the vendor usage data of the billed period to the invoice
+        Initialize();
+
+        // [GIVEN] A vendor billing proposal for the period of the processed usage data
+        SetupUsageDataBillingAndBillingProposal("Service Partner"::Vendor, InPeriodUsageDataBilling);
+
+        // [GIVEN] Open usage data ending on the day after the billing period, which the billing line price includes
+        AddUsageDataBillingForChargePeriod(BoundaryUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing from", BillingLine."Billing to" + 1);
+
+        // [GIVEN] Open usage data before and after the billing period of the billing line
+        AddUsageDataBillingForChargePeriod(EarlierUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing from" - 10, BillingLine."Billing from" - 1);
+        AddUsageDataBillingForChargePeriod(LaterUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing to" + 1, CalcDate('<1M-1D>', BillingLine."Billing to" + 1));
+
+        // [WHEN] The purchase invoice is created from the billing line
+        CreateBillingDocumentsFromBillingProposal(false);
+
+        // [THEN] Only the usage data of the billing period is assigned to the purchase invoice
+        VerifyUsageDataBillingAssignedToBillingLineDocument(InPeriodUsageDataBilling);
+        VerifyUsageDataBillingAssignedToBillingLineDocument(BoundaryUsageDataBilling);
+        VerifyUsageDataBillingIsOpen(EarlierUsageDataBilling);
+        VerifyUsageDataBillingIsOpen(LaterUsageDataBilling);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure UsageDataOutsideBillingPeriodIsNotAssignedToSalesInvoice()
+    var
+        BoundaryUsageDataBilling: Record "Usage Data Billing";
+        EarlierUsageDataBilling: Record "Usage Data Billing";
+        InPeriodUsageDataBilling: Record "Usage Data Billing";
+        LaterUsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Creating a sales invoice from a billing line assigns only the customer usage data of the billed period to the invoice
+        Initialize();
+
+        // [GIVEN] A customer billing proposal for the period of the processed usage data
+        SetupUsageDataBillingAndBillingProposal("Service Partner"::Customer, InPeriodUsageDataBilling);
+
+        // [GIVEN] Open usage data ending on the day after the billing period, which the billing line price includes
+        AddUsageDataBillingForChargePeriod(BoundaryUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing from", BillingLine."Billing to" + 1);
+
+        // [GIVEN] Open usage data before and after the billing period of the billing line
+        AddUsageDataBillingForChargePeriod(EarlierUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing from" - 10, BillingLine."Billing from" - 1);
+        AddUsageDataBillingForChargePeriod(LaterUsageDataBilling, InPeriodUsageDataBilling, BillingLine."Billing to" + 1, CalcDate('<1M-1D>', BillingLine."Billing to" + 1));
+
+        // [WHEN] The sales invoice is created from the billing line
+        CreateBillingDocumentsFromBillingProposal(false);
+
+        // [THEN] Only the usage data of the billing period is assigned to the sales invoice
+        VerifyUsageDataBillingAssignedToBillingLineDocument(InPeriodUsageDataBilling);
+        VerifyUsageDataBillingAssignedToBillingLineDocument(BoundaryUsageDataBilling);
+        VerifyUsageDataBillingIsOpen(EarlierUsageDataBilling);
+        VerifyUsageDataBillingIsOpen(LaterUsageDataBilling);
+    end;
+
+    [Test]
     procedure UT_ValidateBillingLineNoRelation()
     var
         BillingLines: array[4] of Record "Billing Line";
@@ -2762,6 +3038,40 @@ codeunit 148153 "Usage Based Billing Test"
 
     [Test]
     [HandlerFunctions('MessageHandler,CreateCustomerBillingDocumentPageHandler')]
+    procedure UsageBasedBillingPeriodCanBeLimitedBySubscriber()
+    var
+        CustomerBillingLine: Record "Billing Line";
+        PeriodStartDate: Date;
+        SecondPeriodStartDate: Date;
+        SupplierSubscriptionID: Text;
+    begin
+        // [SCENARIO] A subscriber can change the billing period derived from the open usage data of a usage-based Subscription Line
+
+        // [GIVEN] Two usage entries, each covering one monthly rhythm period
+        Initialize();
+        SetupUsageBasedCustomerContractForMonthlyRhythm(PeriodStartDate, SupplierSubscriptionID);
+        SecondPeriodStartDate := CalcDate('<1M>', PeriodStartDate);
+        AddUsageDataGenericImportForChargePeriod(SupplierSubscriptionID, PeriodStartDate, CalcDate('<CM>', PeriodStartDate));
+        AddUsageDataGenericImportForChargePeriod(SupplierSubscriptionID, SecondPeriodStartDate, CalcDate('<CM>', SecondPeriodStartDate));
+
+        // [GIVEN] A subscriber that limits the billing period to the month of its start
+        LimitUsageBasedBillingPeriodToFirstMonth := true;
+
+        // [WHEN] The usage data is processed and the customer invoice is created
+        BindSubscription(this);
+        ProcessUsageDataAndCreateCustomerInvoice();
+        UnbindSubscription(this);
+
+        // [THEN] Only one billing line is created, covering the first month
+        FilterCustomerBillingLinesOnSubscription(CustomerBillingLine);
+        Assert.RecordCount(CustomerBillingLine, 1);
+        CustomerBillingLine.FindFirst();
+        Assert.AreEqual(PeriodStartDate, CustomerBillingLine."Billing from", FirstBillingLineStartDateLbl);
+        Assert.AreEqual(CalcDate('<CM>', PeriodStartDate), CustomerBillingLine."Billing to", FirstBillingLineEndDateLbl);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler,CreateCustomerBillingDocumentPageHandler')]
     procedure NoOverlappingBillingLineCreatedAfterStretchedBillingPeriod()
     var
         CustomerBillingLine: Record "Billing Line";
@@ -2856,6 +3166,16 @@ codeunit 148153 "Usage Based Billing Test"
         UsageBasedBTestLibrary.DeleteAllUsageBasedRecords();
         BillingLine.Reset();
         BillingLine.DeleteAll(false);
+    end;
+
+    local procedure AddUsageDataBillingForChargePeriod(var NewUsageDataBilling: Record "Usage Data Billing"; SourceUsageDataBilling: Record "Usage Data Billing"; ChargeStartDate: Date; ChargeEndDate: Date)
+    begin
+        NewUsageDataBilling := SourceUsageDataBilling;
+        NewUsageDataBilling."Entry No." := 0;
+        NewUsageDataBilling."Charge Start Date" := ChargeStartDate;
+        NewUsageDataBilling."Charge End Date" := ChargeEndDate;
+        NewUsageDataBilling."Billing Line Entry No." := 0;
+        NewUsageDataBilling.Insert(false);
     end;
 
     local procedure CheckIfCustomerSupplierReferencesAreIsCreated(CustomerID: Text[80])
@@ -2956,6 +3276,41 @@ codeunit 148153 "Usage Based Billing Test"
     local procedure ConvertDocumentType(DocumentType: Enum "Rec. Billing Document Type"): Enum "Usage Based Billing Doc. Type"
     begin
         UsageBasedDocTypeConverter.ConvertRecurringBillingDocTypeToUsageBasedBillingDocType(DocumentType);
+    end;
+
+    local procedure CreateBillingDocumentsFromBillingProposal(PostDocuments: Boolean)
+    var
+        CreateBillingDocuments: Codeunit "Create Billing Documents";
+    begin
+        BillingLine.Reset();
+        BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
+        CreateBillingDocuments.SetSkipRequestPageSelection(true);
+        CreateBillingDocuments.SetDocumentDataFromRequestPage(WorkDate(), WorkDate(), PostDocuments, false);
+        CreateBillingDocuments.SetBillingGroupingPerContract(BillingTemplate.Partner);
+        CreateBillingDocuments.SetHideProcessingFinishedMessage();
+        CreateBillingDocuments.Run(BillingLine);
+    end;
+
+    local procedure CreateBillingProposalForPartner(ServicePartner: Enum "Service Partner"; BillingDate: Date)
+    var
+        ContractFilter: Text;
+    begin
+        case ServicePartner of
+            ServicePartner::Customer:
+                begin
+                    CustomerContract.SetRange("No.", CustomerContract."No.");
+                    ContractFilter := CustomerContract.GetView();
+                end;
+            ServicePartner::Vendor:
+                begin
+                    VendorContract.SetRange("No.", VendorContract."No.");
+                    ContractFilter := VendorContract.GetView();
+                end;
+        end;
+        ContractTestLibrary.CreateRecurringBillingTemplate(BillingTemplate, '<CM>', '', ContractFilter, ServicePartner);
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, ServicePartner, BillingDate, 0D);
+        BillingLine.Reset();
+        BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
     end;
 
     local procedure CreateBillingProposalForSimpleCustomerContract()
@@ -3217,6 +3572,23 @@ codeunit 148153 "Usage Based Billing Test"
         NewUsageDataBilling.Insert(false);
     end;
 
+    local procedure NegateUsageDataBillingAmounts(ServicePartner: Enum "Service Partner") TotalAmount: Decimal
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", ServicePartner);
+        UsageDataBilling.FindSet();
+        repeat
+            UsageDataBilling.Amount := -Abs(UsageDataBilling.Amount);
+            UsageDataBilling."Cost Amount" := -Abs(UsageDataBilling."Cost Amount");
+            UsageDataBilling.Modify(false);
+            if ServicePartner = ServicePartner::Customer then
+                TotalAmount += UsageDataBilling.Amount
+            else
+                TotalAmount += UsageDataBilling."Cost Amount";
+        until UsageDataBilling.Next() = 0;
+    end;
+
     local procedure PostPurchaseDocuments()
     var
 
@@ -3292,6 +3664,42 @@ codeunit 148153 "Usage Based Billing Test"
         UsageDataImport.SetRecFilter();
         UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Create Usage Data Billing");
         UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+    end;
+
+    local procedure ResetPurchasePostingNoSeriesDateUsage()
+    var
+        NoSeriesLine: Record "No. Series Line";
+    begin
+        PurchSetup.Get();
+        NoSeriesLine.SetFilter("Series Code", '%1|%2', PurchSetup."Posted Receipt Nos.", PurchSetup."Posted Invoice Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
+    end;
+
+    local procedure ResetSalesPostingNoSeriesDateUsage()
+    var
+        NoSeriesLine: Record "No. Series Line";
+    begin
+        SalesSetup.Get();
+        NoSeriesLine.SetFilter("Series Code", '%1|%2', SalesSetup."Posted Shipment Nos.", SalesSetup."Posted Invoice Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
+    end;
+
+    local procedure ReverseUsageDataBilling(ServicePartner: Enum "Service Partner"): Decimal
+    var
+        ReversingUsageDataBilling: Record "Usage Data Billing";
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.", ServicePartner);
+        UsageDataBilling.FindLast();
+        ReversingUsageDataBilling := UsageDataBilling;
+        UsageDataBilling.CalcSums(Quantity, Amount, "Cost Amount");
+        UsageDataBilling.TestField(Quantity);
+        ReversingUsageDataBilling."Entry No." := 0;
+        ReversingUsageDataBilling.Quantity := -UsageDataBilling.Quantity;
+        ReversingUsageDataBilling.Amount := -UsageDataBilling.Amount;
+        ReversingUsageDataBilling."Cost Amount" := -UsageDataBilling."Cost Amount";
+        ReversingUsageDataBilling.Insert(false);
+        exit(ReversingUsageDataBilling.Quantity);
     end;
 
     local procedure SetupUsageBasedCustomerContractForMonthlyRhythm(var PeriodStartDate: Date; var SupplierSubscriptionID: Text)
@@ -3453,6 +3861,18 @@ codeunit 148153 "Usage Based Billing Test"
         CreateVendorContractAndAssignServiceCommitments();
     end;
 
+    local procedure SetupUsageDataBillingAndBillingProposal(ServicePartner: Enum "Service Partner"; var InPeriodUsageDataBilling: Record "Usage Data Billing")
+    begin
+        CreateUsageDataBilling("Usage Based Pricing"::"Usage Quantity", LibraryRandom.RandDecInRange(1, 10, 2));
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Usage Data Billing");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Ok);
+        CreateBillingProposalForPartner(ServicePartner, WorkDate());
+        BillingLine.FindFirst();
+        FilterUsageDataBillingOnUsageDataImport(InPeriodUsageDataBilling, UsageDataImport."Entry No.", ServicePartner);
+        InPeriodUsageDataBilling.FindFirst();
+        InPeriodUsageDataBilling.TestField("Billing Line Entry No.", BillingLine."Entry No.");
+    end;
+
     local procedure SetupUsageDataForProcessingToGenericImport()
     begin
         SetupUsageDataForProcessingToGenericImport(WorkDate(), WorkDate(), WorkDate(), WorkDate(), LibraryRandom.RandDec(10, 2));
@@ -3556,6 +3976,33 @@ codeunit 148153 "Usage Based Billing Test"
         Assert.AreEqual(ExpectedServiceObjectNo, UsageDataGenericImport."Subscription Header No.", 'Service Object No. is not set to expected value in Usage Data Generic Import.');
     end;
 
+    local procedure VerifyBillingLineCreatedForUsageDataBilling(var UsageDataBilling: Record "Usage Data Billing")
+    begin
+        UsageDataBilling.Get(UsageDataBilling."Entry No.");
+        UsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::None);
+        Assert.IsTrue(BillingLine.FindFirst(), NoBillingLineForUsageDataLbl);
+        Assert.AreEqual(UsageDataBilling."Charge Start Date", BillingLine."Billing from", BillingLineStartDateLbl);
+        Assert.AreEqual(BillingLine."Entry No.", UsageDataBilling."Billing Line Entry No.", BillingLineNotLinkedToUsageDataLbl);
+    end;
+
+    local procedure VerifyUsageDataBillingAssignedToBillingLineDocument(var UsageDataBilling: Record "Usage Data Billing")
+    begin
+        BillingLine.Get(BillingLine."Entry No.");
+        BillingLine.TestField("Document No.");
+        UsageDataBilling.Get(UsageDataBilling."Entry No.");
+        UsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+        UsageDataBilling.TestField("Document No.", BillingLine."Document No.");
+        UsageDataBilling.TestField("Document Line No.", BillingLine."Document Line No.");
+    end;
+
+    local procedure VerifyUsageDataBillingIsOpen(var UsageDataBilling: Record "Usage Data Billing")
+    begin
+        UsageDataBilling.Get(UsageDataBilling."Entry No.");
+        UsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::None);
+        UsageDataBilling.TestField("Document No.", '');
+        UsageDataBilling.TestField("Document Line No.", 0);
+    end;
+
     #endregion Procedures
 
     #region Handlers
@@ -3612,5 +4059,18 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     #endregion Handlers
+
+    #region Subscribers
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Billing Proposal", OnAfterCalculateBillingPeriodForUsageBasedSubscriptionLine, '', false, false)]
+    local procedure LimitBillingPeriodOnAfterCalculateBillingPeriodForUsageBasedSubscriptionLine(var BillingPeriodStart: Date; var BillingPeriodEnd: Date)
+    begin
+        if not LimitUsageBasedBillingPeriodToFirstMonth then
+            exit;
+        if CalcDate('<CM>', BillingPeriodStart) < BillingPeriodEnd then
+            BillingPeriodEnd := CalcDate('<CM>', BillingPeriodStart);
+    end;
+
+    #endregion Subscribers
 }
 #pragma warning restore AA0210

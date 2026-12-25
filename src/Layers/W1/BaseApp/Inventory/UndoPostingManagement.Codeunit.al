@@ -618,6 +618,12 @@ codeunit 5817 "Undo Posting Management"
     end;
 
     procedure PostItemJnlLineAppliedToList(ItemJnlLine: Record "Item Journal Line"; var TempApplyToItemLedgEntry: Record "Item Ledger Entry" temporary; UndoQty: Decimal; UndoQtyBase: Decimal; var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempItemEntryRelation: Record "Item Entry Relation" temporary; InvoicedEntry: Boolean)
+    begin
+        PostItemJnlLineAppliedToList(
+            ItemJnlLine, TempApplyToItemLedgEntry, UndoQty, UndoQtyBase, TempItemLedgEntry, TempItemEntryRelation, InvoicedEntry, false);
+    end;
+
+    internal procedure PostItemJnlLineAppliedToList(ItemJnlLine: Record "Item Journal Line"; var TempApplyToItemLedgEntry: Record "Item Ledger Entry" temporary; UndoQty: Decimal; UndoQtyBase: Decimal; var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempItemEntryRelation: Record "Item Entry Relation" temporary; InvoicedEntry: Boolean; PostWithoutItemTracking: Boolean)
     var
         ItemApplicationEntry: Record "Item Application Entry";
         NonDistrQuantity: Decimal;
@@ -654,6 +660,11 @@ codeunit 5817 "Undo Posting Management"
             ItemJnlLine.CopyTrackingFromItemLedgEntry(TempApplyToItemLedgEntry);
             if ItemJnlLine."Entry Type" = ItemJnlLine."Entry Type"::Transfer then
                 ItemJnlLine.CopyNewTrackingFromOldItemLedgerEntry(TempApplyToItemLedgEntry);
+            if PostWithoutItemTracking then begin
+                ItemJnlLine.ClearTracking();
+                ItemJnlLine.ClearDates();
+                ItemJnlLine."Item Expiration Date" := 0D;
+            end;
 
             // Quantity is filled in according to UOM:
             AdjustQuantityRounding(ItemJnlLine, NonDistrQuantity, NonDistrQuantityBase);
@@ -662,7 +673,14 @@ codeunit 5817 "Undo Posting Management"
             NonDistrQuantityBase := NonDistrQuantityBase - ItemJnlLine."Quantity (Base)";
 
             OnBeforePostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
-            PostItemJnlLine(ItemJnlLine);
+            if PostWithoutItemTracking then begin
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(true);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(true);
+                ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(false);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
+            end else
+                PostItemJnlLine(ItemJnlLine);
             OnPostItemJnlLineAppliedToListOnAfterPostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
 
             UndoValuePostingFromJob(ItemJnlLine, ItemApplicationEntry, TempApplyToItemLedgEntry);
@@ -1065,6 +1083,18 @@ codeunit 5817 "Undo Posting Management"
 
 
     procedure RevertPostedItemTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; AvailabilityDate: Date; RevertInvoiced: Boolean)
+    begin
+        RevertPostedItemTracking(TempItemLedgEntry, AvailabilityDate, RevertInvoiced, false);
+    end;
+
+    /// <summary>
+    /// Reverts the posted item tracking of the item ledger entries back to the source document line.
+    /// </summary>
+    /// <param name="TempItemLedgEntry">The item ledger entries whose item tracking is reverted.</param>
+    /// <param name="AvailabilityDate">The date to set on the reverted item tracking.</param>
+    /// <param name="RevertInvoiced">Specifies whether the invoiced quantity is reverted.</param>
+    /// <param name="RevertEntryQuantity">Specifies whether the Quantity of each entry is the base quantity to revert instead of the whole invoiced quantity of its item tracking.</param>
+    internal procedure RevertPostedItemTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; AvailabilityDate: Date; RevertInvoiced: Boolean; RevertEntryQuantity: Boolean)
     var
         TrackingSpecification: Record "Tracking Specification";
         ReservEntry: Record "Reservation Entry";
@@ -1083,6 +1113,8 @@ codeunit 5817 "Undo Posting Management"
                     if not IsHandled then begin
                         TrackingSpecification.Get(TempItemLedgEntry."Entry No.");
                         QtyToRevert := TrackingSpecification."Quantity Invoiced (Base)";
+                        if RevertEntryQuantity then
+                            QtyToRevert := TempItemLedgEntry.Quantity;
 
                         IsHandled := false;
                         OnRevertPostedItemTrackingOnBeforeUpdateReservEntry(TempItemLedgEntry, TrackingSpecification, IsHandled);
@@ -1092,7 +1124,7 @@ codeunit 5817 "Undo Posting Management"
                                 ReservEntry.TransferFields(TrackingSpecification);
                                 if RevertInvoiced then begin
                                     ReservEntry."Quantity (Base)" := QtyToRevert;
-                                    ReservEntry."Quantity Invoiced (Base)" -= QtyToRevert;
+                                    ReservEntry."Quantity Invoiced (Base)" := 0;
                                 end;
                                 ReservEntry.Validate("Quantity (Base)");
                                 ReservEntry."Reservation Status" := ReservEntry."Reservation Status"::Surplus;
@@ -1114,7 +1146,7 @@ codeunit 5817 "Undo Posting Management"
                         if RevertInvoiced and (TrackingSpecification."Quantity (Base)" <> QtyToRevert) then begin
                             TrackingSpecification."Quantity (Base)" -= QtyToRevert;
                             TrackingSpecification."Quantity Handled (Base)" -= QtyToRevert;
-                            TrackingSpecification."Quantity Invoiced (Base)" := 0;
+                            TrackingSpecification."Quantity Invoiced (Base)" -= QtyToRevert;
                             TrackingSpecification."Buffer Value1" -= QtyToRevert;
                             TrackingSpecification.Modify();
                         end else
@@ -1124,6 +1156,50 @@ codeunit 5817 "Undo Posting Management"
                 ReservEngineMgt.UpdateOrderTracking(TempReservEntry);
             end;
         OnAfterRevertPostedItemTracking(TempReservEntry);
+    end;
+
+    /// <summary>
+    /// Limits the item ledger entries of a posted document line to the entries whose item tracking was reversed by a corrective document line,
+    /// and sets the Quantity of each remaining entry to the base quantity that the corrective document line reverses from it.
+    /// </summary>
+    /// <param name="TempItemLedgEntry">The item ledger entries of the original posted document line. Only the matching entries remain marked.</param>
+    /// <param name="TempReversingItemLedgEntry">The item ledger entries of the corrective document line, with Quantity set to the quantity it invoiced.</param>
+    internal procedure FilterItemLedgEntriesByReversedTracking(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempReversingItemLedgEntry: Record "Item Ledger Entry" temporary)
+    var
+        TrackingSpecification: Record "Tracking Specification";
+        QtyToAssign: Decimal;
+        QtyAssigned: Decimal;
+    begin
+        TempItemLedgEntry.ClearMarks();
+        if TempItemLedgEntry.FindSet() then
+            repeat
+                TempItemLedgEntry.Quantity := 0;
+                TempItemLedgEntry.Modify();
+            until TempItemLedgEntry.Next() = 0;
+
+        if TempReversingItemLedgEntry.FindSet() then
+            repeat
+                QtyToAssign := Abs(TempReversingItemLedgEntry.Quantity);
+                TempItemLedgEntry.SetTrackingFilterFromItemLedgEntry(TempReversingItemLedgEntry);
+                if TempItemLedgEntry.FindSet() then
+                    repeat
+                        if TrackingSpecification.Get(TempItemLedgEntry."Entry No.") then begin
+                            QtyAssigned := Abs(TrackingSpecification."Quantity Invoiced (Base)") - Abs(TempItemLedgEntry.Quantity);
+                            if QtyAssigned > QtyToAssign then
+                                QtyAssigned := QtyToAssign;
+                            if QtyAssigned > 0 then begin
+                                QtyToAssign -= QtyAssigned;
+                                if TrackingSpecification."Quantity Invoiced (Base)" < 0 then
+                                    QtyAssigned := -QtyAssigned;
+                                TempItemLedgEntry.Quantity += QtyAssigned;
+                                TempItemLedgEntry.Modify();
+                                TempItemLedgEntry.Mark(true);
+                            end;
+                        end;
+                    until (TempItemLedgEntry.Next() = 0) or (QtyToAssign = 0);
+            until TempReversingItemLedgEntry.Next() = 0;
+        TempItemLedgEntry.ClearTrackingFilter();
+        TempItemLedgEntry.MarkedOnly(true);
     end;
 
     procedure PostItemJnlLine(var ItemJnlLine: Record "Item Journal Line")
@@ -1177,7 +1253,7 @@ codeunit 5817 "Undo Posting Management"
         exit(false);
     end;
 
-    local procedure SetItemJnlLineAppliesToEntry(var ItemJnlLine: Record "Item Journal Line"; AppliesToEntry: Integer)
+    local procedure SetItemJnlLineAppliesToEntry(var ItemJnlLine: Record "Item Journal Line"; AppliesToEntry: BigInteger)
     var
         Item: Record Item;
     begin
@@ -1202,7 +1278,7 @@ codeunit 5817 "Undo Posting Management"
         exit(not ATOLink.IsEmpty());
     end;
 
-    procedure TransferSourceValues(var ItemJnlLine: Record "Item Journal Line"; EntryNo: Integer)
+    procedure TransferSourceValues(var ItemJnlLine: Record "Item Journal Line"; EntryNo: BigInteger)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
@@ -1218,7 +1294,7 @@ codeunit 5817 "Undo Posting Management"
         ItemJnlLine."Salespers./Purch. Code" := ValueEntry."Salespers./Purch. Code";
     end;
 
-    procedure ReapplyJobConsumption(ItemRcptEntryNo: Integer)
+    procedure ReapplyJobConsumption(ItemRcptEntryNo: BigInteger)
     var
         ItemApplnEntry: Record "Item Application Entry";
         ItemLedgEntry: Record "Item Ledger Entry";
@@ -1236,7 +1312,7 @@ codeunit 5817 "Undo Posting Management"
         ItemJnlPostLine.ReApply(ItemLedgEntry, ItemApplnEntry."Outbound Item Entry No.");
     end;
 
-    procedure FindItemReceiptApplication(var ItemApplnEntry: Record "Item Application Entry"; ItemRcptEntryNo: Integer)
+    procedure FindItemReceiptApplication(var ItemApplnEntry: Record "Item Application Entry"; ItemRcptEntryNo: BigInteger)
     begin
         ItemApplnEntry.Reset();
         ItemApplnEntry.SetRange("Inbound Item Entry No.", ItemRcptEntryNo);
@@ -1244,7 +1320,7 @@ codeunit 5817 "Undo Posting Management"
         ItemApplnEntry.FindFirst();
     end;
 
-    procedure FindItemShipmentApplication(var ItemApplnEntry: Record "Item Application Entry"; ItemShipmentEntryNo: Integer)
+    procedure FindItemShipmentApplication(var ItemApplnEntry: Record "Item Application Entry"; ItemShipmentEntryNo: BigInteger)
     begin
         ItemApplnEntry.Reset();
         ItemApplnEntry.SetRange("Item Ledger Entry No.", ItemShipmentEntryNo);
@@ -1338,7 +1414,7 @@ codeunit 5817 "Undo Posting Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeReapplyJobConsumption(ItemRcptEntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeReapplyJobConsumption(ItemRcptEntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

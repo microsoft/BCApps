@@ -36,7 +36,7 @@ codeunit 6912 "Expense Auto Population"
         UpdateFromRule(Expense, ExpenseRuleHeader);
     end;
 
-    local procedure UpdatePerDiemRange(var Expense: Record Expense; ExpenseRuleHeader: Record "Expense Rule Header"; StartDate: Date; EndDate: Date)
+    local procedure UpdatePerDiemRange(var Expense: Record Expense; ExpenseRuleHeader: Record "Expense Rule Header"; StartDate: Date)
     var
         ExpenseRuleCondition: Record "Expense Rule Condition";
         ExpensePerDiem: Record "Expense Per Diem";
@@ -46,8 +46,10 @@ codeunit 6912 "Expense Auto Population"
         TotalAmount: Decimal;
         DayPerDiemAmount: Decimal;
         ExpenseLineNo: Integer;
+        EndDate: Date;
     begin
         ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+        EndDate := ExpensePerDiemCalculation.GetPerDiemEndDate(Expense."Starting Date and Time", Expense."Ending Date and Time", Expense."Start Time Zone", Expense."End Time Zone");
 
         ExpenseRuleCondition.SetRange("Expense Category Code", ExpenseRuleHeader."Expense Category Code");
         ExpenseRuleCondition.SetRange("Expense Location", ExpenseRuleHeader."Expense Location");
@@ -68,7 +70,7 @@ codeunit 6912 "Expense Auto Population"
         while CurrentDate <= EndDate do begin
             ExpenseLineNo += 10000;
 
-            DayPerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(CurrentDate, BaseRate, Expense."Starting Date and Time", Expense."Ending Date and Time");
+            DayPerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(CurrentDate, BaseRate, Expense."Starting Date and Time", Expense."Ending Date and Time", Expense."Start Time Zone", Expense."End Time Zone");
 
             ExpensePerDiem.Init();
             ExpensePerDiem."Expense No." := Expense."No.";
@@ -111,7 +113,7 @@ codeunit 6912 "Expense Auto Population"
         UpdateFromRuleForReportLine(ExpenseReportLine, ExpenseRuleHeader);
     end;
 
-    local procedure UpdatePerDiemRangeForReportLine(var ExpenseReportLine: Record "Expense Report Line"; ExpenseRuleHeader: Record "Expense Rule Header"; StartDate: Date; EndDate: Date)
+    local procedure UpdatePerDiemRangeForReportLine(var ExpenseReportLine: Record "Expense Report Line"; ExpenseRuleHeader: Record "Expense Rule Header"; StartDate: Date)
     var
         ExpenseRuleCondition: Record "Expense Rule Condition";
         ExpenseReportLinePerDiem: Record "Expense Report Line Per Diem";
@@ -121,8 +123,11 @@ codeunit 6912 "Expense Auto Population"
         TotalAmount: Decimal;
         DayPerDiemAmount: Decimal;
         ExpenseLineNo: Integer;
+        PerDiemDetailsChanged: Boolean;
+        EndDate: Date;
     begin
         ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+        EndDate := ExpensePerDiemCalculation.GetPerDiemEndDate(ExpenseReportLine."Starting Date and Time", ExpenseReportLine."Ending Date and Time", ExpenseReportLine."Start Time Zone", ExpenseReportLine."End Time Zone");
 
         ExpenseRuleCondition.SetRange("Expense Category Code", ExpenseRuleHeader."Expense Category Code");
         ExpenseRuleCondition.SetRange("Expense Location", ExpenseRuleHeader."Expense Location");
@@ -136,22 +141,23 @@ codeunit 6912 "Expense Auto Population"
 
         ExpenseReportLinePerDiem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
-        if not ExpenseReportLinePerDiem.IsEmpty() then
+        if not ExpenseReportLinePerDiem.IsEmpty() then begin
             ExpenseReportLinePerDiem.DeleteAll();
+            PerDiemDetailsChanged := true;
+        end;
 
+        ExpenseReportLinePerDiem.SetSkipParentPolicyInvalidation(true);
         CurrentDate := StartDate;
         while CurrentDate <= EndDate do begin
             ExpenseLineNo += 10000;
 
-            DayPerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(CurrentDate, BaseRate, ExpenseReportLine."Starting Date and Time", ExpenseReportLine."Ending Date and Time");
+            DayPerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(CurrentDate, BaseRate, ExpenseReportLine."Starting Date and Time", ExpenseReportLine."Ending Date and Time", ExpenseReportLine."Start Time Zone", ExpenseReportLine."End Time Zone");
 
             ExpenseReportLinePerDiem.Init();
             ExpenseReportLinePerDiem."Expense Report No." := ExpenseReportLine."Document No.";
             ExpenseReportLinePerDiem."Expense Report Line No." := ExpenseReportLine."Line No.";
             ExpenseReportLinePerDiem."Line No." := ExpenseLineNo;
-            ExpenseReportLinePerDiem."Expense Category Code" := ExpenseReportLine."Expense Category";
-            ExpenseReportLinePerDiem."Expense Subcategory Code" := ExpenseReportLine."Expense Subcategory Code";
-            ExpenseReportLinePerDiem."Expense Location" := ExpenseReportLine."Expense Location";
+            ExpenseReportLinePerDiem.InitializeFromParent(ExpenseReportLine);
             ExpenseReportLinePerDiem.Description := StrSubstNo(PerDiemForLbl, Format(CurrentDate));
             ExpenseReportLinePerDiem.Date := CurrentDate;
             ExpenseReportLinePerDiem."Per Diem Amount" := DayPerDiemAmount;
@@ -160,11 +166,14 @@ codeunit 6912 "Expense Auto Population"
             ExpenseReportLinePerDiem."Lunch Reduction Percent" := ExpenseAgentSetup."Reduction for Lunch %";
             ExpenseReportLinePerDiem."Dinner Reduction Percent" := ExpenseAgentSetup."Reduction for Dinner %";
             ExpenseReportLinePerDiem.Insert(true);
+            PerDiemDetailsChanged := true;
 
             TotalAmount += DayPerDiemAmount;
             CurrentDate := CalcDate('<+1D>', CurrentDate);
         end;
 
+        if PerDiemDetailsChanged then
+            ExpenseReportLine.InvalidatePolicyEvaluationOnSave();
         ExpenseReportLine.Validate(Amount, TotalAmount);
     end;
 
@@ -355,6 +364,8 @@ codeunit 6912 "Expense Auto Population"
     end;
 
     local procedure UpdateFromRule(var Expense: Record Expense; ExpenseRuleHeader: Record "Expense Rule Header")
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
     begin
         Expense."Applied Rule Id" := ExpenseRuleHeader.SystemId;
 
@@ -362,7 +373,9 @@ codeunit 6912 "Expense Auto Population"
             Expense.Validate("Currency Code", ExpenseRuleHeader."Currency Code");
 
         if Expense."Expense Detail Required" = Expense."Expense Detail Required"::"Per Diem" then
-            UpdatePerDiemRange(Expense, ExpenseRuleHeader, DT2Date(Expense."Starting Date and Time"), DT2Date(Expense."Ending Date and Time"));
+            UpdatePerDiemRange(
+                Expense, ExpenseRuleHeader,
+                ExpenseTripTimeZone.GetLocalDate(Expense."Starting Date and Time", Expense."Start Time Zone"));
 
         Expense.UpdateAmount();
     end;
@@ -381,6 +394,9 @@ codeunit 6912 "Expense Auto Population"
             if Expense."Unit of Measure Code" = '' then
                 Expense.Validate("Unit of Measure Code", ExpenseAgentSetup."Default Mileage UOM");
         end;
+
+        if Expense.IsItemizationRequired() then
+            UpdateExpenseItemizationCurrency(Expense);
 
         if Expense."Expense Detail Required" = Expense."Expense Detail Required"::Itemize then
             UpdateItemizationInformationOnExpense(Expense);
@@ -411,7 +427,44 @@ codeunit 6912 "Expense Auto Population"
         ExpenseReportLine."Non-Refundable Amount" := ExpenseReportLineItemization.Amount;
     end;
 
+    local procedure UpdateExpenseItemizationCurrency(Expense: Record Expense)
+    var
+        ExpenseItemization: Record "Expense Itemization";
+        Currency: Record Currency;
+    begin
+        Currency.Initialize(Expense."Currency Code");
+
+        ExpenseItemization.SetRange("Expense No.", Expense."No.");
+        if ExpenseItemization.FindSet(true) then
+            repeat
+                ExpenseItemization."Currency Code" := Expense."Currency Code";
+                ExpenseItemization."Daily Rate" := Round(ExpenseItemization."Daily Rate", Currency."Amount Rounding Precision");
+                ExpenseItemization.Amount := Round(ExpenseItemization.Quantity * ExpenseItemization."Daily Rate", Currency."Amount Rounding Precision");
+                ExpenseItemization.Modify(false);
+            until ExpenseItemization.Next() = 0;
+    end;
+
+    local procedure UpdateExpenseReportItemizationCurrency(ExpenseReportLine: Record "Expense Report Line")
+    var
+        ExpenseReportLineItemization: Record "Expense Report Line Item";
+        Currency: Record Currency;
+    begin
+        Currency.Initialize(ExpenseReportLine."Expense Currency Code");
+
+        ExpenseReportLineItemization.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportLineItemization.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
+        if ExpenseReportLineItemization.FindSet(true) then
+            repeat
+                ExpenseReportLineItemization."Currency Code" := ExpenseReportLine."Expense Currency Code";
+                ExpenseReportLineItemization."Daily Rate" := Round(ExpenseReportLineItemization."Daily Rate", Currency."Amount Rounding Precision");
+                ExpenseReportLineItemization.Amount := Round(ExpenseReportLineItemization.Quantity * ExpenseReportLineItemization."Daily Rate", Currency."Amount Rounding Precision");
+                ExpenseReportLineItemization.Modify(false);
+            until ExpenseReportLineItemization.Next() = 0;
+    end;
+
     local procedure UpdateFromRuleForReportLine(var ExpenseReportLine: Record "Expense Report Line"; ExpenseRuleHeader: Record "Expense Rule Header")
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
     begin
         ExpenseReportLine."Applied Rule Id" := ExpenseRuleHeader.SystemId;
 
@@ -419,7 +472,9 @@ codeunit 6912 "Expense Auto Population"
             ExpenseReportLine.Validate("Expense Currency Code", ExpenseRuleHeader."Currency Code");
 
         if ExpenseReportLine."Expense Detail Required" = ExpenseReportLine."Expense Detail Required"::"Per Diem" then
-            UpdatePerDiemRangeForReportLine(ExpenseReportLine, ExpenseRuleHeader, DT2Date(ExpenseReportLine."Starting Date and Time"), DT2Date(ExpenseReportLine."Ending Date and Time"));
+            UpdatePerDiemRangeForReportLine(
+                ExpenseReportLine, ExpenseRuleHeader,
+                ExpenseTripTimeZone.GetLocalDate(ExpenseReportLine."Starting Date and Time", ExpenseReportLine."Start Time Zone"));
 
         ExpenseReportLine.UpdateAmounts();
     end;
@@ -438,6 +493,9 @@ codeunit 6912 "Expense Auto Population"
             if ExpenseReportLine."Unit of Measure Code" = '' then
                 ExpenseReportLine.Validate("Unit of Measure Code", ExpenseAgentSetup."Default Mileage UOM");
         end;
+
+        if ExpenseReportLine.IsItemizationRequired() then
+            UpdateExpenseReportItemizationCurrency(ExpenseReportLine);
 
         if ExpenseReportLine."Expense Detail Required" = ExpenseReportLine."Expense Detail Required"::Itemize then
             UpdateItemizationInformationOnExpenseReportLine(ExpenseReportLine);

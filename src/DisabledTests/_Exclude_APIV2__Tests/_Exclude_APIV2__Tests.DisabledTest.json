@@ -10,123 +10,249 @@
     "method": "TestModifyCompanyInformation"
   },
   {
-    "codeunitId": 139809,
-    "codeunitName": "APIV2 - Sales Invoices E2E",
-    "method": "TestActionCancelAndSendInvoice"
+    "codeunitId": 139830,
+    "codeunitName": "APIV2 - GLEntries E2E",
+    "method": "TestGetGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139809,
     "codeunitName": "APIV2 - Sales Invoices E2E",
-    "method": "TestActionCancelInvoice"
+    "method": "TestActionCancelAndSendInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139809,
     "codeunitName": "APIV2 - Sales Invoices E2E",
-    "method": "TestActionSendCancelledInvoice"
+    "method": "TestActionCancelInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139809,
     "codeunitName": "APIV2 - Sales Invoices E2E",
-    "method": "TestCreateInvoiceThroughPageAndAPI"
+    "method": "TestActionMakeCorrectiveCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestActionPostAndSendInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestActionPostInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestActionSendCancelledInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestActionSendPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestGetInvoices",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139809,
+    "codeunitName": "APIV2 - Sales Invoices E2E",
+    "method": "TestGetSalesInvoiceFromDraftId",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139811,
     "codeunitName": "APIV2 - Sales Orders E2E",
-    "method": "TestCreateOrderThroughPageAndAPI"
+    "method": "TestActionShipAndInvoice",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139823,
-    "codeunitName": "APIV2 - Sales Quotes E2E",
-    "method": "TestActionMakeOrderFromQuote"
-  },
-  {
-    "codeunitId": 139823,
-    "codeunitName": "APIV2 - Sales Quotes E2E",
-    "method": "TestCreateQuoteThroughPageAndAPI"
+    "codeunitId": 139825,
+    "codeunitName": "APIV2 - Dim. Set Lines E2E",
+    "method": "TestGetDimensionSetLinesOfGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139828,
     "codeunitName": "APIV2 - Sales Credit Memos E2E",
-    "method": "TestActionCancelAndSendCorrectiveCreditMemo"
+    "method": "TestActionCancelAndSendCorrectiveCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139828,
     "codeunitName": "APIV2 - Sales Credit Memos E2E",
-    "method": "TestActionCancelCorrectiveCreditMemo"
+    "method": "TestActionCancelCorrectiveCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139828,
     "codeunitName": "APIV2 - Sales Credit Memos E2E",
-    "method": "TestCreateCreditMemoThroughPageAndAPI"
+    "method": "TestActionSendCancelledCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139829,
+    "codeunitName": "APIV2 - Purchase Invoices E2E",
+    "method": "TestActionPostPurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestCreatePostedInvoiceAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestDeletePostedInvoiceAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestGetPostedInvoiceAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestGetPostedInvoiceAttachments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestTransferAttachmentFromDraftToPostedInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestTransferAttachmentFromDraftToPostedPurchaseCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139833,
+    "codeunitName": "APIV2 - Attachments E2E",
+    "method": "TestTransferAttachmentFromDraftToPostedPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139834,
     "codeunitName": "APIV2 - Sales Inv. Lines E2E",
-    "method": "TestGettingLinesWithDifferentTypes"
+    "method": "TestDeletePostedInvoiceLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139834,
     "codeunitName": "APIV2 - Sales Inv. Lines E2E",
-    "method": "TestPatchingTheIdToItemChangesLineType"
+    "method": "TestGetPostedInvoiceLines",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139835,
-    "codeunitName": "APIV2 - Sales Order Lines E2E",
-    "method": "TestGettingLinesWithDifferentTypes"
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestAppliesToInvoiceNoAndIdSync",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139835,
-    "codeunitName": "APIV2 - Sales Order Lines E2E",
-    "method": "TestPatchingTheIdToItemChangesLineType"
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestAppliesToInvoiceNoAndIdSyncErrors",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139839,
-    "codeunitName": "APIV2 - Item Variants E2E",
-    "method": "TestDeleteInUse"
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestCreateCustomerPayment",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139843,
-    "codeunitName": "APIV2 - Vendor Payments E2E",
-    "method": "TestCreateVendorPaymentWithoutDocNo"
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestCreateCustomerPaymentWithInvoiceId",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestCustomerAutofillDoesNotOverwrite",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestCustomerAutofillWhenGivingInvoiceNumber",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestModifyCustomerPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139840,
+    "codeunitName": "APIV2 - Customer Payments E2E",
+    "method": "TestModifyCustomerPaymentWithRandomDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139841,
+    "codeunitName": "APIV2 - PDF Document E2E",
+    "method": "TestGetPDFSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139851,
     "codeunitName": "APIV2 - Purchase Orders E2E",
-    "method": "TestCreateOrderThroughPageAndAPI"
-  },
-  {
-    "codeunitId": 139852,
-    "codeunitName": "APIV2 - Purch. Order Lines E2E",
-    "method": "TestGettingLinesWithDifferentTypes"
-  },
-  {
-    "codeunitId": 139852,
-    "codeunitName": "APIV2 - Purch. Order Lines E2E",
-    "method": "TestPatchingTheIdToItemChangesLineType"
+    "method": "TestActionRecieveAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139865,
     "codeunitName": "APIV2 - Purch. Cr. Memos E2E",
-    "method": "TestCreateCreditMemoThroughPageAndAPI"
+    "method": "TestActionCancelCorrectiveCreditMemo",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139867,
-    "codeunitName": "APIV2 - Apply Vendor Ent. E2E",
-    "method": "TestApplyVendorEntryAppliesPayment"
+    "codeunitId": 139865,
+    "codeunitName": "APIV2 - Purch. Cr. Memos E2E",
+    "method": "TestActionPostCreditMemo",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139908,
-    "method": "TestExpandPdfDocument",
-    "codeunitName": "APIV2 - Bl. Purch. Orders E2E"
+    "codeunitId": 139899,
+    "codeunitName": "APIV2 - Document Attach. E2E",
+    "method": "TestCreatePostedInvoiceAttachment",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139922,
-    "method": "TestExpandPdfDocument",
-    "codeunitName": "APIV2 - Purch. Quotes E2E"
+    "codeunitId": 139899,
+    "codeunitName": "APIV2 - Document Attach. E2E",
+    "method": "TestDeletePostedInvoiceAttachment",
+    "scope": "BCApps"
   },
   {
-    "codeunitId": 139928,
-    "method": "TestExpandPdfDocument",
-    "codeunitName": "APIV2 - Purch. Ret. Shpts. E2E"
+    "codeunitId": 139899,
+    "codeunitName": "APIV2 - Document Attach. E2E",
+    "method": "TestGetPostedInvoiceAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139899,
+    "codeunitName": "APIV2 - Document Attach. E2E",
+    "method": "TestGetPostedInvoiceAttachments",
+    "scope": "BCApps"
   }
 ]

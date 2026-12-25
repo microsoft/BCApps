@@ -11,6 +11,7 @@ using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Warehouse.Document;
 
@@ -103,7 +104,7 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
                 Item: Record Item;
                 UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
             begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
                 if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -160,6 +161,20 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
                                                                               "Routing No." = field("Subc. Routing No."));
             ToolTip = 'Specifies the number of the related previous production operation no.';
         }
+        field(20564; "Subc. Original Flushing Method"; Enum "Flushing Method")
+        {
+            Caption = 'Subc. Original Flushing Method';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the component flushing method before the outbound transfer changed it.';
+        }
+        field(20565; "Subc. Applied Flushing Method"; Enum "Flushing Method")
+        {
+            Caption = 'Subc. Applied Flushing Method';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the flushing method automatically applied to the component by the outbound transfer.';
+        }
     }
     keys
     {
@@ -168,9 +183,10 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
         key(Key99001502; "Subc. Purch. Order No.", "Subc. Prod. Order No.", "Subc. Prod. Order Line No.", "Subc. Operation No.") { }
         key(Key99001503; "Subc. Prod. Order No.", "Subc. Prod. Order Line No.", "Subc. Routing Reference No.", "Subc. Routing No.", "Subc. Operation No.") { }
         key(Key99001504; "Subc. Prod. Order No.", "Subc. Prod. Order Line No.", "Subc. Prod. Ord. Comp Line No.", "Subc. Purch. Order No.", "Subc. Return Order") { }
+        key(SubcWIPSource; "Subc. Prod. Order No.", "Subc. Prod. Order Line No.", "Subc. Routing Reference No.", "Subc. Routing No.", "Transfer WIP Item", "Prev. Operation No.", "Subc. Return Order") { }
     }
 
-#if not CLEAN29
+#if not CLEAN28
     var
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
@@ -184,7 +200,7 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
         ExistingItemTrackingErr: Label 'There is existing item tracking for this transfer line. Please remove the item tracking before changing the line to/from a WIP item transfer.';
         ExistingReservationEntriesErr: Label 'There are existing reservation entries for this transfer line. Please remove the reservation entries before changing the line to/from a WIP item transfer.';
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -218,7 +234,7 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
         UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
         QtyPerUoM: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -234,7 +250,7 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432

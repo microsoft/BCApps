@@ -516,6 +516,55 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigurationTool.GetBySystemId(SharedSystemId), 'API tool with the same SystemId was deleted');
     end;
 
+    [Test]
+    procedure TestSavedAgentSelectionFollowsAvailability()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
+        MCPConfigCard: TestPage "MCP Config Card";
+        MCPConfigList: TestPage "MCP Config List";
+        AgentId: Guid;
+        ConfigId: Guid;
+        AgentToolsAvailable: Boolean;
+    begin
+        // [GIVEN] A saved Agent Tools opt-in with one agent that can no longer be resolved
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, true);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        AgentToolsAvailable := MCPConfigTestLibrary.AreAgentToolsAvailable();
+
+        // [WHEN] The saved configuration is viewed in the list and on the card
+        MCPConfigList.OpenView();
+        MCPConfigList.GoToRecord(MCPConfiguration);
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigList.AgentTools.Visible(), 'Agent Tools column should follow platform availability');
+        if AgentToolsAvailable then
+            Assert.IsTrue(MCPConfigList.AgentTools.AsBoolean(), 'Agent Tools column should show the saved opt-in');
+        MCPConfigList.Close();
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        // [THEN] Only effectively active agent tools are shown
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigCard.AgentList.Visible(), 'Available Agents should follow effective activation');
+        if AgentToolsAvailable then begin
+            Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
+            Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
+            Assert.AreEqual('', MCPConfigCard.AgentList.Description.Value, 'An unresolved agent should have no description');
+            AssertAgentSystemTools(MCPConfigCard);
+        end else
+            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Unavailable agent tools must not appear in Active System Tools');
+
+        // [THEN] Availability never clears the opt-in or changes the saved selection
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'The saved Agent Tools opt-in was cleared');
+        AssertConfigurationAgentCount(ConfigId, 1);
+        MCPConfigurationAgent.Get(ConfigId, AgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Configured agent');
+    end;
+
     #endregion
 
     #region Tools
@@ -1506,7 +1555,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
     procedure TestImportConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1546,7 +1594,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode mismatch');
         Assert.IsTrue(MCPConfiguration.DiscoverReadOnlyObjects, 'DiscoverReadOnlyObjects mismatch');
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
-        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled on import');
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents mismatch');
 
         // [THEN] Tools are imported with correct API version
@@ -1581,8 +1629,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestImportConfigurationWithAcknowledgedDataQueryTools()
+    procedure TestImportConfigurationWithDataQueryToolsDisabled()
     var
         MCPConfiguration: Record "MCP Configuration";
         TempBlob: Codeunit "Temp Blob";
@@ -1592,34 +1639,35 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
     begin
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
-        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":true,"tools":[]}');
+        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":false,"tools":[]}');
         TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
         NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
         ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
         MCPConfiguration.GetBySystemId(ImportedConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled after acknowledgement');
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled on import');
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestConfirmDataQueryToolsOnImportYes()
+    procedure TestImportConfigurationWithoutDataQueryTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
     begin
-        Assert.IsTrue(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should be enabled after confirmation');
-    end;
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
-    [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
-    procedure TestConfirmDataQueryToolsOnImportNo()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should remain disabled when confirmation is declined');
-    end;
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
-    [Test]
-    procedure TestConfirmDataQueryToolsOnImportWhenNotRequested()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(false), 'Data Query Tools should remain disabled when not requested');
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled when not requested');
     end;
 
     #endregion
@@ -1904,7 +1952,7 @@ codeunit 130130 "MCP Config Test"
     #region Server Features
 
     [Test]
-    procedure TestServerFeaturesListShowsAllFeatures()
+    procedure TestServerFeaturesListShowsAvailableFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigCard: TestPage "MCP Config Card";
@@ -1918,15 +1966,17 @@ codeunit 130130 "MCP Config Test"
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
 
-        // [THEN] The Server Features list shows all four features in enum order
+        // [THEN] The Server Features list shows only available features in enum order
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
         Assert.AreEqual('API Tools', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected first feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
         Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
-        Assert.AreEqual('Data Query Tools (Preview/Billable)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
-        Assert.AreEqual('Agent Tools (Preview/Billable)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
+        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
+            Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        end;
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -1954,8 +2004,8 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be enabled for Dynamic Tool Mode');
         MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Data Query Tools');
-        MCPConfigCard.ServerFeatureList.Next(); // Agent Tools
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
+        if MCPConfigCard.ServerFeatureList.Next() then // Agent Tools, when available
+            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
     end;
 
     [Test]
@@ -1986,6 +2036,29 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
+    procedure TestActivateDataQueryToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        MCPConfigCard.ServerFeatureList.First(); // API Tools
+        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
+        MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Data Query Tools row');
+
+        MCPConfigCard.ServerFeatureList.Activate.Invoke();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools was not enabled');
+    end;
+
+    [Test]
     procedure TestActivateAgentToolsFromServerFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1998,14 +2071,26 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
-        GoToAgentToolsFeature(MCPConfigCard);
+        Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
+        if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Commit();
+            // Invoke the same feature action that an already-open row would dispatch.
+            asserterror MCPConfigTestLibrary.ActivateAgentToolsFeature(ConfigId);
+            Assert.ExpectedError('Agent tools are no longer available in this environment. Reopen the configuration');
+            MCPConfiguration.GetBySystemId(ConfigId);
+            Assert.IsFalse(MCPConfiguration.EnableAgents, 'Rejected activation must not opt in the configuration');
+            exit;
+        end;
 
+        GoToAgentToolsFeature(MCPConfigCard);
         MCPConfigCard.ServerFeatureList.Activate.Invoke();
 
         Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Agent Tools row is not Active');
         Assert.IsTrue(MCPConfigCard.AgentList.Visible(), 'Available Agents should be visible');
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not set');
+        AssertConfigurationAgentCount(ConfigId, 0);
         AssertAgentSystemTools(MCPConfigCard);
     end;
 
@@ -2214,7 +2299,7 @@ codeunit 130130 "MCP Config Test"
     local procedure GoToAgentToolsFeature(var MCPConfigCard: TestPage "MCP Config Card")
     begin
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
-        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview/Billable)' do
+        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview)' do
             if not MCPConfigCard.ServerFeatureList.Next() then
                 Error('Agent Tools row is missing.');
     end;
@@ -2289,18 +2374,6 @@ codeunit 130130 "MCP Config Test"
     begin
         MCPAPIObjectLookup.First();
         MCPAPIObjectLookup.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingYesHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.Yes().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingNoHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.No().Invoke();
     end;
 
     [ModalPageHandler]

@@ -9,6 +9,7 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.IO.Peppol;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Sales.Customer;
@@ -553,7 +554,163 @@ codeunit 13926 "E-Document DE Tests"
         CheckPaymentDataAvailable(SalesHeader);
     end;
 
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateCreditorNoMissingRaisesError()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO 662506] A sales invoice that falls back to SEPA direct debit because of its mandate is checked as a direct debit, so a missing Creditor No. raises an error.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a valid SEPA Direct Debit Mandate
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+
+        // [GIVEN] A company bank account without a Creditor No.
+        CompanyBankAccountCode := CreateCompanyBankAccount('');
+
+        // [GIVEN] An otherwise valid Sales Invoice with the mandate ID and that company bank account set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Validate("Company Bank Account Code", CompanyBankAccountCode);
+        SalesHeader.Modify(true);
+
+        // [WHEN] XRechnungFormat.Check() is called
+        // [THEN] An error is raised, because the creditor identifier (BT-90) cannot be exported
+        asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError(StrSubstNo(CreditorNoMissingErr, CompanyBankAccountCode));
+    end;
+
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateIBANMissingRaisesError()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO 662506] A sales invoice that falls back to SEPA direct debit because of its mandate is checked as a direct debit, so a missing customer IBAN raises an error.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a SEPA Direct Debit Mandate referencing a Customer Bank Account with IBAN = ''
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+        CustomerBankAccount.IBAN := '';
+        CustomerBankAccount.Modify(true);
+
+        // [GIVEN] An otherwise valid Sales Invoice with the mandate ID and a company bank account with a Creditor No. set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Validate("Company Bank Account Code", CreateCompanyBankAccount(LibraryUtility.GenerateGUID()));
+        SalesHeader.Modify(true);
+
+        // [WHEN] XRechnungFormat.Check() is called
+        // [THEN] An error is raised, because the debited account (BT-91) cannot be exported
+        asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError('has no IBAN');
+    end;
+
+    [Test]
+    procedure CheckPaymentMeansBlankCodeWithMandateOnSalesCrMemoIsAccepted()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesHeader: Record "Sales Header";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO 662506] A credit document never falls back to SEPA direct debit, even when it carries a mandate.
+        Initialize();
+
+        // [GIVEN] A Payment Method without Payment Means Code and a valid SEPA Direct Debit Mandate
+        PaymentMethodCode := LibraryEDocDE.CreatePaymentMethodWithMeansCode('');
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+
+        // [GIVEN] A Sales Credit Memo with the mandate ID set
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::"Credit Memo", CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Modify(true);
+
+        // [WHEN] The payment data is checked
+        // [THEN] No error is raised, because credit documents keep the '58' credit transfer fallback, like the export
+        CheckPaymentDataAvailable(SalesHeader);
+    end;
+
     #endregion
+
+    #region ShipToAddress
+
+    [Test]
+    procedure SalesCrMemoWithoutShipToAddressPassesDEValidation()
+    var
+        PEPPOLEDocumentService: Record "E-Document Service";
+        SalesHeader: Record "Sales Header";
+        EDocPEPPOLBIS30DE: Codeunit "EDoc PEPPOL BIS 3.0 DE";
+        SourceDocumentHeader: RecordRef;
+    begin
+        // [SCENARIO 9815] A sales credit memo without a deliver-to address passes the German PEPPOL validation on release
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+        PEPPOLEDocumentService.Get(LibraryEdocument.CreateService("E-Document Format"::"PEPPOL BIS 3.0 DE", "Service Integration"::"No Integration"));
+
+        // [GIVEN] Sales Credit Memo with all ship-to address fields empty
+        CreateSalesCrMemoWithoutShipToAddress(SalesHeader);
+
+        // [WHEN] Check the Sales Credit Memo for release
+        SourceDocumentHeader.GetTable(SalesHeader);
+        EDocPEPPOLBIS30DE.Check(SourceDocumentHeader, PEPPOLEDocumentService, "E-Document Processing Phase"::Release);
+
+        // [THEN] No error
+    end;
+
+    #endregion
+
+    local procedure CreateSalesCrMemoWithoutShipToAddress(var SalesHeader: Record "Sales Header")
+    var
+        Customer: Record Customer;
+        PostCode: Record "Post Code";
+    begin
+        CompanyInformation.Get();
+        CreateCustomerWithRoutingNo(Customer, LibraryEDocDE.CreateValidRoutingNo());
+        Customer.Validate("Country/Region Code", CompanyInformation."Country/Region Code");
+        Customer.Validate("E-Mail", LibraryUtility.GenerateRandomEmail());
+        Customer.Modify(true);
+
+        LibraryERM.FindPostCode(PostCode);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::"Credit Memo", Customer."No.");
+        SalesHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
+        SalesHeader.Validate("Bill-to City", PostCode.City);
+        SalesHeader.Validate("Payment Terms Code", LibraryERM.FindPaymentTermsCode());
+        SalesHeader."Ship-to Code" := '';
+        SalesHeader."Ship-to Address" := '';
+        SalesHeader."Ship-to Address 2" := '';
+        SalesHeader."Ship-to City" := '';
+        SalesHeader."Ship-to Post Code" := '';
+        SalesHeader."Ship-to County" := '';
+        SalesHeader."Ship-to Country/Region Code" := '';
+        SalesHeader.Modify(true);
+    end;
+
+    local procedure SetCompanyBankDetails()
+    begin
+        CompanyInformation.Get();
+        CompanyInformation.IBAN := LibraryUtility.GenerateMOD97CompliantCode();
+        CompanyInformation."SWIFT Code" := LibraryUtility.GenerateGUID();
+        if CompanyInformation."Bank Branch No." = '' then
+            CompanyInformation."Bank Branch No." := LibraryUtility.GenerateGUID();
+        CompanyInformation.Modify();
+    end;
 
     local procedure CreateCustomerWithRoutingNo(var Customer: Record Customer; RoutingNo: Text[50])
     begin
@@ -583,6 +740,8 @@ codeunit 13926 "E-Document DE Tests"
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
         ServiceHeader.Validate("Bill-to City", PostCode.City);
         ServiceHeader.Validate("Payment Terms Code", LibraryERM.FindPaymentTermsCode());
+        // XRechnung requires the buyer reference (BT-10, BR-DE-15).
+        ServiceHeader.Validate("Your Reference", CopyStr(LibraryUtility.GenerateRandomText(20), 1, MaxStrLen(ServiceHeader."Your Reference")));
         ServiceHeader.Validate("Payment Method Code", PaymentMethodCode);
         ServiceHeader.Modify(true);
     end;
@@ -642,6 +801,8 @@ codeunit 13926 "E-Document DE Tests"
         SalesHeader.Validate("Ship-to Address", LibraryUtility.GenerateGUID());
         SalesHeader.Validate("Ship-to City", PostCode.City);
         SalesHeader.Validate("Payment Terms Code", LibraryERM.FindPaymentTermsCode());
+        // XRechnung requires the buyer reference (BT-10, BR-DE-15).
+        SalesHeader.Validate("Your Reference", CopyStr(LibraryUtility.GenerateRandomText(20), 1, MaxStrLen(SalesHeader."Your Reference")));
         SalesHeader.Modify(true);
     end;
 

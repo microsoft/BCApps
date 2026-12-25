@@ -70,6 +70,7 @@ table 5407 "Prod. Order Component"
         field(4; "Line No."; Integer)
         {
             Caption = 'Line No.';
+            ToolTip = 'Specifies the line number of the production order component line.';
         }
         field(11; "Item No."; Code[20])
         {
@@ -1289,6 +1290,33 @@ table 5407 "Prod. Order Component"
         "Completely Picked" := ("Qty. Picked" >= "Expected Quantity") and ("Expected Quantity" >= 0);
     end;
 
+    procedure IsEligibleForWarehousePick(): Boolean
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+        OutputLocation: Record Location;
+    begin
+        if "Planning Level Code" = 0 then
+            exit(true);
+
+        if ("Planning Level Code" < 0) or ("Supplied-by Line No." = 0) then
+            exit(false);
+        if not ProdOrderLine.Get(Status, "Prod. Order No.", "Supplied-by Line No.") then
+            exit(false);
+        if (ProdOrderLine."Item No." <> "Item No.") or
+           (ProdOrderLine."Variant Code" <> "Variant Code") or
+           (ProdOrderLine."Location Code" <> "Location Code") or
+           (ProdOrderLine."Qty. Put Away (Base)" <= 0)
+        then
+            exit(false);
+        if not OutputLocation.Get(ProdOrderLine."Location Code") then
+            exit(false);
+        if OutputLocation."Prod. Output Whse. Handling" <> OutputLocation."Prod. Output Whse. Handling"::"Warehouse Put-away" then
+            exit(false);
+
+        // The warehouse pick engine allocates quantities and excludes outstanding put-away takes.
+        exit(true);
+    end;
+
     procedure ProdOrderNeeds(): Decimal
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1382,7 +1410,10 @@ table 5407 "Prod. Order Component"
             if IsHandled then
                 exit(NeededQty);
 
-            CompQtyBase := MfgCostCalcMgt.CalcActNeededQtyBase(ProdOrderLine, Rec, OutputQtyBase);
+            IsHandled := false;
+            OnGetNeededQtyOnBeforeCalcCompQtyBase(Rec, OutputQtyBase, CompQtyBase, IsHandled);
+            if not IsHandled then
+                CompQtyBase := MfgCostCalcMgt.CalcActNeededQtyBase(ProdOrderLine, Rec, OutputQtyBase);
             OnGetNeededQtyAfterCalcCompQtyBase(Rec, CompQtyBase, OutputQtyBase);
 
             NeededQty := UOMMgt.RoundToItemRndPrecision(CompQtyBase / "Qty. per Unit of Measure", RoundingPrecision);
@@ -1399,6 +1430,7 @@ table 5407 "Prod. Order Component"
                     exit(NeededQty);
                 exit(NeededQty);
             end;
+            OnGetNeededQtyOnBeforeExitAfterPreviousPosting(Rec, CompQtyBase, NeededQty);
             exit(NeededQty);
         end;
         OnGetNeededQtyOnAfterCalcBasedOn(Rec);
@@ -2210,12 +2242,21 @@ table 5407 "Prod. Order Component"
 
     procedure CalcBaseQty(Qty: Decimal; FromFieldName: Text; ToFieldName: Text) Result: Decimal
     var
+        UnroundedBaseQty: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforeCalcBaseQty(Rec, CurrFieldNo, Qty, FromFieldName, ToFieldName, Result, IsHandled);
         if IsHandled then
             exit;
+
+        UnroundedBaseQty := Qty * "Qty. per Unit of Measure";
+        if (FromFieldName = FieldCaption(Quantity)) and
+           ("Qty. per Unit of Measure" > 0) and ("Qty. per Unit of Measure" < 1) and
+           (UnroundedBaseQty <> 0) and
+           (UOMMgt.RoundQty(UnroundedBaseQty, "Qty. Rounding Precision (Base)") = 0)
+        then
+            exit(UnroundedBaseQty);
 
         exit(UOMMgt.CalcBaseQty(
             "Item No.", "Variant Code", "Unit of Measure Code", Qty, "Qty. per Unit of Measure", "Qty. Rounding Precision (Base)", FieldCaption("Qty. Rounding Precision"), FromFieldName, ToFieldName));
@@ -2534,6 +2575,16 @@ table 5407 "Prod. Order Component"
 
     [IntegrationEvent(false, false)]
     local procedure OnGetNeededQtyOnBeforeCalcActNeededQtyBase(var ProdOrderComponent: Record "Prod. Order Component"; var OutputQtyBase: Decimal; var Result: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetNeededQtyOnBeforeCalcCompQtyBase(var ProdOrderComponent: Record "Prod. Order Component"; var OutputQtyBase: Decimal; var CompQtyBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetNeededQtyOnBeforeExitAfterPreviousPosting(var ProdOrderComponent: Record "Prod. Order Component"; var CompQtyBase: Decimal; var Result: Decimal)
     begin
     end;
 
