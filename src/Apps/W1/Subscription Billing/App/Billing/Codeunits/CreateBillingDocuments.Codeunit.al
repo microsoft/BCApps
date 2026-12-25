@@ -319,12 +319,7 @@ codeunit 8060 "Create Billing Documents"
         OnAfterCreateAdditionalInvoiceLines(SalesHeader, SalesLine, ServiceObject, ServiceCommitment);
         TranslationHelper.RestoreGlobalLanguage();
 
-        BillingLine.SetRange("Subscription Header No.", TempBillingLine."Subscription Header No.");
-        BillingLine.SetRange("Subscription Line Entry No.", TempBillingLine."Subscription Line Entry No.");
-        BillingLine.SetRange(Rebilling, TempBillingLine.Rebilling);
-        if CreateContractInvoice then
-            BillingLine.SetRange("Billing Template Code", '');
-        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(SalesLine."Document Type"), "Document No.", SalesLine."Document No.", "Document Line No.", SalesLine."Line No.", false);
+        AssignDocumentToBillingLines(BillingLine.GetBillingDocumentTypeFromSalesDocumentType(SalesLine."Document Type"), SalesLine."Document No.", SalesLine."Line No.");
 
         if ServiceCommitment."Usage Based Billing" then begin
             UsageDataBilling.SetRange(Partner, Enum::"Service Partner"::Customer);
@@ -468,13 +463,7 @@ codeunit 8060 "Create Billing Documents"
              StrSubstNo(GetBillingPeriodDescriptionTxt(PurchaseHeader."Language Code"), PurchaseLine."Recurring Billing from", PurchaseLine."Recurring Billing to"), PurchaseLine."Line No.");
         Language.SetOverrideFormatRegion('', false);
 
-        if CreateContractInvoice then
-            BillingLine.SetRange("Billing Template Code", '');
-        BillingLine.SetRange("Subscription Header No.", TempBillingLine."Subscription Header No.");
-        BillingLine.SetRange("Subscription Line Entry No.", TempBillingLine."Subscription Line Entry No.");
-        BillingLine.SetRange(Rebilling, TempBillingLine.Rebilling);
-
-        BillingLine.ModifyAll("Document Type", BillingLine.GetBillingDocumentTypeFromSalesDocumentType(PurchaseLine."Document Type"), "Document No.", PurchaseLine."Document No.", "Document Line No.", PurchaseLine."Line No.", false);
+        AssignDocumentToBillingLines(BillingLine.GetBillingDocumentTypeFromSalesDocumentType(PurchaseLine."Document Type"), PurchaseLine."Document No.", PurchaseLine."Line No.");
 
         UsageDataBilling.SetRange(Partner, Enum::"Service Partner"::Vendor);
         UsageDataBilling.SetRange("Subscription Contract No.", ServiceCommitment."Subscription Contract No.");
@@ -492,6 +481,37 @@ codeunit 8060 "Create Billing Documents"
         end;
 
         OnAfterInsertPurchaseLineFromBillingLine(ServiceCommitment, PurchaseLine);
+    end;
+
+    local procedure AssignDocumentToBillingLines(DocumentType: Enum "Rec. Billing Document Type"; DocumentNo: Code[20]; DocumentLineNo: Integer)
+    var
+        BillingLine: Record "Billing Line";
+        ReadBillingLineCount: Integer;
+        ReadBillingLinesKnown: Boolean;
+    begin
+        // Another process can bill, change or add billing lines after they have been read into the temporary table.
+        // Lines that a subscriber added to the temporary table have no count, so they are not checked.
+        ReadBillingLinesKnown := BillingLineCountByTempEntryNo.Get(TempBillingLine."Entry No.", ReadBillingLineCount);
+
+        BillingLine.SetRange("Subscription Header No.", TempBillingLine."Subscription Header No.");
+        BillingLine.SetRange("Subscription Line Entry No.", TempBillingLine."Subscription Line Entry No.");
+        BillingLine.SetRange(Rebilling, TempBillingLine.Rebilling);
+        if CreateContractInvoice then
+            BillingLine.SetRange("Billing Template Code", '');
+        if ReadBillingLinesKnown then
+            BillingLine.SetFilter("Entry No.", '<=%1', MaxBillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No."));
+        BillingLine.SetRange("Update Required", false);
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        BillingLine.ModifyAll("Document Type", DocumentType, "Document No.", DocumentNo, "Document Line No.", DocumentLineNo, false);
+
+        if not ReadBillingLinesKnown then
+            exit;
+        // Counting the lines after the update is safe without a lock, because they are locked by this transaction.
+        // The document line is not part of the filter, because subscribers can split a line within the document.
+        BillingLine.SetRange("Document Type", DocumentType);
+        BillingLine.SetRange("Document No.", DocumentNo);
+        if BillingLine.Count() < ReadBillingLineCount then
+            Error(BillingLinesNoLongerOpenErr, TempBillingLine."Subscription Line Entry No.", TempBillingLine."Subscription Header No.", TempBillingLine."Subscription Contract No.");
     end;
 
     local procedure SetInvoicePriceFromUsageDataBilling(var PurchLine: Record "Purchase Line"; var BillingLine: Record "Billing Line")
@@ -877,6 +897,8 @@ codeunit 8060 "Create Billing Documents"
                     OnBeforeInsertTempBillingLine(TempBillingLine, BillingLine);
                     TempBillingLine.Insert(false);
                     AggregatedLineByKey.Add(LookupKey, LineNo);
+                    BillingLineCountByTempEntryNo.Set(TempBillingLine."Entry No.", 0);
+                    MaxBillingLineNoByTempEntryNo.Set(TempBillingLine."Entry No.", 0);
                 end else
                     TempBillingLine.Get(ExistingEntryNo);
                 TempBillingLine."Unit Price" += BillingLine."Unit Price";
@@ -891,6 +913,9 @@ codeunit 8060 "Create Billing Documents"
                 TempBillingLine."Unit Cost" += BillingLine."Unit Cost";
                 TempBillingLine."Unit Cost (LCY)" += BillingLine."Unit Cost (LCY)";
                 BillingLineNoByTempEntryNo.Set(TempBillingLine."Entry No.", BillingLine."Entry No.");
+                BillingLineCountByTempEntryNo.Set(TempBillingLine."Entry No.", BillingLineCountByTempEntryNo.Get(TempBillingLine."Entry No.") + 1);
+                if BillingLine."Entry No." > MaxBillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No.") then
+                    MaxBillingLineNoByTempEntryNo.Set(TempBillingLine."Entry No.", BillingLine."Entry No.");
                 TempBillingLine.Modify(false);
             until BillingLine.Next() = 0;
     end;
@@ -1598,7 +1623,9 @@ codeunit 8060 "Create Billing Documents"
         DocumentChangeManagement: Codeunit "Document Change Management";
         Language: Codeunit Language;
         ProgressTracker: Codeunit "Sub. Billing Progress Tracker";
+        BillingLineCountByTempEntryNo: Dictionary of [Integer, Integer];
         BillingLineNoByTempEntryNo: Dictionary of [Integer, Integer];
+        MaxBillingLineNoByTempEntryNo: Dictionary of [Integer, Integer];
         DocumentDate: Date;
         PostingDate: Date;
         CustomerRecurringBillingGrouping: Enum "Customer Rec. Billing Grouping";
@@ -1619,6 +1646,7 @@ codeunit 8060 "Create Billing Documents"
         ProgressDetailLbl: Label 'Partner %1 | Contract %2', Comment = '%1 = Partner No., %2 = Contract No.';
         CheckingBillingLinesLbl: Label 'Checking billing lines...';
         OnlyOneServicePartnerErr: Label 'You can create documents only for one type of partner at a time (Customer or Vendor). Please check your filters.';
+        BillingLinesNoLongerOpenErr: Label 'The billing lines for Subscription Line %1 of Subscription %2 (contract %3) were billed or changed by another process, so the current document was not created. Documents completed earlier in this run may already exist. Check the billing lines and try again.', Comment = '%1 = Subscription Line Entry No., %2 = Subscription No., %3 = Contract No.';
         UpdateRequiredErr: Label 'At least one Subscription Line was changed after billing proposal was created. Please check the lines marked with "Update Required" field and update the billing proposal before the billing documents can be created.';
         BillingPeriodDescriptionTxt: Label 'Billing period: %1 to %2', Comment = '%1=Recurring Billing from, %2=Recurring Billing to';
         NoDocumentsCreatedMsg: Label 'No documents have been created.';

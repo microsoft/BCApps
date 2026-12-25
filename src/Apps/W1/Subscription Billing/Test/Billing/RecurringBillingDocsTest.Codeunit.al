@@ -4,6 +4,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
@@ -19,6 +20,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
+using Microsoft.Sales.Setup;
 using System.Globalization;
 using System.TestLibraries.Utilities;
 
@@ -51,6 +53,8 @@ codeunit 139687 "Recurring Billing Docs Test"
         ServiceObject2: Record "Subscription Header";
         ServiceObject3: Record "Subscription Header";
         ServiceObject4: Record "Subscription Header";
+        TempAddedBillingLine: Record "Billing Line" temporary;
+        TempOverlappingBillingLine: Record "Billing Line" temporary;
         TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
         VendorContract: Record "Vendor Subscription Contract";
         VendorContractLine: Record "Vend. Sub. Contract Line";
@@ -78,6 +82,9 @@ codeunit 139687 "Recurring Billing Docs Test"
         AfterInsertContractDescriptionPurchaseLinesCount: Integer;
         ContractDescriptionPurchaseLinesInAfterEvent: Integer;
         HandledSubscriptionLineEntryNo: Integer;
+        OverlappingAction: Option " ","Create Documents","Post Documents and Extend Proposal","Assign One Billing Line","Assign One Billing Line without Commit","Extend Proposal","Change Subscription Line","Add Billing Line";
+        OverlappingActionContractNo: Code[20];
+        BillingLinesNoLongerOpenErr: Label 'were billed or changed by another process', Locked = true;
         NextToDateBeforeFromDateErr: Label 'CalculateNextToDate returned %1 which is before FromDate %2. This would cause billing to get stuck.', Locked = true;
         NoContractLinesFoundErr: Label 'No contract lines were found that can be billed with the specified parameters.', Locked = true;
         ItemDeletedErr: Label 'Item created from catalog item should not be deleted when the billing invoice is deleted.', Locked = true;
@@ -3303,6 +3310,433 @@ codeunit 139687 "Recurring Billing Docs Test"
         until BillingLine.Next() = 0;
     end;
 
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure OverlappingBillingRunCreatesSalesInvoiceOnlyOnce()
+    begin
+        // [SCENARIO] Two overlapping billing runs for the same customer contracts create each sales invoice only once
+        Initialize();
+
+        // [GIVEN] A billing proposal for a customer contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] Another billing run that bills the same billing lines after the first run has read them
+        SetOverlappingAction(OverlappingAction::"Create Documents", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] The billing lines keep the documents of the other run and no additional invoice exists
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure OverlappingBillingRunCreatesPurchaseInvoiceOnlyOnce()
+    begin
+        // [SCENARIO] Two overlapping billing runs for the same vendor contracts create each purchase invoice only once
+        Initialize();
+
+        // [GIVEN] A billing proposal for a vendor contract
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Vendor);
+
+        // [GIVEN] Another billing run that bills the same billing lines after the first run has read them
+        SetOverlappingAction(OverlappingAction::"Create Documents", VendorContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] The billing lines keep the documents of the other run and no additional invoice exists
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+        VerifyPurchaseInvoicesAreLinkedToBillingLines(VendorContract."Buy-from Vendor No.", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsSellToCustomerPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure OverlappingBillingRunCreatesNoAdditionalCollectiveSalesInvoice()
+    begin
+        // [SCENARIO] Two overlapping billing runs for the same customer contracts create each sales invoice only once when invoices are grouped per customer
+        Initialize();
+
+        // [GIVEN] A billing proposal for two contracts of the same customer
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract2, ServiceObject2, CustomerContract."Sell-to Customer No.");
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] Another billing run that bills the same billing lines after the first run has read them
+        SetOverlappingAction(OverlappingAction::"Create Documents", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] The billing lines keep the documents of the other run and no additional invoice exists
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsBuyFromVendorPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure OverlappingBillingRunCreatesNoAdditionalCollectivePurchaseInvoice()
+    var
+        VendorContract2: Record "Vendor Subscription Contract";
+    begin
+        // [SCENARIO] Two overlapping billing runs for the same vendor contracts create each purchase invoice only once when invoices are grouped per vendor
+        Initialize();
+
+        // [GIVEN] A billing proposal for two contracts of the same vendor
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract, ServiceObject, '');
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract2, ServiceObject2, VendorContract."Buy-from Vendor No.");
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Vendor);
+
+        // [GIVEN] Another billing run that bills the same billing lines after the first run has read them
+        SetOverlappingAction(OverlappingAction::"Create Documents", VendorContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] The billing lines keep the documents of the other run and no additional invoice exists
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+        VerifyPurchaseInvoicesAreLinkedToBillingLines(VendorContract."Buy-from Vendor No.", 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CommittedSalesInvoiceIsKeptWhenNextContractIsNoLongerOpen()
+    begin
+        // [SCENARIO] A sales invoice that a billing run has already committed is kept when the run stops at the next contract
+        Initialize();
+
+        // [GIVEN] A billing proposal for two contracts of the same customer
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract2, ServiceObject2, CustomerContract."Sell-to Customer No.");
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] A billing line of the second contract is assigned to another document after the first invoice has been completed
+        SetOverlappingAction(OverlappingAction::"Assign One Billing Line without Commit", CustomerContract2."No.");
+
+        // [WHEN] Billing documents are created per contract
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error at the second contract
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] Only the invoice of the first contract exists and it is linked to the billing lines of that contract
+        VerifyDocumentsOfContractExist(CustomerContract."No.");
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+
+        // [THEN] The billing lines of the second contract are not assigned to the document that was rolled back
+        VerifyBillingLinesOfContractAreOpen(CustomerContract2."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CommittedPurchaseInvoiceIsKeptWhenNextContractIsNoLongerOpen()
+    var
+        VendorContract2: Record "Vendor Subscription Contract";
+    begin
+        // [SCENARIO] A purchase invoice that a billing run has already committed is kept when the run stops at the next contract
+        Initialize();
+
+        // [GIVEN] A billing proposal for two contracts of the same vendor
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract, ServiceObject, '');
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract2, ServiceObject2, VendorContract."Buy-from Vendor No.");
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Vendor);
+
+        // [GIVEN] A billing line of the second contract is assigned to another document after the first invoice has been completed
+        SetOverlappingAction(OverlappingAction::"Assign One Billing Line without Commit", VendorContract2."No.");
+
+        // [WHEN] Billing documents are created per contract
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error at the second contract
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] Only the invoice of the first contract exists and it is linked to the billing lines of that contract
+        VerifyDocumentsOfContractExist(VendorContract."No.");
+        VerifyPurchaseInvoicesAreLinkedToBillingLines(VendorContract."Buy-from Vendor No.", 1);
+
+        // [THEN] The billing lines of the second contract are not assigned to the document that was rolled back
+        VerifyBillingLinesOfContractAreOpen(VendorContract2."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure BillingLineAssignedToAnotherDocumentIsNotOverwritten()
+    begin
+        // [SCENARIO] A billing run does not invoice grouped billing lines when one of them was assigned to another document in the meantime
+        Initialize();
+
+        // [GIVEN] A billing proposal with several billing lines for the same Subscription Line
+        SetupCustomerBillingProposalWithSeveralBillingPeriods();
+
+        // [GIVEN] One of the billing lines is assigned to another document after the billing run has read them
+        SetOverlappingAction(OverlappingAction::"Assign One Billing Line", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error and creates no invoice
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 0);
+
+        // [THEN] The billing line keeps the other document and the remaining billing lines are still open
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure BillingLinesProposedAfterOverlappingRunWasPostedStayOpen()
+    begin
+        // [SCENARIO] A billing run does not invoice a period again when another run has posted it and the next period has been proposed in the meantime
+        Initialize();
+
+        // [GIVEN] A billing proposal for a customer contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] Another billing run that posts the invoice, followed by a billing proposal for the next period
+        SetOverlappingAction(OverlappingAction::"Post Documents and Extend Proposal", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error and creates no invoice
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 0);
+
+        // [THEN] The billing lines of the next period are still open
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure BillingLinesAddedDuringBillingRunStayOpen()
+    var
+        LastProposedBillingLineEntryNo: Integer;
+    begin
+        // [SCENARIO] Billing lines that are proposed while a billing run is creating documents are not linked to an invoice that does not contain them
+        Initialize();
+
+        // [GIVEN] A billing proposal for a customer contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+        LastProposedBillingLineEntryNo := GetLastBillingLineEntryNo();
+
+        // [GIVEN] The billing proposal is extended after the billing run has read the billing lines
+        SetOverlappingAction(OverlappingAction::"Extend Proposal", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The billing lines read by the run are invoiced
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        BillingLine.SetFilter("Entry No.", '<=%1', LastProposedBillingLineEntryNo);
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+
+        // [THEN] The billing lines added in the meantime are still open
+        BillingLine.SetFilter("Entry No.", '>%1', LastProposedBillingLineEntryNo);
+        BillingLine.SetRange("Document Type");
+        Assert.RecordIsNotEmpty(BillingLine);
+        BillingLine.SetFilter("Document Type", '<>%1', Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure BillingLinesReadInDescendingOrderAreInvoiced()
+    begin
+        // [SCENARIO] All billing lines of a Subscription Line are invoiced when the billing lines are passed in descending order
+        Initialize();
+
+        // [GIVEN] A billing proposal with several billing lines for the same Subscription Line
+        SetupCustomerBillingProposalWithSeveralBillingPeriods();
+
+        // [WHEN] Billing documents are created for the billing lines in descending order
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        BillingLine.SetAscending("Entry No.", false);
+        Codeunit.Run(Codeunit::"Create Billing Documents", BillingLine);
+
+        // [THEN] All billing lines are linked to one invoice
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure RebillingLinesAreLinkedToTheirOwnInvoiceLine()
+    var
+        RebillingBillingLine: Record "Billing Line";
+    begin
+        // [SCENARIO] Billing lines for rebilling are linked to a different invoice line than the other billing lines of the same Subscription Line
+        Initialize();
+
+        // [GIVEN] A billing proposal in which a billing line between the other billing lines of a Subscription Line is marked for rebilling
+        SetupCustomerBillingProposalWithSeveralBillingPeriods();
+        RebillingBillingLine.SetRange("Subscription Line Entry No.", ServiceCommitment."Entry No.");
+        RebillingBillingLine.FindFirst();
+        RebillingBillingLine.SetFilter("Entry No.", '>%1&<%2', RebillingBillingLine."Entry No.", GetLastBillingLineEntryNo());
+        RebillingBillingLine.FindFirst();
+        RebillingBillingLine.Rebilling := true;
+        RebillingBillingLine.Modify(false);
+
+        // [WHEN] Billing documents are created
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        Codeunit.Run(Codeunit::"Create Billing Documents", BillingLine);
+
+        // [THEN] All billing lines are linked to one invoice
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", CustomerContract."No.");
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+
+        // [THEN] Only the billing line for rebilling is linked to its invoice line
+        RebillingBillingLine.Get(RebillingBillingLine."Entry No.");
+        BillingLine.Reset();
+        BillingLine.SetRange("Document Type", RebillingBillingLine."Document Type");
+        BillingLine.SetRange("Document No.", RebillingBillingLine."Document No.");
+        BillingLine.SetRange("Document Line No.", RebillingBillingLine."Document Line No.");
+        Assert.RecordCount(BillingLine, 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure OverlappingAutomatedBillingRunCreatesSalesInvoiceOnlyOnce()
+    var
+        CreateBillingDocs: Codeunit "Create Billing Documents";
+    begin
+        // [SCENARIO] An automated billing run does not create an additional sales invoice for billing lines that another run has billed
+        Initialize();
+
+        // [GIVEN] A billing proposal for a customer contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] Another billing run that bills the same billing lines after the automated run has read them
+        SetOverlappingAction(OverlappingAction::"Create Documents", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created by automated billing
+        BillingLine.Reset();
+        BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
+        CreateBillingDocs.SetBillingGroupingPerContract(BillingTemplate.Partner);
+        CreateBillingDocs.SetDocumentDataFromRequestPage(WorkDate(), WorkDate(), false, false);
+        CreateBillingDocs.SetAutomatedBilling(true);
+        BindSubscription(this);
+        asserterror CreateBillingDocs.Run(BillingLine);
+        UnbindSubscription(this);
+
+        // [THEN] The automated run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] The billing lines keep the documents of the other run and no additional invoice exists
+        VerifyBillingLinesKeepDocumentsOfOverlappingRun();
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure SubscriptionLineChangedDuringBillingRunIsNotInvoiced()
+    begin
+        // [SCENARIO] A billing run does not create an invoice with previous amounts when the Subscription Line was changed in the meantime
+        Initialize();
+
+        // [GIVEN] A billing proposal for a customer contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+
+        // [GIVEN] The price of the Subscription Line is changed after the billing run has read the billing lines
+        SetOverlappingAction(OverlappingAction::"Change Subscription Line", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        asserterror CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The run stops with an error
+        Assert.ExpectedError(BillingLinesNoLongerOpenErr);
+
+        // [THEN] No invoice exists and the billing lines are still open
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 0);
+        VerifyBillingLinesOfContractAreOpen(CustomerContract."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure BillingLineThatWasNotReadStaysOpenWhenLaterLinesOfOtherContractWereRead()
+    begin
+        // [SCENARIO] A billing line that a billing run has not read stays open, even if the run has read newer billing lines of another contract
+        Initialize();
+
+        // [GIVEN] A billing proposal in which the last billing line of the first contract is not visible to the billing run yet
+        SetupCustomerBillingProposalWithSeveralBillingPeriods();
+        BillingLine.Get(GetLastBillingLineEntryNo());
+        TempAddedBillingLine := BillingLine;
+        TempAddedBillingLine.Insert(false);
+        BillingLine.Delete(false);
+
+        // [GIVEN] Newer billing lines of a second contract
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract2, ServiceObject2, CustomerContract."Sell-to Customer No.");
+        ExtendBillingProposal();
+        Assert.IsTrue(GetLastBillingLineEntryNo() > TempAddedBillingLine."Entry No.", 'The second contract must have newer billing lines.');
+
+        // [GIVEN] The billing line of the first contract is added after the billing run has read the billing lines
+        SetOverlappingAction(OverlappingAction::"Add Billing Line", CustomerContract."No.");
+
+        // [WHEN] Billing documents are created
+        BindSubscription(this);
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] The added billing line is not linked to the invoice, because the invoice does not contain it
+        BillingLine.Get(TempAddedBillingLine."Entry No.");
+        BillingLine.TestField("Document Type", Enum::"Rec. Billing Document Type"::None);
+        BillingLine.TestField("Document No.", '');
+
+        // [THEN] Both contracts are invoiced
+        VerifySalesInvoicesAreLinkedToBillingLines(CustomerContract."Sell-to Customer No.", 2);
+    end;
+
     #endregion Tests
 
     #region Procedures
@@ -3317,6 +3751,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         LibraryVariableStorage.AssertEmpty();
         Clear(LibraryVariableStorage);
 
+        if UnbindSubscription(this) then; // A failed test leaves the subscription bound
         ClearAll();
 
         if IsInitialized then
@@ -3942,6 +4377,205 @@ codeunit 139687 "Recurring Billing Docs Test"
         until BillingLine.Next() = 0;
     end;
 
+    local procedure SetupCustomerBillingProposalWithSeveralBillingPeriods()
+    begin
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, '');
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+        ExtendBillingProposal();
+        GetCustomerContractServiceCommitment(CustomerContract."No.");
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Line Entry No.", ServiceCommitment."Entry No.");
+        Assert.IsTrue(BillingLine.Count() > 1, 'The Subscription Line must have several billing lines.');
+        BillingLine.Reset();
+    end;
+
+    local procedure ExtendBillingProposal()
+    begin
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, BillingTemplate.Partner, CalcDate('<1Y>', WorkDate()));
+    end;
+
+    local procedure GetLastBillingLineEntryNo(): Integer
+    var
+        LastBillingLine: Record "Billing Line";
+    begin
+        LastBillingLine.FindLast();
+        exit(LastBillingLine."Entry No.");
+    end;
+
+    local procedure SetOverlappingAction(NewOverlappingAction: Option; ContractNo: Code[20])
+    begin
+        TempOverlappingBillingLine.Reset();
+        TempOverlappingBillingLine.DeleteAll(false);
+        OverlappingAction := NewOverlappingAction;
+        OverlappingActionContractNo := ContractNo;
+    end;
+
+    local procedure PerformOverlappingAction()
+    var
+        CurrentAction: Option;
+    begin
+        if OverlappingAction = OverlappingAction::" " then
+            exit;
+        CurrentAction := OverlappingAction;
+        // Reset before acting, because the overlapping billing run raises the same events
+        OverlappingAction := OverlappingAction::" ";
+        case CurrentAction of
+            OverlappingAction::"Create Documents":
+                RunOverlappingBilling(false);
+            OverlappingAction::"Post Documents and Extend Proposal":
+                begin
+                    ResetSalesPostingNoSeriesDateUsage();
+                    RunOverlappingBilling(true);
+                    ExtendBillingProposal();
+                end;
+            OverlappingAction::"Assign One Billing Line":
+                AssignOneBillingLineToAnotherDocument();
+            OverlappingAction::"Change Subscription Line":
+                ChangePriceOfSubscriptionLine();
+            OverlappingAction::"Add Billing Line":
+                begin
+                    BillingLine := TempAddedBillingLine;
+                    BillingLine.Insert(false);
+                end;
+            OverlappingAction::"Extend Proposal":
+                ExtendBillingProposal();
+        end;
+        Commit(); // The overlapping process is independent of the billing run that is interrupted
+        SaveBillingLinesOfOverlappingRun();
+    end;
+
+    local procedure RunOverlappingBilling(PostDocuments: Boolean)
+    var
+        OverlappingBillingLine: Record "Billing Line";
+        CreateBillingDocs: Codeunit "Create Billing Documents";
+    begin
+        OverlappingBillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
+        OverlappingBillingLine.SetRange(Partner, BillingTemplate.Partner);
+        CreateBillingDocs.SetBillingGroupingPerContract(BillingTemplate.Partner);
+        CreateBillingDocs.SetDocumentDataFromRequestPage(WorkDate(), WorkDate(), PostDocuments, false);
+        CreateBillingDocs.SetSkipRequestPageSelection(true);
+        CreateBillingDocs.SetHideProcessingFinishedMessage();
+        CreateBillingDocs.Run(OverlappingBillingLine);
+    end;
+
+    local procedure AssignOneBillingLineToAnotherDocument()
+    var
+        OverlappingBillingLine: Record "Billing Line";
+    begin
+        OverlappingBillingLine.SetRange("Subscription Contract No.", OverlappingActionContractNo);
+        OverlappingBillingLine.FindFirst();
+        OverlappingBillingLine."Document Type" := Enum::"Rec. Billing Document Type"::Invoice;
+        OverlappingBillingLine."Document No." := LibraryUtility.GenerateGUID();
+        OverlappingBillingLine.Modify(false);
+    end;
+
+    local procedure AssignOneBillingLineWithoutCommit(ContractNo: Code[20])
+    begin
+        // Without a commit here, only the billing run itself can have committed the documents that are kept
+        if (OverlappingAction <> OverlappingAction::"Assign One Billing Line without Commit") or (ContractNo <> OverlappingActionContractNo) then
+            exit;
+        OverlappingAction := OverlappingAction::" ";
+        AssignOneBillingLineToAnotherDocument();
+    end;
+
+    local procedure ChangePriceOfSubscriptionLine()
+    begin
+        ServiceCommitment.Reset();
+        ServiceCommitment.SetRange("Subscription Contract No.", OverlappingActionContractNo);
+        ServiceCommitment.FindFirst();
+        ServiceCommitment.Validate("Calculation Base Amount", ServiceCommitment."Calculation Base Amount" + 1);
+        ServiceCommitment.Modify(true);
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Line Entry No.", ServiceCommitment."Entry No.");
+        BillingLine.SetRange("Update Required", true);
+        Assert.RecordIsNotEmpty(BillingLine);
+    end;
+
+    local procedure SaveBillingLinesOfOverlappingRun()
+    var
+        OverlappingBillingLine: Record "Billing Line";
+    begin
+        OverlappingBillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
+        OverlappingBillingLine.FindSet();
+        repeat
+            TempOverlappingBillingLine := OverlappingBillingLine;
+            TempOverlappingBillingLine.Insert(false);
+        until OverlappingBillingLine.Next() = 0;
+    end;
+
+    local procedure ResetSalesPostingNoSeriesDateUsage()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        NoSeriesLine: Record "No. Series Line";
+    begin
+        SalesReceivablesSetup.Get();
+        NoSeriesLine.SetFilter("Series Code", '%1|%2', SalesReceivablesSetup."Posted Shipment Nos.", SalesReceivablesSetup."Posted Invoice Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
+    end;
+
+    local procedure VerifyBillingLinesKeepDocumentsOfOverlappingRun()
+    begin
+        TempOverlappingBillingLine.FindSet();
+        repeat
+            BillingLine.Get(TempOverlappingBillingLine."Entry No.");
+            BillingLine.TestField("Document Type", TempOverlappingBillingLine."Document Type");
+            BillingLine.TestField("Document No.", TempOverlappingBillingLine."Document No.");
+            BillingLine.TestField("Document Line No.", TempOverlappingBillingLine."Document Line No.");
+        until TempOverlappingBillingLine.Next() = 0;
+    end;
+
+    local procedure VerifySalesInvoicesAreLinkedToBillingLines(CustomerNo: Code[20]; ExpectedCount: Integer)
+    begin
+        SalesHeader.Reset();
+        SalesHeader.SetRange("Document Type", Enum::"Sales Document Type"::Invoice);
+        SalesHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        Assert.AreEqual(ExpectedCount, SalesHeader.Count(), 'The number of sales invoices is not correct.');
+        if SalesHeader.FindSet() then
+            repeat
+                VerifyDocumentIsLinkedToBillingLine(SalesHeader."No.");
+            until SalesHeader.Next() = 0;
+    end;
+
+    local procedure VerifyPurchaseInvoicesAreLinkedToBillingLines(VendorNo: Code[20]; ExpectedCount: Integer)
+    begin
+        PurchaseHeader.Reset();
+        PurchaseHeader.SetRange("Document Type", Enum::"Purchase Document Type"::Invoice);
+        PurchaseHeader.SetRange("Buy-from Vendor No.", VendorNo);
+        Assert.AreEqual(ExpectedCount, PurchaseHeader.Count(), 'The number of purchase invoices is not correct.');
+        if PurchaseHeader.FindSet() then
+            repeat
+                VerifyDocumentIsLinkedToBillingLine(PurchaseHeader."No.");
+            until PurchaseHeader.Next() = 0;
+    end;
+
+    local procedure VerifyDocumentsOfContractExist(ContractNo: Code[20])
+    begin
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", ContractNo);
+        Assert.RecordIsNotEmpty(BillingLine);
+        BillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+    end;
+
+    local procedure VerifyBillingLinesOfContractAreOpen(ContractNo: Code[20])
+    begin
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Contract No.", ContractNo);
+        Assert.RecordIsNotEmpty(BillingLine);
+        BillingLine.SetFilter("Document Type", '<>%1', Enum::"Rec. Billing Document Type"::None);
+        Assert.RecordIsEmpty(BillingLine);
+    end;
+
+    local procedure VerifyDocumentIsLinkedToBillingLine(DocumentNo: Code[20])
+    var
+        LinkedBillingLine: Record "Billing Line";
+    begin
+        LinkedBillingLine.SetRange(Partner, BillingTemplate.Partner);
+        LinkedBillingLine.SetRange("Document Type", Enum::"Rec. Billing Document Type"::Invoice);
+        LinkedBillingLine.SetRange("Document No.", DocumentNo);
+        Assert.RecordIsNotEmpty(LinkedBillingLine);
+    end;
+
     #endregion Procedures
 
     #region Handlers
@@ -4237,6 +4871,39 @@ codeunit 139687 "Recurring Billing Docs Test"
     begin
         if (HandledSubscriptionLineEntryNo <> 0) and (TempBillingLine."Subscription Line Entry No." = HandledSubscriptionLineEntryNo) then
             IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Billing Documents", OnAfterIsNewHeaderNeededPerContract, '', false, false)]
+    local procedure PerformOverlappingActionOnAfterIsNewHeaderNeededPerContract(var CreateNewSalesHeader: Boolean; TempBillingLine: Record "Billing Line" temporary)
+    begin
+        if OverlappingAction = OverlappingAction::"Assign One Billing Line without Commit" then
+            exit;
+        if CreateNewSalesHeader and (TempBillingLine."Subscription Contract No." = OverlappingActionContractNo) then
+            PerformOverlappingAction();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Billing Documents", OnAfterCreateSalesHeaderFromContract, '', false, false)]
+    local procedure AssignOneBillingLineOnAfterCreateSalesHeaderFromContract(CustomerSubscriptionContract: Record "Customer Subscription Contract")
+    begin
+        AssignOneBillingLineWithoutCommit(CustomerSubscriptionContract."No.");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Billing Documents", OnAfterCreatePurchaseHeaderFromContract, '', false, false)]
+    local procedure AssignOneBillingLineOnAfterCreatePurchaseHeaderFromContract(VendorSubscriptionContract: Record "Vendor Subscription Contract")
+    begin
+        AssignOneBillingLineWithoutCommit(VendorSubscriptionContract."No.");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Billing Documents", OnCreateSalesDocumentsPerCustomerBeforeTempBillingLineFindSet, '', false, false)]
+    local procedure PerformOverlappingActionOnCreateSalesDocumentsPerCustomer()
+    begin
+        PerformOverlappingAction();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Billing Documents", OnCreatePurchaseDocumentsPerVendorBeforeTempBillingLineFindSet, '', false, false)]
+    local procedure PerformOverlappingActionOnCreatePurchaseDocumentsPerVendor()
+    begin
+        PerformOverlappingAction();
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Header", OnAfterValidateEvent, "Pay-to Vendor No.", false, false)]
