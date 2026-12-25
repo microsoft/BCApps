@@ -21,6 +21,7 @@ codeunit 1299 "Web Request Helper"
         NonSecureUriErr: Label 'The URI is not secure.';
         RemoteServerErr: Label 'The remote server returned an error: (%1) %2.', Comment = '%1 = HTTP status code, for example 404; %2 = HTTP reason phrase, for example Not Found';
         ConnectionErr: Label 'Connection to the remote service could not be established.\\';
+        SendRequestFailedErr: Label 'Connection to the remote service could not be established.\\%1', Comment = '%1 = the error message returned when the request could not be sent';
         ProcessingWindowMsg: Label 'Please wait while the server is processing your request.\This may take several minutes.';
 #pragma warning disable AA0470
         ServiceURLTxt: Label '\\Service URL: %1.', Comment = 'Example: ServiceURL: http://www.contoso.com/';
@@ -173,7 +174,9 @@ codeunit 1299 "Web Request Helper"
         // add the access token to the authorization bearer header
         RequestHeaders.Add('Authorization', SecretStrSubstNo('Bearer %1', AccessToken));
 
-        HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
+        ClearLastError();
+        if not HttpClient.Send(HttpRequestMessage, HttpResponseMessage) then
+            Error(SendRequestFailedErr, GetLastErrorText());
         if not HttpResponseMessage.IsSuccessStatusCode() then
             Error(GetHttpStatusErrorMessage(HttpResponseMessage));
 
