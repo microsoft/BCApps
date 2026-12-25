@@ -3,7 +3,7 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
     // version Test,ERM,W1,All
 
     Subtype = Test;
-    TestHttpRequestPolicy = AllowAllOutboundRequests;
+    TestHttpRequestPolicy = AllowOutboundFromHandler;
     RequiredTestIsolation = Disabled;
     TestType = Uncategorized;
     TestPermissions = Disabled;
@@ -20,6 +20,7 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
         ServiceNameTxt: Label 'purchaseReturnShipments', Locked = true;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestGetPurchaseReturnShipments()
     var
         ReturnShipmentHeader: Record "Return Shipment Header";
@@ -39,6 +40,7 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandAttachments()
     var
         ReturnShipmentHeader: Record "Return Shipment Header";
@@ -61,6 +63,7 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandDocumentAttachments()
     var
         ReturnShipmentHeader: Record "Return Shipment Header";
@@ -83,6 +86,7 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandPdfDocument()
     var
         ReturnShipmentHeader: Record "Return Shipment Header";
@@ -122,5 +126,12 @@ codeunit 139928 "APIV2 - Purch. Ret. Shpts. E2E"
         if StrPos(TargetURL, '?') <> 0 then
             exit(TargetURL + '&$expand=' + ExpandValue);
         exit(TargetURL + '?$expand=' + ExpandValue);
+    end;
+
+    [HttpClientHandler]
+    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
+        exit(true);
     end;
 }

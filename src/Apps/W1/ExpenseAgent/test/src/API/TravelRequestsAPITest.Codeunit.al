@@ -13,7 +13,7 @@ using Microsoft.HumanResources.Employee;
 codeunit 148347 "Travel Requests API Test"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowAllOutboundRequests;
+    TestHttpRequestPolicy = AllowOutboundFromHandler;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
@@ -53,6 +53,7 @@ codeunit 148347 "Travel Requests API Test"
         NoPerDiemRuleForLocationErr: Label 'There is no per diem rule for expense location %1.', Comment = '%1 = Expense Location', Locked = true;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelersAPIMapsEmployeeNumberToExpenseUser()
     var
         Employee: Record Employee;
@@ -169,6 +170,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelersAPIRejectsEmployeeWithoutExpenseUser()
     var
         Employee: Record Employee;
@@ -204,6 +206,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CreateExpenseReportActionRecreatesDeletedReport()
     var
         ExpenseReportHeader: Record "Expense Report Header";
@@ -243,6 +246,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveTravelRequestActionCreatesExpenseReport()
     var
         ApprovalSetup: Record "Expense Approval Setup";
@@ -283,6 +287,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveTravelRequestActionCreatesPerDiemLine()
     var
         ApprovalSetup: Record "Expense Approval Setup";
@@ -355,6 +360,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPINormalizesCurrency()
     var
         ExpenseUser: Record "Expense User";
@@ -377,6 +383,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestDetailsAPINormalizesCurrency()
     var
         ExpenseUser: Record "Expense User";
@@ -402,6 +409,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIKeepsClientSuppliedId()
     var
         ExpenseUser: Record "Expense User";
@@ -439,6 +447,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIPreservesAndUpdatesDates()
     var
         ExpenseUser: Record "Expense User";
@@ -533,6 +542,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAreScopedByEmployeeNumber()
     var
         ExpenseUser: Record "Expense User";
@@ -591,6 +601,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpenseReportAPIExposesLinkedTravelRequest()
     var
         ExpenseUser: Record "Expense User";
@@ -639,6 +650,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestDetailsAPIExposesTypeAndCategory()
     var
         ExpenseUser: Record "Expense User";
@@ -680,6 +692,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproverViewReturnsOnlyAssignedTravelRequests()
     var
         ApprovalSetup: Record "Expense Approval Setup";
@@ -734,6 +747,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIAllowsOwnerOnInsertAndUnchangedPatch()
     var
         ExpenseUser: Record "Expense User";
@@ -794,6 +808,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIRejectsLifecycleFieldChanges()
     var
         ExpenseUser: Record "Expense User";
@@ -848,6 +863,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIRejectsRequestedForChange()
     var
         ExpenseUser: Record "Expense User";
@@ -891,6 +907,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIValidatesExpenseLocationOnSave()
     var
         ExpenseUser: Record "Expense User";
@@ -943,6 +960,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIRejectsExpenseLocationWithoutPerDiemRule()
     var
         ExpenseUser: Record "Expense User";
@@ -983,6 +1001,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TravelRequestsAPIValidatesActualDatesOnSave()
     var
         ExpenseUser: Record "Expense User";
@@ -1042,6 +1061,7 @@ codeunit 148347 "Travel Requests API Test"
 
 #if not CLEAN30
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure LegacySpendRequestsAPIAllowsUnchangedOwner()
     var
         ExpenseUser: Record "Expense User";
@@ -1064,6 +1084,7 @@ codeunit 148347 "Travel Requests API Test"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure LegacySpendRequestsAPIRejectsTravelRequestOwnerChange()
     var
         ExpenseUser: Record "Expense User";
@@ -1449,5 +1470,12 @@ codeunit 148347 "Travel Requests API Test"
         IsInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Travel Requests API Test");
+    end;
+
+    [HttpClientHandler]
+    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
+        exit(true);
     end;
 }
