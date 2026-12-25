@@ -174,6 +174,24 @@ page 1178 "Doc. Attachment List Factbox"
                         Error(CannotDownloadOrViewFileWithEmptyNameErr);
                 end;
             }
+            action(DownloadAsZip)
+            {
+                ApplicationArea = All;
+                Caption = 'Download as ZIP';
+                Image = ExportFile;
+                Enabled = DownloadAsZipEnabled;
+                Scope = Repeater;
+                ToolTip = 'Download the selected files as a single ZIP file. Files with the same name are renamed so that no file is lost.';
+
+                trigger OnAction()
+                var
+                    SelectedDocumentAttachment: Record "Document Attachment";
+                    DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+                begin
+                    CurrPage.SetSelectionFilter(SelectedDocumentAttachment);
+                    DocumentAttachmentMgmt.DownloadAttachmentsAsZip(SelectedDocumentAttachment);
+                end;
+            }
         }
     }
 
@@ -241,6 +259,7 @@ page 1178 "Doc. Attachment List Factbox"
         IsMultiSelect := SelectedDocumentAttachment.Count() > 1;
         DownloadEnabled := Rec.HasContent() and (not IsMultiSelect);
         ViewEnabled := DownloadEnabled and Rec.SupportedByFileViewer();
+        DownloadAsZipEnabled := not SelectedDocumentAttachment.IsEmpty();
 
         if OfficeMgmt.IsAvailable() or OfficeMgmt.IsPopOut() then begin
             ShareOptionsVisible := false;
@@ -287,6 +306,7 @@ page 1178 "Doc. Attachment List Factbox"
         ShareOptionsVisible: Boolean;
         ShareEditOptionVisible: Boolean;
         DownloadEnabled: Boolean;
+        DownloadAsZipEnabled: Boolean;
         ViewEnabled: Boolean;
         IsMultiSelect: Boolean;
         IsOfficeAddIn: Boolean;

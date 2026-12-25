@@ -35,6 +35,12 @@ codeunit 134776 "Document Attachment Tests"
         isInitialized: Boolean;
         RecallNotifications: Boolean;
         ResolveRecRefInSubscriber: Boolean;
+        SkipBlobExportInSubscriber: Boolean;
+        ExportShowFileDialog: Boolean;
+        ExportAttachmentCount: Integer;
+        ExportHandledFileName: Text;
+        ExportErrorFileName: Text;
+        ExportBlockedErr: Label 'Download of this attachment is blocked.', Locked = true;
         ReportSelectionUsage: Enum "Report Selection Usage";
         AttachedDateInvalidErr: Label 'Attached date is invalid';
         AttachmentFileNameLbl: Label '%1.jpeg', Comment = '%1=File Name';
@@ -6180,5 +6186,408 @@ codeunit 134776 "Document Attachment Tests"
     procedure GetReturnReceiptLinesPageHandler(var GetReturnReceiptLines: TestPage "Get Return Receipt Lines")
     begin
         GetReturnReceiptLines.OK().Invoke();
+    end;
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipKeepsDuplicateFileNames()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Attachments with the same file name, also differing only in case, are all kept in the ZIP file.
+        Initialize();
+
+        // [GIVEN] Four attachments of one customer: Invoice.pdf twice, INVOICE.pdf, and Invoice (1).pdf
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'Invoice.pdf');
+        SaveTextAttachment(Customer, 'Invoice.pdf');
+        SaveTextAttachment(Customer, 'INVOICE.pdf');
+        SaveTextAttachment(Customer, 'Invoice (1).pdf');
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] All four are included, with case-insensitively distinct entry names
+        Assert.AreEqual(4, IncludedCount, '');
+        Assert.AreEqual(0, NotIncludedCount, '');
+        Assert.AreEqual(4, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice.pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice (1).pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('Invoice (1) (1).pdf'), '');
+        AssertEntryNamesAreDistinct(EntryNames);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipReportsAttachmentsWithoutContent()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Attachments without content are counted as not included and the rest is zipped.
+        Initialize();
+
+        // [GIVEN] One attachment with content and one placeholder without content
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'a.txt');
+        InsertAttachmentWithoutContent(Customer."No.");
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] One attachment is included and one is reported as not included
+        Assert.AreEqual(1, IncludedCount, '');
+        Assert.AreEqual(1, NotIncludedCount, '');
+        Assert.AreEqual(1, EntryNames.Count(), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipOnlyIncludesFilteredSelection()
+    var
+        Customer: Record Customer;
+        OtherCustomer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Only attachments in the passed selection are zipped.
+        Initialize();
+
+        // [GIVEN] Attachments on two customers
+        LibrarySales.CreateCustomer(Customer);
+        LibrarySales.CreateCustomer(OtherCustomer);
+        SaveTextAttachment(Customer, 'mine.txt');
+        SaveTextAttachment(OtherCustomer, 'other.txt');
+
+        // [WHEN] The attachments of the first customer are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] Only its attachment is in the ZIP file
+        Assert.AreEqual(1, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('mine.txt'), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipOnlyIncludesSelectedAttachmentsOfRecord()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] Only the selected attachments of one record are zipped.
+        Initialize();
+
+        // [GIVEN] Four attachments on one customer
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'a.txt');
+        SaveTextAttachment(Customer, 'b.txt');
+        SaveTextAttachment(Customer, 'c.txt');
+        SaveTextAttachment(Customer, 'd.txt');
+
+        // [GIVEN] Two of them are selected, as SetSelectionFilter marks them
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        DocumentAttachment.FindSet();
+        repeat
+            DocumentAttachment.Mark(DocumentAttachment."File Name" in ['b', 'd']);
+        until DocumentAttachment.Next() = 0;
+        DocumentAttachment.MarkedOnly(true);
+
+        // [WHEN] The selection is zipped
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] Only the selected attachments are in the ZIP file
+        Assert.AreEqual(2, IncludedCount, '');
+        Assert.AreEqual(2, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('b.txt'), '');
+        Assert.IsTrue(EntryNames.Contains('d.txt'), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipExcludesAttachmentHandledByExportSubscriber()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        DocumentAttachmentTests: Codeunit "Document Attachment Tests";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] An attachment that a subscriber handles, so that Download skips it, is not in the ZIP file either.
+        Initialize();
+
+        // [GIVEN] Two attachments, one of which a subscriber to OnBeforeExport handles
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'open.txt');
+        SaveTextAttachment(Customer, 'blocked.txt');
+        DocumentAttachmentTests.SetExportHandledFileName('blocked');
+        BindSubscription(DocumentAttachmentTests);
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+        UnbindSubscription(DocumentAttachmentTests);
+
+        // [THEN] Only the other attachment is in the ZIP file
+        Assert.AreEqual(1, IncludedCount, '');
+        Assert.AreEqual(1, NotIncludedCount, '');
+        Assert.IsTrue(EntryNames.Contains('open.txt'), '');
+        Assert.IsFalse(EntryNames.Contains('blocked.txt'), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipRaisesExportAttachmentEventForIncludedFiles()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        DocumentAttachmentTests: Codeunit "Document Attachment Tests";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] The ZIP file raises the same export events as Download.
+        Initialize();
+
+        // [GIVEN] Two attachments with content and one without
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'a.txt');
+        SaveTextAttachment(Customer, 'b.txt');
+        InsertAttachmentWithoutContent(Customer."No.");
+        DocumentAttachmentTests.SetSkipBlobExport();
+        BindSubscription(DocumentAttachmentTests);
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] OnBeforeExportAttachment is raised for each included attachment, with a file dialog
+        Assert.AreEqual(2, IncludedCount, '');
+        Assert.AreEqual(2, DocumentAttachmentTests.GetExportAttachmentCount(), '');
+        Assert.IsTrue(DocumentAttachmentTests.GetExportShowFileDialog(), '');
+
+        // [THEN] Download raises the same event
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        DocumentAttachment.SetRange("File Name", 'a');
+        DocumentAttachment.FindFirst();
+        DocumentAttachment.Export(true);
+        UnbindSubscription(DocumentAttachmentTests);
+        Assert.AreEqual(3, DocumentAttachmentTests.GetExportAttachmentCount(), '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipStopsWhenExportSubscriberRaisesError()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        DocumentAttachmentTests: Codeunit "Document Attachment Tests";
+        EntryNames: List of [Text];
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+    begin
+        // [SCENARIO 14732] An error from an export subscriber stops the ZIP file, as it stops Download.
+        Initialize();
+
+        // [GIVEN] A subscriber to OnBeforeExportAttachment raises an error for one of two attachments
+        LibrarySales.CreateCustomer(Customer);
+        SaveTextAttachment(Customer, 'open.txt');
+        SaveTextAttachment(Customer, 'blocked.txt');
+        DocumentAttachmentTests.SetExportErrorFileName('blocked');
+        BindSubscription(DocumentAttachmentTests);
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        asserterror BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] The subscriber error is raised
+        Assert.ExpectedError(ExportBlockedErr);
+        UnbindSubscription(DocumentAttachmentTests);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ZipKeepsValidFileNameCharacters()
+    var
+        Customer: Record Customer;
+        DocumentAttachment: Record "Document Attachment";
+        DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+        ZipTempBlob: Codeunit "Temp Blob";
+        EntryNames: List of [Text];
+        ZipFileName: Text;
+        NotIncludedDetails: Text;
+        IncludedCount: Integer;
+        NotIncludedCount: Integer;
+        TabCharacter: Char;
+    begin
+        // [SCENARIO 14732] Only characters that are invalid in a file name are removed from ZIP entry and file names.
+        Initialize();
+
+        // [GIVEN] A customer with # and & in the number
+        Customer."No." := 'C#1&2';
+        Customer.Insert();
+
+        // [GIVEN] Attachments with valid special characters, invalid characters and a name ending with a period
+        TabCharacter := 9;
+        SaveTextAttachment(Customer, 'Budget#1.pdf');
+        SaveTextAttachment(Customer, 'Budget1.pdf');
+        SaveTextAttachment(Customer, 'R&D.docx');
+        SaveTextAttachment(Customer, '50%.xlsx');
+        SaveTextAttachment(Customer, '{draft}~.txt');
+        SaveTextAttachment(Customer, 'a:b?.pdf');
+        SaveTextAttachment(Customer, 'no' + Format(TabCharacter) + 'tab.txt');
+        SaveTextAttachment(Customer, 'last.txt');
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        DocumentAttachment.SetRange("File Name", 'last');
+        DocumentAttachment.FindFirst();
+        DocumentAttachment."File Name" := 'notes.';
+        DocumentAttachment."File Extension" := '';
+        DocumentAttachment.Modify();
+
+        // [WHEN] The attachments are zipped
+        FilterAttachmentsOfCustomer(DocumentAttachment, Customer."No.");
+        BuildZipEntryNames(DocumentAttachment, EntryNames, IncludedCount, NotIncludedCount);
+
+        // [THEN] Valid characters are kept, so no name gets a duplicate counter
+        Assert.AreEqual(8, EntryNames.Count(), '');
+        Assert.IsTrue(EntryNames.Contains('Budget#1.pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('Budget1.pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('R&D.docx'), '');
+        Assert.IsTrue(EntryNames.Contains('50%.xlsx'), '');
+        Assert.IsTrue(EntryNames.Contains('{draft}~.txt'), '');
+
+        // [THEN] Invalid characters and the trailing period are removed
+        Assert.IsTrue(EntryNames.Contains('ab.pdf'), '');
+        Assert.IsTrue(EntryNames.Contains('notab.txt'), '');
+        Assert.IsTrue(EntryNames.Contains('notes'), '');
+
+        // [THEN] The ZIP file name keeps the valid characters of the customer number
+        DocumentAttachmentMgmt.BuildAttachmentsZip(DocumentAttachment, ZipTempBlob, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
+        Assert.AreEqual('C#1&2.zip', ZipFileName, '');
+    end;
+
+    local procedure InsertAttachmentWithoutContent(CustomerNo: Code[20])
+    var
+        DocumentAttachment: Record "Document Attachment";
+    begin
+        DocumentAttachment.Init();
+        DocumentAttachment."Table ID" := Database::Customer;
+        DocumentAttachment."No." := CustomerNo;
+        DocumentAttachment."File Name" := 'empty';
+        DocumentAttachment."File Extension" := 'txt';
+        // The OnInsert trigger rejects an attachment without content.
+        DocumentAttachment.Insert(false);
+    end;
+
+    local procedure SaveTextAttachment(Customer: Record Customer; FileName: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        FileManagement: Codeunit "File Management";
+        TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Customer);
+        CreateTempBLOBWithText(TempBlob, FileName);
+        // SaveAttachment renames duplicates, so the file name is set afterwards to get real duplicates.
+        DocumentAttachment.SaveAttachment(RecRef, Format(CreateGuid()) + '.txt', TempBlob);
+        DocumentAttachment."File Name" := CopyStr(FileName, 1, StrLen(FileName) - StrLen(FileManagement.GetExtension(FileName)) - 1);
+        DocumentAttachment."File Extension" := CopyStr(FileManagement.GetExtension(FileName), 1, MaxStrLen(DocumentAttachment."File Extension"));
+        DocumentAttachment.Modify();
+    end;
+
+    local procedure FilterAttachmentsOfCustomer(var DocumentAttachment: Record "Document Attachment"; CustomerNo: Code[20])
+    begin
+        DocumentAttachment.Reset();
+        DocumentAttachment.SetRange("Table ID", Database::Customer);
+        DocumentAttachment.SetRange("No.", CustomerNo);
+    end;
+
+    local procedure BuildZipEntryNames(var DocumentAttachment: Record "Document Attachment"; var EntryNames: List of [Text]; var IncludedCount: Integer; var NotIncludedCount: Integer)
+    var
+        DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+        DataCompression: Codeunit "Data Compression";
+        ZipTempBlob: Codeunit "Temp Blob";
+        ZipInStream: InStream;
+        ZipFileName: Text;
+        NotIncludedDetails: Text;
+    begin
+        DocumentAttachmentMgmt.BuildAttachmentsZip(DocumentAttachment, ZipTempBlob, ZipFileName, IncludedCount, NotIncludedCount, NotIncludedDetails);
+        ZipTempBlob.CreateInStream(ZipInStream);
+        DataCompression.OpenZipArchive(ZipInStream, false);
+        DataCompression.GetEntryList(EntryNames);
+        DataCompression.CloseZipArchive();
+    end;
+
+    local procedure AssertEntryNamesAreDistinct(EntryNames: List of [Text])
+    var
+        LowerCaseNames: List of [Text];
+        EntryName: Text;
+    begin
+        foreach EntryName in EntryNames do begin
+            Assert.IsFalse(LowerCaseNames.Contains(LowerCase(EntryName)), EntryName);
+            LowerCaseNames.Add(LowerCase(EntryName));
+        end;
+    end;
+
+    procedure SetExportHandledFileName(FileName: Text)
+    begin
+        ExportHandledFileName := FileName;
+    end;
+
+    procedure SetExportErrorFileName(FileName: Text)
+    begin
+        ExportErrorFileName := FileName;
+    end;
+
+    procedure SetSkipBlobExport()
+    begin
+        SkipBlobExportInSubscriber := true;
+    end;
+
+    procedure GetExportAttachmentCount(): Integer
+    begin
+        exit(ExportAttachmentCount);
+    end;
+
+    procedure GetExportShowFileDialog(): Boolean
+    begin
+        exit(ExportShowFileDialog);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Document Attachment", 'OnBeforeExport', '', false, false)]
+    local procedure HandleAttachmentOnBeforeExport(var DocumentAttachment: Record "Document Attachment"; var IsHandled: Boolean; ShowFileDialog: Boolean)
+    begin
+        ExportShowFileDialog := ShowFileDialog;
+        if DocumentAttachment."File Name" = ExportHandledFileName then
+            IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Document Attachment", 'OnBeforeExportAttachment', '', false, false)]
+    local procedure CountOrBlockOnBeforeExportAttachment(var DocumentAttachment: Record "Document Attachment")
+    begin
+        if DocumentAttachment."File Name" = ExportErrorFileName then
+            Error(ExportBlockedErr);
+        ExportAttachmentCount += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"File Management", 'OnBeforeBlobExport', '', false, false)]
+    local procedure SkipDownloadOnBeforeBlobExport(var IsHandled: Boolean)
+    begin
+        if SkipBlobExportInSubscriber then
+            IsHandled := true;
     end;
 }
