@@ -253,7 +253,7 @@ codeunit 99000886 "Capable to Promise"
                         exit(false);
                     end;
                 end else
-                    if PlanningComponent."Supplied-by Line No." > 0 then
+                    if PlanningComponent."Supplied-by Line No." <> 0 then
                         if ReqLine2.Get(ReqLine."Worksheet Template Name", ReqLine."Journal Batch Name", PlanningComponent."Supplied-by Line No.") then begin
                             IsValidDate := CheckDerivedDemandCTP(ReqLine2, PeriodType);
                             if not IsValidDate or (ReqLine2."Starting Date" < OrderPromisingStart) then
@@ -313,7 +313,7 @@ codeunit 99000886 "Capable to Promise"
         ReqLine2.SetRange("Worksheet Template Name", ReqLine."Worksheet Template Name");
         ReqLine2.SetRange("Journal Batch Name", ReqLine."Journal Batch Name");
         if ReqLine2.FindLast() then
-            ReqLine."Line No." := ReqLine2."Line No." + 10000
+            ReqLine."Line No." := ReqLine2.GetNextWorksheetLineNo(ReqLine2."Line No.", 10000)
         else
             ReqLine."Line No." := 10000;
     end;

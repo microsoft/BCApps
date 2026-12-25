@@ -219,7 +219,7 @@ report 99001023 "Get Action Messages"
         CurrWorksheetName := WorksheetName;
     end;
 
-    procedure UpdateActionMessageList(ForType: Integer; ForSubtype: Integer; ForID: Code[20]; ForBatchName: Code[10]; ForProdOrderLine: Integer; ForRefNo: Integer; ForLocation: Code[10]; ForBin: Code[20]; ForVariant: Code[10]; ForItem: Code[20]; OrderDate: Date)
+    procedure UpdateActionMessageList(ForType: Integer; ForSubtype: Integer; ForID: Code[20]; ForBatchName: Code[10]; ForProdOrderLine: BigInteger; ForRefNo: BigInteger; ForLocation: Code[10]; ForBin: Code[20]; ForVariant: Code[10]; ForItem: Code[20]; OrderDate: Date)
     begin
         TempActionMsgEntry.SetSourceFilter(ForType, ForSubtype, ForID, ForRefNo, false);
         TempActionMsgEntry.SetSourceFilter(ForBatchName, ForProdOrderLine);
@@ -263,9 +263,9 @@ report 99001023 "Get Action Messages"
         InsertNew := false;
         ReqLine."Worksheet Template Name" := CurrTemplateName;
         ReqLine."Journal Batch Name" := CurrWorksheetName;
-        ReqLine."Line No." += 10000;
+        ReqLine.IncreaseOrderPlanningLineNo();
         while not ReqLine.Insert() do
-            ReqLine."Line No." += 10000;
+            ReqLine.IncreaseOrderPlanningLineNo();
 
         InsertNew := InitReqFromSource(ActionMsgEntry, ReqLine);
 

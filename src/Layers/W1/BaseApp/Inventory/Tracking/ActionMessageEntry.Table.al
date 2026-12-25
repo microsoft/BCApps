@@ -67,7 +67,7 @@ table 99000849 "Action Message Entry"
         {
             Caption = 'Source Batch Name';
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
@@ -220,7 +220,7 @@ table 99000849 "Action Message Entry"
         exit(FirstTime);
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         "Source Type" := SourceType;
         "Source Subtype" := SourceSubtype;
@@ -240,7 +240,7 @@ table 99000849 "Action Message Entry"
         "Source Prod. Order Line" := ReservEntry."Source Prod. Order Line";
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
         if SourceKey then
             SetCurrentKey(
@@ -250,12 +250,12 @@ table 99000849 "Action Message Entry"
         if SourceSubtype >= 0 then
             SetRange("Source Subtype", SourceSubtype);
         SetRange("Source ID", SourceID);
-        if SourceRefNo >= 0 then
+        if (SourceRefNo >= 0) or (SourceType = Database::Microsoft.Inventory.Requisition."Requisition Line") then
             SetRange("Source Ref. No.", SourceRefNo);
         OnAfterSetSourceFilter(Rec, SourceType, SourceSubtype, SourceID, SourceRefNo, SourceKey);
     end;
 
-    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         SetRange("Source Batch Name", SourceBatchName);
         SetRange("Source Prod. Order Line", SourceProdOrderLine);
@@ -292,7 +292,7 @@ table 99000849 "Action Message Entry"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var ActionMessageEntry: Record "Action Message Entry"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var ActionMessageEntry: Record "Action Message Entry"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
     end;
 

@@ -35,7 +35,7 @@ table 99000829 "Planning Component"
             Caption = 'Worksheet Batch Name';
             TableRelation = if ("Worksheet Template Name" = filter(<> '')) "Requisition Wksh. Name".Name where("Worksheet Template Name" = field("Worksheet Template Name"));
         }
-        field(3; "Worksheet Line No."; Integer)
+        field(3; "Worksheet Line No."; BigInteger)
         {
             Caption = 'Worksheet Line No.';
             TableRelation = "Requisition Line"."Line No." where("Worksheet Template Name" = field("Worksheet Template Name"),
@@ -297,7 +297,7 @@ table 99000829 "Planning Component"
                 ReservePlanningComponent.VerifyChange(Rec, xRec);
             end;
         }
-        field(35; "Supplied-by Line No."; Integer)
+        field(35; "Supplied-by Line No."; BigInteger)
         {
             Caption = 'Supplied-by Line No.';
             TableRelation = "Requisition Line"."Line No." where("Worksheet Template Name" = field("Worksheet Template Name"),

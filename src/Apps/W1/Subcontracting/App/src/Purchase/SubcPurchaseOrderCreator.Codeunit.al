@@ -611,16 +611,16 @@ codeunit 20557 "Subc. Purchase Order Creator"
         BeforeLineNo := PurchaseLine."Line No." - LineSpacing;
     end;
 
-    local procedure GetNextReqLineNo(RequisitionLine: Record "Requisition Line"): Integer
+    local procedure GetNextReqLineNo(RequisitionLine: Record "Requisition Line"): BigInteger
     var
         RequisitionLine2: Record "Requisition Line";
-        NextLineNo: Integer;
+        NextLineNo: BigInteger;
     begin
         RequisitionLine2.SetRange("Worksheet Template Name", RequisitionLine."Worksheet Template Name");
         RequisitionLine2.SetRange("Journal Batch Name", RequisitionLine."Journal Batch Name");
         RequisitionLine2.SetLoadFields("Line No.");
         if RequisitionLine2.FindLast() then
-            NextLineNo := RequisitionLine2."Line No." + 10000
+            NextLineNo := RequisitionLine2.GetNextWorksheetLineNo(RequisitionLine2."Line No.", 10000)
         else
             NextLineNo += 10000;
         exit(NextLineNo);

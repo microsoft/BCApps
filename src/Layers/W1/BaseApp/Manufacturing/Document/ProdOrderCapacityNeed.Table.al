@@ -72,7 +72,7 @@ table 5410 "Prod. Order Capacity Need"
             Editable = false;
             TableRelation = "Work Center Group";
         }
-        field(10; "Routing Reference No."; Integer)
+        field(10; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
         }
@@ -165,7 +165,7 @@ table 5410 "Prod. Order Capacity Need"
             Caption = 'Worksheet Batch Name';
             TableRelation = "Requisition Wksh. Name".Name where("Worksheet Template Name" = field("Worksheet Template Name"));
         }
-        field(33; "Worksheet Line No."; Integer)
+        field(33; "Worksheet Line No."; BigInteger)
         {
             Caption = 'Worksheet Line No.';
             TableRelation = "Requisition Line"."Line No." where("Worksheet Template Name" = field("Worksheet Template Name"),

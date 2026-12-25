@@ -2468,7 +2468,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
         TransLine: Record "Transfer Line";
         CurrentSupplyInvtProfile: Record "Inventory Profile";
         StockkeepingUnit: Record "Stockkeeping Unit";
-        PlanLineNo: Integer;
+        PlanLineNo: BigInteger;
         PlanningWarningText: Text[200];
         RecalculationRequired: Boolean;
         IsHandled: Boolean;
@@ -2484,7 +2484,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
             if SupplyInvtProfile."Planning Line No." = 0 then begin
                 ReqLine.BlockDynamicTracking(true);
                 if ReqLine.FindLast() then
-                    PlanLineNo := ReqLine."Line No." + 10000
+                    PlanLineNo := ReqLine.GetNextWorksheetLineNo(ReqLine."Line No.", 10000)
                 else
                     PlanLineNo := 10000;
 
@@ -5785,7 +5785,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnMaintainPlanningLineOnAfterCalcPlanLineNo(RequisitionLine: Record "Requisition Line"; var PlanLineNo: Integer)
+    local procedure OnMaintainPlanningLineOnAfterCalcPlanLineNo(RequisitionLine: Record "Requisition Line"; var PlanLineNo: BigInteger)
     begin
     end;
 

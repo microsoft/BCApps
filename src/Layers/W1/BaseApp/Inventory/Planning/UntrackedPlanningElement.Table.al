@@ -26,7 +26,7 @@ table 99000855 "Untracked Planning Element"
             Caption = 'Worksheet Batch Name';
             TableRelation = "Requisition Wksh. Name".Name where("Worksheet Template Name" = field("Worksheet Template Name"));
         }
-        field(3; "Worksheet Line No."; Integer)
+        field(3; "Worksheet Line No."; BigInteger)
         {
             Caption = 'Worksheet Line No.';
             TableRelation = "Requisition Line"."Line No." where("Worksheet Template Name" = field("Worksheet Template Name"),

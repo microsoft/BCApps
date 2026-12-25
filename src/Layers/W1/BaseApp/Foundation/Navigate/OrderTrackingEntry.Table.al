@@ -73,11 +73,11 @@ table 99000799 "Order Tracking Entry"
         {
             Caption = 'For Batch Name';
         }
-        field(24; "For Prod. Order Line"; Integer)
+        field(24; "For Prod. Order Line"; BigInteger)
         {
             Caption = 'For Prod. Order Line';
         }
-        field(25; "For Ref. No."; Integer)
+        field(25; "For Ref. No."; BigInteger)
         {
             Caption = 'For Ref. No.';
         }
@@ -97,11 +97,11 @@ table 99000799 "Order Tracking Entry"
         {
             Caption = 'From Batch Name';
         }
-        field(30; "From Prod. Order Line"; Integer)
+        field(30; "From Prod. Order Line"; BigInteger)
         {
             Caption = 'From Prod. Order Line';
         }
-        field(31; "From Ref. No."; Integer)
+        field(31; "From Ref. No."; BigInteger)
         {
             Caption = 'From Ref. No.';
         }

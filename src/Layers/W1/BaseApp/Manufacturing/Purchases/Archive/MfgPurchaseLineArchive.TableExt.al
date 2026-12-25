@@ -51,7 +51,7 @@ tableextension 99000752 "Mfg. Purchase Line Archive" extends "Purchase Line Arch
             TableRelation = "Prod. Order Line"."Line No." where(Status = filter(Released ..),
                                                                  "Prod. Order No." = field("Prod. Order No."));
         }
-        field(99000759; "Routing Reference No."; Integer)
+        field(99000759; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

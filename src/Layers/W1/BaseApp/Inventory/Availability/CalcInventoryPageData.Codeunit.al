@@ -120,7 +120,7 @@ codeunit 5531 "Calc. Inventory Page Data"
         SourceSubtype: Integer;
         SourceID: Code[20];
         SourceBatchName: Code[10];
-        SourceProdOrderLine: Integer;
+        SourceProdOrderLine: BigInteger;
         SourceRefNo: BigInteger;
         IsHandled: Boolean;
     begin
@@ -179,7 +179,7 @@ codeunit 5531 "Calc. Inventory Page Data"
         InventoryPageData."Action Message" := InventoryEventBuffer."Action Message";
     end;
 
-    local procedure TransferPlanningComp(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    local procedure TransferPlanningComp(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     var
         ReqLine: Record "Requisition Line";
     begin
@@ -283,7 +283,7 @@ codeunit 5531 "Calc. Inventory Page Data"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnTransferToPeriodDetailsElseCase(var InventoryPageData: Record "Inventory Page Data"; InventoryEventBuffer: Record "Inventory Event Buffer"; var IsHandled: Boolean; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    local procedure OnTransferToPeriodDetailsElseCase(var InventoryPageData: Record "Inventory Page Data"; InventoryEventBuffer: Record "Inventory Event Buffer"; var IsHandled: Boolean; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
     end;
 
