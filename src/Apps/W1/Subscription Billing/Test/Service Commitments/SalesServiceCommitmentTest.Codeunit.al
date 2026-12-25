@@ -1293,6 +1293,31 @@ codeunit 139915 "Sales Service Commitment Test"
     end;
 
     [Test]
+    procedure SalesServiceCommitmentAmountIsZeroWithFullDiscountWhenPriceEndsOnHalfCent()
+    begin
+        // [SCENARIO] A Sales Subscription Line with a 100 % discount has Amount 0 and never a rounding difference, even if Price * Quantity ends on a half cent
+
+        // [GIVEN] Sales Subscription Line with Quantity 1
+        Initialize();
+        SetupServiceCommitmentItem(Item);
+        SetupSalesLineWithSalesServiceCommitments(1);
+        SalesServiceCommitment.FilterOnSalesLine(SalesLine);
+        SalesServiceCommitment.FindFirst();
+        Currency.InitRoundingPrecision();
+
+        // [GIVEN] Price ends on a half cent (141.355)
+        SalesServiceCommitment.Validate(Price, 141.355);
+        SalesServiceCommitment.TestField(Price, 141.355);
+
+        // [WHEN] Discount % is set to 100
+        SalesServiceCommitment.Validate("Discount %", 100);
+
+        // [THEN] Discount Amount equals the rounded amount and Amount is 0 (not -0.01)
+        SalesServiceCommitment.TestField("Discount Amount", Round(141.355, Currency."Amount Rounding Precision"));
+        SalesServiceCommitment.TestField(Amount, 0);
+    end;
+
+    [Test]
     procedure NegativeValuesAreExpectedWhenSalesServiceCommitmentWithDiscountIsChanged()
     begin
         // [SCENARIO] When Calculation Base % on Sales Service Commitment with Discount is changed, negative values in Calculation Base amount, Price and Service Amount are expected
