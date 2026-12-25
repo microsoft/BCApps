@@ -341,8 +341,12 @@ page 6928 "Expense Reports API"
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
-        Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay);
         UpdateExpenseUserNoFromSystemId();
+        if ReimbursementCurrencyCodeDisplay <> '' then
+            Rec."Reimbursement Currency Code" := CurrencyHelper.GetCurrencyCodeFromAPI(ReimbursementCurrencyCodeDisplay)
+        else
+            if Rec."Reimbursement Currency Code" = '' then
+                Rec.DefaultReimbursementCurrencyFromEmployee();
         if ExpenseAgentAPIValidation.IsCurrentUserExpenseAgent() then
             Rec.SetCalledFromExpenseAgent(true);
 

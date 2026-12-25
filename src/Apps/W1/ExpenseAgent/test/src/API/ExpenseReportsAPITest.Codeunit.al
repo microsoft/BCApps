@@ -5,6 +5,8 @@
 namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.HumanResources.Employee;
 using System.TestLibraries.Environment;
 
 codeunit 148329 "Expense Reports API Test"
@@ -22,8 +24,10 @@ codeunit 148329 "Expense Reports API Test"
 
     var
         Assert: Codeunit Assert;
+        LibraryERM: Codeunit "Library - ERM";
         LibraryExpense: Codeunit "Library - Expense";
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
+        LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
@@ -179,6 +183,48 @@ codeunit 148329 "Expense Reports API Test"
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The report response must be valid JSON.');
         Assert.IsTrue(Response.Get('value', Reports), 'The report response must contain a collection.');
         AssertReports(Reports.AsArray(), ExpectedReportIds, Approver."No.");
+    end;
+
+    [Test]
+    procedure ReportCreatedThroughAPIInheritsEmployeeCurrency()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        CurrencyCode: Code[10];
+    begin
+        // [SCENARIO 661332] A report created through the API without a currency inherits the currency of the employee.
+        Initialize();
+
+        // [GIVEN] An expense user whose employee has a foreign currency.
+        CurrencyCode := CreateExpenseUserWithEmployeeCurrency(ExpenseUser);
+
+        // [WHEN] A report is created through the API without a reimbursement currency, identifying the user by system id.
+        CreateReportThroughAPI(ExpenseReportHeader, ExpenseUser, '');
+
+        // [THEN] The reimbursement currency is the employee currency.
+        ExpenseReportHeader.TestField("Reimbursement Currency Code", CurrencyCode);
+        Assert.AreNotEqual(0, ExpenseReportHeader."Reimbursement Currency Factor", 'The currency factor must be set.');
+    end;
+
+    [Test]
+    procedure ReportCreatedThroughAPIKeepsExplicitLCYCurrency()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        // [SCENARIO 661332] A report created through the API with the local currency keeps the local currency.
+        Initialize();
+
+        // [GIVEN] An expense user whose employee has a foreign currency.
+        CreateExpenseUserWithEmployeeCurrency(ExpenseUser);
+        GeneralLedgerSetup.Get();
+
+        // [WHEN] A report is created through the API with the LCY code as reimbursement currency.
+        CreateReportThroughAPI(ExpenseReportHeader, ExpenseUser, GeneralLedgerSetup."LCY Code");
+
+        // [THEN] The reimbursement currency stays blank.
+        ExpenseReportHeader.TestField("Reimbursement Currency Code", '');
     end;
 
     [Test]
@@ -461,6 +507,42 @@ codeunit 148329 "Expense Reports API Test"
             Assert.IsTrue(Value.AsValue().IsNull(), 'A completed approval must not identify a next approver.')
         else
             Assert.AreEqual(ExpectedNextApprover, Value.AsValue().AsText(), 'The outcome must identify the active next approver.');
+    end;
+
+    local procedure CreateExpenseUserWithEmployeeCurrency(var ExpenseUser: Record "Expense User") CurrencyCode: Code[10]
+    var
+        Employee: Record Employee;
+    begin
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), LibraryRandom.RandDec(10, 2), LibraryRandom.RandDec(10, 2));
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        Employee.Get(ExpenseUser."Employee No.");
+        Employee."Currency Code" := CurrencyCode;
+        Employee.Modify();
+    end;
+
+    local procedure CreateReportThroughAPI(var ExpenseReportHeader: Record "Expense Report Header"; ExpenseUser: Record "Expense User"; ReimbursementCurrencyCode: Code[10])
+    var
+        RequestBody: JsonObject;
+        Response: JsonObject;
+        Token: JsonToken;
+        RequestText: Text;
+        ResponseText: Text;
+        ReportSystemId: Guid;
+    begin
+        RequestBody.Add('expenseUserSystemId', Format(ExpenseUser.SystemId, 0, 4).ToLower());
+        RequestBody.Add('postingDate', Format(WorkDate(), 0, 9));
+        if ReimbursementCurrencyCode <> '' then
+            RequestBody.Add('reimbursementCurrencyCode', ReimbursementCurrencyCode);
+        RequestBody.WriteTo(RequestText);
+        Commit();
+
+        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
+            LibraryGraphMgt.CreateTargetURL('', Page::"Expense Reports API", ExpenseReportsServiceNameTok), RequestText, ResponseText, 201);
+
+        Response.ReadFrom(ResponseText);
+        Response.Get('id', Token);
+        Evaluate(ReportSystemId, Token.AsValue().AsText());
+        ExpenseReportHeader.GetBySystemId(ReportSystemId);
     end;
 
     local procedure GetReportURL(ReportSystemId: Guid): Text
