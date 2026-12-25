@@ -1544,6 +1544,147 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
+    procedure TestDeleteUsageDataBillingDeletesImportedLinesWithBlobsForNonGenericSupplier()
+    var
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        // [SCENARIO] For a supplier that is not of type Generic, deleting usage data billing lines deletes the imported data through the supplier's connector when the import has usage data blobs to recreate it from
+        // [GIVEN] A supplier of another connector type
+        Initialize();
+        UsageBasedBTestLibrary.CreateUsageDataSupplier(UsageDataSupplier, Enum::"Usage Data Supplier Type"::"Test Connector", false, Enum::"Vendor Invoice Per"::Import);
+
+        // [GIVEN] Generic import settings for the supplier that process without usage data blobs, which only apply to suppliers of type Generic
+        UsageBasedBTestLibrary.CreateGenericImportSettings(GenericImportSettings, UsageDataSupplier."No.", false, false);
+        GenericImportSettings."Process without UsageDataBlobs" := true;
+        GenericImportSettings.Modify(false);
+
+        // [GIVEN] A usage data import for the supplier with a usage data blob and an imported line that the connector deletes with its imported data
+        UsageBasedBTestLibrary.CreateUsageDataImport(UsageDataImport, UsageDataSupplier."No.");
+        UsageDataBlob.Init();
+        UsageDataBlob."Entry No." := 0;
+        UsageDataBlob."Usage Data Import Entry No." := UsageDataImport."Entry No.";
+        UsageDataBlob.Insert(true);
+        UsageBasedBTestLibrary.CreateSimpleUsageDataGenericImport(UsageDataGenericImport, UsageDataImport."Entry No.", '', '', 0, WorkDate(), WorkDate(), WorkDate(), WorkDate(), 1);
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        Assert.RecordIsNotEmpty(UsageDataGenericImport);
+
+        // [WHEN] Deleting usage data billing lines
+        UsageDataImport.DeleteUsageDataBillingLines();
+
+        // [THEN] The supplier's connector deleted the imported data of the import
+        Assert.RecordIsEmpty(UsageDataGenericImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure TestDeleteUsageDataBillingKeepsImportedLinesWhenImportHasNoBlobs()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        UsageDataBlob2: Record "Usage Data Blob";
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+        ImportedLineCount: Integer;
+    begin
+        // [SCENARIO] For an import without usage data blobs, deleting usage data billing lines keeps the imported lines, so the import can be processed again
+        // [GIVEN] Usage data billing created from imported lines
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Fixed Quantity", LibraryRandom.RandDec(10, 2));
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        ImportedLineCount := UsageDataGenericImport.Count();
+        Assert.AreNotEqual(0, ImportedLineCount, 'Imported lines must exist before the deletion.');
+
+        // [GIVEN] The import has no usage data blobs, as for an import through the API
+        UsageDataBlob2.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        UsageDataBlob2.DeleteAll(false);
+
+        // [WHEN] Deleting usage data billing lines
+        UsageDataImport.DeleteUsageDataBillingLines();
+
+        // [THEN] The usage data billing is deleted, the imported lines are kept and the processing status is reset
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        Assert.RecordIsEmpty(UsageDataBilling);
+        Assert.AreEqual(ImportedLineCount, UsageDataGenericImport.Count(), 'The imported lines must be kept.');
+        UsageDataImport.TestField("Processing Status", "Processing Status"::None);
+        UsageDataImport.TestField("Processing Step", "Processing Step"::None);
+
+        // [WHEN] Processing the import again with a supplier that processes without usage data blobs
+        GenericImportSettings.Get(UsageDataSupplier."No.");
+        GenericImportSettings."Process without UsageDataBlobs" := true;
+        GenericImportSettings.Modify(false);
+        UsageDataImport.SetRecFilter();
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Create Imported Lines");
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Process Imported Lines");
+        UsageDataImport.ProcessUsageDataImport(UsageDataImport, Enum::"Processing Step"::"Create Usage Data Billing");
+
+        // [THEN] The usage data billing is created again from the kept imported lines
+        Assert.AreEqual(ImportedLineCount, UsageDataGenericImport.Count(), 'The imported lines must still exist after processing.');
+        Assert.RecordIsNotEmpty(UsageDataBilling);
+    end;
+
+    [Test]
+    procedure TestDeleteUsageDataBillingKeepsImportedLinesWithoutBlobsForNonGenericSupplier()
+    var
+        OtherUsageDataImport: Record "Usage Data Import";
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        // [SCENARIO] For a supplier that is not of type Generic, deleting usage data billing lines keeps the imported data when the import has no usage data blobs to recreate it from
+        // [GIVEN] A supplier of another connector type
+        Initialize();
+        UsageBasedBTestLibrary.CreateUsageDataSupplier(UsageDataSupplier, Enum::"Usage Data Supplier Type"::"Test Connector", false, Enum::"Vendor Invoice Per"::Import);
+
+        // [GIVEN] Another usage data import of the supplier with a usage data blob
+        UsageBasedBTestLibrary.CreateUsageDataImport(OtherUsageDataImport, UsageDataSupplier."No.");
+        UsageDataBlob.Init();
+        UsageDataBlob."Entry No." := 0;
+        UsageDataBlob."Usage Data Import Entry No." := OtherUsageDataImport."Entry No.";
+        UsageDataBlob.Insert(true);
+
+        // [GIVEN] A usage data import for the supplier without usage data blobs and with an imported line that the connector would delete with its imported data
+        UsageBasedBTestLibrary.CreateUsageDataImport(UsageDataImport, UsageDataSupplier."No.");
+        UsageBasedBTestLibrary.CreateSimpleUsageDataGenericImport(UsageDataGenericImport, UsageDataImport."Entry No.", '', '', 0, WorkDate(), WorkDate(), WorkDate(), WorkDate(), 1);
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        Assert.RecordIsNotEmpty(UsageDataGenericImport);
+
+        // [WHEN] Deleting usage data billing lines
+        UsageDataImport.DeleteUsageDataBillingLines();
+
+        // [THEN] The imported data of the import is kept
+        Assert.RecordIsNotEmpty(UsageDataGenericImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure TestDeleteUsageDataBillingKeepsImportedLinesWithUnusedBlobsForGenericSupplier()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        UsageDataBlob2: Record "Usage Data Blob";
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+        ImportedLineCount: Integer;
+    begin
+        // [SCENARIO] For a Generic supplier that processes without usage data blobs, deleting usage data billing lines keeps the imported lines even when a usage data blob is attached to the import, because the blob is never used to recreate them
+        // [GIVEN] Usage data billing created from imported lines of an import with a usage data blob
+        Initialize();
+        CreateUsageDataBilling("Usage Based Pricing"::"Fixed Quantity", LibraryRandom.RandDec(10, 2));
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        ImportedLineCount := UsageDataGenericImport.Count();
+        Assert.AreNotEqual(0, ImportedLineCount, 'Imported lines must exist before the deletion.');
+        UsageDataBlob2.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        Assert.RecordIsNotEmpty(UsageDataBlob2);
+
+        // [GIVEN] The Generic supplier processes without usage data blobs
+        GenericImportSettings.Get(UsageDataSupplier."No.");
+        GenericImportSettings."Process without UsageDataBlobs" := true;
+        GenericImportSettings.Modify(false);
+
+        // [WHEN] Deleting usage data billing lines
+        UsageDataImport.DeleteUsageDataBillingLines();
+
+        // [THEN] The usage data billing is deleted and the imported lines are kept
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        Assert.RecordIsEmpty(UsageDataBilling);
+        Assert.AreEqual(ImportedLineCount, UsageDataGenericImport.Count(), 'The imported lines must be kept.');
+    end;
+
+    [Test]
     [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure TestIfLastUsedNoRemainsInSalesOrderNos()
     var
