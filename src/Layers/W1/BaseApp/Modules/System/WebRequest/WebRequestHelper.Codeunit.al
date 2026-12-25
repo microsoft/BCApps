@@ -133,11 +133,6 @@ codeunit 1299 "Web Request Helper"
         exit('');
     end;
 
-    local procedure GetHttpStatusErrorMessage(HttpResponseMessage: HttpResponseMessage): Text
-    begin
-        exit(StrSubstNo(RemoteServerErr, HttpResponseMessage.HttpStatusCode(), HttpResponseMessage.ReasonPhrase()));
-    end;
-
     [TryFunction]
     [Scope('OnPrem')]
     [NonDebuggable]
@@ -178,7 +173,7 @@ codeunit 1299 "Web Request Helper"
         if not HttpClient.Send(HttpRequestMessage, HttpResponseMessage) then
             Error(SendRequestFailedErr, GetLastErrorText());
         if not HttpResponseMessage.IsSuccessStatusCode() then
-            Error(GetHttpStatusErrorMessage(HttpResponseMessage));
+            Error(RemoteServerErr, HttpResponseMessage.HttpStatusCode(), HttpResponseMessage.ReasonPhrase());
 
         HttpResponseMessage.Content().ReadAs(ResponseContentInStream);
         TempBlob.CreateOutStream(ResponseOutStream);
