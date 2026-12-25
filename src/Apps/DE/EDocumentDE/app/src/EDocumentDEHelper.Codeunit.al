@@ -15,6 +15,7 @@ using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
+using System.Globalization;
 using System.Reflection;
 
 // Translation keyword reference (Leitweg-ID specification terminology):
@@ -718,6 +719,109 @@ codeunit 11038 "E-Document DE Helper"
         exit("E-Doc. Read into Draft"::Unspecified);
     end;
 
+    /// <summary>
+    /// Sums the prepayment lines of the document per VAT rate and excludes them from the filtered lines,
+    /// because the document reports a deducted prepayment as paid amount and not as negative lines.
+    /// </summary>
+    /// <param name="SalesInvoiceLine">The filtered lines of the document. Returns without the prepayment lines.</param>
+    /// <param name="PrepaidNetAmounts">Returns the prepaid net amount per VAT rate.</param>
+    /// <param name="PrepaidVATAmounts">Returns the VAT of the prepayment per VAT rate.</param>
+    internal procedure SeparatePrepaymentLines(var SalesInvoiceLine: Record "Sales Invoice Line"; var PrepaidNetAmounts: Dictionary of [Decimal, Decimal]; var PrepaidVATAmounts: Dictionary of [Decimal, Decimal])
+    begin
+        Clear(PrepaidNetAmounts);
+        Clear(PrepaidVATAmounts);
+        SalesInvoiceLine.SetRange("Prepayment Line", true);
+        if SalesInvoiceLine.FindSet() then
+            repeat
+                AddAmountForVATRate(PrepaidNetAmounts, SalesInvoiceLine."VAT %", -SalesInvoiceLine.Amount);
+                AddAmountForVATRate(PrepaidVATAmounts, SalesInvoiceLine."VAT %", SalesInvoiceLine.Amount - SalesInvoiceLine."Amount Including VAT");
+            until SalesInvoiceLine.Next() = 0;
+        SalesInvoiceLine.SetRange("Prepayment Line", false);
+    end;
+
+    /// <summary>
+    /// Sums the prepayment lines of the document per VAT rate and excludes them from the filtered lines,
+    /// because the document reports a deducted prepayment as paid amount and not as negative lines.
+    /// </summary>
+    /// <param name="SalesCrMemoLine">The filtered lines of the document. Returns without the prepayment lines.</param>
+    /// <param name="PrepaidNetAmounts">Returns the prepaid net amount per VAT rate.</param>
+    /// <param name="PrepaidVATAmounts">Returns the VAT of the prepayment per VAT rate.</param>
+    internal procedure SeparatePrepaymentLines(var SalesCrMemoLine: Record "Sales Cr.Memo Line"; var PrepaidNetAmounts: Dictionary of [Decimal, Decimal]; var PrepaidVATAmounts: Dictionary of [Decimal, Decimal])
+    begin
+        Clear(PrepaidNetAmounts);
+        Clear(PrepaidVATAmounts);
+        SalesCrMemoLine.SetRange("Prepayment Line", true);
+        if SalesCrMemoLine.FindSet() then
+            repeat
+                AddAmountForVATRate(PrepaidNetAmounts, SalesCrMemoLine."VAT %", -SalesCrMemoLine.Amount);
+                AddAmountForVATRate(PrepaidVATAmounts, SalesCrMemoLine."VAT %", SalesCrMemoLine.Amount - SalesCrMemoLine."Amount Including VAT");
+            until SalesCrMemoLine.Next() = 0;
+        SalesCrMemoLine.SetRange("Prepayment Line", false);
+    end;
+
+    local procedure AddAmountForVATRate(var Amounts: Dictionary of [Decimal, Decimal]; VATRate: Decimal; AmountToAdd: Decimal)
+    begin
+        if Amounts.ContainsKey(VATRate) then
+            Amounts.Set(VATRate, Amounts.Get(VATRate) + AmountToAdd)
+        else
+            Amounts.Add(VATRate, AmountToAdd);
+    end;
+
+    /// <summary>
+    /// Returns the prepaid amount including VAT (BT-113).
+    /// </summary>
+    /// <param name="PrepaidNetAmounts">The prepaid net amount per VAT rate.</param>
+    /// <param name="PrepaidVATAmounts">The VAT of the prepayment per VAT rate.</param>
+    /// <returns>The prepaid amount including VAT, or 0 if the document deducts no prepayment.</returns>
+    internal procedure GetPrepaidAmountInclVAT(PrepaidNetAmounts: Dictionary of [Decimal, Decimal]; PrepaidVATAmounts: Dictionary of [Decimal, Decimal]): Decimal
+    begin
+        exit(SumAmounts(PrepaidNetAmounts) + SumAmounts(PrepaidVATAmounts));
+    end;
+
+    local procedure SumAmounts(Amounts: Dictionary of [Decimal, Decimal]) Total: Decimal
+    var
+        VATRate: Decimal;
+    begin
+        foreach VATRate in Amounts.Keys() do
+            Total += Amounts.Get(VATRate);
+    end;
+
+    /// <summary>
+    /// Returns the invoice note (BT-22) that states the net amount and the VAT of the deducted prepayment, in total and per VAT rate.
+    /// </summary>
+    /// <param name="PrepaidNetAmounts">The prepaid net amount per VAT rate.</param>
+    /// <param name="PrepaidVATAmounts">The VAT of the prepayment per VAT rate.</param>
+    /// <param name="CurrencyCode">The currency code of the document.</param>
+    /// <param name="LanguageCode">The language code of the document.</param>
+    /// <returns>The note, or an empty text if the document deducts no prepayment.</returns>
+    internal procedure GetPrepaymentNote(PrepaidNetAmounts: Dictionary of [Decimal, Decimal]; PrepaidVATAmounts: Dictionary of [Decimal, Decimal]; CurrencyCode: Code[10]; LanguageCode: Code[10]) Note: Text
+    var
+        Language: Codeunit Language;
+        SessionLanguageId: Integer;
+        VATRate: Decimal;
+    begin
+        if PrepaidNetAmounts.Count() = 0 then
+            exit('');
+
+        SessionLanguageId := GlobalLanguage();
+        GlobalLanguage(Language.GetLanguageIdOrDefault(LanguageCode));
+        Note := StrSubstNo(
+            PrepaymentNoteLbl, FormatNoteAmount(SumAmounts(PrepaidNetAmounts)), FormatNoteAmount(SumAmounts(PrepaidVATAmounts)),
+            FormatNoteAmount(GetPrepaidAmountInclVAT(PrepaidNetAmounts, PrepaidVATAmounts)), CurrencyCode);
+        foreach VATRate in PrepaidNetAmounts.Keys() do
+            Note += ' ' + StrSubstNo(
+                PrepaymentNoteVATRateLbl, Format(VATRate, 0, 9), FormatNoteAmount(PrepaidNetAmounts.Get(VATRate)),
+                FormatNoteAmount(PrepaidVATAmounts.Get(VATRate)), CurrencyCode);
+        GlobalLanguage(SessionLanguageId);
+    end;
+
+    local procedure FormatNoteAmount(Amount: Decimal): Text
+    var
+        TypeHelper: Codeunit "Type Helper";
+    begin
+        exit(Format(Amount, 0, TypeHelper.GetXMLAmountFormatWithTwoDecimalPlaces()));
+    end;
+
     var
         OverallLengthErr: Label 'The E-Invoice Routing No. must be between 5 and 46 characters long. Current length: %1.', Comment = '%1 = actual length';
         SegmentCountErr: Label 'The E-Invoice Routing No. must consist of 2 or 3 segments separated by hyphens (-).';
@@ -732,6 +836,8 @@ codeunit 11038 "E-Document DE Helper"
         MissingBuyerElectronicAddressErr: Label 'The buyer electronic address (BT-49) is missing for document %1. Specify an e-mail address for the document or for bill-to customer %2, or specify an E-Invoice Routing No. (Leitweg-ID) for the customer.', Comment = '%1 = Document No., %2 = Bill-to Customer No.';
         MissingBuyerElectronicAddressTitleLbl: Label 'The buyer electronic address is missing';
         ShowCustomerLbl: Label 'Show Customer';
+        PrepaymentNoteLbl: Label 'Less prepayments: net %1 %4, VAT %2 %4, gross %3 %4.', Comment = '%1 = Net amount, %2 = VAT amount, %3 = Amount including VAT, %4 = Currency code';
+        PrepaymentNoteVATRateLbl: Label 'At %1 % VAT: net %2 %4, VAT %3 %4.', Comment = '%1 = VAT rate, %2 = Net amount, %3 = VAT amount, %4 = Currency code';
         EMailSchemeIDTok: Label 'EM', Locked = true;
         RoutingNoSchemeIDTok: Label '0204', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
