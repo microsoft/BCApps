@@ -290,11 +290,13 @@ page 4400 "SOA Setup"
                     Editable = false;
                     Style = StandardAccent;
                     StyleExpr = true;
-                    ToolTip = 'View the business skills available to the agent.';
+                    ToolTip = 'Choose whether the agent can use all available business skills or only selected skills. Until the agent is created, this shows all business skills.';
 
                     trigger OnDrillDown()
+                    var
+                        BusinessSkill: Codeunit "Business Skill";
                     begin
-                        Page.Run(Page::"Business Skills");
+                        BusinessSkill.OpenSkillAccess(Rec."User Security ID");
                     end;
                 }
             }
@@ -950,7 +952,7 @@ page 4400 "SOA Setup"
         DailyEmailLimit: Integer;
         NoFolderInboxWarningThreshold: Integer;
         LearnMoreTxt: Label 'Learn more';
-        ViewBusinessSkillsLbl: Label 'View available business skills';
+        ViewBusinessSkillsLbl: Label 'Choose business skills';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         DailyEmailLimitErr: Label 'The daily email limit must be greater than zero.';
         EmailSignatureModifyLbl: Label 'Edit signature';

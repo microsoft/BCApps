@@ -5,8 +5,10 @@
 
 namespace System.AI.BusinessSkills;
 
+using System.Agents;
+
 /// <summary>
-/// Lists canonical skills and opens the skill card for standard creation and editing.
+/// Lists the readable skills with their groups and opens the skill card for creation and editing.
 /// The page writes through "Business Skill Impl.", because the platform table has no table triggers.
 /// </summary>
 page 4160 "Business Skills"
@@ -14,11 +16,10 @@ page 4160 "Business Skills"
     PageType = List;
     RefreshOnActivate = true;
     Caption = 'Business Skills';
-    SourceTable = "Business Skill";
-    CardPageId = "Business Skill Card";
-    Editable = true;
-    InsertAllowed = true;
-    ModifyAllowed = true;
+    SourceTable = "Business Skill List Buffer";
+    SourceTableTemporary = true;
+    SourceTableView = sorting(Title);
+    Editable = false;
     DeleteAllowed = true;
     Extensible = true;
     ApplicationArea = All;
@@ -27,7 +28,7 @@ page 4160 "Business Skills"
     InherentEntitlements = X;
     InherentPermissions = X;
     AboutTitle = 'About business skills';
-    AboutText = 'Manage existing business skills or create your own custom skills to guide how **Copilot and agents** work in Business Central.';
+    AboutText = 'Manage existing business skills or create your own custom skills to guide how **Copilot and agents** work in Business Central. Use skill groups to control where the skills are used.';
 
     layout
     {
@@ -39,120 +40,154 @@ page 4160 "Business Skills"
                 {
                     Visible = false;
                 }
+                field(Publisher; Rec.Publisher)
+                {
+                    Visible = false;
+                }
                 field(Title; Rec.Title)
                 {
                     Caption = 'Name';
-                    Editable = false;
                     ToolTip = 'Specifies the name shown when Copilot or an agent uses this skill.';
+
+                    trigger OnDrillDown()
+                    begin
+                        SkillUI.OpenSkill(Rec.ID, false, 0);
+                    end;
                 }
-                field(Description; Rec.Description) { Editable = false; }
-                field(Status; Rec.Status) { Editable = false; }
-                field("Read-Only"; Rec."Read-Only") { Editable = false; }
+                field(Description; Rec.Description)
+                {
+                    ToolTip = 'Specifies what the skill does.';
+                }
+                field(Status; Rec.Status)
+                {
+                    ToolTip = 'Specifies whether the skill is active in all its groups.';
+                }
+                field(Groups; Rec.Groups)
+                {
+                    ToolTip = 'Specifies the groups that contain the skill. Skills that belong to no group are in General.';
+                }
+                field("Read-Only"; Rec."Read-Only") { }
+                field(Version; Rec.Version)
+                {
+                    Visible = false;
+                    ToolTip = 'Specifies the version of the skill content.';
+                }
             }
         }
     }
 
     actions
     {
+        area(Navigation)
+        {
+            action(SkillGroups)
+            {
+                Caption = 'Skill Groups';
+                ToolTip = 'Open the skill groups, which control where the skills are used.';
+                Image = Group;
+                RunObject = page "Business Skill Group List";
+            }
+        }
         area(Processing)
         {
+            action(Open)
+            {
+                Caption = 'Open';
+                ToolTip = 'Open the skill card.';
+                Image = Edit;
+                Enabled = HasSkill;
+                Scope = Repeater;
+                ShortcutKey = 'Return';
+
+                trigger OnAction()
+                begin
+                    SkillUI.OpenSkill(Rec.ID, false, 0);
+                end;
+            }
+            action(NewSkill)
+            {
+                Caption = 'New';
+                ToolTip = 'Create a business skill.';
+                Image = New;
+                Enabled = CanManage;
+                RunObject = page "Business Skill Card";
+                RunPageMode = Create;
+            }
             action(Activate)
             {
                 Caption = 'Activate';
-                ToolTip = 'Set the selected skills to Active, making them visible to the Business Skill Service.';
+                ToolTip = 'Activate the selected skills in all their groups.';
                 Image = Approve;
-                Enabled = Rec.ID <> 0;
+                Enabled = HasSkill;
 
                 trigger OnAction()
-                var
-                    SelectedSkill: Record "Business Skill";
                 begin
-                    CurrPage.SaveRecord();
-                    CurrPage.SetSelectionFilter(SelectedSkill);
-                    if SelectedSkill.FindSet(true) then
-                        repeat
-                            BusinessSkillImpl.ActivateSkill(SelectedSkill.ID);
-                        until SelectedSkill.Next() = 0;
-                    Rec.Get(Rec.ID);
-                    CurrPage.Update(false);
+                    SetSelectedSkillsActive(true);
                 end;
             }
             action(Deactivate)
             {
                 Caption = 'Deactivate';
-                ToolTip = 'Stop including the selected skills in discovery without deleting their content.';
+                ToolTip = 'Deactivate the selected skills in all their groups. To remove a skill only from one group, use Remove from Group on the group.';
                 Image = Cancel;
-                Enabled = Rec.ID <> 0;
+                Enabled = HasSkill;
 
                 trigger OnAction()
-                var
-                    SelectedSkill: Record "Business Skill";
                 begin
-                    CurrPage.SaveRecord();
-                    CurrPage.SetSelectionFilter(SelectedSkill);
-                    if SelectedSkill.FindSet(true) then
-                        repeat
-                            BusinessSkillImpl.DeactivateSkill(SelectedSkill.ID);
-                        until SelectedSkill.Next() = 0;
-                    Rec.Get(Rec.ID);
+                    SetSelectedSkillsActive(false);
+                end;
+            }
+            action(CopyToEdit)
+            {
+                Caption = 'Copy';
+                ToolTip = 'Create an editable manual copy in the same groups, with a new skill ID and the current content, starting at version v1.0.';
+                Image = Copy;
+                Enabled = HasSkill and CanManage;
+
+                trigger OnAction()
+                begin
+                    SkillUI.CopyAndOpenSkill(Rec.ID, false, 0);
                     CurrPage.Update(false);
                 end;
             }
             fileuploadaction(Import)
             {
                 Caption = 'Import';
-                ToolTip = 'Import skills from XML or Markdown files. Imported skills are inactive manual skills with new skill IDs.';
+                ToolTip = 'Review and import skill files. Groups are taken from the imported metadata and folder layout.';
                 Image = Import;
+                Enabled = CanManage;
                 AllowMultipleFiles = true;
-                AllowedFileExtensions = '.xml', '.md';
+                AllowedFileExtensions = '.zip', '.md', '.xml';
 
                 trigger OnAction(Files: List of [FileUpload])
                 var
-                    BusinessSkillPort: Codeunit "Business Skill Port";
-                    SkillsCreated: Integer;
+                    Port: Codeunit "Business Skill Port";
                 begin
-                    SkillsCreated := BusinessSkillPort.ImportSkills(Files);
-                    Commit();
+                    Port.ImportSkills(Files);
                     CurrPage.Update(false);
-                    if SkillsCreated > 0 then
-                        Message(ImportSummaryLbl, SkillsCreated);
                 end;
             }
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export the selected manual skills to an XML file.';
+                ToolTip = 'Export the selected skills, including app-owned skills, and their groups to a zip file in the plugin layout or to an XML file.';
                 Image = Export;
+                Enabled = HasSkill;
 
                 trigger OnAction()
                 var
-                    Skill: Record "Business Skill";
-                    BusinessSkillPort: Codeunit "Business Skill Port";
+                    SelectedSkill: Record "Business Skill";
+                    Port: Codeunit "Business Skill Port";
                 begin
-                    CurrPage.SetSelectionFilter(Skill);
-                    BusinessSkillPort.ExportSkills(Skill);
-                end;
-            }
-            action(CopyToEdit)
-            {
-                Caption = 'Copy';
-                ToolTip = 'Create an editable manual copy with a new skill ID and the current content, starting at version v1.0.';
-                Image = Copy;
-                Enabled = Rec.ID <> 0;
-
-                trigger OnAction()
-                var
-                    Skill: Record "Business Skill";
-                begin
-                    CurrPage.SaveRecord();
-                    Skill.Get(BusinessSkillImpl.CopySkill(Rec.ID));
-                    Commit();
-                    Page.Run(Page::"Business Skill Card", Skill);
+                    GetSelectedSkills(SelectedSkill);
+                    Port.ExportSkillsInteractive(SelectedSkill);
                 end;
             }
         }
         area(Promoted)
         {
+            actionref(NewSkillRef; NewSkill) { }
+            actionref(SkillGroupsRef; SkillGroups) { }
             group(Activation)
             {
                 Caption = 'Activate';
@@ -173,28 +208,54 @@ page 4160 "Business Skills"
         }
     }
 
-    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    trigger OnOpenPage()
     var
-        Builder: Codeunit "Business Skill Builder";
+        AgentUtilities: Codeunit "Agent Utilities";
     begin
-        Builder.Initialize('', Rec.Title, BusinessSkillImpl.GetContentFromBuffer(Rec))
-            .SetManual(true)
-            .SetDescription(Rec.Description)
-            .SetContentLocked(Rec."Read-Only")
-            .SetActive(Rec.Status = Rec.Status::Active);
-        if Rec.Version <> '' then
-            Builder.SetContentVersion(Rec.Version);
-        Rec.Get(Builder.Create());
-        exit(false);
+        CanManage := AgentUtilities.CanCurrentUserManageBusinessSkills();
+        SkillUI.LoadSkillBuffer(Rec, false, 0);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        // Reload on every find, so skills created, imported or copied while the page is open are shown.
+        SkillUI.LoadSkillBuffer(Rec, false, 0);
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        HasSkill := Rec.ID <> 0;
     end;
 
     trigger OnDeleteRecord(): Boolean
+    var
+        SkillImpl: Codeunit "Business Skill Impl.";
     begin
-        BusinessSkillImpl.DeleteSkill(Rec.ID);
-        exit(false);
+        SkillImpl.DeleteSkill(Rec.ID);
+        exit(true);
+    end;
+
+    /// <summary>Returns the selected readable skills, for example when the page is used as a lookup.</summary>
+    procedure GetSelectedSkills(var Skill: Record "Business Skill")
+    var
+        TempSelectedSkill: Record "Business Skill List Buffer" temporary;
+    begin
+        TempSelectedSkill.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedSkill);
+        SkillUI.GetBufferSkills(TempSelectedSkill, Skill);
+    end;
+    local procedure SetSelectedSkillsActive(Active: Boolean)
+    var
+        SelectedSkill: Record "Business Skill";
+    begin
+        GetSelectedSkills(SelectedSkill);
+        SkillUI.SetSkillsActive(SelectedSkill, Active, false, 0);
+        CurrPage.Update(false);
     end;
 
     var
-        BusinessSkillImpl: Codeunit "Business Skill Impl.";
-        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
+        SkillUI: Codeunit "Business Skill UI";
+        HasSkill: Boolean;
+        CanManage: Boolean;
 }

@@ -24,7 +24,18 @@ codeunit 4162 "Business Skill Builder Impl."
         TempNewSkill.Status := TempNewSkill.Status::Inactive;
         TempBusinessSkill := TempNewSkill;
         CallingAppId := OwnerAppId;
+        BusinessSkillImpl.SetCallerAppId(OwnerAppId);
+        CreateChangeType := CreateChangeType::Create;
         Initialized := true;
+    end;
+
+    /// <summary>
+    /// Reports the creation as an import to OnBeforeChangeSkill subscribers.
+    /// </summary>
+    procedure SetImported()
+    begin
+        VerifyReady();
+        CreateChangeType := CreateChangeType::Import;
     end;
 
     procedure SetManual(Manual: Boolean)
@@ -86,10 +97,40 @@ codeunit 4162 "Business Skill Builder Impl."
         ActiveSpecified := true;
     end;
 
+    procedure AddToGroup(GroupCode: Code[20])
+    begin
+        VerifyReady();
+        if not GroupCodes.Contains(GroupCode) then
+            GroupCodes.Add(GroupCode);
+    end;
+
+    procedure AddToGroupId(GroupId: Integer)
+    begin
+        VerifyReady();
+        if not GroupIds.Contains(GroupId) then
+            GroupIds.Add(GroupId);
+    end;
+
+    /// <summary>
+    /// Adds the skill to the groups. Group codes are resolved as seen by the calling app, see "Business Skill Group Impl.".ResolveGroupId.
+    /// </summary>
+    local procedure ApplyGroups(SkillId: BigInteger)
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        GroupCode: Code[20];
+        GroupId: Integer;
+    begin
+        foreach GroupCode in GroupCodes do
+            BusinessSkillGroupImpl.AddSkill(BusinessSkillGroupImpl.GetGroupIdByCode(GroupCode, CallingAppId), SkillId, CallingAppId);
+        foreach GroupId in GroupIds do
+            BusinessSkillGroupImpl.AddSkill(GroupId, SkillId, CallingAppId);
+    end;
+
     [CommitBehavior(CommitBehavior::Ignore)]
     procedure Create(): BigInteger
     var
         Skill: Record "Business Skill";
+        BusinessSkill: Codeunit "Business Skill";
         SkillContent: SecretText;
     begin
         VerifyReady();
@@ -106,8 +147,12 @@ codeunit 4162 "Business Skill Builder Impl."
         Skill.Description := TempBusinessSkill.Description;
         Skill.Status := TempBusinessSkill.Status;
         BusinessSkillImpl.SetContent(Skill, SkillContent);
+        BusinessSkillImpl.RaiseOnBeforeChangeSkill(Skill, CreateChangeType);
         Skill.Insert(true);
         BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
+        ApplyGroups(Skill.ID);
+        if CreateChangeType = CreateChangeType::Create then
+            BusinessSkill.OnAfterCreateSkill(Skill.ID, CallingAppId);
         Created := true;
         exit(Skill.ID);
     end;
@@ -162,13 +207,14 @@ codeunit 4162 "Business Skill Builder Impl."
         if Skill.Manual <> TempBusinessSkill.Manual then
             Error(SkillIdentityMismatchErr);
         SkillContent := BusinessSkillImpl.GetContentFromBuffer(TempBusinessSkill);
-        ContentChanged := not BusinessSkillImpl.ContentEquals(BusinessSkillImpl.GetContent(Skill), SkillContent);
+        ContentChanged := not BusinessSkillImpl.ContentEquals(BusinessSkillImpl.GetContentForValidation(Skill), SkillContent);
         VersionChanged := ContentVersionSpecified and (Skill.Version <> TempBusinessSkill.Version);
         Changed := ContentChanged or VersionChanged or (Skill.Title <> TempBusinessSkill.Title) or
             (DescriptionSpecified and (Skill.Description <> TempBusinessSkill.Description)) or
             (ActiveSpecified and (Skill.Status <> TempBusinessSkill.Status)) or
             (ContentLockedSpecified and (Skill."Read-Only" <> TempBusinessSkill."Read-Only"));
         if not Changed then begin
+            ApplyGroups(Skill.ID);
             Created := true;
             exit(Skill.ID);
         end;
@@ -192,6 +238,7 @@ codeunit 4162 "Business Skill Builder Impl."
         Skill.Modify(true);
         if ContentChanged then
             BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
+        ApplyGroups(Skill.ID);
         Created := true;
         exit(Skill.ID);
     end;
@@ -221,6 +268,9 @@ codeunit 4162 "Business Skill Builder Impl."
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
         CallingAppId: Guid;
+        GroupCodes: List of [Code[20]];
+        GroupIds: List of [Integer];
+        CreateChangeType: Enum "Business Skill Change Type";
         Initialized: Boolean;
         Created: Boolean;
         ContentLockedSpecified: Boolean;
