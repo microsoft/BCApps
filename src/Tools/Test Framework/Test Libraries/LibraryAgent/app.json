@@ -30,6 +30,11 @@
       "id": "66d1f41b-f670-4788-a2b3-0f82b4e5c05b",
       "name": "Agent Test Internal Library",
       "publisher": "Microsoft"
+    },
+    {
+      "id": "51544c12-8d55-4097-989d-602f6a350989",
+      "name": "AI Test Toolkit Tests",
+      "publisher": "Microsoft"
     }
   ],
   "screenshots": [],
