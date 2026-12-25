@@ -639,7 +639,6 @@ codeunit 11748 "Install Application CZL"
         UnrelPayerServiceSetupCZL."Public Bank Acc.Chck.Star.Date" := 20140101D;
         UnrelPayerServiceSetupCZL."Public Bank Acc.Check Limit" := 700000;
         UnrelPayerServiceSetupCZL."Unr.Payer Request Record Limit" := UnreliablePayerWSCZL.GetDefaultInputRecordLimit();
-
         if (UnrelPayerServiceSetupCZL."Unreliable Payer Web Service" <> PrevUnrelPayerServiceSetupCZL."Unreliable Payer Web Service") or
            (UnrelPayerServiceSetupCZL.Enabled <> PrevUnrelPayerServiceSetupCZL.Enabled) or
            (UnrelPayerServiceSetupCZL."Public Bank Acc.Chck.Star.Date" <> PrevUnrelPayerServiceSetupCZL."Public Bank Acc.Chck.Star.Date") or
@@ -714,11 +713,10 @@ codeunit 11748 "Install Application CZL"
         end;
 
         PrevStatutoryReportingSetupCZL := StatutoryReportingSetupCZL;
-        StatutoryReportingSetupCZL."VAT Control Report XML Format" := StatutoryReportingSetupCZL."VAT Control Report XML Format"::"03_01_03";
+        StatutoryReportingSetupCZL."VAT Control Report XML Format" := StatutoryReportingSetupCZL."VAT Control Report XML Format"::"03_01_17";
         StatutoryReportingSetupCZL."Simplified Tax Document Limit" := 10000;
         StatutoryReportingSetupCZL."VIES Declaration Report No." := Report::"VIES Declaration CZL";
         StatutoryReportingSetupCZL."VIES Declaration Export No." := Xmlport::"VIES Declaration CZL";
-
         if (StatutoryReportingSetupCZL."VAT Control Report XML Format" <> PrevStatutoryReportingSetupCZL."VAT Control Report XML Format") or
            (StatutoryReportingSetupCZL."Simplified Tax Document Limit" <> PrevStatutoryReportingSetupCZL."Simplified Tax Document Limit") or
            (StatutoryReportingSetupCZL."VIES Declaration Report No." <> PrevStatutoryReportingSetupCZL."VIES Declaration Report No.") or
@@ -815,7 +813,6 @@ codeunit 11748 "Install Application CZL"
             InsertSourceCode(SourceCodeSetup."Close Balance Sheet CZL", CloseBalanceSheetSourceCodeTxt, CloseBalanceSheetSourceCodeDescriptionTxt);
         if SourceCodeSetup."VAT Coeff. Correction CZL" = '' then
             InsertSourceCode(SourceCodeSetup."VAT Coeff. Correction CZL", VATCoeffCorrectionSourceCodeTxt, VATCoeffCorrectionSourceCodeDescriptionTxt);
-
         if (SourceCodeSetup."Purchase VAT Delay CZL" <> PrevSourceCodeSetup."Purchase VAT Delay CZL") or
            (SourceCodeSetup."Sales VAT Delay CZL" <> PrevSourceCodeSetup."Sales VAT Delay CZL") or
            (SourceCodeSetup."VAT LCY Correction CZL" <> PrevSourceCodeSetup."VAT LCY Correction CZL") or
@@ -842,7 +839,6 @@ codeunit 11748 "Install Application CZL"
         InsertSourceCode(SourceCodeSetup."Open Balance Sheet CZL", OpenBalanceSheetSourceCodeTxt, OpenBalanceSheetSourceCodeDescriptionTxt);
         InsertSourceCode(SourceCodeSetup."Close Balance Sheet CZL", CloseBalanceSheetSourceCodeTxt, CloseBalanceSheetSourceCodeDescriptionTxt);
         InsertSourceCode(SourceCodeSetup."VAT Coeff. Correction CZL", VATCoeffCorrectionSourceCodeTxt, VATCoeffCorrectionSourceCodeDescriptionTxt);
-
         if (SourceCodeSetup."Purchase VAT Delay CZL" <> PrevSourceCodeSetup."Purchase VAT Delay CZL") or
            (SourceCodeSetup."Sales VAT Delay CZL" <> PrevSourceCodeSetup."Sales VAT Delay CZL") or
            (SourceCodeSetup."VAT LCY Correction CZL" <> PrevSourceCodeSetup."VAT LCY Correction CZL") or

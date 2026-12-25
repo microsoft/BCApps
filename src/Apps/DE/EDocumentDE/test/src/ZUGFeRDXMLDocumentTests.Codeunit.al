@@ -9,6 +9,7 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
@@ -80,6 +81,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
+        NodeNotFoundErr: Label 'Node not found: %1', Locked = true, Comment = '%1 = XML element XPath';
+        NoFollowingSiblingErr: Label 'Node %1 has no following sibling', Locked = true, Comment = '%1 = XML element XPath';
         DocumentAllowanceChargeTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge', Locked = true;
         InvoiceLineTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem', Locked = true;
         InvoiceLineAllowanceChargeTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge', Locked = true;
@@ -87,6 +90,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         HeaderTradeTaxTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax', Locked = true;
         LineMonetarySummationTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation', Locked = true;
         BilledQuantityTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity', Locked = true;
+        UBLInvoiceTok: Label '<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID xmlns="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">UBL-1</ID></Invoice>', Locked = true;
         TaxCategoryStandardTok: Label 'S', Locked = true;
         ItemChargeReasonTextTok: Label 'Freight surcharge', Locked = true;
         ItemChargeReasonCodeTok: Label 'ZZZ', Locked = true;
@@ -95,6 +99,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         DocumentLineTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem', Locked = true;
         SellerTaxRegistrationTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration/ram:ID', Locked = true;
         BuyerGlobalIdTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:GlobalID', Locked = true;
+        PaymentTermsTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms', Locked = true;
         BuyerLegalOrganizationIdTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedLegalOrganization/ram:ID', Locked = true;
         ShipToGlobalIdTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:GlobalID', Locked = true;
         ShipToTradePartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty', Locked = true;
@@ -423,6 +428,93 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(''));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, BilledQuantityTok, 'unitCode'), StrSubstNo(IncorrectValueErr, BilledQuantityTok));
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, BilledQuantityTok, 'unitCode'), StrSubstNo(IncorrectValueErr, BilledQuantityTok));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithUnmappedUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithMissingUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+        UnitOfMeasure.Delete(true);
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
+    [Test]
+    procedure UnitOfMeasureKeepsInternationalCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := UnitCodeHourTok;
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeHourTok, ExportZUGFeRDDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
     [Test]
     procedure ExportSalesInvoiceWithAlternativeVATCountry()
     var
@@ -1397,6 +1489,75 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] ZUGFeRD Electronic Document is created with due date
         VerifyDueDate(SalesInvoiceHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithDueDateTodayExportsDueDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A due date on the current date is exported as the payment due date (BT-9)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with "Due Date" = today
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Due Date" := Today();
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DueDateDateTime = today
+        VerifyDueDate(Today(), TempXMLBuffer, PaymentTermsTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithoutDueDateOmitsDueDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PaymentTerms: Record "Payment Terms";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] An empty due date is not exported as a payment due date (BT-9), while the payment terms (BT-20) still are
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with "Payment Terms Code" and without a "Due Date"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        PaymentTerms.Get(SalesInvoiceHeader."Payment Terms Code");
+        SalesInvoiceHeader."Due Date" := 0D;
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] SpecifiedTradePaymentTerms holds the payment terms description and no DueDateDateTime
+        Assert.AreEqual(PaymentTerms.Description, GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), StrSubstNo(IncorrectValueErr, PaymentTermsTok + '/ram:Description'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, PaymentTermsTok + '/ram:DueDateDateTime');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithoutDueDateAndPaymentTermsOmitsPaymentTerms()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Without payment terms, due date and mandate reference no empty SpecifiedTradePaymentTerms element is exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice without "Payment Terms Code", "Due Date" and direct debit mandate
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Payment Terms Code" := '';
+        SalesInvoiceHeader."Due Date" := 0D;
+        SalesInvoiceHeader."Direct Debit Mandate ID" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No SpecifiedTradePaymentTerms is exported, and the settlement totals are still exported
+        VerifyNodeDoesNotExist(TempXMLBuffer, PaymentTermsTok);
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, MonetarySummationTok), StrSubstNo(IncorrectValueErr, MonetarySummationTok));
     end;
 
     [Test]
@@ -2620,6 +2781,32 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatWithoutDueDateAndPaymentTermsOmitsPaymentTerms()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Without payment terms and due date no empty SpecifiedTradePaymentTerms element is exported for a credit memo
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo without "Payment Terms Code" and without "Due Date"
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesHeader."Payment Terms Code" := '';
+        SalesHeader.Modify();
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesCrMemoHeader."Due Date" := 0D;
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No SpecifiedTradePaymentTerms is exported, and the settlement totals are still exported
+        VerifyNodeDoesNotExist(TempXMLBuffer, PaymentTermsTok);
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, MonetarySummationTok), StrSubstNo(IncorrectValueErr, MonetarySummationTok));
+    end;
+
+    [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyTaxTotal();
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
@@ -3141,6 +3328,83 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceWithMandateWithoutPaymentMeansCodeInZUGFeRDFormatExportsDirectDebit();
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        BankAccount: Record "Bank Account";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO 662506] Posted sales invoice with a direct debit mandate and no payment means code on the payment method is exported as SEPA direct debit
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a Payment Method without Payment Means Code, a Direct Debit Mandate, and a company Bank Account with a Creditor No.
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithDirectDebit(LibraryEDocDE.CreatePaymentMethodWithMeansCode(''), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Type code is 59 with the mandate reference (BT-89), creditor identifier (BT-90) and customer account as payer (BT-91)
+        VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceWithMandateWithoutPaymentMeansCodeInZUGFeRDFormatExportsDirectDebit();
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        BankAccount: Record "Bank Account";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CompanyBankAccountCode: Code[20];
+    begin
+        // [SCENARIO 662506] Posted service invoice with a direct debit mandate and no payment means code on the payment method is exported as SEPA direct debit
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a Payment Method without Payment Means Code, a Direct Debit Mandate, and a company Bank Account with a Creditor No.
+        ServiceInvoiceHeader.Get(CreateAndPostServiceInvoiceWithDirectDebit(LibraryEDocDE.CreatePaymentMethodWithMeansCode(''), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Type code is 59 with the mandate reference (BT-89), creditor identifier (BT-90) and customer account as payer (BT-91)
+        VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceWithMandateAndCreditTransferCodeInZUGFeRDFormatKeepsCreditTransfer();
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        BankAccount: Record "Bank Account";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CompanyBankAccountCode: Code[20];
+        SettlementTok: Text;
+    begin
+        // [SCENARIO 662506] A payment means code configured on the payment method wins over the direct debit mandate fallback
+        Initialize();
+        SettlementTok := '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement';
+
+        // [GIVEN] Posted Sales Invoice with a Payment Method with Payment Means Code 58 and a Direct Debit Mandate
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceWithDirectDebit(LibraryEDocDE.CreatePaymentMethodWithMeansCode('58'), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+        BankAccount.Get(CompanyBankAccountCode);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Type code is 58 with the company account as payee and without mandate, creditor or payer data
+        VerifyPaymentMeans(TempXMLBuffer, SettlementTok, BankAccount.IBAN, '');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount'), 'PayerPartyDebtorFinancialAccount must not be exported for credit transfer.');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:SpecifiedTradePaymentTerms/ram:DirectDebitMandateID'), 'DirectDebitMandateID must not be exported for credit transfer.');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, SettlementTok + '/ram:CreditorReferenceID'), 'CreditorReferenceID must not be exported for credit transfer.');
+    end;
+
+    [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyPaymentTerms();
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
@@ -3608,6 +3872,215 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
     #endregion
+
+    #region ExtensibilityEvents
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatUsesValuesFromTradeAgreementAndDeliveryEvents()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerName: Text[100];
+        ExternalDocumentNo: Code[35];
+        ShipToName: Text[100];
+        ShipToCity: Text[30];
+        ActualDeliveryDate: Date;
+    begin
+        // [SCENARIO] Values passed back by subscribers of the trade agreement and trade delivery events of a sales invoice are exported instead of the document values
+        Initialize();
+
+        // [GIVEN] Create and Post Sales Invoice.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] Subscribers pass back a buyer name, a purchase order reference, a deliver-to name and city and an actual delivery date
+        GenerateEventOverrideValues(CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+        LibraryEDocDE.SetZUGFeRDValueOverrides(CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] The values passed back by the subscribers are exported
+        VerifyEventOverrideValues(TempXMLBuffer, CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatUsesValuesFromTradeAgreementAndDeliveryEvents()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerName: Text[100];
+        ExternalDocumentNo: Code[35];
+        ShipToName: Text[100];
+        ShipToCity: Text[30];
+        ActualDeliveryDate: Date;
+    begin
+        // [SCENARIO] Values passed back by subscribers of the trade agreement and trade delivery events of a sales cr. memo are exported instead of the document values
+        Initialize();
+
+        // [GIVEN] Create and Post sales cr. memo.
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] Subscribers pass back a buyer name, a purchase order reference, a deliver-to name and city and an actual delivery date
+        GenerateEventOverrideValues(CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+        LibraryEDocDE.SetZUGFeRDValueOverrides(CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        BindSubscription(LibraryEDocDE);
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] The values passed back by the subscribers are exported
+        VerifyEventOverrideValues(TempXMLBuffer, CustomerName, ExternalDocumentNo, ShipToName, ShipToCity, ActualDeliveryDate);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatUsesBuyerEMailFromTradeAgreementEvent()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerEmail: Text[250];
+    begin
+        // [SCENARIO] A buyer e-mail passed back by a subscriber of the trade agreement event is exported as contact e-mail (BT-58) and as buyer electronic address (BT-49)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice for a customer whose buyer electronic address is the e-mail
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithBuyerAddresses(true, false));
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [GIVEN] A subscriber passes back a different buyer e-mail
+        CustomerEmail := LibraryUtility.GenerateRandomEmail();
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+        LibraryEDocDE.SetZUGFeRDCustomerEmailOverride(CustomerEmail);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] The contact e-mail and the buyer electronic address are the e-mail passed back by the subscriber
+        Assert.AreEqual(CustomerEmail, GetNodeByPathWithError(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(IncorrectValueErr, BuyerContactEMailTok));
+        Assert.AreEqual(CustomerEmail, GetNodeByPathWithError(TempXMLBuffer, BuyerURIIDTok), StrSubstNo(IncorrectValueErr, BuyerURIIDTok));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatKeepsDespatchAdviceAddedByDeliveryEvent()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        DespatchAdviceID: Text[35];
+    begin
+        // [SCENARIO] A despatch advice reference added to ram:ApplicableHeaderTradeDelivery of a sales invoice is exported at its schema-valid position
+        Initialize();
+
+        // [GIVEN] Create and Post Sales Invoice.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] A subscriber adds a despatch advice reference (BT-16) to the delivery element
+        DespatchAdviceID := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+        LibraryEDocDE.SetZUGFeRDDespatchAdviceID(DespatchAdviceID);
+
+        // [WHEN] Export ZUGFeRD Electronic Document, which validates it against the CII schema.
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] The despatch advice reference directly follows the actual delivery event
+        VerifyEventAddedDespatchAdvice(TempXMLBuffer, DespatchAdviceID);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInZUGFeRDFormatPassesServiceHeaderToTradeEvents()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] The trade agreement and trade delivery events carry the posted service invoice, not the sales invoice header it is transferred to for the export
+        Initialize();
+
+        // [GIVEN] Create and Post Service Invoice.
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        BindSubscription(LibraryEDocDE);
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] All three events carried the posted service invoice
+        VerifyTradeEventsHeaderRecordId(ServiceInvoiceHeader.RecordId());
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInZUGFeRDFormatPassesServiceHeaderToTradeEvents()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] The trade agreement and trade delivery events carry the posted service cr. memo, not the sales cr. memo header it is transferred to for the export
+        Initialize();
+
+        // [GIVEN] Create and Post service cr. memo.
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        BindSubscription(LibraryEDocDE);
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] All three events carried the posted service cr. memo
+        VerifyTradeEventsHeaderRecordId(ServiceCrMemoHeader.RecordId());
+    end;
+
+    [Test]
+    procedure ReusedInstanceDirectCallPassesGivenHeaderToTradeEvents()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempSalesInvoiceLine: Record "Sales Invoice Line" temporary;
+        Currency: Record Currency;
+        ReusedExportZUGFeRDDocument: Codeunit "Export ZUGFeRD Document";
+        TempBlob: Codeunit "Temp Blob";
+        RootXMLNode: XmlElement;
+        XmlOutStream: OutStream;
+        LineAmount: Dictionary of [Decimal, Decimal];
+        LineVATAmount: Dictionary of [Decimal, Decimal];
+        LineAmounts: Dictionary of [Text, Decimal];
+        LineDiscAmount: Dictionary of [Decimal, Decimal];
+    begin
+        // [SCENARIO] A direct InsertSupplyChainTradeTransaction call on a reused instance passes its own header to the trade agreement
+        // and trade delivery events, not the source document of an earlier CreateXML.
+        Initialize();
+
+        // [GIVEN] A posted service invoice and a posted sales invoice
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] A first export of the service invoice on this instance
+        TempBlob.CreateOutStream(XmlOutStream);
+        ReusedExportZUGFeRDDocument.CreateXML(ServiceInvoiceHeader, XmlOutStream);
+
+        // [WHEN] The same instance builds the trade transaction for the sales invoice directly, without CreateXML
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName(Amount), 0);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Inv. Discount Amount"), 0);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Amount Including VAT"), 0);
+        RootXMLNode := XmlElement.Create('Root');
+        LibraryEDocDE.ClearZUGFeRDOverrides();
+        BindSubscription(LibraryEDocDE);
+        ReusedExportZUGFeRDDocument.InsertSupplyChainTradeTransaction(RootXMLNode, SalesInvoiceHeader, TempSalesInvoiceLine, '', Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+        UnbindSubscription(LibraryEDocDE);
+
+        // [THEN] All three events carried the sales invoice passed to the direct call, not the earlier service invoice
+        VerifyTradeEventsHeaderRecordId(SalesInvoiceHeader.RecordId());
+    end;
+    #endregion
+
     #region InvoiceDiscount
 
     [Test]
@@ -4998,6 +5471,402 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
     #endregion
 
+    #region ServiceSetup
+    [Test]
+    procedure SelectingZUGFeRDFormatSetsZUGFeRDDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing ZUGFeRD as the document format of a service also chooses ZUGFeRD as its draft format
+        Initialize();
+
+        // [GIVEN] A new e-document service without a draft format
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+
+        // [WHEN] ZUGFeRD is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The draft format is ZUGFeRD, so import process Version 2.0 can read the received documents into a draft
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, NewEDocumentService."Read into Draft Impl.", 'Choosing ZUGFeRD as the document format must choose ZUGFeRD as the draft format.');
+    end;
+
+    [Test]
+    procedure SelectingZUGFeRDFormatKeepsChosenDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing ZUGFeRD as the document format keeps a draft format that was already chosen
+        Initialize();
+
+        // [GIVEN] A new e-document service whose draft format is PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        NewEDocumentService.Modify();
+
+        // [WHEN] ZUGFeRD is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The chosen draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing ZUGFeRD as the document format must keep the chosen draft format.');
+    end;
+
+    [Test]
+    procedure SwitchingFromXRechnungToZUGFeRDSetsZUGFeRDDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format from XRechnung to ZUGFeRD also switches the draft format to ZUGFeRD
+        Initialize();
+
+        // [GIVEN] A service whose document format is XRechnung, with the draft format that XRechnung chose
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [WHEN] The document format is switched to ZUGFeRD
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The draft format follows the new document format
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must replace the draft format of the previous document format.');
+    end;
+
+    #endregion
+
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
+    begin
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
+    end;
+
+    #region ImportFromPDF
+    [Test]
+    procedure ZUGFeRDPdfIsStructuredFromItsEmbeddedInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] Import process Version 2.0 structures a received ZUGFeRD PDF from the invoice embedded in it instead of from the rendered page
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD PDF of a posted sales invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+
+        // [GIVEN] The PDF received as an e-document of a service with import process Version 2.0, without a structure implementation
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] ZUGFeRD structures the e-document and reads it into a draft
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::ZUGFeRD, EDocument."Structure Data Impl.", 'A PDF with an embedded ZUGFeRD invoice must be structured by ZUGFeRD.');
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, EDocument."Read into Draft Impl.", 'A PDF with an embedded ZUGFeRD invoice must be read into a draft by ZUGFeRD.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The ZUGFeRD PDF must be structured.');
+
+        // [THEN] The structured data is the Cross Industry Invoice embedded in the PDF
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::XML, EDocDataStorage."File Format", 'The structured data must be the embedded XML.');
+        Assert.IsTrue(ReadDataStorage(EDocDataStorage).Contains(SalesInvoiceHeader."No."), 'The structured data must be the invoice embedded in the PDF.');
+    end;
+
+    [Test]
+    procedure PdfWithoutEmbeddedInvoiceKeepsPreferredStructureImplementation()
+    var
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF without an embedded ZUGFeRD invoice keeps the preferred structure implementation of PDF files
+        Initialize();
+
+        // [GIVEN] A PDF without an embedded invoice, received as an e-document
+        CreatePdfWithoutAttachment(TempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] ZUGFeRD is not chosen and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF without an embedded ZUGFeRD invoice must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure PdfWithEmbeddedNonCIIInvoiceKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        UBLLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentTempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF whose embedded XML is not a Cross Industry Invoice is not structured as ZUGFeRD
+        Initialize();
+
+        // [GIVEN] A PDF of a posted sales invoice that embeds a UBL invoice instead of a ZUGFeRD invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        UBLLibraryEDocDE.SetEmbeddedZUGFeRDXml(UBLInvoiceTok);
+        BindSubscription(UBLLibraryEDocDE);
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(UBLLibraryEDocDE);
+        Assert.IsTrue(PDFDocument.GetDocumentAttachmentStream(TempBlob.CreateInStream(), AttachmentTempBlob), 'The PDF must embed an invoice attachment.');
+
+        // [GIVEN] The PDF received as an e-document
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] ZUGFeRD is not chosen and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF whose embedded XML is not a Cross Industry Invoice must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPdfWithFurtherAttachmentIsStructuredFromItsInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        AttachmentLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        StructuredContent: Text;
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received ZUGFeRD PDF that embeds a further file before the invoice is structured from the invoice
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD PDF of a posted sales invoice with a document attachment, which the export writes into the invoice XML
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'timesheet.csv');
+
+        // [GIVEN] The PDF embeds a delivery note XML before the invoice XML
+        UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"ZUGFeRD Custom Sales Invoice");
+        AttachmentLibraryEDocDE.SetAddedPdfAttachment('delivery-note.xml', '<DeliveryNote/>');
+        BindSubscription(AttachmentLibraryEDocDE);
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(AttachmentLibraryEDocDE);
+        Assert.AreEqual(2, PDFDocument.GetAttachmentNames(TempBlob.CreateInStream()).Count(), 'The PDF must embed the delivery note and the invoice.');
+
+        // [GIVEN] The PDF received as an e-document of a service with import process Version 2.0
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] ZUGFeRD structures the e-document from the invoice, including its document attachment
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::ZUGFeRD, EDocument."Structure Data Impl.", 'A ZUGFeRD PDF with a further attachment must be structured by ZUGFeRD.');
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        StructuredContent := ReadDataStorage(EDocDataStorage);
+        Assert.IsTrue(StructuredContent.Contains(SalesInvoiceHeader."No."), 'The structured data must be the invoice embedded in the PDF.');
+        Assert.IsTrue(StructuredContent.Contains('timesheet.csv'), 'The structured data must keep the document attachment of the invoice.');
+        Assert.IsFalse(StructuredContent.Contains('DeliveryNote'), 'The further attachment must not be used as the structured data.');
+    end;
+
+    [Test]
+    procedure CorruptPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        PdfTempBlob: Codeunit "Temp Blob";
+        CorruptPdfTempBlob: Codeunit "Temp Blob";
+        PdfInStream: InStream;
+        CorruptPdfOutStream: OutStream;
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF that cannot be read keeps the preferred structure implementation instead of failing the import
+        Initialize();
+
+        // [GIVEN] The first half of a ZUGFeRD PDF, received as an e-document
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, PdfTempBlob);
+        PdfTempBlob.CreateInStream(PdfInStream);
+        CorruptPdfTempBlob.CreateOutStream(CorruptPdfOutStream);
+        CopyStream(CorruptPdfOutStream, PdfInStream, PdfTempBlob.Length() div 2);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, CorruptPdfTempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] No error is raised and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF that cannot be read must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure PasswordProtectedPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        PasswordLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF that is protected by a password keeps the preferred structure implementation instead of failing the import
+        Initialize();
+
+        // [GIVEN] A password-protected PDF, received as an e-document
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"ZUGFeRD Custom Sales Invoice");
+        PasswordLibraryEDocDE.SetPdfPassword(LibraryUtility.GenerateGUID());
+        BindSubscription(PasswordLibraryEDocDE);
+        ExportZUGFeRDDocument.GenerateSalesInvoicePDFAttachment(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(PasswordLibraryEDocDE);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] No error is raised and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A password-protected PDF must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure EmbeddedInvoiceIsOnlyLookedUpInPdfFiles()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] ZUGFeRD is only chosen for files received as PDF
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD PDF received as an e-document whose file format is XML
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] The preferred implementation of the file format is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::"Already Structured", EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::"Already Structured"),
+            'ZUGFeRD must only be chosen for files received as PDF.');
+    end;
+
+    [Test]
+    procedure OrdinaryPdfThatReplacesZUGFeRDPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OrdinaryPdfTempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] An ordinary PDF that replaces a ZUGFeRD PDF is not structured as ZUGFeRD
+        Initialize();
+
+        // [GIVEN] An e-document whose received ZUGFeRD PDF was structured from its embedded invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        CreatePdfWithoutAttachment(OrdinaryPdfTempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Structure Data Impl.", "Structure Received E-Doc."::ZUGFeRD);
+
+        // [WHEN] A PDF without an embedded invoice replaces the source document
+        EDocImport.UploadDocument(EDocument, EDocument.GetEDocumentService(), 'Scan.pdf', OrdinaryPdfTempBlob.CreateInStream());
+
+        // [THEN] Neither the structure implementation nor the draft implementation of the ZUGFeRD PDF is kept
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation of the replaced PDF must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::Unspecified, EDocument."Read into Draft Impl.", 'The draft implementation of the replaced PDF must not be kept.');
+
+        // [THEN] The preferred implementation structures the new PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'The PDF that replaced the ZUGFeRD PDF must keep the preferred structure implementation.');
+    end;
+    #endregion
+
+    local procedure ExportInvoicePdf(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        EDocument: Record "E-Document";
+        SourceDocumentHeader: RecordRef;
+        SourceDocumentLines: RecordRef;
+    begin
+        SourceDocumentHeader.GetTable(SalesInvoiceHeader);
+        SourceDocumentLines.GetTable(SalesInvoiceLine);
+        ZUGFeRDFormat.Create(EDocumentService, EDocument, SourceDocumentHeader, SourceDocumentLines, TempBlob);
+    end;
+
+    local procedure CreatePdfWithoutAttachment(var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceRecordRef: RecordRef;
+        PdfOutStream: OutStream;
+    begin
+        // Printing outside of the e-document export does not embed the ZUGFeRD XML
+        SalesInvoiceHeader.SetRange("No.", CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceRecordRef.GetTable(SalesInvoiceHeader);
+        TempBlob.CreateOutStream(PdfOutStream);
+        Report.SaveAs(Report::"Standard Sales - Invoice", '', ReportFormat::Pdf, PdfOutStream, SalesInvoiceRecordRef);
+    end;
+
+    local procedure CreateReceivedEDocument(var EDocument: Record "E-Document"; var EDocDataStorage: Record "E-Doc. Data Storage"; TempBlob: Codeunit "Temp Blob"; FileFormat: Enum "E-Doc. File Format")
+    var
+        ImportV2EDocumentService: Record "E-Document Service";
+        EDocLogRecord: Record "E-Document Log";
+        EDocumentLog: Codeunit "E-Document Log";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        // The test runner restricts the permissions, and users cannot insert e-documents directly
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        ImportV2EDocumentService.Get(LibraryEdocument.CreateService("E-Document Format"::Mock, "Service Integration"::"No Integration", "E-Document Import Process"::"Version 2.0"));
+        LibraryEdocument.CreateInboundEDocument(EDocument, ImportV2EDocumentService);
+        EDocumentLog.SetBlob('Invoice.pdf', FileFormat, TempBlob);
+        EDocumentLog.SetFields(EDocument, ImportV2EDocumentService);
+        EDocLogRecord := EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Imported, Enum::"Import E-Doc. Proc. Status"::Unprocessed);
+        EDocument."Unstructured Data Entry No." := EDocLogRecord."E-Doc. Data Storage Entry No.";
+        EDocument."File Name" := 'Invoice.pdf';
+        EDocument.Modify();
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Unprocessed);
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+    end;
+
+    local procedure RunStructureReceivedDataStep(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+    end;
+
+    local procedure ReadDataStorage(EDocDataStorage: Record "E-Doc. Data Storage") Content: Text
+    var
+        ContentTextBuilder: TextBuilder;
+        DataInStream: InStream;
+        Line: Text;
+    begin
+        EDocDataStorage.GetTempBlob().CreateInStream(DataInStream, TextEncoding::UTF8);
+        while not DataInStream.EOS() do begin
+            DataInStream.ReadText(Line);
+            ContentTextBuilder.AppendLine(Line);
+        end;
+        Content := ContentTextBuilder.ToText();
+    end;
+
     #region BuyerElectronicAddress
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatWithRoutingNoWithoutEMail()
@@ -5791,12 +6660,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     local procedure CreateAndPostSalesInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
+    begin
+        exit(CreateAndPostSalesInvoiceWithDirectDebit(LibraryEDocDE.CreateDirectDebitPaymentMethod(), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+    end;
+
+    local procedure CreateAndPostSalesInvoiceWithDirectDebit(PaymentMethodCode: Code[10]; var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     var
         SalesHeader: Record "Sales Header";
-        PaymentMethodCode: Code[10];
         CustomerNo: Code[20];
     begin
-        PaymentMethodCode := LibraryEDocDE.CreateDirectDebitPaymentMethod();
         CustomerNo := LibraryEDocDE.AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, CreateCustomer(), PaymentMethodCode);
         CompanyBankAccountCode := CreateCreditorBankAccount();
         CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo);
@@ -5809,12 +6681,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     local procedure CreateAndPostServiceInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
+    begin
+        exit(CreateAndPostServiceInvoiceWithDirectDebit(LibraryEDocDE.CreateDirectDebitPaymentMethod(), SEPADirectDebitMandate, CustomerBankAccount, CompanyBankAccountCode));
+    end;
+
+    local procedure CreateAndPostServiceInvoiceWithDirectDebit(PaymentMethodCode: Code[10]; var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     var
         ServiceHeader: Record "Service Header";
-        PaymentMethodCode: Code[10];
         CustomerNo: Code[20];
     begin
-        PaymentMethodCode := LibraryEDocDE.CreateDirectDebitPaymentMethod();
         CustomerNo := LibraryEDocDE.AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, CreateCustomer(), PaymentMethodCode);
         CompanyBankAccountCode := CreateCreditorBankAccount();
         CreateServiceHeader(ServiceHeader, CustomerNo);
@@ -5939,6 +6814,20 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20]
     begin
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
+    end;
+
+    local procedure PostGLSalesInvoiceWithUnitOfMeasure(UoMCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", UoMCode);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
     local procedure CreateSalesDocumentWithoutPhone(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
@@ -6810,6 +7699,77 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         Path := DocumentTok + '/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerOrderReferencedDocument/ram:IssuerAssignedID';
         Assert.AreEqual(ExternalDocumentNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure GenerateEventOverrideValues(var CustomerName: Text[100]; var ExternalDocumentNo: Code[35]; var ShipToName: Text[100]; var ShipToCity: Text[30]; var ActualDeliveryDate: Date)
+    begin
+        CustomerName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(CustomerName));
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ShipToName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(ShipToName));
+        ShipToCity := CopyStr(LibraryUtility.GenerateRandomText(20), 1, MaxStrLen(ShipToCity));
+        // A fixed date before the work date, so it differs from the shipment date of the posted document.
+        ActualDeliveryDate := CalcDate('<-5D>', WorkDate());
+    end;
+
+    local procedure VerifyEventOverrideValues(var TempXMLBuffer: Record "XML Buffer" temporary; CustomerName: Text; ExternalDocumentNo: Code[35]; ShipToName: Text; ShipToCity: Text; ActualDeliveryDate: Date)
+    var
+        TradeTransactionTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction', Locked = true;
+        Path: Text;
+    begin
+        Path := TradeTransactionTok + '/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:Name';
+        Assert.AreEqual(CustomerName, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        VerifyBuyerOrderReference(ExternalDocumentNo, TempXMLBuffer, '/rsm:CrossIndustryInvoice');
+        Path := TradeTransactionTok + '/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:Name';
+        Assert.AreEqual(ShipToName, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := TradeTransactionTok + '/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:PostalTradeAddress/ram:CityName';
+        Assert.AreEqual(ShipToCity, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := TradeTransactionTok + '/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString';
+        Assert.AreEqual(FormatDate(ActualDeliveryDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyEventAddedDespatchAdvice(var TempXMLBuffer: Record "XML Buffer" temporary; DespatchAdviceID: Text)
+    var
+        TradeDeliveryTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery', Locked = true;
+        Path: Text;
+    begin
+        Path := TradeDeliveryTok + '/ram:DespatchAdviceReferencedDocument/ram:IssuerAssignedID';
+        Assert.AreEqual(DespatchAdviceID, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := TradeDeliveryTok + '/ram:DespatchAdviceReferencedDocument';
+        Assert.AreEqual(Path, GetNextSiblingPath(TempXMLBuffer, TradeDeliveryTok + '/ram:ActualDeliverySupplyChainEvent'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    local procedure VerifyTradeEventsHeaderRecordId(ExpectedHeaderRecordId: RecordId)
+    var
+        TradeAgreementHeaderRecordId: RecordId;
+        TradeDeliveryValuesHeaderRecordId: RecordId;
+        TradeDeliveryElementHeaderRecordId: RecordId;
+    begin
+        LibraryEDocDE.GetCapturedZUGFeRDTradeHeaderRecordIds(TradeAgreementHeaderRecordId, TradeDeliveryValuesHeaderRecordId, TradeDeliveryElementHeaderRecordId);
+        Assert.AreEqual(ExpectedHeaderRecordId, TradeAgreementHeaderRecordId, 'OnInsertApplicableHeaderTradeAgreementOnBeforeCreateElement carried the wrong header');
+        Assert.AreEqual(ExpectedHeaderRecordId, TradeDeliveryValuesHeaderRecordId, 'OnInsertApplicableHeaderTradeDeliveryOnBeforeCreateElement carried the wrong header');
+        Assert.AreEqual(ExpectedHeaderRecordId, TradeDeliveryElementHeaderRecordId, 'OnInsertApplicableHeaderTradeDeliveryOnBeforeAddToRoot carried the wrong header');
+    end;
+
+    local procedure GetNextSiblingPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
+    var
+        ParentEntryNo: Integer;
+        EntryNo: Integer;
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, XPath);
+        if not TempXMLBuffer.FindFirst() then
+            Error(NodeNotFoundErr, XPath);
+        ParentEntryNo := TempXMLBuffer."Parent Entry No.";
+        EntryNo := TempXMLBuffer."Entry No.";
+
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange("Parent Entry No.", ParentEntryNo);
+        TempXMLBuffer.SetFilter("Entry No.", '>%1', EntryNo);
+        if not TempXMLBuffer.FindFirst() then
+            Error(NoFollowingSiblingErr, XPath);
+        exit(TempXMLBuffer.Path);
     end;
 
     local procedure VerifySellerData(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);

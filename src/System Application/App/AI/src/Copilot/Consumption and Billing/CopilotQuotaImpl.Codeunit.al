@@ -50,10 +50,8 @@ codeunit 7786 "Copilot Quota Impl."
     procedure IsV2ConsumptionActive(): Boolean
     var
         ALCopilotFunctions: DotNet ALCopilotFunctions;
-        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
-        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota();
-        exit(AIConsumptionQuotaResult.IsActive());
+        exit(ALCopilotFunctions.IsAIConsumptionV2Active());
     end;
 
     procedure CanConsume(): Boolean
@@ -62,6 +60,16 @@ codeunit 7786 "Copilot Quota Impl."
         AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
     begin
         AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota();
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
+    end;
+
+    [NonDebuggable]
+    procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
+    begin
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
         exit(EvaluateCanConsume(AIConsumptionQuotaResult));
     end;
 
@@ -107,7 +115,10 @@ codeunit 7786 "Copilot Quota Impl."
         if AIConsumptionQuotaResult.IsActive() then begin
             CanConsumeQuota := AIConsumptionQuotaResult.CanConsume();
             HasSetupBilling := AIConsumptionQuotaResult.HasBillingPolicy();
-            // The credit limit and the consumed credits are -1 when unknown or not applicable, for example beyond the monthly trial.
+            if AIConsumptionQuotaResult.IsExternalQuotaUnavailable() then
+                exit(true);
+
+            // The credit limit and the consumed credits are -1 when unknown or not applicable, for example beyond the monthly evaluation quota.
             if AIConsumptionQuotaResult.AICreditLimit() > 0 then
                 if AIConsumptionQuotaResult.ConsumedAICredits() >= 0 then begin
                     QuotaUsedPercentage := AIConsumptionQuotaResult.ConsumedAICredits() / AIConsumptionQuotaResult.AICreditLimit() * 100;
@@ -213,6 +224,30 @@ codeunit 7786 "Copilot Quota Impl."
             UniqueID,
             ExcludeFromBilling
         );
+    end;
+
+    [NonDebuggable]
+    procedure LogEntraUserAIConsumption(CopilotCapability: Enum "Copilot Capability"; ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; AgentTaskId: BigInteger; Metadata: Text; Description: Text; IsFeatureTrial: Boolean; CallerModuleInfo: ModuleInfo)
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if not CopilotCapabilityImpl.IsCapabilityRegistered(CopilotCapability, CallerModuleInfo) then
+            Session.LogMessage('0000XM2', StrSubstNo(CapabilityNotRegisteredTelemetryMsg, CopilotCapability), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CopilotCapabilityImpl.GetCopilotCategory());
+
+        ALCopilotFunctions.RecordAIConsumption(
+            ConsumptionId,
+            ConsumptionSessionId,
+            InteractionId,
+            CorrelationId,
+            CopilotCapabilityImpl.CapabilityToEnumName(CopilotCapability),
+            CallerModuleInfo.Id(),
+            ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId,
+            ConsumptionEntraPrincipalDisplayName,
+            AgentTaskId,
+            Metadata,
+            Description,
+            IsFeatureTrial);
     end;
 
     procedure IsAgentUserAIConsumptionLogged(UniqueID: Text[1024]): Boolean

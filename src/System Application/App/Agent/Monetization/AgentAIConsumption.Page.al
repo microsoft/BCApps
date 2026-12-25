@@ -6,22 +6,23 @@
 namespace System.Agents;
 
 using System.Agents.Troubleshooting;
-using System.Environment.Consumption;
 
 /// <summary>
-/// This page is showing AI credit consumption per agent or per agent task when the new AI consumption model is active for the tenant.
+/// Shows retained consumption summaries per agent or per agent task when the new AI consumption model is active for the tenant.
 /// </summary>
+/// <remarks>
+/// The virtual table selects its consumption model for the session. After activation, start a new session for a consistent view.
+/// </remarks>
 page 4302 "Agent AI Consumption"
 {
     PageType = Worksheet;
     ApplicationArea = All;
-    SourceTable = "AI Consumption Log Entry";
+    SourceTable = "Agent Task Consumption";
     Caption = 'Agent consumption overview';
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "AI Consumption Log Entry" = r,
-                  tabledata "Agent Task" = r;
-    SourceTableView = sorting("Reporting State", Id) order(descending);
+    Permissions = tabledata "Agent Task" = r;
+    SourceTableView = sorting("Consumption Timestamp") order(descending);
     InsertAllowed = false;
     ModifyAllowed = false;
     DeleteAllowed = false;
@@ -39,7 +40,7 @@ page 4302 "Agent AI Consumption"
                 {
                     ApplicationArea = All;
                     Caption = 'Start date';
-                    ToolTip = 'Specifies the start date for filtering the consumption data.';
+                    ToolTip = 'Specifies the start date for filtering summaries by their first consumption.';
 
                     trigger OnValidate()
                     begin
@@ -51,7 +52,7 @@ page 4302 "Agent AI Consumption"
                 {
                     ApplicationArea = All;
                     Caption = 'End date';
-                    ToolTip = 'Specifies the end date for filtering the consumption data.';
+                    ToolTip = 'Specifies the end date for filtering summaries by their first consumption.';
 
                     trigger OnValidate()
                     begin
@@ -63,23 +64,22 @@ page 4302 "Agent AI Consumption"
             repeater(GroupName)
             {
                 Editable = false;
-                field(ConsumptionDateTime; Rec."Consumption DateTime")
+                field(ConsumptionDateTime; Rec."Consumption Timestamp")
                 {
-                    Caption = 'Created at';
-                    ToolTip = 'Specifies the date and time when the consumption was created.';
+                    Caption = 'First consumption';
+                    ToolTip = 'Specifies the first consumption date and time. The whole summary is attributed to its first consumption.';
                 }
-                // TODO: Define the final caption for AI credits ("Copilot credits" or "AI credits").
-                field(Credits; Rec."AI Credits")
+                field(Credits; Rec."Copilot Credits")
                 {
                     AutoFormatType = 0;
                     DecimalPlaces = 0 : 2;
                     Caption = 'Copilot credits';
-                    ToolTip = 'Specifies the number of Copilot credits consumed. Credits are calculated when the consumption is reported, so the latest consumption can take a few minutes to show.';
+                    ToolTip = 'Specifies the Copilot credits in the retained consumption summary. Credits appear after reporting, which can take a few minutes.';
                 }
                 field(CreditSource; Rec."Credit Source")
                 {
                     Caption = 'Credit source';
-                    ToolTip = 'Specifies the source of the credits that cover the consumption, such as the monthly trial or billed credits.';
+                    ToolTip = 'Specifies the source of the credits that cover the consumption, such as the monthly evaluation quota or billed credits.';
                 }
                 field("Company Name"; Rec."Company Name")
                 {
@@ -87,7 +87,7 @@ page 4302 "Agent AI Consumption"
                     Caption = 'Company name';
                     ToolTip = 'Specifies the name of the company in which the credits were consumed.';
                 }
-                field(ResourceName; Rec."Resource Name")
+                field(ResourceName; Rec."Feature Name")
                 {
                     Caption = 'Resource name';
                     ToolTip = 'Specifies the name of the resource that consumed the credits. This is typically the type of the agent that performed the operation.';
@@ -97,17 +97,17 @@ page 4302 "Agent AI Consumption"
                     Caption = 'User name';
                     ToolTip = 'Specifies the name of the user who performed the operation.';
                 }
-                field(AppName; Rec."App Name")
+                field(AppName; Rec."Agent App Name")
                 {
                     Caption = 'App name';
-                    ToolTip = 'Specifies the name of the app that consumed the credits.';
+                    ToolTip = 'Specifies the name of the app that defines the agent, or the app recorded with the consumption if the agent no longer exists.';
                 }
-                field(AppPublisher; Rec."App Publisher")
+                field(AppPublisher; Rec."Agent App Publisher")
                 {
                     Caption = 'App publisher';
-                    ToolTip = 'Specifies the publisher of the app that consumed the credits.';
+                    ToolTip = 'Specifies the publisher of the app that defines the agent, or the app recorded with the consumption if the agent no longer exists.';
                 }
-                field("Agent Task ID"; Rec."Agent Task Id")
+                field("Agent Task ID"; Rec."Task ID")
                 {
                     Caption = 'Agent task ID';
                     ToolTip = 'Specifies the ID of the agent task that consumed the credits.';
@@ -154,19 +154,7 @@ page 4302 "Agent AI Consumption"
                                 {
                                     Caption = 'Date range';
                                     Editable = false;
-                                    ToolTip = 'Specifies the date range for the consumption data.';
-                                }
-                            }
-                            group(TotalEntriesTaskGroup)
-                            {
-                                ShowCaption = false;
-                                Visible = FilteredToTask;
-
-                                field(TotalEntriesTask; TotalEntriesCount)
-                                {
-                                    Caption = 'Number of entries';
-                                    Editable = false;
-                                    ToolTip = 'Specifies the total number of entries.';
+                                    ToolTip = 'Specifies the date range for the consumption summaries, attributed to their first consumption.';
                                 }
                             }
                         }
@@ -175,20 +163,13 @@ page 4302 "Agent AI Consumption"
                             ShowCaption = false;
                             Visible = not FilteredToTask;
 
-                            field(TotalEntries; TotalEntriesCount)
-                            {
-                                Caption = 'Number of entries';
-                                Editable = false;
-                                ToolTip = 'Specifies the total number of entries.';
-                            }
-
                             field(TotalCopilotCredits; TotalEntriesCredits)
                             {
                                 Caption = 'Total Copilot credits';
                                 AutoFormatType = 0;
                                 DecimalPlaces = 0 : 2;
                                 Editable = false;
-                                ToolTip = 'Specifies the total number of Copilot credits consumed.';
+                                ToolTip = 'Specifies the Copilot credits in the retained consumption summaries within the current filters. Totals can decrease as history expires.';
                             }
                         }
                         group(TotalTaskConsumedCreditsGroup)
@@ -215,7 +196,7 @@ page 4302 "Agent AI Consumption"
                                     DecimalPlaces = 0 : 2;
                                     Caption = 'Total task Copilot credits';
                                     Editable = false;
-                                    ToolTip = 'Specifies the total number of Copilot credits consumed by the agent task.';
+                                    ToolTip = 'Specifies the Copilot credits for the agent task within the current filters. Only retained consumption is included, not lifetime consumption.';
 
                                     trigger OnDrillDown()
                                     begin
@@ -259,8 +240,10 @@ page 4302 "Agent AI Consumption"
                 Image = NextSet;
                 trigger OnAction()
                 begin
-                    if EndDate >= CalcDate('<CM>', Today()) then begin
-                        Message(TheEndDateIsTodayMsg);
+                    if (StartDate >= CalcDate('<-CM>', Today())) or
+                       (EndDate >= CalcDate('<CM>', Today()))
+                    then begin
+                        Message(CannotMoveBeyondCurrentMonthMsg);
                         exit;
                     end;
 
@@ -314,7 +297,7 @@ page 4302 "Agent AI Consumption"
 
     trigger OnAfterGetRecord()
     begin
-        AgentDisplayName := GetAgentDisplayName(Rec."Executing User Security Id");
+        AgentDisplayName := GetAgentDisplayName(Rec."Agent User Security ID");
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -325,43 +308,33 @@ page 4302 "Agent AI Consumption"
     end;
 
     /// <summary>
-    /// The table holds the consumption of all companies and all features, so the page is restricted
-    /// to agent task entries of the current company and, for users who cannot configure all agents,
-    /// to the agents the user can use. Only reported entries are shown, because the credits are calculated when the
-    /// consumption is reported. The filters are set in a filter group that the user cannot change.
+    /// The virtual table enforces agent access. Keep the current-company restriction in a filter group
+    /// that the user cannot change, including for totals, and explain when the user cannot access any agents.
     /// </summary>
     local procedure SetAccessFilters()
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
     begin
         Rec.FilterGroup(2);
-        Rec.SetRange("Reporting State", Rec."Reporting State"::Completed);
-        Rec.SetFilter("Agent Task Id", '<>0');
         Rec.SetRange("Company Name", CompanyName());
-        if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
-            Rec.SetFilter("Executing User Security Id", GetAccessibleAgentsFilter());
         Rec.FilterGroup(0);
+
+        if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
+            if not HasAccessibleAgents() then
+                Error(NoAccessibleAgentsErr);
     end;
 
-    local procedure GetAccessibleAgentsFilter(): Text
+    local procedure HasAccessibleAgents(): Boolean
     var
         Agent: Record Agent;
-        AgentsFilter: TextBuilder;
     begin
         if Agent.FindSet() then
             repeat
-                if Agent."Can Current User Use Agent" then begin
-                    if AgentsFilter.Length() > 0 then
-                        AgentsFilter.Append('|');
-                    AgentsFilter.Append(Format(Agent."User Security ID"));
-                end;
+                if Agent."Can Current User Use Agent" then
+                    exit(true);
             until Agent.Next() = 0;
 
-        // A new GUID never matches an agent, so no entries are shown when the user cannot use any agent.
-        if AgentsFilter.Length() = 0 then
-            exit(Format(CreateGuid()));
-
-        exit(AgentsFilter.ToText());
+        exit(false);
     end;
 
     local procedure GetAgentDisplayName(AgentUserSecurityId: Guid): Text
@@ -379,31 +352,30 @@ page 4302 "Agent AI Consumption"
         AgentTask: Record "Agent Task";
     begin
         Clear(TaskNameTxt);
-        if Rec."Agent Task Id" = 0 then
+        if Rec."Task ID" = 0 then
             exit;
 
-        if AgentTask.Get(Rec."Agent Task Id") then
-            TaskNameTxt := StrSubstNo(AgentTaskNameTxt, Rec."Agent Task Id", AgentTask.Title)
+        if AgentTask.Get(Rec."Task ID") then
+            TaskNameTxt := StrSubstNo(AgentTaskNameTxt, Rec."Task ID", AgentTask.Title)
         else
-            TaskNameTxt := StrSubstNo(AgentTaskNameTxt, Rec."Agent Task Id", '');
+            TaskNameTxt := StrSubstNo(AgentTaskNameTxt, Rec."Task ID", '');
     end;
 
     local procedure UpdateTotals()
     var
-        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        AgentTaskConsumption: Record "Agent Task Consumption";
     begin
         if not TotalsVisible then
             exit;
 
-        TotalEntriesCount := Rec.Count();
-        AIConsumptionLogEntry.Copy(Rec);
-        AIConsumptionLogEntry.CalcSums("AI Credits");
-        TotalEntriesCredits := AIConsumptionLogEntry."AI Credits";
+        AgentTaskConsumption.Copy(Rec);
+        AgentTaskConsumption.CalcSums("Copilot Credits");
+        TotalEntriesCredits := AgentTaskConsumption."Copilot Credits";
 
-        AIConsumptionLogEntry.Copy(Rec);
-        AIConsumptionLogEntry.SetRange("Agent Task Id", Rec."Agent Task Id");
-        AIConsumptionLogEntry.CalcSums("AI Credits");
-        TotalTaskConsumedCredits := AIConsumptionLogEntry."AI Credits";
+        AgentTaskConsumption.Copy(Rec);
+        AgentTaskConsumption.SetRange("Task ID", Rec."Task ID");
+        AgentTaskConsumption.CalcSums("Copilot Credits");
+        TotalTaskConsumedCredits := AgentTaskConsumption."Copilot Credits";
     end;
 
     local procedure UpdateTheDescriptionAndTotalsVisibility()
@@ -412,7 +384,7 @@ page 4302 "Agent AI Consumption"
         FilteredToTask := false;
         ShowFilters := true;
 
-        if (Rec.GetFilter("Executing User Security Id") = '') and (Rec.GetFilter("Agent Task Id") = '') then begin
+        if (Rec.GetFilter("Agent User Security ID") = '') and (Rec.GetFilter("Task ID") = '') then begin
             ChangedDateRangeFilters := false;
             ConsumptionCaption := EverythingTok;
             TotalsVisible := false;
@@ -420,7 +392,7 @@ page 4302 "Agent AI Consumption"
             exit;
         end;
 
-        if Rec.GetFilter("Agent Task Id") <> '' then begin
+        if Rec.GetFilter("Task ID") <> '' then begin
             ConsumptionCaption := TaskNameTxt;
             FilteredToTask := true;
             ShowFilters := false;
@@ -428,8 +400,8 @@ page 4302 "Agent AI Consumption"
             exit;
         end;
 
-        if Rec.GetFilter("Executing User Security Id") <> '' then begin
-            ConsumptionCaption := GetAgentDisplayName(Rec."Executing User Security Id");
+        if Rec.GetFilter("Agent User Security ID") <> '' then begin
+            ConsumptionCaption := GetAgentDisplayName(Rec."Agent User Security ID");
             FilteredToTask := false;
             exit;
         end;
@@ -440,7 +412,7 @@ page 4302 "Agent AI Consumption"
         if ChangedDateRangeFilters then
             exit;
 
-        if Rec.GetFilter("Agent Task Id") = '' then begin
+        if Rec.GetFilter("Task ID") = '' then begin
             EndDate := Today();
             StartDate := CalcDate(StartDateTok, Today());
             UpdateDateRange(StartDate, EndDate);
@@ -450,7 +422,7 @@ page 4302 "Agent AI Consumption"
 
     local procedure ClearDateRangeFilters()
     begin
-        Rec.SetRange("Consumption DateTime");
+        Rec.SetRange("Consumption Timestamp");
         Clear(StartDate);
         Clear(EndDate);
     end;
@@ -460,14 +432,14 @@ page 4302 "Agent AI Consumption"
         StartDate := NewStartDate;
         EndDate := NewEndDate;
 
-        Rec.SetRange("Consumption DateTime", CreateDateTime(StartDate, 0T), CreateDateTime(EndDate, 235959.999T));
+        Rec.SetRange("Consumption Timestamp", CreateDateTime(StartDate, 0T), CreateDateTime(EndDate, 235959.999T));
     end;
 
     local procedure DrillDownToAgentTask()
     var
         AgentTaskLogEntry: Record "Agent Task Log Entry";
     begin
-        AgentTaskLogEntry.SetRange("Task ID", Rec."Agent Task Id");
+        AgentTaskLogEntry.SetRange("Task ID", Rec."Task ID");
         Page.Run(Page::"Agent Task Log Entry List", AgentTaskLogEntry)
     end;
 
@@ -475,7 +447,7 @@ page 4302 "Agent AI Consumption"
     var
         AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
     begin
-        AgentConsumptionOverview.OpenAgentTaskConsumptionOverview(Rec."Agent Task Id");
+        AgentConsumptionOverview.OpenAgentTaskConsumptionOverview(Rec."Task ID");
     end;
 
     /// <summary>
@@ -497,16 +469,16 @@ page 4302 "Agent AI Consumption"
             exit;
 
         // There is a filter on a specific agent user security, check that the user has access to this agent.
-        if Rec.GetFilter("Executing User Security Id") <> '' then begin
-            if Evaluate(AgentUserSecurityId, Rec.GetFilter("Executing User Security Id")) then
+        if Rec.GetFilter("Agent User Security ID") <> '' then begin
+            if Evaluate(AgentUserSecurityId, Rec.GetFilter("Agent User Security ID")) then
                 if not AgentSystemPermissions.CurrentUserCanUseAgent(AgentUserSecurityId) then
                     Error(YouDoNotHaveAccessToTheAgentErr);
             exit;
         end;
 
         // There is a filter on a specific task ID, check that the user has access to this task.
-        if Rec.GetFilter("Agent Task Id") <> '' then begin
-            if Evaluate(TaskId, Rec.GetFilter("Agent Task Id")) then begin
+        if Rec.GetFilter("Task ID") <> '' then begin
+            if Evaluate(TaskId, Rec.GetFilter("Task ID")) then begin
                 if not AgentTask.Get(TaskId) then
                     Error(YouDoNotHaveAccessToTheAgentErr);
                 if not AgentSystemPermissions.CurrentUserCanUseAgent(AgentTask."Agent User Security ID") then
@@ -551,7 +523,6 @@ page 4302 "Agent AI Consumption"
         StartDate: Date;
         EndDate: Date;
         AgentDisplayName: Text;
-        TotalEntriesCount: Integer;
         TaskNameTxt: Text;
         FilteredToTask: Boolean;
         TotalEntriesCredits: Decimal;
@@ -562,8 +533,9 @@ page 4302 "Agent AI Consumption"
         TotalsVisible: Boolean;
         EverythingTok: Label 'Everything';
         AgentTaskNameTxt: Label 'Task #%1 - %2', Comment = '%1 - ID of the agent task, %2 - Title of the agent task';
-        TheEndDateIsTodayMsg: Label 'The end date is already set to today. You cannot move the date range filter further.';
+        CannotMoveBeyondCurrentMonthMsg: Label 'You cannot move the date range filter beyond the current month.';
         NonAdminDisclaimerMsg: Label 'Consumption data is limited to agents you have access to. To view data for all agents, contact a user with the Agent Admin role in all companies.';
         YouDoNotHaveAccessToTheAgentErr: Label 'You do not have permission to view consumption data for this agent.';
+        NoAccessibleAgentsErr: Label 'You do not have access to any agents.';
         StartDateTok: Label '<-CM>', Locked = true;
 }
