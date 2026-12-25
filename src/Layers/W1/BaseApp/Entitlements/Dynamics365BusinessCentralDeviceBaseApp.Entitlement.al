@@ -15,6 +15,7 @@ entitlement "Dynamics 365 Business Central Device BaseApp"
                          "D365 BUS PREMIUM",
                          "D365 DIM CORRECTION",
                          "D365 MONITOR FIELDS",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Reten. Pol. Setup - BaseApp",
                          "Security - Baseapp";

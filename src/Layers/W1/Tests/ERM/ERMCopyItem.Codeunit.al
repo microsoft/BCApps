@@ -35,6 +35,7 @@ codeunit 134462 "ERM Copy Item"
         UnincrementableStringErr: Label 'The value in the %1 field must have a number so that we can assign the next number in the series.', Comment = '%1 = New Field Name';
         CustomerNameErr: Label 'Invalid Customer Name';
         CostAdjustedTrueErr: Label 'Cost is Adjusted should be TRUE for new copied item';
+        CopiedItemModificationDateTimeErr: Label 'The copied item must have a modification date and time within the copy operation.';
 
     [Test]
     [HandlerFunctions('CopyItemPageHandler')]
@@ -1648,6 +1649,142 @@ codeunit 134462 "ERM Copy Item"
         NotificationLifecycleMgt.RecallAllNotifications();
     end;
 
+    [Test]
+    [HandlerFunctions('CopyItemPageHandler')]
+    [Scope('OnPrem')]
+    procedure CopyItemResetsOperationalFieldsWithoutBOMComponents()
+    var
+        SourceItem: Record Item;
+        ComponentItem: Record Item;
+        TargetItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        TargetItemNo: Code[20];
+        CopyStartedAt: DateTime;
+        CopyFinishedAt: DateTime;
+    begin
+        // [SCENARIO 666614] Copying an item without BOM components resets inherited operational fields.
+        Initialize();
+
+        // [GIVEN] A source item has a parent, a BOM component, operational flags, a worksheet lock, and old timestamps.
+        CreateSourceItemWithOperationalFields(SourceItem, ComponentItem);
+        TargetItemNo := PrepareCopyItemPage(false);
+
+        // [WHEN] The source item is copied from the Item Card without BOM components.
+        CopyStartedAt := CurrentDateTime();
+        CopyItem(SourceItem."No.");
+        CopyFinishedAt := CurrentDateTime();
+
+        // [THEN] The target has default operational fields and current timestamps, no BOM components, and the source is unchanged.
+        TargetItem.Get(TargetItemNo);
+        VerifyTargetItemOperationalFields(TargetItem, CopyStartedAt, CopyFinishedAt);
+        BOMComponent.SetRange("Parent Item No.", TargetItemNo);
+        Assert.RecordIsEmpty(BOMComponent);
+        VerifySourceItemUnchanged(SourceItem);
+        NotificationLifecycleMgt.RecallAllNotifications();
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyItemPageHandler')]
+    [Scope('OnPrem')]
+    procedure CopyItemResetsOperationalFieldsWithBOMComponents()
+    var
+        SourceItem: Record Item;
+        ComponentItem: Record Item;
+        TargetItem: Record Item;
+        TargetItemNo: Code[20];
+        CopyStartedAt: DateTime;
+        CopyFinishedAt: DateTime;
+    begin
+        // [SCENARIO 666614] Copying an item with BOM components resets inherited operational fields.
+        Initialize();
+
+        // [GIVEN] A source item has a parent, a BOM component, operational flags, a worksheet lock, and old timestamps.
+        CreateSourceItemWithOperationalFields(SourceItem, ComponentItem);
+        TargetItemNo := PrepareCopyItemPage(true);
+
+        // [WHEN] The source item is copied from the Item Card with BOM components.
+        CopyStartedAt := CurrentDateTime();
+        CopyItem(SourceItem."No.");
+        CopyFinishedAt := CurrentDateTime();
+
+        // [THEN] The target has default operational fields and current timestamps, the BOM component is copied, and the source is unchanged.
+        TargetItem.Get(TargetItemNo);
+        VerifyTargetItemOperationalFields(TargetItem, CopyStartedAt, CopyFinishedAt);
+        VerifyBOMComponent(TargetItemNo, ComponentItem."No.", 1);
+        VerifySourceItemUnchanged(SourceItem);
+        NotificationLifecycleMgt.RecallAllNotifications();
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyItemPageHandler')]
+    [Scope('OnPrem')]
+    procedure AddSourceToItemCopiedWithoutBOMComponentsPreservesSource()
+    var
+        SourceItem: Record Item;
+        ComponentItem: Record Item;
+        AssemblyBOM: TestPage "Assembly BOM";
+        TargetItemNo: Code[20];
+    begin
+        // [SCENARIO 666614] Adding the source to an item copied without BOM components does not increase its low-level code.
+        Initialize();
+
+        // [GIVEN] A source item at low-level code 1 has been copied from the Item Card without BOM components.
+        CreateSourceItemWithOperationalFields(SourceItem, ComponentItem);
+        TargetItemNo := PrepareCopyItemPage(false);
+        CopyItem(SourceItem."No.");
+        NotificationLifecycleMgt.RecallAllNotifications();
+
+        // [GIVEN] A new component line is opened on the copied item's Assembly BOM page.
+        AssemblyBOM.OpenEdit();
+        AssemblyBOM.Filter.SetFilter("Parent Item No.", TargetItemNo);
+        AssemblyBOM.New();
+
+        // [WHEN] The source item is added as a component through the Assembly BOM page.
+        AssemblyBOM.Type.SetValue(Enum::"BOM Component Type"::Item);
+        AssemblyBOM."No.".SetValue(SourceItem."No.");
+        AssemblyBOM."Quantity per".SetValue(1);
+        AssemblyBOM.Close();
+
+        // [THEN] The component is saved, and the source retains its original low-level code, operational fields, and modification timestamps.
+        VerifyBOMComponent(TargetItemNo, SourceItem."No.", 1);
+        VerifySourceItemUnchanged(SourceItem);
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyItemPageHandler')]
+    [Scope('OnPrem')]
+    procedure AddSourceToItemCopiedWithBOMComponentsPreservesSource()
+    var
+        SourceItem: Record Item;
+        ComponentItem: Record Item;
+        AssemblyBOM: TestPage "Assembly BOM";
+        TargetItemNo: Code[20];
+    begin
+        // [SCENARIO 666614] Adding the source to an item copied with BOM components does not increase its low-level code.
+        Initialize();
+
+        // [GIVEN] A source item at low-level code 1 has been copied from the Item Card with BOM components.
+        CreateSourceItemWithOperationalFields(SourceItem, ComponentItem);
+        TargetItemNo := PrepareCopyItemPage(true);
+        CopyItem(SourceItem."No.");
+        NotificationLifecycleMgt.RecallAllNotifications();
+
+        // [GIVEN] A new component line is opened on the copied item's Assembly BOM page.
+        AssemblyBOM.OpenEdit();
+        AssemblyBOM.Filter.SetFilter("Parent Item No.", TargetItemNo);
+        AssemblyBOM.New();
+
+        // [WHEN] The source item is added as a component through the Assembly BOM page.
+        AssemblyBOM.Type.SetValue(Enum::"BOM Component Type"::Item);
+        AssemblyBOM."No.".SetValue(SourceItem."No.");
+        AssemblyBOM."Quantity per".SetValue(1);
+        AssemblyBOM.Close();
+
+        // [THEN] The component is saved, and the source retains its original low-level code, operational fields, and modification timestamps.
+        VerifyBOMComponent(TargetItemNo, SourceItem."No.", 1);
+        VerifySourceItemUnchanged(SourceItem);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2083,6 +2220,65 @@ codeunit 134462 "ERM Copy Item"
 
         LibraryPurchase.CreateVendor(Vendor);
         LibraryPurchase.CreateVendorPurchaseCode(StandardVendorPurchaseCode, Vendor."No.", StandardPurchaseCode.Code);
+    end;
+
+    local procedure CreateSourceItemWithOperationalFields(var SourceItem: Record Item; var ComponentItem: Record Item)
+    var
+        ParentItem: Record Item;
+    begin
+        LibraryInventory.CreateItem(ParentItem);
+        LibraryInventory.CreateItem(SourceItem);
+        LibraryInventory.CreateItem(ComponentItem);
+        CreateBOMComponent(SourceItem, ParentItem."No.", 1);
+        CreateBOMComponent(ComponentItem, SourceItem."No.", 1);
+
+        SourceItem.Get(SourceItem."No.");
+        SourceItem.TestField("Low-Level Code", 1);
+        SourceItem."Cost is Adjusted" := false;
+        SourceItem."Allow Online Adjustment" := false;
+        SourceItem."Application Wksh. User ID" := CopyStr(UserId(), 1, MaxStrLen(SourceItem."Application Wksh. User ID"));
+        SourceItem."Last DateTime Modified" := CreateDateTime(20000101D, 120000T);
+        SourceItem."Last Date Modified" := DT2Date(SourceItem."Last DateTime Modified");
+        SourceItem."Last Time Modified" := DT2Time(SourceItem."Last DateTime Modified");
+        SourceItem.Modify();
+    end;
+
+    local procedure PrepareCopyItemPage(CopyBOMComponents: Boolean): Code[20]
+    var
+        CopyItemBuffer: Record "Copy Item Buffer";
+    begin
+        CopyItemBuffer."Target Item No." := LibraryUtility.GenerateGUID();
+        CopyItemBuffer."Units of Measure" := true;
+        CopyItemBuffer."BOM Components" := CopyBOMComponents;
+        EnqueueValuesForCopyItemPageHandler(CopyItemBuffer);
+        exit(CopyItemBuffer."Target Item No.");
+    end;
+
+    local procedure VerifyTargetItemOperationalFields(TargetItem: Record Item; CopyStartedAt: DateTime; CopyFinishedAt: DateTime)
+    begin
+        TargetItem.TestField("Low-Level Code", 0);
+        TargetItem.TestField("Cost is Adjusted", true);
+        TargetItem.TestField("Allow Online Adjustment", true);
+        TargetItem.TestField("Application Wksh. User ID", '');
+        Assert.IsTrue(
+          (TargetItem."Last DateTime Modified" >= CopyStartedAt) and
+          (TargetItem."Last DateTime Modified" <= CopyFinishedAt), CopiedItemModificationDateTimeErr);
+        TargetItem.TestField("Last Date Modified", DT2Date(TargetItem."Last DateTime Modified"));
+        TargetItem.TestField("Last Time Modified", DT2Time(TargetItem."Last DateTime Modified"));
+    end;
+
+    local procedure VerifySourceItemUnchanged(OriginalSourceItem: Record Item)
+    var
+        SourceItem: Record Item;
+    begin
+        SourceItem.Get(OriginalSourceItem."No.");
+        SourceItem.TestField("Low-Level Code", OriginalSourceItem."Low-Level Code");
+        SourceItem.TestField("Cost is Adjusted", OriginalSourceItem."Cost is Adjusted");
+        SourceItem.TestField("Allow Online Adjustment", OriginalSourceItem."Allow Online Adjustment");
+        SourceItem.TestField("Application Wksh. User ID", OriginalSourceItem."Application Wksh. User ID");
+        SourceItem.TestField("Last DateTime Modified", OriginalSourceItem."Last DateTime Modified");
+        SourceItem.TestField("Last Date Modified", OriginalSourceItem."Last Date Modified");
+        SourceItem.TestField("Last Time Modified", OriginalSourceItem."Last Time Modified");
     end;
 
     [ModalPageHandler]

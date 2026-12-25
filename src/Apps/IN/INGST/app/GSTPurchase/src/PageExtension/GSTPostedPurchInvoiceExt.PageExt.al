@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.History;
 
+using Microsoft.Finance.GST.Purchase;
+
 pageextension 18081 "GST Posted Purch. Invoice Ext" extends "Posted Purchase Invoice"
 {
     layout
@@ -145,6 +147,102 @@ pageextension 18081 "GST Posted Purch. Invoice Ext" extends "Posted Purchase Inv
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the E-way bill number on the purchase document.';
                 }
+                field("Acknowledgement No."; Rec."Acknowledgement No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the acknowledgement number assigned by the e-invoice portal.';
+                }
+                field("IRN Hash"; Rec."IRN Hash")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the invoice reference number assigned by the e-invoice portal.';
+                }
+                field("Acknowledgement Date"; Rec."Acknowledgement Date")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the date and time of the e-invoice acknowledgement.';
+                }
+                field(IsJSONImported; Rec.IsJSONImported)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies whether an e-invoice response has been imported.';
+                }
+                field("E-Inv. Cancelled Date"; Rec."E-Inv. Cancelled Date")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the date and time the e-invoice was cancelled.';
+                }
+                field("Cancel Reason"; Rec."Cancel Reason")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the reason for cancelling the e-invoice.';
+                }
+            }
+        }
+        addlast(FactBoxes)
+        {
+            part("QR Code"; "Purch. Invoice QR Code")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'QR Code';
+                SubPageLink = "No." = field("No.");
+            }
+        }
+    }
+
+    actions
+    {
+        addafter(Print)
+        {
+            action("Generate E-Invoice")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Generate e-invoice';
+                Image = ExportFile;
+                ToolTip = 'Exports an e-invoice JSON file for an unregistered vendor or an import of services under reverse charge.';
+
+                trigger OnAction()
+                var
+                    GSTPurchaseSubscribers: Codeunit "GST Purchase Subscribers";
+                begin
+                    GSTPurchaseSubscribers.GenerateEInvoice(Rec);
+                end;
+            }
+            action("Import E-Invoice Response")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Import e-invoice response';
+                Image = ImportCodes;
+                ToolTip = 'Imports an e-invoice response and updates the acknowledgement, IRN, QR code, or cancellation date.';
+
+                trigger OnAction()
+                var
+                    GSTPurchaseSubscribers: Codeunit "GST Purchase Subscribers";
+                begin
+                    GSTPurchaseSubscribers.ImportEInvoiceResponse(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action("Cancel E-Invoice")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Cancel e-invoice';
+                Image = Cancel;
+                ToolTip = 'Exports a cancellation JSON file for the purchase e-invoice.';
+
+                trigger OnAction()
+                var
+                    GSTPurchaseSubscribers: Codeunit "GST Purchase Subscribers";
+                begin
+                    GSTPurchaseSubscribers.GenerateCancelEInvoice(Rec);
+                    CurrPage.Update(false);
+                end;
             }
         }
     }
