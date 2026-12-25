@@ -5,6 +5,7 @@
 namespace Microsoft.Warehouse.Structure;
 
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Counting.Journal;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
@@ -620,7 +621,15 @@ table 7302 "Bin Content"
         CalcFields("Quantity (Base)", "Negative Adjmt. Qty. (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)");
         exit(
           "Quantity (Base)" -
-          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)"));
+          (("Pick Quantity (Base)" + "ATO Components Pick Qty (Base)") - ExcludeQtyBase + "Negative Adjmt. Qty. (Base)" +
+           CalcPendingPhysInvtShortageQtyBase(false)));
+    end;
+
+    procedure CalcPendingPhysInvtShortageQtyBase(AllUnitsOfMeasure: Boolean): Decimal
+    var
+        PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
+    begin
+        exit(PhysInvtPendingShortage.CalcBinContentShortageQtyBase(Rec, AllUnitsOfMeasure));
     end;
 
     procedure CalcQtyAvailToTakeUOM() Result: Decimal
@@ -647,14 +656,39 @@ table 7302 "Bin Content"
             exit(Result);
 
         TotalQtyBase := CalcTotalQtyBase();
-        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase();
-        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase();
+        TotalNegativeAdjmtQtyBase := CalcTotalNegativeAdjmtQtyBase() + CalcPendingPhysInvtShortageQtyBase(true);
+        TotalATOComponentsPickQtyBase := CalcTotalATOComponentsPickQtyBase(false);
         SetFilterOnUnitOfMeasure();
         CalcFields("Pick Quantity (Base)");
         OnCalcTotalQtyAvailToTakeOnAfterCalcPickQuantityBase(Rec, ExcludeQtyBase, TotalNegativeAdjmtQtyBase);
         exit(
           TotalQtyBase -
           ("Pick Quantity (Base)" + TotalATOComponentsPickQtyBase - ExcludeQtyBase + TotalNegativeAdjmtQtyBase));
+    end;
+
+    procedure CheckDecreaseAcrossUnits(QtyBase: Decimal; ExcludeQtyBase: Decimal)
+    var
+        QtyAvailToPickBase: Decimal;
+    begin
+        SetRange("Unit of Measure Filter");
+        CalcFields("Pick Quantity (Base)");
+        QtyAvailToPickBase :=
+            CalcTotalQtyBase() - ("Pick Quantity (Base)" - CalcOriginalBreakbulkTakeQtyBase(true)) - CalcTotalATOComponentsPickQtyBase(true) -
+            CalcTotalNegativeAdjmtQtyBase() - CalcPendingPhysInvtShortageQtyBase(true) + ExcludeQtyBase;
+        if QtyAvailToPickBase < QtyBase then
+            FieldError("Quantity (Base)", StrSubstNo(Text006, Abs(QtyBase)));
+    end;
+
+    procedure CalcUnassignedQtyBase(): Decimal
+    begin
+        if Rec.ReadIsolation() <> IsolationLevel::UpdLock then
+            Rec.ReadIsolation(IsolationLevel::ReadCommitted);
+
+        SetRange("Unit of Measure Filter", "Unit of Measure Code");
+        CalcFields("Quantity (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)", "Negative Adjmt. Qty. (Base)");
+        exit(
+            "Quantity (Base)" -
+            ("Pick Quantity (Base)" - CalcOriginalBreakbulkTakeQtyBase(false)) - "ATO Components Pick Qty (Base)" - "Negative Adjmt. Qty. (Base)");
     end;
 
     procedure CalcQtyAvailToPick(ExcludeQtyBase: Decimal) Result: Decimal
@@ -1319,7 +1353,31 @@ table 7302 "Bin Content"
         OnAfterCalcTotalNegativeAdjmtQtyBase(Rec, WarehouseJournalLine, TotalNegativeAdjmtQtyBase);
     end;
 
-    local procedure CalcTotalATOComponentsPickQtyBase(): Decimal
+    local procedure CalcOriginalBreakbulkTakeQtyBase(AllUnitsOfMeasure: Boolean): Decimal
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        GetLocation("Location Code");
+        if not Location."Allow Breakbulk" then
+            exit(0);
+
+        WarehouseActivityLine.ReadIsolation(IsolationLevel::ReadUncommitted);
+        WarehouseActivityLine.SetRange("Location Code", "Location Code");
+        WarehouseActivityLine.SetRange("Bin Code", "Bin Code");
+        WarehouseActivityLine.SetRange("Item No.", "Item No.");
+        WarehouseActivityLine.SetRange("Variant Code", "Variant Code");
+        if not AllUnitsOfMeasure then
+            WarehouseActivityLine.SetRange("Unit of Measure Code", "Unit of Measure Code");
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);
+        WarehouseActivityLine.SetRange("Original Breakbulk", true);
+        WarehouseActivityLine.SetRange("Breakbulk No.", 0);
+        WarehouseActivityLine.SetRange("Assemble to Order", false);
+        WarehouseActivityLine.SetTrackingFilterFromBinContent(Rec);
+        WarehouseActivityLine.CalcSums("Qty. Outstanding (Base)");
+        exit(WarehouseActivityLine."Qty. Outstanding (Base)");
+    end;
+
+    local procedure CalcTotalATOComponentsPickQtyBase(AllUnitsOfMeasure: Boolean): Decimal
     var
         WarehouseActivityLine: Record "Warehouse Activity Line";
     begin
@@ -1329,7 +1387,7 @@ table 7302 "Bin Content"
         WarehouseActivityLine.SetRange("Bin Code", "Bin Code");
         WarehouseActivityLine.SetRange("Item No.", "Item No.");
         WarehouseActivityLine.SetRange("Variant Code", "Variant Code");
-        if Location."Allow Breakbulk" then
+        if Location."Allow Breakbulk" and not AllUnitsOfMeasure then
             WarehouseActivityLine.SetRange("Unit of Measure Code", "Unit of Measure Code");
         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
         WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::Take);

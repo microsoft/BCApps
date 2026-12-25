@@ -161,6 +161,11 @@ page 392 "Phys. Inventory Journal"
                     ApplicationArea = Warehouse;
                     Visible = false;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {
                     ApplicationArea = Suite;

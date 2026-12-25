@@ -48,6 +48,13 @@ page 5889 "Posted Phys. Invt. Rec. Subf."
                     ApplicationArea = Warehouse;
                     Visible = false;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                    Editable = false;
+                    ToolTip = 'Specifies the warehouse zone that contained the bin when the line was posted.';
+                }
                 field("Serial No."; Rec."Serial No.")
                 {
                     ApplicationArea = Warehouse;

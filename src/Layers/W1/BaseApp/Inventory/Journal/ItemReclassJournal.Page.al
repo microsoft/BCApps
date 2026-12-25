@@ -132,6 +132,11 @@ page 393 "Item Reclass. Journal"
                     ApplicationArea = Warehouse;
                     Visible = false;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                }
                 field("New Location Code"; Rec."New Location Code")
                 {
                     ApplicationArea = Location;
@@ -145,6 +150,11 @@ page 393 "Item Reclass. Journal"
                     end;
                 }
                 field("New Bin Code"; Rec."New Bin Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                }
+                field("New Zone Code"; Rec."New Zone Code")
                 {
                     ApplicationArea = Warehouse;
                     Visible = false;
