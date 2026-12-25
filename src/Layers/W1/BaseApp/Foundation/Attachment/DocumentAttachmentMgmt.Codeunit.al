@@ -55,6 +55,7 @@ codeunit 1173 "Document Attachment Mgmt"
         ZipEntryNameWithSuffixTxt: Label '%1 (%2).%3', Comment = '%1 = File name, %2 = Duplicate counter, %3 = File extension', Locked = true;
         ZipEntryNameWithSuffixNoExtTxt: Label '%1 (%2)', Comment = '%1 = File name, %2 = Duplicate counter', Locked = true;
         ZipFileNameTxt: Label '%1.zip', Comment = '%1 = File name without extension', Locked = true;
+        InvalidFileNameCharactersTok: Label '"*:<>?\/|', Locked = true;
 
     procedure DeleteAttachedDocuments(RecRef: RecordRef)
     var
@@ -179,9 +180,15 @@ codeunit 1173 "Document Attachment Mgmt"
     end;
 
     local procedure TryGetAttachmentContent(var DocumentAttachment: Record "Document Attachment"; var ContentTempBlob: Codeunit "Temp Blob"; var Reason: Text): Boolean
+    var
+        HasNoContent: Boolean;
     begin
-        if not DocumentAttachment.HasContent() then begin
-            Reason := AttachmentNoContentTxt;
+        // Outside the try function, so that a subscriber error stops the ZIP like it stops a single download.
+        if not DocumentAttachment.CanExportForDownload(true, HasNoContent) then begin
+            if HasNoContent then
+                Reason := AttachmentNoContentTxt
+            else
+                Reason := ExcludedByExtensionTxt;
             exit(false);
         end;
 
@@ -227,12 +234,23 @@ codeunit 1173 "Document Attachment Mgmt"
     end;
 
     local procedure BuildDefaultEntryName(FileName: Text; FileExtension: Text): Text
-    var
-        FileManagement: Codeunit "File Management";
     begin
         if FileExtension = '' then
-            exit(FileManagement.StripNotsupportChrInFileName(FileName));
-        exit(FileManagement.StripNotsupportChrInFileName(StrSubstNo(ZipEntryNameTxt, FileName, FileExtension)));
+            exit(RemoveInvalidFileNameCharacters(FileName));
+        exit(RemoveInvalidFileNameCharacters(StrSubstNo(ZipEntryNameTxt, FileName, FileExtension)));
+    end;
+
+    // Unlike StripNotsupportChrInFileName in File Management, this keeps valid characters such as # and &.
+    local procedure RemoveInvalidFileNameCharacters(FileName: Text) Result: Text
+    var
+        i: Integer;
+    begin
+        FileName := DelChr(FileName, '=', InvalidFileNameCharactersTok);
+        for i := 1 to StrLen(FileName) do
+            if FileName[i] >= 32 then
+                Result += CopyStr(FileName, i, 1);
+        // Windows does not accept a file name that ends with a space or a period.
+        exit(DelChr(Result, '>', ' .'));
     end;
 
     local procedure GetUniqueZipEntryName(var DocumentAttachment: Record "Document Attachment"; EntryName: Text; var UsedEntryNames: List of [Text]): Text
@@ -248,7 +266,7 @@ codeunit 1173 "Document Attachment Mgmt"
         OnBeforeGetUniqueZipEntryName(DocumentAttachment, UsedEntryNames, EntryName, IsHandled);
 
         // Uniqueness is always enforced, also after a subscriber changed the name.
-        Candidate := FileManagement.StripNotsupportChrInFileName(EntryName);
+        Candidate := RemoveInvalidFileNameCharacters(EntryName);
         if Candidate = '' then
             Candidate := AttachmentsZipFileNameTxt;
 
@@ -297,18 +315,17 @@ codeunit 1173 "Document Attachment Mgmt"
 
     local procedure GetAttachmentsZipFileName(var DocumentAttachment: Record "Document Attachment"; SameSourceRecord: Boolean; SourceNo: Text) ZipFileName: Text
     var
-        FileManagement: Codeunit "File Management";
         BaseName: Text;
     begin
         if SameSourceRecord and (SourceNo <> '') then
             BaseName := SourceNo
         else
             BaseName := AttachmentsZipFileNameTxt;
-        ZipFileName := StrSubstNo(ZipFileNameTxt, FileManagement.StripNotsupportChrInFileName(BaseName));
+        ZipFileName := StrSubstNo(ZipFileNameTxt, RemoveInvalidFileNameCharacters(BaseName));
 
         OnAfterGetZipFileName(DocumentAttachment, ZipFileName);
 
-        ZipFileName := FileManagement.StripNotsupportChrInFileName(ZipFileName);
+        ZipFileName := RemoveInvalidFileNameCharacters(ZipFileName);
         if ZipFileName = '' then
             ZipFileName := StrSubstNo(ZipFileNameTxt, AttachmentsZipFileNameTxt);
     end;
