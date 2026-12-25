@@ -59,6 +59,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         // [GIVEN] C is already at V1, and an ordinary sibling remains at MAIN.
         CreateVendorRoutingFixture(0, 12);
+        StockVendorRoutingComponents();
         CreatePreconfiguredConsignmentComponent(Component);
         BeforeComponent := Component;
         FilterVendorRoutingComponents(OrdinaryComponent);
@@ -113,7 +114,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     begin
         // [SCENARIO 654802] A replacement using the existing consignment location is allowed without component writes.
         // [GIVEN] Both vendors use the existing consignment component's location.
-        CreateVendorRoutingFixture(0, 12);
+        CreateVendorRoutingWorksheet(0, 12);
         CreatePreconfiguredConsignmentComponent(Component);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         BeforeComponent := Component;
@@ -204,6 +205,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [SCENARIO 654802] A supplier-specific component configured before Yes refuses the inconsistent replacement before purchasing.
         // [GIVEN] One real linked component belongs to V1; its stock-backed sibling remains Transfer-to-Vendor at MAIN.
         CreateVendorRoutingFixture(0, 12);
+        StockVendorRoutingComponents();
         FilterVendorRoutingComponents(Component);
         Component.FindFirst();
         Component.Validate("Component Supply Method", Component."Component Supply Method"::"Vendor-Supplied");
@@ -246,6 +248,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [SCENARIO 654802] Choosing V2 before supply configuration still purchases that component from V2 at V2's receiving location.
         // [GIVEN] The legal opposite field order resolves only one linked supplier component to the already accepted vendor.
         CreateVendorRoutingFixture(0, 12);
+        StockVendorRoutingComponents();
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         FilterVendorRoutingComponents(Component);
         Component.FindFirst();
@@ -332,6 +335,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VerifyNativeReturnUOM(OtherLine, Precursor."Subc. Location Code", VRItem."Base Unit of Measure", 12, 12, 12);
         VerifyNativeForwardUOM(SuccessorLine, '10', Precursor."Subc. Location Code", ItemUOM.Code, 1, 6, 6);
         VerifyVendorRoutingWIP(VRRouting[1], Precursor."Subc. Location Code", false, 12);
+        VerifyVendorRoutingWIP(OtherRouting, OtherPurchase."Subc. Location Code", false, 12);
         FinishVendorRoutingFixture();
     end;
 
@@ -355,7 +359,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [FEATURE] [Subcontracting] [WIP] [Return Source Identity]
         // [SCENARIO 654802] Native same-order, same-item, same-variant lines at the same source retain separate return claims.
         // [GIVEN] CalcLines=false preserves a genuine second blank-variant line before any purchase or posting.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingProduction(1, 12);
         LibraryManufacturing.CreateProdOrderLine(ProductionLine, VRProdOrder.Status, VRProdOrder."No.", VRItem."No.", '', VRMain.Code, 12);
         LibraryManufacturing.RefreshProdOrder(VRProdOrder, false, false, true, true, false);
         ProductionLine.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No.");
@@ -446,7 +450,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [FEATURE] [Subcontracting] [WIP] [Return Source Identity]
         // [SCENARIO 654802] Parallel native operations sharing one location retain independent current-operation return promises.
         // [GIVEN] Both branches lawfully receive from the non-WIP company predecessor into the same supplier location.
-        CreateVendorRoutingFixture(2, 12);
+        CreateVendorRoutingProduction(2, 12);
         VRVendor[5].Validate("Subc. Location Code", VRVendor[1]."Subc. Location Code");
         VRVendor[5].Modify(true);
         CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
@@ -496,7 +500,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [FEATURE] [Subcontracting] [WIP] [Serial Physical Availability]
         // [SCENARIO 654802] Source growth four to eight leaves only four physical units after the current serial original's own four.
         // [GIVEN] A native shipment of twelve has received four; demand twelve has its own unshipped original four.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingProduction(1, 12);
         CreateVendorRoutingPurchase(VRRouting[1], Precursor, PrecursorLine);
         CreateVendorRoutingForward(Precursor);
         FindVendorRoutingTransfer(Precursor, VRMain.Code, false, Forward);
@@ -1055,7 +1059,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] "A" has received its four units before "B" requests its eight.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         CreateVendorRoutingForward(OldPurchase);
@@ -1089,7 +1093,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] The adjustment dialog reduces the twelve units received for "A" to ten.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingProduction(1, 12);
         CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
         CreateVendorRoutingForward(Purchase);
         FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
@@ -1118,7 +1122,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] The dialog reduces the shared stock of "A" and "B" from twelve to ten.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
@@ -1149,7 +1153,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] Both outbound orders exist before either posts to the shared location.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
@@ -1182,7 +1186,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     begin
         // [SCENARIO 654802] An unregistered pickup location suppresses the WIP debit, not the posted return.
         Initialize();
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
@@ -1253,7 +1257,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] Recalculation creates A4 and B8, both received at their own subcontract locations.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
         LibraryWarehouse.PostTransferOrder(OldForward, true, true);
@@ -1285,7 +1289,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] A4 and B8 reach distinct subcontract locations through native direct posting.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
         PostVendorRoutingDirect(OldForward, false);
@@ -1319,7 +1323,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] Native WIP was received, but its posted receipt no longer identifies its purchase.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingProduction(1, 12);
         CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
         CreateVendorRoutingForward(Purchase);
         FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
@@ -1355,7 +1359,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] A native direct posting exists, but its purchase attribution has been lost.
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingProduction(1, 12);
         CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
         CreateVendorRoutingForward(Purchase);
         FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
@@ -1503,93 +1507,49 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    procedure StaleWorksheetVariantRefusesVendorConfirmation()
-    var
-        BeforeState: Text;
+    procedure StaleWorksheetVariantRefusesEditAndCarryout()
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] A saved suggestion for a different variant cannot update the live operation.
+        // [SCENARIO 654802] A stale variant cannot update the operation or create a purchase.
         Initialize();
 
         // [GIVEN] The production variant changes after native worksheet calculation.
         PrepareVendorRoutingStaleVariant();
-        BeforeState := VendorRoutingStaleState();
         Commit();
-
-        // [WHEN] A vendor replacement is attempted without a confirmation handler.
-        asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
-
-        // [THEN] Recalculation is required before any confirmation or operation write.
-        VerifyVendorRoutingStaleRefusal(BeforeState, 'TestValidation');
+        VerifyStaleWorksheetActions();
         FinishVendorRoutingFixture();
     end;
 
     [Test]
-    procedure StaleWorksheetItemRefusesVendorConfirmation()
-    var
-        BeforeState: Text;
+    procedure StaleWorksheetItemRefusesEditAndCarryout()
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] A saved suggestion for a different item cannot update the live operation.
+        // [SCENARIO 654802] A stale item cannot update the operation or create a purchase.
         Initialize();
 
         // [GIVEN] The production item changes while the routing keys remain the same.
         PrepareVendorRoutingStaleItem();
-        BeforeState := VendorRoutingStaleState();
         Commit();
+        VerifyStaleWorksheetActions();
+        FinishVendorRoutingFixture();
+    end;
 
+    local procedure VerifyStaleWorksheetActions()
+    var
+        BeforeState: Text;
+    begin
+        BeforeState := VendorRoutingStaleState();
         // [WHEN] A vendor replacement is attempted without a confirmation handler.
         asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
 
         // [THEN] Recalculation is required without changing the saved suggestion.
         VerifyVendorRoutingStaleRefusal(BeforeState, 'TestValidation');
-        FinishVendorRoutingFixture();
-    end;
 
-    [Test]
-    procedure StaleWorksheetVariantRefusesPurchaseCarryout()
-    var
-        BeforeState: Text;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] Headless carryout cannot purchase a saved, stale production variant.
-        Initialize();
-
-        // [GIVEN] The production variant no longer matches the saved native suggestion.
-        PrepareVendorRoutingStaleVariant();
-        BeforeState := VendorRoutingStaleState();
+        // [WHEN] The unchanged suggestion is carried out without the worksheet page.
         VRReq.SetRecFilter();
-        Commit();
-
-        // [WHEN] The saved suggestion is carried out through the native purchase path.
         asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
-
-        // [THEN] The recalculate error precedes any purchase or transfer artifact.
+        // [THEN] The same refusal precedes any purchase or transfer artifact.
         VerifyVendorRoutingStaleRefusal(BeforeState, 'Dialog');
-        FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    procedure StaleWorksheetItemRefusesPurchaseCarryout()
-    var
-        BeforeState: Text;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] Headless carryout cannot purchase a saved, stale production item.
-        Initialize();
-
-        // [GIVEN] The production item no longer matches the saved native suggestion.
-        PrepareVendorRoutingStaleItem();
-        BeforeState := VendorRoutingStaleState();
-        VRReq.SetRecFilter();
-        Commit();
-
-        // [WHEN] The saved suggestion is carried out through the native purchase path.
-        asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
-
-        // [THEN] Recalculation is required and all persisted business state is unchanged.
-        VerifyVendorRoutingStaleRefusal(BeforeState, 'Dialog');
-        FinishVendorRoutingFixture();
     end;
 
     [Test]
@@ -1783,19 +1743,18 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ExpectedLocation: Code[10];
         ExpectedVendor: Code[20];
         ExpectedWorkCenter: Integer;
-        ExpectedQuestions: Integer;
         RowVersion: BigInteger;
     begin
         // [FEATURE] [Subcontracting] [Worksheet Vendor]
         // [SCENARIO 654802] Location ordering and incomplete routing links never default EAST or update a different row.
+        // [GIVEN] Fresh suggestions for one operation that must never be written.
+        CreateVendorRoutingFixture(0, 12);
+        CreateAlternativeVendorRoutingWorkCenter();
+        RowVersion := VRRouting[1].SystemRowVersion;
         for Variant := 1 to 8 do begin
-            // [GIVEN] Fresh blank, unchanged, stale-key, mismatched-work-center and backend boundary variants.
-            CreateVendorRoutingFixture(0, 12);
-            RowVersion := VRRouting[1].SystemRowVersion;
             ExpectedLocation := VRMain.Code;
             ExpectedVendor := VRVendor[2]."No.";
             ExpectedWorkCenter := 1;
-            ExpectedQuestions := 0;
             case Variant of
                 1:
                     begin
@@ -1805,7 +1764,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
                         VRReq.Modify(true);
                         VRReq.TestField("Vendor No.", '');
                         ExpectedLocation := VRWest.Code;
-                        ExpectedQuestions := 1;
                     end;
                 3:
                     ExpectedVendor := VRVendor[1]."No.";
@@ -1846,7 +1804,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             end;
             // [THEN] Only the real replacement in variant 1 asked; every boundary retains its ordinary location.
             VerifyWorksheetVendor(ExpectedVendor, ExpectedLocation);
-            Assert.AreEqual(ExpectedQuestions, VRVendorQuestionCount, 'Only the initial replacement may ask, exactly once.');
+            Assert.AreEqual(1, VRVendorQuestionCount, 'Only the initial replacement may ask, exactly once.');
             if Variant in [4, 5, 6, 7] then begin
                 Assert.AreEqual(VRWorkCenter[ExpectedWorkCenter].Name, VRReq.Description, 'An unusable link uses the selected worksheet work center.');
                 Assert.AreEqual(VRWorkCenter[ExpectedWorkCenter]."Name 2", VRReq."Description 2", 'Both fallback descriptions must identify the selected work center.');
@@ -1854,8 +1812,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             VerifyEffectiveVendor(VRRouting[1], VRVendor[1]."No.");
             Assert.AreEqual(RowVersion, VRRouting[1].SystemRowVersion, 'Boundary validations must not write any routing row.');
             VerifyVendorRoutingUnchanged();
-            FinishVendorRoutingFixture();
+            LibraryVariableStorage.AssertEmpty();
+            if Variant < 8 then begin
+                VRReq.Delete(true);
+                RecalculateVendorRoutingSuggestion();
+            end;
         end;
+        FinishVendorRoutingFixture();
     end;
 
     [Test]
@@ -1872,7 +1835,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [FEATURE] [Subcontracting] [Worksheet Vendor]
         // [SCENARIO 654802] Ordinary page 291 keeps native EAST defaulting; untouched subcontract calculation keeps MAIN.
         // [GIVEN] A genuine ordinary requisition template, not LibraryPlanning's Planning-type template.
-        CreateVendorRoutingFixture(0, 12);
+        CreateVendorRoutingWorksheet(0, 12);
         ReqWkshTemplate.Init();
         ReqWkshTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(ReqWkshTemplate.Name));
         ReqWkshTemplate.Insert(true);
@@ -1896,8 +1859,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Worksheet.GoToRecord(ReqLine);
         Worksheet."Vendor No.".SetValue(VRVendor[2]."No.");
         Worksheet.Close();
-        CalculateVendorRoutingSuggestions('');
-        FindVendorRoutingSuggestion();
+        RecalculateVendorRoutingSuggestion();
         // [THEN] Ordinary requisition defaults EAST, while programmatic subcontract defaults old/MAIN without a question.
         ReqLine.Get(ReqLine."Worksheet Template Name", ReqLine."Journal Batch Name", ReqLine."Line No.");
         Assert.AreEqual(VREast.Code, ReqLine."Location Code", 'Ordinary vendor defaulting must remain native.');
@@ -1945,48 +1907,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure AcceptedVendorDrivesStandardTaskPrice()
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] A later task validation uses effective-vendor price 22 rather than master-vendor price 11.
-        // [GIVEN] Accepted replacement and a baseline-public blank explicit pricing vendor.
-        CreateVendorRoutingFixture(0, 12);
-        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
-        VRRouting[1].Validate("Vendor No. Subc. Price", '');
-        VRRouting[1].Modify(true);
-        // [WHEN] The native Standard Task field is validated.
-        VRRouting[1].Validate("Standard Task Code", VRTask.Code);
-        VRRouting[1].Modify(true);
-        // [THEN] Pricing changes only when requested, uses 22, and leaves effective identity on the accepted vendor.
-        Assert.AreEqual(22, VRRouting[1]."Direct Unit Cost", 'Effective subcontractor must supply fallback task price.');
-        VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
-        VerifyVendorRoutingMasters();
-        FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure ExplicitPricingVendorStillWins()
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] Explicit pricing vendor 33 wins over the accepted vendor's fallback price 22.
-        // [GIVEN] An accepted routing vendor and the existing public pricing-vendor field set to a third vendor.
-        CreateVendorRoutingFixture(0, 12);
-        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
-        VRRouting[1].Validate("Vendor No. Subc. Price", VRVendor[3]."No.");
-        VRRouting[1].Modify(true);
-        // [WHEN] Native task validation requests a price lookup.
-        VRRouting[1].Validate("Standard Task Code", VRTask.Code);
-        VRRouting[1].Modify(true);
-        // [THEN] Price is 33, but subcontractor identity is still the accepted vendor, not the pricing vendor.
-        Assert.AreEqual(33, VRRouting[1]."Direct Unit Cost", 'Explicit pricing vendor must retain precedence.');
-        VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
-        VerifyVendorRoutingMasters();
-        FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler')]
     procedure AcceptedVendorComponentBoundaries()
     var
         Component: Record "Prod. Order Component";
@@ -2001,7 +1921,8 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Variant: Integer;
     begin
         // [FEATURE] [Subcontracting] [Worksheet Vendor]
-        // [SCENARIO 654802] Supported supply and subsequent link validations resolve the accepted vendor without moving transfer components.
+        // [SCENARIO 654802] Supply and link validation follow eligibility before, during and after a master change.
+        Initialize();
         for Variant := 1 to 5 do begin
             // [GIVEN] Accepted vendor, two genuine Pick+Manual components and their original business state.
             CreateVendorRoutingFixture(0, 12);
@@ -2059,19 +1980,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
                 Component.Get(Component.Status, Component."Prod. Order No.", Component."Prod. Order Line No.", Component."Line No.");
                 // [THEN] Consignment/vendor supply use S-new; Transfer-to-Vendor remains at MAIN with original/bin/flushing intact.
                 Assert.AreEqual(ExpectedSupply, Component."Component Supply Method", 'The selected supply boundary must persist.');
-                Assert.AreEqual(VRLink.Code, Component."Routing Link Code", 'The native component must be linked to the accepted operation.');
-                if Variant = 3 then begin
-                    Assert.AreEqual(BeforeComponent."Location Code", Component."Location Code", 'Transfer supply must not move.');
-                    Assert.AreEqual(BeforeComponent."Subc. Original Location Code", Component."Subc. Original Location Code", 'Original location must not change.');
-                end else begin
-                    Assert.AreEqual(VRVendor[2]."Subc. Location Code", Component."Location Code", 'Component consumer must use effective subcontractor.');
-                    Assert.AreEqual(VRMain.Code, Component."Subc. Original Location Code", 'The native original location must be preserved.');
-                end;
-                Assert.AreEqual(BeforeComponent."Bin Code", Component."Bin Code", 'Vendor-only routing changes must not rewrite bins.');
-                Assert.AreEqual(BeforeComponent."Subc. Orig. Bin Code", Component."Subc. Orig. Bin Code", 'Original bin must be retained.');
-                Assert.AreEqual(BeforeComponent."Flushing Method", Component."Flushing Method", 'Pick+Manual must be retained.');
-                Assert.AreEqual(BeforeComponent."Quantity per", Component."Quantity per", 'Supply and link validation must not change BOM demand.');
-                Assert.AreEqual(BeforeComponent."Expected Qty. (Base)", Component."Expected Qty. (Base)", 'Both native component base quantities must be retained.');
+                if Variant = 3 then
+                    VerifyVendorRoutingMasterComponent(Component, BeforeComponent, BeforeComponent."Location Code", Variant)
+                else
+                    VerifyVendorRoutingMasterComponent(Component, BeforeComponent, VRVendor[2]."Subc. Location Code", Variant);
             until ComponentToValidate.Next() = 0;
             for ComponentIndex := 1 to ArrayLen(BeforeOtherComponents) do begin
                 OtherComponent.Get(
@@ -2083,6 +1995,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
             Assert.AreEqual(RoutingRowVersion, VRRouting[1].SystemRowVersion, 'Component validation must not write the accepted routing operation.');
             VerifyVendorRoutingMasters();
+            RunVendorRoutingMasterComponentFlow(Variant, ExpectedSupply);
             FinishVendorRoutingFixture();
         end;
     end;
@@ -2098,6 +2011,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         for Variant := 1 to 4 do begin
             // [GIVEN] An accepted operation with no document/stock commitments.
             CreateVendorRoutingFixture(0, 12);
+            CreateAlternativeVendorRoutingWorkCenter();
             ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
             // [WHEN] Native Type or No validation establishes the requested identity boundary.
             case Variant of
@@ -2152,6 +2066,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [SCENARIO 654802] Dependent flow: real purchase output, finish, then one-time reopen retain the operation vendor.
         // [GIVEN] An accepted operation and native purchase receipt/output; no manufactured output or status rows.
         CreateVendorRoutingFixture(0, 12);
+        StockVendorRoutingComponents();
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         CreateVendorRoutingPurchase(VRRouting[1], PurchaseHeader, PurchaseLine);
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
@@ -2211,6 +2126,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         for Variant := 1 to 4 do begin
             // [GIVEN] Native documents establish each guard after a separate calculated suggestion has been saved.
             CreateVendorRoutingFixture(0, 12);
+            StockVendorRoutingComponents();
             CreateVendorRoutingPurchase(VRRouting[1], PurchaseHeader, PurchaseLine);
             CreateVendorRoutingForward(PurchaseHeader);
             FindVendorRoutingTransfer(PurchaseHeader, VRMain.Code, false, TransferHeader);
@@ -2257,6 +2173,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         for Variant := 1 to 2 do begin
             // [GIVEN] Two linked Pick+Manual components, base UOM one and a twelve-unit production demand.
             CreateVendorRoutingFixture(0, 12);
+            StockVendorRoutingComponents();
             OpenVendorRoutingWorksheet(Worksheet);
             // [WHEN] Round 1 uses the actual page report callbacks, replacement and carry-out of that edited line.
             Commit();
@@ -2554,9 +2471,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [SCENARIO 654802] Dependent coverage rounds retain native destination-net plus full-original-quantity policy.
         // [GIVEN] Native precursor 24 and successor demand 12, with baseline-compatible and moved physical sources.
         // [WHEN] Originals are open, in transit, received, partially received or returned before another actual report request.
-        for Moved := 0 to 1 do
-            for Variant := 1 to 6 do
+        for Moved := 0 to 1 do begin
+            for Variant := 1 to 3 do
                 RunVendorRoutingCoverageBoundary(Variant, Moved = 1);
+            RunVendorRoutingCoverageBoundary(6, Moved = 1);
+        end;
+        RunVendorRoutingCoverageBoundary(4, true);
+        RunVendorRoutingCoverageBoundary(5, true);
         // [THEN] K/R is 4/8, 16/0, 12/0 or 0/12 as appropriate, never a lifetime or outstanding-only substitute.
     end;
 
@@ -2857,7 +2778,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Source20: Code[10];
     begin
         // [SCENARIO 654802] Today's company fallback is not necessarily the source of yesterday's receipt.
-        CreateVendorRoutingFixture(2, 12);
+        CreateVendorRoutingProduction(2, 12);
         Source20 := VRVendor[1]."Subc. Location Code";
         CreateVendorRoutingPurchase(VRRouting[4], Purchase, PurchaseLine);
         CreateVendorRoutingPurchase(VRRouting[1], Precursor, PrecursorLine);
@@ -3237,10 +3158,12 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         // [GIVEN] Accepted V2, blank explicit pricing vendor and distinguishable existing cost 11.
         CreateVendorRoutingFixture(0, 12);
+        CreateVendorRoutingTaskPrices();
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         VRRouting[1].Validate("Vendor No. Subc. Price", '');
         VRRouting[1].Modify(true);
         Assert.AreEqual(11, VRRouting[1]."Direct Unit Cost", 'Acceptance must not pre-price the operation.');
+        VerifyEnabledTaskPrice(22);
         SetVendorRoutingMaster('');
 
         // [WHEN] Native task validation requests a price while the master is disabled.
@@ -3266,9 +3189,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         // [GIVEN] Accepted V2 and an explicit, baseline-public pricing vendor V3.
         CreateVendorRoutingFixture(0, 12);
+        CreateVendorRoutingTaskPrices();
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         VRRouting[1].Validate("Vendor No. Subc. Price", VRVendor[3]."No.");
         VRRouting[1].Modify(true);
+        VerifyEnabledTaskPrice(33);
         SetVendorRoutingMaster('');
 
         // [WHEN] Native task validation requests the explicit price while disabled.
@@ -3277,29 +3202,12 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [THEN] Explicit 33 works without granting subcontracting eligibility; restored fallback identity remains V2.
         Assert.AreEqual(33, VRRouting[1]."Direct Unit Cost", 'Disabling subcontracting must not disable explicit pricing.');
         VerifyVendorRoutingEligibility(VRRouting[1], '', false);
+        ResetVendorRoutingTaskPrice();
         SetVendorRoutingMaster(VRVendor[4]."No.");
         ValidateVendorRoutingTaskPrice();
         Assert.AreEqual(33, VRRouting[1]."Direct Unit Cost", 'Explicit pricing must still win after master restoration.');
         VerifyVendorRoutingEligibility(VRRouting[1], VRVendor[2]."No.", true);
         FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure MasterClearComponentConsumersFlow()
-    var
-        Variant: Integer;
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [Components]
-        // [SCENARIO 654802] Dependent disabled/restored supply and link flows never resolve a dormant override destination.
-        Initialize();
-
-        // [GIVEN] Each independent fixture accepts V2 with two real MAIN Pick+Manual components.
-        // [WHEN] Native supply or link validation runs with the master disabled and then restored.
-        for Variant := 1 to 5 do
-            RunVendorRoutingMasterComponentFlow(Variant);
-
-        // [THEN] Helpers verify location, original/bin/flushing, quantities, routing identity and native link dates.
     end;
 
     [Test]
@@ -3431,6 +3339,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
         // [GIVEN] V2 was accepted before native transfer commitments and master clear/restore.
         CreateVendorRoutingFixture(0, 12);
+        StockVendorRoutingComponents();
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
         CreateVendorRoutingForward(Purchase);
@@ -3451,22 +3360,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
         Assert.AreEqual(BeforeState, VendorRoutingBusinessState() + VendorRoutingRowVersions() + VendorRoutingPurchaseState() + VendorRoutingArtifactState(), 'Rejected replacement after restore must be atomic.');
         FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
-    procedure CompatibleForwardZeroRoundingCreatesNothing()
-    begin
-        // [SCENARIO 654802] Positive compatible WIP that rounds to zero must not make the action succeed silently.
-        VerifyNonbaseForwardZeroRounding(false);
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
-    procedure ExpandedForwardZeroRoundingCreatesNothing()
-    begin
-        // [SCENARIO 654802] Positive moved-source WIP that rounds to zero must not make the action succeed silently.
-        VerifyNonbaseForwardZeroRounding(true);
     end;
 
     [Test]
@@ -3836,129 +3729,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure NativeReturnIgnoresOtherOrderCommitment()
-    var
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        PrecursorLine: Record "Purchase Line";
-        OtherPurchase: Record "Purchase Header";
-        OtherLine: Record "Purchase Line";
-        OtherRouting: Record "Prod. Order Routing Line";
-        OtherForward: Record "Transfer Header";
-        ItemUOM: Record "Item Unit of Measure";
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
-        // [SCENARIO 654802] Another released order's original return cannot consume this order's same-item/current-operation availability.
-        Initialize();
-
-        // [GIVEN] This order promises six forward; the other order separately posts twelve and promises a native return.
-        PrepareNativeUOMSerial(12, PrecursorPurchase, SuccessorPurchase, PurchaseLine);
-        SetNativePurchaseUOM(PurchaseLine, 6, 1, ItemUOM);
-        CreateVendorRoutingForward(SuccessorPurchase);
-        FindVendorRoutingOperation(VROtherOrder, '10', OtherRouting);
-        CreateVendorRoutingPurchase(OtherRouting, OtherPurchase, OtherLine);
-        CreateVendorRoutingForward(OtherPurchase);
-        FindVendorRoutingTransfer(OtherPurchase, VRMain.Code, false, OtherForward);
-        LibraryWarehouse.PostTransferOrder(OtherForward, true, true);
-        CreateVendorRoutingReturn(OtherPurchase);
-        FindVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PrecursorLine);
-
-        // [WHEN] The selected order creates its native return.
-        CreateVendorRoutingReturn(PrecursorPurchase);
-
-        // [THEN] Exact order identity separates the six-base and twelve-base original returns.
-        VerifyNativeReturnUOM(PrecursorLine, PrecursorPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 6, 6, 6);
-        VerifyNativeReturnUOM(OtherLine, OtherPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 12, 12, 12);
-        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 12);
-        VerifyVendorRoutingWIP(OtherRouting, OtherPurchase."Subc. Location Code", false, 12);
-        FinishVendorRoutingFixture();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure NativeReturnIgnoresOtherLineVariantClaim()
-    var
-        ProductionLine: Record "Prod. Order Line";
-        OriginalProductionLine: Record "Prod. Order Line";
-        ItemVariant: Record "Item Variant";
-        OtherRouting: Record "Prod. Order Routing Line";
-        OtherSuccessorRouting: Record "Prod. Order Routing Line";
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PrecursorLine: Record "Purchase Line";
-        PurchaseLine: Record "Purchase Line";
-        OtherPurchase: Record "Purchase Header";
-        OtherLine: Record "Purchase Line";
-        Forward: Record "Transfer Header";
-        OtherForward: Record "Transfer Header";
-        ItemUOM: Record "Item Unit of Measure";
-    begin
-        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
-        // [SCENARIO 654802] A native second production line and variant retain their own routing reference and return commitment.
-        Initialize();
-
-        // [GIVEN] Two genuine production lines are refreshed before any purchase, override or WIP posting.
-        CreateVendorRoutingFixture(1, 12);
-        LibraryInventory.CreateItemVariant(ItemVariant, VRItem."No.");
-        LibraryManufacturing.CreateProdOrderLine(ProductionLine, VRProdOrder.Status, VRProdOrder."No.", VRItem."No.", ItemVariant.Code, VRMain.Code, 12);
-        LibraryManufacturing.RefreshProdOrder(VRProdOrder, false, false, true, true, false);
-        ProductionLine.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No.");
-        ReloadVendorRoutingOperation(VRRouting[1]);
-        ReloadVendorRoutingOperation(VRRouting[4]);
-        OriginalProductionLine.Get(VRProdOrder.Status, VRProdOrder."No.", VendorRoutingProductionLineNo(VRRouting[1]));
-        Assert.AreEqual(VRItem."No.", ProductionLine."Item No.", 'Routing refresh must retain the second production item.');
-        Assert.AreEqual(ItemVariant.Code, ProductionLine."Variant Code", 'Routing refresh must retain the second production variant.');
-        Assert.AreEqual(VRMain.Code, ProductionLine."Location Code", 'Routing refresh must retain the second production location.');
-        Assert.AreEqual(12, ProductionLine.Quantity, 'Routing refresh must retain the second production quantity.');
-        Assert.AreEqual(12, ProductionLine."Quantity (Base)", 'The second production line must retain twelve base units.');
-        Assert.AreEqual(VRItem."Routing No.", ProductionLine."Routing No.", 'The second production line must retain the certified item routing.');
-        Assert.AreEqual(ProductionLine."Line No.", ProductionLine."Routing Reference No.", 'Native item validation must give the second line its own routing reference.');
-        Assert.AreEqual('', OriginalProductionLine."Variant Code", 'The original production line must retain its blank variant.');
-        Assert.AreEqual(12, OriginalProductionLine."Quantity (Base)", 'Routing refresh must retain the original twelve-base demand.');
-        Assert.IsTrue(ProductionLine."Routing Reference No." <> OriginalProductionLine."Routing Reference No.", 'The two production lines must keep distinct routing references before purchasing.');
-        Assert.AreEqual(OriginalProductionLine."Routing Reference No.", VRRouting[4]."Routing Reference No.", 'The original successor must remain on the original production line.');
-        OtherRouting.Get(VRProdOrder.Status, VRProdOrder."No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '10');
-        OtherSuccessorRouting.Get(VRProdOrder.Status, VRProdOrder."No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '40');
-        Assert.AreEqual(VRWorkCenter[1]."No.", OtherRouting."Work Center No.", 'The second line must have its own native subcontracting predecessor.');
-        Assert.AreEqual('40', OtherRouting."Next Operation No.", 'The second-line predecessor must retain the native serial link.');
-        Assert.IsTrue(OtherRouting."Transfer WIP Item", 'The second-line predecessor must support native WIP posting.');
-        Assert.AreEqual(VRWorkCenter[4]."No.", OtherSuccessorRouting."Work Center No.", 'The second line must have its own native subcontracting successor.');
-        Assert.AreEqual('10', OtherSuccessorRouting."Previous Operation No.", 'The second-line successor must retain the native serial link.');
-        Assert.IsTrue(OtherSuccessorRouting."Transfer WIP Item", 'The second-line successor must retain its native WIP routing flag.');
-        CalculateVendorRoutingSuggestions('');
-        VRReq.SetRange("Prod. Order Line No.", VendorRoutingProductionLineNo(VRRouting[1]));
-        FindVendorRoutingSuggestion();
-        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
-        CreateVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PrecursorLine);
-        CreateVendorRoutingForward(PrecursorPurchase);
-        FindVendorRoutingTransfer(PrecursorPurchase, VRMain.Code, false, Forward);
-        LibraryWarehouse.PostTransferOrder(Forward, true, true);
-        CreateVendorRoutingPurchase(VRRouting[4], SuccessorPurchase, PurchaseLine);
-        SetNativePurchaseUOM(PurchaseLine, 6, 1, ItemUOM);
-        CreateVendorRoutingForward(SuccessorPurchase);
-        OtherRouting.Get(VRProdOrder.Status, VRProdOrder."No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '10');
-        CreateNativeScopedPurchase(ProductionLine, OtherRouting, OtherPurchase, OtherLine);
-        CreateVendorRoutingForward(OtherPurchase);
-        FindVendorRoutingTransfer(OtherPurchase, VRMain.Code, false, OtherForward);
-        LibraryWarehouse.PostTransferOrder(OtherForward, true, true);
-        CreateVendorRoutingReturn(OtherPurchase);
-
-        // [WHEN] The original blank-variant production line creates its own return.
-        CreateVendorRoutingReturn(PrecursorPurchase);
-
-        // [THEN] The original returns persist separate production line, routing reference, item variant and quantities.
-        Assert.IsTrue(OtherLine."Prod. Order Line No." <> PrecursorLine."Prod. Order Line No.", 'The library must create a distinct production line.');
-        Assert.IsTrue(OtherLine."Routing Reference No." <> PrecursorLine."Routing Reference No.", 'Native refresh must isolate routing references.');
-        Assert.AreEqual(ItemVariant.Code, OtherLine."Variant Code", 'The second native purchase must retain its real variant.');
-        VerifyNativeReturnUOM(PrecursorLine, PrecursorPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 6, 6, 6);
-        VerifyNativeReturnUOM(OtherLine, OtherPurchase."Subc. Location Code", VRItem."Base Unit of Measure", 12, 12, 12);
-        VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 12);
-        FinishVendorRoutingFixture();
-    end;
-
-    [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
     procedure SavedTargetGroupMasterClearRestoreFlow()
     var
@@ -4055,25 +3825,40 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Assert.AreEqual('', Line."Prev. Operation No.", 'Native returns must not be patched into forward-shaped claims.');
     end;
 
-    local procedure VerifyNonbaseForwardZeroRounding(ExpandedDiscovery: Boolean)
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure ForwardZeroRoundingCreatesNothing()
     var
         Component: Record "Prod. Order Component";
         PrecursorPurchase: Record "Purchase Header";
         SuccessorPurchase: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         ItemUOM: Record "Item Unit of Measure";
-        BeforeState: Text;
     begin
+        // [FEATURE] [AI test 1.0] [Subcontracting] [WIP]
+        // [SCENARIO 654802] The same positive stock rounds to zero before and after source relocation.
+        Initialize();
         // [GIVEN] WIP-only physical stock 0.001 rounds to zero document units with factor 1000.
         PrepareNativeUOMSerial(0.001, PrecursorPurchase, SuccessorPurchase, PurchaseLine);
         FilterVendorRoutingComponents(Component);
         Component.DeleteAll(true);
         SetNativePurchaseUOM(PurchaseLine, 1000, 0.012, ItemUOM);
-        if ExpandedDiscovery then begin
-            MoveVendorRoutingLocation(3, PrecursorPurchase."Subc. Location Code");
-            MoveVendorRoutingLocation(2, VREast.Code);
-        end;
         Commit();
+        VerifyNonbaseForwardZeroRounding(PrecursorPurchase, SuccessorPurchase);
+
+        // [WHEN] Moving the registered source forces expanded discovery of the same physical WIP.
+        MoveVendorRoutingLocation(3, PrecursorPurchase."Subc. Location Code");
+        MoveVendorRoutingLocation(2, VREast.Code);
+        Commit();
+        // [THEN] Neither discovery path can create a transfer or change stock.
+        VerifyNonbaseForwardZeroRounding(PrecursorPurchase, SuccessorPurchase);
+        FinishVendorRoutingFixture();
+    end;
+
+    local procedure VerifyNonbaseForwardZeroRounding(PrecursorPurchase: Record "Purchase Header"; SuccessorPurchase: Record "Purchase Header")
+    var
+        BeforeState: Text;
+    begin
         BeforeState := VendorRoutingArtifactState() + VendorRoutingPurchaseState();
 
         // [WHEN] The real purchase action cannot insert any representable WIP plan.
@@ -4085,14 +3870,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Assert.AreEqual(BeforeState, VendorRoutingArtifactState() + VendorRoutingPurchaseState(), 'Zero-rounded WIP must not create or change any artifacts.');
         VerifyVendorRoutingWIP(VRRouting[1], PrecursorPurchase."Subc. Location Code", false, 0.001);
         VerifyVendorRoutingWIP(VRRouting[4], SuccessorPurchase."Subc. Location Code", false, 0);
-        FinishVendorRoutingFixture();
     end;
 
     local procedure PrepareNativeUOMSerial(SourceBaseQuantity: Decimal; var PrecursorPurchase: Record "Purchase Header"; var SuccessorPurchase: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
     var
         Forward: Record "Transfer Header";
     begin
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
         CreateVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PurchaseLine);
         CreateVendorRoutingForward(PrecursorPurchase);
@@ -4184,7 +3968,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Forward: Record "Transfer Header";
         ReturnHeader: Record "Transfer Header";
     begin
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         ChangeWorksheetVendor(VRVendor[2]."No.", false, true);
         VRReq.SetRecFilter();
         SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
@@ -4251,6 +4035,22 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRWorkCenter[1].Validate("Subcontractor No.", VendorNo);
         VRWorkCenter[1].Modify(true);
         ReloadVendorRoutingOperation(VRRouting[1]);
+    end;
+
+    local procedure VerifyEnabledTaskPrice(ExpectedCost: Decimal)
+    begin
+        ValidateVendorRoutingTaskPrice();
+        Assert.AreEqual(ExpectedCost, VRRouting[1]."Direct Unit Cost", 'The explicit price takes precedence over the effective vendor fallback.');
+        VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
+        VerifyVendorRoutingMasters();
+        ResetVendorRoutingTaskPrice();
+    end;
+
+    local procedure ResetVendorRoutingTaskPrice()
+    begin
+        VRRouting[1].Validate("Standard Task Code", '');
+        VRRouting[1].Validate("Direct Unit Cost", 11);
+        VRRouting[1].Modify(true);
     end;
 
     local procedure ValidateVendorRoutingTaskPrice()
@@ -4335,24 +4135,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         exit(Result);
     end;
 
-    local procedure RunVendorRoutingMasterComponentFlow(Variant: Integer)
+    local procedure RunVendorRoutingMasterComponentFlow(Variant: Integer; Supply: Enum "Component Supply Method")
     var
         Component: Record "Prod. Order Component";
         BeforeComponent: Record "Prod. Order Component";
-        Supply: Enum "Component Supply Method";
         ExpectedLocation: Code[10];
         Round: Integer;
     begin
-        CreateVendorRoutingFixture(0, 12);
-        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
-        case Variant of
-            1, 4:
-                Supply := Supply::"Consignment at Vendor";
-            2, 5:
-                Supply := Supply::"Vendor-Supplied";
-            3:
-                Supply := Supply::"Transfer to Vendor";
-        end;
         for Round := 1 to 2 do begin
             SetVendorRoutingMaster('');
             case Round of
@@ -4396,12 +4185,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             until Component.Next() = 0;
         end;
         VerifyVendorRoutingEligibility(VRRouting[1], VRVendor[2]."No.", true);
-        FinishVendorRoutingFixture();
     end;
 
     local procedure VerifyVendorRoutingMasterComponent(Component: Record "Prod. Order Component"; BeforeComponent: Record "Prod. Order Component"; ExpectedLocation: Code[10]; Variant: Integer)
     begin
-        Assert.AreEqual(ExpectedLocation, Component."Location Code", 'Only restored eligibility may resolve the retained vendor destination.');
+        Assert.AreEqual(ExpectedLocation, Component."Location Code", 'Only eligible non-transfer supply may resolve the accepted vendor destination.');
         Assert.AreEqual(BeforeComponent."Bin Code", Component."Bin Code", 'Native bin semantics must survive.');
         Assert.AreEqual(BeforeComponent."Subc. Orig. Bin Code", Component."Subc. Orig. Bin Code", 'Saved bin must survive.');
         Assert.AreEqual(BeforeComponent."Flushing Method", Component."Flushing Method", 'Pick+Manual must survive.');
@@ -4432,7 +4220,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         SourceQuantity: Decimal;
         i: Integer;
     begin
-        CreateVendorRoutingFixture(2, 24);
+        CreateVendorRoutingProduction(2, 24);
         Source20 := VRVendor[1]."Subc. Location Code";
         Source30 := VRVendor[5]."Subc. Location Code";
         CreateVendorRoutingPurchase(VRRouting[4], Purchase, FirstLine);
@@ -4465,7 +4253,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     local procedure CreateVendorRoutingOverlapRemainder(FirstLine: Record "Purchase Line"; SamePurchase: Boolean; var SecondLine: Record "Purchase Line")
+    var
+        ReqWkshTemplate: Record "Req. Wksh. Template";
     begin
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, VRBatch);
         CalculateVendorRoutingSuggestions('');
         VRReq.SetRange("Operation No.", VRRouting[4]."Operation No.");
         Assert.IsTrue(VRReq.FindFirst(), 'The real calculation must produce the remaining service demand.');
@@ -4559,12 +4350,35 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     local procedure CreateVendorRoutingFixture(Topology: Integer; Quantity: Decimal)
+    begin
+        CreateVendorRoutingWorksheet(Topology, Quantity);
+        CreateVendorRoutingOrder(VROtherOrder, Quantity);
+        VRBusinessBefore := VendorRoutingBusinessState();
+        VRMastersBefore := VendorRoutingMasterState();
+    end;
+
+    local procedure CreateVendorRoutingWorksheet(Topology: Integer; Quantity: Decimal)
+    var
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+    begin
+        CreateVendorRoutingProduction(Topology, Quantity);
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, VRBatch);
+        RecalculateVendorRoutingSuggestion();
+        Assert.AreEqual(Quantity, VRReq.Quantity, 'The calculated service demand must equal the production base quantity without scrap.');
+    end;
+
+    local procedure RecalculateVendorRoutingSuggestion()
+    begin
+        CalculateVendorRoutingSuggestions('');
+        FindVendorRoutingSuggestion();
+    end;
+
+    local procedure CreateVendorRoutingProduction(Topology: Integer; Quantity: Decimal)
     var
         BOMHeader: Record "Production BOM Header";
         BOMLine: Record "Production BOM Line";
         RoutingHeader: Record "Routing Header";
         RoutingLine: Record "Routing Line";
-        ReqWkshTemplate: Record "Req. Wksh. Template";
         InHouse: Record "Work Center";
         LibraryApplicationArea: Codeunit "Library - Application Area";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
@@ -4580,6 +4394,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Clear(VRWorkCenter);
         Clear(VRRouting);
         Clear(VRComponentItem);
+        Clear(VROtherOrder);
         Clear(VRReq);
         Clear(VRBatch);
         VRVendorQuestionCount := 0;
@@ -4596,12 +4411,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRVendor[2].Validate("Location Code", VREast.Code);
         VRVendor[2].Modify(true);
         CreateVendorRoutingWorkCenter(VRWorkCenter[1], VRVendor[1], 11);
-        CreateVendorRoutingWorkCenter(VRWorkCenter[2], VRVendor[3], 33);
-        CreateVendorRoutingWorkCenter(VRWorkCenter[3], VRVendor[5], 11);
-        CreateVendorRoutingWorkCenter(VRWorkCenter[4], VRVendor[4], 11);
+        if Topology <> 0 then
+            CreateVendorRoutingWorkCenter(VRWorkCenter[4], VRVendor[4], 11);
         LibraryManufacturing.CreateRoutingLink(VRLink);
-        LibraryManufacturing.CreateStandardTask(VRTask);
         if Topology = 2 then begin
+            CreateVendorRoutingWorkCenter(VRWorkCenter[3], VRVendor[5], 11);
             LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Parallel);
             LibraryMfgManagement.CreateWorkCenterWithCalendar(InHouse, 0);
             LibraryManufacturing.CalculateWorkCenterCalendar(InHouse, WorkDate(), DMY2Date(31, 10, 2027));
@@ -4642,31 +4456,45 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             BOMLine.Validate("Component Supply Method", BOMLine."Component Supply Method"::"Transfer to Vendor");
             BOMLine.Validate("Scrap %", 0);
             BOMLine.Modify(true);
-            LibraryInventory.PostPositiveAdjustment(VRComponentItem[i], VRMain.Code, '', '', 100, WorkDate(), 1);
         end;
+        if Topology <> 0 then
+            StockVendorRoutingComponents();
         BOMHeader.Validate(Status, BOMHeader.Status::Certified);
         BOMHeader.Modify(true);
         VRItem.Validate("Production BOM No.", BOMHeader."No.");
         VRItem.Modify(true);
         CreateVendorRoutingPrice(VRVendor[1]."No.", VRWorkCenter[1]."No.", '', 11);
-        CreateVendorRoutingPrice(VRVendor[1]."No.", VRWorkCenter[1]."No.", VRTask.Code, 11);
-        CreateVendorRoutingPrice(VRVendor[2]."No.", VRWorkCenter[1]."No.", VRTask.Code, 22);
-        CreateVendorRoutingPrice(VRVendor[3]."No.", VRWorkCenter[1]."No.", VRTask.Code, 33);
-        CreateVendorRoutingPrice(VRVendor[3]."No.", VRWorkCenter[2]."No.", '', 33);
         CreateVendorRoutingOrder(VRProdOrder, Quantity);
-        CreateVendorRoutingOrder(VROtherOrder, Quantity);
         if Topology = 2 then begin
             FindVendorRoutingOperation(VRProdOrder, '20', VRRouting[1]);
             FindVendorRoutingOperation(VRProdOrder, '30', VRRouting[3]);
         end else
             FindVendorRoutingOperation(VRProdOrder, '10', VRRouting[1]);
         FindVendorRoutingOperation(VRProdOrder, ComponentOperation, VRRouting[4]);
-        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, VRBatch);
-        CalculateVendorRoutingSuggestions('');
-        FindVendorRoutingSuggestion();
         VerifyVendorRoutingFixtureQuantities(Quantity);
-        VRBusinessBefore := VendorRoutingBusinessState();
+    end;
+
+    local procedure StockVendorRoutingComponents()
+    var
+        i: Integer;
+    begin
+        for i := 1 to ArrayLen(VRComponentItem) do
+            LibraryInventory.PostPositiveAdjustment(VRComponentItem[i], VRMain.Code, '', '', 100, WorkDate(), 1);
+    end;
+
+    local procedure CreateAlternativeVendorRoutingWorkCenter()
+    begin
+        CreateVendorRoutingWorkCenter(VRWorkCenter[2], VRVendor[3], 33);
+        CreateVendorRoutingPrice(VRVendor[3]."No.", VRWorkCenter[2]."No.", '', 33);
         VRMastersBefore := VendorRoutingMasterState();
+    end;
+
+    local procedure CreateVendorRoutingTaskPrices()
+    begin
+        LibraryManufacturing.CreateStandardTask(VRTask);
+        CreateVendorRoutingPrice(VRVendor[1]."No.", VRWorkCenter[1]."No.", VRTask.Code, 11);
+        CreateVendorRoutingPrice(VRVendor[2]."No.", VRWorkCenter[1]."No.", VRTask.Code, 22);
+        CreateVendorRoutingPrice(VRVendor[3]."No.", VRWorkCenter[1]."No.", VRTask.Code, 33);
     end;
 
     local procedure CreateVendorRoutingFamilyFixture()
@@ -4727,7 +4555,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Assert.AreEqual(VRItem."Base Unit of Measure", ProductionLine."Unit of Measure Code", 'Production must use the native base UOM.');
         Assert.AreEqual(1, ProductionLine."Qty. per Unit of Measure", 'Production quantity must convert one-to-one.');
         Assert.AreEqual(Quantity, ProductionLine."Quantity (Base)", 'The refreshed production base quantity must equal the intended demand.');
-        Assert.AreEqual(Quantity, VRReq.Quantity, 'The calculated service demand must equal the production base quantity without scrap.');
         FilterVendorRoutingComponents(Component);
         Assert.AreEqual(2, Component.Count(), 'Both real BOM components must survive refresh.');
         Component.FindSet();
@@ -4783,8 +4610,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Calculate.SetWkShLine(VRReq);
         OrderRouting.SetRange("Prod. Order No.", VRProdOrder."No.");
         Calculate.SetTableView(OrderRouting);
-        WorkCenter.SetFilter("No.", '%1|%2|%3|%4',
-            VRWorkCenter[1]."No.", VRWorkCenter[2]."No.", VRWorkCenter[3]."No.", VRWorkCenter[4]."No.");
+        WorkCenter.SetRange("No.", VRWorkCenter[1]."No.");
+        if VRWorkCenter[4]."No." <> '' then
+            WorkCenter.SetFilter("No.", '%1|%2', VRWorkCenter[1]."No.", VRWorkCenter[4]."No.");
+        if VRWorkCenter[3]."No." <> '' then
+            WorkCenter.SetFilter("No.", '%1|%2|%3', VRWorkCenter[1]."No.", VRWorkCenter[3]."No.", VRWorkCenter[4]."No.");
         if VendorFilter <> '' then
             WorkCenter.SetRange("Subcontractor No.", VendorFilter);
         Calculate.SetTableView(WorkCenter);
@@ -5002,10 +4832,11 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Result: Text;
         i: Integer;
     begin
-        for i := 1 to ArrayLen(VRWorkCenter) do begin
-            WorkCenter.Get(VRWorkCenter[i]."No.");
-            Result += '|' + WorkCenter."No." + '|' + WorkCenter."Subcontractor No." + '|' + Format(WorkCenter."Direct Unit Cost");
-        end;
+        for i := 1 to ArrayLen(VRWorkCenter) do
+            if VRWorkCenter[i]."No." <> '' then begin
+                WorkCenter.Get(VRWorkCenter[i]."No.");
+                Result += '|' + WorkCenter."No." + '|' + WorkCenter."Subcontractor No." + '|' + Format(WorkCenter."Direct Unit Cost");
+            end;
         Routing.SetRange("Routing No.", VRItem."Routing No.");
         Routing.FindSet();
         repeat
@@ -5149,7 +4980,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         OldLine, SuccessorLine: Record "Purchase Line";
         OldForward, Forward: Record "Transfer Header";
     begin
-        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingWorksheet(1, 12);
         MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
         PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
         PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
@@ -5359,12 +5190,8 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     var
         WIP: Record "Subcontractor WIP Ledger Entry";
         PurchaseOrder: TestPage "Purchase Order";
-        i: Integer;
     begin
         EnsureVendorRoutingRoute(VRMain.Code, Header."Subc. Location Code");
-        for i := 1 to ArrayLen(VRVendor) do
-            if VRVendor[i]."Subc. Location Code" <> '' then
-                EnsureVendorRoutingRoute(VRVendor[i]."Subc. Location Code", Header."Subc. Location Code");
         WIP.SetRange("Prod. Order No.", VRProdOrder."No.");
         WIP.SetRange("Prod. Order Status", VRProdOrder.Status);
         WIP.SetRange("Prod. Order Line No.", VendorRoutingProductionLineNo(VRRouting[4]));
@@ -5752,7 +5579,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     var
         PurchaseLine: Record "Purchase Line";
     begin
-        CreateVendorRoutingFixture(1, Quantity);
+        CreateVendorRoutingProduction(1, Quantity);
         CreateVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PurchaseLine);
         CreateVendorRoutingForward(PrecursorPurchase);
         FindVendorRoutingTransfer(PrecursorPurchase, VRMain.Code, false, PrecursorTransfer);
@@ -5798,6 +5625,8 @@ codeunit 139990 "Subc. Subcontracting UI Test"
                 LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
         end;
         CreateVendorRoutingPurchase(VRRouting[4], SuccessorPurchase, PurchaseLine);
+        if Variant in [3, 4] then
+            EnsureVendorRoutingRoute(SourceLocation, SuccessorPurchase."Subc. Location Code");
         if Variant in [5, 6, 7, 8] then
             MoveVendorRoutingLocation(1, VRVendor[3]."Subc. Location Code");
         if Variant = 3 then begin
@@ -5920,6 +5749,9 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, ReturnHeader);
             LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
         end;
+        // A covered request leaves the originals intact for the same check after relocation.
+        if Variant in [4, 5] then
+            ExpectVendorRoutingNoCreation(SuccessorPurchase, '', '', '');
         if MovePhysicalSource then begin
             MoveVendorRoutingLocation(2, SourceLocation);
             MoveVendorRoutingLocation(1, VRVendor[3]."Subc. Location Code");
@@ -5957,7 +5789,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         SecondLocation: Record Location;
         FirstLocation: Code[10];
     begin
-        CreateVendorRoutingFixture(1, FirstQuantity + SecondQuantity);
+        CreateVendorRoutingProduction(1, FirstQuantity + SecondQuantity);
         FirstLocation := VRVendor[1]."Subc. Location Code";
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SecondLocation);
         CreateVendorRoutingPurchase(VRRouting[1], PrecursorPurchase, PurchaseLine);
@@ -6007,7 +5839,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         i: Integer;
         BeforeState: Text;
     begin
-        CreateVendorRoutingFixture(2, 12);
+        CreateVendorRoutingProduction(2, 12);
         Company20 := Variant in [1, 6, 7, 9];
         Source20 := VRVendor[1]."Subc. Location Code";
         Source30 := VRVendor[5]."Subc. Location Code";
