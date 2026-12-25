@@ -2,6 +2,7 @@ namespace System.Automation;
 
 using System;
 using System.Environment;
+using System.Text;
 using System.Utilities;
 
 codeunit 1545 "Workflow Webhook Notification"
@@ -19,7 +20,12 @@ codeunit 1545 "Workflow Webhook Notification"
         RetryCounter: Integer;
         WaitTime: Integer;
         IsInitialized: Boolean;
+        FailedHttpStatusCode: Integer;
+        FailedHttpReasonPhrase: Text;
         NotInitializedErr: Label 'The code unit is not initialized.';
+        RemoteServerErr: Label 'The remote server returned an error: (%1) %2.', Comment = '%1 = HTTP status code; %2 = HTTP reason phrase';
+        RequestFailedErr: Label 'The workflow webhook request failed before a response was received.';
+        HttpErrorDetailsLbl: Label '%1 - StatusCode: %2 - StatusDescription: %3', Locked = true;
         ArgumentNullErr: Label '%1 cannot be null.', Comment = '%1=Argument';
         ArgumentEmptyErr: Label '%1 cannot be empty.', Comment = '%1=Argument';
         DataIDTxt: Label 'DataID';
@@ -67,15 +73,14 @@ codeunit 1545 "Workflow Webhook Notification"
 
     local procedure Notify(DataID: Guid; WorkflowStepInstanceID: Guid; NotificationUrl: Text; RequestedByUserEmail: Text; var WorkflowWebhookNotification: Record "Workflow Webhook Notification")
     var
-        DotNetExceptionHandler: Codeunit "DotNet Exception Handler";
         Exception: DotNet Exception;
-        HttpWebResponse: DotNet HttpWebResponse;
-        WebException: DotNet WebException;
         Retry: Boolean;
         ErrorMessage: Text;
         ErrorDetails: Text;
     begin
         RetryCounter := RetryCounter - 1;
+        Clear(FailedHttpStatusCode);
+        Clear(FailedHttpReasonPhrase);
         if OnPostNotificationRequest(DataID, WorkflowStepInstanceID, NotificationUrl, RequestedByUserEmail) then begin
             WorkflowWebhookNotification.Status := WorkflowWebhookNotification.Status::Sent;
             WorkflowWebhookNotification.SetErrorMessage('');
@@ -88,19 +93,8 @@ codeunit 1545 "Workflow Webhook Notification"
             ErrorMessage := Exception.Message;
             ErrorDetails := Exception.StackTrace;
 
-            if RetryCounter > 0 then begin
-                Retry := true;
-                DotNetExceptionHandler.Collect();
-                if DotNetExceptionHandler.CastToType(WebException, GetDotNetType(WebException)) then begin
-                    HttpWebResponse := WebException.Response;
-                    if not IsNull(HttpWebResponse) then
-                        if not IsNull(HttpWebResponse.StatusCode) then begin
-                            ErrorDetails := StrSubstNo('%1 - StatusCode: %2 - StatusDescription: %3', ErrorDetails,
-                                Format(HttpWebResponse.StatusCode), HttpWebResponse.StatusDescription);
-                            Retry := ShouldRetry(HttpWebResponse.StatusCode, HttpWebResponse.StatusDescription);
-                        end;
-                end;
-            end;
+            if RetryCounter > 0 then
+                Retry := ShouldRetryFailure(ErrorDetails);
 
             if Retry then begin
                 Sleep(WaitTime);
@@ -113,6 +107,30 @@ codeunit 1545 "Workflow Webhook Notification"
                 Commit();
             end;
         end;
+    end;
+
+    local procedure ShouldRetryFailure(var ErrorDetails: Text): Boolean
+    var
+        DotNetExceptionHandler: Codeunit "DotNet Exception Handler";
+        HttpWebResponse: DotNet HttpWebResponse;
+        WebException: DotNet WebException;
+    begin
+        if FailedHttpStatusCode <> 0 then begin
+            ErrorDetails := StrSubstNo(HttpErrorDetailsLbl, ErrorDetails, FailedHttpStatusCode, FailedHttpReasonPhrase);
+            exit(ShouldRetry(FailedHttpStatusCode, FailedHttpReasonPhrase));
+        end;
+
+        // Existing OnPrem subscribers can still raise a WebException with an HTTP response.
+        DotNetExceptionHandler.Collect();
+        if not DotNetExceptionHandler.CastToType(WebException, GetDotNetType(WebException)) then
+            exit(true);
+        HttpWebResponse := WebException.Response;
+        if IsNull(HttpWebResponse) then
+            exit(true);
+        if IsNull(HttpWebResponse.StatusCode) then
+            exit(true);
+        ErrorDetails := StrSubstNo(HttpErrorDetailsLbl, ErrorDetails, Format(HttpWebResponse.StatusCode), HttpWebResponse.StatusDescription);
+        exit(ShouldRetry(HttpWebResponse.StatusCode, HttpWebResponse.StatusDescription));
     end;
 
 #pragma warning disable AL0547 // Accepted violation: turning off global variable access is a breaking change for existing subscribers of this published event.
@@ -128,40 +146,59 @@ codeunit 1545 "Workflow Webhook Notification"
     [TryFunction]
     local procedure PostNotificationRequest(var Sender: Codeunit "Workflow Webhook Notification"; DataID: Guid; WorkflowStepInstanceID: Guid; NotificationUrl: Text; RequestedByUserEmail: Text)
     begin
-        PostHttpRequest(DataID, WorkflowStepInstanceID, NotificationUrl, RequestedByUserEmail);
+        Sender.PostHttpRequest(DataID, WorkflowStepInstanceID, NotificationUrl, RequestedByUserEmail);
     end;
 
     [TryFunction]
-    local procedure PostHttpRequest(DataID: Guid; WorkflowStepInstanceID: Guid; NotificationUrl: Text; RequestedByUserEmail: Text)
+    [Scope('OnPrem')]
+    internal procedure PostHttpRequest(DataID: Guid; WorkflowStepInstanceID: Guid; NotificationUrl: Text; RequestedByUserEmail: Text)
     var
-        HttpWebRequest: DotNet HttpWebRequest;
-        HttpWebResponse: DotNet HttpWebResponse;
-        RequestStr: DotNet Stream;
-        StreamWriter: DotNet StreamWriter;
-        Encoding: DotNet Encoding;
+        HttpClient: HttpClient;
+        HttpRequest: HttpRequestMessage;
+        HttpResponse: HttpResponseMessage;
+        TransportError: Text;
+    begin
+        HttpRequest := CreateNotificationRequest(DataID, WorkflowStepInstanceID, NotificationUrl, RequestedByUserEmail);
+        ClearLastError();
+        if not HttpClient.Send(HttpRequest, HttpResponse) then begin
+            TransportError := GetLastErrorText();
+            if TransportError = '' then
+                Error(RequestFailedErr);
+            Error(TransportError);
+        end;
+
+        if not HttpResponse.IsSuccessStatusCode() then begin
+            FailedHttpStatusCode := HttpResponse.HttpStatusCode();
+            FailedHttpReasonPhrase := HttpResponse.ReasonPhrase();
+            Error(RemoteServerErr, FailedHttpStatusCode, FailedHttpReasonPhrase);
+        end;
+    end;
+
+    internal procedure CreateNotificationRequest(DataID: Guid; WorkflowStepInstanceID: Guid; NotificationUrl: Text; RequestedByUserEmail: Text) HttpRequest: HttpRequestMessage
+    var
+        Encoding: Codeunit Encoding;
+        RequestHeaders: HttpHeaders;
+        Content: HttpContent;
+        ContentHeaders: HttpHeaders;
         WebhookPayload: Text;
         CorrelationGuid: Text;
     begin
-        HttpWebRequest := HttpWebRequest.Create(NotificationUrl);
+        HttpRequest.SetRequestUri(NotificationUrl);
+        HttpRequest.Method('POST');
         CorrelationGuid := LowerCase(System.Format(CreateGuid(), 0, 4));
-        HttpWebRequest.Method := 'POST';
-        HttpWebRequest.ContentType('application/json');
-        HttpWebRequest.Headers.Add('clientRequestId', CorrelationGuid);
-        HttpWebRequest.Headers.Add('x-ms-correlation-id', CorrelationGuid);
+        HttpRequest.GetHeaders(RequestHeaders);
+        RequestHeaders.Add('clientRequestId', CorrelationGuid);
+        RequestHeaders.Add('x-ms-correlation-id', CorrelationGuid);
 
         Session.LogMessage('0000KX6', StrSubstNo(WorkflowWebhookCorrelationGuidTxt, CorrelationGuid), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', WorkflowWebhookCategoryLbl);
 
-        RequestStr := HttpWebRequest.GetRequestStream();
-        StreamWriter := StreamWriter.StreamWriter(RequestStr, Encoding.ASCII);
         WebhookPayload := PrepareWebhookPayload(DataID, WorkflowStepInstanceID, RequestedByUserEmail);
-        StreamWriter.Write(WebhookPayload);
-        StreamWriter.Flush();
-        StreamWriter.Close();
-        StreamWriter.Dispose();
-
-        HttpWebResponse := HttpWebRequest.GetResponse();
-        HttpWebResponse.Close(); // close connection
-        HttpWebResponse.Dispose(); // cleanup of IDisposable
+        // Preserve the original ASCII writer's replacement of non-ASCII characters.
+        Content.WriteFrom(Encoding.Convert(65001, 20127, WebhookPayload));
+        Content.GetHeaders(ContentHeaders);
+        ContentHeaders.Remove('Content-Type');
+        ContentHeaders.Add('Content-Type', 'application/json');
+        HttpRequest.Content := Content;
     end;
 
     local procedure PrepareWebhookPayload(DataID: Guid; WorkflowStepInstanceID: Guid; RequestedByUserEmail: Text) WebhookPayload: Text
