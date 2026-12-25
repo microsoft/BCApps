@@ -40,32 +40,17 @@ jobs:
       AGENT_WORKFLOW: bc-extrequest-triage-feedback.yml
       AGENT_REF: main
     steps:
-      - name: Check whether feedback was already recorded
-        id: detect
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMENT_ID: ${{ github.event.comment.id }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          $marker = "<!-- bc-extrequest-feedback-recorded:$env:COMMENT_ID -->"
-          $comments = (gh api `
-            "repos/$env:GITHUB_REPOSITORY/issues/${{ github.event.issue.number }}/comments" `
-            --paginate --jq '.[].body // ""') -join "`n"
-          if ($comments.Contains($marker)) {
-              Add-Content -Path $env:GITHUB_OUTPUT -Value 'process=false'
-              Write-Host 'Feedback was already recorded for this comment.'
-              exit 0
-          }
-
-          Add-Content -Path $env:GITHUB_OUTPUT -Value 'process=true'
-
       - name: Check out dispatcher scripts
-        if: steps.detect.outputs.process == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts/bc-extrequest-triage
+
+      - name: Check for unquoted feedback and duplicates
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/bc-extrequest-triage/detect-feedback.ps1
 
       - name: Create correlation token
         if: steps.detect.outputs.process == 'true'
