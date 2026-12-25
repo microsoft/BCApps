@@ -57,6 +57,13 @@ page 6998 "Posted Expense Report"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the posting date used for accounting entries.';
                 }
+                field(Canceled; Rec.Canceled)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    Style = Unfavorable;
+                    StyleExpr = Rec.Canceled;
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -111,11 +118,6 @@ page 6998 "Posted Expense Report"
                     ApplicationArea = Basic, Suite;
                     Visible = false;
                     ToolTip = 'Specifies whether this report has been corrected.';
-                    Editable = false;
-                }
-                field(Canceled; Rec.Canceled)
-                {
-                    ApplicationArea = Basic, Suite;
                     Editable = false;
                 }
                 field("Corrected Document No."; Rec."Corrected Document No.")
@@ -305,6 +307,7 @@ page 6998 "Posted Expense Report"
                 ApplicationArea = Basic, Suite;
                 Caption = 'Send Reimbursement Notification';
                 Image = SendEmailPDF;
+                Enabled = not Rec.Canceled;
                 ToolTip = 'Send an email notification to the expense user that the reimbursement for this posted expense report has been processed.';
 
                 trigger OnAction()
