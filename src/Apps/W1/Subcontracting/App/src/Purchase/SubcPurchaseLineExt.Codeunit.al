@@ -13,6 +13,8 @@ using Microsoft.Warehouse.Document;
 
 codeunit 20534 "Subc. Purchase Line Ext"
 {
+    Permissions = TableData "Purchase Line" = R;
+
     var
 #if not CLEAN28
 #pragma warning disable AL0432
@@ -29,6 +31,33 @@ codeunit 20534 "Subc. Purchase Line Ext"
         ShowProductionOrderActionLbl: Label 'Show Prod. Order';
         AdjustQtyActionLbl: Label 'Adjust Quantity';
         OpenItemTrackingAnywayActionLbl: Label 'Open anyway';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", OnBeforeMakeRoomForReservation, '', false, false)]
+    local procedure CheckPurchaseSupplyBeforeReservation(var ReservationEntry: Record "Reservation Entry")
+    var
+        PurchaseLine: Record "Purchase Line";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        ConvertedSupplyErr: Label 'You cannot reserve a subcontracting purchase line that no longer supplies inventory.';
+    begin
+        if not ReservationEntry.Positive or (ReservationEntry."Source Type" <> Database::"Purchase Line") or
+           (ReservationEntry."Source Subtype" <> "Purchase Document Type"::Order.AsInteger()) or
+           (ReservationEntry."Reservation Status" <> "Reservation Status"::Reservation)
+        then
+            exit;
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+
+        // Serialize with wizard completion even when the reservation was prepared before conversion.
+        PurchaseLine.ReadIsolation(IsolationLevel::UpdLock);
+        PurchaseLine.SetLoadFields("Prod. Order No.", "Prod. Order Line No.", "Quantity (Base)");
+        if PurchaseLine.Get("Purchase Document Type"::Order, ReservationEntry."Source ID", ReservationEntry."Source Ref. No.") then
+            if SubcontractingManagement.IsSubcontractingPurchaseLine(PurchaseLine) and (PurchaseLine."Quantity (Base)" = 0) then
+                Error(ConvertedSupplyErr);
+    end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterDeleteEvent, '', false, false)]
     local procedure OnAfterDeleteEvent(var Rec: Record "Purchase Line"; RunTrigger: Boolean)

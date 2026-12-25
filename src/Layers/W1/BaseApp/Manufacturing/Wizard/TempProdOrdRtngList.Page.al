@@ -102,6 +102,7 @@ page 99001020 "Temp Prod. Ord. Rtng List"
                 field("Starting Date-Time"; Rec."Starting Date-Time")
                 {
                     ApplicationArea = Manufacturing;
+                    Visible = false;
                     ToolTip = 'Specifies the starting date and time of the operation.';
                 }
                 field("Starting Time"; Rec."Starting Time")
@@ -119,6 +120,7 @@ page 99001020 "Temp Prod. Ord. Rtng List"
                 field("Ending Date-Time"; Rec."Ending Date-Time")
                 {
                     ApplicationArea = Manufacturing;
+                    Visible = false;
                     ToolTip = 'Specifies the ending date and time of the operation.';
                 }
                 field("Ending Time"; Rec."Ending Time")
