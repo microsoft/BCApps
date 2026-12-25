@@ -205,11 +205,17 @@ codeunit 131337 "Library - XPath XML Reader"
         exit(Node.AsXmlElement().InnerText());
     end;
 
+    /// <summary>Selects nodes in the document loaded by InitializeXml.</summary>
+    /// <param name="XPath">An XPath expression using the registered namespace prefixes.</param>
+    /// <returns>The matching nodes in document order, or an empty list if none match.</returns>
     procedure GetXmlNodesByXPath(XPath: Text) NodeList: XmlNodeList
     begin
         XmlDocumentNative.SelectNodes(XPath, XmlNamespaceManagerNative, NodeList);
     end;
 
+    /// <summary>Counts matching nodes in the document loaded by InitializeXml.</summary>
+    /// <param name="XPath">An XPath expression using the registered namespace prefixes.</param>
+    /// <returns>The number of matching nodes, or zero if none match.</returns>
     procedure GetXmlNodeCountByXPath(XPath: Text): Integer
     begin
         exit(GetXmlNodesByXPath(XPath).Count());
