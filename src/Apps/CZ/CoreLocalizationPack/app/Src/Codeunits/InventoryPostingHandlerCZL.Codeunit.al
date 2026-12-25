@@ -62,7 +62,7 @@ codeunit 31073 "Inventory Posting Handler CZL"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Inventory Adjustment", 'OnPostItemJnlLineOnAfterSetPostingDate', '', false, false)]
-    local procedure RoundingDateOnPostItemJnlLineOnAfterSetPostingDate(var ItemJournalLine: Record "Item Journal Line"; ValueEntry: Record "Value Entry")
+    local procedure RoundingDateOnPostItemJnlLineOnAfterSetPostingDate(var ItemJournalLine: Record "Item Journal Line")
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
@@ -71,14 +71,10 @@ codeunit 31073 "Inventory Posting Handler CZL"
 
         case true of
             (GeneralLedgerSetup."Rounding Date CZL" <> 0D) and (ItemJournalLine."Value Entry Type" = ItemJournalLine."Value Entry Type"::Rounding):
-                if IsPostingAllowedCZL(ValueEntry."Posting Date", GeneralLedgerSetup."Rounding Date CZL") then
-                    ItemJournalLine."Posting Date" := ValueEntry."Posting Date"
-                else
+                if not IsPostingAllowedCZL(ItemJournalLine."Posting Date", GeneralLedgerSetup."Rounding Date CZL") then
                     ItemJournalLine."Posting Date" := GeneralLedgerSetup."Rounding Date CZL";
             else
-                if IsPostingAllowedCZL(ValueEntry."Posting Date", GeneralLedgerSetup."Closed Per. Entry Pos.Date CZL") then
-                    ItemJournalLine."Posting Date" := ValueEntry."Posting Date"
-                else
+                if not IsPostingAllowedCZL(ItemJournalLine."Posting Date", GeneralLedgerSetup."Closed Per. Entry Pos.Date CZL") then
                     ItemJournalLine."Posting Date" := GeneralLedgerSetup."Closed Per. Entry Pos.Date CZL";
         end;
     end;
