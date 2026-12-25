@@ -117,6 +117,12 @@ page 40 "Item Journal"
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = true;
                 }
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("External Document No."; Rec."External Document No.")
                 {
                     ApplicationArea = Basic, Suite;

@@ -97,6 +97,12 @@ page 99000823 "Output Journal"
                     ToolTip = 'Specifies a document number for the journal line.';
                     ShowMandatory = true;
                 }
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Manufacturing;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Item No."; Rec."Item No.")
                 {
                     ApplicationArea = Manufacturing;
