@@ -99,6 +99,7 @@ codeunit 148339 "Spend Request Test"
         NoPerDiemRuleForLocationErr: Label 'There is no per diem rule for expense location %1.', Comment = '%1 = Expense Location', Locked = true;
         NoPerDiemRuleOnTripStartErr: Label 'No per diem rule for expense location %1 is in effect on %2, the trip start date.', Comment = '%1 = Expense Location, %2 = Trip start date', Locked = true;
         PerDiemLineDescriptionTxt: Label 'Per diem for travel request %1, created on approval', Comment = '%1 = Travel Request No.', Locked = true;
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         MerchantNameMandatoryFilterTok: Label 'Merchant Name is mandatory*', Locked = true;
         ReceiptNoMandatoryFilterTok: Label 'Receipt No. is mandatory*', Locked = true;
         DuplicateExpenseReportFilterTok: Label 'An expense report already exists*', Locked = true;
@@ -1789,6 +1790,54 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
+    procedure ApproveTravelRequestWithTimeZoneUsesLocalTripDates()
+    var
+        SpendRequest: Record "Spend Request";
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseLocation: Record "Expense Location";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportLinePerDiem: Record "Expense Report Line Per Diem";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        DailyRate: Decimal;
+    begin
+        // [SCENARIO] The per diem line from a travel request uses the local dates of the trip time zones and keeps the time zones.
+        Initialize();
+        SetFullRatePerDiemCalculation();
+
+        // [GIVEN] A travel request with per diem for a trip in Tokyo from the day after the work date at 08:30 to two days after the work date at 18:00 local time.
+        // [GIVEN] In UTC the trip starts on the work date at 23:30, so it spans three UTC dates but only two local dates.
+        CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+        CreatePerDiemLocation(ExpenseLocation);
+        CreatePerDiemCategory(ExpenseCategory);
+        DailyRate := LibraryRandom.RandIntInRange(10, 100);
+        CreatePerDiemRule(ExpenseCategory.Code, ExpenseLocation."No.", 0D, DailyRate);
+        SpendRequest.Validate("Per Diem Included", true);
+        SpendRequest.Validate("Expense Location", ExpenseLocation."No.");
+        SpendRequest.Validate("Actual Start Date and Time", ExpenseTripTimeZone.CreateUtcDateTime(WorkDate(), 233000T, ''));
+        SpendRequest.Validate("Actual End Date and Time", ExpenseTripTimeZone.CreateUtcDateTime(WorkDate() + 2, 090000T, ''));
+        SpendRequest.Validate("Start Time Zone", TokyoTimeZoneTxt);
+        SpendRequest.Modify(true);
+
+        // [WHEN] The travel request is released and approved automatically.
+        ReleaseAndApproveTravelRequest(SpendRequest);
+
+        // [THEN] The per diem line starts on the local start date, keeps the time zones and has one daily row for each local trip date.
+        ExpenseReportLine.SetRange("Document No.", GetTravelerExpenseReport(SpendRequest, ExpenseUser)."No.");
+        ExpenseReportLine.FindFirst();
+        Assert.AreEqual(WorkDate() + 1, ExpenseReportLine."Expense Date", 'The expense date must be the local trip start date.');
+        Assert.AreEqual(TokyoTimeZoneTxt, ExpenseReportLine."Start Time Zone", 'The per diem line must use the travel request start time zone.');
+        Assert.AreEqual('', ExpenseReportLine."End Time Zone", 'The per diem line must use the travel request end time zone.');
+        Assert.AreEqual(2 * DailyRate, ExpenseReportLine.Amount, 'The per diem line must pay the daily rate for each local trip date.');
+
+        ExpenseReportLinePerDiem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(ExpenseReportLinePerDiem, 2);
+        ExpenseReportLinePerDiem.SetRange(Date, WorkDate() + 1, WorkDate() + 2);
+        Assert.RecordCount(ExpenseReportLinePerDiem, 2);
+    end;
+
+    [Test]
     procedure PerDiemLineFromTravelRequestRequiresNoMerchantOrReceipt()
     var
         SpendRequest: Record "Spend Request";
@@ -2102,7 +2151,7 @@ codeunit 148339 "Spend Request Test"
 
         // [THEN] Approval fails, the travel request stays released, and no expense report is created.
         Assert.ExpectedError(
-            StrSubstNo(NoPerDiemRuleForTravelRequestErr, SpendRequest."No.", SpendRequest."Expense Location", DT2Date(SpendRequest."Actual Start Date and Time")));
+            StrSubstNo(NoPerDiemRuleForTravelRequestErr, SpendRequest."No.", SpendRequest."Expense Location", LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time")));
         VerifyTravelRequestStillReleasedWithoutReport(SpendRequest);
     end;
 
@@ -2464,26 +2513,29 @@ codeunit 148339 "Spend Request Test"
     var
         SpendRequest: Record "Spend Request";
         ExpenseUser: Record "Expense User";
+        ApproverExpenseUser: Record "Expense User";
         TravelRequestsAPI: Page "Travel Requests API";
         ActionContext: WebServiceActionContext;
     begin
         // [SCENARIO] The submission page procedure releases the request and records its submitter.
         Initialize();
 
-        // [GIVEN] A releasable travel request with the Expense Agent enabled.
+        // [GIVEN] A releasable travel request with an assigned approver and the Expense Agent enabled.
         LibraryExpense.UpdateEnableAgentInAgentSetup(true);
         CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+        CreateApproverForExpenseUser(ApproverExpenseUser, ExpenseUser);
         TravelRequestsAPI.SetRecord(SpendRequest);
 
         // [WHEN] The page procedure is invoked directly, without an HTTP request.
         TravelRequestsAPI.SubmitTravelRequest(ActionContext, ExpenseUser."No.");
 
-        // [THEN] The request is released with its submission audit fields.
+        // [THEN] The request is released with its submission audit fields and assigned to its approver.
         Assert.AreEqual(Format(WebServiceActionResultCode::Updated), Format(ActionContext.GetResultCode()), TravelRequestActionResultMsg);
         SpendRequest.Get(SpendRequest."No.");
         Assert.AreEqual(SpendRequest.Status::Released, SpendRequest.Status, 'The travel request should be released through the page action.');
         Assert.AreEqual(ExpenseUser."No.", SpendRequest."Submitted By Expense User No.", 'The submitting expense user should be recorded.');
         Assert.AreNotEqual(0DT, SpendRequest."Submitted At", 'The page action submission date and time should be recorded.');
+        Assert.AreEqual(ApproverExpenseUser."No.", SpendRequest."Approver Expense User No.", 'The submitted travel request should be assigned to its approver.');
     end;
 
     [Test]
@@ -3621,7 +3673,7 @@ codeunit 148339 "Spend Request Test"
         TravelRequestApproval: Codeunit "Travel Request Approval";
         RejectReason: Text;
     begin
-        // [SCENARIO] The travel request lifecycle records creation, submission, rejection, resubmission, and approval.
+        // [SCENARIO 641538] The travel request lifecycle records creation, submission, rejection, reopening, resubmission, and approval.
         Initialize();
 
         // [GIVEN] A releasable travel request with an assigned approver and the agent enabled.
@@ -3641,7 +3693,7 @@ codeunit 148339 "Spend Request Test"
         ExpenseActivityLogEntry.SetCurrentKey("Entry No.");
         ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Spend Request");
         ExpenseActivityLogEntry.SetRange("Source Record System ID", SpendRequest.SystemId);
-        Assert.RecordCount(ExpenseActivityLogEntry, 6);
+        Assert.RecordCount(ExpenseActivityLogEntry, 7);
         ExpenseActivityLogEntry.FindSet();
         AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::Created, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser);
         Assert.AreEqual(SpendRequest.SystemCreatedAt, ExpenseActivityLogEntry."Occurred At", 'The creation entry must use the travel request creation timestamp.');
@@ -3653,6 +3705,8 @@ codeunit 148339 "Spend Request Test"
         ExpenseActivityLogEntry.Next();
         AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::Rejected, Enum::"Expense Activity Actor Role"::Approver, ApproverExpenseUser);
         Assert.AreEqual(RejectReason, ExpenseActivityLogEntry.Comment, 'The rejection entry must preserve the rejection reason.');
+        ExpenseActivityLogEntry.Next();
+        AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::ReopenedByApprover, Enum::"Expense Activity Actor Role"::Approver, ApproverExpenseUser);
         ExpenseActivityLogEntry.Next();
         AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::Resubmitted, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser);
         ExpenseActivityLogEntry.Next();
@@ -4036,7 +4090,7 @@ codeunit 148339 "Spend Request Test"
         ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
         TravelRequestApproval: Codeunit "Travel Request Approval";
     begin
-        // [SCENARIO] A travel request released directly in the client, without a logged submission, starts its history with the Created entry when it is rejected.
+        // [SCENARIO 641538] Rejecting a directly released travel request logs creation, rejection, and reopening in order.
         Initialize();
 
         // [GIVEN] A released travel request without activity entries, an assigned approver, and the agent enabled.
@@ -4048,16 +4102,19 @@ codeunit 148339 "Spend Request Test"
         // [WHEN] The travel request is rejected.
         TravelRequestApproval.Reject(SpendRequest, ApproverExpenseUser."No.", 'Missing details.');
 
-        // [THEN] The history starts with the Created entry by the requester, followed by the rejection, and both are in the requester's history.
+        // [THEN] Creation, rejection, and reopening are ordered and included in the requester's history.
         ExpenseActivityLogEntry.SetCurrentKey("Entry No.");
         ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Spend Request");
         ExpenseActivityLogEntry.SetRange("Source Record System ID", SpendRequest.SystemId);
-        Assert.RecordCount(ExpenseActivityLogEntry, 2);
+        Assert.RecordCount(ExpenseActivityLogEntry, 3);
         ExpenseActivityLogEntry.FindSet();
         AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::Created, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser);
         VerifyInUserHistory(ExpenseActivityLogEntry, ExpenseUser, Enum::"Expense Activity Actor Role"::Submitter);
         ExpenseActivityLogEntry.Next();
         AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::Rejected, Enum::"Expense Activity Actor Role"::Approver, ApproverExpenseUser);
+        VerifyInUserHistory(ExpenseActivityLogEntry, ExpenseUser, Enum::"Expense Activity Actor Role"::Submitter);
+        ExpenseActivityLogEntry.Next();
+        AssertTravelRequestActivity(ExpenseActivityLogEntry, SpendRequest, Enum::"Expense Activity Event Type"::ReopenedByApprover, Enum::"Expense Activity Actor Role"::Approver, ApproverExpenseUser);
         VerifyInUserHistory(ExpenseActivityLogEntry, ExpenseUser, Enum::"Expense Activity Actor Role"::Submitter);
     end;
 
@@ -4066,6 +4123,7 @@ codeunit 148339 "Spend Request Test"
     var
         SpendRequest: Record "Spend Request";
         ExpenseUser: Record "Expense User";
+        ApproverExpenseUser: Record "Expense User";
         ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
         TravelRequestApproval: Codeunit "Travel Request Approval";
         ReleaseSpendRequest: Codeunit "Release Spend Request";
@@ -4076,6 +4134,7 @@ codeunit 148339 "Spend Request Test"
         // [GIVEN] A submitted and reopened travel request with activity entries.
         LibraryExpense.UpdateEnableAgentInAgentSetup(true);
         CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+        CreateApproverForExpenseUser(ApproverExpenseUser, ExpenseUser);
         TravelRequestApproval.Submit(SpendRequest, ExpenseUser."No.");
         ReleaseSpendRequest.PerformManualReopen(SpendRequest);
         ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Spend Request");
@@ -4177,6 +4236,40 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
+    procedure TravelRequestCardDefaultsTimeZonesFromUserSettings()
+    var
+        SpendRequest: Record "Spend Request";
+        ExpenseUser: Record "Expense User";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TravelRequestCard: TestPage "Travel Request Card";
+    begin
+        // [SCENARIO] The actual start and end of a travel request entered on the card default to the time zone from the user's settings, shown by display name.
+        Initialize();
+
+        // [GIVEN] The user's settings have the time zone Tokyo Standard Time.
+        LibraryExpense.SetCurrentUserTimeZone(TokyoTimeZoneTxt);
+
+        // [GIVEN] An open travel request without actual dates and time zones.
+        CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+
+        // [WHEN] The actual start and end date and time are entered on the card.
+        TravelRequestCard.OpenEdit();
+        TravelRequestCard.GoToRecord(SpendRequest);
+        TravelRequestCard."Actual Start Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
+        TravelRequestCard."Actual End Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate() + 1, 180000T));
+
+        // [THEN] The start and end time zones are the user's time zone, shown by display name.
+        TravelRequestCard."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        TravelRequestCard."End Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        TravelRequestCard.Close();
+
+        // [THEN] The travel request stores the time zone ID.
+        SpendRequest.Get(SpendRequest."No.");
+        SpendRequest.TestField("Start Time Zone", TokyoTimeZoneTxt);
+        SpendRequest.TestField("End Time Zone", TokyoTimeZoneTxt);
+    end;
+
+    [Test]
     procedure ReleaseRejectedTravelRequestFromCardClearsPreviousDecision()
     var
         SpendRequest: Record "Spend Request";
@@ -4185,7 +4278,7 @@ codeunit 148339 "Spend Request Test"
         TravelRequestApproval: Codeunit "Travel Request Approval";
         TravelRequestCard: TestPage "Travel Request Card";
     begin
-        // [SCENARIO] Releasing a rejected travel request from the card starts a new approval without the decision and comment of the previous one.
+        // [SCENARIO] Releasing a rejected travel request from the card, with the agent disabled, approves it without the decision and comment of the previous approval.
         Initialize();
 
         // [GIVEN] A travel request that was submitted with a comment and rejected, which reopens it.
@@ -4195,21 +4288,70 @@ codeunit 148339 "Spend Request Test"
         TravelRequestApproval.Submit(SpendRequest, ExpenseUser."No.", 'First submission comment.');
         TravelRequestApproval.Reject(SpendRequest, ApproverExpenseUser."No.", 'Missing details.');
 
+        // [GIVEN] The agent is disabled, because the Release action is available only without the agent.
+        LibraryExpense.UpdateEnableAgentInAgentSetup(false);
+
         // [WHEN] The travel request is released from the card.
         TravelRequestCard.OpenEdit();
         TravelRequestCard.GoToRecord(SpendRequest);
         TravelRequestCard.Release.Invoke();
         TravelRequestCard.Close();
 
-        // [THEN] The travel request is released, and the rejection details and the submitter comment are cleared.
+        // [THEN] The travel request is approved automatically, and the rejection details and the submitter comment are cleared.
         SpendRequest.Get(SpendRequest."No.");
-        SpendRequest.TestField(Status, SpendRequest.Status::Released);
+        SpendRequest.TestField(Status, SpendRequest.Status::Approved);
         SpendRequest.TestField("Rejection Reason", '');
         SpendRequest.TestField("Approval Expense User No.", '');
-        SpendRequest.TestField("Approved/Rejected At", 0DT);
-        SpendRequest.TestField("Approved/Rejected by User Name", '');
         SpendRequest.TestField("Submitter Comment", '');
-        Assert.IsTrue(IsNullGuid(SpendRequest."Approved/Rejected by User ID"), 'A released travel request must not keep the user who rejected it.');
+    end;
+
+    [Test]
+    procedure ReleaseActionRespectsAgentSetupAndStatus()
+    var
+        SpendRequest: Record "Spend Request";
+        ExpenseUser: Record "Expense User";
+        TravelRequestCard: TestPage "Travel Request Card";
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO 641538] The Release action is available only when the agent is disabled and the request is not released.
+        Initialize();
+
+        // [GIVEN] An open travel request with all release prerequisites satisfied and the agent disabled.
+        LibraryExpense.UpdateEnableAgentInAgentSetup(false);
+        CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+
+        // [WHEN] The travel request card is opened.
+        TravelRequestCard.OpenEdit();
+        TravelRequestCard.GoToRecord(SpendRequest);
+
+        // [THEN] The Release action is enabled.
+        Assert.IsTrue(TravelRequestCard.Release.Enabled(), 'Release must be enabled for an open request when the agent is disabled.');
+        TravelRequestCard.Close();
+
+        // [GIVEN] The travel request is already released.
+        SpendRequest.Status := SpendRequest.Status::Released;
+        SpendRequest.Modify();
+
+        // [WHEN] The travel request card is reopened.
+        TravelRequestCard.OpenEdit();
+        TravelRequestCard.GoToRecord(SpendRequest);
+
+        // [THEN] The Release action is disabled.
+        Assert.IsFalse(TravelRequestCard.Release.Enabled(), 'Release must be disabled for a released request.');
+        TravelRequestCard.Close();
+
+        // [GIVEN] The travel request is open and the agent is enabled.
+        SpendRequest.Status := SpendRequest.Status::Open;
+        SpendRequest.Modify();
+        LibraryExpense.UpdateEnableAgentInAgentSetup(true);
+
+        // [WHEN] The travel request card is reopened.
+        TravelRequestCard.OpenEdit();
+        TravelRequestCard.GoToRecord(SpendRequest);
+
+        // [THEN] The Release action is disabled.
+        Assert.IsFalse(TravelRequestCard.Release.Enabled(), 'Release must be disabled when the agent is enabled.');
+        TravelRequestCard.Close();
     end;
 
     local procedure SetExpenseAgentUser()
@@ -4253,6 +4395,7 @@ codeunit 148339 "Spend Request Test"
 
         LibraryExpense.UpdateEnableAgentInAgentSetup(false);
         SetExpenseAgentUser();
+        LibraryExpense.SetCurrentUserTimeZone('');
 
         if IsInitialized then
             exit;
@@ -4362,8 +4505,8 @@ codeunit 148339 "Spend Request Test"
     begin
         SpendRequest.Validate("Per Diem Included", true);
         SpendRequest.Validate("Expense Location", ExpenseLocationCode);
-        SpendRequest.Validate("Actual Start Date and Time", CreateDateTime(SpendRequest."Expected Start Date", 080000T));
-        SpendRequest.Validate("Actual End Date and Time", CreateDateTime(SpendRequest."Expected End Date", 180000T));
+        SpendRequest.Validate("Actual Start Date and Time", LibraryExpense.CreateTripDateTime(SpendRequest."Expected Start Date", 080000T));
+        SpendRequest.Validate("Actual End Date and Time", LibraryExpense.CreateTripDateTime(SpendRequest."Expected End Date", 180000T));
         SpendRequest.Modify(true);
     end;
 
@@ -4448,7 +4591,7 @@ codeunit 148339 "Spend Request Test"
 
     local procedure GetTripDays(SpendRequest: Record "Spend Request"): Integer
     begin
-        exit(DT2Date(SpendRequest."Actual End Date and Time") - DT2Date(SpendRequest."Actual Start Date and Time") + 1);
+        exit(LibraryExpense.GetTripDate(SpendRequest."Actual End Date and Time") - LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time") + 1);
     end;
 
     local procedure VerifyPerDiemLine(ExpenseReportHeader: Record "Expense Report Header"; SpendRequest: Record "Spend Request"; ExpenseCategoryCode: Code[20]; ExpectedAmount: Decimal)
@@ -4462,7 +4605,7 @@ codeunit 148339 "Spend Request Test"
         Assert.AreEqual(ExpenseCategoryCode, ExpenseReportLine."Expense Category", 'The per diem line must use the per diem category.');
         Assert.AreEqual(
             ExpenseReportLine."Expense Detail Required"::"Per Diem", ExpenseReportLine."Expense Detail Required", 'The line must be a per diem line.');
-        Assert.AreEqual(DT2Date(SpendRequest."Actual Start Date and Time"), ExpenseReportLine."Expense Date", 'The expense date must be the trip start date.');
+        Assert.AreEqual(LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time"), ExpenseReportLine."Expense Date", 'The expense date must be the trip start date.');
         Assert.AreEqual(SpendRequest."Expense Location", ExpenseReportLine."Expense Location", 'The per diem line must use the travel request location.');
         Assert.AreEqual(SpendRequest."Actual Start Date and Time", ExpenseReportLine."Starting Date and Time", 'The per diem line must start with the trip.');
         Assert.AreEqual(SpendRequest."Actual End Date and Time", ExpenseReportLine."Ending Date and Time", 'The per diem line must end with the trip.');
@@ -4530,7 +4673,9 @@ codeunit 148339 "Spend Request Test"
     local procedure CreateApprover(var ApproverExpenseUser: Record "Expense User")
     begin
         LibraryExpense.CreateExpenseUser(ApproverExpenseUser);
+        // Enabling approval in the client also grants unlimited approval, so approval limits do not escalate the travel request.
         ApproverExpenseUser."Can Approve" := true;
+        ApproverExpenseUser."Unlimited Approval" := true;
         ApproverExpenseUser."User Id For Approvals" := CopyStr(UserId(), 1, MaxStrLen(ApproverExpenseUser."User Id For Approvals"));
         ApproverExpenseUser.Modify(true);
     end;

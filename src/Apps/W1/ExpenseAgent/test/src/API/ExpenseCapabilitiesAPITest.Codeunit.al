@@ -29,6 +29,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ActivityLogCapabilityNameTok: Label 'activityLog', Locked = true;
         ApprovalConversationCapabilityNameTok: Label 'approvalConversation', Locked = true;
         TravelRequestCapabilityNameTok: Label 'travelRequest', Locked = true;
+        PerDiemTimeZonesCapabilityNameTok: Label 'perDiemTimeZones', Locked = true;
 
     [Test]
     procedure ActivityLogCapabilityEnabledViaAPI()
@@ -53,6 +54,12 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, 'approvalsWithOutcome', true),
             'Response must contain an enabled approvalsWithOutcome capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'itemizationForPolicies', true),
+            'Response must contain an enabled itemizationForPolicies capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'consumptionV2', true),
+            'Response must contain an enabled consumptionV2 capability row.');
     end;
 
     [Test]
@@ -91,6 +98,26 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, TravelRequestCapabilityNameTok, true),
             'Response must contain an enabled travelRequest capability row.');
+    end;
+
+    [Test]
+    procedure PerDiemTimeZonesCapabilityEnabledViaAPI()
+    var
+        TargetURL: Text;
+        ResponseText: Text;
+    begin
+        // [SCENARIO] Per diem time zones are advertised when the APIs accept start and end time zones.
+        // [GIVEN] The expense agent setup.
+        Initialize();
+
+        // [WHEN] The expenseCapabilities collection is fetched through the API.
+        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Capabilities API", ServiceNameTok);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+
+        // [THEN] PerDiemTimeZones is present and enabled.
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, PerDiemTimeZonesCapabilityNameTok, true),
+            'Response must contain an enabled perDiemTimeZones capability row.');
     end;
 
     [Test]
@@ -276,6 +303,58 @@ codeunit 148318 "Expense Capabilities API Test"
     end;
 
     [Test]
+    procedure CapabilitiesReceiptComplianceEnabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] Receipt compliance follows Allow No Receipt
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup with Allow No Receipt = true
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow No Receipt" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Receipt compliance support is queried.
+        // [THEN] receiptCompliance is enabled
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
+            'receiptCompliance must be enabled when Allow No Receipt is true.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
+    procedure CapabilitiesReceiptComplianceDisabled()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO] Receipt compliance follows Allow No Receipt
+        Initialize();
+        LibraryExpenseAgent.BackupExpenseAgentSetup();
+
+        // [GIVEN] Expense Agent Setup with Allow No Receipt = false
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Allow No Receipt" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Receipt compliance support is queried.
+        // [THEN] receiptCompliance is disabled
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::ReceiptCompliance),
+            'receiptCompliance must be disabled when Allow No Receipt is false.');
+        LibraryExpenseAgent.RestoreExpenseAgentSetup();
+        Commit();
+    end;
+
+    [Test]
     procedure CapabilitiesActiveApproverRoutingEnabled()
     var
         ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
@@ -291,6 +370,55 @@ codeunit 148318 "Expense Capabilities API Test"
 
         // [THEN] The provider reports activeApproverRouting as enabled.
         Assert.IsTrue(IsEnabled, 'activeApproverRouting must always be enabled.');
+    end;
+
+    [Test]
+    procedure CapabilitiesInterimApproverChangeFollowsSetup()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO 638116] The interimApproverChange capability is enabled only when the agent, "Allow Interim Approvers", and "Allow Change Interim Approver" are enabled.
+        Initialize();
+
+        // [GIVEN] Expense Agent Setup exists with the agent enabled, Allow Interim Approvers = true, and Allow Change Interim Approver = false.
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Enable Agent" := true;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup."Allow Change Interim Approver" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when Allow Change Interim Approver is false.');
+
+        // [WHEN] Allow Change Interim Approver is turned on.
+        ExpenseAgentSetup."Allow Change Interim Approver" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as enabled.
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be enabled when the agent, Allow Interim Approvers, and Allow Change Interim Approver are enabled.');
+
+        // [WHEN] Allow Interim Approvers is turned off.
+        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when Allow Interim Approvers is false.');
+
+        // [WHEN] Allow Interim Approvers is turned on again and the agent is disabled.
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup."Enable Agent" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when the agent is disabled.');
     end;
 
     local procedure Initialize()

@@ -9,7 +9,8 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 ## Guidance
 
 - Do not perform actions that impact ledgers
-- When finished, request a final user review that highlights any discrepancies; the task is complete when the user continues
+- Discrepancies with the source don't interrupt the work: when finished, request one final user review that lists all of them together; the task is complete when the user continues
+- A discrepancy the user has already answered is not raised again
 
 ### Work management
 
@@ -24,9 +25,12 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 - A vendor matches when its name is recognizably the same, its country is the same and an address element or the VAT registration no. matches; a blocked vendor is not used.
 - Create a Vendor means creating the vendor with what the source states for its name, address, country, VAT registration no. and e-mail, and nothing else; after creating any master data, request a user to validate it from its card.
 - A credit memo that corrects a posted invoice is applied to that invoice through its Applies-to Doc. Type and Doc. No., which hold Invoice and the posted invoice's BC number.
+- Interpret the received document from the perspective of the seller. For example, an external document number in the document references this BC company.
+- Once the vendor and the Vendor Invoice No. or Vendor Cr. Memo No. are set, the open and posted purchase documents are checked once for another document from the same vendor with the same number; one that exists is a discrepancy for the review.
 
 ### BC knowledge
 
+- Vendor Invoice No. (Vendor Cr. Memo No. on credit memos) is the number the vendor gave the to source document in their system.
 - The company's local currency is entered as a blank Currency Code.
 - Invoice lines are linked to the purchase order lines they bill through Get Order Lines on the invoice lines, received or not; quantities on those order lines not yet received are discrepancies for the review
 

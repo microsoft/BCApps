@@ -42,34 +42,55 @@ codeunit 11043 "DE Payment Means Helper"
     /// <returns>The payment means code set up on the payment method, or '58' when none is set up.</returns>
     procedure GetPaymentMeansCode(PaymentMethodCode: Code[10]): Code[3]
     var
-        PaymentMethod: Record "Payment Method";
+        PaymentMeansCode: Code[3];
     begin
-        if PaymentMethodCode <> '' then begin
-            PaymentMethod.SetLoadFields(PaymentMethod."Payment Means Code");
-            if PaymentMethod.Get(PaymentMethodCode) then
-                if PaymentMethod."Payment Means Code" <> '' then
-                    exit(PaymentMethod."Payment Means Code");
-        end;
+        PaymentMeansCode := GetConfiguredPaymentMeansCode(PaymentMethodCode);
+        if PaymentMeansCode <> '' then
+            exit(PaymentMeansCode);
         exit('58');
     end;
 
     /// <summary>
-    /// Returns the UNCL4461 payment means code for the given Payment Method Code, taking the document kind into account.
-    /// A credit memo or return order never carries a mandate and is refunded by transfer, so a SEPA direct debit code
-    /// (49 or 59) set up on the payment method is exported as '58' (SEPA Credit Transfer) there. This keeps a direct debit
-    /// invoice cancellable, because the cancelling credit memo takes over the payment method of the invoice.
+    /// Returns the UNCL4461 payment means code to export for a document.
+    /// On an invoice or order, a code configured on the payment method always wins. Without one, a document that refers to an existing
+    /// SEPA direct debit mandate is exported as '59' (SEPA direct debit), otherwise the '58' fallback is used.
+    /// A credit document never carries a mandate and is refunded by transfer, so an empty or direct debit code (49 or 59)
+    /// is exported as '58' there. This keeps a direct debit invoice cancellable, because the cancelling credit memo takes
+    /// over the payment method of the invoice.
     /// </summary>
     /// <param name="PaymentMethodCode">The Payment Method Code taken from the source document header.</param>
-    /// <param name="IsCreditDocument">True when the source document is a credit memo or a return order.</param>
-    /// <returns>'58' for a credit document with a direct debit code, otherwise the same code as GetPaymentMeansCode(PaymentMethodCode).</returns>
-    procedure GetPaymentMeansCode(PaymentMethodCode: Code[10]; IsCreditDocument: Boolean): Code[3]
+    /// <param name="DirectDebitMandateID">The Direct Debit Mandate ID of the document. Not used for credit documents.</param>
+    /// <param name="CreditDocument">True when the document is a credit memo or a return order.</param>
+    /// <returns>The payment means code to write to the exported document.</returns>
+    internal procedure GetEffectivePaymentMeansCode(PaymentMethodCode: Code[10]; DirectDebitMandateID: Code[35]; CreditDocument: Boolean): Code[3]
     var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
         PaymentMeansCode: Code[3];
     begin
-        PaymentMeansCode := GetPaymentMeansCode(PaymentMethodCode);
-        if IsCreditDocument and IsDirectDebit(PaymentMeansCode) then
-            exit('58');
-        exit(PaymentMeansCode);
+        PaymentMeansCode := GetConfiguredPaymentMeansCode(PaymentMethodCode);
+        if CreditDocument then
+            if (PaymentMeansCode = '') or IsDirectDebit(PaymentMeansCode) then
+                exit('58');
+        if PaymentMeansCode <> '' then
+            exit(PaymentMeansCode);
+        if DirectDebitMandateID <> '' then begin
+            SEPADirectDebitMandate.SetLoadFields(SEPADirectDebitMandate.ID);
+            if SEPADirectDebitMandate.Get(DirectDebitMandateID) then
+                exit('59');
+        end;
+        exit('58');
+    end;
+
+    local procedure GetConfiguredPaymentMeansCode(PaymentMethodCode: Code[10]): Code[3]
+    var
+        PaymentMethod: Record "Payment Method";
+    begin
+        if PaymentMethodCode = '' then
+            exit('');
+        PaymentMethod.SetLoadFields(PaymentMethod."Payment Means Code");
+        if PaymentMethod.Get(PaymentMethodCode) then
+            exit(PaymentMethod."Payment Means Code");
+        exit('');
     end;
 
     /// <summary>
@@ -117,6 +138,8 @@ codeunit 11043 "DE Payment Means Helper"
     /// Called from XRechnungFormat.Check() and ZUGFeRDFormat.Check().
     /// Covers SEPA direct debit mandate completeness and the creditor identifier (BT-90), and rejects payment means codes for which
     /// neither this app nor a subscribing extension supplies the required document data.
+    /// The payment means code is resolved like the export resolves it, so an invoice that falls back to SEPA direct debit
+    /// because of its mandate is checked as a direct debit.
     /// </summary>
     /// <param name="SourceDocumentHeader">The source document header to check. Sales and service headers and
     /// their posted invoice and credit memo tables are checked, any other table is skipped.</param>
@@ -128,6 +151,7 @@ codeunit 11043 "DE Payment Means Helper"
         PaymentMeansCode: Code[3];
         PaymentMethodCode: Code[10];
         DirectDebitMandateID: Code[35];
+        CreditDocument: Boolean;
     begin
         if not (SourceDocumentHeader.Number() in
             [Database::"Sales Header",
@@ -141,19 +165,20 @@ codeunit 11043 "DE Payment Means Helper"
 
         PaymentMethodCodeFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Payment Method Code"));
         PaymentMethodCode := PaymentMethodCodeFieldRef.Value();
-        // Use the effective code, so that a document without a configured code keeps the '58' fallback
-        // and a credit document with a direct debit code is checked as a credit transfer.
-        PaymentMeansCode := GetPaymentMeansCode(PaymentMethodCode, IsCreditDocument(SourceDocumentHeader));
+        // Resolve the code like the export does, which exports a credit document with an empty or direct debit code as '58'.
+        // The mandate is not read for credit documents, because the posted credit memo tables have no Direct Debit Mandate ID field.
+        CreditDocument := IsCreditDocument(SourceDocumentHeader);
+        if not CreditDocument then begin
+            DirectDebitMandateIDFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Direct Debit Mandate ID"));
+            DirectDebitMandateID := DirectDebitMandateIDFieldRef.Value();
+        end;
+        PaymentMeansCode := GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID, CreditDocument);
 
         case true of
             IsCreditTransfer(PaymentMeansCode):
                 exit;
             IsDirectDebit(PaymentMeansCode):
                 begin
-                    // Only reached for invoices and orders: a credit document is mapped to '58' above, and the posted
-                    // credit memo tables have no Direct Debit Mandate ID field for the FieldRef below.
-                    DirectDebitMandateIDFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Direct Debit Mandate ID"));
-                    DirectDebitMandateID := DirectDebitMandateIDFieldRef.Value();
                     if DirectDebitMandateID = '' then
                         Error(MandateIDMissingErr);
                     CheckMandateData(DirectDebitMandateID);

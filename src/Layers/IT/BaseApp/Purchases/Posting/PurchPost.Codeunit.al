@@ -600,7 +600,7 @@ codeunit 90 "Purch.-Post"
     end;
 
     /// <summary>
-    /// Copies all the purchase lines to a temporary table, if they haven't been copied yet, to speed up later processing 
+    /// Copies all the purchase lines to a temporary table, if they haven't been copied yet, to speed up later processing
     /// </summary>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempPurchLine">Return value: The temp table that holds a copy of all purchase lines.</param>
@@ -752,14 +752,14 @@ codeunit 90 "Purch.-Post"
     /// <summary>
     /// Checks if document header and lines are valid for posting, updates the document and lines and creates posted documents.
     /// Prepayment lines are created for documents that are invoiced.
-    /// Unposted document is archived   
+    /// Unposted document is archived
     /// Check for over-receipt is performed
     /// </summary>
     /// <remarks>
     /// Transaction is committed after updating the document header if posting is not in PreviewMode
     /// Several related tables are locked for update after this procedure.
     /// DocumentIsReadyToBeChecked is set to true, so that PrepareCheckDocument() is not called again in CheckPurchDocument(). Preparation already happened in RunWithCheck() (parent procedure).
-    /// </remarks>    
+    /// </remarks>
     /// <param name="PurchHeader">Return Value: The purchase header of the document that is being posted, returned with updated values.</param>
     local procedure CheckAndUpdate(var PurchHeader: Record "Purchase Header")
     var
@@ -3047,7 +3047,7 @@ codeunit 90 "Purch.-Post"
     /// Update Posting Date on an associated drop shipment Sales Order
     /// </summary>
     /// <remarks>
-    /// Document Date is being retained after updating Posting Date 
+    /// Document Date is being retained after updating Posting Date
     /// </remarks>
     /// <param name="SalesHeader">Drop Shipment Sales Order related to current purchase document</param>
     /// <param name="PostingDate">New posting Date</param>
@@ -3180,7 +3180,10 @@ codeunit 90 "Purch.-Post"
                             CheckDefaultNoSeries(PurchSetup."Posted Credit Memo Nos.");
                     PurchHeader.TestField("Posting No. Series");
                     NoSeries.Get(PurchHeader."Posting No. Series");
-                    NoSeries.TestField("Date Order");
+                    IsHandled := false;
+                    OnUpdatePostingNosOnBeforeTestPostingNoSeriesDateOrder(PurchHeader, NoSeries, IsHandled);
+                    if not IsHandled then
+                        NoSeries.TestField("Date Order");
                 end;
                 if (PurchHeader."No. Series" <> PurchHeader."Posting No. Series") or
                    (PurchHeader."Document Type" in [PurchHeader."Document Type"::Order, PurchHeader."Document Type"::"Return Order"])
@@ -3862,7 +3865,7 @@ codeunit 90 "Purch.-Post"
 
     /// <summary>
     /// Collects the purchase lines for the specified Purchase Header and stores them in the PurchLine record set.
-    /// Collected lines will have the amounts divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.    
+    /// Collected lines will have the amounts divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.
     /// </summary>
     /// <remarks>
     /// Temporary/buffer table TempPurchLineGlobal is populated as part of the process
@@ -3884,7 +3887,7 @@ codeunit 90 "Purch.-Post"
     /// Sums the purchase lines for the specified Purchase Header and stores the results in the NewTotalPurchLine and NewTotalPurchLineLCY record variables.
     /// The amounts will be divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.
     /// </summary>
-    /// <remarks>    
+    /// <remarks>
     /// it always takes the lines for the specified Purchase Header (doesn't support a parameter for filtered or temp purchase lines).
     /// </remarks>
     /// <param name="NewPurchHeader">The Purchase Header of the document.</param>
@@ -3933,7 +3936,7 @@ codeunit 90 "Purch.-Post"
 
     /// <summary>
     /// Collects the purchase lines for the specified Purchase Header and stores them in the PurchLine record set.
-    /// Collected lines will have the amounts divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.    
+    /// Collected lines will have the amounts divided by quantity the same way as they are divided during the posting process, depending on the selected QtyType.
     /// If Invoice Rounding functionality is enabled, rounding line is created
     /// </summary>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
@@ -6108,7 +6111,7 @@ codeunit 90 "Purch.-Post"
     /// <remarks>
     /// Only Purchase Orders and Purchase Return Orders can be archived
     /// Archiving must be enabled in Purchase Setup
-    /// When archiving purchase line associated with deferrals, deferral amounts are rounded 
+    /// When archiving purchase line associated with deferrals, deferral amounts are rounded
     /// </remarks>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     procedure ArchiveUnpostedOrder(var PurchHeader: Record "Purchase Header")
@@ -6413,10 +6416,12 @@ codeunit 90 "Purch.-Post"
         GetGLSetup();
         FullLineDiscAmountPerQty :=
             Round((FullLineDiscAmount + FullLineInvDiscAmount) / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision");
-        // UpdateUnitCost of the purchase line deducts the whole "VAT Difference" from "Unit Cost", so the baseline does the same.
+        // UpdateUnitCost of the purchase line deducts the per-unit "VAT Difference" from "Unit Cost", so the baseline does the same.
         if PurchLine2."Unit Cost" <>
            Round(
-               CalcJobUnitCostFromDiscAmountPerQty(PurchHeader, PurchLine2, FullLineDiscAmountPerQty, PurchLine2."VAT Difference"),
+               CalcJobUnitCostFromDiscAmountPerQty(
+                   PurchHeader, PurchLine2, FullLineDiscAmountPerQty,
+                   Round(PurchLine2."VAT Difference" / PurchLine2.Quantity, GLSetup."Unit-Amount Rounding Precision")),
                Currency."Unit-Amount Rounding Precision")
         then
             exit(false);
@@ -8590,7 +8595,7 @@ codeunit 90 "Purch.-Post"
         if PurchInvHeader."No." = '' then
             exit;
 
-        // Do not change 'Order No.' if already set 
+        // Do not change 'Order No.' if already set
         if PurchInvHeader."Order No." <> '' then
             exit;
 
@@ -8687,7 +8692,7 @@ codeunit 90 "Purch.-Post"
         NoOfLinesWithShipmentNo: Integer;
         NoOfLinesWithParticularShipmentNo: Integer;
     begin
-        // Do not change 'Return Order No.' if already set 
+        // Do not change 'Return Order No.' if already set
         if PurchCrMemoHdr."Return Order No." <> '' then
             exit;
 
@@ -11231,6 +11236,11 @@ codeunit 90 "Purch.-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnUpdatePostingNosOnBeforeUpdatePostingNo(PurchHeader: Record "Purchase Header"; PreviewMode: Boolean; var ModifyHeader: Boolean; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdatePostingNosOnBeforeTestPostingNoSeriesDateOrder(var PurchaseHeader: Record "Purchase Header"; NoSeries: Record "No. Series"; var IsHandled: Boolean)
     begin
     end;
 

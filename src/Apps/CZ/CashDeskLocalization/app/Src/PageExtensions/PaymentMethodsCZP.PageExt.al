@@ -22,7 +22,10 @@ pageextension 31154 "Payment Methods CZP" extends "Payment Methods"
                 ApplicationArea = Basic, Suite;
                 ToolTip = 'Specifies which cash document action will be performed automatically after cash document creation.';
             }
-
+            field("Cash Document Amount Type CZP"; Rec."Cash Document Amount Type CZP")
+            {
+                ApplicationArea = Basic, Suite;
+            }
         }
     }
 }

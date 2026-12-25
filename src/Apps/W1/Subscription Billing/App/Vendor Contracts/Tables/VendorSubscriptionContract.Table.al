@@ -949,14 +949,20 @@ table 8063 "Vendor Subscription Contract"
         NewDimSetID: Integer;
         IsHandled: Boolean;
     begin
-        IsHandled := false;
-        if IsHandled then
-            exit;
+        OnBeforeUpdateAllLineDim(Rec, NewParentDimSetID, OldParentDimSetID);
 
         if NewParentDimSetID = OldParentDimSetID then
             exit;
 
-        if not ConfirmManagement.GetResponse(UpdateDimensionsOnLinesQst, true) then
+        IsHandled := false;
+        Confirmed := false;
+        OnUpdateAllLineDimOnBeforeConfirm(Rec, Confirmed, IsHandled);
+        if not IsHandled then
+            if GetHideValidationDialog() or not GuiAllowed then
+                Confirmed := true
+            else
+                Confirmed := ConfirmManagement.GetResponse(UpdateDimensionsOnLinesQst, true);
+        if not Confirmed then
             exit;
 
         ServiceCommitment.Reset();
@@ -1777,6 +1783,16 @@ table 8063 "Vendor Subscription Contract"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterValidateShortcutDimCode(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; xVendorSubscriptionContract: Record "Vendor Subscription Contract"; FieldNumber: Integer; var ShortcutDimCode: Code[20])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateAllLineDim(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; NewParentDimSetID: Integer; OldParentDimSetID: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdateAllLineDimOnBeforeConfirm(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; var Confirmed: Boolean; var IsHandled: Boolean)
     begin
     end;
 

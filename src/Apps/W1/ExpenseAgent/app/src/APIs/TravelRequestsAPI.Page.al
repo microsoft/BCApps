@@ -191,6 +191,14 @@ page 7134 "Travel Requests API"
                 {
                     Caption = 'Actual End Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 field(submittedByExpenseUserNo; Rec."Submitted By Expense User No.")
                 {
                     Caption = 'Submitted By Expense User No.';
@@ -231,6 +239,31 @@ page 7134 "Travel Requests API"
                 field(rejectionReason; Rec."Rejection Reason")
                 {
                     Caption = 'Rejection Reason';
+                    Editable = false;
+                }
+                field(assignedApproverExpenseUserNo; Rec."Approver Expense User No.")
+                {
+                    Caption = 'Approver Expense User No.';
+                    Editable = false;
+                }
+                field(approverExpenseUserName; Rec."Approver Expense User Name")
+                {
+                    Caption = 'Approver Expense User Name';
+                    Editable = false;
+                }
+                field(alternateApproverNo; Rec."Alternate Approver No.")
+                {
+                    Caption = 'Alternate Approver No.';
+                    Editable = false;
+                }
+                field(alternateApproverName; Rec."Alternate Approver Name")
+                {
+                    Caption = 'Alternate Approver Name';
+                    Editable = false;
+                }
+                field(primaryApproverNo; Rec."Primary Approver No.")
+                {
+                    Caption = 'Primary Approver No.';
                     Editable = false;
                 }
                 part(travelRequestDetails; "Travel Request Details API")
@@ -328,6 +361,24 @@ page 7134 "Travel Requests API"
         TravelRequestApproval: Codeunit "Travel Request Approval";
     begin
         TravelRequestApproval.Reject(Rec, ApproverExpenseUserNo, RejectReason);
+        SetActionResponse(ActionContext);
+    end;
+
+    [ServiceEnabled]
+    procedure RecallTravelRequest(var ActionContext: WebServiceActionContext; SubmitterExpenseUserNo: Code[20])
+    var
+        TravelRequestApproval: Codeunit "Travel Request Approval";
+    begin
+        TravelRequestApproval.Recall(Rec, SubmitterExpenseUserNo);
+        SetActionResponse(ActionContext);
+    end;
+
+    [ServiceEnabled]
+    procedure AssignAlternateApprover(var ActionContext: WebServiceActionContext; ActorExpenseUserNo: Code[20])
+    var
+        TravelRequestApproval: Codeunit "Travel Request Approval";
+    begin
+        TravelRequestApproval.AssignAlternateApprover(Rec, ActorExpenseUserNo);
         SetActionResponse(ActionContext);
     end;
 

@@ -6,9 +6,11 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
+using System.Environment.Consumption;
 using System.Security.AccessControl;
 using System.Security.User;
 
@@ -26,6 +28,7 @@ codeunit 148338 "Expense Permissions Test"
         LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        DescriptionMessageText: Text[1024];
         AgentAdminPermissionSetTok: Label 'Agent - Admin', Locked = true;
         BaseApplicationAppIdTok: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
         EmployeeOnlyPermissionSetTok: Label 'Exp. Emp. Only Test', Locked = true;
@@ -33,6 +36,7 @@ codeunit 148338 "Expense Permissions Test"
         AutomationPermissionSetTok: Label 'Exp. Auto Test', Locked = true;
         D365BasicPermissionSetTok: Label 'D365 BASIC', Locked = true;
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         DetailOnlyPermissionSetTok: Label 'Exp. Detail Test', Locked = true;
         HeaderModifyPermissionErr: Label 'TableData %1 %2 IndirectModify', Comment = '%1 = Spend Request table ID, %2 = Spend Request table caption', Locked = true;
         RequestMustBeOpenErr: Label 'The %1 %2 must have the status %3.', Comment = '%1 = document type description, %2 = document number, %3 = Open status';
@@ -42,6 +46,69 @@ codeunit 148338 "Expense Permissions Test"
         CannotDeleteEmployeeWithExpenseErr: Label 'You cannot delete Employee %1 because they have active expense.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithExpenseReportErr: Label 'You cannot delete Employee %1 because they have active expense report.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithPostedExpenseReportErr: Label 'You cannot delete Employee %1 because they have posted expense report.', Comment = '%1 = Employee No.';
+
+    [Test]
+    [HandlerFunctions('NoDescriptionMessageHandler')]
+    procedure BillingOverviewWithoutConsumptionReadPermission()
+    var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        Expense: Record Expense;
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        BillingOverview: TestPage "EA Billing Overview";
+        CanReadV2Consumption: Boolean;
+        CanReadV1Consumption: Boolean;
+        CreatedAt: DateTime;
+        CreditsText: Text;
+        ProcessedForBillingText: Text;
+        CompanyNameText: Text;
+        SourceText: Text;
+    begin
+        // [FEATURE] [Expense Agent] [Permissions] [Billing]
+        // [SCENARIO] Expense readers can open the overview without access to either consumption ledger.
+        Initialize();
+
+        // [GIVEN] An expense companion with a stored company and a reader without access to either consumption ledger.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
+        ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := Expense.SystemId;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
+        ExpenseAgentEnvConsumption.Insert();
+
+        Clear(DescriptionMessageText);
+        LibraryLowerPermissions.SetExactPermissionSet('Expense Mgmt. Read');
+        CanReadV2Consumption := AIConsumptionLogEntry.ReadPermission();
+        CanReadV1Consumption := UserAIConsumptionData.ReadPermission();
+
+        // [WHEN] The reader opens the overview and drills down on the description.
+        BillingOverview.OpenView();
+        BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
+        CreatedAt := BillingOverview.ConsumptionDateTime.AsDateTime();
+        CreditsText := BillingOverview.Credits.Value;
+        ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
+        CompanyNameText := BillingOverview.CompanyName.Value;
+        SourceText := BillingOverview.Source.Value;
+        BillingOverview.Description.DrillDown();
+        BillingOverview.Close();
+
+        RestoreFullPermissions();
+
+        // [THEN] Creation date, company, and source are available, while billing details stay blank and the description is unavailable.
+        Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
+        Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
+        Assert.AreEqual(ExpenseAgentEnvConsumption.SystemCreatedAt, CreatedAt, 'The creation date must remain available without consumption read permission.');
+        Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
+        Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
+        Assert.AreEqual(CompanyName(), CompanyNameText, 'The stored company must remain available without consumption read permission.');
+        Assert.AreEqual(CopyStr(StrSubstNo('%1 %2', Expense.TableCaption(), Expense."No."), 1, 30), SourceText, 'The source must remain available without consumption read permission.');
+        Assert.AreEqual('No description available.', DescriptionMessageText, 'Descriptions must not be read without consumption read permission.');
+    end;
 
     [Test]
     procedure ExpenseAgentReadsAndValidatesCorporateCards()
@@ -94,6 +161,28 @@ codeunit 148338 "Expense Permissions Test"
     end;
 
     [Test]
+    procedure ExpenseAgentAndEditRoleConvertTripTimeZones()
+    var
+        TripDateTime: DateTime;
+        AgentLocalDate: Date;
+        EditRoleLocalDate: Date;
+    begin
+        // [SCENARIO] The Expense Agent and the Expense Management edit role can validate a trip time zone and convert trip date-times to local dates.
+        Initialize();
+
+        // [GIVEN] A trip date-time of 1 March 2025 23:30 UTC and the Tokyo time zone.
+        Evaluate(TripDateTime, '2025-03-01T23:30:00Z', 9);
+
+        // [WHEN] The time zone is validated and the trip date-time is converted to the local date, once with each permission set.
+        AgentLocalDate := ConvertTripTimeZoneWithPermissionSet(ExpenseAgentPermissionSetTok, TripDateTime, TokyoTimeZoneTxt);
+        EditRoleLocalDate := ConvertTripTimeZoneWithPermissionSet('Expense Mgmt. Edit', TripDateTime, TokyoTimeZoneTxt);
+
+        // [THEN] Both get the local date in Tokyo, 2 March.
+        Assert.AreEqual(20250302D, AgentLocalDate, 'The Expense Agent must get the local date in Tokyo.');
+        Assert.AreEqual(20250302D, EditRoleLocalDate, 'The Expense Management edit role must get the local date in Tokyo.');
+    end;
+
+    [Test]
     procedure ExpenseMgmtReadRetainsAppPermissions()
     begin
         // [SCENARIO] The read role retains app-owned reads without granting BaseApp request access.
@@ -112,6 +201,20 @@ codeunit 148338 "Expense Permissions Test"
     begin
         // [SCENARIO] The admin role retains app-owned writes without granting BaseApp request access.
         VerifyExpenseMgmtPermissions('Expense Mgmt. Admin', true, true);
+    end;
+
+    [Test]
+    procedure ExpenseMgmtEditCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management edit role can create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Edit');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtAdminCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management admin role inherits permission to create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Admin');
     end;
 
     [Test]
@@ -554,6 +657,12 @@ codeunit 148338 "Expense Permissions Test"
         VerifyExpenseAgentPermissionCount(AadApplication, GetCurrentCompanyName(), 0);
     end;
 
+    [MessageHandler]
+    procedure NoDescriptionMessageHandler(MessageText: Text[1024])
+    begin
+        DescriptionMessageText := MessageText;
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Expense Permissions Test");
@@ -698,6 +807,40 @@ codeunit 148338 "Expense Permissions Test"
         AccessControl.SetRange(Scope, AggregatePermissionSet.Scope);
         AccessControl.SetRange("App ID", AggregatePermissionSet."App ID");
         Assert.AreEqual(ExpectedCount, AccessControl.Count(), 'The number of matching Expense Agent permissions is incorrect.');
+    end;
+
+    local procedure VerifyAutomaticCardCreationWithRole(PermissionSetId: Code[20])
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeriesLine: Record "No. Series Line";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        CorpCardPage: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A provider has an automatic card number series, and the caller has only the selected Expense Management role.
+        CorpCardTestLib.InitializeCorpCardData();
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+
+        // [WHEN] A card is created through its page without entering an identifier.
+        CorpCardPage.OpenNew();
+        CorpCardPage."Provider Code".SetValue('CORPCARDCSV');
+        CorpCardPage."Masked Card No.".SetValue('0001');
+        CorpCardPage.Close();
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] The card is saved with the first automatic identifier, and the number series records its use.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", SeriesCode);
+        NoSeriesLine.SetRange("Series Code", SeriesCode);
+        NoSeriesLine.FindFirst();
+        NoSeriesLine.TestField("Last No. Used", 'CSV0001');
     end;
 
     local procedure VerifyExpenseMgmtPermissions(PermissionSetId: Code[20]; CanEdit: Boolean; CanMaintainSetup: Boolean)
@@ -946,6 +1089,16 @@ codeunit 148338 "Expense Permissions Test"
     begin
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
         Assert.IsFalse(ExpenseUser.ReadPermission(), 'The caller must not have direct access to Expense User.');
+    end;
+
+    local procedure ConvertTripTimeZoneWithPermissionSet(PermissionSetName: Code[20]; TripDateTime: DateTime; TimeZoneId: Text[180]) LocalDate: Date
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+    begin
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetName);
+        ExpenseTripTimeZone.ValidateTimeZone(TimeZoneId);
+        LocalDate := ExpenseTripTimeZone.GetLocalDate(TripDateTime, TimeZoneId);
+        RestoreFullPermissions();
     end;
 
     local procedure RestoreFullPermissions()

@@ -14,6 +14,7 @@ codeunit 20570 "Subc. Upgrade Tag Def. Ext."
         PerCompanyUpgradeTags.Add(GetSubcontractingUpgradeTag());
         PerCompanyUpgradeTags.Add(GetReqWkshTemplateTypeUpgradeTag());
         PerCompanyUpgradeTags.Add(GetReqWkshTemplatePageUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetManualSetupCategoryUpgradeTag());
     end;
 
     internal procedure GetSubcontractingUpgradeTag(): Code[250]
@@ -29,5 +30,10 @@ codeunit 20570 "Subc. Upgrade Tag Def. Ext."
     internal procedure GetReqWkshTemplatePageUpgradeTag(): Code[250]
     begin
         exit('MS-647022-SubcReqWkshTemplPage-20261109');
+    end;
+
+    internal procedure GetManualSetupCategoryUpgradeTag(): Code[250]
+    begin
+        exit('MS-574064-SubcManualSetupCategory-20261216');
     end;
 }

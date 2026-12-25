@@ -5,6 +5,7 @@
 namespace Microsoft.Purchases.History;
 
 using Microsoft.Finance.GST.Base;
+using Microsoft.Finance.GST.Sales;
 using Microsoft.Finance.TaxBase;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
@@ -209,6 +210,48 @@ tableextension 18088 "GST Purch. Inv. Header Ext." extends "Purch. Inv. Header"
         field(18115; "Subcon. Order Line No."; Integer)
         {
             Caption = 'Subcon. Order Line No.';
+            DataClassification = CustomerContent;
+        }
+        field(18171; "Acknowledgement No."; Text[30])
+        {
+            Caption = 'Acknowledgement No.';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18172; "IRN Hash"; Text[64])
+        {
+            Caption = 'IRN Hash';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18173; "QR Code"; Media)
+        {
+            Caption = 'QR Code';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18174; "Acknowledgement Date"; DateTime)
+        {
+            Caption = 'Acknowledgement Date';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18175; "IsJSONImported"; Boolean)
+        {
+            Caption = 'IsJSONImported';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18176; "E-Inv. Cancelled Date"; DateTime)
+        {
+            Caption = 'E-Inv. Cancelled Date';
+            Editable = false;
+            DataClassification = CustomerContent;
+        }
+        field(18177; "Cancel Reason"; Enum "e-Invoice Cancel Reason")
+        {
+            Caption = 'Cancel Reason';
+            Editable = false;
             DataClassification = CustomerContent;
         }
     }

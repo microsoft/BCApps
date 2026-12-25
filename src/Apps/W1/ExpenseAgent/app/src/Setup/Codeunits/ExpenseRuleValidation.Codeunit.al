@@ -56,6 +56,7 @@ codeunit 6902 "Expense Rule Validation"
         EmployeePostingGroupMandatoryOnExpenseReportErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Field Caption, %2 = Expense Report No.';
         ExpenseSubCategoryMustBeRequiredInExpenseErr: Label '%1 must be required in Expense No.=%2, Line No.=%3.', Comment = '%1 = Field Caption, %2 = Expense No., %3 = Line No.';
         ExpenseSubCategoryMustBeRequiredInExpenseReportErr: Label '%1 must be required in Expense Report No.=%2, Expense Report Line No.=%3, Line No.=%4.', Comment = '%1 = Field Caption, %2 = Expense Report No., %3 = Expense Report Line No., %4 = Line No.';
+        AttestationStatementMandatoryOnExpenseReportErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
 
     /// <summary>
     /// Validates the expense against the rules. While a card expense waits for its receipt, the receipt number, the category's
@@ -67,6 +68,7 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseRuleViolation: Record "Expense Rule Violation";
         WaitingForReceipt: Boolean;
     begin
+        ExpenseRuleViolation.ReadIsolation(IsolationLevel::ReadUncommitted);
         ExpenseRuleViolation.ClearRuleViolations(Expense."No.");
         WaitingForReceipt := IsCardExpenseWaitingForReceipt(Expense);
         InitialExpenseValidation(Expense, WaitingForReceipt);
@@ -181,6 +183,7 @@ codeunit 6902 "Expense Rule Validation"
         CheckAttachmentsOnExpenseReportLine(ExpenseReportLine);
         CheckForDuplicateExpenseReportLine(ExpenseReportLine);
         CheckEmployeePostingGroupOnExpenseReport(ExpenseReportLine);
+        CheckAttestationStatementOnExpenseReport(ExpenseReportLine);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
             if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."No Receipt Type" = ExpenseReportLine."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
                 ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No."));
@@ -246,6 +249,25 @@ codeunit 6902 "Expense Rule Validation"
             ExpenseReportLine."Document No.",
             ExpenseReportLine."Line No.",
             StrSubstNo(EmployeePostingGroupMandatoryOnExpenseReportErr, ExpenseReportHeader.FieldCaption("Employee Posting Group"), ExpenseReportHeader."No."));
+    end;
+
+    local procedure CheckAttestationStatementOnExpenseReport(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        Currency: Record Currency;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+    begin
+        ExpenseReportLine.GetExpenseReportHeader(ExpenseReportHeader, Currency);
+        if not ExpenseReportHeader."Anti-Corruption Attestation" or (ExpenseReportHeader."Anti-Corruption Description" <> '') then
+            exit;
+
+        ExpenseReportRuleViolation.AddRuleViolation(
+            ExpenseReportLine."Document No.",
+            ExpenseReportLine."Line No.",
+            StrSubstNo(
+                AttestationStatementMandatoryOnExpenseReportErr,
+                ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
+                ExpenseReportHeader."No."));
     end;
 
     local procedure CheckJustificationFromConditions(Expense: Record Expense; ExpenseRuleHeader: Record "Expense Rule Header"): Boolean
@@ -398,6 +420,9 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
+        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." <> 0) then
+            exit;
+
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
         DuplicateExpense.SetRange("Expense Date", Expense."Expense Date");
         DuplicateExpense.SetRange("Merchant Name", Expense."Merchant Name");
@@ -424,6 +449,9 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
+        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." <> 0) then
+            exit;
+
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
         if not DuplicateFound then
             DuplicateFound := ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine);
@@ -537,8 +565,8 @@ codeunit 6902 "Expense Rule Validation"
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
-            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, Today()), Today())
+        if (ExpenseReportLine."Expense Date" <> 0D) and TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
+            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, ExpenseReportLine."Expense Date"), ExpenseReportLine."Expense Date")
         else
             PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
 
@@ -620,8 +648,9 @@ codeunit 6902 "Expense Rule Validation"
         end;
 
         ExpenseItemization.SetRange("Expense No.", Expense."No.");
-        if ExpenseItemization.IsEmpty() then
-            ExpenseRuleViolation.AddRuleViolation(Expense."No.", ItemizationRequiredErr);
+        if not EnforcedItemization then
+            if ExpenseItemization.IsEmpty() then
+                ExpenseRuleViolation.AddRuleViolation(Expense."No.", ItemizationRequiredErr);
 
         ValidateExpenseItemizationCurrency(Expense);
 
@@ -990,8 +1019,9 @@ codeunit 6902 "Expense Rule Validation"
 
         ExpReportLineItemization.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpReportLineItemization.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
-        if ExpReportLineItemization.IsEmpty() then
-            ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", ItemizationRequiredErr);
+        if not EnforcedItemization then
+            if ExpReportLineItemization.IsEmpty() then
+                ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", ItemizationRequiredErr);
 
         ValidateExpenseReportItemizationCurrency(ExpenseReportLine);
 
