@@ -313,14 +313,11 @@ codeunit 37203 "PEPPOL30 Sales Validation Impl"
         if IsHandled then
             exit;
 
-        // The deliver-to address (BG-15) is optional; it is exported, and must then be complete, only when one of its fields is filled.
+        // The deliver-to address (BG-15) is optional; it is exported when one of its fields is filled.
         if not HasShipToAddress(SalesHeader) then
             exit;
 
-        SalesHeader.TestField("Ship-to Address");
-        SalesHeader.TestField("Ship-to City");
-        SalesHeader.TestField("Ship-to Post Code");
-        SalesHeader.TestField("Ship-to Country/Region Code");
+        // Only the country is mandatory in it (BR-57). A blank ship-to country means the company's country, as in the export.
         CheckCountryRegionCode(SalesHeader."Ship-to Country/Region Code");
     end;
 
