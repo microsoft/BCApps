@@ -14,6 +14,7 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using System.Environment.Configuration;
@@ -23,6 +24,7 @@ codeunit 137906 "SCM Assembly Availability"
     Permissions = TableData "Item Ledger Entry" = rimd;
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -38,6 +40,7 @@ codeunit 137906 "SCM Assembly Availability"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySales: Codeunit "Library - Sales";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
         DummyAssemblyOrderTestPage: TestPage "Assembly Order";
@@ -45,6 +48,9 @@ codeunit 137906 "SCM Assembly Availability"
         WorkDate2: Date;
         MSG_IS_BEFORE_WORKDATE: Label 'is before work date';
         Initialized: Boolean;
+        ObservedItemIsolation: IsolationLevel;
+        ObservedItemCalculations: Integer;
+        TempComponentChecks: Integer;
         AvailabilityWarningErr: Label 'Availability warning should be false after adding sufficient stock.';
 
     [Normal]
@@ -58,6 +64,242 @@ codeunit 137906 "SCM Assembly Availability"
         Initialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Assembly Availability");
+    end;
+
+    [Test]
+    procedure AssemblyStockoutWarningUsesCommittedReads()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        Component: Record Item;
+        SalesLine: Record "Sales Line";
+    begin
+        // [SCENARIO] A component shortage is reported without requesting update locks for the warning.
+        Initialize();
+
+        // [GIVEN] A component with no inventory in a transaction that has locked sales lines.
+        CreateAssemblyWithComponent(AssemblyHeader, Component);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        SalesLine.LockTable();
+        ObservedItemCalculations := 0;
+        BindSubscription(this);
+
+        // [WHEN] Checking the component for a stockout.
+        AssemblyLine.UpdateAvailWarning();
+        UnbindSubscription(this);
+
+        // [THEN] The warning is raised and the ATP calculation uses committed reads.
+        AssemblyLine.TestField("Avail. Warning", true);
+        Assert.IsTrue(ObservedItemCalculations > 0, 'Expected a component availability calculation.');
+        Assert.IsTrue(ObservedItemIsolation = IsolationLevel::ReadCommitted, 'Unexpected component warning isolation.');
+    end;
+
+    [Test]
+    procedure OrdinaryAvailabilityPreservesExplicitIsolation()
+    var
+        Item: Record Item;
+        AvailableToPromise: Codeunit "Available to Promise";
+    begin
+        // [SCENARIO] An explicit read isolation on a normal ATP request is preserved.
+        Initialize();
+
+        // [GIVEN] A caller requesting update locks.
+        LibraryInventory.CreateItem(Item);
+        Item.ReadIsolation := IsolationLevel::UpdLock;
+        ObservedItemCalculations := 0;
+        BindSubscription(this);
+
+        // [WHEN] Calculating gross requirements outside an assembly warning.
+        AvailableToPromise.CalcGrossRequirement(Item);
+        UnbindSubscription(this);
+
+        // [THEN] The calculation and the caller retain the requested isolation.
+        Assert.IsTrue(ObservedItemCalculations > 0, 'Expected a gross requirement calculation.');
+        Assert.IsTrue(ObservedItemIsolation = IsolationLevel::UpdLock, 'ATP changed the requested isolation.');
+        Assert.IsTrue(Item.ReadIsolation() = IsolationLevel::UpdLock, 'ATP changed the caller isolation.');
+    end;
+
+    local procedure CreateAssemblyWithComponent(var AssemblyHeader: Record "Assembly Header"; var Component: Record Item)
+    var
+        AssemblyItem: Record Item;
+        BOMComponent: Record "BOM Component";
+    begin
+        LibraryInventory.CreateItem(AssemblyItem);
+        AssemblyItem.Validate("Replenishment System", AssemblyItem."Replenishment System"::Assembly);
+        AssemblyItem.Modify(true);
+        LibraryInventory.CreateItem(Component);
+        Component.Validate("Stockout Warning", Component."Stockout Warning"::Yes);
+        Component.Modify(true);
+        LibraryInventory.CreateBOMComponent(
+          BOMComponent, AssemblyItem."No.", BOMComponent.Type::Item, Component."No.", 2, Component."Base Unit of Measure");
+        LibraryAssembly.CreateAssemblyHeader(AssemblyHeader, WorkDate() + 7, AssemblyItem."No.", '', 3, '');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Available to Promise", 'OnCalcAllItemFieldsOnBeforeItemCalcFields', '', false, false)]
+    local procedure ObserveItemCalculation(var Item: Record Item)
+    begin
+        ObservedItemCalculations += 1;
+        ObservedItemIsolation := Item.ReadIsolation();
+    end;
+
+    [Test]
+    procedure SilentBOMRebuildChecksEachCompletedComponentOnce()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        BOMComponent: Record "BOM Component";
+        ShortComponent: Record Item;
+        StockedComponent: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        AssemblyLineManagement: Codeunit "Assembly Line Management";
+    begin
+        // [SCENARIO] A silent BOM rebuild calculates each component warning once using its final quantity.
+        Initialize();
+
+        // [GIVEN] One component is short and the second has enough inventory for all three assemblies.
+        CreateAssemblyWithComponent(AssemblyHeader, ShortComponent);
+        LibraryInventory.CreateItem(StockedComponent);
+        StockedComponent.Validate("Stockout Warning", StockedComponent."Stockout Warning"::Yes);
+        StockedComponent.Modify(true);
+        LibraryInventory.CreateBOMComponent(
+          BOMComponent, AssemblyHeader."Item No.", BOMComponent.Type::Item, StockedComponent."No.", 1, StockedComponent."Base Unit of Measure");
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, StockedComponent."No.", '', '', AssemblyHeader.Quantity);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        AssemblyLineManagement.SetWarningsOff();
+        TempComponentChecks := 0;
+        BindSubscription(this);
+
+        // [WHEN] Rebuilding the lines in the same silent mode used by assemble-to-order synchronization.
+        AssemblyLineManagement.UpdateAssemblyLines(
+          AssemblyHeader, AssemblyHeader, AssemblyHeader.FieldNo(Quantity), true, 0, AssemblyHeader.FieldNo(Quantity));
+        UnbindSubscription(this);
+
+        // [THEN] Each line was checked once and the persisted warnings distinguish the two stock levels.
+        Assert.AreEqual(2, TempComponentChecks, 'Expected one availability check per temporary component.');
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, ShortComponent."No.");
+        AssemblyLine.TestField(Quantity, 2 * AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", true);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, StockedComponent."No.");
+        AssemblyLine.TestField(Quantity, AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", false);
+    end;
+
+    [Test]
+    procedure SilentQuantityIncreaseRefreshesExistingComponentWarning()
+    var
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        Component: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO] Updating an existing line still checks availability when dialogs are disabled.
+        Initialize();
+
+        // [GIVEN] Inventory covers exactly the current component requirement.
+        CreateAssemblyWithComponent(AssemblyHeader, Component);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Component."No.", '', '', AssemblyLine.Quantity);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        AssemblyLine.UpdateAvailWarning();
+        AssemblyLine.Modify();
+        AssemblyLine.TestField("Avail. Warning", false);
+        AssemblyHeader.SetWarningsOff();
+
+        // [WHEN] Increasing the assembly quantity beyond available inventory.
+        AssemblyHeader.Validate(Quantity, AssemblyHeader.Quantity + 1);
+
+        // [THEN] The existing component reflects both the larger quantity and the shortage.
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        AssemblyLine.TestField(Quantity, 2 * AssemblyHeader.Quantity);
+        AssemblyLine.TestField("Avail. Warning", true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Assembly Line", 'OnBeforeUpdateAvailWarning', '', false, false)]
+    local procedure CountTemporaryComponentChecks(var AssemblyLine: Record "Assembly Line")
+    begin
+        if AssemblyLine.IsTemporary() and (AssemblyLine.Type = AssemblyLine.Type::Item) then
+            TempComponentChecks += 1;
+    end;
+
+    [Test]
+    procedure AvailabilityNetsReservationsAndExcludesChangedLines()
+    var
+        Item: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        TempAvailabilityAtDate: Record "Availability at Date" temporary;
+        AvailableToPromise: Codeunit "Available to Promise";
+        ReservationManagement: Codeunit "Reservation Management";
+        FullAutoReservation: Boolean;
+        DemandDate: Date;
+    begin
+        // [SCENARIO] Availability nets reservations by source and excludes the lines being edited.
+        Initialize();
+
+        // [GIVEN] A sales order and an assembly component with different partial reservations.
+        CreateAssemblyWithComponent(AssemblyHeader, Item);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Item."No.");
+        DemandDate := AssemblyLine."Due Date";
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Item."No.", '', '', 20);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 10, '', DemandDate);
+        ReservationManagement.SetReservSource(SalesLine);
+        ReservationManagement.AutoReserve(FullAutoReservation, '', DemandDate, 3, 3);
+        SalesLine.CalcFields("Reserved Qty. (Base)");
+        SalesLine.TestField("Reserved Qty. (Base)", 3);
+        Clear(ReservationManagement);
+        ReservationManagement.SetReservSource(AssemblyLine);
+        ReservationManagement.AutoReserve(FullAutoReservation, '', DemandDate, 2, 2);
+        AssemblyLine.CalcFields("Reserved Qty. (Base)");
+        AssemblyLine.TestField("Reserved Qty. (Base)", 2);
+
+        // [GIVEN] Two more demand lines on the same date are being edited.
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', DemandDate);
+        AvailableToPromise.SetChangedSalesLine(SalesLine);
+        AssemblyLine.Reset();
+        LibraryAssembly.CreateAssemblyLine(AssemblyHeader, AssemblyLine, AssemblyLine.Type::Item, Item."No.", Item."Base Unit of Measure", 3, 1, '');
+        AvailableToPromise.SetChangedAsmLine(AssemblyLine);
+
+        // [WHEN] Calculating availability for the component.
+        AvailableToPromise.CalculateAvailability(Item, TempAvailabilityAtDate);
+
+        // [THEN] Only the seven unreserved sales units and four unreserved component units remain.
+        TempAvailabilityAtDate.Get(DemandDate);
+        TempAvailabilityAtDate.TestField("Gross Requirement", 11);
+    end;
+
+    [Test]
+    procedure AvailabilityIncludesSignedReservationOnSalesReturn()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ReturnLine: Record "Sales Line";
+        TempAvailabilityAtDate: Record "Availability at Date" temporary;
+        AvailableToPromise: Codeunit "Available to Promise";
+    begin
+        // [SCENARIO] Switching from orders to returns retains the signed reservation in the scheduled receipt.
+        Initialize();
+
+        // [GIVEN] A sales order reserves two of five incoming units from the only available supply.
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, ReturnLine, SalesHeader."Document Type"::"Return Order", '', Item."No.", 5, '', WorkDate() + 1);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 2, '', WorkDate() + 7);
+        LibrarySales.AutoReserveSalesLine(SalesLine);
+        ReturnLine.CalcFields("Reserved Qty. (Base)");
+        ReturnLine.TestField("Reserved Qty. (Base)", -2);
+
+        // [WHEN] Calculating availability after the sales order scan.
+        AvailableToPromise.CalculateAvailability(Item, TempAvailabilityAtDate);
+
+        // [THEN] The receipt matches the original per-line FlowField calculation, not the full outstanding quantity.
+        TempAvailabilityAtDate.Get(ReturnLine."Shipment Date");
+        TempAvailabilityAtDate.TestField("Scheduled Receipt", ReturnLine."Outstanding Qty. (Base)" - ReturnLine."Reserved Qty. (Base)");
     end;
 
     [Test]

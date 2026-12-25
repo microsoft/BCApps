@@ -39,6 +39,7 @@ codeunit 5790 "Available to Promise"
         ChangedSalesLine: Record "Sales Line";
         CurrentOrderPromisingLine: Record "Order Promising Line";
         ChangedAssemblyLine: Record "Assembly Line";
+        AssemblyLineWarning: Boolean;
         OldRecordExists: Boolean;
         ReqShipDate: Date;
         AllFieldCalculated: Boolean;
@@ -473,6 +474,12 @@ codeunit 5790 "Available to Promise"
         ChangedAssemblyLine := AssemblyLine;
     end;
 
+    internal procedure SetAssemblyLineWarning(Enabled: Boolean)
+    begin
+        AssemblyLineWarning := Enabled;
+        SetRecalculateFields();
+    end;
+
     local procedure CalcReqShipDate(SalesLine: Record "Sales Line"): Date
     begin
         if SalesLine."Requested Delivery Date" = 0D then
@@ -488,6 +495,7 @@ codeunit 5790 "Available to Promise"
 
     local procedure CalcAllItemFields(var Item: Record Item)
     var
+        UseCommittedRead: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -498,6 +506,9 @@ codeunit 5790 "Available to Promise"
         if AllFieldCalculated and (PrevItemNo = Item."No.") and (PrevItemFilters = Item.GetFilters) then
             exit;
 
+        UseCommittedRead := AssemblyLineWarning and (Item.ReadIsolation() = IsolationLevel::Default);
+        if UseCommittedRead then
+            Item.ReadIsolation := IsolationLevel::ReadCommitted;
         OnCalcAllItemFieldsOnBeforeItemCalcFields(Item);
         Item.CalcFields(
           Inventory, "Reserved Qty. on Inventory",
@@ -527,6 +538,8 @@ codeunit 5790 "Available to Promise"
           "Res. Qty. on Sales Returns");
 
         OnCalcAllItemFieldsOnAfterItemCalcFields(Item);
+        if UseCommittedRead and (Item.ReadIsolation() = IsolationLevel::ReadCommitted) then
+            Item.ReadIsolation := IsolationLevel::Default;
 
         AllFieldCalculated := true;
         PrevItemNo := Item."No.";
@@ -600,19 +613,25 @@ codeunit 5790 "Available to Promise"
         if IsHandled then
             exit;
 
-        if SalesLine.FindLinesWithItemToPlan(Item, SalesLine."Document Type"::Order) then
+        if FindSalesLinesForAvailability(SalesLine, Item, SalesLine."Document Type"::Order) then
             repeat
-                if IncludeSalesLineToAvailCalc(SalesLine) then begin
-                    SalesLine.CalcFields("Reserved Qty. (Base)");
-                    UpdateGrossRequirement(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)")
-                end
+                if IncludeSalesLineToAvailCalc(SalesLine) then
+                    UpdateGrossRequirement(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
 
-        if SalesLine.FindLinesWithItemToPlan(Item, SalesLine."Document Type"::"Return Order") then
+        if FindSalesLinesForAvailability(SalesLine, Item, SalesLine."Document Type"::"Return Order") then
             repeat
-                SalesLine.CalcFields("Reserved Qty. (Base)");
-                UpdateScheduledReceipt(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)")
+                UpdateScheduledReceipt(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
+    end;
+
+    local procedure FindSalesLinesForAvailability(var SalesLine: Record "Sales Line"; var Item: Record Item; DocumentType: Enum "Sales Document Type"): Boolean
+    begin
+        SalesLine.FilterLinesWithItemToPlan(Item, DocumentType);
+        if AssemblyLineWarning and (SalesLine.ReadIsolation() = IsolationLevel::Default) then
+            SalesLine.ReadIsolation := IsolationLevel::ReadCommitted;
+        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        exit(SalesLine.FindSet());
     end;
 
     local procedure UpdateTransOrderShptAvail(var AvailabilityAtDate: Record "Availability at Date"; var Item: Record Item)
@@ -659,12 +678,12 @@ codeunit 5790 "Available to Promise"
         if IsHandled then
             exit;
 
-        if AssemblyLine.FindItemToPlanLines(Item, AssemblyLine."Document Type"::Order) then
+        AssemblyLine.SetItemToPlanFilters(Item, AssemblyLine."Document Type"::Order);
+        AssemblyLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        if AssemblyLine.FindSet() then
             repeat
-                if not AreEqualAssemblyLines(ChangedAssemblyLine, AssemblyLine) then begin
-                    AssemblyLine.CalcFields("Reserved Qty. (Base)");
+                if not AreEqualAssemblyLines(ChangedAssemblyLine, AssemblyLine) then
                     UpdateGrossRequirement(AvailabilityAtDate, AssemblyLine."Due Date", AssemblyLine."Remaining Quantity (Base)" - AssemblyLine."Reserved Qty. (Base)");
-                end;
             until AssemblyLine.Next() = 0;
     end;
 
