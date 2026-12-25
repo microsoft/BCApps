@@ -1441,8 +1441,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN] Check the Sales Invoice for XRechnung
         asserterror CheckSalesHeader(SalesHeader);
 
-        // [THEN] "Ship-to Address" must have a value
-        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Address"), '');
+        // [THEN] "Ship-to Country/Region Code" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Country/Region Code"), '');
     end;
 
     [Test]

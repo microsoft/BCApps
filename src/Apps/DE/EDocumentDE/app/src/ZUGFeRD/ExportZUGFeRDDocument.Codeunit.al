@@ -1141,6 +1141,11 @@ codeunit 13917 "Export ZUGFeRD Document"
 
     local procedure HasDeliveryAddress(DeliveryAddress: Record "Standard Address"): Boolean
     begin
+        // The deliver-to address (BG-15) is optional. The XRechnung profile needs city and post code in it (BR-DE-10, BR-DE-11), so an incomplete address is omitted.
+        if not IsExtendedProfile() then
+            exit((DeliveryAddress.City <> '') and (DeliveryAddress."Post Code" <> ''));
+
+        // EXTENDED needs only the country (BR-57), which falls back to the company country.
         exit(
           (DeliveryAddress.Address <> '') or (DeliveryAddress."Address 2" <> '') or (DeliveryAddress.City <> '') or
           (DeliveryAddress."Post Code" <> '') or (DeliveryAddress.County <> '') or (DeliveryAddress."Country/Region Code" <> ''));
@@ -2564,7 +2569,7 @@ codeunit 13917 "Export ZUGFeRD Document"
     /// procedure, so that both always see the same profile.
     /// </summary>
     /// <param name="EDocService">The E-Document Service that triggered the export. A blank service gives the XRechnung profile.</param>
-    /// <param name="HeaderRecordRef">The posted source document: sales or service invoice or credit memo.</param>
+    /// <param name="HeaderRecordRef">The source document: a posted sales or service invoice or credit memo during the export, also a sales or service header during the check.</param>
     /// <returns>The profile to export.</returns>
     procedure ResolveZUGFeRDProfile(EDocService: Record "E-Document Service"; HeaderRecordRef: RecordRef) ResolvedProfile: Enum "ZUGFeRD Profile"
     begin
@@ -3562,7 +3567,7 @@ codeunit 13917 "Export ZUGFeRD Document"
     /// The export and the checks use the same resolution, so they always agree on the profile.
     /// </summary>
     /// <param name="EDocumentService">The E-Document Service that triggered the export. Blank for a plain report print.</param>
-    /// <param name="HeaderRecordRef">The posted source document: sales or service invoice or credit memo.</param>
+    /// <param name="HeaderRecordRef">The source document: a posted sales or service invoice or credit memo during the export, also a sales or service header during the check.</param>
     /// <param name="ZUGFeRDProfile">The profile to export. Change it to override the profile of the service.</param>
     [IntegrationEvent(false, false)]
     local procedure OnAfterResolveZUGFeRDProfile(EDocumentService: Record "E-Document Service"; HeaderRecordRef: RecordRef; var ZUGFeRDProfile: Enum "ZUGFeRD Profile")

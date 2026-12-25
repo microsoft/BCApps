@@ -6,6 +6,7 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Sales.Customer;
@@ -216,6 +217,67 @@ codeunit 11038 "E-Document DE Helper"
             Database::"Service Header",
             Database::"Service Invoice Header",
             Database::"Service Cr.Memo Header"]);
+    end;
+
+    /// <summary>
+    /// Tells whether the document has a line with the VAT category K (intra-community supply).
+    /// Such a document needs the deliver-to country (BT-80, BR-IC-12), so its deliver-to address (BG-15) cannot be omitted.
+    /// The VAT category is resolved like the export resolves it: from the line, otherwise from the VAT posting setup.
+    /// </summary>
+    /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header.</param>
+    /// <returns>True if at least one line is an intra-community supply; otherwise, false.</returns>
+    internal procedure HasIntraCommunitySupplyLine(SourceDocumentHeader: RecordRef): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        SourceDocumentLine: RecordRef;
+        TaxCategory: Code[10];
+        VATBusPostingGroup: Code[20];
+        VATProdPostingGroup: Code[20];
+    begin
+        if not IsSupportedDocumentType(SourceDocumentHeader) then
+            exit(false);
+
+        // The sales and service document lines share the field numbers of the document keys and VAT posting groups.
+        SourceDocumentLine.Open(GetDocumentLineTableNo(SourceDocumentHeader));
+        if SourceDocumentHeader.Number() in [Database::"Sales Header", Database::"Service Header"] then
+            SourceDocumentLine.Field(SalesLine.FieldNo("Document Type")).SetRange(SourceDocumentHeader.Field(SalesHeader.FieldNo("Document Type")).Value());
+        SourceDocumentLine.Field(SalesLine.FieldNo("Document No.")).SetRange(SourceDocumentHeader.Field(SalesHeader.FieldNo("No.")).Value());
+        if SourceDocumentLine.FindSet() then
+            repeat
+                TaxCategory := '';
+                // Service lines have no Tax Category field.
+                if SourceDocumentLine.Number() in [Database::"Sales Line", Database::"Sales Invoice Line", Database::"Sales Cr.Memo Line"] then
+                    TaxCategory := SourceDocumentLine.Field(SalesLine.FieldNo("Tax Category")).Value();
+                if TaxCategory = '' then begin
+                    VATBusPostingGroup := SourceDocumentLine.Field(SalesLine.FieldNo("VAT Bus. Posting Group")).Value();
+                    VATProdPostingGroup := SourceDocumentLine.Field(SalesLine.FieldNo("VAT Prod. Posting Group")).Value();
+                    if VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
+                        TaxCategory := VATPostingSetup."Tax Category";
+                end;
+                if TaxCategory = 'K' then
+                    exit(true);
+            until SourceDocumentLine.Next() = 0;
+        exit(false);
+    end;
+
+    local procedure GetDocumentLineTableNo(SourceDocumentHeader: RecordRef): Integer
+    begin
+        case SourceDocumentHeader.Number() of
+            Database::"Sales Header":
+                exit(Database::"Sales Line");
+            Database::"Sales Invoice Header":
+                exit(Database::"Sales Invoice Line");
+            Database::"Sales Cr.Memo Header":
+                exit(Database::"Sales Cr.Memo Line");
+            Database::"Service Header":
+                exit(Database::"Service Line");
+            Database::"Service Invoice Header":
+                exit(Database::"Service Invoice Line");
+            Database::"Service Cr.Memo Header":
+                exit(Database::"Service Cr.Memo Line");
+        end;
     end;
 
     /// <summary>

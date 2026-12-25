@@ -1855,30 +1855,87 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToCityOnlyOmitsEmptyAddressFields()
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithPartialShipToAddressExportsNameOnly()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO 15566] A sales invoice with a deliver-to address without city and post code is released, posted and exported with the deliver-to name and without the address
+        Initialize();
+
+        // [GIVEN] Sales Invoice with "Ship-to Name", "Ship-to Address" and "Ship-to Country/Region Code", without "Ship-to City" and "Ship-to Post Code"
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesHeader);
+        SalesHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Country/Region Code" := CompanyInformation."Country/Region Code";
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the Sales Invoice for release, post it and export ZUGFeRD Electronic Document
+        CheckSalesHeader(SalesHeader);
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ShipToTradeParty holds the Name and no PostalTradeAddress (BR-DE-10, BR-DE-11)
+        Path := ShipToTradePartyTok + '/ram:Name';
+        Assert.AreEqual(SalesHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithPartialShipToAddressKeepsGLN()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 15566] A deliver-to address without a post code is omitted, the deliver-to GLN is kept
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice for a customer that uses GLN, with a ship-to address without "Ship-to Post Code"
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomerWithGLNAndShipToGLN(CustomerGLN(), '', true));
+        SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ShipToTradeParty holds the GLN and no PostalTradeAddress
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, ShipToGlobalIdTok);
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToCityAndPostCodeOnlyOmitsEmptyAddressFields()
     var
         CountryRegion: Record "Country/Region";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         Path: Text;
     begin
-        // [SCENARIO 9815] A partially filled deliver-to address exports no empty elements and falls back to the company country
+        // [SCENARIO 9815] A deliver-to address without an address line and a country exports no empty elements and falls back to the company country
         Initialize();
 
-        // [GIVEN] Posted Sales Invoice where only "Ship-to City" is filled
+        // [GIVEN] Posted Sales Invoice where only "Ship-to City" and "Ship-to Post Code" are filled
         ResetSalesPostingNoSeriesDateUsage();
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         ClearShipToAddress(SalesInvoiceHeader);
         SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
         SalesInvoiceHeader.Modify(false);
 
         // [WHEN] Export ZUGFeRD Electronic Document
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] PostalTradeAddress holds the CityName and the company country, and no empty PostcodeCode, LineOne or LineTwo
+        // [THEN] PostalTradeAddress holds the CityName, the PostcodeCode and the company country, and no empty LineOne or LineTwo
         Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:CityName';
         Assert.AreEqual(SalesInvoiceHeader."Ship-to City", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
-        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:PostcodeCode');
+        Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:PostcodeCode';
+        Assert.AreEqual(SalesInvoiceHeader."Ship-to Post Code", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:LineOne');
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:LineTwo');
         CountryRegion.Get(CompanyInformation."Country/Region Code");
@@ -1887,13 +1944,13 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInZUGFeRDFormatAnyShipToFieldExportsPostalTradeAddress()
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatSingleShipToFieldOmitsPostalTradeAddress()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         ShipToFieldNo: Integer;
     begin
-        // [SCENARIO 9815] Each ship-to address field on its own makes the deliver-to PostalTradeAddress exported
+        // [SCENARIO 15566] No ship-to address field on its own makes the deliver-to PostalTradeAddress exported, because city and post code are both required (BR-DE-10, BR-DE-11)
         Initialize();
 
         // [GIVEN] Posted Sales Invoice for a customer that does not use GLN
@@ -1910,11 +1967,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             TempXMLBuffer.DeleteAll();
             ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-            // [THEN] ShipToTradeParty holds a PostalTradeAddress without empty elements
-            Assert.AreEqual(
-                1, GetNodeCountByPath(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress'),
-                StrSubstNo(IncorrectValueErr, ShipToTradePartyTok + '/ram:PostalTradeAddress'));
-            VerifyNoEmptyShipToAddressElement(TempXMLBuffer);
+            // [THEN] No PostalTradeAddress is exported
+            VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
         end;
     end;
 
@@ -7922,6 +7976,138 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExtendedInvoiceWithPartialShipToAddressExportsExistingFields()
+    var
+        CountryRegion: Record "Country/Region";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO 15566] With the profile EXTENDED a sales invoice with a deliver-to address without city and post code is released, posted and exported with the existing address fields
+        Initialize();
+
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [GIVEN] Sales Invoice with only "Ship-to Name" and "Ship-to Address" in the ship-to fields
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesHeader);
+        SalesHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the Sales Invoice for release, post it and export ZUGFeRD Electronic Document
+        CheckSalesHeader(SalesHeader);
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] PostalTradeAddress holds the address line and the company country, and neither PostcodeCode nor CityName
+        Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:LineOne';
+        Assert.AreEqual(SalesHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        CountryRegion.Get(CompanyInformation."Country/Region Code");
+        Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:CountryID';
+        Assert.AreEqual(CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:PostcodeCode');
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:CityName');
+    end;
+
+    [Test]
+    procedure ExtendedInvoiceAnyShipToFieldExportsPostalTradeAddress()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ShipToFieldNo: Integer;
+    begin
+        // [SCENARIO 15566] With the profile EXTENDED each ship-to address field on its own makes the deliver-to PostalTradeAddress exported
+        Initialize();
+
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [GIVEN] Posted Sales Invoice for a customer that does not use GLN
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+
+        foreach ShipToFieldNo in GetShipToAddressFieldNos() do begin
+            // [GIVEN] Only one ship-to address field is filled
+            SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
+            SetSingleShipToAddressField(SalesInvoiceHeader, ShipToFieldNo);
+
+            // [WHEN] Export ZUGFeRD Electronic Document
+            TempXMLBuffer.Reset();
+            TempXMLBuffer.DeleteAll();
+            ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+            // [THEN] ShipToTradeParty holds a PostalTradeAddress without empty elements
+            Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress'), StrSubstNo(IncorrectValueErr, ShipToTradePartyTok + '/ram:PostalTradeAddress'));
+            VerifyNoEmptyShipToAddressElement(TempXMLBuffer);
+        end;
+    end;
+
+    [Test]
+    procedure ExtendedIntraCommunitySupplyWithPartialShipToAddressPassesCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] With the profile EXTENDED an intra-community supply passes the check without a deliver-to city and post code, because its deliver-to country is exported (BR-IC-12)
+        Initialize();
+
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [GIVEN] Sales Invoice with only an address line and a country in the ship-to fields and a line with the tax category K
+        CreateIntraCommunitySupplyInvoice(SalesHeader, LibraryUtility.GenerateGUID(), CompanyInformation."Country/Region Code");
+
+        // [WHEN] Check the Sales Invoice for release
+        CheckSalesHeader(SalesHeader);
+
+        // [THEN] No error
+    end;
+
+    [Test]
+    procedure ExtendedIntraCommunitySupplyWithoutShipToCountryFailsCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] With the profile EXTENDED an intra-community supply needs the deliver-to country (BR-IC-12), so it does not fall back to the company country
+        Initialize();
+
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [GIVEN] Sales Invoice with only an address line in the ship-to fields and a line with the tax category K
+        CreateIntraCommunitySupplyInvoice(SalesHeader, LibraryUtility.GenerateGUID(), '');
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] "Ship-to Country/Region Code" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Country/Region Code"), '');
+    end;
+
+    [Test]
+    procedure ExtendedIntraCommunitySupplyWithoutShipToAddressPassesCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] With the profile EXTENDED a blank ship-to address does not block an intra-community supply
+        Initialize();
+
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [GIVEN] Sales Invoice without ship-to address and a line with the tax category K
+        CreateIntraCommunitySupplyInvoice(SalesHeader, '', '');
+
+        // [WHEN] Check the Sales Invoice for release
+        CheckSalesHeader(SalesHeader);
+
+        // [THEN] No error
+    end;
+
+    [Test]
     procedure ExtendedShipFromIsLocationWithOwnAddress()
     var
         Location: Record Location;
@@ -8809,6 +8995,20 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         EDocumentService.Modify();
     end;
     #endregion
+
+    local procedure CreateIntraCommunitySupplyInvoice(var SalesHeader: Record "Sales Header"; ShipToAddress: Text[100]; ShipToCountryRegionCode: Code[10])
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesHeader);
+        SalesHeader."Ship-to Address" := ShipToAddress;
+        SalesHeader."Ship-to Country/Region Code" := ShipToCountryRegionCode;
+        SalesHeader.Modify(false);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.ModifyAll("Tax Category", 'K');
+    end;
 
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")
     begin

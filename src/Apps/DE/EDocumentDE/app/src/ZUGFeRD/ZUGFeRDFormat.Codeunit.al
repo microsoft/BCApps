@@ -44,9 +44,30 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
         OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
         DEContext.Start();
         DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
+        DEContext.SetSkipDeliverToAddressCheck(SkipDeliverToAddressCheck(SourceDocumentHeader, EDocumentService));
         EDocPEPPOLBIS30.Check(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
         DEContext.Stop();
         OnAfterCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
+    end;
+
+    local procedure SkipDeliverToAddressCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+        ExportZUGFeRDDocument: Codeunit "Export ZUGFeRD Document";
+        ShipToCountryRegionCode: Code[10];
+    begin
+        // The XRechnung profile omits a deliver-to address (BG-15) without city or post code. EXTENDED exports the parts that exist.
+        if not EDocumentDEHelper.HasIntraCommunitySupplyLine(SourceDocumentHeader) then
+            exit(true);
+
+        // An intra-community supply needs the deliver-to country (BT-80, BR-IC-12), so the XRechnung profile cannot omit the address and keeps the check.
+        if ExportZUGFeRDDocument.ResolveZUGFeRDProfile(EDocumentService, SourceDocumentHeader) <> "ZUGFeRD Profile"::Extended then
+            exit(false);
+
+        // EXTENDED needs only the country. The check tests a blank country first, and passes when the whole address is blank.
+        // The sales and service document headers share the field number of the ship-to country.
+        ShipToCountryRegionCode := SourceDocumentHeader.Field(SalesHeader.FieldNo("Ship-to Country/Region Code")).Value();
+        exit(ShipToCountryRegionCode <> '');
     end;
 
     procedure Create(EDocumentService: Record "E-Document Service"; var EDocument: Record "E-Document"; var SourceDocumentHeader: RecordRef; var SourceDocumentLines: RecordRef; var TempBlob: Codeunit "Temp Blob")

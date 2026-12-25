@@ -10,6 +10,7 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
 using Microsoft.eServices.EDocument.IO.Peppol;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Sales.Customer;
@@ -583,6 +584,171 @@ codeunit 13926 "E-Document DE Tests"
         // [THEN] No error
     end;
 
+    [Test]
+    procedure SalesInvoiceWithPartialShipToAddressPassesZUGFeRDCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] A ship-to address without city and post code does not block ZUGFeRD, because the export omits it
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address without city and post code
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), '', '', CompanyInformation."Country/Region Code");
+        CreateSalesLine(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        CheckSalesHeader(SalesHeader, "E-Document Format"::ZUGFeRD);
+
+        // [THEN] No error
+    end;
+
+    [Test]
+    procedure SalesInvoiceWithoutShipToCountryFailsPEPPOLDECheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] The German PEPPOL format requires the deliver-to country, so the company country is not exported silently
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address without country
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID(), '');
+        CreateSalesLine(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader, "E-Document Format"::"PEPPOL BIS 3.0 DE");
+
+        // [THEN] "Ship-to Country/Region Code" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Country/Region Code"), '');
+    end;
+
+    [Test]
+    procedure SalesInvoiceWithoutShipToCityFailsPEPPOLDECheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] The German PEPPOL format requires the deliver-to city (DE-R-010)
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address without city
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), '', LibraryUtility.GenerateGUID(), CompanyInformation."Country/Region Code");
+        CreateSalesLine(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader, "E-Document Format"::"PEPPOL BIS 3.0 DE");
+
+        // [THEN] "Ship-to City" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to City"), '');
+    end;
+
+    [Test]
+    procedure SalesInvoiceWithoutShipToPostCodeFailsPEPPOLDECheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] The German PEPPOL format requires the deliver-to post code (DE-R-011)
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address without post code
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID(), '', CompanyInformation."Country/Region Code");
+        CreateSalesLine(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader, "E-Document Format"::"PEPPOL BIS 3.0 DE");
+
+        // [THEN] "Ship-to Post Code" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Post Code"), '');
+    end;
+
+    [Test]
+    procedure SalesInvoiceWithoutShipToAddressLinePassesPEPPOLDECheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] The German PEPPOL format requires no deliver-to address line
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address with country, city and post code, but without address line
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, '', LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID(), CompanyInformation."Country/Region Code");
+        CreateSalesLine(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        CheckSalesHeader(SalesHeader, "E-Document Format"::"PEPPOL BIS 3.0 DE");
+
+        // [THEN] No error
+    end;
+
+    [Test]
+    procedure IntraCommunitySupplyWithPartialShipToAddressFailsZUGFeRDCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] An intra-community supply needs the deliver-to country (BR-IC-12), so ZUGFeRD still requires a complete deliver-to address
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address without city and post code
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), '', '', CompanyInformation."Country/Region Code");
+
+        // [GIVEN] Sales Line with a VAT posting setup with the tax category K
+        CreateSalesLine(SalesHeader);
+        SetIntraCommunitySupplyVATPostingSetup(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader, "E-Document Format"::ZUGFeRD);
+
+        // [THEN] "Ship-to City" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to City"), '');
+    end;
+
+    [Test]
+    procedure IntraCommunitySupplyWithoutShipToCountryFailsZUGFeRDCheck()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO 15566] An intra-community supply needs the deliver-to country (BR-IC-12), so ZUGFeRD does not fall back to the company country
+        Initialize();
+
+        // [GIVEN] Company information with the bank details the validation requires
+        SetCompanyBankDetails();
+
+        // [GIVEN] Sales Invoice with a ship-to address with only an address line
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateValidCustomer());
+        SetShipToAddress(SalesHeader, LibraryUtility.GenerateGUID(), '', '', '');
+
+        // [GIVEN] Sales Line with a VAT posting setup with the tax category K
+        CreateSalesLine(SalesHeader);
+        SetIntraCommunitySupplyVATPostingSetup(SalesHeader);
+
+        // [WHEN] Check the Sales Invoice for release
+        asserterror CheckSalesHeader(SalesHeader, "E-Document Format"::ZUGFeRD);
+
+        // [THEN] "Ship-to Country/Region Code" must have a value
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Country/Region Code"), '');
+    end;
+
     #endregion
 
     local procedure CreateSalesCrMemoWithoutShipToAddress(var SalesHeader: Record "Sales Header")
@@ -609,6 +775,36 @@ codeunit 13926 "E-Document DE Tests"
         SalesHeader."Ship-to County" := '';
         SalesHeader."Ship-to Country/Region Code" := '';
         SalesHeader.Modify(true);
+    end;
+
+    local procedure SetShipToAddress(var SalesHeader: Record "Sales Header"; Address: Text[100]; City: Text[30]; PostCode: Code[20]; CountryRegionCode: Code[10])
+    begin
+        SalesHeader."Ship-to Code" := '';
+        SalesHeader."Ship-to Address" := Address;
+        SalesHeader."Ship-to Address 2" := '';
+        SalesHeader."Ship-to City" := City;
+        SalesHeader."Ship-to Post Code" := PostCode;
+        SalesHeader."Ship-to County" := '';
+        SalesHeader."Ship-to Country/Region Code" := CountryRegionCode;
+        SalesHeader.Modify(false);
+    end;
+
+    local procedure SetIntraCommunitySupplyVATPostingSetup(SalesHeader: Record "Sales Header")
+    var
+        SalesLine: Record "Sales Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", 0);
+        VATPostingSetup."Tax Category" := 'K';
+        VATPostingSetup.Modify(false);
+
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        SalesLine."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
+        SalesLine."Tax Category" := '';
+        SalesLine.Modify(false);
     end;
 
     local procedure SetCompanyBankDetails()
@@ -736,6 +932,18 @@ codeunit 13926 "E-Document DE Tests"
     begin
         SourceDocumentHeader.GetTable(SalesHeader);
         ExportXRechnungFormat.Check(SourceDocumentHeader, EDocumentService, "E-Document Processing Phase"::Release);
+    end;
+
+    local procedure CheckSalesHeader(SalesHeader: Record "Sales Header"; EDocumentFormat: Enum "E-Document Format")
+    var
+        FormatEDocumentService: Record "E-Document Service";
+        SourceDocumentHeader: RecordRef;
+        EDocument: Interface "E-Document";
+    begin
+        FormatEDocumentService.Get(LibraryEdocument.CreateService(EDocumentFormat, "Service Integration"::"No Integration"));
+        SourceDocumentHeader.GetTable(SalesHeader);
+        EDocument := EDocumentFormat;
+        EDocument.Check(SourceDocumentHeader, FormatEDocumentService, "E-Document Processing Phase"::Release);
     end;
 
     local procedure CheckServiceHeader(ServiceHeader: Record "Service Header")
