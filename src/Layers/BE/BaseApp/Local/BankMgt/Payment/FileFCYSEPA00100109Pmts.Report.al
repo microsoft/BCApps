@@ -218,7 +218,7 @@ report 2000008 "File FCY SEPA 001.001.09 Pmts"
         OutStream: OutStream;
     begin
         FinishGroupHeader();
-        TempBlob.CreateOutStream(OutStream);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
         XMLDomDoc.WriteTo(OutStream);
         RBMgt.BLOBExportToServerFile(TempBlob, SaveToFileName);
 

@@ -124,7 +124,7 @@ report 11000011 "Export SEPA ISO20022"
 
         FileNameOnServer := FileMgt.ServerTempFileName('');
 
-        TempBlob.CreateOutStream(BlobOutStream);
+        TempBlob.CreateOutStream(BlobOutStream, TextEncoding::UTF8);
         XMLDoc.WriteTo(BlobOutStream);
         if FileMgt.ServerFileExists(FileNameOnServer) then
             FileMgt.DeleteServerFile(FileNameOnServer);

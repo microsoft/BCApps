@@ -220,7 +220,7 @@ report 2000005 "File SEPA Payments"
         IsHandled: Boolean;
     begin
         FinishGroupHeader();
-        TempBlob.CreateOutStream(OutStream);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
         XMLDomDoc.WriteTo(OutStream);
         OnBeforeDownloadXmlFile(TempBlob, IsHandled);
         if not IsHandled then begin

@@ -221,7 +221,7 @@ report 2000006 "File Non Euro SEPA Payments"
         IsHandled: Boolean;
     begin
         FinishGroupHeader();
-        TempBlob.CreateOutStream(OutStream);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
         XMLDomDoc.WriteTo(OutStream);
         IsHandled := false;
         OnPostReportOnBeforeDownloadXmlFile(TempBlob, IsHandled);

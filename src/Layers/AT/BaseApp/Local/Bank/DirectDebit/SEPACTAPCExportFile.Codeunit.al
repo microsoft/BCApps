@@ -107,7 +107,7 @@ codeunit 11100 "SEPA CT APC-Export File"
     var
         OutStr: OutStream;
     begin
-        TempBlob.CreateOutStream(OutStr);
+        TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
         XMLDoc.WriteTo(OutStr);
     end;
 }

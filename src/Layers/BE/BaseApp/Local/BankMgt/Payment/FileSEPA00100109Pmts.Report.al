@@ -220,7 +220,7 @@ report 2000007 "File SEPA 001.001.09 Pmts"
         IsHandled: Boolean;
     begin
         FinishGroupHeader();
-        TempBlob.CreateOutStream(OutStream);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
         XMLDomDoc.WriteTo(OutStream);
         OnBeforeDownloadXmlFile(TempBlob, IsHandled);
         if not IsHandled then begin
