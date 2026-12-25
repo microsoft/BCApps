@@ -754,6 +754,7 @@ page 4410 "SOA Multi Items Availability"
                 Rec.SetFilter("Date Filter", DateFilter);
         end;
 
+        SalesAvailabilityMgt.SetSalesQuoteItemFilters(Rec);
         LanguageCode := GetLanguageCode(ContactNo, CustomerNo);
         Rec.SetFilter("Location Filter", '%1', LocationFilter);
         FindPeriod('');

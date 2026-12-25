@@ -9,6 +9,7 @@ using Microsoft.Pricing.Source;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 
+// [FEATURE] [Subscription Billing] [Item Subscription Options]
 codeunit 139885 "Item Service Comm. Type Test"
 {
     Subtype = Test;
@@ -85,6 +86,31 @@ codeunit 139885 "Item Service Comm. Type Test"
         // [WHEN] Try to post Purchase Line with Item which is Subscription Item
         // [THEN] expect error is thrown
         asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+    end;
+
+    [Test]
+    procedure SalesQuoteItemFiltersExcludeInvoicingItem()
+    var
+        InvoicingItem: Record Item;
+        OrdinaryItem: Record Item;
+        Candidate: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+    begin
+        // [SCENARIO] An ordinary sales quote can include non-inventory items but not invoicing items.
+        Initialize();
+
+        // [GIVEN] Two non-inventory items, one marked as an invoicing item and one with no subscription.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(OrdinaryItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+        Candidate.SetFilter("No.", '%1|%2', InvoicingItem."No.", OrdinaryItem."No.");
+
+        // [WHEN] The sales quote item filters are applied to both items.
+        SalesAvailabilityMgt.SetSalesQuoteItemFilters(Candidate);
+
+        // [THEN] Only the item with no subscription remains available for the quote.
+        AssertThat.RecordCount(Candidate, 1);
+        Candidate.FindFirst();
+        Candidate.TestField("No.", OrdinaryItem."No.");
     end;
 
     [Test]

@@ -225,6 +225,7 @@ codeunit 4591 "SOA Item Search"
     var
         SOASetup: Record "SOA Setup";
         Item: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
         BroaderItemSearch: Codeunit "SOA Broader Item Search";
         TaskMessageReader: Codeunit "SOA Task Message Reader";
         CandidateArray: JsonArray;
@@ -350,6 +351,8 @@ codeunit 4591 "SOA Item Search"
 
             Rec.Reset();
             Rec.SetFilter(SystemId, ItemFilter);
+            if CheckAvailability then
+                SalesAvailabilityMgt.SetSalesQuoteItemFilters(Rec);
 
             Item.CopyFilter("Drop Shipment Filter", Rec."Drop Shipment Filter");
             Item.CopyFilter("Date Filter", Rec."Date Filter");

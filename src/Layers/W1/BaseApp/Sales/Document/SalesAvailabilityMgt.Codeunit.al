@@ -24,6 +24,25 @@ codeunit 99000872 "Sales Availability Mgt."
         SalesDocumentTxt: Label 'Sales %1', Comment = '%1 - document type';
         UnsupportedEntitySourceErr: Label 'Unsupported Entity Source Type = %1, Source Subtype = %2.', Comment = '%1 = source type, %2 = source subtype';
 
+    /// <summary>
+    /// Applies extension restrictions for ordinary sales quote items independently of user filters.
+    /// </summary>
+    /// <param name="Item">The item view to restrict before selecting quote candidates.</param>
+    procedure SetSalesQuoteItemFilters(var Item: Record Item)
+    var
+        OriginalFilterGroup: Integer;
+    begin
+        OriginalFilterGroup := Item.FilterGroup();
+        Item.FilterGroup(10);
+        OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(Item);
+        Item.FilterGroup(OriginalFilterGroup);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(var Item: Record Item)
+    begin
+    end;
+
     // Codeunit AvailabilityManagement
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::AvailabilityManagement, 'OnSetSourceRecord', '', false, false)]
