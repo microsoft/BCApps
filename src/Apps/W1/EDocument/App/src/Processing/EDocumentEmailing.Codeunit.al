@@ -226,7 +226,7 @@ codeunit 6188 "E-Document Emailing"
 
     local procedure EndsWithExtension(AttachmentName: Text; FileExtension: Text): Boolean
     begin
-        if (FileExtension = '') or (StrLen(AttachmentName) <= StrLen(FileExtension)) then
+        if (FileExtension = '') or (StrLen(AttachmentName) < StrLen(FileExtension)) then
             exit(false);
         exit(LowerCase(CopyStr(AttachmentName, StrLen(AttachmentName) - StrLen(FileExtension) + 1)) = LowerCase(FileExtension));
     end;
@@ -234,8 +234,9 @@ codeunit 6188 "E-Document Emailing"
     /// <summary>
     /// Raised when the file name of the e-mail attachment for an e-document is created.
     /// Subscribers can change the base name. The extension is not part of the name, it is appended afterwards.
-    /// After the event the name is trimmed, a trailing extension is removed, characters that are invalid in file names
-    /// are removed, and the default name is used if the result is empty or too long.
+    /// A name that is not changed is used as it is. A changed name is normalized after the event: characters that are
+    /// invalid in file names are removed, the name is trimmed, a trailing extension is removed, and the default name is
+    /// used if the result is empty or too long.
     /// </summary>
     /// <param name="RecordVariant">The posted document that is sent.</param>
     /// <param name="ReportUsage">Report selection usage of the document.</param>
