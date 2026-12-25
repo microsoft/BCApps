@@ -32,7 +32,7 @@ page 7446 "EA Corp Card Statement Trans"
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;
-                    ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not a card number supplied by the provider.';
+                    ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not the card identification digits supplied by the provider.';
                 }
                 field("Expense User Full Name"; ExpenseUserFullName)
                 {
@@ -55,7 +55,7 @@ page 7446 "EA Corp Card Statement Trans"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Card Identification Digits';
-                    ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
+                    ToolTip = 'Specifies the card identification digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
                 }
                 field("Trans Date"; Rec."Trans Date")
                 {

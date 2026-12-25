@@ -150,6 +150,14 @@ page 7099 "Spend Requests API"
                 {
                     Caption = 'Actual End Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 part(spendRequestDetails; "Spend Request Details API")
                 {
                     Caption = 'Spend Request Details';

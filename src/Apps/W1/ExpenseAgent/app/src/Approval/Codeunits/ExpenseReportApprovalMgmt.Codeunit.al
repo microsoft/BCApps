@@ -31,7 +31,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
         InterimApproverAgentRequiredErr: Label 'An interim approver can only be assigned when the agent is enabled in %1.', Comment = '%1 = Expense Agent Setup table caption';
         InterimApproverNotAllowedErr: Label 'An interim approver cannot be assigned because %1 is turned off in %2.', Comment = '%1 = Allow Interim Approvers field caption, %2 = Expense Agent Setup table caption';
         OpenExpenseAgentSetupLbl: Label 'Configure Expense Agent';
-        InterimApproverOverwriteNotAllowedErr: Label 'You cannot assign an interim approver because %1 is turned off in %2. The interim approver is assigned from the %3.', Comment = '%1 = Can Overwrite Interim Approver field caption, %2 = Expense Agent Setup table caption, %3 = Expense Approval Setup table caption';
+        InterimApproverChangeNotAllowedErr: Label 'You cannot assign an interim approver because %1 is turned off in %2. The interim approver is assigned from the %3.', Comment = '%1 = Allow Change Interim Approver field caption, %2 = Expense Agent Setup table caption, %3 = Expense Approval Setup table caption';
         InterimApproverStatusErr: Label 'You can only assign an interim approver while the expense report is %1 or %2.', Comment = '%1 = Released status caption, %2 = Pending Approval status caption';
         InterimApproverRequiredErr: Label 'Select an interim approver from the available approvers.';
         InterimApproverConflictErr: Label 'The %1 cannot be the same as the %2 (value: %3).', Comment = '%1 = Interim Approver No. caption, %2 = conflicting field caption, %3 = conflicting field value';
@@ -303,10 +303,10 @@ codeunit 6901 "Expense Report Approval Mgmt"
             Error(InterimApproverAgentRequiredErr, ExpenseAgentSetup.TableCaption());
 
         // Only the submitter is restricted; system reassignments to an active alternate must still work.
-        if (ActorRole = ActorRole::Submitter) and not ExpenseAgentSetup."Can Overwrite Interim Approver" then
+        if (ActorRole = ActorRole::Submitter) and not ExpenseAgentSetup."Allow Change Interim Approver" then
             Error(
-                InterimApproverOverwriteNotAllowedErr,
-                ExpenseAgentSetup.FieldCaption("Can Overwrite Interim Approver"),
+                InterimApproverChangeNotAllowedErr,
+                ExpenseAgentSetup.FieldCaption("Allow Change Interim Approver"),
                 ExpenseAgentSetup.TableCaption(),
                 ExpenseApprovalSetup.TableCaption());
 
@@ -358,14 +358,14 @@ codeunit 6901 "Expense Report Approval Mgmt"
     /// <summary>
     /// Returns whether submitters can assign or change the interim approver on their expense reports.
     /// </summary>
-    /// <returns>True when the agent, interim approvers, and interim approver overwriting are enabled in the Expense Agent Setup.</returns>
-    internal procedure IsInterimApproverOverwriteAllowed(): Boolean
+    /// <returns>True when the agent, interim approvers, and interim approver changes are enabled in the Expense Agent Setup.</returns>
+    internal procedure IsInterimApproverChangeAllowed(): Boolean
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
         if not ExpenseAgentSetup.Get() then
             exit(false);
-        exit(ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers" and ExpenseAgentSetup."Can Overwrite Interim Approver");
+        exit(ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers" and ExpenseAgentSetup."Allow Change Interim Approver");
     end;
 
     /// <summary>
@@ -397,7 +397,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
         exit(ExpenseApprovalSetup."Exp. Rep. Interim Approver No.");
     end;
 
-    // Resolves the interim approver on submission and applies an active alternate for it. When overwriting is allowed, the primary
+    // Resolves the interim approver on submission and applies an active alternate for it. When changing the interim approver is allowed, the primary
     // interim approver already on the report is used; otherwise it is taken from the Expense Approval Setup again.
     // The interim approver is cleared when it is the report owner or final approver, or is not eligible to approve.
     // Returns true when the resolved assignment needs an activity log entry.
@@ -414,7 +414,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
             exit(false);
 
         PreviousInterimApproverNo := ExpenseReportHeader."Interim Approver No.";
-        if ExpenseAgentSetup."Can Overwrite Interim Approver" and (PreviousInterimApproverNo <> '') then
+        if ExpenseAgentSetup."Allow Change Interim Approver" and (PreviousInterimApproverNo <> '') then
             PrimaryInterimApproverNo := GetPrimaryInterimApproverNo(ExpenseReportHeader)
         else
             PrimaryInterimApproverNo := GetInterimApproverNoFromSetup(ExpenseReportHeader);

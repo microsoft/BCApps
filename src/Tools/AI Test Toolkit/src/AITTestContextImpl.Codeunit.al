@@ -19,6 +19,7 @@ codeunit 149043 "AIT Test Context Impl."
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
         GlobalTestOutputJson: Codeunit "Test Output Json";
         GlobalSuiteSetupJson: Codeunit "Test Input Json";
+        GlobalEvalScores: Codeunit "AIT Eval Scores";
         GlobalAccuracy: Decimal;
         CurrentTurn: Integer;
         NumberOfTurns: Integer;
@@ -317,6 +318,34 @@ codeunit 149043 "AIT Test Context Impl."
     end;
 
     /// <summary>
+    /// Gets the scores, metrics and tags the current eval reports.
+    /// </summary>
+    /// <returns>The current eval's AIT Eval Scores.</returns>
+    procedure GetEvalScores(): Codeunit "AIT Eval Scores"
+    begin
+        exit(GlobalEvalScores);
+    end;
+
+    /// <summary>
+    /// Replaces the scores, metrics and tags of the current eval.
+    /// </summary>
+    /// <param name="EvalScores">The eval scores to use for the current eval.</param>
+    procedure SetEvalScores(EvalScores: Codeunit "AIT Eval Scores")
+    begin
+        GlobalEvalScores := EvalScores;
+    end;
+
+    /// <summary>
+    /// Starts the next eval with empty scores. The framework calls it at the start and end of every eval.
+    /// </summary>
+    internal procedure ClearEvalScores()
+    var
+        EmptyEvalScores: Codeunit "AIT Eval Scores";
+    begin
+        GlobalEvalScores := EmptyEvalScores;
+    end;
+
+    /// <summary>
     /// Sets to next turn for multiturn eval.
     /// </summary>
     /// <returns>True if another turn exists, otherwise false.</returns>
@@ -397,6 +426,7 @@ codeunit 149043 "AIT Test Context Impl."
     begin
         AccuracySetManually := false;
         GlobalAccuracy := 0;
+        ClearEvalScores();
         CurrentTurn := 1;
         GlobalTestOutputJson.Initialize();
         TurnsInputJson := TestInput.GetTestInput().ElementExists(TurnsTok, IsMultiTurn);

@@ -303,10 +303,8 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         A1_duzp := FormatDate(A1."VAT Date");
                         A1_dic_odb := FormatVATRegistration(A1."VAT Registration No.");
                         A1_kod_pred_pl := LowerCase(A1."Commodity Code");
-
                         if A1."Original Document VAT Date" <> 0D then
                             A1_duzp := FormatDate(A1."Original Document VAT Date");
-
                         if UseAmtsInAddCurr then
                             A1_zakl_dane1 := FormatDec(A1."Add.-Currency Base 1" + A1."Add.-Currency Base 2" + A1."Add.-Currency Base 3")
                         else
@@ -385,7 +383,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         A2_dppd := FormatDate(A2."VAT Date");
                         A2_vatid_dod := FormatVATRegistration(A2."VAT Registration No.");
                         A2_k_stat := GetCountryCodeFromVATRegistrationNo(A2."VAT Registration No.");
-
                         if UseAmtsInAddCurr then begin
                             A2_zakl_dane1 := FormatDec(A2."Add.-Currency Base 1");
                             A2_zakl_dane2 := FormatDec(A2."Add.-Currency Base 2");
@@ -401,7 +398,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                             A2_dan2 := FormatDec(A2."Amount 2");
                             A2_dan3 := FormatDec(A2."Amount 3");
                         end;
-
                         if A2."Original Document VAT Date" <> 0D then
                             A2_dppd := FormatDate(A2."Original Document VAT Date");
                     end;
@@ -471,10 +467,8 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         A3_d_narozeni := FormatDate(A3."Birth Date");
                         A3_dup := FormatDate(A3."VAT Date");
                         A3_k_stat := GetCountryCodeFromVATRegistrationNo(A3."VAT Registration No.");
-
                         if A3."Original Document VAT Date" <> 0D then
                             A3_dup := FormatDate(A3."Original Document VAT Date");
-
                         if UseAmtsInAddCurr then
                             A3_osv_plneni := FormatDec(A3."Add.-Currency Base 1" + A3."Add.-Currency Amount 1")
                         else
@@ -559,10 +553,8 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         A4_kod_rezim_pl := Format(A4."Supplies Mode Code");
                         A4_zdph_44 := ConvertCorrectionsForBadReceivable(A4."Corrections for Bad Receivable");
                         A4_c_radku := FormatInt(A4."Line No.");
-
                         if A4."Original Document VAT Date" <> 0D then
                             A4_dppd := FormatDate(A4."Original Document VAT Date");
-
                         if UseAmtsInAddCurr then begin
                             A4_dan1 := FormatDec(A4."Add.-Currency Amount 1");
                             A4_dan2 := FormatDec(A4."Add.-Currency Amount 2");
@@ -711,10 +703,8 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         B1_kod_pred_pl := LowerCase(B1."Commodity Code");
                         B1_dic_dod := FormatVATRegistration(B1."VAT Registration No.");
                         B1_c_evid_dd := B1."Document No.";
-
                         if B1."Original Document VAT Date" <> 0D then
                             B1_duzp := FormatDate(B1."Original Document VAT Date");
-
                         if UseAmtsInAddCurr then begin
                             B1_dan1 := FormatDec(B1."Add.-Currency Amount 1");
                             B1_dan2 := FormatDec(B1."Add.-Currency Amount 2");
@@ -810,10 +800,8 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         B2_zdph_44 := ConvertCorrectionsForBadReceivable(B2."Corrections for Bad Receivable");
                         B2_dic_dod := FormatVATRegistration(B2."VAT Registration No.");
                         B2_c_evid_dd := B2."Document No.";
-
                         if B2."Original Document VAT Date" <> 0D then
                             B2_dppd := FormatDate(B2."Original Document VAT Date");
-
                         if UseAmtsInAddCurr then begin
                             B2_dan1 := FormatDec(B2."Add.-Currency Amount 1");
                             B2_dan2 := FormatDec(B2."Add.-Currency Amount 2");
@@ -990,6 +978,7 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
         TempVATCtrlReportBufferCZL: Record "VAT Ctrl. Report Buffer CZL" temporary;
         VATStmtXMLExportHelperCZL: Codeunit "VAT Stmt XML Export Helper CZL";
         LengthMustBeErr: Label '%1 length must not be greater than %2.', Comment = '%1 = Field; %2 = Field Length';
+        CorrectionTypeNotAllowedErr: Label 'Correction type %1 is not allowed for report format %2.', Comment = '%1 = Correction Type; %2 = Report Format';
         PrintOnlyHeader: Boolean;
         VATCtrlReportFormatCZL: Enum "VAT Ctrl. Report Format CZL";
         SWNameTxt: Label 'Microsoft Dynamics 365 Business Central', Locked = true;
@@ -1102,7 +1091,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
     begin
         if PrintOnlyHeader then
             exit;
-
         if TempVATCtrlReportBufferCZL.FindSet() then
             repeat
                 TempVATCtrlReportBufferCZL := TempVATCtrlReportBufferCZL;
@@ -1173,7 +1161,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
         CalcTotalAmountsBuffer(B1);
         CalcTotalAmountsBuffer(B2);
         CalcTotalAmountsBuffer(B3);
-
         if UseAmtsInAddCurr then begin
             celk_zd_a2 := FormatDec(A2."Add.-Currency Base 1" + A2."Add.-Currency Base 2" + A2."Add.-Currency Base 3");
             obrat23 := FormatDec(A4."Add.-Currency Base 1" + A5."Add.-Currency Base 1");
@@ -1258,6 +1245,7 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
 
     local procedure ConvertCorrectionsForBadReceivable(CorrectionsForBadReceivable: Enum "VAT Ctrl. Report Corect. CZL"): Text[1];
     begin
+        CheckCorrections(CorrectionsForBadReceivable);
         case CorrectionsForBadReceivable of
             CorrectionsForBadReceivable::" ":
                 exit('N');
@@ -1269,7 +1257,22 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
                         exit('A');
                     exit('P');
                 end;
+            CorrectionsForBadReceivable::"Small Bad Receivable (p.46)",
+            CorrectionsForBadReceivable::"Overdue Liability (p.74b)":
+                exit('S');
+            CorrectionsForBadReceivable::"VAT Reg. Change (p.42a resp. 74a)":
+                exit('L');
+            CorrectionsForBadReceivable::"Bad Rec. VAT Reg. Ch. (p.46fa)":
+                exit('F');
         end;
+    end;
+
+    local procedure CheckCorrections(CorrectionsForBadReceivable: Enum "VAT Ctrl. Report Corect. CZL")
+    begin
+        if VATCtrlReportFormatCZL = VATCtrlReportFormatCZL::"03_01_17" then
+            exit;
+        if CorrectionsForBadReceivable > CorrectionsForBadReceivable::"Bad Receivable (p.46 resp. 74a)" then
+            Error(CorrectionTypeNotAllowedErr, CorrectionsForBadReceivable, VATCtrlReportFormatCZL);
     end;
 
     local procedure GetCountryCodeFromVATRegistrationNo(VATRegistrationNo: Code[20]): Code[20]

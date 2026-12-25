@@ -256,8 +256,14 @@ page 6996 "Expense Agent Setup"
                 field("Corp Card Create Mode"; Rec."Corp Card Create Mode")
                 {
                 }
-                field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                group(CorpCardDraftFallback)
                 {
+                    ShowCaption = false;
+                    Visible = Rec."Corp Card Create Mode" = Rec."Corp Card Create Mode"::ManualLink;
+
+                    field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                    {
+                    }
                 }
                 field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
                 {
@@ -368,7 +374,7 @@ page 6996 "Expense Agent Setup"
                         end;
                     end;
                 }
-                field("Can Overwrite Interim Approver"; Rec."Can Overwrite Interim Approver")
+                field("Allow Change Interim Approver"; Rec."Allow Change Interim Approver")
                 {
                     Enabled = Rec."Allow Interim Approvers";
                 }

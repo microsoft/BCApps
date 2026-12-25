@@ -10,6 +10,7 @@ entitlement "Azure AD Application Automation BaseApp"
     Id = '00000000-0000-0000-0000-000000000010';
     ObjectEntitlements = "D365 AUTOMATION",
                          "D365 RAPIDSTART",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Security - Baseapp";
 }
