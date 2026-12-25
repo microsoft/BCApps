@@ -9,6 +9,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Projects.Project.Journal;
 using Microsoft.Projects.Project.Ledger;
 using Microsoft.Projects.Project.Planning;
+using Microsoft.Projects.Project.Posting;
 
 codeunit 1006 "Copy Job"
 {
@@ -152,7 +153,12 @@ codeunit 1006 "Copy Job"
         SourceJobPlanningLine: Record "Job Planning Line";
         TargetJobPlanningLine: Record "Job Planning Line";
         SourceJob: Record Job;
-        NextPlanningLineNo: Integer;
+        JobPostLine: Codeunit "Job Post-Line";
+        CopiedLineNos: Dictionary of [BigInteger, BigInteger];
+        PendingAttachments: Dictionary of [BigInteger, BigInteger];
+        ChildLineNo: BigInteger;
+        ParentLineNo: BigInteger;
+        NextPlanningLineNo: BigInteger;
         IsHandled: Boolean;
     begin
         SourceJob.Get(SourceJobTask."Job No.");
@@ -178,7 +184,7 @@ codeunit 1006 "Copy Job"
         if not SourceJobPlanningLine.FindLast() then
             exit;
         NextPlanningLineNo := 0;
-        SourceJobPlanningLine.SetRange("Line No.", 0, SourceJobPlanningLine."Line No.");
+        SourceJobPlanningLine.SetFilter("Line No.", '..%1', SourceJobPlanningLine."Line No.");
         OnCopyJobPlanningLinesOnAfterSourceJobPlanningLineSetFilters(SourceJobPlanningLine, CopyPrices);
         if SourceJobPlanningLine.FindSet() then
             repeat
@@ -190,9 +196,12 @@ codeunit 1006 "Copy Job"
                     TargetJobPlanningLine.Validate("Job Task No.", TargetJobTask."Job Task No.");
                     if NextPlanningLineNo = 0 then
                         NextPlanningLineNo := FindLastJobPlanningLine(TargetJobPlanningLine);
-                    NextPlanningLineNo += 10000;
+                    NextPlanningLineNo := JobPostLine.GetNextPlanningLineNo(TargetJobPlanningLine, NextPlanningLineNo, 10000);
                     TargetJobPlanningLine.Validate("Line No.", NextPlanningLineNo);
                     TargetJobPlanningLine.TransferFields(SourceJobPlanningLine, false);
+                    if SourceJobPlanningLine."Attached to Line No." <> 0 then
+                        if not CopiedLineNos.Get(SourceJobPlanningLine."Attached to Line No.", TargetJobPlanningLine."Attached to Line No.") then
+                            TargetJobPlanningLine."Attached to Line No." := 0;
                     if not CopyPrices then begin
                         TargetJobPlanningLine."Line Amount" := 0;
                         TargetJobPlanningLine.UpdateAllAmounts();
@@ -220,6 +229,9 @@ codeunit 1006 "Copy Job"
                     TargetJobPlanningLine."System-Created Entry" := false;
                     OnCopyJobPlanningLinesOnBeforeTargetJobPlanningLineInsert(TargetJobPlanningLine, SourceJobPlanningLine);
                     TargetJobPlanningLine.Insert(true);
+                    CopiedLineNos.Add(SourceJobPlanningLine."Line No.", TargetJobPlanningLine."Line No.");
+                    if (SourceJobPlanningLine."Attached to Line No." <> 0) and (TargetJobPlanningLine."Attached to Line No." = 0) then
+                        PendingAttachments.Add(TargetJobPlanningLine."Line No.", SourceJobPlanningLine."Attached to Line No.");
                     OnCopyJobPlanningLinesOnAfterTargetJobPlanningLineInsert(TargetJobPlanningLine, SourceJobPlanningLine);
                     if TargetJobPlanningLine.Type <> TargetJobPlanningLine.Type::Text then begin
                         ExchangeJobPlanningLineAmounts(TargetJobPlanningLine, SourceJob."Currency Code");
@@ -233,6 +245,14 @@ codeunit 1006 "Copy Job"
                 end;
                 OnCopyJobPlanningLinesOnAfterCopyTargetJobPlanningLine(TargetJobPlanningLine, SourceJobPlanningLine);
             until SourceJobPlanningLine.Next() = 0;
+
+        // A parent can sort after its text. Leave the text detached if the parent was filtered out.
+        foreach ChildLineNo in PendingAttachments.Keys() do
+            if CopiedLineNos.Get(PendingAttachments.Get(ChildLineNo), ParentLineNo) then begin
+                TargetJobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", ChildLineNo);
+                TargetJobPlanningLine."Attached to Line No." := ParentLineNo;
+                TargetJobPlanningLine.Modify();
+            end;
     end;
 
     local procedure CopyJLEsToJobPlanningLines(SourceJobTask: Record "Job Task"; TargetJobTask: Record "Job Task")
@@ -241,16 +261,15 @@ codeunit 1006 "Copy Job"
         JobLedgEntry: Record "Job Ledger Entry";
         SourceJob: Record Job;
         JobTransferLine: Codeunit "Job Transfer Line";
-        NextPlanningLineNo: Integer;
+        JobPostLine: Codeunit "Job Post-Line";
+        NextPlanningLineNo: BigInteger;
         IsHandled: Boolean;
     begin
         SourceJob.Get(SourceJobTask."Job No.");
         TargetJobPlanningLine.SetRange("Job No.", TargetJobTask."Job No.");
         TargetJobPlanningLine.SetRange("Job Task No.", TargetJobTask."Job Task No.");
         if TargetJobPlanningLine.FindLast() then
-            NextPlanningLineNo := TargetJobPlanningLine."Line No." + 10000
-        else
-            NextPlanningLineNo := 10000;
+            NextPlanningLineNo := TargetJobPlanningLine."Line No.";
 
         JobLedgEntry.SetRange("Job No.", SourceJobTask."Job No.");
         JobLedgEntry.SetRange("Job Task No.", SourceJobTask."Job Task No.");
@@ -266,6 +285,7 @@ codeunit 1006 "Copy Job"
                 TargetJobPlanningLine.Init();
                 JobTransferLine.FromJobLedgEntryToPlanningLine(JobLedgEntry, TargetJobPlanningLine);
                 TargetJobPlanningLine."Job No." := TargetJobTask."Job No.";
+                NextPlanningLineNo := JobPostLine.GetNextPlanningLineNo(TargetJobPlanningLine, NextPlanningLineNo, 10000);
                 TargetJobPlanningLine.Validate("Line No.", NextPlanningLineNo);
                 TargetJobPlanningLine.Insert(true);
                 if JobLedgEntry."Entry Type" = JobLedgEntry."Entry Type"::Usage then
@@ -283,7 +303,6 @@ codeunit 1006 "Copy Job"
                 if not IsHandled then
                     if not CopyQuantity then
                         TargetJobPlanningLine.Validate(Quantity, 0);
-                NextPlanningLineNo += 10000;
                 TargetJobPlanningLine.Modify();
             until JobLedgEntry.Next() = 0;
     end;
@@ -438,7 +457,7 @@ codeunit 1006 "Copy Job"
         JobTaskDateRangeTo2 := JobTaskDateRangeTo;
     end;
 
-    local procedure FindLastJobPlanningLine(JobPlanningLine: Record "Job Planning Line"): Integer
+    local procedure FindLastJobPlanningLine(JobPlanningLine: Record "Job Planning Line"): BigInteger
     begin
         JobPlanningLine.SetRange("Job No.", JobPlanningLine."Job No.");
         JobPlanningLine.SetRange("Job Task No.", JobPlanningLine."Job Task No.");

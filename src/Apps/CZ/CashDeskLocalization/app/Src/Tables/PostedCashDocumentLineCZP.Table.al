@@ -481,7 +481,7 @@ table 11738 "Posted Cash Document Line CZP"
             Editable = false;
             DataClassification = CustomerContent;
         }
-        field(1020; "Project Planning Line No."; Integer)
+        field(1020; "Project Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

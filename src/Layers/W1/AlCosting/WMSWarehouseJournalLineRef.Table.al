@@ -109,7 +109,7 @@ table 103312 "WMS Warehouse Journal Line Ref"
             Caption = 'Source Line No.';
             Editable = false;
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
             Caption = 'Source Subline No.';
             Editable = false;

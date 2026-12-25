@@ -2897,7 +2897,7 @@ codeunit 136350 "UT T Job"
     local procedure CreateJobPlanningLineBeforePreviousLine(LineType: Enum "Job Planning Line Line Type"; ItemNo: Code[20]; Quantity: Decimal)
     var
         JobPlanLine: Record "Job Planning Line";
-        LineNo: Integer;
+        LineNo: BigInteger;
     begin
         JobPlanLine.SetRange("Job No.", JobTask."Job No.");
         JobPlanLine.SetRange("Job Task No.", JobTask."Job Task No.");

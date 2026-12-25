@@ -67,7 +67,7 @@ table 904 "Assemble-to-Order Link"
                                                                                      "Job Task No." = field("Job Task No."),
                                                                                      "Line No." = field("Document Line No."));
         }
-        field(14; "Document Line No."; Integer)
+        field(14; "Document Line No."; BigInteger)
         {
             Caption = 'Document Line No.';
         }

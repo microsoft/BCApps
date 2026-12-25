@@ -49,7 +49,7 @@ table 103313 "WMS Whse. Activity Line Ref"
         {
             Caption = 'Source Line No.';
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             Caption = 'Source Subline No.';
             Editable = false;

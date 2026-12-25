@@ -89,7 +89,7 @@ table 5767 "Warehouse Activity Line"
             ToolTip = 'Specifies the line number of the source document that the entry originates from.';
             Editable = false;
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';
@@ -1931,7 +1931,7 @@ table 5767 "Warehouse Activity Line"
         RemainingWarehouseActivityLine.SetRange("Activity Type", DeletedWarehouseActivityLine."Activity Type");
         RemainingWarehouseActivityLine.SetSourceFilter(
           DeletedWarehouseActivityLine."Source Type", DeletedWarehouseActivityLine."Source Subtype", DeletedWarehouseActivityLine."Source No.",
-          DeletedWarehouseActivityLine."Source Line No.", -1, false);
+          DeletedWarehouseActivityLine."Source Line No.", false);
         RemainingWarehouseActivityLine.SetRange("Location Code", DeletedWarehouseActivityLine."Location Code");
         if not RemainingWarehouseActivityLine.IsEmpty() then
             exit;
@@ -2654,7 +2654,7 @@ table 5767 "Warehouse Activity Line"
         end;
     end;
 
-    procedure ActivityExists(SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: Integer; ActivityType: Option): Boolean
+    procedure ActivityExists(SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: BigInteger; ActivityType: Option): Boolean
     begin
         if ActivityType <> 0 then
             SetRange("Activity Type", ActivityType);
@@ -2669,7 +2669,7 @@ table 5767 "Warehouse Activity Line"
         OnAfterTrackingExists(Rec, IsTrackingExist);
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: BigInteger)
     begin
         "Source Type" := SourceType;
         "Source Subtype" := SourceSubtype;
@@ -2679,7 +2679,20 @@ table 5767 "Warehouse Activity Line"
         OnAfterSetSource(Rec);
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; SetKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; SetKey: Boolean)
+    begin
+        SetSourceFilterInternal(SourceType, SourceSubType, SourceNo, SourceLineNo, SourceSubLineNo, SetKey,
+            (SourceSubLineNo >= 0) or (SourceType in [Database::Job, Database::"Job Planning Line"]));
+    end;
+
+    internal procedure SetSourceFilter(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SetKey: Boolean)
+    begin
+        // Omit the subline for contract-wide lookups. Even -1 is a valid project line number.
+        SetRange("Source Subline No.");
+        SetSourceFilterInternal(SourceType, SourceSubType, SourceNo, SourceLineNo, -1, SetKey, false);
+    end;
+
+    local procedure SetSourceFilterInternal(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; SetKey: Boolean; FilterSubline: Boolean)
     begin
         if SetKey then
             SetCurrentKey(Rec."Source Type", Rec."Source Subtype", Rec."Source No.", Rec."Source Line No.", Rec."Source Subline No.");
@@ -2688,7 +2701,7 @@ table 5767 "Warehouse Activity Line"
             SetRange("Source Subtype", SourceSubType);
         SetRange("Source No.", SourceNo);
         SetRange("Source Line No.", SourceLineNo);
-        if SourceSubLineNo >= 0 then
+        if FilterSubline then
             SetRange("Source Subline No.", SourceSubLineNo);
 
         OnAfterSetSourceFilter(Rec, SourceType, SourceSubtype, SourceNo, SourceLineNo, SourceSubLineNo, SetKey);
@@ -3827,7 +3840,7 @@ table 5767 "Warehouse Activity Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var WarehouseActivityLine: Record "Warehouse Activity Line"; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer; SetKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var WarehouseActivityLine: Record "Warehouse Activity Line"; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger; SetKey: Boolean)
     begin
     end;
 

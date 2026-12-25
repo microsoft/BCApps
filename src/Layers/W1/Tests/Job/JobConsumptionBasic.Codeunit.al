@@ -778,15 +778,12 @@ codeunit 136300 "Job Consumption Basic"
     end;
 
     local procedure MockJobPlanningLine(var JobPlanningLine: Record "Job Planning Line")
-    var
-        RecordRef: RecordRef;
     begin
         JobPlanningLine."Job No." := LibraryUtility.GenerateRandomCode20(
             JobPlanningLine.FieldNo("Job No."), DATABASE::"Job Planning Line");
         JobPlanningLine."Job Task No." := LibraryUtility.GenerateRandomCode20(
             JobPlanningLine.FieldNo("Job Task No."), DATABASE::"Job Planning Line");
-        RecordRef.GetTable(JobPlanningLine);
-        JobPlanningLine."Line No." := LibraryUtility.GetNewLineNo(RecordRef, JobPlanningLine.FieldNo("Line No."));
+        JobPlanningLine."Line No." := LibraryJob.GetNextLineNo(JobPlanningLine);
         JobPlanningLine.Insert();
     end;
 

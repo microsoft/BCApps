@@ -23,10 +23,10 @@ codeunit 139060 "Office Add-in Jobs"
     var
         OfficeAddinContext: Record "Office Add-in Context";
         OfficeJobsHandler: Codeunit "Office Jobs Handler";
-        RandomLineNo: Integer;
+        RandomLineNo: BigInteger;
         JobNo: Text;
         JobTaskNo: Text;
-        JobPlanningLineNo: Integer;
+        JobPlanningLineNo: BigInteger;
     begin
         // [SCENARIO] Test the parsing logic for the calendar appointment information
 
@@ -35,7 +35,7 @@ codeunit 139060 "Office Add-in Jobs"
 
         // [GIVEN] Calendar appointment, where Subject is JobNo:JobTaskNo:PlanningLineNo
         OfficeAddinContext.Init();
-        RandomLineNo := LibraryRandom.RandInt(9999);
+        RandomLineNo := 2147483648L + LibraryRandom.RandInt(9999);
         OfficeAddinContext.Subject := CreateAppointmentSubject(TestJobNoTxt, TestJobTaskNoTxt, RandomLineNo);
         OfficeAddinContext."Item Type" := OfficeAddinContext."Item Type"::Appointment;
 
@@ -458,7 +458,7 @@ codeunit 139060 "Office Add-in Jobs"
         LibraryJob.CreateJobPlanningLine(JobPlanningLine."Line Type"::Budget, JobPlanningLine.Type::Resource, JobTask, JobPlanningLine);
     end;
 
-    local procedure CreateAppointmentSubject(JobNo: Text; JobTaskNo: Text; JobPlanningLineNo: Integer) AppointmentSubject: Text[250]
+    local procedure CreateAppointmentSubject(JobNo: Text; JobTaskNo: Text; JobPlanningLineNo: BigInteger) AppointmentSubject: Text[250]
     begin
         AppointmentSubject := StrSubstNo('%1:%2:%3', JobNo, JobTaskNo, JobPlanningLineNo);
     end;

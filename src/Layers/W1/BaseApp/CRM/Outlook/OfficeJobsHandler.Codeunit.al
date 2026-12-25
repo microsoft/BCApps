@@ -18,7 +18,7 @@ codeunit 1638 "Office Jobs Handler"
     end;
 
     var
-        JobsRegExTxt: Label '([^:]+):([^:]+):([0-9]+)', Locked = true;
+        JobsRegExTxt: Label '([^:]+):([^:]+):(-?[0-9]+)', Locked = true;
         UnableToFindJobErr: Label 'Cannot find project number %1, project task number %2, line number %3.', Comment = '%1 = Project No; %2 = Project Task No; %3 = Project Planning Line';
 
     procedure IsJobsHostType(OfficeAddinContext: Record "Office Add-in Context") IsJob: Boolean
@@ -33,7 +33,7 @@ codeunit 1638 "Office Jobs Handler"
     end;
 
     [Scope('OnPrem')]
-    procedure GetJobProperties(OfficeAddinContext: Record "Office Add-in Context"; var JobNo: Text; var JobTaskNo: Text; var JobPlanningLineNo: Integer)
+    procedure GetJobProperties(OfficeAddinContext: Record "Office Add-in Context"; var JobNo: Text; var JobTaskNo: Text; var JobPlanningLineNo: BigInteger)
     var
         RegEx: DotNet Regex;
         Match: DotNet Match;
@@ -77,7 +77,7 @@ codeunit 1638 "Office Jobs Handler"
         OfficeErrorEngine: Codeunit "Office Error Engine";
         JobNo: Text;
         JobTaskNo: Text;
-        JobPlanningLineNo: Integer;
+        JobPlanningLineNo: BigInteger;
     begin
         GetJobProperties(OfficeAddinContext, JobNo, JobTaskNo, JobPlanningLineNo);
 

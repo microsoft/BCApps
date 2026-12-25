@@ -244,8 +244,8 @@ codeunit 1026 "Job Link Usage"
         Job: Record Job;
         BillablePlanningLine: Record "Job Planning Line";
         JobPostLine: Codeunit "Job Post-Line";
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         RemainingQtyToMatch :=
             UOMMgt.CalcQtyFromBase(
@@ -271,7 +271,7 @@ codeunit 1026 "Job Link Usage"
             if (JobLedgerEntry."Line Type" = JobLedgerEntry."Line Type"::"Both Budget and Billable") and
                ((not Job."Allow Schedule/Contract Lines") or (JobLedgerEntry.Type = JobLedgerEntry.Type::"G/L Account"))
             then
-                SplitLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, 10000);
+                SplitLineNo := JobPostLine.GetPlanningLineNoAtOffset(JobPlanningLine, 10000);
         end;
         JobPlanningLine.Validate("Usage Link", true);
         JobPlanningLine.Validate(Quantity, RemainingQtyToMatch);

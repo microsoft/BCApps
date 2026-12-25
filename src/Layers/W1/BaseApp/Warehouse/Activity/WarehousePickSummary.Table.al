@@ -52,7 +52,7 @@ table 5774 "Warehouse Pick Summary"
             ToolTip = 'Specifies the line number of the source document';
             Editable = false;
         }
-        field(6; "Source Subline No."; Integer)
+        field(6; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';

@@ -66,16 +66,18 @@ codeunit 1005 "Job Calculate Batches"
     local procedure SplitOneLine(JobPlanningLine: Record "Job Planning Line"): Boolean
     var
         JobPlanningLine2: Record "Job Planning Line";
-        NextLineNo: Integer;
+        JobPostLine: Codeunit "Job Post-Line";
+        NextLineNo: BigInteger;
     begin
         JobPlanningLine.TestField("Job No.");
         JobPlanningLine.TestField("Job Task No.");
         JobPlanningLine2 := JobPlanningLine;
         JobPlanningLine2.SetRange("Job No.", JobPlanningLine2."Job No.");
         JobPlanningLine2.SetRange("Job Task No.", JobPlanningLine2."Job Task No.");
-        NextLineNo := JobPlanningLine."Line No." + 10000;
         if JobPlanningLine2.Next() <> 0 then
-            NextLineNo := (JobPlanningLine."Line No." + JobPlanningLine2."Line No.") div 2;
+            NextLineNo := JobPostLine.GetSplitPlanningLineNo(JobPlanningLine, JobPlanningLine2."Line No.")
+        else
+            NextLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, 10000);
         JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Billable);
         JobPlanningLine.Modify();
         JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);

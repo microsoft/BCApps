@@ -2255,12 +2255,12 @@ codeunit 136303 "Job Consumption - Usage Link"
         JobPlanningLine2: Record "Job Planning Line";
         JobUsageLink: Record "Job Usage Link";
         JobTaskNo: Code[20];
-        JobPlanningLineNo: Integer;
+        JobPlanningLineNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 380845] Renaming of "Job" or "Job Task" causes proper update in "Job Usage Link" table
         JobTaskNo := LibraryUtility.GenerateGUID();
-        JobPlanningLineNo := 10000;
+        JobPlanningLineNo := 2147490000L;
         MockJobPlanningLine(Job1, JobTask1, JobPlanningLine1, JobTaskNo, JobPlanningLineNo);
         MockJobUsageLink(JobUsageLink, Job1."No.", JobTask1."Job Task No.", JobPlanningLine1."Line No.");
 
@@ -2269,6 +2269,7 @@ codeunit 136303 "Job Consumption - Usage Link"
 
         Job2.Rename(LibraryUtility.GenerateGUID());
 
+        JobUsageLink.SetRange("Line No.", JobPlanningLineNo);
         JobUsageLink.SetRange("Job No.", Job1."No.");
         Assert.AreEqual(1, JobUsageLink.Count, 'Wrong number of Job Usage Links');
         JobUsageLink.SetRange("Job No.", Job2."No.");
@@ -2454,7 +2455,7 @@ codeunit 136303 "Job Consumption - Usage Link"
         PurchaseLine.Modify(true);
     end;
 
-    local procedure MockJobPlanningLine(var Job: Record Job; var JobTask: Record "Job Task"; var JobPlanningLine: Record "Job Planning Line"; JobTaskNo: Code[20]; JobPlanningLineNo: Integer)
+    local procedure MockJobPlanningLine(var Job: Record Job; var JobTask: Record "Job Task"; var JobPlanningLine: Record "Job Planning Line"; JobTaskNo: Code[20]; JobPlanningLineNo: BigInteger)
     begin
         Job.Init();
         Job."No." := LibraryUtility.GenerateGUID();
@@ -2472,7 +2473,7 @@ codeunit 136303 "Job Consumption - Usage Link"
         JobPlanningLine.Insert();
     end;
 
-    local procedure MockJobUsageLink(var JobUsageLink: Record "Job Usage Link"; JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: Integer)
+    local procedure MockJobUsageLink(var JobUsageLink: Record "Job Usage Link"; JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: BigInteger)
     begin
         JobUsageLink.Init();
         JobUsageLink."Job No." := JobNo;
