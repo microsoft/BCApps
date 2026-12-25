@@ -530,6 +530,7 @@ report 11000015 "SEPA ISO20022 Pain 008.001.08"
     local procedure RaiseOnBeforeXMLDomDocSave()
     var
         DotNetXmlDocument: DotNet XmlDocument;
+        ReadOptions: XmlReadOptions;
         WriteOptions: XmlWriteOptions;
         XMLDocText: Text;
     begin
@@ -538,6 +539,8 @@ report 11000015 "SEPA ISO20022 Pain 008.001.08"
         XMLDomDoc.WriteTo(WriteOptions, XMLDocText);
         XMLDocText := XMLDocText.Replace(' xmlns="' + XMLNameSpace + '"', '').Replace(' xmlns:xsi="' + XsiNameSpaceTxt + '"', '');
         DotNetXmlDocument := DotNetXmlDocument.XmlDocument();
+        // Keep whitespace-only values, for example the street name of a blank address, through the round trip.
+        DotNetXmlDocument.PreserveWhitespace := true;
         DotNetXmlDocument.LoadXml(XMLDocText);
         DotNetXmlDocument.DocumentElement.SetAttribute('xmlns', XMLNameSpace);
         DotNetXmlDocument.DocumentElement.SetAttribute('xmlns:xsi', XsiNameSpaceTxt);
@@ -545,10 +548,12 @@ report 11000015 "SEPA ISO20022 Pain 008.001.08"
         OnBeforeXMLDomDocSave(DotNetXmlDocument);
 #pragma warning restore AL0432
         Clear(XMLDomDoc);
-        XmlDocument.ReadFrom(DotNetXmlDocument.OuterXml, XMLDomDoc);
+        ReadOptions.PreserveWhitespace(true);
+        XmlDocument.ReadFrom(DotNetXmlDocument.OuterXml, ReadOptions, XMLDomDoc);
     end;
 
-    [Obsolete('Use OnBeforeXmlDocumentSave instead. The document is now built with the native XmlDocument type; this event receives a DotNet copy and changes to it are written back.', '30.0')]    [IntegrationEvent(false, false)]
+    [Obsolete('Use OnBeforeXmlDocumentSave instead. The document is now built with the native XmlDocument type; this event receives a DotNet copy and changes to it are written back.', '30.0')]
+    [IntegrationEvent(false, false)]
     local procedure OnBeforeXMLDomDocSave(var XMLDomDoc: DotNet XmlDocument)
     begin
     end;
