@@ -217,7 +217,7 @@ page 8002 "Extend Contract"
                     trigger OnValidate()
                     begin
                         GetItemCost();
-                        ContractItemMgt.GetSalesPriceForItem(UnitPrice, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
+                        ContractItemMgt.GetSalesPriceForItem(UnitPrice, LineDiscountPct, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
                     end;
                 }
                 field(UnitCostLCY; UnitCostLCY)
@@ -337,7 +337,7 @@ page 8002 "Extend Contract"
             Error(ProvisionStartDateEmptyErr);
 
         ServiceObject.InsertFromItemNoAndCustomerContract(ServiceObject, ItemNo, VariantCode, QuantityDecimal, ProvisionStartDate, CustomerContract);
-        ServiceObject.SetUnitPriceAndUnitCostFromExtendContract(UnitPrice, UnitCostLCY);
+        ServiceObject.SetUnitPriceAndUnitCostFromExtendContract(UnitPrice, LineDiscountPct, UnitCostLCY);
         ExtendContractMgt.ExtendContract(ServiceObject, TempServiceCommitmentPackage, ExtendCustomerContract, CustomerContract, ExtendVendorContract, VendorContract, false, SupplierReferenceEntryNo);
         ServiceObject.ResetCalledFromExtendContract();
     end;
@@ -390,7 +390,7 @@ page 8002 "Extend Contract"
             SellToCustomerNo := CustomerContract."Sell-to Customer No.";
             ItemDescription := ContractItemMgt.GetItemTranslation(ItemNo, '', SellToCustomerNo);
         end;
-        ContractItemMgt.GetSalesPriceForItem(UnitPrice, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
+        ContractItemMgt.GetSalesPriceForItem(UnitPrice, LineDiscountPct, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
     end;
 
     local procedure LookupVendorContract()
@@ -415,6 +415,7 @@ page 8002 "Extend Contract"
         if ItemNo = '' then begin
             VariantCode := '';
             UnitPrice := 0;
+            LineDiscountPct := 0;
             UnitCostLCY := 0;
             Clear(Item);
             exit;
@@ -429,7 +430,7 @@ page 8002 "Extend Contract"
         ErrorIfItemServCommPackageMissingForItem();
 
         GetItemCost();
-        ContractItemMgt.GetSalesPriceForItem(UnitPrice, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
+        ContractItemMgt.GetSalesPriceForItem(UnitPrice, LineDiscountPct, ItemNo, QuantityDecimal, CustomerContract."Currency Code", CustomerContract."Sell-to Customer No.", CustomerContract."Bill-to Customer No.");
         CountTotalServiceCommitmentPackage();
         ShowNotificationIfStandardSubscriptionPackageDoesNotContainUBBLine(ItemNo);
         VariantCode := '';
@@ -695,6 +696,7 @@ page 8002 "Extend Contract"
         CustomerContractNo: Code[20];
         VendorContractNo: Code[20];
         UnitPrice: Decimal;
+        LineDiscountPct: Decimal;
         UnitCostLCY: Decimal;
         ProvisionStartDate: Date;
         ProvisionStartDateEmptyErr: Label 'Provision Start Date cannot be empty.';
