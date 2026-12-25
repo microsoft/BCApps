@@ -784,18 +784,21 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         NoOfPmtsPerGroup: Integer;
         NoOfPmtInf: Integer;
     begin
+        // [SCENARIO] The SEPA credit transfer export groups payments by posting date.
         Init();
 
+        // [GIVEN] Five payments on each of four consecutive posting dates.
         ExpectedNoOfGroups := 4;
         NoOfPmtsPerGroup := 5;
         CreateGenJnlLinesDiffDate(GenJnlLine, ExpectedNoOfGroups, NoOfPmtsPerGroup);
         GenJnlLine.FindFirst();
         TransferDate := GenJnlLine."Posting Date";
 
+        // [WHEN] The journal batch is exported to SEPA XML.
         TempBlob.CreateOutStream(OutStr);
         XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
 
-        // Validation of elements
+        // [THEN] Each date has one PmtInf group with the expected payment count and total.
         TempBlob.CreateInStream(InStr);
         XmlDocument.ReadFrom(InStr, XMLDoc);
         XMLDoc.GetRoot(XMLDocElement);
