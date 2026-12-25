@@ -9,6 +9,7 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -28,6 +29,68 @@ using System.Reflection;
 codeunit 11038 "E-Document DE Helper"
 {
     Access = Public;
+
+    internal procedure GetInvoicePaymentTerms(SalesInvoiceHeader: Record "Sales Invoice Header"; LineAmounts: Dictionary of [Text, Decimal]): Text
+    var
+        PaymentTerms: Record "Payment Terms";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TypeHelper: Codeunit "Type Helper";
+        Description: Text;
+        ConfiguredTerms: Text;
+        LineFeed: Text[1];
+        DiscountLineTok: Label '#SKONTO#TAGE=%1#PROZENT=%2#', Locked = true;
+        DiscountPrecisionErr: Label 'XRechnung requires a payment discount percentage with at most two decimal places. Invoice %1 specifies %2 percent.', Comment = '%1 = invoice number, %2 = payment discount percentage';
+    begin
+        LineFeed := TypeHelper.LFSeparator();
+        if (SalesInvoiceHeader."Payment Terms Code" <> '') and PaymentTerms.Get(SalesInvoiceHeader."Payment Terms Code") then begin
+            Description := PaymentTerms.Description;
+            ConfiguredTerms := GetConfiguredDiscountTerms(Description, LineFeed);
+            if ConfiguredTerms <> '' then
+                exit(ConfiguredTerms);
+        end;
+
+        if (SalesInvoiceHeader."Payment Discount %" <= 0) or (SalesInvoiceHeader."Document Date" = 0D) or
+           (SalesInvoiceHeader."Pmt. Discount Date" < SalesInvoiceHeader."Document Date") or
+           (LineAmounts.Get(SalesInvoiceLine.FieldName("Amount Including VAT")) <= 0)
+        then
+            exit(Description);
+        if SalesInvoiceHeader."Payment Discount %" <> Round(SalesInvoiceHeader."Payment Discount %", 0.01) then
+            Error(DiscountPrecisionErr, SalesInvoiceHeader."No.", SalesInvoiceHeader."Payment Discount %");
+
+        if (Description <> '') and not Description.EndsWith(LineFeed) then
+            Description += LineFeed;
+        exit(Description + StrSubstNo(DiscountLineTok,
+            Format(SalesInvoiceHeader."Pmt. Discount Date" - SalesInvoiceHeader."Document Date", 0, 9),
+            Format(SalesInvoiceHeader."Payment Discount %", 0, TypeHelper.GetXMLAmountFormatWithTwoDecimalPlaces())) + LineFeed);
+    end;
+
+    local procedure GetConfiguredDiscountTerms(Description: Text; LineFeed: Text[1]): Text
+    var
+        Lines: List of [Text];
+        Terms: TextBuilder;
+        Line: Text;
+        LineNo: Integer;
+        HasDiscountLine: Boolean;
+    begin
+        if not Description.Contains('#SKONTO#') then
+            exit('');
+        Lines := Description.Split(LineFeed);
+        for LineNo := 1 to Lines.Count() do begin
+            Line := Lines.Get(LineNo);
+            if Line.Trim().StartsWith('#SKONTO#') then begin
+                HasDiscountLine := true;
+                Terms.Append(Line.Trim());
+                Terms.Append(LineFeed);
+            end else begin
+                Terms.Append(Line);
+                if LineNo < Lines.Count() then
+                    Terms.Append(LineFeed);
+            end;
+        end;
+        if HasDiscountLine then
+            exit(Terms.ToText());
+        exit('');
+    end;
 
     /// <summary>
     /// Checks whether the given routing number (Leitweg-ID) is structurally valid.
