@@ -17,6 +17,7 @@ codeunit 6969 "Expense Consumption Handler"
         LogQuotaStartedTelemetryMsg: Label 'Started logging AI quota usage for Expense Agent. Trying to log %1 %2. Copilot Quota already exists: %3. Expense Agent Consumption already exists: %4. Trial available: %5.', Locked = true;
         PolicyEvaluationTrialSkippedTelemetryMsg: Label 'Skipped incrementing the Expense Agent feature trial for a policy evaluation operation.', Locked = true;
         UniqueIdTooLongTelemetryErr: Label 'Unique ID is for Expense Agent charge is too long. This leads to truncation, which in turn can lead to missing charging/billing.', Locked = true;
+        PolicyEvaluationPrefixTok: Label 'PE:', Locked = true;
 
     internal procedure ValidateConsumptionJson(AiConsumptionRequestJson: JsonObject): Boolean
     var
@@ -122,7 +123,6 @@ codeunit 6969 "Expense Consumption Handler"
         ExpenseUserNo: Code[20]): Guid
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
-        SourceTrialConsumption: Record "Expense Agent Env. Consumption";
         IsTrial: Boolean;
     begin
         InitializeQuotaProvider();
@@ -134,12 +134,8 @@ codeunit 6969 "Expense Consumption Handler"
             exit(ConsumptionId);
 
         IsTrial := TrialQuotaAvailable();
-        if not IsTrial and not IsNullGuid(ConsumptionSourceSystemId) then begin
-            SourceTrialConsumption.SetRange("Consumption Source Type", ConsumptionSourceType);
-            SourceTrialConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
-            SourceTrialConsumption.SetRange("Is Feature Trial", true);
-            IsTrial := not SourceTrialConsumption.IsEmpty();
-        end;
+        if not IsTrial then
+            IsTrial := HasCountedTrialForSource(ConsumptionSourceType, ConsumptionSourceSystemId, ConsumptionId);
 
         ExpenseAgentEnvConsumption.Init();
         ExpenseAgentEnvConsumption.SystemId := ConsumptionId;
@@ -223,7 +219,7 @@ codeunit 6969 "Expense Consumption Handler"
         // We only count expense processing. If the trial is still active, policy evals are for free.
 
         OperationText := Operation; // Code types do not support startswith
-        if OperationText.StartsWith('PE:') then begin
+        if OperationText.StartsWith(PolicyEvaluationPrefixTok) then begin
             Session.LogMessage('0000W43', PolicyEvaluationTrialSkippedTelemetryMsg,
                 Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ExpenseAuditSubscribers.TelemetryCategory());
             exit;
@@ -233,18 +229,50 @@ codeunit 6969 "Expense Consumption Handler"
     end;
 
     local procedure IncrementTrialForSource(ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption")
-    var
-        OtherExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
     begin
-        if not IsNullGuid(ExpenseAgentEnvConsumption."Consumption Source System ID") then begin
-            OtherExpenseAgentEnvConsumption.SetRange("Consumption Source Type", ExpenseAgentEnvConsumption."Consumption Source Type");
-            OtherExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ExpenseAgentEnvConsumption."Consumption Source System ID");
-            OtherExpenseAgentEnvConsumption.SetFilter(SystemId, '<>%1', ExpenseAgentEnvConsumption.SystemId);
-            if not OtherExpenseAgentEnvConsumption.IsEmpty() then
-                exit;
-        end;
+        if HasCountedTrialForSource(
+            ExpenseAgentEnvConsumption."Consumption Source Type", ExpenseAgentEnvConsumption."Consumption Source System ID", ExpenseAgentEnvConsumption.SystemId)
+        then
+            exit;
 
         QuotaProvider.ReportTrialConsumption(ExpenseAgentEnvConsumption.SystemId, TrialQuota());
+    end;
+
+    /// <summary>
+    /// Checks whether another companion has already counted the source against the trial.
+    /// Paid companions and policy evaluations of the older consumption actions never count against the trial.
+    /// </summary>
+    local procedure HasCountedTrialForSource(ConsumptionSourceType: Enum "Expense Agent Cons. Source"; ConsumptionSourceSystemId: Guid; ExcludedSystemId: Guid): Boolean
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+    begin
+        if IsNullGuid(ConsumptionSourceSystemId) then
+            exit(false);
+
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source Type", ConsumptionSourceType);
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
+        ExpenseAgentEnvConsumption.SetRange("Is Feature Trial", true);
+        ExpenseAgentEnvConsumption.SetFilter(SystemId, '<>%1', ExcludedSystemId);
+        ExpenseAgentEnvConsumption.SetLoadFields("Consumption Unique ID", "Consumption Source Operation");
+        if ExpenseAgentEnvConsumption.FindSet() then
+            repeat
+                if not IsOlderPolicyEvaluation(ExpenseAgentEnvConsumption) then
+                    exit(true);
+            until ExpenseAgentEnvConsumption.Next() = 0;
+
+        exit(false);
+    end;
+
+    local procedure IsOlderPolicyEvaluation(ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption"): Boolean
+    var
+        OperationText: Text;
+    begin
+        // Companions of the Entra consumption action use the formatted consumption ID as their unique ID.
+        if ExpenseAgentEnvConsumption."Consumption Unique ID" = Format(ExpenseAgentEnvConsumption.SystemId, 0, 9) then
+            exit(false);
+
+        OperationText := ExpenseAgentEnvConsumption."Consumption Source Operation";
+        exit(OperationText.StartsWith(PolicyEvaluationPrefixTok));
     end;
 
     internal procedure TrialQuota(): Integer
