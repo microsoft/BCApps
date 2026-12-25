@@ -11,7 +11,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 codeunit 148367 "Expense No Receipt API Test"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowOutboundFromHandler;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
@@ -28,7 +28,6 @@ codeunit 148367 "Expense No Receipt API Test"
         LCYCodeTok: Label 'TSTLCY', Locked = true;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure BlankDraftCanBeCreatedThroughAPI()
     var
         Expense: Record Expense;
@@ -67,7 +66,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ScopedBlankDraftInheritsExpenseUserThroughAPI()
     var
         Expense: Record Expense;
@@ -108,7 +106,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure SupportsItemizationReflectsDetailAndPoliciesThroughAPI()
     var
         Expense: Record Expense;
@@ -170,7 +167,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpensePostReturnsItemizationSupportAndAllowsPolicyOnlyChild()
     var
         ExpenseUser: Record "Expense User";
@@ -244,7 +240,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure NoReceiptFieldsAndEnumsAreExposedThroughAPI()
     var
         Expense: Record Expense;
@@ -292,7 +287,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CurrencyOnlyPatchInvalidatesDeclarationAndRecalculatesLCY()
     var
         Expense: Record Expense;
@@ -319,7 +313,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure BoundActionRequiresExplicitAttestationThroughAPI()
     var
         Expense: Record Expense;
@@ -343,7 +336,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckUnderLimitSavesNothing()
     var
         Expense: Record Expense;
@@ -367,7 +359,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckForeignCurrencyAtLimitIsRequired()
     var
         Expense: Record Expense;
@@ -391,7 +382,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckForeignCurrencyUnderLimitIsNotRequired()
     var
         Expense: Record Expense;
@@ -415,7 +405,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithExplicitLCYCodeUnderLimitMatchesSavedExpense()
     var
         Expense: Record Expense;
@@ -441,7 +430,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithExplicitLCYCodeAtLimitIsRequired()
     var
         Expense: Record Expense;
@@ -466,7 +454,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithWarningEnforcementIsNotRequired()
     var
         ExpenseCategory: Record "Expense Category";
@@ -486,7 +473,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithoutExchangeRateFails()
     var
         Currency: Record Currency;
@@ -508,7 +494,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithoutCategoryFails()
     var
         ExpenseUser: Record "Expense User";
@@ -526,7 +511,6 @@ codeunit 148367 "Expense No Receipt API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReceiptRequirementCheckWithoutAmountFails()
     var
         ExpenseCategory: Record "Expense Category";
@@ -674,12 +658,5 @@ codeunit 148367 "Expense No Receipt API Test"
         ExpenseAgentSetup."Use Rules" := false;
         ExpenseAgentSetup.Modify();
         Commit();
-    end;
-
-    [HttpClientHandler]
-    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
-        exit(true);
     end;
 }

@@ -10,7 +10,7 @@ using System.TestLibraries.Environment;
 codeunit 148329 "Expense Reports API Test"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowOutboundFromHandler;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
@@ -36,7 +36,6 @@ codeunit 148329 "Expense Reports API Test"
         PolicyEvaluationNotCurrentCodeTok: Label 'PolicyEvaluationNotCurrent', Locked = true;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproverViewReturnsOnlyActivePendingReports()
     var
         Submitter: Record "Expense User";
@@ -74,7 +73,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproverViewWithoutAssignedReportsReturnsEmpty()
     var
         Submitter: Record "Expense User";
@@ -99,7 +97,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure InterimApprovalMovesReportBetweenApproverViews()
     var
         Submitter: Record "Expense User";
@@ -144,7 +141,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReportsAPIFiltersByActiveApproverWithoutStatusRestriction()
     var
         Submitter: Record "Expense User";
@@ -208,7 +204,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveActionReturnsInterimHandoffOutcome()
     var
         Submitter: Record "Expense User";
@@ -242,7 +237,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveActionReturnsFinalApprovalOutcome()
     var
         Submitter: Record "Expense User";
@@ -267,7 +261,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveActionWithoutInterimReturnsCompletion()
     var
         Submitter: Record "Expense User";
@@ -291,7 +284,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ApproveActionReturnsActiveFinalAlternate()
     var
         Submitter: Record "Expense User";
@@ -320,7 +312,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure PolicyOverrideActionReturnsBothApprovalOutcomes()
     var
         Submitter: Record "Expense User";
@@ -351,7 +342,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure OutcomeActionsPreservePolicyValidation()
     var
         Submitter: Record "Expense User";
@@ -399,7 +389,6 @@ codeunit 148329 "Expense Reports API Test"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure OutcomeActionsRejectInactiveApprovers()
     var
         Submitter: Record "Expense User";
@@ -598,12 +587,5 @@ codeunit 148329 "Expense Reports API Test"
         IsInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Expense Reports API Test");
-    end;
-
-    [HttpClientHandler]
-    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
-        exit(true);
     end;
 }

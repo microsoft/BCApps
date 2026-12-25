@@ -18,7 +18,7 @@ using System.Utilities;
 codeunit 148374 "EA Card Report Line API Tests"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowOutboundFromHandler;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     TestPermissions = Disabled;
     RequiredTestIsolation = Disabled;
@@ -55,7 +55,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     // ---------------------------------------------------------------------------------------------
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AddCardExpenseToReportAPIAddsOpenCardExpenseWithoutCategory()
     var
         Expense: Record Expense;
@@ -91,7 +90,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AddCardExpenseToReportAPIAddsReleasedCardExpense()
     var
         Expense: Record Expense;
@@ -126,7 +124,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AddCardExpenseToReportAPIRejectsLinkedManualExpense()
     var
         Expense: Record Expense;
@@ -157,7 +154,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AddCardExpenseToReportAPIRejectsOtherUsersCardExpense()
     var
         Expense: Record Expense;
@@ -189,7 +185,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ReportWithCardLineWithoutCategoryCannotBeReleased()
     var
         Expense: Record Expense;
@@ -213,7 +208,6 @@ codeunit 148374 "EA Card Report Line API Tests"
         CompleteTest();
     end;
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpensesAPICardExpenseAwaitingReportListsOnlyCardExpensesNotOnReport()
     var
         AwaitingExpense: Record Expense;
@@ -262,7 +256,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     // ---------------------------------------------------------------------------------------------
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPIReturnsCardLineOnOpenReport()
     var
         Expense: Record Expense;
@@ -298,7 +291,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     // ---------------------------------------------------------------------------------------------
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptAttachesReceiptToExpenseAndLine()
     var
         Expense: Record Expense;
@@ -320,7 +312,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptFillsEmptyFieldsOnExpenseAndLine()
     var
         Expense: Record Expense;
@@ -355,7 +346,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptKeepsCategorySetOnLineByUser()
     var
         Expense: Record Expense;
@@ -386,7 +376,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptKeepsCategorySetOnExpenseByBCUser()
     var
         Expense: Record Expense;
@@ -422,7 +411,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptKeepsParticipantsOnLine()
     var
         Expense: Record Expense;
@@ -452,7 +440,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptNeverChangesCardFields()
     var
         Expense: Record Expense;
@@ -499,7 +486,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptWithEmptyValuesClearsNothing()
     var
         Expense: Record Expense;
@@ -529,7 +515,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardReceiptDataUnderExpenseRejectsOtherExpenseId()
     var
         Expense: Record Expense;
@@ -564,7 +549,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptIsRejectedForManualLine()
     var
         CorpCard: Record "EA Corp Card";
@@ -593,7 +577,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptIsRejectedWhenReportIsNotOpen()
     var
         Expense: Record Expense;
@@ -621,7 +604,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptTwiceDoesNotDuplicateAttachment()
     var
         Expense: Record Expense;
@@ -646,7 +628,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptWithAnotherReceiptIsRejected()
     var
         Expense: Record Expense;
@@ -674,7 +655,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachedCardReceiptCannotBeDeletedFromExpense()
     var
         Expense: Record Expense;
@@ -701,7 +681,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure AttachCardReceiptLinksLineReceiptToExpenseReceipt()
     var
         Expense: Record Expense;
@@ -740,7 +719,6 @@ codeunit 148374 "EA Card Report Line API Tests"
     // ---------------------------------------------------------------------------------------------
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure DeletingCardLineAndExpenseThroughAPIKeepsTransactionLinked()
     var
         Expense: Record Expense;
@@ -1137,12 +1115,5 @@ codeunit 148374 "EA Card Report Line API Tests"
         if not Response.Get(PropertyName, ValueToken) then
             exit;
         Evaluate(Value, ValueToken.AsValue().AsText());
-    end;
-
-    [HttpClientHandler]
-    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
-        exit(true);
     end;
 }

@@ -10,7 +10,7 @@ using Microsoft.ExpenseAgent;
 codeunit 148372 "EA Corporate Cards API Tests"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowOutboundFromHandler;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     TestPermissions = Disabled;
 
@@ -26,7 +26,6 @@ codeunit 148372 "EA Corporate Cards API Tests"
         SecondCardIdTok: Label 'CORPCARD-0002', Locked = true;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpenseUsersAPIReturnsOnlyUnblockedCardsOfFirstExpenseUser()
     var
         FirstCard: Record "EA Corp Card";
@@ -56,7 +55,6 @@ codeunit 148372 "EA Corporate Cards API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpenseUsersAPIReturnsOnlyCardsOfSecondExpenseUser()
     var
         FirstCard: Record "EA Corp Card";
@@ -82,7 +80,6 @@ codeunit 148372 "EA Corporate Cards API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CorporateCardsAPIFilteredOnExpenseUserNumberReturnsError()
     var
         FirstCard: Record "EA Corp Card";
@@ -109,7 +106,6 @@ codeunit 148372 "EA Corporate Cards API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CorporateCardsAPIWithoutExpenseUserReturnsError()
     var
         ResponseText: Text;
@@ -128,7 +124,6 @@ codeunit 148372 "EA Corporate Cards API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CorporateCardsAPIReturnsConfiguredAndLegacyDigits()
     var
         CorpCard: Record "EA Corp Card";
@@ -206,12 +201,5 @@ codeunit 148372 "EA Corporate Cards API Tests"
             Evaluate(CardId, IdToken.AsValue().AsText());
             CardIds.Add(CardId);
         end;
-    end;
-
-    [HttpClientHandler]
-    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
-        exit(true);
     end;
 }

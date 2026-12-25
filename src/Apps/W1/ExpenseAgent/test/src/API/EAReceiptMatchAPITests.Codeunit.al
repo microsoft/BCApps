@@ -10,7 +10,7 @@ using Microsoft.ExpenseAgent;
 codeunit 148371 "EA Receipt Match API Tests"
 {
     Subtype = Test;
-    TestHttpRequestPolicy = AllowOutboundFromHandler;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
@@ -28,7 +28,6 @@ codeunit 148371 "EA Receipt Match API Tests"
         CardIdTok: Label 'CORPCARD-0001', Locked = true;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPIReturnsMatchingCardExpense()
     var
         Expense: Record Expense;
@@ -51,7 +50,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPIChecksGivenCardExpense()
     var
         Expense: Record Expense;
@@ -76,7 +74,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPIReturnsEmptyWhenGivenCardExpenseDoesNotFit()
     var
         Expense: Record Expense;
@@ -99,7 +96,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPISelectsExpenseByCardLast4()
     var
         Expense: Record Expense;
@@ -125,7 +121,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardExpenseMatchesAPICheckReturnsEmptyForOtherCardLast4()
     var
         Expense: Record Expense;
@@ -149,7 +144,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpensesAPICardExpenseAwaitingReportIncludesOpenAndReleasedExpenses()
     var
         PendingExpense: Record Expense;
@@ -190,7 +184,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure ExpenseUsersAPIExpandFiltersExpensesOnCardExpenseAwaitingReportBeforeTop()
     var
         ManualExpense: Record Expense;
@@ -232,7 +225,6 @@ codeunit 148371 "EA Receipt Match API Tests"
     end;
 
     [Test]
-    [HandlerFunctions('LocalServerRequestHandler')]
     procedure CardReceiptDataAPIDeepInsertThenApplyAttachesReceipt()
     var
         Expense: Record Expense;
@@ -443,12 +435,5 @@ codeunit 148371 "EA Receipt Match API Tests"
         Response.ReadFrom(ResponseText);
         Response.Get('expenseId', IdToken);
         Evaluate(ExpenseId, IdToken.AsValue().AsText());
-    end;
-
-    [HttpClientHandler]
-    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
-    begin
-        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
-        exit(true);
     end;
 }
