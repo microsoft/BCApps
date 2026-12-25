@@ -160,10 +160,15 @@ report 11000011 "Export SEPA ISO20022"
     local procedure ConvertToDotNetXmlNode(SourceXmlElement: XmlElement; var TargetXmlNode: DotNet XmlNode)
     var
         DotNetXmlDocument: DotNet XmlDocument;
+        WriteOptions: XmlWriteOptions;
         SourceXmlText: Text;
     begin
-        SourceXmlElement.WriteTo(SourceXmlText);
+        // Legacy callers use unprefixed XPath on the detached, unqualified subtree.
+        WriteOptions.PreserveWhitespace(true);
+        SourceXmlElement.WriteTo(WriteOptions, SourceXmlText);
+        SourceXmlText := SourceXmlText.Replace(' xmlns="' + XMLNameSpaceTxt + '"', '');
         DotNetXmlDocument := DotNetXmlDocument.XmlDocument();
+        DotNetXmlDocument.PreserveWhitespace := true;
         DotNetXmlDocument.LoadXml(SourceXmlText);
         TargetXmlNode := DotNetXmlDocument.DocumentElement;
     end;

@@ -512,12 +512,15 @@ report 2000006 "File Non Euro SEPA Payments"
     local procedure ConvertFromDotNetXmlNode(SourceXmlNode: DotNet XmlNode; var TargetXmlElement: XmlElement; var SavedXMLNameSpace: Text; var ExistingChildCount: Integer)
     var
         TargetXmlDocument: XmlDocument;
+        ReadOptions: XmlReadOptions;
     begin
-        XmlDocument.ReadFrom(SourceXmlNode.OuterXml, TargetXmlDocument);
+        ReadOptions.PreserveWhitespace(true);
+        XmlDocument.ReadFrom(SourceXmlNode.OuterXml, ReadOptions, TargetXmlDocument);
         TargetXmlDocument.GetRoot(TargetXmlElement);
         ExistingChildCount := TargetXmlElement.GetChildNodes().Count();
         SavedXMLNameSpace := XMLNameSpace;
-        XMLNameSpace := TargetXmlElement.NamespaceUri();
+        // The legacy overloads created unqualified children even under a namespaced parent.
+        Clear(XMLNameSpace);
     end;
 
     local procedure MoveDotNetXmlNode(var DotNetXmlNode: DotNet XmlNode; StartXmlElement: XmlElement; EndXmlElement: XmlElement)

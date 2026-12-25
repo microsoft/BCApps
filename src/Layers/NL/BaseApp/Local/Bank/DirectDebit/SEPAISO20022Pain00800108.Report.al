@@ -560,7 +560,7 @@ report 11000015 "SEPA ISO20022 Pain 008.001.08"
 #endif
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeXmlDocumentSave(var XmlDoc: XmlDocument)
+    local procedure OnBeforeXmlDocumentSave(var Document: XmlDocument)
     begin
     end;
 }
