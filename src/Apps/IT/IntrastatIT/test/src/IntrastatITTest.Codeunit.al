@@ -792,11 +792,9 @@ codeunit 139511 "Intrastat IT Test"
         // [GIVEN] Purchase Order with empty Country/Region Code on 01.Jan with Item "X"
         LibraryPurchase.CreatePurchHeader(
           PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryIntrastat.CreateVendor(LibraryIntrastat.GetCountryRegionCode()));
-        with PurchaseHeader do begin
-            Validate("Posting Date", CalcDate('<+5Y-CM>', WorkDate()));
-            Validate("Buy-from Country/Region Code", '');
-            Modify(true);
-        end;
+        PurchaseHeader.Validate("Posting Date", CalcDate('<+5Y-CM>', WorkDate()));
+        PurchaseHeader.Validate("Buy-from Country/Region Code", '');
+        PurchaseHeader.Modify(true);
         LibraryIntrastat.CreatePurchaseLine(PurchaseHeader, PurchaseLine, PurchaseLine.Type::Item, LibraryIntrastat.CreateItem());
 
         // [GIVEN] Item Charge Purchase Line
@@ -903,22 +901,20 @@ codeunit 139511 "Intrastat IT Test"
 
         LibraryMarketing.CreateCompanyContact(Contact);
         LibraryPurchase.CreateVendor(Vendor);
-        with IntrastatReportSetup do begin
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::Contact);
-            Validate("Intrastat Contact No.", Contact."No.");
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::Vendor);
-            TestField("Intrastat Contact No.", '');
-            Validate("Intrastat Contact No.", Vendor."No.");
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::Contact);
-            TestField("Intrastat Contact No.", '');
-            Validate("Intrastat Contact No.", Contact."No.");
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::" ");
-            TestField("Intrastat Contact No.", '');
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::Vendor);
-            Validate("Intrastat Contact No.", Vendor."No.");
-            Validate("Intrastat Contact Type", "Intrastat Contact Type"::" ");
-            TestField("Intrastat Contact No.", '');
-        end;
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::Contact);
+        IntrastatReportSetup.Validate("Intrastat Contact No.", Contact."No.");
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::Vendor);
+        IntrastatReportSetup.TestField("Intrastat Contact No.", '');
+        IntrastatReportSetup.Validate("Intrastat Contact No.", Vendor."No.");
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::Contact);
+        IntrastatReportSetup.TestField("Intrastat Contact No.", '');
+        IntrastatReportSetup.Validate("Intrastat Contact No.", Contact."No.");
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::" ");
+        IntrastatReportSetup.TestField("Intrastat Contact No.", '');
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::Vendor);
+        IntrastatReportSetup.Validate("Intrastat Contact No.", Vendor."No.");
+        IntrastatReportSetup.Validate("Intrastat Contact Type", IntrastatReportSetup."Intrastat Contact Type"::" ");
+        IntrastatReportSetup.TestField("Intrastat Contact No.", '');
     end;
 
     [Test]
@@ -2271,13 +2267,11 @@ codeunit 139511 "Intrastat IT Test"
     var
         PurchaseLine: Record "Purchase Line";
         DataExch: Record "Data Exch.";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
         IntrastatReportPage: TestPage "Intrastat Report";
         InvoiceDate: Date;
         IntrastatReportNo: Code[20];
-        FileName: Text;
         Header: Text;
         HeaderTotalsSection: Text;
         ExpectedTotalsLength: Integer;
@@ -2311,9 +2305,7 @@ codeunit 139511 "Intrastat IT Test"
         Assert.IsTrue(DataExch."File Content".HasValue(), DataExchFileContentMissingErr);
         DataExch.CalcFields("File Content");
         TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
-        FileName := FileMgt.ServerTempFileName('txt');
-        FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-        Header := LibraryTextFileValidation.ReadLine(FileName, 1);
+        Header := ReadExportLine(TempBlob, 1);
 
         // Header structure before totals: EUROX(5) + VAT(11) + FileDiskNo(6) + 000000(6) + Type(1) + Period(2) + Periodicity(1) + Month(2) + CompanyVAT(11) + 00(2) + TaxRepVAT(11) = 58 chars
         TotalsStartPos := 59;
@@ -3136,6 +3128,43 @@ codeunit 139511 "Intrastat IT Test"
         Assert.ExpectedError(StrSubstNo(DateNotInRageErr, PeriodDate));
     end;
 
+    [Test]
+    procedure ExportLineReadsPreservePositionAndEncoding()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Content: TextBuilder;
+        OutStrm: OutStream;
+        DetailLine: Text;
+        SpecialChar: Char;
+    begin
+        // [FEATURE] [Intrastat] [Export]
+        // [SCENARIO] Export line reads preserve empty lines, MS-DOS characters, and random-access positions.
+        // [GIVEN] An MS-DOS export with an empty line and a final line without a newline.
+        SpecialChar := 233;
+        DetailLine := 'DETAIL' + Format(SpecialChar);
+        Content.AppendLine('HEADER');
+        Content.AppendLine('');
+        Content.Append(DetailLine);
+        TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
+        OutStrm.WriteText(Content.ToText());
+
+        // [WHEN] Lines are read out of order and the final line is read repeatedly.
+        // [THEN] Each read returns the same line and preserves its original characters.
+        Assert.AreEqual(DetailLine, ReadExportLine(TempBlob, 3), 'The last line must retain MS-DOS characters without a final newline.');
+        Assert.AreEqual('HEADER', ReadExportLine(TempBlob, 1), 'Reading an earlier line must restart from the beginning.');
+        Assert.AreEqual('', ReadExportLine(TempBlob, 2), 'An empty line must not be skipped.');
+        Assert.AreEqual(DetailLine, ReadExportLine(TempBlob, 3), 'Repeated reads must return the same line.');
+    end;
+
+    local procedure ReadExportLine(TempBlob: Codeunit "Temp Blob"; LineNumber: Integer): Text
+    var
+        LibraryTextFileValidation: Codeunit "Library - Text File Validation";
+        InStrm: InStream;
+    begin
+        TempBlob.CreateInStream(InStrm, TextEncoding::MSDos);
+        exit(LibraryTextFileValidation.ReadLineFromStream(InStrm, LineNumber));
+    end;
+
     local procedure Initialize()
     var
         CompanyInformation: Record "Company Information";
@@ -3236,12 +3265,10 @@ codeunit 139511 "Intrastat IT Test"
     var
         IntrastatReportSetup: Record "Intrastat Report Setup";
     begin
-        with IntrastatReportSetup do begin
-            Get();
-            Validate("Intrastat Contact Type", ContactType);
-            Validate("Intrastat Contact No.", ContactNo);
-            Modify(true);
-        end;
+        IntrastatReportSetup.Get();
+        IntrastatReportSetup.Validate("Intrastat Contact Type", ContactType);
+        IntrastatReportSetup.Validate("Intrastat Contact No.", ContactNo);
+        IntrastatReportSetup.Modify(true);
     end;
 
     local procedure LookupIntrastatContactViaPage(ContactType: Enum "Intrastat Report Contact Type")
@@ -3508,11 +3535,9 @@ codeunit 139511 "Intrastat IT Test"
     var
         IntrastatReportSetup: Record "Intrastat Report Setup";
     begin
-        with IntrastatReportSetup do begin
-            Get();
-            TestField("Intrastat Contact Type", ContactType);
-            TestField("Intrastat Contact No.", ContactNo);
-        end;
+        IntrastatReportSetup.Get();
+        IntrastatReportSetup.TestField("Intrastat Contact Type", ContactType);
+        IntrastatReportSetup.TestField("Intrastat Contact No.", ContactNo);
     end;
 
     local procedure VerifyPartnerID(IntrastatReportHeader: Record "Intrastat Report Header"; ItemNo: Code[20]; PartnerID: Text[50])
@@ -3862,10 +3887,8 @@ codeunit 139511 "Intrastat IT Test"
     var
         DataExch: Record "Data Exch.";
         CompanyInfo: Record "Company Information";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
-        FileName: Text;
         Header, Line1 : Text;
         DecVar: Decimal;
         ReadFromPosition: Integer;
@@ -3876,10 +3899,7 @@ codeunit 139511 "Intrastat IT Test"
         DataExch.CalcFields("File Content");
         TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-        FileName := FileMgt.ServerTempFileName('txt');
-        FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-
-        Header := LibraryTextFileValidation.ReadLine(FileName, 1);
+        Header := ReadExportLine(TempBlob, 1);
         CompanyInfo.Get();
 
         // Verify header line
@@ -3917,7 +3937,7 @@ codeunit 139511 "Intrastat IT Test"
             Assert.AreEqual(Format('').PadLeft(5, '0'), LibraryTextFileValidation.ReadValue(Header, ReadFromPosition, 5), IntrastatFileOutputErr);
 
         // Verify Line
-        Line1 := LibraryTextFileValidation.ReadLine(FileName, 2);
+        Line1 := ReadExportLine(TempBlob, 2);
         ReadFromPosition := 1;
         Assert.AreEqual(EUROXLbl, LibraryTextFileValidation.ReadValue(Line1, ReadFromPosition, 5), IntrastatFileOutputErr);
         ReadFromPosition += 5;
@@ -3981,10 +4001,8 @@ codeunit 139511 "Intrastat IT Test"
     var
         DataExch: Record "Data Exch.";
         CompanyInfo: Record "Company Information";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
-        FileName: Text;
         Header, Line1 : Text;
         DecVar: Decimal;
         ReadFromPosition: Integer;
@@ -3995,10 +4013,7 @@ codeunit 139511 "Intrastat IT Test"
         DataExch.CalcFields("File Content");
         TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-        FileName := FileMgt.ServerTempFileName('txt');
-        FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-
-        Header := LibraryTextFileValidation.ReadLine(FileName, 1);
+        Header := ReadExportLine(TempBlob, 1);
         CompanyInfo.Get();
 
         // Verify header line
@@ -4038,7 +4053,7 @@ codeunit 139511 "Intrastat IT Test"
             Assert.AreEqual(Format('').PadLeft(5, '0'), LibraryTextFileValidation.ReadValue(Header, ReadFromPosition, 5), IntrastatFileOutputErr);
 
         // Verify Line
-        Line1 := LibraryTextFileValidation.ReadLine(FileName, 2);
+        Line1 := ReadExportLine(TempBlob, 2);
         ReadFromPosition := 1;
         Assert.AreEqual(EUROXLbl, LibraryTextFileValidation.ReadValue(Line1, ReadFromPosition, 5), IntrastatFileOutputErr);
         ReadFromPosition += 5;
