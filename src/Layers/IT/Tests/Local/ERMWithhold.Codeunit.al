@@ -73,6 +73,7 @@ codeunit 144090 "ERM Withhold"
 
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -87,6 +88,8 @@ codeunit 144090 "ERM Withhold"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        PostedBillLinesWithTaxCount: Integer;
+        PostedBillLinesWithoutTaxCount: Integer;
         DocumentTypeErr: Label 'Document Type must be Payment or Refund';
         NonTaxableAmountCap: Label 'Withholding_Tax__Non_Taxable_Amount_';
         StringTxt: Label 'A', Comment = 'Single character string is required for the field 770 Code which is of 1 character';
@@ -107,6 +110,11 @@ codeunit 144090 "ERM Withhold"
         WithHoldingAmountZeroErr: Label 'Withholding Amount should be 0 in Vendor Bill Line.';
         TotalAmountErr: Label '%1 must be %2 in %3', Comment = '%1 = Total Amount, %2 = Line Amount, %3 = ComputedWithholdingTax';
         RemainingAmountErr: Label '%1 must be %2 in %3', Comment = '%1 = Remaining Amount, %2 = Line Amount, %3 = ComputedWithholdingTax';
+#if not CLEAN30
+        ExpectedLegacyWithholdingCheckDocNo: Code[20];
+        LegacyWithholdingCheckCount: Integer;
+        LegacyBeforePostWithholdingTaxCount: Integer;
+#endif
 
     [Test]
     [HandlerFunctions('ContributionCodesINPSModalPageHandler')]
@@ -791,6 +799,127 @@ codeunit 144090 "ERM Withhold"
 
         // Verify: Verify Amount To Pay and Withholding Tax Amount on Subform Vendor Bill Lines.
         VerifyAmountToPayAndWithholdingTaxAmount(Vendor."No.", AmountToPay, WithholdingTaxAmount);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ManualVendorPaymentUsesSelectedTaxCodes()
+    var
+        VendorBillLine: Record "Vendor Bill Line";
+        VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax";
+        ContributionCodeLine: Record "Contribution Code Line";
+        ManualVendorPaymentLine: TestPage "Manual vendor Payment Line";
+        WithholdCode: Code[20];
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO] Manual payment tax-code overrides are used instead of the vendor defaults.
+        Initialize();
+
+        // [GIVEN] A manual payment with withholding and social-security selections that differ from the vendor defaults.
+        SetValuesOnManualVendorPaymentLinePage(ManualVendorPaymentLine);
+        VendorNo := CopyStr(ManualVendorPaymentLine.VendorNo.Value, 1, MaxStrLen(VendorNo));
+        WithholdCode := CreateWithholdCodeWithLineAndRates(100, 20);
+        CreateContributionCodeWithLineAndRates(
+          ContributionCodeLine, ContributionCodeLine."Contribution Type"::INPS, 10, 40, 100);
+        ManualVendorPaymentLine.TotalAmount.SetValue(1000);
+        ManualVendorPaymentLine.TaxBaseAmount.SetValue(100);
+        ManualVendorPaymentLine.WithholdingTaxCode.SetValue(WithholdCode);
+        ManualVendorPaymentLine.SocialSecurityCode.SetValue(ContributionCodeLine.Code);
+
+        // [WHEN] The manual vendor bill line is inserted.
+        ManualVendorPaymentLine.InsertLine.Invoke();
+
+        // [THEN] The selected codes produce withholding of 20 and social security of 10, with 4 paid by the vendor.
+        VendorBillLine.SetRange("Vendor No.", VendorNo);
+        VendorBillLine.FindFirst();
+        VendorBillWithholdingTax.Get(VendorBillLine."Vendor Bill List No.", VendorBillLine."Line No.");
+        VendorBillWithholdingTax.TestField("Withholding Tax Code", WithholdCode);
+        VendorBillWithholdingTax.TestField("Social Security Code", ContributionCodeLine.Code);
+        VendorBillWithholdingTax.TestField("Withholding Tax Amount", 20);
+        VendorBillWithholdingTax.TestField("Total Social Security Amount", 10);
+        VendorBillWithholdingTax.TestField("Free-Lance Amount", 4);
+        VendorBillWithholdingTax.TestField("Company Amount", 6);
+        VendorBillLine.TestField("Withholding Tax Amount", 20);
+        VendorBillLine.TestField("Social Security Amount", 10);
+        VendorBillLine.TestField("Amount to Pay", 976);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ManualVendorPaymentCanClearSocialSecurityCode()
+    var
+        VendorBillLine: Record "Vendor Bill Line";
+        VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax";
+        ContributionCodeLine: Record "Contribution Code Line";
+        ManualVendorPaymentLine: TestPage "Manual vendor Payment Line";
+        WithholdCode: Code[20];
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO] Changing the vendor refreshes defaults, but explicitly clearing social security is preserved.
+        Initialize();
+
+        // [GIVEN] A manual payment whose vendor has both tax codes.
+        SetValuesOnManualVendorPaymentLinePage(ManualVendorPaymentLine);
+        WithholdCode := CreateWithholdCodeWithLineAndRates(100, 20);
+        CreateContributionCodeWithLineAndRates(
+          ContributionCodeLine, ContributionCodeLine."Contribution Type"::INPS, 10, 40, 100);
+        VendorNo := CreateVendorWithSocSecAndWithholdCodes(WithholdCode, ContributionCodeLine.Code, '');
+        ManualVendorPaymentLine.VendorNo.SetValue(VendorNo);
+        ManualVendorPaymentLine.WithholdingTaxCode.AssertEquals(WithholdCode);
+        ManualVendorPaymentLine.SocialSecurityCode.AssertEquals(ContributionCodeLine.Code);
+        ManualVendorPaymentLine.TotalAmount.SetValue(1000);
+        ManualVendorPaymentLine.TaxBaseAmount.SetValue(100);
+        ManualVendorPaymentLine.SocialSecurityCode.SetValue('');
+
+        // [WHEN] The manual vendor bill line is inserted.
+        ManualVendorPaymentLine.InsertLine.Invoke();
+
+        // [THEN] The withholding code is retained without restoring the vendor's social-security code.
+        VendorBillLine.SetRange("Vendor No.", VendorNo);
+        VendorBillLine.FindFirst();
+        VendorBillWithholdingTax.Get(VendorBillLine."Vendor Bill List No.", VendorBillLine."Line No.");
+        VendorBillWithholdingTax.TestField("Withholding Tax Code", WithholdCode);
+        VendorBillWithholdingTax.TestField("Social Security Code", '');
+        VendorBillWithholdingTax.TestField("Withholding Tax Amount", 20);
+        VendorBillWithholdingTax.TestField("Total Social Security Amount", 0);
+        VendorBillWithholdingTax.TestField("Free-Lance Amount", 0);
+        VendorBillWithholdingTax.TestField("Company Amount", 0);
+        VendorBillLine.TestField("Withholding Tax Amount", 20);
+        VendorBillLine.TestField("Social Security Amount", 0);
+        VendorBillLine.TestField("Amount to Pay", 980);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ManualVendorPaymentCanClearWithholdingCode()
+    var
+        VendorBillLine: Record "Vendor Bill Line";
+        VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax";
+        ManualVendorPaymentLine: TestPage "Manual vendor Payment Line";
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO] Explicitly clearing the withholding code does not restore the vendor default on insertion.
+        Initialize();
+
+        // [GIVEN] A manual payment with its default withholding code cleared.
+        SetValuesOnManualVendorPaymentLinePage(ManualVendorPaymentLine);
+        VendorNo := CopyStr(ManualVendorPaymentLine.VendorNo.Value, 1, MaxStrLen(VendorNo));
+        ManualVendorPaymentLine.TotalAmount.SetValue(1000);
+        ManualVendorPaymentLine.TaxBaseAmount.SetValue(100);
+        ManualVendorPaymentLine.WithholdingTaxCode.SetValue('');
+
+        // [WHEN] The manual vendor bill line is inserted.
+        ManualVendorPaymentLine.InsertLine.Invoke();
+
+        // [THEN] No withholding tax record is created.
+        VendorBillLine.SetRange("Vendor No.", VendorNo);
+        VendorBillLine.FindFirst();
+        Assert.IsFalse(
+          VendorBillWithholdingTax.Get(VendorBillLine."Vendor Bill List No.", VendorBillLine."Line No."),
+          'Clearing the withholding code must not create withholding tax.');
+        VendorBillLine.TestField("Withholding Tax Amount", 0);
+        VendorBillLine.TestField("Social Security Amount", 0);
+        VendorBillLine.TestField("Amount to Pay", 1000);
     end;
 
     [Test]
@@ -2141,6 +2270,231 @@ codeunit 144090 "ERM Withhold"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    procedure PostedBillLineEventReceivesMatchingWithholdingData()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBillHeader: Record "Vendor Bill Header";
+        BillPostingGroup: Record "Bill Posting Group";
+        WithholdingSubscriber: Codeunit "ERM Withhold";
+        WithholdCode: Code[20];
+        VendorNo: Code[20];
+        Index: Integer;
+    begin
+        // [SCENARIO] Posted bill line subscribers receive matching withholding data, or an empty record for a line without tax.
+        Initialize();
+
+        // [GIVEN] An issued bill containing a line with withholding followed by a line without withholding.
+        CreateVendorBillHeaderWithPaymentMethod(VendorBillHeader, CreatePaymentMethodWithBill());
+        LibraryITLocalization.CreateBillPostingGroup(
+          BillPostingGroup, VendorBillHeader."Bank Account No.", VendorBillHeader."Payment Method Code");
+        WithholdCode := CreateWithholdCodeWithLineAndRates(100, 10);
+        for Index := 1 to 2 do begin
+            VendorNo := CreateVendorWithSocSecAndWithholdCodes(WithholdCode, '', '');
+            CreatePurchaseInvoiceWithAmount(PurchaseHeader, WorkDate(), VendorNo, 1, LibraryRandom.RandDecInRange(1000, 2000, 2));
+            PurchaseHeader.Validate("Payment Method Code", VendorBillHeader."Payment Method Code");
+            PurchaseHeader.Modify(true);
+            LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+            RunSuggestVendorBillsForVendorNo(VendorBillHeader, VendorNo);
+            WithholdCode := '';
+        end;
+        LibraryITLocalization.IssueVendorBill(VendorBillHeader);
+        BindSubscription(WithholdingSubscriber);
+
+        // [WHEN] The bill is posted.
+        LibraryITLocalization.PostIssuedVendorBill(VendorBillHeader);
+
+        // [THEN] The event receives the matching record for each line without retaining the previous line's tax data.
+        UnbindSubscription(WithholdingSubscriber);
+        WithholdingSubscriber.VerifyPostedBillLineTaxData();
+    end;
+
+    procedure VerifyPostedBillLineTaxData()
+    begin
+        Assert.AreEqual(1, PostedBillLinesWithTaxCount, 'One posted bill line must have withholding data.');
+        Assert.AreEqual(1, PostedBillLinesWithoutTaxCount, 'One posted bill line must have no withholding data.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Vendor Bill List - Post", 'OnBeforeInsertPostedBillLine', '', false, false)]
+    local procedure VerifyBeforeInsertPostedBillLineTaxData(VendorBillHeader: Record "Vendor Bill Header"; VendorBillLine: Record "Vendor Bill Line"; VendBillWithhTax: Record "Vendor Bill Withholding Tax"; VendLedgEntry: Record "Vendor Ledger Entry"; BillCode: Record Bill; TaxType: Option " ",Withhold,"Free Lance",Company; PostedVendorBillHeader: Record "Posted Vendor Bill Header"; BalanceAmountLCY: Decimal; var IsHandled: Boolean)
+    var
+        ExpectedVendorBillWithholdingTax: Record "Vendor Bill Withholding Tax";
+    begin
+        if ExpectedVendorBillWithholdingTax.Get(VendorBillLine."Vendor Bill List No.", VendorBillLine."Line No.") then begin
+            VendBillWithhTax.TestField("Vendor Bill List No.", VendorBillLine."Vendor Bill List No.");
+            VendBillWithhTax.TestField("Line No.", VendorBillLine."Line No.");
+            VendBillWithhTax.TestField("Withholding Tax Code", ExpectedVendorBillWithholdingTax."Withholding Tax Code");
+            VendBillWithhTax.TestField("Withholding Tax Amount", ExpectedVendorBillWithholdingTax."Withholding Tax Amount");
+            PostedBillLinesWithTaxCount += 1;
+        end else begin
+            VendBillWithhTax.TestField("Vendor Bill List No.", '');
+            VendBillWithhTax.TestField("Line No.", 0);
+            VendBillWithhTax.TestField("Withholding Tax Code", '');
+            PostedBillLinesWithoutTaxCount += 1;
+        end;
+    end;
+
+#if not CLEAN30
+    [Test]
+    procedure WithholdingCheckRaisesLegacyEventAndHonorsIsHandled()
+    var
+        ComputedWithholdingTax: Record "Computed Withholding Tax";
+        GenJournalLine: Record "Gen. Journal Line";
+        WithholdingSubscriber: Codeunit "ERM Withhold";
+        WHTGenJnlPostLine: Codeunit "WHT Gen. Jnl.-Post Line IT";
+    begin
+        // [SCENARIO] Legacy subscribers can still handle the extracted withholding validation.
+        Initialize();
+
+        // [GIVEN] A payment that normally fails withholding validation.
+        ComputedWithholdingTax."Vendor No." := LibraryPurchase.CreateVendorNo();
+        ComputedWithholdingTax."Document Date" := WorkDate();
+        ComputedWithholdingTax."Document No." := ComputedWithholdingTax."Vendor No.";
+        ComputedWithholdingTax.Insert();
+        GenJournalLine."Document Type" := GenJournalLine."Document Type"::Payment;
+        GenJournalLine."Document No." := ComputedWithholdingTax."Document No.";
+        GenJournalLine."Bal. Account Type" := GenJournalLine."Bal. Account Type"::"Bank Account";
+        WithholdingSubscriber.ExpectLegacyWithholdingCheck(ComputedWithholdingTax."Document No.");
+        BindSubscription(WithholdingSubscriber);
+
+        // [WHEN] The extracted validation is handled by a subscriber to the original publisher.
+        WHTGenJnlPostLine.CheckWithholdTax(
+          GenJournalLine."Document Type"::Invoice.AsInteger(), ComputedWithholdingTax."Document No.", GenJournalLine, true);
+
+        // [THEN] The legacy event fires once and its IsHandled result prevents the validation error.
+        UnbindSubscription(WithholdingSubscriber);
+        WithholdingSubscriber.VerifyLegacyWithholdingCheckRaised();
+    end;
+
+    procedure ExpectLegacyWithholdingCheck(DocumentNo: Code[20])
+    begin
+        ExpectedLegacyWithholdingCheckDocNo := DocumentNo;
+    end;
+
+    procedure VerifyLegacyWithholdingCheckRaised()
+    begin
+        Assert.AreEqual(1, LegacyWithholdingCheckCount, 'The legacy withholding validation event must be raised once.');
+    end;
+
+#pragma warning disable AL0432
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnBeforeCheckWithholdTax', '', false, false)]
+    local procedure HandleLegacyWithholdingCheck(DocType: Option " ",,Invoice,"Credit Memo"; DocNo: Code[20]; GenJournalLine: Record "Gen. Journal Line"; ApplyInGenJnlLine: Boolean; var IsHandled: Boolean)
+    begin
+        if (ExpectedLegacyWithholdingCheckDocNo = '') or (DocNo <> ExpectedLegacyWithholdingCheckDocNo) then
+            exit;
+
+        Assert.AreEqual(DocType::Invoice, DocType, 'The legacy event must receive the invoice document type.');
+        GenJournalLine.TestField("Document No.", DocNo);
+        GenJournalLine.TestField("Document Type", GenJournalLine."Document Type"::Payment);
+        Assert.IsTrue(ApplyInGenJnlLine, 'The legacy event must receive the application flag.');
+        LegacyWithholdingCheckCount += 1;
+        IsHandled := true;
+    end;
+#pragma warning restore AL0432
+
+    [Test]
+    procedure LegacyPostTaxPostsWithholding()
+    var
+        VendorBillHeader: Record "Vendor Bill Header";
+        VendorBillLine: Record "Vendor Bill Line";
+        VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        WithholdCode: Record "Withhold Code";
+        Bill: Record Bill;
+        GLEntry: Record "G/L Entry";
+        VendorBillListPost: Codeunit "Vendor Bill List - Post";
+        TaxType: Option " ",Withhold,"Free Lance",Company;
+    begin
+        // [SCENARIO] Calling the obsolete PostTax procedure still posts withholding entries.
+        Initialize();
+
+        // [GIVEN] A manual vendor bill line with withholding of 20.
+        VendorBillHeader.Get(CreateVendorBillHeader());
+        VendorBillHeader."Posting Date" := WorkDate();
+        VendorBillHeader."List Date" := WorkDate();
+        VendorBillHeader."Vendor Bill List No." := VendorBillHeader."No.";
+        WithholdCode.Get(CreateWithholdCodeWithLineAndRates(100, 20));
+        VendorBillLine."Vendor Bill List No." := VendorBillHeader."No.";
+        VendorBillLine."Vendor No." := CreateVendorWithSocSecAndWithholdCodes(WithholdCode.Code, '', '');
+        VendorBillLine."Manual Line" := true;
+        VendorBillLine."Withholding Tax Amount" := 20;
+        VendorBillWithholdingTax."Withholding Tax Code" := WithholdCode.Code;
+        Bill.Get(CreateBill());
+
+        // [WHEN] An existing caller uses the original public procedure.
+#pragma warning disable AL0432
+        VendorBillListPost.PostTax(
+          VendorBillHeader, VendorBillLine, VendorBillWithholdingTax, VendorLedgerEntry, Bill, TaxType::Withhold);
+#pragma warning restore AL0432
+
+        // [THEN] A vendor payment and its balancing withholding payable entry are posted.
+        VendorLedgerEntry.SetRange("Vendor No.", VendorBillLine."Vendor No.");
+        VendorLedgerEntry.SetRange("Document No.", VendorBillHeader."Vendor Bill List No.");
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.TestField("Document Type", VendorLedgerEntry."Document Type"::Payment);
+        VendorLedgerEntry.CalcFields("Original Amount");
+        VendorLedgerEntry.TestField("Original Amount", 20);
+        GLEntry.SetRange("G/L Account No.", WithholdCode."Withholding Taxes Payable Acc.");
+        GLEntry.SetRange("Document No.", VendorBillHeader."Vendor Bill List No.");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, -20);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    procedure VendorBillPostingRaisesLegacyWithholdingEvent()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBillHeader: Record "Vendor Bill Header";
+        BillPostingGroup: Record "Bill Posting Group";
+        WithholdingSubscriber: Codeunit "ERM Withhold";
+        WithholdCode: Code[20];
+        VendorNo: Code[20];
+    begin
+        // [SCENARIO] Vendor bill posting continues to notify legacy withholding subscribers.
+        Initialize();
+
+        // [GIVEN] A posted purchase invoice with a nonzero withholding tax amount.
+        WithholdCode := CreateWithholdCodeWithLineAndRates(100, 10);
+        VendorNo := CreateVendorWithSocSecAndWithholdCodes(WithholdCode, '', '');
+        CreatePurchaseInvoiceWithAmount(PurchaseHeader, WorkDate(), VendorNo, 1, LibraryRandom.RandDecInRange(1000, 2000, 2));
+        PurchaseHeader.Validate("Payment Method Code", CreatePaymentMethodWithBill());
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [GIVEN] An issued vendor bill and a subscriber to the original withholding event.
+        CreateVendorBillHeaderWithPaymentMethod(VendorBillHeader, PurchaseHeader."Payment Method Code");
+        LibraryITLocalization.CreateBillPostingGroup(
+          BillPostingGroup, VendorBillHeader."Bank Account No.", VendorBillHeader."Payment Method Code");
+        RunSuggestVendorBillsForVendorNo(VendorBillHeader, VendorNo);
+        LibraryITLocalization.IssueVendorBill(VendorBillHeader);
+        BindSubscription(WithholdingSubscriber);
+
+        // [WHEN] The vendor bill is posted.
+        LibraryITLocalization.PostIssuedVendorBill(VendorBillHeader);
+
+        // [THEN] The legacy event was raised once before posting the withholding journal line.
+        UnbindSubscription(WithholdingSubscriber);
+        WithholdingSubscriber.VerifyLegacyWithholdingEventRaised();
+    end;
+
+    procedure VerifyLegacyWithholdingEventRaised()
+    begin
+        Assert.AreEqual(1, LegacyBeforePostWithholdingTaxCount, 'The legacy vendor bill withholding event must be raised once.');
+    end;
+
+#pragma warning disable AL0432
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Vendor Bill List - Post", 'OnBeforePostWithholdingTax', '', false, false)]
+    local procedure CountLegacyBeforePostWithholdingTax(var GenJnlLine: Record "Gen. Journal Line"; VendorBillHeader: Record "Vendor Bill Header"; VendorBillLine: Record "Vendor Bill Line"; VendLedgEntry: Record "Vendor Ledger Entry"; VendorBillWithholdingTax: Record "Vendor Bill Withholding Tax")
+    begin
+        GenJnlLine.TestField("Document Type", GenJnlLine."Document Type"::Payment);
+        GenJnlLine.TestField("Document No.", VendorBillHeader."Vendor Bill List No.");
+        LegacyBeforePostWithholdingTaxCount += 1;
+    end;
+#pragma warning restore AL0432
+#endif
+
+    [Test]
     [HandlerFunctions('ShowComputedWithholdContribModalPageHandler')]
     [Scope('OnPrem')]
     procedure VerifyThreshold()
@@ -2235,6 +2589,40 @@ codeunit 144090 "ERM Withhold"
 
         // [VERIFY] Verify: Withholding Tax Amount 0 in Vendor Bill Line.
         Assert.AreEqual(0, VendorBillLine."Withholding Tax Amount", WithHoldingAmountZeroErr);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ComputedCreditMemoEntriesUsePostedDocumentNo()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ComputedWithholdingTax: Record "Computed Withholding Tax";
+        ComputedContribution: Record "Computed Contribution";
+        WithhTaxesContributionCard: TestPage "Withh. Taxes-Contribution Card";
+        ContributionCode: Code[20];
+        WithholdCode: Code[20];
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Computed withholding and contribution entries reference the posted purchase credit memo.
+        Initialize();
+
+        // [GIVEN] A purchase credit memo with withholding tax and social security contributions.
+        SetupWithhAndSocSec(ContributionCode, WithholdCode);
+        CreatePurchaseDocument(
+          PurchaseLine, PurchaseLine."Document Type"::"Credit Memo",
+          CreateVendorWithSocSecAndWithholdCodes(WithholdCode, ContributionCode, ''), false);
+        CalculateWithholdTaxesContributionOnPurchCrMemo(WithhTaxesContributionCard, PurchaseLine."Document No.");
+
+        // [WHEN] The purchase credit memo is posted.
+        PostedDocumentNo := PostPurchaseDocument(PurchaseLine."Document Type", PurchaseLine."Document No.");
+
+        // [THEN] Both computed entries contain the posted credit memo number.
+        ComputedWithholdingTax.SetRange("Vendor No.", PurchaseLine."Buy-from Vendor No.");
+        ComputedWithholdingTax.FindFirst();
+        ComputedWithholdingTax.TestField("Document No.", PostedDocumentNo);
+        ComputedContribution.SetRange("Vendor No.", PurchaseLine."Buy-from Vendor No.");
+        ComputedContribution.FindFirst();
+        ComputedContribution.TestField("Document No.", PostedDocumentNo);
     end;
 
     [Test]
