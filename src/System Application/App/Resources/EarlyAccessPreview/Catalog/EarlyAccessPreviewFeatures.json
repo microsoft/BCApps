@@ -75,5 +75,20 @@
         "Category": "Finance",
         "HelpURL": "https://github.com/microsoft/BCApps/blob/main/src/System%20Application/App/Resources/EarlyAccessPreview/Docs/preview-financial-report-definitions.md",
         "VideoURL": "https://raw.githubusercontent.com/microsoft/BCApps/main/src/System%20Application/App/Resources/EarlyAccessPreview/Video/preview-financial-report-definitions.mp4"
+    },
+    {
+        "FeatureName": "Change the tracking code on an item with posted entries",
+        "ReleaseVersion": "30.0",
+        "Description": "Add, change, or remove an item's tracking code after posting, without rewriting posted entries. Review who changed the code and when.",
+        "GettingStartedSteps": [
+            "Check that you can edit the item and have ITEM TRACKING CHANGE permissions. Choose an inventory item with zero stock, closed ledger entries, and costs adjusted and posted to the general ledger. See the article for the full checklist.",
+            "Note the entry numbers and quantities in Item Ledger Entries. On the Item Card, under Item Tracking, choose or clear Item Tracking Code. Read the warning and choose Yes to confirm.",
+            "Reopen the card to check the saved code. Verify that the original entry numbers, quantities, and tracking details haven't changed.",
+            "Filter the Item Tracking Code Change Log by Item No. Compare the previous and new codes and check who made the change and when."
+        ],
+        "Category": "Supply chain management",
+        "HelpURL": "https://github.com/microsoft/BCApps/blob/main/src/System%20Application/App/Resources/EarlyAccessPreview/Docs/change-item-tracking-code.md",
+        "VideoURL": "https://raw.githubusercontent.com/microsoft/BCApps/main/src/System%20Application/App/Resources/EarlyAccessPreview/Video/change-item-tracking-code.mp4",
+        "ADOSliceIds": [435436]
     }
 ]
