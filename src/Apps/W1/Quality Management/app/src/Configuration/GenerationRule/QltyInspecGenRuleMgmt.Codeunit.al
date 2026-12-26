@@ -6,6 +6,7 @@ namespace Microsoft.QualityManagement.Configuration.GenerationRule;
 
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Attribute;
+using Microsoft.Manufacturing.Document;
 using Microsoft.QualityManagement.Configuration.SourceConfiguration;
 using Microsoft.QualityManagement.Document;
 using Microsoft.QualityManagement.Utilities;
@@ -153,6 +154,26 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
     /// <returns>true if a matching Generation Rule was found</returns>
     procedure FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; OptionalSpecificTemplate: Code[20]; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
     var
+        RelatedProdOrderLine: Record "Prod. Order Line";
+        DummyVariant: Variant;
+    begin
+        QltyTraversal.FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, DummyVariant, DummyVariant, DummyVariant);
+        Found := FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound, TargetRecordRef, OptionalItem, OptionalSpecificTemplate, RelatedProdOrderLine, TempQltyInspectionGenRule);
+    end;
+
+    /// <summary>
+    /// Finds first matching Generation Rule, using the related production order line when the source configuration leads to more
+    /// than one production order line.
+    /// </summary>
+    /// <param name="RaiseErrorIfNoRuleIsFound">specifies whether an error should be raised if no rule is found</param>
+    /// <param name="TargetRecordRef">target recordref for rules search</param>
+    /// <param name="OptionalItem">optional item to filter rules search</param>
+    /// <param name="OptionalSpecificTemplate">Optional template to filter rules search</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer, identified by its order and line number. A line number of zero means that no line is preferred.</param>
+    /// <param name="TempQltyInspectionGenRule">Returned Generation Rule</param>
+    /// <returns>true if a matching Generation Rule was found</returns>
+    internal procedure FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; OptionalSpecificTemplate: Code[20]; RelatedProdOrderLine: Record "Prod. Order Line"; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
+    var
         TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary;
         TempAlreadyConsideredsWhileSearchingQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary;
     begin
@@ -169,6 +190,7 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
                 TempAvailableQltyInspectSourceConfig,
                 TempAlreadyConsideredsWhileSearchingQltyInspectSourceConfig,
                 OptionalSpecificTemplate,
+                RelatedProdOrderLine,
                 TempQltyInspectionGenRule);
     end;
 
@@ -182,7 +204,28 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
     /// <param name="OptionalSpecificTemplate">Optional template to filter rules search</param>
     /// <param name="TempQltyInspectionGenRule">Returned Generation Rule</param>
     /// <returns>true if a matching Generation Rule was found</returns>
-    internal procedure FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound: Boolean; IsManualCreation: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; OptionalSpecificTemplate: Code[20]; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
+    internal procedure FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound: Boolean; IsManualCreation: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; OptionalSpecificTemplate: Code[20]; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary): Boolean
+    var
+        RelatedProdOrderLine: Record "Prod. Order Line";
+        DummyVariant: Variant;
+    begin
+        QltyTraversal.FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, DummyVariant, DummyVariant, DummyVariant);
+        exit(FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound, IsManualCreation, TargetRecordRef, OptionalItem, OptionalSpecificTemplate, RelatedProdOrderLine, TempQltyInspectionGenRule));
+    end;
+
+    /// <summary>
+    /// Finds first matching Generation Rule, filtered by Generation Rule Activation Trigger, using the related production order
+    /// line when the source configuration leads to more than one production order line.
+    /// </summary>
+    /// <param name="RaiseErrorIfNoRuleIsFound">specifies whether an error should be raised if no rule is found</param>
+    /// <param name="IsManualCreation">specifies whether to search for rules targeted at manual creation or automatic creation.</param>
+    /// <param name="TargetRecordRef">target recordref for rules search</param>
+    /// <param name="OptionalItem">optional item to filter rules search</param>
+    /// <param name="OptionalSpecificTemplate">Optional template to filter rules search</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer, identified by its order and line number. A line number of zero means that no line is preferred.</param>
+    /// <param name="TempQltyInspectionGenRule">Returned Generation Rule</param>
+    /// <returns>true if a matching Generation Rule was found</returns>
+    internal procedure FindMatchingGenerationRule(RaiseErrorIfNoRuleIsFound: Boolean; IsManualCreation: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; OptionalSpecificTemplate: Code[20]; RelatedProdOrderLine: Record "Prod. Order Line"; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
     var
         TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary;
         TempAlreadyConsideredsWhileSearchingQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary;
@@ -200,6 +243,7 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
             TempAvailableQltyInspectSourceConfig,
             TempAlreadyConsideredsWhileSearchingQltyInspectSourceConfig,
             OptionalSpecificTemplate,
+            RelatedProdOrderLine,
             TempQltyInspectionGenRule);
     end;
 
@@ -215,9 +259,10 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
     /// <param name="TempAvailableQltyInspectSourceConfig">The available source configurations used to traverse to related records.</param>
     /// <param name="TempAlreadySearchedsQltyInspectSourceConfig">The source configurations already traversed during this search.</param>
     /// <param name="OptionalSpecificTemplate">The template code to require, or blank to consider any template.</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer when the traversal leads to more than one production order line.</param>
     /// <param name="TempQltyInspectionGenRule">Filters are copied from the input, but will be replaced on output.</param>
     /// <returns>True if a matching generation rule and source record are found.</returns>
-    local procedure FindFirstGenerationRuleAndRecordBasedOnRecursive(CurrentRecursionDepth: Integer; UseActivationFilter: Boolean; IsManualCreation: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; var TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var TempAlreadySearchedsQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; OptionalSpecificTemplate: Code[20]; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
+    local procedure FindFirstGenerationRuleAndRecordBasedOnRecursive(CurrentRecursionDepth: Integer; UseActivationFilter: Boolean; IsManualCreation: Boolean; var TargetRecordRef: RecordRef; var OptionalItem: Record Item; var TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var TempAlreadySearchedsQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; OptionalSpecificTemplate: Code[20]; RelatedProdOrderLine: Record "Prod. Order Line"; var TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary) Found: Boolean
     var
         QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
         SearchItem: Record Item;
@@ -291,8 +336,8 @@ codeunit 20405 "Qlty. Inspec. Gen. Rule Mgmt."
                     if not TempAlreadySearchedsQltyInspectSourceConfig.Get(TempAvailableQltyInspectSourceConfig.Code) then begin
                         TempAlreadySearchedsQltyInspectSourceConfig := TempAvailableQltyInspectSourceConfig;
                         TempAlreadySearchedsQltyInspectSourceConfig.Insert();
-                        if QltyTraversal.FindFromTableLinkedRecordWithToTable(true, false, TempAvailableQltyInspectSourceConfig, TargetRecordRef, FoundLinkRecordRef) then
-                            if FindFirstGenerationRuleAndRecordBasedOnRecursive(CurrentRecursionDepth, UseActivationFilter, IsManualCreation, FoundLinkRecordRef, OptionalItem, TempAvailableQltyInspectSourceConfig, TempAlreadySearchedsQltyInspectSourceConfig, OptionalSpecificTemplate, TempQltyInspectionGenRule) then begin
+                        if QltyTraversal.FindFromTableLinkedRecordWithToTable(true, false, TempAvailableQltyInspectSourceConfig, TargetRecordRef, FoundLinkRecordRef, RelatedProdOrderLine) then
+                            if FindFirstGenerationRuleAndRecordBasedOnRecursive(CurrentRecursionDepth, UseActivationFilter, IsManualCreation, FoundLinkRecordRef, OptionalItem, TempAvailableQltyInspectSourceConfig, TempAlreadySearchedsQltyInspectSourceConfig, OptionalSpecificTemplate, RelatedProdOrderLine, TempQltyInspectionGenRule) then begin
                                 Found := true;
                                 TargetRecordRef := FoundLinkRecordRef;
                             end;

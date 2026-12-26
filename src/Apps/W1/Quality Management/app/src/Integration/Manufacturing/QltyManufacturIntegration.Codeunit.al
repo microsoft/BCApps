@@ -371,12 +371,17 @@ codeunit 20407 "Qlty. Manufactur. Integration"
     /// <param name="NewProdOrderRoutingLine">The production routing line after the change.</param>
     local procedure UpdateSourceDocumentForSpecificInspectionOnOperation(var QltyInspectionHeader: Record "Qlty. Inspection Header"; var TargetRecordRef: RecordRef; OldProdOrderRoutingLine: Record "Prod. Order Routing Line"; NewProdOrderRoutingLine: Record "Prod. Order Routing Line")
     var
+        RelatedProdOrderLine: Record "Prod. Order Line";
         OldStatusValue: Integer;
         NewStatusValue: Integer;
     begin
         OldStatusValue := OldProdOrderRoutingLine.Status.AsInteger();
         NewStatusValue := NewProdOrderRoutingLine.Status.AsInteger();
-        if not QltyTraversal.ApplySourceFields(TargetRecordRef, QltyInspectionHeader, false, true) then begin
+
+        // Lines of a family production order share the routing line, so keep the production order line that the inspection was created for.
+        RelatedProdOrderLine."Prod. Order No." := NewProdOrderRoutingLine."Prod. Order No.";
+        RelatedProdOrderLine."Line No." := QltyInspectionHeader."Source Document Line No.";
+        if not QltyTraversal.ApplySourceFields(TargetRecordRef, QltyInspectionHeader, false, true, RelatedProdOrderLine) then begin
             if QltyInspectionHeader."Source Type" = OldStatusValue then
                 QltyInspectionHeader."Source Type" := NewStatusValue;
 

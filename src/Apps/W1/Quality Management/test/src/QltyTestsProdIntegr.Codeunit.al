@@ -13,11 +13,15 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.Family;
+using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Setup;
+using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.QualityManagement.Configuration.GenerationRule;
 using Microsoft.QualityManagement.Configuration.SourceConfiguration;
 using Microsoft.QualityManagement.Configuration.Template;
 using Microsoft.QualityManagement.Document;
+using Microsoft.QualityManagement.Integration.Manufacturing;
 using Microsoft.QualityManagement.Setup;
 using Microsoft.Test.QualityManagement.TestLibraries;
 using System.TestLibraries.Utilities;
@@ -2297,6 +2301,221 @@ codeunit 139966 "Qlty. Tests - Prod. Integr."
         QltyInspectionTemplateHdr.Delete();
     end;
 
+    [Test]
+    procedure CreateInspectionOnAfterPostOutput_Family_LastOperation()
+    var
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        FirstProdOrderLine: Record "Prod. Order Line";
+        SecondProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+    begin
+        // [SCENARIO 15790] Posting output for two items of a family production order creates one inspection for each item
+        Initialize();
+
+        // [GIVEN] A generation rule for production order routing lines that is triggered when output is posted
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Routing Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOutputPost);
+
+        // [GIVEN] A released family production order with two items that share a routing with one operation
+        CreateFamilyProductionOrder("Production Order Status"::Released, 1, FirstProdOrderLine, SecondProdOrderLine);
+
+        // [GIVEN] An output journal with 5 units of the first item and 7 units of the second item
+        QltyInspectionUtility.CreateItemJournalTemplateAndBatch(Enum::"Item Journal Template Type"::Output, ItemJournalBatch);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, FirstProdOrderLine, '10', 5);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, SecondProdOrderLine, '10', 7);
+
+        // [WHEN] The output journal is posted
+        LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
+
+        // [THEN] Two inspections exist for the production order, one for each item with its own line number and output quantity
+        VerifyInspectionCountForProdOrder(FirstProdOrderLine."Prod. Order No.", 2);
+        VerifyInspectionForProdOrderLine(FirstProdOrderLine, '10', 5);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '10', 7);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+    end;
+
+    [Test]
+    procedure CreateInspectionOnAfterPostOutput_Family_IntermediateOperation()
+    var
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        FirstProdOrderLine: Record "Prod. Order Line";
+        SecondProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+    begin
+        // [SCENARIO 15790] Posting output on an operation that is not the last one creates one inspection for each item of a family production order
+        Initialize();
+
+        // [GIVEN] A generation rule for production order routing lines that is triggered when output is posted
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Routing Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOutputPost);
+
+        // [GIVEN] A released family production order with two items that share a routing with two operations
+        CreateFamilyProductionOrder("Production Order Status"::Released, 2, FirstProdOrderLine, SecondProdOrderLine);
+
+        // [GIVEN] An output journal for the first operation with 5 units of the first item and 7 units of the second item
+        QltyInspectionUtility.CreateItemJournalTemplateAndBatch(Enum::"Item Journal Template Type"::Output, ItemJournalBatch);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, FirstProdOrderLine, '10', 5);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, SecondProdOrderLine, '10', 7);
+
+        // [WHEN] The output journal is posted
+        LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
+
+        // [THEN] Two inspections exist for the production order, one for each item with its own line number and output quantity
+        VerifyInspectionCountForProdOrder(FirstProdOrderLine."Prod. Order No.", 2);
+        VerifyInspectionForProdOrderLine(FirstProdOrderLine, '10', 5);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '10', 7);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+    end;
+
+    [Test]
+    procedure CreateInspectionOnAfterPostOutput_Family_ProdOrderLineRule()
+    var
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        FirstProdOrderLine: Record "Prod. Order Line";
+        SecondProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+    begin
+        // [SCENARIO 15790] A generation rule for production order lines is matched with the posted line of a family production order
+        Initialize();
+
+        // [GIVEN] A generation rule for production order lines that is triggered when output is posted
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOutputPost);
+
+        // [GIVEN] A released family production order with two items that share a routing with two operations
+        CreateFamilyProductionOrder("Production Order Status"::Released, 2, FirstProdOrderLine, SecondProdOrderLine);
+
+        // [GIVEN] An output journal for the first operation with 7 units of the second item only
+        QltyInspectionUtility.CreateItemJournalTemplateAndBatch(Enum::"Item Journal Template Type"::Output, ItemJournalBatch);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, SecondProdOrderLine, '10', 7);
+
+        // [WHEN] The output journal is posted
+        LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
+
+        // [THEN] One inspection exists for the production order and it is for the second item
+        VerifyInspectionCountForProdOrder(SecondProdOrderLine."Prod. Order No.", 1);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '10', 7);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+    end;
+
+    [Test]
+    procedure CreateInspectionOnAfterPostOutput_SingleItem()
+    var
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        ProdOrderLine: Record "Prod. Order Line";
+        ItemJournalBatch: Record "Item Journal Batch";
+    begin
+        // [SCENARIO 15790] Posting output for a production order with a single item still creates one inspection
+        Initialize();
+
+        // [GIVEN] A generation rule for production order routing lines that is triggered when output is posted
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Routing Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOutputPost);
+
+        // [GIVEN] A released production order for one item that has a routing with one operation
+        CreateSingleItemProductionOrder("Production Order Status"::Released, 1, ProdOrderLine);
+
+        // [GIVEN] An output journal with 5 units of the item
+        QltyInspectionUtility.CreateItemJournalTemplateAndBatch(Enum::"Item Journal Template Type"::Output, ItemJournalBatch);
+        CreateOutputJournalLineForOperation(ItemJournalBatch, ProdOrderLine, '10', 5);
+
+        // [WHEN] The output journal is posted
+        LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
+
+        // [THEN] One inspection exists for the production order with the item, line number and output quantity
+        VerifyInspectionCountForProdOrder(ProdOrderLine."Prod. Order No.", 1);
+        VerifyInspectionForProdOrderLine(ProdOrderLine, '10', 5);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+    end;
+
+    [Test]
+    procedure CreateInspectionOnAfterRelease_Family()
+    var
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        FirstProdOrderLine: Record "Prod. Order Line";
+        SecondProdOrderLine: Record "Prod. Order Line";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+        ReleasedProdOrderNo: Code[20];
+    begin
+        // [SCENARIO 15790] Releasing a family production order creates one inspection for each item and operation
+        Initialize();
+
+        // [GIVEN] A generation rule for production order routing lines that is triggered when the production order is released
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Routing Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOrderRelease);
+
+        // [GIVEN] A firm planned family production order for 10 units of the first item and 20 units of the second item that share a routing with two operations
+        CreateFamilyProductionOrder("Production Order Status"::"Firm Planned", 2, FirstProdOrderLine, SecondProdOrderLine);
+
+        // [WHEN] The production order is released
+        ReleasedProdOrderNo := LibraryManufacturing.ChangeStatusFirmPlanToReleased(FirstProdOrderLine."Prod. Order No.");
+
+        // [THEN] Four inspections exist for the released production order, one for each item and operation with the quantity of its own line
+        FirstProdOrderLine.Get(FirstProdOrderLine.Status::Released, ReleasedProdOrderNo, FirstProdOrderLine."Line No.");
+        SecondProdOrderLine.Get(SecondProdOrderLine.Status::Released, ReleasedProdOrderNo, SecondProdOrderLine."Line No.");
+        VerifyInspectionCountForProdOrder(ReleasedProdOrderNo, 4);
+        VerifyInspectionForProdOrderLine(FirstProdOrderLine, '10', 10);
+        VerifyInspectionForProdOrderLine(FirstProdOrderLine, '20', 10);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '10', 20);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '20', 20);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    procedure UpdateReferences_Family_KeepsItemOfEachInspection()
+    var
+        QltyManagementSetup: Record "Qlty. Management Setup";
+        QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr.";
+        QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule";
+        FirstProdOrderLine: Record "Prod. Order Line";
+        SecondProdOrderLine: Record "Prod. Order Line";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+        QltySetupStorage: Codeunit "Library - Setup Storage";
+        ReleasedProdOrderNo: Code[20];
+    begin
+        // [SCENARIO 15790] Finishing a family production order keeps the item of each inspection when references are updated with the source
+        Initialize();
+
+        // [GIVEN] A generation rule for production order routing lines that is triggered when the production order is released
+        SetupProductionInspectionRule(QltyInspectionTemplateHdr, QltyInspectionGenRule, Database::"Prod. Order Routing Line", QltyInspectionGenRule."Production Order Trigger"::OnProductionOrderRelease);
+
+        // [GIVEN] Production Update Control is set to "Update when source changes"
+        QltySetupStorage.Save(Database::"Qlty. Management Setup");
+        QltyManagementSetup.Get();
+        QltyManagementSetup.Validate("Production Update Control", QltyManagementSetup."Production Update Control"::"Update when source changes");
+        QltyManagementSetup.Modify();
+
+        // [GIVEN] A released family production order with one inspection for each of its two items
+        CreateFamilyProductionOrder("Production Order Status"::"Firm Planned", 1, FirstProdOrderLine, SecondProdOrderLine);
+        ReleasedProdOrderNo := LibraryManufacturing.ChangeStatusFirmPlanToReleased(FirstProdOrderLine."Prod. Order No.");
+        VerifyInspectionCountForProdOrder(ReleasedProdOrderNo, 2);
+
+        // [WHEN] The production order is finished
+        LibraryManufacturing.ChangeStatusReleasedToFinished(ReleasedProdOrderNo);
+
+        // [THEN] Each inspection still has its own item, line number and quantity
+        FirstProdOrderLine.Get(FirstProdOrderLine.Status::Finished, ReleasedProdOrderNo, FirstProdOrderLine."Line No.");
+        SecondProdOrderLine.Get(SecondProdOrderLine.Status::Finished, ReleasedProdOrderNo, SecondProdOrderLine."Line No.");
+        VerifyInspectionCountForProdOrder(ReleasedProdOrderNo, 2);
+        VerifyInspectionForProdOrderLine(FirstProdOrderLine, '10', 10);
+        VerifyInspectionForProdOrderLine(SecondProdOrderLine, '10', 20);
+
+        QltyInspectionGenRule.Delete();
+        QltyInspectionTemplateHdr.Delete();
+        QltySetupStorage.Restore();
+    end;
+
     local procedure Initialize()
     begin
         if IsInitialized then
@@ -2320,6 +2539,124 @@ codeunit 139966 "Qlty. Tests - Prod. Integr."
         QltyInspectionGenRule."Template Code" := QltyInspectionTemplateHdr.Code;
         QltyInspectionGenRule."Source Table No." := Database::"Item Journal Line";
         QltyInspectionGenRule.Insert(true);
+    end;
+
+    local procedure SetupProductionInspectionRule(var QltyInspectionTemplateHdr: Record "Qlty. Inspection Template Hdr."; var QltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule"; SourceTableNo: Integer; QltyProductionOrderTrigger: Enum "Qlty. Production Order Trigger")
+    var
+        QltyManagementSetup: Record "Qlty. Management Setup";
+    begin
+        QltyInspectionUtility.EnsureSetupExists();
+
+        QltyManagementSetup.Get();
+        QltyManagementSetup."Inspection Creation Option" := QltyManagementSetup."Inspection Creation Option"::"Use existing open inspection if available";
+        QltyManagementSetup."Inspection Search Criteria" := QltyManagementSetup."Inspection Search Criteria"::"By Standard Source Fields";
+        QltyManagementSetup."Prod. trigger output condition" := QltyManagementSetup."Prod. trigger output condition"::OnAnyOutput;
+        QltyManagementSetup.Modify();
+
+        QltyInspectionUtility.CreateTemplate(QltyInspectionTemplateHdr, 1);
+        QltyInspectionGenRule.DeleteAll();
+        QltyInspectionUtility.CreatePrioritizedRule(QltyInspectionTemplateHdr, SourceTableNo, QltyInspectionGenRule);
+        QltyInspectionGenRule."Production Order Trigger" := QltyProductionOrderTrigger;
+        QltyInspectionGenRule.Modify();
+    end;
+
+    local procedure CreateFamilyProductionOrder(ProductionOrderStatus: Enum "Production Order Status"; NoOfOperations: Integer; var FirstProdOrderLine: Record "Prod. Order Line"; var SecondProdOrderLine: Record "Prod. Order Line")
+    var
+        FirstItem: Record Item;
+        SecondItem: Record Item;
+        Family: Record Family;
+        FamilyLine: Record "Family Line";
+        ProductionOrder: Record "Production Order";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+    begin
+        LibraryInventory.CreateItem(FirstItem);
+        LibraryInventory.CreateItem(SecondItem);
+
+        LibraryManufacturing.CreateFamily(Family);
+        Family.Validate("Routing No.", CreateCertifiedRouting(NoOfOperations));
+        Family.Modify(true);
+        LibraryManufacturing.CreateFamilyLine(FamilyLine, Family."No.", FirstItem."No.", 1);
+        LibraryManufacturing.CreateFamilyLine(FamilyLine, Family."No.", SecondItem."No.", 2);
+
+        LibraryManufacturing.CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrderStatus, "Prod. Order Source Type"::Family, Family."No.", 10);
+
+        FindProdOrderLineForItem(FirstProdOrderLine, ProductionOrder, FirstItem."No.");
+        FindProdOrderLineForItem(SecondProdOrderLine, ProductionOrder, SecondItem."No.");
+    end;
+
+    local procedure CreateSingleItemProductionOrder(ProductionOrderStatus: Enum "Production Order Status"; NoOfOperations: Integer; var ProdOrderLine: Record "Prod. Order Line")
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+    begin
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Routing No.", CreateCertifiedRouting(NoOfOperations));
+        Item.Modify(true);
+
+        LibraryManufacturing.CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrderStatus, "Prod. Order Source Type"::Item, Item."No.", 10);
+
+        FindProdOrderLineForItem(ProdOrderLine, ProductionOrder, Item."No.");
+    end;
+
+    local procedure CreateCertifiedRouting(NoOfOperations: Integer): Code[20]
+    var
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        WorkCenter: Record "Work Center";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+        OperationIndex: Integer;
+    begin
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        for OperationIndex := 1 to NoOfOperations do begin
+            LibraryManufacturing.CreateWorkCenterWithCalendar(WorkCenter);
+            LibraryManufacturing.CreateRoutingLine(RoutingHeader, RoutingLine, '', Format(OperationIndex * 10), RoutingLine.Type::"Work Center", WorkCenter."No.");
+        end;
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+        exit(RoutingHeader."No.");
+    end;
+
+    local procedure FindProdOrderLineForItem(var ProdOrderLine: Record "Prod. Order Line"; ProductionOrder: Record "Production Order"; ItemNo: Code[20])
+    begin
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.SetRange("Item No.", ItemNo);
+        ProdOrderLine.FindFirst();
+        ProdOrderLine.Reset();
+    end;
+
+    local procedure CreateOutputJournalLineForOperation(var ItemJournalBatch: Record "Item Journal Batch"; ProdOrderLine: Record "Prod. Order Line"; OperationNo: Code[10]; OutputQuantity: Decimal)
+    var
+        Item: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        Item.Get(ProdOrderLine."Item No.");
+        GenQltyProdOrderGenerator.CreateOutputJournal(Item, ProdOrderLine, ItemJournalBatch, ItemJournalLine, OutputQuantity);
+        ItemJournalLine.Validate("Operation No.", OperationNo);
+        ItemJournalLine.Validate("Output Quantity", OutputQuantity);
+        ItemJournalLine.Modify(true);
+    end;
+
+    local procedure VerifyInspectionCountForProdOrder(ProdOrderNo: Code[20]; ExpectedCount: Integer)
+    var
+        QltyInspectionHeader: Record "Qlty. Inspection Header";
+    begin
+        QltyInspectionHeader.SetRange("Source Document No.", ProdOrderNo);
+        LibraryAssert.AreEqual(ExpectedCount, QltyInspectionHeader.Count(), 'The number of inspections for the production order is not correct.');
+    end;
+
+    local procedure VerifyInspectionForProdOrderLine(ProdOrderLine: Record "Prod. Order Line"; OperationNo: Code[10]; ExpectedQuantity: Decimal)
+    var
+        QltyInspectionHeader: Record "Qlty. Inspection Header";
+    begin
+        QltyInspectionHeader.SetRange("Source Document No.", ProdOrderLine."Prod. Order No.");
+        QltyInspectionHeader.SetRange("Source Item No.", ProdOrderLine."Item No.");
+        QltyInspectionHeader.SetRange("Source Task No.", OperationNo);
+        LibraryAssert.AreEqual(1, QltyInspectionHeader.Count(), 'There should be one inspection for the item and operation.');
+
+        QltyInspectionHeader.FindFirst();
+        LibraryAssert.AreEqual(ProdOrderLine."Line No.", QltyInspectionHeader."Source Document Line No.", 'The inspection should refer to the production order line of the item.');
+        LibraryAssert.AreEqual(ExpectedQuantity, QltyInspectionHeader."Source Quantity (Base)", 'The inspection should have the quantity of the item.');
     end;
 
     local procedure EnsureGenPostingSetupForAssemblyExists(AssemblyHeader: Record "Assembly Header")
