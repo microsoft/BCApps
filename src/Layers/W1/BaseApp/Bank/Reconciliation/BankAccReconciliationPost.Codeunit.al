@@ -527,6 +527,7 @@ codeunit 370 "Bank Acc. Reconciliation Post"
         GenJnlLine."Allow Zero-Amount Posting" := true;
 
         GenJnlLine."Applies-to ID" := BankAccReconLine.GetAppliesToID();
+        OnPostPaymentApplicationsOnAfterSetAppliesToID(GenJnlLine, BankAccReconLine);
         if GLSetup."Journal Templ. Name Mandatory" then begin
             GLSetup.TestField("Bank Acc. Recon. Template Name");
             GLSetup.TestField("Bank Acc. Recon. Batch Name");
@@ -1126,6 +1127,16 @@ codeunit 370 "Bank Acc. Reconciliation Post"
     /// <param name="IsHandled">Indicates whether the event has been handled.</param>
     [IntegrationEvent(false, false)]
     local procedure OnBeforeHandlePaymentApplicationTransfer(var BankAccRecon: Record "Bank Acc. Reconciliation"; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Event raised after setting the applies-to ID on the general journal line when posting payment applications.
+    /// </summary>
+    /// <param name="GenJournalLine">The general journal line record.</param>
+    /// <param name="BankAccReconciliationLine">The bank account reconciliation line record.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnPostPaymentApplicationsOnAfterSetAppliesToID(var GenJournalLine: Record "Gen. Journal Line"; var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line")
     begin
     end;
 
