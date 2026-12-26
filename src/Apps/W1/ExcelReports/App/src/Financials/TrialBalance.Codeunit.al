@@ -400,6 +400,7 @@ codeunit 4410 "Trial Balance"
         DimensionValue: Record "Dimension Value";
     begin
         Clear(InsertedDimensionValues);
+        InsertedDimensionValues.SetCurrentKey(Code);
         if DimensionCode <> '' then
             InsertedDimensionValues.SetRange("Global Dimension No.", GlobalDimensionNo);
         InsertedDimensionValues.SetRange(Code, DimensionCode);
