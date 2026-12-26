@@ -318,17 +318,17 @@ codeunit 161300 "Create Italian Data"
                 1:
                     begin
                         PaymentLines."Payment %" := 33;
-                        Evaluate(PaymentLines."Due Date Calculation", '<30D + CM>');
+                        Evaluate(PaymentLines."Due Date Calculation", '<CM+1M+CM>');
                     end;
                 2:
                     begin
                         PaymentLines."Payment %" := 33;
-                        Evaluate(PaymentLines."Due Date Calculation", '<60D + CM>');
+                        Evaluate(PaymentLines."Due Date Calculation", '<CM+2M+CM>');
                     end;
                 3:
                     begin
                         PaymentLines."Payment %" := 34;
-                        Evaluate(PaymentLines."Due Date Calculation", '<90D + CM>');
+                        Evaluate(PaymentLines."Due Date Calculation", '<CM+3M+CM>');
                     end;
             end;
             Evaluate(PaymentLines."Discount Date Calculation", '<0D>');
