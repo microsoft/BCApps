@@ -277,16 +277,16 @@ report 210 "Blanket Sales Order"
                     column(PricesIncVAT_SalesHeaderCaption; "Sales Header".FieldCaption("Prices Including VAT"))
                     {
                     }
-                    column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+                    column(CompanyInfoBusinessIdCode; GetCompanyIdentityValue(1))
                     {
                     }
-                    column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+                    column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
                     {
                     }
-                    column(BusinessIdentityCodeCaption; BusinessIdentityCodeLbl)
+                    column(BusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
                     {
                     }
-                    column(RegisteredHomeCityCaption; RegisteredHomeCityLbl)
+                    column(RegisteredHomeCityCaption; GetCompanyIdentityValue(4))
                     {
                     }
                     dataitem(DimensionLoop1; "Integer")
@@ -974,8 +974,10 @@ report 210 "Blanket Sales Order"
         BillToContactPhoneNoLbl: Label 'Bill-to Contact Phone No.';
         BillToContactMobilePhoneNoLbl: Label 'Bill-to Contact Mobile Phone No.';
         BillToContactEmailLbl: Label 'Bill-to Contact E-Mail';
+#if not CLEAN30
         BusinessIdentityCodeLbl: Label 'Business Identity Code';
         RegisteredHomeCityLbl: Label 'Registered Home City';
+#endif
 
     protected var
         ShipmentMethod: Record "Shipment Method";
@@ -1047,5 +1049,44 @@ report 210 "Blanket Sales Order"
         ReferenceText := FormatDocument.SetText(SalesHeader."Your Reference" <> '', SalesHeader.FieldCaption("Your Reference"));
         VATNoText := FormatDocument.SetText(SalesHeader."VAT Registration No." <> '', SalesHeader.FieldCaption("VAT Registration No."));
     end;
-}
 
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#pragma warning disable AL0801
+            BusinessIdentityCode := CompanyInfo."Business Identity Code";
+            RegisteredHomeCity := CompanyInfo."Registered Home City";
+#pragma warning restore AL0801
+#pragma warning restore AL0432
+            BusinessIdentityCodeCaption := BusinessIdentityCodeLbl;
+            RegisteredHomeCityCaption := RegisteredHomeCityLbl;
+        end;
+#endif
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
+    end;
+}

@@ -6652,10 +6652,16 @@ table 36 "Sales Header"
     /// Returns legal statement from sales setup. Currently defined to return an empty value.
     /// </summary>
     /// <returns>Empty text.</returns>
-    procedure GetLegalStatement(): Text
+    procedure GetLegalStatement() Result: Text
     begin
         GetSalesSetup();
-        exit(SalesSetup.GetLegalStatement());
+        Result := SalesSetup.GetLegalStatement();
+        OnAfterGetLegalStatement(Rec, Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetLegalStatement(SalesHeader: Record "Sales Header"; var Result: Text)
+    begin
     end;
 
     /// <summary>

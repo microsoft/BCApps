@@ -35,8 +35,20 @@ codeunit 144010 "Company Field Report Test"
 
         LibraryReportDataset.Reset();
         CompanyInformation.FindFirst();
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
         CompanyInformation."Business Identity Code" := TenDigitsTxt + TenDigitsTxt;
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
         CompanyInformation."Registered Home City" := TenDigitsTxt + TenDigitsTxt + TenDigitsTxt + TenDigitsTxt + TenDigitsTxt;
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
         CompanyInformation.Modify();
 
         SalesAndReceivablesSetup.Get();
@@ -183,8 +195,20 @@ codeunit 144010 "Company Field Report Test"
                         LibraryReportDataset.GetElementValueInCurrentRow('CompanyInfoRegHomeCity', CompanyInfoRegHomeCity);
                     end;
             end;
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
             Assert.AreEqual(CompanyInformation."Business Identity Code", CompanyInfoBusinessIdCode, 'Incorrect BusinessIdentityCode');
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
             Assert.AreEqual(CompanyInformation."Registered Home City", CompanyInfoRegHomeCity, 'Incorrect RegisteredHomeCity');
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
         end;
     end;
 

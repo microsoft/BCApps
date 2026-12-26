@@ -654,17 +654,20 @@ codeunit 134600 "Report Layout Test"
     procedure GetCompanyRegistationNo()
     var
         CompanyInformation: Record "Company Information";
+        CompanyInformationRef: RecordRef;
+        BusinessIdentityCodeRef: FieldRef;
     begin
         // [FEATURE] [Company Information] [UT]
         // [SCENARIO 375887] GetRegistrationNumber and GetRegistrationNumberLbl should return "Business Identity Code" and its caption
         CompanyInformation.Get();
-        CompanyInformation.Validate(
-          "Business Identity Code",
-          LibraryUtility.GenerateRandomCode(CompanyInformation.FieldNo("Business Identity Code"), DATABASE::"Company Information"));
-        CompanyInformation.Modify();
-        Assert.AreEqual(CompanyInformation."Business Identity Code", CompanyInformation.GetRegistrationNumber(), WrongRegNoErr);
+        CompanyInformationRef.GetTable(CompanyInformation);
+        BusinessIdentityCodeRef := CompanyInformationRef.Field(13401);
+        BusinessIdentityCodeRef.Validate(LibraryUtility.GenerateRandomCode(13401, DATABASE::"Company Information"));
+        CompanyInformationRef.Modify();
+        CompanyInformation.Get();
+        Assert.AreEqual(Format(BusinessIdentityCodeRef.Value), CompanyInformation.GetRegistrationNumber(), WrongRegNoErr);
         Assert.AreEqual(
-          CompanyInformation.FieldCaption("Business Identity Code"), CompanyInformation.GetRegistrationNumberLbl(), WrongRegNoLblErr);
+          BusinessIdentityCodeRef.Caption, CompanyInformation.GetRegistrationNumberLbl(), WrongRegNoLblErr);
     end;
 
     [Test]

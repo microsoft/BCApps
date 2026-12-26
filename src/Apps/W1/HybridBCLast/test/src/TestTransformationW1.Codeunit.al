@@ -9,6 +9,142 @@ codeunit 139666 "Test Transformation W1"
         LibraryHybridBCLast: Codeunit "Library - Hybrid BC Last";
         CountryCodeTxt: Label 'W1', Locked = true;
         ProductIdTxt: Label 'DynamicsBCLast', Locked = true;
+        FICoreAppIdTok: Label '8038abf4-6fc9-4212-ac03-1137b06ca8ca', Locked = true;
+
+    [Test]
+    procedure VerifyCompanyIdentityMappingPolicy()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Finnish mappings are registered only in the supported country, schema mode, and installed-app context.
+        InitializeCompanyIdentityMappings();
+
+        // [GIVEN] Default mappings are initialized for the current environment.
+        // [WHEN] Finnish company identity endpoints are inspected.
+        // [THEN] Their registration follows the country and ownership lifecycle.
+        VerifyCompanyIdentityMappings();
+    end;
+
+    [Test]
+    procedure VerifyCompanyIdentityMappingRegistrationIsIdempotent()
+    var
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Registering mappings twice does not duplicate Finnish identity fields.
+        InitializeCompanyIdentityMappings();
+
+        // [GIVEN] Default mappings have already been registered.
+        // [WHEN] Registration is repeated without resetting mappings.
+        HybridCloudManagement.RestoreDefaultMigrationTableMappings(false);
+
+        // [THEN] Each supported field still has exactly one mapping.
+        VerifyCompanyIdentityMappings();
+    end;
+
+    [Test]
+    procedure VerifyCompanyIdentityMappingsAreRestoredAfterReset()
+    var
+        TableFieldMappings: Record "Table Field Mappings";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Resetting mappings restores the Finnish endpoints when applicable.
+        InitializeCompanyIdentityMappings();
+
+        // [GIVEN] Finnish mappings have been removed.
+        TableFieldMappings.SetRange("To APP ID", FICoreAppIdTok);
+        TableFieldMappings.DeleteAll();
+
+        // [WHEN] Default mappings are reset.
+        HybridCloudManagement.RestoreDefaultMigrationTableMappings(true);
+
+        // [THEN] The supported endpoints are restored exactly once.
+        VerifyCompanyIdentityMappings();
+    end;
+
+    [Test]
+    procedure VerifyCompanyIdentityMappingsAreNotAddedForOtherProducts()
+    var
+        TableFieldMappings: Record "Table Field Mappings";
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] An unrelated migration product does not register Finnish company identity mappings.
+        InitializeCompanyIdentityMappings();
+
+        // [GIVEN] No Finnish mappings remain and a different migration product is selected.
+        TableFieldMappings.SetRange("To APP ID", FICoreAppIdTok);
+        TableFieldMappings.DeleteAll();
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Product ID" := '';
+        IntelligentCloudSetup.Modify();
+
+        // [WHEN] Default mappings are registered.
+        HybridCloudManagement.RestoreDefaultMigrationTableMappings(false);
+
+        // [THEN] No Finnish mappings are added for the other product.
+        Assert.RecordIsEmpty(TableFieldMappings, 'Finnish mappings leaked into another migration product.');
+    end;
+
+    local procedure InitializeCompanyIdentityMappings()
+    var
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+    begin
+        LibraryHybridBCLast.InitializeMapping(14.5);
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Product ID" := ProductIdTxt;
+        IntelligentCloudSetup.Modify();
+        HybridCloudManagement.RestoreDefaultMigrationTableMappings(true);
+    end;
+
+    local procedure VerifyCompanyIdentityMappings()
+    var
+        TableFieldMappings: Record "Table Field Mappings";
+    begin
+        TableFieldMappings.SetRange("To APP ID", FICoreAppIdTok);
+        Assert.AreEqual(GetExpectedCompanyIdentityMappingCount(), TableFieldMappings.Count(), 'Incorrect country/app mapping scope.');
+        if GetExpectedCompanyIdentityMappingCount() = 0 then
+            exit;
+
+        VerifyCompanyIdentityFieldMapping('Business Identity Code');
+        VerifyCompanyIdentityFieldMapping('Registered Home City');
+    end;
+
+    local procedure VerifyCompanyIdentityFieldMapping(FieldName: Text[150])
+    var
+        TableFieldMappings: Record "Table Field Mappings";
+        BaseAppId: Guid;
+    begin
+        TableFieldMappings.SetRange("To APP ID", FICoreAppIdTok);
+        TableFieldMappings.SetRange("To Table Field Name", FieldName);
+        Assert.AreEqual(1, TableFieldMappings.Count(), 'Missing or duplicated Finnish field mapping.');
+        TableFieldMappings.FindFirst();
+        BaseAppId := '437dbf0e-84ff-417a-965d-ed2bb9650972';
+        Assert.AreEqual(BaseAppId, TableFieldMappings."From APP ID", 'Incorrect historical owner.');
+        Assert.AreEqual('Company Information', TableFieldMappings."From Table Name", 'Incorrect historical table.');
+        Assert.AreEqual(FieldName, TableFieldMappings."From Table Field Name", 'Incorrect historical field.');
+        Assert.IsFalse(TableFieldMappings."From Is Extension Table", 'Historical field was not a BaseApp table field.');
+        Assert.IsTrue(TableFieldMappings."To Is Extension Table", 'Destination must be an extension field.');
+        Assert.AreEqual('Company Information', TableFieldMappings."To Base Table Name", 'Incorrect destination base table.');
+        Assert.AreEqual(30, TableFieldMappings."Applies From BC Major Release", 'Incorrect ownership-transfer release.');
+        Assert.IsTrue(TableFieldMappings."Per Company", 'Company-specific identity lost its company scope.');
+    end;
+
+    local procedure GetExpectedCompanyIdentityMappingCount(): Integer
+#if CLEAN30
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+        InstalledApp: Record "NAV App Installed App";
+#endif
+    begin
+#if CLEAN30
+        if (EnvironmentInformation.GetApplicationFamily() = 'FI') and InstalledApp.Get(FICoreAppIdTok) then
+            exit(2);
+#endif
+        exit(0);
+    end;
 
     [Test]
     procedure VerifyMappedTablesStaged()

@@ -35,10 +35,14 @@ report 13400 "G/L Register FI"
             column(CompanyName; COMPANYPROPERTY.DisplayName())
             {
             }
+#pragma warning disable AL0801
             column(CompanyInfoRegisteredHomeCity; CompanyInfo."Registered Home City")
+#pragma warning restore AL0801
             {
             }
+#pragma warning disable AL0801
             column(CompanyInfoBusinessIdentityCode; CompanyInfo."Business Identity Code")
+#pragma warning restore AL0801
             {
             }
             column(PostingDate_GLEntry; "Posting Date")

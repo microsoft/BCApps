@@ -158,10 +158,16 @@ codeunit 13411 "FICore InitReport Subscribers"
     begin
         CompanyInformation.Get();
 
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
         BusinessIdentityCodeTxt := CompanyInformation."Business Identity Code";
         BusinessIdentityCodeLbl := CompanyInformation.FieldCaption(CompanyInformation."Business Identity Code");
         RegisteredHomeCityTxt := CompanyInformation."Registered Home City";
         RegisteredHomeCityLbl := CompanyInformation.FieldCaption(CompanyInformation."Registered Home City");
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
         ServiceSuppliesCode4CaptionTxt := ServiceSuppliesCode4CaptionLbl;
     end;
 
@@ -171,7 +177,13 @@ codeunit 13411 "FICore InitReport Subscribers"
     begin
         CompanyInformation.Get();
 
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
         LegalOfficeTxt := CompanyInformation."Registered Home City";
         LegalOfficeLbl := CompanyInformation.FieldCaption(CompanyInformation."Registered Home City");
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
     end;
 }

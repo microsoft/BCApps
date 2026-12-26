@@ -118,16 +118,16 @@ report 1115 "Resource - Price List"
             column(WorkTypeDescriptionCaption; WorkTypeDescriptionCaptionLbl)
             {
             }
-            column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+            column(CompanyInfoBusinessIdCode; GetCompanyIdentityValue(1))
             {
             }
-            column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+            column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
             {
             }
-            column(CompanyInfoBusinessIdentityCodeCaption; CompanyInfoBusinessIdentityCodeLbl)
+            column(CompanyInfoBusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
             {
             }
-            column(CompanyInfoRegisteredHomeCityCaption; CompanyInfoRegisteredHomeCityLbl)
+            column(CompanyInfoRegisteredHomeCityCaption; GetCompanyIdentityValue(4))
             {
             }
             dataitem("Integer"; "Integer")
@@ -308,8 +308,10 @@ report 1115 "Resource - Price List"
         WorkTypeCaptionLbl: Label 'Work Type';
         ResourceNameCaptionLbl: Label 'Resource Name';
         WorkTypeDescriptionCaptionLbl: Label 'Work Type Description';
+#if not CLEAN30
         CompanyInfoBusinessIdentityCodeLbl: Label 'Business Identity Code';
         CompanyInfoRegisteredHomeCityLbl: Label 'Registered Home City';
+#endif
 
     local procedure FindWorkTypes()
     begin
@@ -327,5 +329,45 @@ report 1115 "Resource - Price List"
     procedure InitializeRequest(CurrencyCodeFrom: Code[10])
     begin
         Currency.Code := CurrencyCodeFrom;
+    end;
+
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#pragma warning disable AL0801
+            BusinessIdentityCode := CompanyInfo."Business Identity Code";
+            RegisteredHomeCity := CompanyInfo."Registered Home City";
+#pragma warning restore AL0801
+#pragma warning restore AL0432
+            BusinessIdentityCodeCaption := CompanyInfoBusinessIdentityCodeLbl;
+            RegisteredHomeCityCaption := CompanyInfoRegisteredHomeCityLbl;
+        end;
+#endif
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
     end;
 }
