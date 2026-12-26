@@ -124,6 +124,11 @@ codeunit 1005 "Job Calculate Batches"
         if Job.Blocked = Job.Blocked::All then
             Job.TestBlocked();
         JT.Find();
+          IsHandled := false;
+        OnBeforeChangePlanningDates(IsHandled,JT,ScheduleLine,ContractLine,PeriodLength,FixedDate,StartingDate,EndingDate);
+            if IsHandled then
+                exit;
+
         JobPlanningLine.SetCurrentKey("Job No.", "Job Task No.");
         JobPlanningLine.SetRange("Job No.", Job."No.");
         JobPlanningLine.SetRange("Job Task No.", JT."Job Task No.");
@@ -150,6 +155,8 @@ codeunit 1005 "Job Calculate Batches"
                     JobPlanningLine.Modify();
                 end;
             until JobPlanningLine.Next() = 0;
+
+        OnAfterChangePlanningDates(JT,ScheduleLine,ContractLine,PeriodLength,FixedDate,StartingDate,EndingDate);
     end;
 
     procedure ChangeCurrencyDates(JT: Record "Job Task"; scheduleLine: Boolean; ContractLine: Boolean; PeriodLength: DateFormula; FixedDate: Date; StartingDate: Date; EndingDate: Date)
@@ -558,6 +565,15 @@ codeunit 1005 "Job Calculate Batches"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeEndCreateInvoice(var NoOfInvoices: Integer; var IsHandled: Boolean)
+    begin
+    end;
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeChangePlanningDates(var IsHandled: Boolean; JT: Record "Job Task"; ScheduleLine: Boolean; ContractLine: Boolean; PeriodLength: DateFormula; FixedDate: Date; StartingDate: Date; EndingDate: Date)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterChangePlanningDates(JT: Record "Job Task"; ScheduleLine: Boolean; ContractLine: Boolean; PeriodLength: DateFormula; FixedDate: Date; StartingDate: Date; EndingDate: Date)
     begin
     end;
 }
