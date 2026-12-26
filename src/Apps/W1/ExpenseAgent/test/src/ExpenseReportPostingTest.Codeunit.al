@@ -7202,7 +7202,7 @@ codeunit 148302 "Expense Report Posting Test"
         // [WHEN] Release and Post Expense Report.
         ReleaseAndPostExpenseReport(ExpenseReportHeader);
 
-        // [THEN] Verify that the Posted Expense Report Line retains the non-refundable amount without reimbursement.
+        // [THEN] Verify that the Posted Expense Report Line retains the non-refundable amount as a negative Reimbursable Amount.
         FindPostedExpenseReport(PostedExpenseReportHeader, Expense);
         FindPostedExpenseReportLine(PostedExpenseReportLine, Expense);
         Assert.AreEqual(
@@ -7212,8 +7212,8 @@ codeunit 148302 "Expense Report Posting Test"
             false, PostedExpenseReportLine.Refundable,
             StrSubstNo(ValueMustBeEqualErr, PostedExpenseReportLine.FieldCaption(Refundable), false, PostedExpenseReportLine.TableCaption()));
         Assert.AreEqual(
-            0, PostedExpenseReportLine."Reimbursable Amount",
-            StrSubstNo(ValueMustBeEqualErr, PostedExpenseReportLine.FieldCaption("Reimbursable Amount"), 0, PostedExpenseReportLine.TableCaption()));
+            -Amount, PostedExpenseReportLine."Reimbursable Amount",
+            StrSubstNo(ValueMustBeEqualErr, PostedExpenseReportLine.FieldCaption("Reimbursable Amount"), -Amount, PostedExpenseReportLine.TableCaption()));
 
         // [THEN] Verify that the Expense is linked to the Posted Expense Report.
         Expense.Get(Expense."No.");
@@ -7274,7 +7274,7 @@ codeunit 148302 "Expense Report Posting Test"
         // [WHEN] Release and Post Expense Report.
         ReleaseAndPostExpenseReport(ExpenseReportHeader);
 
-        // [THEN] Verify that the Posted Expense Report Line is created without an attached Expense or reimbursement.
+        // [THEN] Verify that the Posted Expense Report Line is created without an attached Expense and with a negative Reimbursable Amount (LCY).
         FindPostedExpenseReport(PostedExpenseReportHeader, ExpenseUser);
         PostedExpenseReportLine.Get(PostedExpenseReportHeader."No.", ExpenseReportLine."Line No.");
         Assert.AreEqual(
@@ -7283,9 +7283,9 @@ codeunit 148302 "Expense Report Posting Test"
         Assert.AreEqual(
             Amount, PostedExpenseReportLine.Amount,
             StrSubstNo(ValueMustBeEqualErr, PostedExpenseReportLine.FieldCaption(Amount), Amount, PostedExpenseReportLine.TableCaption()));
-        Assert.AreEqual(
-            0, PostedExpenseReportLine."Reimbursable Amount (LCY)",
-            StrSubstNo(ValueMustBeEqualErr, PostedExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), 0, PostedExpenseReportLine.TableCaption()));
+        Assert.IsTrue(
+            PostedExpenseReportLine."Reimbursable Amount (LCY)" < 0,
+            'The Reimbursable Amount (LCY) of a non-refundable Employee Paid line must be negative.');
 
         // [THEN] Verify that no G/L, Employee, Expense or Job Ledger Entries are created.
         VerifyRecordCountOfGLEntry(PostedExpenseReportHeader, 0);
