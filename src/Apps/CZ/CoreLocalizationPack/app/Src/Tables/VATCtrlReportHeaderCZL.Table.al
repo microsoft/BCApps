@@ -99,7 +99,6 @@ table 31106 "VAT Ctrl. Report Header CZL"
             trigger OnValidate()
             begin
                 TestModifyAllowed();
-
                 if "Start Date" <> xRec."Start Date" then
                     if LineExists() then
                         Error(ChangeNotPosibleLineExistErr, FieldCaption("Start Date"));
@@ -113,7 +112,6 @@ table 31106 "VAT Ctrl. Report Header CZL"
             trigger OnValidate()
             begin
                 TestModifyAllowed();
-
                 if "End Date" <> xRec."End Date" then
                     if LineExists() then
                         Error(ChangeNotPosibleLineExistErr, FieldCaption("End Date"));
@@ -141,7 +139,6 @@ table 31106 "VAT Ctrl. Report Header CZL"
             trigger OnValidate()
             begin
                 TestModifyAllowed();
-
                 if "VAT Statement Template Name" <> xRec."VAT Statement Template Name" then begin
                     "VAT Statement Name" := '';
                     if LineExists() then
@@ -158,7 +155,6 @@ table 31106 "VAT Ctrl. Report Header CZL"
             trigger OnValidate()
             begin
                 TestModifyAllowed();
-
                 if "VAT Statement Name" <> xRec."VAT Statement Name" then
                     if LineExists() then
                         Error(ChangeNotPosibleLineExistErr, FieldCaption("VAT Statement Name"));
@@ -207,14 +203,14 @@ table 31106 "VAT Ctrl. Report Header CZL"
     begin
         if "No." = '' then begin
             NoSeriesCode := GetNoSeriesCode();
-                "No. Series" := NoSeriesCode;
-                if NoSeries.AreRelated("No. Series", xRec."No. Series") then
-                    "No. Series" := xRec."No. Series";
+            "No. Series" := NoSeriesCode;
+            if NoSeries.AreRelated("No. Series", xRec."No. Series") then
+                "No. Series" := xRec."No. Series";
+            "No." := NoSeries.GetNextNo("No. Series");
+            VATCtrlReportHeader.ReadIsolation(ReadIsolation::ReadUncommitted);
+            VATCtrlReportHeader.SetLoadFields("No.");
+            while VATCtrlReportHeader.Get("No.") do
                 "No." := NoSeries.GetNextNo("No. Series");
-                VATCtrlReportHeader.ReadIsolation(ReadIsolation::ReadUncommitted);
-                VATCtrlReportHeader.SetLoadFields("No.");
-                while VATCtrlReportHeader.Get("No.") do
-                    "No." := NoSeries.GetNextNo("No. Series");
         end;
         InitRecord();
     end;
@@ -291,7 +287,6 @@ table 31106 "VAT Ctrl. Report Header CZL"
     begin
         if ("Start Date" = 0D) or ("End Date" = 0D) then
             exit;
-
         if "Start Date" >= "End Date" then
             Error(DateMustBeErr, FieldCaption("Start Date"), FieldCaption("End Date"));
     end;
@@ -386,5 +381,10 @@ table 31106 "VAT Ctrl. Report Header CZL"
     begin
         TestField(Status, Status::Released);
         VATCtrlRepExpRunnerCZL.ExportToXMLBlob(Rec, TempBlob);
+    end;
+
+    internal procedure CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL: Enum "VAT Ctrl. Report Corect. CZL")
+    begin
+        VATCtrlReportMgtCZL.CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL, Rec."VAT Control Report XML Format");
     end;
 }
