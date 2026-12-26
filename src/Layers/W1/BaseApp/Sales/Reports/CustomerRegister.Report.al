@@ -96,6 +96,15 @@ report 103 "Customer Register"
             column(G_L_Register__No__Caption; G_L_Register__No__CaptionLbl)
             {
             }
+            column(RemainingAmountCaption; RemainingAmountCaptionLbl)
+            {
+            }
+            column(OriginalAmountLCYCaption; OriginalAmountLCYCaptionLbl)
+            {
+            }
+            column(CustVATRegistrationNoCaption; Cust.FieldCaption("VAT Registration No."))
+            {
+            }
             column(TotalCaption; TotalCaptionLbl)
             {
             }
@@ -136,6 +145,7 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Currency_Code_; "Currency Code")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Applies_to_Doc__No__; "Applies-to Doc. No.")
                 {
@@ -145,6 +155,26 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Entry_No__; "Entry No.")
                 {
+                }
+                column(ExternalDocumentNo; "External Document No.")
+                {
+                    IncludeCaption = true;
+                }
+                column(RemainingAmount; RemainingAmount)
+                {
+                    AutoFormatExpression = "Currency Code";
+                    AutoFormatType = 1;
+                }
+                column(OriginalAmountLCY; OriginalAmountLCY)
+                {
+                    AutoFormatType = 1;
+                }
+                column(CustVATRegistrationNo; Cust."VAT Registration No.")
+                {
+                }
+                column(ICPartnerCode; "IC Partner Code")
+                {
+                    IncludeCaption = true;
                 }
                 column(CustDebitAmountLCY_Control65; CustDebitAmountLCY)
                 {
@@ -182,6 +212,13 @@ report 103 "Customer Register"
                     end else
                         CustAmount := DtldCustLedgEntry.Amount;
 
+                    if PrintAmountsInLCY then
+                        RemainingAmount := "Remaining Amt. (LCY)"
+                    else
+                        RemainingAmount := "Remaining Amount";
+
+                    // Per entry, always in LCY, regardless of the Show Amounts in LCY option. Not accumulated like CustAmountLCY.
+                    OriginalAmountLCY := DtldCustLedgEntry."Amount (LCY)";
                     CustAmountLCY := DtldCustLedgEntry."Amount (LCY)";
                     CustDebitAmountLCY := DtldCustLedgEntry."Debit Amount (LCY)";
                     CustCreditAmountLCY := DtldCustLedgEntry."Credit Amount (LCY)";
@@ -194,6 +231,7 @@ report 103 "Customer Register"
                 begin
                     SetRange("Entry No.", "G/L Register"."From Entry No.", "G/L Register"."To Entry No.");
                     SetFilter("G/L Register No.", '0|%1', "G/L Register"."No.");
+                    SetAutoCalcFields("Remaining Amount", "Remaining Amt. (LCY)");
                     ClearAmounts();
                 end;
             }
@@ -207,6 +245,8 @@ report 103 "Customer Register"
 
     requestpage
     {
+        AboutTitle = 'About Customer Register';
+        AboutText = 'Review posted customer ledger entries grouped by G/L register. See posting date, document, customer, original and remaining amounts, and the debit, credit, and total amounts in LCY for each register.';
         SaveValues = true;
 
         layout
@@ -239,10 +279,55 @@ report 103 "Customer Register"
             LayoutFile = './Sales/Reports/CustomerRegister.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
+        layout(Excel)
+        {
+            Type = Excel;
+            LayoutFile = './Sales/Reports/CustomerRegister.xlsx';
+            Caption = 'Customer Register Excel';
+            Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
+        }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Sales/Reports/CustomerRegisterBody.docx';
+            Caption = 'Body-only: Customer Register Word';
+            Summary = 'Landscape orientated. Lists customer ledger entries grouped by G/L register with posting date, document, customer, original and remaining amounts, and totals in LCY.';
+        }
     }
 
     labels
     {
+        CustomerRegisterLabel = 'Customer Register';
+        CustomerRegisterPrint = 'Customer Register (Print)', MaxLength = 31, Comment = 'Excel worksheet name.';
+        CustomerRegisterAnalysis = 'Customer Register (Analysis)', MaxLength = 31, Comment = 'Excel worksheet name.';
+        DataRetrieved = 'Data retrieved:';
+        RegisterNoLabel = 'Register No.';
+        PostingDateLabel = 'Posting Date';
+        DueDateLabel = 'Due Date';
+        DocumentTypeLabel = 'Document Type';
+        DocumentNoLabel = 'Document No.';
+        DescriptionLabel = 'Description';
+        CustomerNoLabel = 'Customer No.';
+        AppliesToDocNoLabel = 'Applies-to Doc. No.';
+        EntryNoLabel = 'Entry No.';
+        CustomerNameLabel = 'Name';
+        AmountLabel = 'Original Amount';
+        RemainingAmountLabel = 'Remaining Amount';
+        OriginalAmountLCYLabel = 'Original Amount (LCY)';
+        VATRegistrationNoLabel = 'VAT Registration No.';
+        DebitLCYLabel = 'Debit (LCY)';
+        CreditLCYLabel = 'Credit (LCY)';
+        TotalLCYLabel = 'Total (LCY)';
+        TotalsLabel = 'Total';
+        // About the report labels
+        AboutTheReportLabel = 'About the report';
+        EnvironmentLabel = 'Environment';
+        CompanyLabel = 'Company';
+        UserLabel = 'User';
+        RunOnLabel = 'Run on';
+        ReportNameLabel = 'Report name';
+        DocumentationLabel = 'Documentation';
     }
 
     trigger OnPreReport()
@@ -257,6 +342,8 @@ report 103 "Customer Register"
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         GLRegFilter: Text;
         CustAmount: Decimal;
+        RemainingAmount: Decimal;
+        OriginalAmountLCY: Decimal;
         CustAmountLCY: Decimal;
         CustDebitAmountLCY: Decimal;
         CustCreditAmountLCY: Decimal;
@@ -271,6 +358,8 @@ report 103 "Customer Register"
         Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl: Label 'Applies-to Doc. No.';
         Cust__Ledger_Entry__Due_Date_CaptionLbl: Label 'Due Date';
         G_L_Register__No__CaptionLbl: Label 'Register No.';
+        RemainingAmountCaptionLbl: Label 'Remaining Amount';
+        OriginalAmountLCYCaptionLbl: Label 'Original Amount (LCY)';
         TotalCaptionLbl: Label 'Total';
         CustDebitAmountLCYCaptionLbl: Label 'Debit (LCY)';
         CustCreditAmountLCYCaptionLbl: Label 'Credit (LCY)';
