@@ -516,25 +516,27 @@ codeunit 20508 "Subc. Price Management"
                 RequisitionLine."Subc. UoM for Pricelist" := '';
                 RequisitionLine."Base UM Qty/PL UM Qty" := 1;
                 RequisitionLine."PL UM Qty/Base UM Qty" := 1;
-                exit;
+            end else begin
+                PriceListCost *= CostFactor;
+                if PriceListCost <> 0 then begin
+                    ConvertPriceToUOM(RequisitionLine."Unit of Measure Code", RequisitionLine.GetQuantityForUOM(), PriceListUOM, PriceListQtyPerUOM, PriceListCost, DirectCost);
+                    ConvertPriceToCurrency(RequisitionLine."Currency Code", SubcontractorPrice."Currency Code", PriceListCost, DirectCost);
+                end;
+                RequisitionLine."Direct Unit Cost" := DirectCost;
+                RequisitionLine."Subc. Pricelist Cost" := PriceListCost;
+                RequisitionLine."Subc. UoM for Pricelist" := PriceListUOM;
+                RequisitionLine."Base UM Qty/PL UM Qty" := PriceListQtyPerUOM;
+                if RequisitionLine."Base UM Qty/PL UM Qty" = 0 then
+                    RequisitionLine."Base UM Qty/PL UM Qty" := 1;
+                if RequisitionLine."Unit of Measure Code" = RequisitionLine."Subc. UoM for Pricelist" then
+                    RequisitionLine."PL UM Qty/Base UM Qty" := RequisitionLine.Quantity
+                else
+                    RequisitionLine."PL UM Qty/Base UM Qty" := RequisitionLine.GetQuantityBase() / RequisitionLine."Base UM Qty/PL UM Qty";
+                if RequisitionLine."PL UM Qty/Base UM Qty" = 0 then
+                    RequisitionLine."PL UM Qty/Base UM Qty" := 1;
             end;
-            PriceListCost *= CostFactor;
-            if PriceListCost <> 0 then begin
-                ConvertPriceToUOM(RequisitionLine."Unit of Measure Code", RequisitionLine.GetQuantityForUOM(), PriceListUOM, PriceListQtyPerUOM, PriceListCost, DirectCost);
-                ConvertPriceToCurrency(RequisitionLine."Currency Code", SubcontractorPrice."Currency Code", PriceListCost, DirectCost);
-            end;
-            RequisitionLine."Direct Unit Cost" := DirectCost;
-            RequisitionLine."Subc. Pricelist Cost" := PriceListCost;
-            RequisitionLine."Subc. UoM for Pricelist" := PriceListUOM;
-            RequisitionLine."Base UM Qty/PL UM Qty" := PriceListQtyPerUOM;
-            if RequisitionLine."Base UM Qty/PL UM Qty" = 0 then
-                RequisitionLine."Base UM Qty/PL UM Qty" := 1;
-            if RequisitionLine."Unit of Measure Code" = RequisitionLine."Subc. UoM for Pricelist" then
-                RequisitionLine."PL UM Qty/Base UM Qty" := RequisitionLine.Quantity
-            else
-                RequisitionLine."PL UM Qty/Base UM Qty" := RequisitionLine.GetQuantityBase() / RequisitionLine."Base UM Qty/PL UM Qty";
-            if RequisitionLine."PL UM Qty/Base UM Qty" = 0 then
-                RequisitionLine."PL UM Qty/Base UM Qty" := 1;
+
+            OnAfterGetSubcPriceForReqLine(SubcontractorPrice, RequisitionLine, FixedUOM, CostFactor, DirectCost, PriceListCost, PriceListQty, PriceListQtyPerUOM);
         end;
     end;
 
@@ -770,6 +772,11 @@ codeunit 20508 "Subc. Price Management"
 
     [IntegrationEvent(false, false)]
     local procedure OnGetSubcPriceForReqLineOnAfterSetFilters(var SubcontractorPrice: Record "Subcontractor Price"; var RequisitionLine: Record "Requisition Line"; FixedUnitOfMeasureCode: Code[10])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetSubcPriceForReqLine(SubcontractorPrice: Record "Subcontractor Price"; var RequisitionLine: Record "Requisition Line"; FixedUnitOfMeasureCode: Code[10]; CostFactor: Decimal; DirectCost: Decimal; PriceListCost: Decimal; PriceListQuantity: Decimal; PriceListQuantityPerUnitOfMeasure: Decimal)
     begin
     end;
 }
