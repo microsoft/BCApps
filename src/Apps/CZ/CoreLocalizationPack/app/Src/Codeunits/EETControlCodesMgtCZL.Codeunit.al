@@ -69,7 +69,7 @@ codeunit 31099 "EET Control Codes Mgt. CZL"
         exit(
             StrSubstNo(SignatureCodePlainTextTok,
                 EETEntryCZL."VAT Registration No.",
-                EETEntryCZL.GetBusinessPremisesId(),
+                EETEntryCZL.GetBusinessPremisesUnitId(),
                 EETEntryCZL."Cash Register Code",
                 EETEntryCZL."Receipt Serial No.",
                 EETServiceManagementCZL.FormatDateTime(EETEntryCZL."Created At"),
