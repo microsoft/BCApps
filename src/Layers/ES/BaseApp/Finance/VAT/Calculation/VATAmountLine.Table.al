@@ -791,30 +791,24 @@ table 290 "VAT Amount Line"
     /// <param name="NewVATBaseDiscPct">VAT base discount percentage</param>
     procedure SetInvoiceDiscountPercent(NewInvoiceDiscountPct: Decimal; NewCurrencyCode: Code[10]; NewPricesIncludingVAT: Boolean; CalcInvDiscPerVATID: Boolean; NewVATBaseDiscPct: Decimal)
     var
+        DiscountGLSetup: Record "General Ledger Setup";
         PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         NewRemainder: Decimal;
+        NewInvoiceDiscountAmount: Decimal;
     begin
         InitGlobals(NewCurrencyCode, false);
-        GLSetup.Get();
         if Find('-') then begin
+            PaymentDiscountContextMgt.CheckVATAmountLineContexts(Rec);
+            DiscountGLSetup.Get();
             if not IsNullGuid("Payment Discount Context ID") then
-                PaymentDiscountContextMgt.ApplyToSetup("Payment Discount Context ID", GLSetup);
+                PaymentDiscountContextMgt.ApplyToSetup("Payment Discount Context ID", DiscountGLSetup);
             repeat
                 if "Inv. Disc. Base Amount" <> 0 then begin
-                    case GLSetup."Discount Calculation" of
-                        GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-                      GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.":
-                            NewRemainder :=
-                              NewRemainder + NewInvoiceDiscountPct * ("Inv. Disc. Base Amount" + "Line Discount Amount") / 100;
-                        GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.",
-                      GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.",
-                      GLSetup."Discount Calculation"::" ":
-                            NewRemainder :=
-                              NewRemainder + NewInvoiceDiscountPct * "Inv. Disc. Base Amount" / 100;
-                    end;
-                    if "Invoice Discount Amount" <> Round(NewRemainder, Currency."Amount Rounding Precision") then begin
+                    NewInvoiceDiscountAmount := DiscountGLSetup.CalculateInvoiceDiscount(
+                        "Inv. Disc. Base Amount", "Line Discount Amount", NewInvoiceDiscountPct, Currency."Amount Rounding Precision", NewRemainder);
+                    if "Invoice Discount Amount" <> NewInvoiceDiscountAmount then begin
                         Validate(
-                          "Invoice Discount Amount", Round(NewRemainder, Currency."Amount Rounding Precision"));
+                          "Invoice Discount Amount", NewInvoiceDiscountAmount);
                         CalcVATFields(NewCurrencyCode, NewPricesIncludingVAT, NewVATBaseDiscPct);
                         "VAT Difference" := 0;
                         "EC Difference" := 0;
@@ -824,7 +818,7 @@ table 290 "VAT Amount Line"
                     if CalcInvDiscPerVATID then
                         NewRemainder := 0
                     else
-                        NewRemainder := NewRemainder - "Invoice Discount Amount";
+                        NewRemainder += NewInvoiceDiscountAmount - "Invoice Discount Amount";
                 end;
             until Next() = 0;
         end;

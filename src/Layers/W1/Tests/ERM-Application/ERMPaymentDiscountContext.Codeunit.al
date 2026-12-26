@@ -7,6 +7,7 @@ namespace Microsoft.Finance.GeneralLedger.Setup.Test;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Enums;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
@@ -47,6 +48,161 @@ codeunit 134936 "ERM Payment Discount Context"
         FeatureEnabledForTest: Boolean;
         FailMigrationForTest: Boolean;
         MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
+
+    [Test]
+    procedure SharedDiscountFormulasPreserveBothSigns()
+    begin
+        VerifySharedDiscountFormula("Discount Combination"::"Line + Invoice + Payment", 12, 6);
+        VerifySharedDiscountFormula("Discount Combination"::"Line + Invoice * Payment", 12, 4.4);
+        VerifySharedDiscountFormula("Discount Combination"::"Line * Invoice + Payment", 10, 6);
+        VerifySharedDiscountFormula("Discount Combination"::"Line * Invoice * Payment", 10, 4.5);
+    end;
+
+    local procedure VerifySharedDiscountFormula(Combination: Enum "Discount Combination"; ExpectedInvoiceDiscount: Decimal; ExpectedPaymentDiscount: Decimal)
+    var
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        InvoiceDiscount: Decimal;
+        InvoiceRemainder: Decimal;
+        PaymentRemainder: Decimal;
+        Sign: Integer;
+    begin
+        for Sign := -1 to 1 do
+            if Sign <> 0 then begin
+                InvoiceRemainder := 0;
+                PaymentRemainder := 0;
+                InvoiceDiscount := PaymentDiscountPolicy.CalculateInvoiceDiscount(Combination, Sign * 100, Sign * 20, 10, 0.00001, InvoiceRemainder);
+                Assert.AreEqual(Sign * ExpectedInvoiceDiscount, InvoiceDiscount, 'The shared invoice discount must retain its formula base.');
+                Assert.AreEqual(Sign * ExpectedPaymentDiscount,
+                    PaymentDiscountPolicy.CalculateLinePaymentDiscount(Combination, Sign * 100, Sign * 20, InvoiceDiscount, 5, PaymentRemainder),
+                    'The shared payment discount must retain its formula base.');
+                Assert.AreEqual(0, InvoiceRemainder, 'The exact invoice formula must not leave a remainder.');
+                Assert.AreEqual(0, PaymentRemainder, 'The exact payment formula must not leave a remainder.');
+            end;
+    end;
+
+    [Test]
+    procedure SharedDiscountRemaindersKeepSeparateRoundingScopes()
+    var
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        Remainder: Decimal;
+        Sign: Integer;
+    begin
+        for Sign := -1 to 1 do
+            if Sign <> 0 then begin
+                Remainder := 0;
+                Assert.AreEqual(Sign * 0.05,
+                    PaymentDiscountPolicy.CalculateInvoiceDiscount("Discount Combination"::" ", Sign * 1.25, 0, 2, 0.05, Remainder),
+                    'Invoice discounts must use currency rounding.');
+                Assert.AreEqual(-Sign * 0.025, Remainder, 'The invoice rounding remainder must carry to the next group.');
+                Assert.AreEqual(0,
+                    PaymentDiscountPolicy.CalculateInvoiceDiscount("Discount Combination"::" ", Sign * 1.25, 0, 2, 0.05, Remainder),
+                    'The next group must consume the invoice remainder.');
+                Assert.AreEqual(0, Remainder, 'The invoice remainder must reconcile.');
+                Assert.AreEqual(Sign * 0.01,
+                    PaymentDiscountPolicy.CalculateLinePaymentDiscount("Discount Combination"::"Line * Invoice * Payment", Sign * 0.05, 0, 0, 10, Remainder),
+                    'Payment discounts must retain rounding to 0.01.');
+                Assert.AreEqual(-Sign * 0.005, Remainder, 'The payment rounding remainder must carry to the next line.');
+                Assert.AreEqual(0,
+                    PaymentDiscountPolicy.CalculateLinePaymentDiscount("Discount Combination"::"Line * Invoice * Payment", Sign * 0.05, 0, 0, 10, Remainder),
+                    'The next line must consume the payment remainder.');
+                Assert.AreEqual(0, Remainder, 'The payment remainder must reconcile.');
+                Remainder := Sign * 0.003;
+                Assert.AreEqual(0,
+                    PaymentDiscountPolicy.CalculateLinePaymentDiscount("Discount Combination"::"Line + Invoice + Payment", 0, Sign * 20, Sign * 10, 5, Remainder),
+                    'A zero line must not generate a payment discount.');
+                Assert.AreEqual(Sign * 0.003, Remainder, 'A zero line must retain the payment remainder.');
+            end;
+    end;
+
+    [Test]
+    procedure SharedLineDiscountRejectsBlankBeforeZeroAmount()
+    var
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        Remainder: Decimal;
+    begin
+        asserterror PaymentDiscountPolicy.CalculateLinePaymentDiscount("Discount Combination"::" ", 0, 0, 0, 5, Remainder);
+        Assert.ExpectedError('Choose a discount combination');
+    end;
+
+    [Test]
+    procedure VATBufferRejectsMixedContextsBeforeChangingAmounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        FirstContextID: Guid;
+        SecondContextID: Guid;
+    begin
+        FirstContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        GLSetup."VAT Tolerance %" := 1;
+        SecondContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        TempVATAmountLine."VAT Identifier" := 'A';
+        TempVATAmountLine."Line Amount" := 100;
+        TempVATAmountLine."Inv. Disc. Base Amount" := 100;
+        TempVATAmountLine."Payment Discount Context ID" := FirstContextID;
+        TempVATAmountLine.Insert();
+        TempVATAmountLine."VAT Identifier" := 'B';
+        TempVATAmountLine."Payment Discount Context ID" := SecondContextID;
+        TempVATAmountLine.Insert();
+        Commit();
+
+        asserterror TempVATAmountLine.SetInvoiceDiscountPercent(10, '', false, false, 0);
+
+        Assert.ExpectedError('incompatible payment discount contexts');
+        TempVATAmountLine.FindSet();
+        repeat
+            TempVATAmountLine.TestField("Invoice Discount Amount", 0);
+            TempVATAmountLine.TestField("VAT Base", 0);
+        until TempVATAmountLine.Next() = 0;
+    end;
+
+    [Test]
+    procedure VATBuffersRetainSalesPurchaseAndServiceContexts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+    begin
+        Subscribers.SetFeatureEnabledForTest(false);
+        BindSubscription(Subscribers);
+        GLSetup.Get();
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.Modify();
+        SalesLine.CalcVATAmountLines(0, SalesHeader, SalesLine, TempVATAmountLine);
+        VerifyVATBufferContext(TempVATAmountLine, SalesHeader."Payment Discount Context ID");
+
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.Modify();
+        PurchaseLine.CalcVATAmountLines(0, PurchaseHeader, PurchaseLine, TempVATAmountLine);
+        VerifyVATBufferContext(TempVATAmountLine, PurchaseHeader."Payment Discount Context ID");
+
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.Modify();
+        ServiceLine.CalcVATAmountLines(0, ServiceHeader, ServiceLine, TempVATAmountLine, false);
+        VerifyVATBufferContext(TempVATAmountLine, ServiceHeader."Payment Discount Context ID");
+        UnbindSubscription(Subscribers);
+    end;
+
+    local procedure VerifyVATBufferContext(var TempVATAmountLine: Record "VAT Amount Line" temporary; ContextID: Guid)
+    begin
+        Assert.IsFalse(TempVATAmountLine.IsEmpty(), 'Document calculation must produce VAT groups.');
+        if TempVATAmountLine.FindSet() then
+            repeat
+                TempVATAmountLine.TestField("Payment Discount Context ID", ContextID);
+            until TempVATAmountLine.Next() = 0;
+    end;
 
     [Test]
     procedure DisabledFeatureLeavesNewDocumentsLegacy()

@@ -40,26 +40,14 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
     procedure CalculateInvoiceDiscount(GLSetup: Record "General Ledger Setup"; LineAmount: Decimal; LineDiscountAmount: Decimal; DiscountPercent: Decimal; RoundingPrecision: Decimal; var Remainder: Decimal): Decimal
     var
         PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
-        DiscountBase: Decimal;
     begin
-        case GLSetup."Discount Calculation" of
-            GLSetup."Discount Calculation"::" ",
-            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.",
-            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.":
-                DiscountBase := LineAmount;
-            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.":
-                DiscountBase := LineAmount + LineDiscountAmount;
-            else
-                GLSetup.FieldError("Discount Calculation");
-        end;
-
-        exit(PaymentDiscountPolicy.CalculateInvoiceDiscount(GLSetup, DiscountBase, 0, DiscountPercent, RoundingPrecision, Remainder));
+        exit(PaymentDiscountPolicy.CalculateInvoiceDiscount(
+            GetDiscountCombination(GLSetup), LineAmount, LineDiscountAmount, DiscountPercent, RoundingPrecision, Remainder));
     end;
 
     procedure CalculateLinePaymentDiscount(GLSetup: Record "General Ledger Setup"; LineAmount: Decimal; LineDiscountAmount: Decimal; InvoiceDiscountAmount: Decimal; DiscountPercent: Decimal; var Remainder: Decimal) DiscountAmount: Decimal
     var
-        DiscountBase: Decimal;
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
     begin
         if not ShouldCalculatePaymentDiscountOnLines(GLSetup) then
             exit(0);
@@ -68,20 +56,8 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
         if LineAmount = 0 then
             exit(0);
 
-        case GLSetup."Discount Calculation" of
-            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.":
-                DiscountBase := LineAmount + LineDiscountAmount;
-            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.",
-            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.":
-                DiscountBase := LineAmount - InvoiceDiscountAmount;
-            else
-                GLSetup.FieldError("Discount Calculation");
-        end;
-
-        Remainder += DiscountBase * DiscountPercent / 100;
-        DiscountAmount := Round(Remainder, 0.01);
-        Remainder -= DiscountAmount;
+        exit(PaymentDiscountPolicy.CalculateLinePaymentDiscount(
+            GetDiscountCombination(GLSetup), LineAmount, LineDiscountAmount, InvoiceDiscountAmount, DiscountPercent, Remainder));
     end;
 
     procedure CalculatePaymentDiscountBase(GLSetup: Record "General Ledger Setup"; GenJournalLine: Record "Gen. Journal Line"; VATAmountLCY: Decimal): Decimal
@@ -106,6 +82,11 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
                 GLSetup.FieldError("Payment Discount Type");
         end;
 
+        Combination := GetDiscountCombination(GLSetup);
+    end;
+
+    local procedure GetDiscountCombination(GLSetup: Record "General Ledger Setup") Combination: Enum "Discount Combination"
+    begin
         case GLSetup."Discount Calculation" of
             GLSetup."Discount Calculation"::" ":
                 Combination := Combination::" ";

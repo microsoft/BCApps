@@ -656,6 +656,48 @@ creation during migration. Compilation and runtime execution remain for
 author validation. This increment supersedes the preceding notes that
 automatic initialization and migration were not implemented.
 
+### Shared discount formulas and VAT-buffer source increment
+
+The next app-only increment moves the four ES invoice/payment-discount formulas
+into internal overloads of the shared `Payment Discount Policy`. ES retains its
+public policy implementation, selection subscriber, validation rules, and
+option-to-enum adapter, but delegates the arithmetic to W1. The same adapter
+resolves snapshot combinations and calculation combinations. Conditional modes
+still leave payment discounts on lines and their remainders untouched. Legacy
+blank remains valid for invoice discounts and invalid for invoice-line deduction.
+Invoice discounts retain supplied currency precision; payment discounts retain
+rounding to `0.01`, signed amounts, and caller-owned remainders.
+
+`VAT Amount Line.SetInvoiceDiscountPercent` now calls the existing policy entry
+point instead of keeping a separate ES formula switch. The shared routine applies
+the buffer's captured context, preserves per-VAT-identifier remainder resets,
+and compensates for an invoice-discount amount changed by field validation.
+Context compatibility is checked across the entire selected buffer before any
+amounts change; mixed legacy/captured or incompatible captured groups fail
+explicitly. Equivalent snapshots need not share an identifier.
+
+The existing ES temporary-buffer fields `Line Discount Amount` (10703) and
+`Payment Discount Context ID` (10707), and `SetPaymentDiscountContext`, are now
+available in W1 without changing their ES identities. Shared context-management
+subscribers transfer sales, purchase, and service context IDs after VAT-group
+calculation. The former ES subscriber object remains as a compatibility shell.
+All seven physical country copies of `VAT Amount Line` retain their tax fields,
+keys, and localized recalculation, including BE lowered bases and ES EC resets.
+
+Five shared regression test sources cover all four signed formulas, distinct
+rounding scopes, zero/blank behavior, mixed-context preflight, and actual VAT
+buffer creation for all three document families. Two ES regression sources cover
+captured-formula calculation after setup drift and explicit rejection of an
+unknown formula without changing buffer amounts. Existing ES document, cost,
+settlement-discount, combination, and grouped-rounding tests remain unchanged.
+
+The author will provision the default-off platform Feature Key in a separate PR.
+This increment does not expose global setup choices or change built-in company
+policy selection. Shared BE allocation/ledger integration, authoritative setup
+and compatibility adapters, safe legacy historical correction, and the full
+financial/lifecycle validation matrix remain unfinished. Changes are unstaged;
+no compilation, publishing, or runtime tests are performed by the assistant.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

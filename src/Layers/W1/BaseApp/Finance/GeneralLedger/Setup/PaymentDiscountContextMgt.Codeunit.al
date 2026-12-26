@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.GeneralLedger.Setup;
 
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
@@ -26,11 +27,11 @@ codeunit 354 "Payment Discount Context Mgt."
     var
         ContextLockedErr: Label 'A captured payment discount context cannot be changed.';
         MissingContextErr: Label 'Payment discount context %1 does not exist. Complete the document context initialization or migration before processing the document.', Comment = '%1 = Payment discount context ID';
-        MissingCombinationErr: Label 'Choose a discount combination before deducting payment discounts on invoice lines.';
         CopyContextMismatchErr: Label 'The source and target documents have incompatible payment discount contexts. Select Recalculate Lines to copy using the target document''s locked context.';
         CapturedSetupMismatchErr: Label 'The current payment discount setup differs from the document''s captured context. This operation is not supported until its calculation path can use the captured setup.';
         RestoreContextMismatchErr: Label 'The archived and current documents have incompatible payment discount contexts. Restore cannot replace the current document''s locked context.';
         LegacyHistoryContinuationErr: Label 'The historical document has no captured payment discount context. Automatic correction or cancellation is not supported while global payment discount is enabled. Use an initialized target and explicit Recalculate Lines in Copy Document instead.';
+        MixedVATContextsErr: Label 'The VAT amount lines have incompatible payment discount contexts. Calculate VAT amount lines for one document at a time.';
 
     procedure CreateContext(GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination"): Guid
     var
@@ -83,10 +84,10 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     local procedure CheckContextConfiguration(Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
+    var
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
     begin
-        if Method = Method::"Deduct on Invoice Lines" then
-            if Combination = Combination::" " then
-                Error(MissingCombinationErr);
+        PaymentDiscountPolicy.CheckCombination(Method, Combination);
     end;
 
     procedure CheckPostedCopyContext(FromContextID: Guid; ToContextID: Guid; RecalculateLines: Boolean): Boolean
@@ -281,6 +282,27 @@ codeunit 354 "Payment Discount Context Mgt."
         CheckServiceHeader(ServiceHeader);
         if not IsNullGuid(ServiceHeader."Payment Discount Context ID") then
             ApplyToSetup(ServiceHeader."Payment Discount Context ID", GLSetup);
+    end;
+
+    procedure CheckVATAmountLineContexts(VATAmountLine: Record "VAT Amount Line")
+    var
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        ContextID: Guid;
+    begin
+        TempVATAmountLine.Copy(VATAmountLine, true);
+        if not TempVATAmountLine.FindSet() then
+            exit;
+        ContextID := TempVATAmountLine."Payment Discount Context ID";
+        CheckContextChange(ContextID, ContextID);
+        repeat
+            if TempVATAmountLine."Payment Discount Context ID" <> ContextID then begin
+                if IsNullGuid(ContextID) or IsNullGuid(TempVATAmountLine."Payment Discount Context ID") then
+                    Error(MixedVATContextsErr);
+                CheckContextPair(ContextID, TempVATAmountLine."Payment Discount Context ID");
+                if not ContextsAreCompatible(ContextID, TempVATAmountLine."Payment Discount Context ID") then
+                    Error(MixedVATContextsErr);
+            end;
+        until TempVATAmountLine.Next() = 0;
     end;
 
     procedure CheckContextChange(ContextID: Guid; PreviousContextID: Guid)
@@ -955,6 +977,24 @@ codeunit 354 "Payment Discount Context Mgt."
     begin
         CheckContextChange(VendLedgEntry."Payment Discount Context ID", VendLedgEntry."Payment Discount Context ID");
         GenJnlLine."Payment Discount Context ID" := VendLedgEntry."Payment Discount Context ID";
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnAfterCalcVATAmountLines', '', false, false)]
+    local procedure OnAfterCalcSalesVATAmountLines(var SalesHeader: Record "Sales Header"; var VATAmountLine: Record "VAT Amount Line")
+    begin
+        VATAmountLine.SetPaymentDiscountContext(SalesHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnAfterCalcVATAmountLines', '', false, false)]
+    local procedure OnAfterCalcPurchaseVATAmountLines(var PurchHeader: Record "Purchase Header"; var VATAmountLine: Record "VAT Amount Line")
+    begin
+        VATAmountLine.SetPaymentDiscountContext(PurchHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Service Line", 'OnAfterCalcVATAmountLines', '', false, false)]
+    local procedure OnAfterCalcServiceVATAmountLines(var ServHeader: Record "Service Header"; var VATAmountLine: Record "VAT Amount Line")
+    begin
+        VATAmountLine.SetPaymentDiscountContext(ServHeader."Payment Discount Context ID");
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnBeforeInsertEvent', '', false, false)]

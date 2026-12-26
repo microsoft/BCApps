@@ -637,6 +637,65 @@ codeunit 144076 "ERM Payment Discount"
     end;
 
     [Test]
+    procedure VATInvoiceDiscountUsesCapturedFormulaAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        Initialize();
+        UpdateGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines", GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.");
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.01);
+        Currency.Modify(true);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        TempVATAmountLine.SetPaymentDiscountContext(ContextID);
+        UpdateGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.");
+
+        TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 12);
+        TempVATAmountLine.TestField("VAT Base", 88);
+        TempVATAmountLine.TestField("VAT Amount", 17.6);
+        TempVATAmountLine.TestField("Amount Including VAT", 105.6);
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountRejectsUnknownFormula()
+    var
+        GLSetup: Record "General Ledger Setup";
+        OriginalGLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+    begin
+        Initialize();
+        GLSetup.Get();
+        OriginalGLSetup := GLSetup;
+        GLSetup."Discount Calculation" := 99;
+        GLSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.01);
+        Currency.Modify(true);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        Commit();
+
+        asserterror TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+
+        Assert.ExpectedError(GLSetup.FieldCaption("Discount Calculation"));
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 0);
+        GLSetup.Get();
+        GLSetup."Discount Calculation" := OriginalGLSetup."Discount Calculation";
+        GLSetup.Modify();
+        Commit();
+    end;
+
+    [Test]
     procedure VATInvoiceDiscountPreservesCurrencyAndGroupRounding()
     var
         GLSetup: Record "General Ledger Setup";
