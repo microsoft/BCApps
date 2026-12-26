@@ -653,6 +653,21 @@ page 143 "Posted Sales Invoices"
                     Rec.PrintToDocumentAttachment(SalesInvHeader);
                 end;
             }
+            action(ViewRelatedAttachments)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'View Related Attachments';
+                Image = Attachments;
+                ToolTip = 'View and download the files that are attached to the posted sales invoices in the current list, taking the applied filters into account.';
+
+                trigger OnAction()
+                var
+                    PostedSalesInvAttachments: Page "Posted Sales Inv. Attachments";
+                begin
+                    PostedSalesInvAttachments.SetSourceView(Rec);
+                    PostedSalesInvAttachments.Run();
+                end;
+            }
             action(Navigate)
             {
                 ApplicationArea = Basic, Suite;
@@ -813,6 +828,9 @@ page 143 "Posted Sales Invoices"
                 {
                 }
                 actionref(AttachAsPDF_Promoted; AttachAsPDF)
+                {
+                }
+                actionref(ViewRelatedAttachments_Promoted; ViewRelatedAttachments)
                 {
                 }
             }
