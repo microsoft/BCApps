@@ -8,9 +8,22 @@ using Microsoft.Finance.GeneralLedger.Journal;
 
 codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
 {
+    Permissions = tabledata "Payment Discount Context" = r;
+
     var
+        CapturedContext: Record "Payment Discount Context";
+        HasCapturedContext: Boolean;
         MissingCombinationErr: Label 'Choose a discount combination before deducting payment discounts on invoice lines.';
         UnsupportedCombinationErr: Label 'Discount combination %1 is not supported.', Comment = '%1 = Discount combination';
+
+    internal procedure SetContext(ContextID: Guid)
+    var
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        PaymentDiscountContextMgt.CheckContextChange(ContextID, ContextID);
+        CapturedContext.Get(ContextID);
+        HasCapturedContext := true;
+    end;
 
     procedure CheckVATPaymentDiscountAdjustment(GLSetup: Record "General Ledger Setup")
     begin
@@ -29,16 +42,20 @@ codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
 
     procedure ShouldCalculatePaymentDiscountOnLines(GLSetup: Record "General Ledger Setup"): Boolean
     begin
-        exit(false);
+        exit(HasCapturedContext and (CapturedContext.Method = CapturedContext.Method::"Deduct on Invoice Lines"));
     end;
 
     procedure CalculateLineAmountForVAT(GLSetup: Record "General Ledger Setup"; LineAmount: Decimal; PaymentDiscountAmount: Decimal): Decimal
     begin
+        if ShouldCalculatePaymentDiscountOnLines(GLSetup) then
+            exit(LineAmount - PaymentDiscountAmount);
         exit(LineAmount);
     end;
 
     procedure CalculateInvoiceDiscount(GLSetup: Record "General Ledger Setup"; LineAmount: Decimal; LineDiscountAmount: Decimal; DiscountPercent: Decimal; RoundingPrecision: Decimal; var Remainder: Decimal) DiscountAmount: Decimal
     begin
+        if HasCapturedContext then
+            exit(CalculateInvoiceDiscount(CapturedContext.Combination, LineAmount, LineDiscountAmount, DiscountPercent, RoundingPrecision, Remainder));
         exit(CalculateInvoiceDiscount("Discount Combination"::" ", LineAmount, LineDiscountAmount, DiscountPercent, RoundingPrecision, Remainder));
     end;
 
@@ -62,11 +79,10 @@ codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
         Remainder -= DiscountAmount;
     end;
 
-#pragma warning disable AA0150
     procedure CalculateLinePaymentDiscount(GLSetup: Record "General Ledger Setup"; LineAmount: Decimal; LineDiscountAmount: Decimal; InvoiceDiscountAmount: Decimal; DiscountPercent: Decimal; var Remainder: Decimal): Decimal
-#pragma warning restore AA0150
     begin
-        // W1 calculates payment discounts on ledger entries, not on invoice lines.
+        if ShouldCalculatePaymentDiscountOnLines(GLSetup) then
+            exit(CalculateLinePaymentDiscount(CapturedContext.Combination, LineAmount, LineDiscountAmount, InvoiceDiscountAmount, DiscountPercent, Remainder));
         exit(0);
     end;
 

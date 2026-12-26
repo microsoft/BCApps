@@ -743,6 +743,33 @@ document posting mode. The platform key and runtime validation remain author-own
 Changes are unstaged; no compilation, publishing, or runtime tests are performed
 by the assistant.
 
+### Captured calculation policy source increment
+
+General Ledger Setup now has additive document-context overloads for invoice
+discounts, line payment discounts, and line amounts used for VAT. A nonnull
+context selects the shared policy from its immutable method and combination,
+independently of current feature enablement or the legacy ES selector. The
+policy instance is local to the call; calculation remainders remain caller-owned.
+Missing snapshots fail explicitly. Null contexts continue through the original
+country policy selector.
+
+The VAT-buffer invoice-discount setter and the sales and purchase VAT line
+updates use these explicit context overloads. This removes their remaining
+dependence on live country selection without adding temporary projection fields
+to the persisted General Ledger Setup table or changing the public policy
+interface. Existing public signatures and the legacy selection event remain
+unchanged. Extensions can select additional captured behavior through
+`OnAfterGetContextPaymentDiscountPolicy`, which receives the projected captured
+setup and context ID; the legacy event remains the selector for null contexts.
+
+Four shared regression sources cover captured formula selection, interleaved
+rounding remainders, conditional versus immediate invoice deduction, missing
+snapshots, null-context compatibility, and extension selection with captured
+settings without mutating the caller's setup. This increment does not expose new
+company setup controls or relax the posting and historical compatibility guards.
+Global configuration, remaining shared ES posting consumers, and author-owned
+runtime validation remain delivery gates.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

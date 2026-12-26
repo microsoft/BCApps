@@ -7464,7 +7464,7 @@ table 39 "Purchase Line"
                                     GetVatBaseDiscountPct(PurchHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
                             end else begin
                                 if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
-                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
+                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchHeader."Payment Discount Context ID", PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     if ((GLSetup."Additional Reporting Currency" <> '') and
                                         (PurchHeader."Currency Code" = GLSetup."Additional Reporting Currency") and
                                         (PurchHeader."Vendor Exchange Rate (ACY)" = 0))
@@ -7493,7 +7493,7 @@ table 39 "Purchase Line"
                                             NonDeductibleVAT.GetNonDedVATAmountFromVATAmountLine(
                                                 TempVATAmountLineRemainder, VATAmountLine, Currency, PurchLine.CalcLineAmount(), VATAmountLine.CalcLineAmount());
                                 end else begin
-                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
+                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchHeader."Payment Discount Context ID", PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     NewAmountACY := PurchLine."Amount (ACY)";
                                     NewVATBaseAmount := PaymentDiscountAllocation.CalculateVATBaseOnLines(
                                         PurchHeader."Payment Discount Context ID", VATAmountLine, PurchLine.CalcLineAmount(), NewAmount, PurchLine."VAT %",

@@ -1984,6 +1984,15 @@ table 98 "General Ledger Setup"
         exit(PaymentDiscountPolicy.CalculateLineAmountForVAT(Rec, LineAmount, PaymentDiscountAmount));
     end;
 
+    procedure CalculateLineAmountForVAT(ContextID: Guid; LineAmount: Decimal; PaymentDiscountAmount: Decimal): Decimal
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.CalculateLineAmountForVAT(CapturedGLSetup, LineAmount, PaymentDiscountAmount));
+    end;
+
     procedure CalculateInvoiceDiscount(LineAmount: Decimal; LineDiscountAmount: Decimal; DiscountPercent: Decimal; RoundingPrecision: Decimal; var Remainder: Decimal): Decimal
     var
         PaymentDiscountPolicy: Interface "Payment Discount Policy";
@@ -2000,6 +2009,24 @@ table 98 "General Ledger Setup"
         exit(PaymentDiscountPolicy.CalculateLinePaymentDiscount(Rec, LineAmount, LineDiscountAmount, InvoiceDiscountAmount, DiscountPercent, Remainder));
     end;
 
+    procedure CalculateInvoiceDiscount(ContextID: Guid; LineAmount: Decimal; LineDiscountAmount: Decimal; DiscountPercent: Decimal; RoundingPrecision: Decimal; var Remainder: Decimal): Decimal
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.CalculateInvoiceDiscount(CapturedGLSetup, LineAmount, LineDiscountAmount, DiscountPercent, RoundingPrecision, Remainder));
+    end;
+
+    procedure CalculateLinePaymentDiscount(ContextID: Guid; LineAmount: Decimal; LineDiscountAmount: Decimal; InvoiceDiscountAmount: Decimal; DiscountPercent: Decimal; var Remainder: Decimal): Decimal
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.CalculateLinePaymentDiscount(CapturedGLSetup, LineAmount, LineDiscountAmount, InvoiceDiscountAmount, DiscountPercent, Remainder));
+    end;
+
     procedure CalculatePaymentDiscountBase(GenJournalLine: Record "Gen. Journal Line"; VATAmountLCY: Decimal): Decimal
     var
         PaymentDiscountPolicy: Interface "Payment Discount Policy";
@@ -2014,6 +2041,26 @@ table 98 "General Ledger Setup"
     begin
         PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
         OnAfterGetPaymentDiscountPolicy(PaymentDiscountPolicy);
+    end;
+
+    local procedure GetPaymentDiscountPolicy(ContextID: Guid; var CapturedGLSetup: Record "General Ledger Setup") PaymentDiscountPolicy: Interface "Payment Discount Policy"
+    var
+        DefaultPaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CapturedGLSetup := Rec;
+        if IsNullGuid(ContextID) then
+            exit(GetPaymentDiscountPolicy());
+
+        PaymentDiscountContextMgt.ApplyToSetup(ContextID, CapturedGLSetup);
+        DefaultPaymentDiscountPolicy.SetContext(ContextID);
+        PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+        OnAfterGetContextPaymentDiscountPolicy(CapturedGLSetup, ContextID, PaymentDiscountPolicy);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetContextPaymentDiscountPolicy(GLSetup: Record "General Ledger Setup"; ContextID: Guid; var PaymentDiscountPolicy: Interface "Payment Discount Policy")
+    begin
     end;
 
     [IntegrationEvent(false, false)]

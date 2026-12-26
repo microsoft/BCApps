@@ -45,9 +45,120 @@ codeunit 134936 "ERM Payment Discount Context"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
+        ExpectedPolicyContextID: Guid;
         FeatureEnabledForTest: Boolean;
         FailMigrationForTest: Boolean;
+        VerifyCapturedPolicyForTest: Boolean;
         MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
+
+    [Test]
+    procedure CapturedPolicyKeepsInvoiceCombinationWithoutEnablement()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        AdditiveContextID: Guid;
+        SequentialContextID: Guid;
+        AdditiveRemainder: Decimal;
+        SequentialRemainder: Decimal;
+    begin
+        AdditiveContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line + Invoice + Payment");
+        SequentialContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line * Invoice * Payment");
+
+        Assert.AreEqual(9, GLSetup.CalculateInvoiceDiscount(AdditiveContextID, 100.03, 20, 7.5, 0.01, AdditiveRemainder),
+            'The invoice discount must use the captured additive base without feature enablement.');
+        Assert.AreEqual(7.5, GLSetup.CalculateInvoiceDiscount(SequentialContextID, 100.03, 20, 7.5, 0.01, SequentialRemainder),
+            'Interleaved documents must select their own captured combination.');
+        Assert.AreEqual(0.00225, AdditiveRemainder, 'The additive remainder must remain caller-owned.');
+        Assert.AreEqual(0.00225, SequentialRemainder, 'The sequential remainder must remain caller-owned.');
+        Assert.AreEqual(9, GLSetup.CalculateInvoiceDiscount(AdditiveContextID, 100.03, 20, 7.5, 0.01, AdditiveRemainder),
+            'A later call must retain its own accumulated rounding remainder.');
+        Assert.AreEqual(9.01, GLSetup.CalculateInvoiceDiscount(AdditiveContextID, 100.03, 20, 7.5, 0.01, AdditiveRemainder),
+            'The accumulated remainder must eventually carry into the rounded discount.');
+    end;
+
+    [Test]
+    procedure CapturedPolicyDeductsOnlyInvoiceLineMethod()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        LedgerContextID: Guid;
+        DocumentContextID: Guid;
+        DeductionContextID: Guid;
+        Remainder: Decimal;
+    begin
+        LedgerContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        DocumentContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        DeductionContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+
+        Assert.AreEqual(100, GLSetup.CalculateLineAmountForVAT(LedgerContextID, 100, 6),
+            'A conditional ledger discount must not reduce the invoice amount.');
+        Assert.AreEqual(100, GLSetup.CalculateLineAmountForVAT(DocumentContextID, 100, 6),
+            'A conditional document discount must not reduce the invoice amount.');
+        Assert.AreEqual(94, GLSetup.CalculateLineAmountForVAT(DeductionContextID, 100, 6),
+            'The captured invoice-line method must deduct the supplied discount.');
+        Assert.AreEqual(6, GLSetup.CalculateLinePaymentDiscount(DeductionContextID, 100, 20, 10, 5, Remainder),
+            'The line payment discount must use the captured combination.');
+        Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(DocumentContextID, 100, 20, 10, 5, Remainder),
+            'A preceding invoice-line calculation must not leak into document allocation.');
+    end;
+
+    [Test]
+    procedure ContextPolicyRejectsMissingSnapshotAndKeepsLegacyFallback()
+    var
+        GLSetup: Record "General Ledger Setup";
+        BlankContextID: Guid;
+        LegacyRemainder: Decimal;
+        ContextRemainder: Decimal;
+    begin
+        asserterror GLSetup.CalculateLineAmountForVAT(CreateGuid(), 100, 6);
+        Assert.ExpectedError('does not exist');
+        Assert.AreEqual(GLSetup.CalculateLineAmountForVAT(100, 6),
+            GLSetup.CalculateLineAmountForVAT(BlankContextID, 100, 6),
+            'A null context must preserve the existing country policy.');
+        Assert.AreEqual(GLSetup.CalculateInvoiceDiscount(100, 20, 7.5, 0.01, LegacyRemainder),
+            GLSetup.CalculateInvoiceDiscount(BlankContextID, 100, 20, 7.5, 0.01, ContextRemainder),
+            'A null context must preserve the existing country invoice formula.');
+        Assert.AreEqual(LegacyRemainder, ContextRemainder, 'Legacy rounding behavior must remain unchanged.');
+    end;
+
+    [Test]
+    procedure CapturedPolicyExtensionReceivesSnapshotWithoutMutatingSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Remainder: Decimal;
+    begin
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        ExpectedPolicyContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        BindSubscription(this);
+        VerifyCapturedPolicyForTest := true;
+
+        Assert.AreEqual(7.5, GLSetup.CalculateInvoiceDiscount(ExpectedPolicyContextID, 100, 20, 7.5, 0.01, Remainder),
+            'The additive captured extension point must be able to select a different policy.');
+        Assert.IsFalse(GLSetup."Pmt. Disc. Excl. VAT", 'Projection must not mutate the caller''s setup record.');
+
+        VerifyCapturedPolicyForTest := false;
+        UnbindSubscription(this);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"General Ledger Setup", 'OnAfterGetContextPaymentDiscountPolicy', '', false, false)]
+    local procedure VerifyCapturedPolicySetup(GLSetup: Record "General Ledger Setup"; ContextID: Guid; var PaymentDiscountPolicy: Interface "Payment Discount Policy")
+    var
+        DefaultPaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+    begin
+        if not VerifyCapturedPolicyForTest then
+            exit;
+        Assert.AreEqual(ExpectedPolicyContextID, ContextID, 'Extensions must receive the selected context ID.');
+        Assert.IsTrue(GLSetup."Pmt. Disc. Excl. VAT", 'Extensions must receive the captured VAT settings, not live setup.');
+        PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+    end;
 
     [Test]
     procedure DocumentAllocationUsesCapturedMethodWithoutEnablement()

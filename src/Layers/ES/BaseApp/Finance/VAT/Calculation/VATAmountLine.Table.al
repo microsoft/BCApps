@@ -812,7 +812,7 @@ table 290 "VAT Amount Line"
             repeat
                 if "Inv. Disc. Base Amount" <> 0 then begin
                     NewInvoiceDiscountAmount := DiscountGLSetup.CalculateInvoiceDiscount(
-                        "Inv. Disc. Base Amount", "Line Discount Amount", NewInvoiceDiscountPct, Currency."Amount Rounding Precision", NewRemainder);
+                        "Payment Discount Context ID", "Inv. Disc. Base Amount", "Line Discount Amount", NewInvoiceDiscountPct, Currency."Amount Rounding Precision", NewRemainder);
                     if "Invoice Discount Amount" <> NewInvoiceDiscountAmount then begin
                         Validate(
                           "Invoice Discount Amount", NewInvoiceDiscountAmount);

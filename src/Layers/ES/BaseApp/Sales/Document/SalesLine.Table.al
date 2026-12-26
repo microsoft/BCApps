@@ -7446,11 +7446,11 @@ table 37 "Sales Line"
                                     SalesLine.GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
                             end else begin
                                 if SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Full VAT" then begin
-                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
+                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesHeader."Payment Discount Context ID", SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
                                     NewAmount := 0;
                                     NewVATBaseAmount := 0;
                                 end else begin
-                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
+                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesHeader."Payment Discount Context ID", SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
                                     NewVATBaseAmount := PaymentDiscountAllocation.CalculateVATBaseOnLines(
                                         SalesHeader."Payment Discount Context ID", VATAmountLine, SalesLine.CalcLineAmount(), NewAmount, SalesLine."VAT %",
                                         SalesLine.GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");

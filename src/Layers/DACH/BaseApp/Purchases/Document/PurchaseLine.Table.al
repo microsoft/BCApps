@@ -7281,7 +7281,7 @@ table 39 "Purchase Line"
                                     GetVatBaseDiscountPct(PurchHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
                             end else begin
                                 if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
-                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
+                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchHeader."Payment Discount Context ID", PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     NewAmount := 0;
                                     NewVATBaseAmount := 0;
                                     if VATAmountLine.CalcLineAmount() = 0 then
@@ -7291,7 +7291,7 @@ table 39 "Purchase Line"
                                             NonDeductibleVAT.GetNonDedVATAmountFromVATAmountLine(
                                                 TempVATAmountLineRemainder, VATAmountLine, Currency, PurchLine.CalcLineAmount(), VATAmountLine.CalcLineAmount());
                                 end else begin
-                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
+                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(PurchHeader."Payment Discount Context ID", PurchLine.CalcLineAmount(), PurchLine."Pmt. Discount Amount");
                                     NewVATBaseAmount := PaymentDiscountAllocation.CalculateVATBaseOnLines(
                                         PurchHeader."Payment Discount Context ID", VATAmountLine, PurchLine.CalcLineAmount(), NewAmount, PurchLine."VAT %",
                                         GetVatBaseDiscountPct(PurchHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
