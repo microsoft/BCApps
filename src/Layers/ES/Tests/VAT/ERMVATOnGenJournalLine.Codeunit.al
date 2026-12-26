@@ -888,7 +888,7 @@ codeunit 134029 "ERM VAT On Gen Journal Line"
           'VAT Difference must not be less than Max. VAT Difference Allowed');
     end;
 
-    local procedure VerifyVATEntryCVInfo(TransactionNo: Integer; ExpectedCountryCode: Code[10]; ExpectedVATRegNo: Text[20]; ExpectedBillToPayToNo: Code[20])
+    local procedure VerifyVATEntryCVInfo(TransactionNo: BigInteger; ExpectedCountryCode: Code[10]; ExpectedVATRegNo: Text[20]; ExpectedBillToPayToNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin

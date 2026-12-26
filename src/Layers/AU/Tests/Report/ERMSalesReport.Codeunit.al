@@ -4394,7 +4394,7 @@ codeunit 134976 "ERM Sales Report"
         SalesLine.FindFirst();
     end;
 
-    local procedure FindGLEntry(DocumentNo: Code[20]): Integer
+    local procedure FindGLEntry(DocumentNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -4497,7 +4497,7 @@ codeunit 134976 "ERM Sales Report"
         LibrarySales.PostSalesDocument(SalesHeader, true, false);
     end;
 
-    local procedure ReverseTransaction(TransactionNo: Integer)
+    local procedure ReverseTransaction(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin

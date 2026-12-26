@@ -158,7 +158,7 @@ codeunit 134092 "ERM Consolidation"
         DefaultDimension: Record "Default Dimension";
         DimSetEntry: Record "Dimension Set Entry";
         DimSetID: Integer;
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // [FEATURE] [Reports]
         // [SCENARIO 380422] "Consolidation - Test Database" report log error if wrong G/L Entry dimension value set.
@@ -932,7 +932,7 @@ codeunit 134092 "ERM Consolidation"
         exit(FileName);
     end;
 
-    local procedure InsertGLEntry(GLAccNo: Code[20]): Integer
+    local procedure InsertGLEntry(GLAccNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -945,7 +945,7 @@ codeunit 134092 "ERM Consolidation"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertGLEntryWithBusinessUnit(GLAccountNo: Code[20]; BusinessUnitCode: Code[20]; DimensionSetID: Integer): Integer
+    procedure InsertGLEntryWithBusinessUnit(GLAccountNo: Code[20]; BusinessUnitCode: Code[20]; DimensionSetID: Integer): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

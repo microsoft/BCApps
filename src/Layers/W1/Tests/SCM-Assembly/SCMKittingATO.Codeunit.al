@@ -913,7 +913,7 @@ codeunit 137096 "SCM Kitting - ATO"
 
     local procedure AssertReservationEntries(SalesLine: Record "Sales Line"; AssemblyHeader: Record "Assembly Header"): Integer
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         EntryNo := LibraryAssembly.VerifySaleReservationEntryATO(SalesLine);
         Assert.AreEqual(EntryNo, LibraryAssembly.VerifytAsmReservationEntryATO(AssemblyHeader), DiffEntryNoInReservEntriesMsg);
@@ -921,7 +921,7 @@ codeunit 137096 "SCM Kitting - ATO"
         exit(EntryNo);
     end;
 
-    local procedure AssertReservationEntryDeleted(EntryNo: Integer)
+    local procedure AssertReservationEntryDeleted(EntryNo: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -1395,7 +1395,7 @@ codeunit 137096 "SCM Kitting - ATO"
         SalesHeader: Record "Sales Header";
         OrderQty: Integer;
         DueDate: Date;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         NoOfAssemblyOrders: Integer;
     begin
         // TC13, TC14, TC16, TC116, TC117, TC118, TC125, TC126 and TC127 from the TDS - see Documentation

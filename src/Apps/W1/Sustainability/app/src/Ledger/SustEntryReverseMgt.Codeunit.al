@@ -74,7 +74,7 @@ codeunit 6243 "Sust. Entry Reverse Mgt."
         exit(EntryCount);
     end;
 
-    procedure ReverseEntriesForGLEntry(GLEntryNo: Integer)
+    procedure ReverseEntriesForGLEntry(GLEntryNo: BigInteger)
     var
         SustainabilityLedgEntry: Record "Sustainability Ledger Entry";
     begin

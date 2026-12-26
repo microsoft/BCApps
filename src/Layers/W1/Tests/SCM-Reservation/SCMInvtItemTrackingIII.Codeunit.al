@@ -4051,7 +4051,7 @@ codeunit 137262 "SCM Invt Item Tracking III"
         TransferLine.OpenItemTrackingLines("Transfer Direction"::Outbound);
     end;
 
-    local procedure CreateTransferOrderApplyToItemEntry(var TransferLine: Record "Transfer Line"; LocationFromCode: Code[10]; ItemNo: Code[20]; Quantity: Decimal; ItemLedgEntryNo: Integer)
+    local procedure CreateTransferOrderApplyToItemEntry(var TransferLine: Record "Transfer Line"; LocationFromCode: Code[10]; ItemNo: Code[20]; Quantity: Decimal; ItemLedgEntryNo: BigInteger)
     var
         TransferHeader: Record "Transfer Header";
     begin
@@ -4135,7 +4135,7 @@ codeunit 137262 "SCM Invt Item Tracking III"
     var
         ProductionOrder: Record "Production Order";
         ReservationEntry: Record "Reservation Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         LibraryManufacturing.CreateProductionOrderFromSalesOrder(SalesHeader, ProductionOrder.Status::Released, "Create Production Order Type"::ProjectOrder);
         if ReservationEntry.FindLast() then;
@@ -4144,7 +4144,7 @@ codeunit 137262 "SCM Invt Item Tracking III"
         CreateReservationEntry(SalesLine, EntryNo, DATABASE::"Purchase Line", true);
     end;
 
-    local procedure CreateReservationEntry(SalesLine: Record "Sales Line"; EntryNo: Integer; SourceType: Integer; IsPositive: Boolean)
+    local procedure CreateReservationEntry(SalesLine: Record "Sales Line"; EntryNo: BigInteger; SourceType: Integer; IsPositive: Boolean)
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -4941,7 +4941,7 @@ codeunit 137262 "SCM Invt Item Tracking III"
     local procedure SelectApplyToItemEntry(ItemTrackingLines: TestPage "Item Tracking Lines")
     var
         ItemLedgEntry: Record "Item Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         EntryNoVar: Variant;
     begin
         LibraryVariableStorage.Dequeue(EntryNoVar);

@@ -3247,7 +3247,7 @@ codeunit 137068 "SCM Inventory Orders-II"
         ItemLedgerEntry.FindFirst();
     end;
 
-    local procedure FindValueEntry(var ValueEntry: Record "Value Entry"; ItemLedgerEntryNo: Integer; DocumentNo: Code[20])
+    local procedure FindValueEntry(var ValueEntry: Record "Value Entry"; ItemLedgerEntryNo: BigInteger; DocumentNo: Code[20])
     begin
         ValueEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntryNo);
         ValueEntry.SetRange("Document No.", DocumentNo);

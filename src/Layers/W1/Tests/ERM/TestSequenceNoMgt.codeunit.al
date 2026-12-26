@@ -56,7 +56,7 @@ codeunit 134899 "Test Sequence No. Mgt."
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
         ExpectedNo: Integer;
         FirstNo: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ManualEntryNo1: Integer;
         ManualEntryNo2: Integer;
         i: Integer;

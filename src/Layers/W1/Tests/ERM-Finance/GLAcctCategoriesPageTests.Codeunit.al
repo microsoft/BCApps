@@ -529,7 +529,7 @@ codeunit 134442 "GL Acct. Categories Page Tests"
         NotificationLifecycleMgt.RecallAllNotifications();
     end;
 
-    local procedure CreateGLAccountWithAccountSubcategoryEntryNo(AccountSubcategoryEntryNo: Integer): Code[20]
+    local procedure CreateGLAccountWithAccountSubcategoryEntryNo(AccountSubcategoryEntryNo: BigInteger): Code[20]
     var
         GLAccount: Record "G/L Account";
     begin
@@ -577,7 +577,7 @@ codeunit 134442 "GL Acct. Categories Page Tests"
         GLAccountCategory.FindFirst();
     end;
 
-    local procedure VerifyGLAccountAccountSubcategoryEntryNo(GLAccountNo: Code[20]; ExpectedAccountSubcategoryEntryNo: Integer)
+    local procedure VerifyGLAccountAccountSubcategoryEntryNo(GLAccountNo: Code[20]; ExpectedAccountSubcategoryEntryNo: BigInteger)
     var
         GLAccount: Record "G/L Account";
     begin

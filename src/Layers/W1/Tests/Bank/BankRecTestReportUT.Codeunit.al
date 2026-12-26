@@ -105,7 +105,7 @@ codeunit 134279 "Bank Rec. Test Report UT"
 
     local procedure OpenBankAccountLedgerEntry(BankAccount: Record "Bank Account"; Amount: Decimal) BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         BankAccountLedgerEntry.FindLast();
         LastEntryNo := BankAccountLedgerEntry."Entry No.";
@@ -119,7 +119,7 @@ codeunit 134279 "Bank Rec. Test Report UT"
 
     local procedure ClosedBankAccountLedgerEntry(BankAccount: Record "Bank Account"; Amount: Decimal; ClosedAtDate: Date) BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         BankAccountLedgerEntry.FindLast();
         LastEntryNo := BankAccountLedgerEntry."Entry No.";
@@ -137,7 +137,7 @@ codeunit 134279 "Bank Rec. Test Report UT"
     // Entries as corrupted ones found in some NA environments
     local procedure CorruptClosedBankAccountLedgerEntry(BankAccount: Record "Bank Account"; Amount: Decimal) BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         BankAccountLedgerEntry.FindLast();
         LastEntryNo := BankAccountLedgerEntry."Entry No.";

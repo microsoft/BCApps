@@ -18,7 +18,7 @@ codeunit 134991 "ERM  G/L - VAT Reconciliation"
         LibraryERM: Codeunit "Library - ERM";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         IsInitialized: Boolean;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         ConfirmAdjustQst: Label 'Do you want to fill the G/L Account No. field in VAT entries that are linked to G/L Entries?';
 
 
@@ -205,7 +205,7 @@ codeunit 134991 "ERM  G/L - VAT Reconciliation"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"ERM  G/L - VAT Reconciliation");
     end;
 
-    local procedure CreateMockGLEntry(var GLEntry: Record 17; GLAccountNo: Code[20]; TransactionNo: Integer)
+    local procedure CreateMockGLEntry(var GLEntry: Record 17; GLAccountNo: Code[20]; TransactionNo: BigInteger)
     begin
         GLEntry.Init();
         GLEntry."Entry No." := LibraryUtility.GetNewRecNo(GLEntry, GLEntry.FIELDNO("Entry No."));
@@ -214,7 +214,7 @@ codeunit 134991 "ERM  G/L - VAT Reconciliation"
         GLEntry.Insert();
     end;
 
-    local procedure CreateMockVATEntry(var VATEntry: Record 254; GLAccountNo: Code[20]; TransactionNo: Integer)
+    local procedure CreateMockVATEntry(var VATEntry: Record 254; GLAccountNo: Code[20]; TransactionNo: BigInteger)
     begin
         VATEntry.Init();
         VATEntry."Entry No." := LibraryUtility.GetNewRecNo(VATEntry, VATEntry.FIELDNO("Entry No."));
@@ -223,7 +223,7 @@ codeunit 134991 "ERM  G/L - VAT Reconciliation"
         VATEntry.Insert();
     end;
 
-    local procedure CreateMockGLEntryVATEntryLink(GLEntryGLAccountNo: Code[20]; VATEntryGLAccountNo: Code[20]; TransactionNo: Integer)
+    local procedure CreateMockGLEntryVATEntryLink(GLEntryGLAccountNo: Code[20]; VATEntryGLAccountNo: Code[20]; TransactionNo: BigInteger)
     var
         GLEntry: Record 17;
         VATEntry: Record 254;
@@ -234,7 +234,7 @@ codeunit 134991 "ERM  G/L - VAT Reconciliation"
         GLEntryVATEntryLink.InsertLink(GLEntry."Entry No.", VATEntry."Entry No.");
     end;
 
-    local procedure CreateVATEntriesGLEntriesWithLink(var GLAccountNo: array[4] of Code[20]; TransactionNo: Integer)
+    local procedure CreateVATEntriesGLEntriesWithLink(var GLAccountNo: array[4] of Code[20]; TransactionNo: BigInteger)
     var
         index: Integer;
     begin

@@ -1075,7 +1075,7 @@ codeunit 134131 "ERM Reverse GL Entries"
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
         CheckLedgerEntry2: Record "Check Ledger Entry";
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
     begin
         CheckLedgerEntry2.LockTable();
         CheckLedgerEntry2.Reset();
@@ -1147,7 +1147,7 @@ codeunit 134131 "ERM Reverse GL Entries"
         exit(FixedAsset."No.");
     end;
 
-    local procedure GetGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): Integer
+    local procedure GetGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

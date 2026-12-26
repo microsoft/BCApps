@@ -640,7 +640,7 @@
         InvoiceDocNo: array[2] of Code[20];
         PaymentAmt: array[2] of Decimal;
         NoOfVATEntries: Integer;
-        LastVATEntryNo: Integer;
+        LastVATEntryNo: BigInteger;
         OldAdjustforPaymentDiscount: Boolean;
         OldUnrealizedVATType: Option;
     begin
@@ -699,7 +699,7 @@
         InvoiceDocNo: array[2] of Code[20];
         PaymentAmt: array[2] of Decimal;
         NoOfVATEntries: Integer;
-        LastVATEntryNo: Integer;
+        LastVATEntryNo: BigInteger;
         OldAdjustforPaymentDiscount: Boolean;
         OldUnrealizedVATType: Option;
     begin

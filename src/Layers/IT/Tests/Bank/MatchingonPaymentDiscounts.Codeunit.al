@@ -2211,7 +2211,7 @@ codeunit 134269 "Matching on Payment Discounts"
         Assert.AreEqual(ExpectedNoOfEntries, BankAccReconciliationLine."Applied Entries", 'No of Applied Entries is wrong');
     end;
 
-    local procedure VerifyAppliedEntries(AppliedPaymentEntry: Record "Applied Payment Entry"; BankPmtApplRule: Record "Bank Pmt. Appl. Rule"; ExpectedAppliedAmount: Decimal; ExpectedAppliedPmtDiscount: Decimal; ExpectedEntryNo: Integer)
+    local procedure VerifyAppliedEntries(AppliedPaymentEntry: Record "Applied Payment Entry"; BankPmtApplRule: Record "Bank Pmt. Appl. Rule"; ExpectedAppliedAmount: Decimal; ExpectedAppliedPmtDiscount: Decimal; ExpectedEntryNo: BigInteger)
     begin
         Assert.AreEqual(ExpectedAppliedAmount, AppliedPaymentEntry."Applied Amount", 'Expected Applied Amount was not correct');
         Assert.AreEqual(
@@ -2220,7 +2220,7 @@ codeunit 134269 "Matching on Payment Discounts"
         Assert.AreEqual(BankPmtApplRule.Score, AppliedPaymentEntry.Quality, 'Quailty is not correct');
     end;
 
-    local procedure VerifyNoOfEntriesWithingAndOutsideToleranceRangeForCustomer(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; ExpectedNoOfEntriesWithinRange: Integer; ExpectedNoOfEntriesOutsideRange: Integer; CustomerLedgerEntryNo: Integer)
+    local procedure VerifyNoOfEntriesWithingAndOutsideToleranceRangeForCustomer(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; ExpectedNoOfEntriesWithinRange: Integer; ExpectedNoOfEntriesOutsideRange: Integer; CustomerLedgerEntryNo: BigInteger)
     var
         BankPmtApplRule: Record "Bank Pmt. Appl. Rule";
         MatchBankPayments: Codeunit "Match Bank Payments";
@@ -2245,7 +2245,7 @@ codeunit 134269 "Matching on Payment Discounts"
         Assert.AreEqual(ExpectedNoOfEntriesOutsideRange, NoOfEntriesOutsideRange, 'Wrong No. of Entries outside Range');
     end;
 
-    local procedure VerifyNoOfEntriesWithingAndOutsideToleranceRangeForVendor(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; ExpectedNoOfEntriesWithinRange: Integer; ExpectedNoOfEntriesOutsideRange: Integer; VendorLedgerEntryNo: Integer)
+    local procedure VerifyNoOfEntriesWithingAndOutsideToleranceRangeForVendor(ExpectedBankPmtApplRule: Record "Bank Pmt. Appl. Rule"; BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; ExpectedNoOfEntriesWithinRange: Integer; ExpectedNoOfEntriesOutsideRange: Integer; VendorLedgerEntryNo: BigInteger)
     var
         BankPmtApplRule: Record "Bank Pmt. Appl. Rule";
         MatchBankPayments: Codeunit "Match Bank Payments";

@@ -69,7 +69,7 @@ codeunit 11518 "Swiss QR-Bill Mgt."
             end;
     end;
 
-    procedure FindCustLedgerEntry(var LedgerEntryNo: Integer; CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date) Found: Boolean
+    procedure FindCustLedgerEntry(var LedgerEntryNo: BigInteger; CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; PostingDate: Date) Found: Boolean
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -257,7 +257,7 @@ codeunit 11518 "Swiss QR-Bill Mgt."
         end;
     end;
 
-    internal procedure LookupFilteredCustLedgerEntries(): Integer
+    internal procedure LookupFilteredCustLedgerEntries(): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustomerLedgerEntries: Page "Customer Ledger Entries";

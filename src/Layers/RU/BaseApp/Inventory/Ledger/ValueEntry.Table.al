@@ -67,7 +67,8 @@ table 5802 "Value Entry"
         {
             Caption = 'Source No.';
             ToolTip = 'Specifies the number of the source document that the entry originates from.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -98,7 +99,8 @@ table 5802 "Value Entry"
         {
             Caption = 'Source Posting Group';
             ToolTip = 'Specifies the posting group for the item, customer, or vendor for the item entry that this value entry is linked to.';
-            TableRelation = if ("Source Type" = const(Customer)) "Customer Posting Group"
+            TableRelation =
+            if ("Source Type" = const(Customer)) "Customer Posting Group"
             else
             if ("Source Type" = const(Vendor)) "Vendor Posting Group"
             else
@@ -182,7 +184,7 @@ table 5802 "Value Entry"
             ToolTip = 'Specifies the source code that specifies where the entry was created.';
             TableRelation = "Source Code";
         }
-        field(28; "Applies-to Entry"; Integer)
+        field(28; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
         }
@@ -525,7 +527,8 @@ table 5802 "Value Entry"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(Resource)) Resource;
+            TableRelation =
+            if (Type = const(Resource)) Resource;
         }
         field(6602; "Return Reason Code"; Code[10])
         {

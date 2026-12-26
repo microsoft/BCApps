@@ -101,7 +101,7 @@ table 18430 "GST Application Buffer"
             Caption = 'GST Group Type';
             DataClassification = SystemMetadata;
         }
-        field(17; "CLE/VLE Entry No."; Integer)
+        field(17; "CLE/VLE Entry No."; BigInteger)
         {
             Caption = 'CLE/VLE Entry No.';
             DataClassification = SystemMetadata;

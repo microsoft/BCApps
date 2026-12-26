@@ -2833,7 +2833,7 @@ codeunit 134202 "Document Approval - Users"
     local procedure MockApprovalComment(SourceRecordID: RecordID; DocumentType: Enum "Approval Document Type"; DocumentNo: Code[20])
     var
         ApprovalCommentLine: Record "Approval Comment Line";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         LastEntryNo := 0;
         if ApprovalCommentLine.FindLast() then

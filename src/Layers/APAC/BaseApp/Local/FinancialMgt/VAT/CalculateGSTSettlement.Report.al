@@ -753,7 +753,7 @@ report 11603 "Calculate GST Settlement"
         NoSeriesBatch: Codeunit "No. Series - Batch";
         VATEntry1: Record "VAT Entry";
         VATEntry2: Record "VAT Entry";
-        VATApplyEntryNo: Integer;
+        VATApplyEntryNo: BigInteger;
         Calculate_GST_SettlementCaptionLbl: Label 'Calculate GST Settlement';
         PageCaptionLbl: Label 'Page';
         BAS_Calculation_Sheet__A4CaptionLbl: Label 'Period Covered To';

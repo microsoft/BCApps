@@ -1110,7 +1110,7 @@ codeunit 137028 "Purch. Correct Cr. Memo"
         InventoryPeriod.Insert();
     end;
 
-    local procedure MockDtldVendLedgEntry(VendLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
+    local procedure MockDtldVendLedgEntry(VendLedgEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1196,7 +1196,7 @@ codeunit 137028 "Purch. Correct Cr. Memo"
         PurchInvHeader.FindLast();
     end;
 
-    local procedure FindItemLedgEntryNo(ItemNo: Code[20]): Integer
+    local procedure FindItemLedgEntryNo(ItemNo: Code[20]): BigInteger
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -1266,7 +1266,7 @@ codeunit 137028 "Purch. Correct Cr. Memo"
         Assert.IsFalse(CancelledDocument.FindPurchCorrectiveCrMemo(InvNo), '');
     end;
 
-    local procedure VerifyItemApplicationEntry(ItemLedgEntryNo: Integer; InbndItemLedgEntryNo: Integer; OutbndItemLedgEntryNo: Integer)
+    local procedure VerifyItemApplicationEntry(ItemLedgEntryNo: BigInteger; InbndItemLedgEntryNo: BigInteger; OutbndItemLedgEntryNo: BigInteger)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

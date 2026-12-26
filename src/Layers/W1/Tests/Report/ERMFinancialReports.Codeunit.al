@@ -2265,7 +2265,7 @@ codeunit 134982 "ERM Financial Reports"
         GLDocumentNos.Run();
     end;
 
-    local procedure GLRegisterReport(RegisterNo: Integer)
+    local procedure GLRegisterReport(RegisterNo: BigInteger)
     var
         GLRegister: Record "G/L Register";
         GLRegisterReport: Report "G/L Register";
@@ -2303,7 +2303,7 @@ codeunit 134982 "ERM Financial Reports"
         VATEntry.Insert();
     end;
 
-    local procedure FindGLEntry(DocumentNo: Code[20]): Integer
+    local procedure FindGLEntry(DocumentNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -2557,7 +2557,7 @@ codeunit 134982 "ERM Financial Reports"
             Error(ReportErr, GenJournalLine.FieldCaption("Document No."), GenJournalLine."Document No.");
     end;
 
-    local procedure VerifyGLRegisterReport(GenJournalLine: Record "Gen. Journal Line"; GLRegisterNo: Integer)
+    local procedure VerifyGLRegisterReport(GenJournalLine: Record "Gen. Journal Line"; GLRegisterNo: BigInteger)
     begin
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists('G_L_Register__No__', GLRegisterNo);
@@ -2716,7 +2716,7 @@ codeunit 134982 "ERM Financial Reports"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-    local procedure RunAuditTrailReport(RegisterNo: Integer)
+    local procedure RunAuditTrailReport(RegisterNo: BigInteger)
     var
         GLRegister: Record "G/L Register";
         AuditTrailReport: Report "Audit Trail";
@@ -2823,7 +2823,7 @@ codeunit 134982 "ERM Financial Reports"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure FindGLEntryNo(GLAccountNo: Code[20]; PostingDate: Date): Integer
+    local procedure FindGLEntryNo(GLAccountNo: Code[20]; PostingDate: Date): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

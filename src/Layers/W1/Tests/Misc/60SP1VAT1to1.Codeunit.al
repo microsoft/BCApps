@@ -2720,7 +2720,7 @@ codeunit 132517 "6.0SP1 - VAT 1 to 1"
         VendEntryApplyPostedEntries: Codeunit "VendEntry-Apply Posted Entries";
         LineAmt: Decimal;
         VATPct: Decimal;
-        UnrealizedVATEntryNo: Integer;
+        UnrealizedVATEntryNo: BigInteger;
         RegisterNo: Integer;
         PurchaseVATAcc: Code[20];
         UnrealVATPurchAcc: Code[20];
@@ -3761,7 +3761,7 @@ codeunit 132517 "6.0SP1 - VAT 1 to 1"
         Assert.IsTrue(GLEntry.FindFirst(), StrSubstNo(GLEntryError, GLAccountNo, ExpectedAmount));
     end;
 
-    local procedure ValidateVATEntry(GLRegister: Record "G/L Register"; VATBase: Decimal; VATAmount: Decimal; UnrealizedVATEntryNo: Integer)
+    local procedure ValidateVATEntry(GLRegister: Record "G/L Register"; VATBase: Decimal; VATAmount: Decimal; UnrealizedVATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -3775,7 +3775,7 @@ codeunit 132517 "6.0SP1 - VAT 1 to 1"
         ValidateVATLink(VATEntry, UnrealizedVATEntryNo, VATEntry."Entry No.");
     end;
 
-    local procedure ValidateVATLink(var VATEntry: Record "VAT Entry"; UnrealizedVATEntryNo: Integer; EntryNo: Integer)
+    local procedure ValidateVATLink(var VATEntry: Record "VAT Entry"; UnrealizedVATEntryNo: BigInteger; EntryNo: BigInteger)
     var
         GLVATLink: Record "G/L Entry - VAT Entry Link";
         GLEntry: Record "G/L Entry";

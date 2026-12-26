@@ -146,7 +146,7 @@ codeunit 31090 "EET Management Handler CZZ"
         end;
     end;
 
-    local procedure AddVATEntryToBuffer(VATEntryNo: Integer; var TempVATEntry: Record "VAT Entry" temporary): Boolean
+    local procedure AddVATEntryToBuffer(VATEntryNo: BigInteger; var TempVATEntry: Record "VAT Entry" temporary): Boolean
     var
         VATEntry: Record "VAT Entry";
     begin

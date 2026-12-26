@@ -3706,7 +3706,7 @@ codeunit 137501 "SCM Available to Pick UT"
     local procedure MockPositiveILE(ItemVariant: Record "Item Variant"; ILEQty: Decimal)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         ItemLedgerEntry.FindLast();
         LastEntryNo := ItemLedgerEntry."Entry No.";

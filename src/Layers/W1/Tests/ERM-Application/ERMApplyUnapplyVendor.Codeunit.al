@@ -1013,7 +1013,7 @@
         DiscountedAmounts: array[10] of Decimal;
         DiscountPercent: Integer;
         NoOfDocuments: Integer;
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         i: Integer;
     begin
         // [SCENARIO 121881] Verify balance by dimensions = 0 after Apply/Unapply several Payments to Invoices with different dimensions
@@ -1391,7 +1391,7 @@
         PostingDate: array[3] of Date;
         ExpectedRemainingAmtLCY: array[3] of Decimal;
         CurrencyCode: Code[10];
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [FCY] [Adjust Exchange Rate]
         // [SCENARIO] Unapplying an FCY payment on a date before later exchange rate adjustments does not change the payment's LCY balance on any date.
@@ -1442,7 +1442,7 @@
         PostingDate: array[3] of Date;
         RemainingAmtLCYBeforeApplication: array[3] of Decimal;
         CurrencyCode: Code[10];
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [FCY] [Adjust Exchange Rate]
         // [SCENARIO] Unapplying an FCY payment posted at the standard exchange rate on a date before later exchange rate adjustments does not change the payment's LCY balance on any date.
@@ -1490,7 +1490,7 @@
         ERMApplyUnapplyVendor: Codeunit "ERM Apply Unapply Vendor";
         PostingDate: array[3] of Date;
         CurrencyCode: Code[10];
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [FCY] [Adjust Exchange Rate]
         // [SCENARIO] Unapplying an FCY payment on the date of the last exchange rate adjustment posts no unrealized gain or loss.
@@ -2330,7 +2330,7 @@
         VendEntryApplyPostedEntries.PostUnApplyVendor(DetailedVendorLedgEntry, TempApplyUnapplyParameters);
     end;
 
-    local procedure GetVendLedgEntryRemAmtLCYOnDates(VendorLedgerEntryNo: Integer; PostingDate: array[3] of Date; var RemainingAmtLCY: array[3] of Decimal)
+    local procedure GetVendLedgEntryRemAmtLCYOnDates(VendorLedgerEntryNo: BigInteger; PostingDate: array[3] of Date; var RemainingAmtLCY: array[3] of Decimal)
     var
         Index: Integer;
     begin
@@ -2338,7 +2338,7 @@
             RemainingAmtLCY[Index] := GetVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo, PostingDate[Index]);
     end;
 
-    local procedure GetVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo: Integer; PostingDate: Date): Decimal
+    local procedure GetVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo: BigInteger; PostingDate: Date): Decimal
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -2348,7 +2348,7 @@
         exit(VendorLedgerEntry."Remaining Amt. (LCY)");
     end;
 
-    local procedure GetLastDtldVendLedgEntryNo(): Integer
+    local procedure GetLastDtldVendLedgEntryNo(): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -2605,7 +2605,7 @@
         exit(Vendor."Balance (LCY)" + DiscountAmount);
     end;
 
-    local procedure GetTransactionNoFromUnappliedDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransactionNoFromUnappliedDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -2986,7 +2986,7 @@
         VendLedgerEntry.TestField("Remaining Amt. (LCY)", Round(VendLedgerEntry."Remaining Amount" / VendLedgerEntry."Adjusted Currency Factor", 0.01));
     end;
 
-    local procedure VerifyVendLedgEntryRemAmtLCYOnDates(VendorLedgerEntryNo: Integer; PostingDate: array[3] of Date; ExpectedRemainingAmtLCY: array[3] of Decimal)
+    local procedure VerifyVendLedgEntryRemAmtLCYOnDates(VendorLedgerEntryNo: BigInteger; PostingDate: array[3] of Date; ExpectedRemainingAmtLCY: array[3] of Decimal)
     var
         Index: Integer;
     begin
@@ -2994,14 +2994,14 @@
             VerifyVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo, PostingDate[Index], ExpectedRemainingAmtLCY[Index]);
     end;
 
-    local procedure VerifyVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo: Integer; PostingDate: Date; ExpectedRemainingAmtLCY: Decimal)
+    local procedure VerifyVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo: BigInteger; PostingDate: Date; ExpectedRemainingAmtLCY: Decimal)
     begin
         Assert.AreEqual(
           ExpectedRemainingAmtLCY, GetVendLedgEntryRemAmtLCYOnDate(VendorLedgerEntryNo, PostingDate),
           StrSubstNo(RemAmtLCYChangedByUnapplyErr, PostingDate));
     end;
 
-    local procedure VerifyNoUnrealizedGainLossDtldVendLedgEntryPosted(VendorLedgerEntryNo: Integer; LastEntryNoBeforeUnapply: Integer)
+    local procedure VerifyNoUnrealizedGainLossDtldVendLedgEntryPosted(VendorLedgerEntryNo: BigInteger; LastEntryNoBeforeUnapply: Integer)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

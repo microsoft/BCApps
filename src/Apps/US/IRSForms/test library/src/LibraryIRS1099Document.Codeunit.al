@@ -313,7 +313,7 @@ codeunit 148001 "Library IRS 1099 Document"
         IRS1099FormDocLine.Insert();
     end;
 
-    procedure MockVendorFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; PeriodNo: Code[20]; VendNo: Code[20]; FormNo: Code[20]; FormBoxNo: Code[20])
+    procedure MockVendorFormBoxBuffer(var TempIRS1099VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: BigInteger; PeriodNo: Code[20]; VendNo: Code[20]; FormNo: Code[20]; FormBoxNo: Code[20])
     var
         BufferEntryNo: Integer;
     begin
@@ -341,7 +341,7 @@ codeunit 148001 "Library IRS 1099 Document"
         MockDtldLedgEntry(VendorLedgerEntryNo, "Detailed CV Ledger Entry Type"::"Initial Entry", VendorNo, Amount);
     end;
 
-    local procedure MockDtldLedgEntry(VendorLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; Amount: Decimal)
+    local procedure MockDtldLedgEntry(VendorLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; Amount: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

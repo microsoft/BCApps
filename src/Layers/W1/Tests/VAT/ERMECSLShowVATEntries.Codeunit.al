@@ -97,7 +97,7 @@ codeunit 134072 "ERM ECSL Show VAT Entries"
         ECSLVATReportLineRelation.Insert();
     end;
 
-    local procedure MockVATEntry(): Integer
+    local procedure MockVATEntry(): BigInteger
     var
         VATEntry: Record "VAT Entry";
     begin

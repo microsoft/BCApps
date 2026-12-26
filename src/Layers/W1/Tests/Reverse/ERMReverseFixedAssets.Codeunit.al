@@ -624,7 +624,7 @@ codeunit 134135 "ERM Reverse Fixed Assets"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure CreatePostAndReverseGLAccount(ExpectedTransactionNo: Integer)
+    local procedure CreatePostAndReverseGLAccount(ExpectedTransactionNo: BigInteger)
     begin
         CreatePostGLAccount();
         VerifyLastGLTransactionNo(ExpectedTransactionNo);
@@ -664,7 +664,7 @@ codeunit 134135 "ERM Reverse Fixed Assets"
         FAJournalSetup.Modify(true);
     end;
 
-    local procedure CancelFALedgerEntry(FALedgerEntryNo: Integer; DepreciationBookCode: Code[10]; BalGLAccountNo: Code[20])
+    local procedure CancelFALedgerEntry(FALedgerEntryNo: BigInteger; DepreciationBookCode: Code[10]; BalGLAccountNo: Code[20])
     var
         FALedgerEntry: Record "FA Ledger Entry";
         FAJournalSetup: Record "FA Journal Setup";
@@ -762,7 +762,7 @@ codeunit 134135 "ERM Reverse Fixed Assets"
         GLRegister.TestField(Reversed, true);
     end;
 
-    local procedure VerifyLastGLTransactionNo(ExpectedTransactionNo: Integer)
+    local procedure VerifyLastGLTransactionNo(ExpectedTransactionNo: BigInteger)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -770,7 +770,7 @@ codeunit 134135 "ERM Reverse Fixed Assets"
         GLEntry.TestField("Transaction No.", ExpectedTransactionNo);
     end;
 
-    local procedure VerifyCanceledFALedgerEntry(CanceledFromFANo: Code[20]; TransactionNo: Integer; ExpectedCount: Integer)
+    local procedure VerifyCanceledFALedgerEntry(CanceledFromFANo: Code[20]; TransactionNo: BigInteger; ExpectedCount: Integer)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin

@@ -1819,7 +1819,7 @@ codeunit 134004 "ERM Partial Payment Vendor"
         until GenJournalLine.Next() = 0;
     end;
 
-    local procedure VerifyAmountLargerError(EntryNo: Integer)
+    local procedure VerifyAmountLargerError(EntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -1832,7 +1832,7 @@ codeunit 134004 "ERM Partial Payment Vendor"
           UnknownError);
     end;
 
-    local procedure VerifyAmountSameSignError(EntryNo: Integer)
+    local procedure VerifyAmountSameSignError(EntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin

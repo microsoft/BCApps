@@ -46,7 +46,7 @@ codeunit 6251 "Sust. Gen. Journal Subscriber"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnCodeOnAfterStartOrContinuePosting', '', false, false)]
-    local procedure OnAfterPostGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var NextEntryNo: Integer)
+    local procedure OnAfterPostGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var NextEntryNo: BigInteger)
     var
         SourceCodeSetup: Record "Source Code Setup";
     begin
@@ -57,7 +57,7 @@ codeunit 6251 "Sust. Gen. Journal Subscriber"
             PostSustainabilityLine(GenJournalLine, NextEntryNo);
     end;
 
-    local procedure PostSustainabilityLine(var GenJournalLine: Record "Gen. Journal Line"; GLEntryNo: Integer)
+    local procedure PostSustainabilityLine(var GenJournalLine: Record "Gen. Journal Line"; GLEntryNo: BigInteger)
     var
         SustainabilitySetup: Record "Sustainability Setup";
         SustainabilityJnlLine: Record "Sustainability Jnl. Line";

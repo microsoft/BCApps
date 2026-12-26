@@ -2086,7 +2086,7 @@ codeunit 137612 "SCM Costing Rollup Sev 2"
         ValueEntry.TestField("Cost Amount (Actual)", CostAmountActual);
     end;
 
-    local procedure VerifyItemApplicationEntry(EntryNo: Integer; Quantity: Decimal)
+    local procedure VerifyItemApplicationEntry(EntryNo: BigInteger; Quantity: Decimal)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

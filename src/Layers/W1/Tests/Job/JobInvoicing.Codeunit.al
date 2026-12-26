@@ -5732,8 +5732,8 @@ codeunit 136306 "Job Invoicing"
     var
         ItemRegister: Record "Item Register";
         ValueEntry: Record "Value Entry";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         ValueEntry.SetRange("Item No.", ItemNo);
         ValueEntry.SetFilter("Cost Amount (Actual)", '<>%1', 0);

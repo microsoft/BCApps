@@ -1292,7 +1292,7 @@ codeunit 134041 "ERM Pmt. Tolerance VAT Appln."
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure GetTransactionNoFromUnappliedVendorDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransactionNoFromUnappliedVendorDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1303,7 +1303,7 @@ codeunit 134041 "ERM Pmt. Tolerance VAT Appln."
         exit(DtldVendLedgEntry."Transaction No.");
     end;
 
-    local procedure GetTransactionNoFromUnappliedCustomerDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransactionNoFromUnappliedCustomerDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

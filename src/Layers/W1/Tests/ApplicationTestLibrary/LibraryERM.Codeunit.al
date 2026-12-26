@@ -2386,7 +2386,7 @@ codeunit 131300 "Library - ERM"
         CODEUNIT.Run(CODEUNIT::"Bank Acc. Reconciliation Post", BankAccReconciliation);
     end;
 
-    procedure ReverseTransaction(TransactionNo: Integer)
+    procedure ReverseTransaction(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin

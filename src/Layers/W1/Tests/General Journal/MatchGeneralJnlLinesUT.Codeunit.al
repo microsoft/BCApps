@@ -976,7 +976,7 @@ codeunit 134250 "Match General Jnl Lines UT"
 
     local procedure InsertCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; Amount: Decimal)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         CustLedgerEntry.FindLast();
         LastEntryNo := CustLedgerEntry."Entry No.";
@@ -993,7 +993,7 @@ codeunit 134250 "Match General Jnl Lines UT"
 
     local procedure InsertVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20]; Amount: Decimal)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         VendorLedgerEntry.FindLast();
         LastEntryNo := VendorLedgerEntry."Entry No.";
@@ -1008,10 +1008,10 @@ codeunit 134250 "Match General Jnl Lines UT"
         VendorLedgerEntry.CalcFields("Remaining Amount");
     end;
 
-    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: Integer; Amount: Decimal)
+    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger; Amount: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         DetailedCustLedgEntry.FindLast();
         LastEntryNo := DetailedCustLedgEntry."Entry No.";
@@ -1023,10 +1023,10 @@ codeunit 134250 "Match General Jnl Lines UT"
         DetailedCustLedgEntry.Insert();
     end;
 
-    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; Amount: Decimal)
+    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; Amount: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         DetailedVendorLedgEntry.FindLast();
         LastEntryNo := DetailedVendorLedgEntry."Entry No.";

@@ -962,7 +962,7 @@ codeunit 134985 "ERM Copy Name To Ledg. Entries"
     var
         RecRef: RecordRef;
         FieldRef: FieldRef;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         RecRef.Open(TableNo);
         if RecRef.FindLast() then begin
@@ -1112,11 +1112,11 @@ codeunit 134985 "ERM Copy Name To Ledg. Entries"
         AddBlankEntry(DATABASE::"Warehouse Entry", WarehouseEntry.FieldNo("Entry No."));
     end;
 
-    local procedure GetNextEntryNo(TableNo: Integer) NextEntryNo: Integer
+    local procedure GetNextEntryNo(TableNo: Integer) NextEntryNo: BigInteger
     var
         RecRef: RecordRef;
         FieldRef: FieldRef;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         RecRef.Open(TableNo);
         if RecRef.FindLast() then begin

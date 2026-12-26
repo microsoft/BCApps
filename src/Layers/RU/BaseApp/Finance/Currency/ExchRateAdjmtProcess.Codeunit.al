@@ -807,7 +807,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         OnAfterSetDtldEmplLedgEntryFilters(DtldEmplLedgEntry2, EmplLedgEntry2);
     end;
 
-    local procedure PostAdjmt(ExchRateAdjmtBuffer: Record "Exch. Rate Adjmt. Buffer"; var TempDimSetEntry: Record "Dimension Set Entry" temporary; CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; Gains: Boolean): Integer
+    local procedure PostAdjmt(ExchRateAdjmtBuffer: Record "Exch. Rate Adjmt. Buffer"; var TempDimSetEntry: Record "Dimension Set Entry" temporary; CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; Gains: Boolean): BigInteger
     begin
         OnBeforePostAdjmt(ExchRateAdjmtBuffer, TempDimSetEntry);
         exit(
@@ -819,7 +819,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         );
     end;
 
-    local procedure PostAdjmt(GLAccNo: Code[20]; PostingAmount: Decimal; AdjBase2: Decimal; CurrencyCode2: Code[10]; var DimSetEntry: Record "Dimension Set Entry"; PostingDate2: Date; ICCode: Code[20]; CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; Gains: Boolean) TransactionNo: Integer
+    local procedure PostAdjmt(GLAccNo: Code[20]; PostingAmount: Decimal; AdjBase2: Decimal; CurrencyCode2: Code[10]; var DimSetEntry: Record "Dimension Set Entry"; PostingDate2: Date; ICCode: Code[20]; CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; Gains: Boolean) TransactionNo: BigInteger
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin
@@ -1916,7 +1916,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         exit(DimEntryNo);
     end;
 
-    local procedure PostGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var DimensionSetEntry: Record "Dimension Set Entry"): Integer
+    local procedure PostGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var DimensionSetEntry: Record "Dimension Set Entry"): BigInteger
     begin
         GenJournalLine."Journal Template Name" := ExchRateAdjmtParameters."Journal Template Name";
         GenJournalLine."Journal Batch Name" := ExchRateAdjmtParameters."Journal Batch Name";

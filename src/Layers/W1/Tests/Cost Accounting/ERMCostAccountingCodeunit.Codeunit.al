@@ -107,7 +107,7 @@ codeunit 134820 "ERM Cost Accounting - Codeunit"
         CostJournalBatch: Record "Cost Journal Batch";
         CostJournalLine: Record "Cost Journal Line";
         Index: Integer;
-        LastCostEntryNo: Integer;
+        LastCostEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -148,7 +148,7 @@ codeunit 134820 "ERM Cost Accounting - Codeunit"
         CostJournalBatch: Record "Cost Journal Batch";
         CostJournalLine: Record "Cost Journal Line";
         Amount: Decimal;
-        LastCostEntryNo: Integer;
+        LastCostEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -217,7 +217,7 @@ codeunit 134820 "ERM Cost Accounting - Codeunit"
         CostJournalBatch: Record "Cost Journal Batch";
         CostJournalLine: Record "Cost Journal Line";
         Amount: Decimal;
-        LastCostEntryNo: Integer;
+        LastCostEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -1883,7 +1883,7 @@ codeunit 134820 "ERM Cost Accounting - Codeunit"
         CostAccountMgt: Codeunit "Cost Account Mgt";
         CostBudgetAmount: Decimal;
         InsertedCostBudgetRegisterNo: Integer;
-        CostBudgetEntryNo: Integer;
+        CostBudgetEntryNo: BigInteger;
     begin
         // COD 1100
         Initialize();

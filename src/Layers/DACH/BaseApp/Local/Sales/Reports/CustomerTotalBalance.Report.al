@@ -496,7 +496,7 @@ report 11003 "Customer Total-Balance"
     end;
 
     [Scope('OnPrem')]
-    procedure GetAdjAmount(CustomerLedgEntryEntryNo: Integer): Decimal
+    procedure GetAdjAmount(CustomerLedgEntryEntryNo: BigInteger): Decimal
     var
         AdjAmount: Decimal;
     begin

@@ -63,7 +63,7 @@ codeunit 133771 "Remittance REP Check UT"
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         VendorLedgerEntry2: Record "Vendor Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Amount: Decimal;
     begin
         // Purpose of the test is to validate VendLedgEntry - OnAfterGetRecord Trigger of Report 400 - Remittance Advice - Entries.
@@ -394,7 +394,7 @@ codeunit 133771 "Remittance REP Check UT"
         VendorLedgerEntry.Insert();
     end;
 
-    local procedure CreateAndUpdateMultipleVendorLedgerEntries(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var VendorLedgerEntry2: Record "Vendor Ledger Entry"): Integer
+    local procedure CreateAndUpdateMultipleVendorLedgerEntries(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var VendorLedgerEntry2: Record "Vendor Ledger Entry"): BigInteger
     var
         VendorLedgerEntry3: Record "Vendor Ledger Entry";
     begin
@@ -410,7 +410,7 @@ codeunit 133771 "Remittance REP Check UT"
         exit(VendorLedgerEntry3."Entry No.");
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntry: Record "Vendor Ledger Entry"; AppliedVendLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; Sign: Integer): Decimal
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntry: Record "Vendor Ledger Entry"; AppliedVendLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; Sign: Integer): Decimal
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -479,7 +479,7 @@ codeunit 133771 "Remittance REP Check UT"
         GenJournalLine.Modify(true);
     end;
 
-    local procedure SelectDetailedVendorLedgerEntryNo(): Integer
+    local procedure SelectDetailedVendorLedgerEntryNo(): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -488,7 +488,7 @@ codeunit 133771 "Remittance REP Check UT"
         exit(1);
     end;
 
-    local procedure SelectVendorLedgerEntryNo(): Integer
+    local procedure SelectVendorLedgerEntryNo(): BigInteger
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -497,7 +497,7 @@ codeunit 133771 "Remittance REP Check UT"
         exit(1);
     end;
 
-    local procedure UpdateVendorLedgerEntryClosedByEntryNo(VendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: Integer)
+    local procedure UpdateVendorLedgerEntryClosedByEntryNo(VendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: BigInteger)
     begin
         VendorLedgerEntry."Closed by Entry No." := EntryNo;
         VendorLedgerEntry.Modify();

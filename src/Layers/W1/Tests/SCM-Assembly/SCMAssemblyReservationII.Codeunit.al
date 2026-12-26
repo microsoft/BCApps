@@ -276,7 +276,7 @@ codeunit 137925 "SCM Assembly Reservation II"
         ReservEntryFoundByLinkToSource: Boolean;
         LocationCode: Code[10];
         VariantCode: Code[10];
-        ReservSummEntryNo: Integer;
+        ReservSummEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -727,7 +727,7 @@ codeunit 137925 "SCM Assembly Reservation II"
         ReservEntryFoundByLinkToSource: Boolean;
         LocationCode: Code[10];
         VariantCode: Code[10];
-        ReservSummEntryNo: Integer;
+        ReservSummEntryNo: BigInteger;
     begin
         Initialize();
 

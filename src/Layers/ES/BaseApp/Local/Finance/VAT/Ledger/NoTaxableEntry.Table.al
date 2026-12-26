@@ -75,7 +75,8 @@ table 10740 "No Taxable Entry"
         field(12; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if (Type = const(Purchase)) Vendor
+            TableRelation =
+            if (Type = const(Purchase)) Vendor
             else
             if (Type = const(Sale)) Customer;
         }
@@ -93,7 +94,7 @@ table 10740 "No Taxable Entry"
             Caption = 'Country/Region Code';
             TableRelation = "Country/Region";
         }
-        field(21; "Transaction No."; Integer)
+        field(21; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
         }

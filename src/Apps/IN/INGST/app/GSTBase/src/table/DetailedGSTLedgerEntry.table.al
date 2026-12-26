@@ -60,7 +60,8 @@ table 18001 "Detailed GST Ledger Entry"
         {
             Caption = 'No.';
             DataClassification = CustomerContent;
-            TableRelation = if (Type = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if (Type = const("G/L Account")) "G/L Account"
             else
             if (Type = const(Item)) Item
             else
@@ -84,7 +85,8 @@ table 18001 "Detailed GST Ledger Entry"
         {
             Caption = 'Source No.';
             DataClassification = CustomerContent;
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor;
         }
@@ -159,7 +161,7 @@ table 18001 "Detailed GST Ledger Entry"
             TableRelation = "G/L Account";
             DataClassification = CustomerContent;
         }
-        field(24; "Reversed by Entry No."; Integer)
+        field(24; "Reversed by Entry No."; BigInteger)
         {
             Caption = 'Reversed by Entry No.';
             DataClassification = CustomerContent;
@@ -535,7 +537,7 @@ table 18001 "Detailed GST Ledger Entry"
             Caption = 'CAJ Base Amount';
             DataClassification = CustomerContent;
         }
-        field(91; "G/L Entry No."; Integer)
+        field(91; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             DataClassification = CustomerContent;

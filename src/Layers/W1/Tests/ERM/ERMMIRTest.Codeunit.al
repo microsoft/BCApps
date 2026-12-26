@@ -1187,7 +1187,7 @@ codeunit 134929 "ERM MIR Test"
         FinanceChargeTerms.Insert();
     end;
 
-    local procedure CreateFinanceChargeMemo(var FinanceChargeMemoHeader: Record "Finance Charge Memo Header"; Customer: Record Customer; Type: Option; No: Code[20]; EntryNo: Integer): Code[20]
+    local procedure CreateFinanceChargeMemo(var FinanceChargeMemoHeader: Record "Finance Charge Memo Header"; Customer: Record Customer; Type: Option; No: Code[20]; EntryNo: BigInteger): Code[20]
     var
         FinanceChargeMemoLine: Record "Finance Charge Memo Line";
     begin
@@ -1247,7 +1247,7 @@ codeunit 134929 "ERM MIR Test"
         FinanceChargeMemoLine.Insert();
     end;
 
-    local procedure CreateDummyCustomerLedgerEntry(): Integer
+    local procedure CreateDummyCustomerLedgerEntry(): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntry2: Record "Cust. Ledger Entry";
@@ -1283,7 +1283,7 @@ codeunit 134929 "ERM MIR Test"
         exit(ReminderHeader."Reminder Terms Code");
     end;
 
-    local procedure CreateReminder(var ReminderHeader: Record "Reminder Header"; Customer: Record Customer; Type: Enum "Reminder Source Type"; No: Code[20]; EntryNo: Integer): Code[20]
+    local procedure CreateReminder(var ReminderHeader: Record "Reminder Header"; Customer: Record Customer; Type: Enum "Reminder Source Type"; No: Code[20]; EntryNo: BigInteger): Code[20]
     var
         ReminderLine: Record "Reminder Line";
     begin
@@ -1486,7 +1486,7 @@ codeunit 134929 "ERM MIR Test"
         MockDetailedCustomerLedgerEntry(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer)
+    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";

@@ -1174,7 +1174,7 @@ codeunit 134104 "ERM Prepayment - VAT Rounding"
         EXIT(LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader));
     end;
 
-    local procedure GetLastGLRegisterNo(): Integer
+    local procedure GetLastGLRegisterNo(): BigInteger
     var
         GLRegister: Record "G/L Register";
     begin
@@ -2109,8 +2109,8 @@ codeunit 134104 "ERM Prepayment - VAT Rounding"
     local procedure FindPostedGLEntries(LastGLRegNo: Integer; var GLEntry: Record "G/L Entry")
     var
         GLRegister: Record "G/L Register";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         GLRegister.SetFilter("No.", '>%1', LastGLRegNo);
         GLRegister.FindFirst();
@@ -2133,8 +2133,8 @@ codeunit 134104 "ERM Prepayment - VAT Rounding"
     local procedure FindPostedVATEntries(LastGLRegNo: Integer; var VATEntry: Record "VAT Entry")
     var
         GLRegister: Record "G/L Register";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         GLRegister.SetFilter("No.", '>%1', LastGLRegNo);
         GLRegister.FindFirst();

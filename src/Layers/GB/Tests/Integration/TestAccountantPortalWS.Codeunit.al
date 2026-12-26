@@ -521,7 +521,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateCustomerLedgerEntry(EntryNo: Integer; DocumentType: Enum "Gen. Journal Document Type"; DueDate: Date; Open: Boolean)
+    local procedure CreateCustomerLedgerEntry(EntryNo: BigInteger; DocumentType: Enum "Gen. Journal Document Type"; DueDate: Date; Open: Boolean)
     begin
         CustLedgerEntry.Init();
         CustLedgerEntry."Entry No." := EntryNo;
@@ -567,7 +567,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateIncomingDocument(EntryNo: Integer; Processed: Boolean; OCRStatus: Integer)
+    local procedure CreateIncomingDocument(EntryNo: BigInteger; Processed: Boolean; OCRStatus: Integer)
     begin
         IncomingDocument.Init();
         IncomingDocument."Entry No." := EntryNo;
@@ -577,7 +577,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateApprovalEntry(EntryNo: Integer; ApproverID: Text[50]; Status: Enum "Approval Status")
+    local procedure CreateApprovalEntry(EntryNo: BigInteger; ApproverID: Text[50]; Status: Enum "Approval Status")
     begin
         ApprovalEntry.Init();
         ApprovalEntry."Entry No." := EntryNo;
@@ -608,7 +608,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateDetailedVendorLedgEntry(VendorEntryNo: Integer; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type")
+    local procedure CreateDetailedVendorLedgEntry(VendorEntryNo: BigInteger; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type")
     begin
         DetailedVendorLedgEntry.Init();
         DetailedVendorLedgEntry."Vendor Ledger Entry No." := VendorEntryNo;
@@ -621,7 +621,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateDetailedCustLedgEntry(CustEntryNo: Integer; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type")
+    local procedure CreateDetailedCustLedgEntry(CustEntryNo: BigInteger; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type")
     begin
         DetailedCustLedgEntry.Init();
         DetailedCustLedgEntry."Cust. Ledger Entry No." := CustEntryNo;
@@ -720,7 +720,7 @@ codeunit 134765 TestAccountantPortalWS
     end;
 
     [Normal]
-    local procedure CreateApprovalEntryForRequestSentForApprove(EntryNo: Integer; ApproverID: Text[50]; Status: Enum "Approval Status")
+    local procedure CreateApprovalEntryForRequestSentForApprove(EntryNo: BigInteger; ApproverID: Text[50]; Status: Enum "Approval Status")
     begin
         ApprovalEntry.Init();
         ApprovalEntry."Entry No." := EntryNo;

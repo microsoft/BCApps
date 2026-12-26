@@ -211,7 +211,7 @@
     var
         Customer: Record Customer;
         ReversalEntry: Record "Reversal Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Create Customer, Make document line and Post from General Journal and set "Privacy Blocked" := TRUE;
         TransactionNo := CommonReversalSetup(Customer, DocumentType, BlockedType, Amount);
@@ -230,7 +230,7 @@
     var
         Customer: Record Customer;
         ReversalEntry: Record "Reversal Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Create Customer, Make document line and Post from General Journal and Block the same Customer.
         TransactionNo := CommonReversalSetup(Customer, DocumentType, BlockedType, Amount);
@@ -454,7 +454,7 @@
         exit(GenJournalLine."Document No.")
     end;
 
-    local procedure CommonReversalSetup(var Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; BlockedType: Enum "Customer Blocked"; Amount: Decimal): Integer
+    local procedure CommonReversalSetup(var Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; BlockedType: Enum "Customer Blocked"; Amount: Decimal): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -631,7 +631,7 @@
         DateCompressCustomerLedger.Run();
     end;
 
-    local procedure VerifyCustLedgerEntry(CustLedgerEntryNo: Integer; RemainingAmount: Decimal)
+    local procedure VerifyCustLedgerEntry(CustLedgerEntryNo: BigInteger; RemainingAmount: Decimal)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

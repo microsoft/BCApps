@@ -31,7 +31,7 @@ tableextension 6408 "Serv. Sales Line Archive" extends "Sales Line Archive"
             DataClassification = CustomerContent;
             TableRelation = "Service Item"."No." where("Customer No." = field("Sell-to Customer No."));
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             Caption = 'Appl.-to Service Entry';
             DataClassification = CustomerContent;

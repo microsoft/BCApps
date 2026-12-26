@@ -1453,7 +1453,7 @@ codeunit 137606 "SCM CETAF Costing Reval. WIP"
         ItemJnlLine.Modify();
     end;
 
-    local procedure FindFirstILE(var ItemLedgEntry: Record "Item Ledger Entry"; ProductionNo: Code[20]; ItemNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): Integer
+    local procedure FindFirstILE(var ItemLedgEntry: Record "Item Ledger Entry"; ProductionNo: Code[20]; ItemNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): BigInteger
     begin
         ItemLedgEntry.Reset();
         ItemLedgEntry.SetCurrentKey("Order Type", "Order No.", "Order Line No.", "Entry Type");
@@ -1472,7 +1472,7 @@ codeunit 137606 "SCM CETAF Costing Reval. WIP"
         ProdOrderLine: Record "Prod. Order Line";
         ProdOrderComp: Record "Prod. Order Component";
         ReservEntry: Record "Reservation Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ProdOrderLine.SetRange(Status, ProductionOrder.Status);
         ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");

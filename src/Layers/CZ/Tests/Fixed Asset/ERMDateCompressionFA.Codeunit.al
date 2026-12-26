@@ -193,7 +193,7 @@ codeunit 134049 "ERM Date Compression FA"
         GenJournalLine: Record "Gen. Journal Line";
         DateComprRegister: Record "Date Compr. Register";
         DateCompression: Codeunit "Date Compression";
-        LastFALedgerEntryNo: Integer;
+        LastFALedgerEntryNo: BigInteger;
     begin
         // Test FA Ledger Entry exist or not after run Date Compress FA Ledger.
 
@@ -546,7 +546,7 @@ codeunit 134049 "ERM Date Compression FA"
         exit(FARegister.FindSet());
     end;
 
-    local procedure GetLastFALedgerEntryNo(): Integer
+    local procedure GetLastFALedgerEntryNo(): BigInteger
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -682,7 +682,7 @@ codeunit 134049 "ERM Date Compression FA"
         FALedgerEntry.TestField(Amount, Amount);
     end;
 
-    local procedure VerifyFALedgerEntryExists(EntryNo: Integer; Description: Text[50])
+    local procedure VerifyFALedgerEntryExists(EntryNo: BigInteger; Description: Text[50])
     var
         FALedgerEntry: Record "FA Ledger Entry";
         SourceCodeSetup: Record "Source Code Setup";
@@ -704,7 +704,7 @@ codeunit 134049 "ERM Date Compression FA"
         MaintenanceLedgerEntry.TestField(Amount, Amount);
     end;
 
-    local procedure VerifyFACompressionPair(SourceEntryNo: Integer; CounterpartEntryNo: Integer)
+    local procedure VerifyFACompressionPair(SourceEntryNo: BigInteger; CounterpartEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -766,7 +766,7 @@ codeunit 134049 "ERM Date Compression FA"
         Assert.AreEqual(FARegisterCount, FARegister.Count(), 'A rejected compression must not create an FA register.');
     end;
 
-    local procedure VerifyMaintenanceCompressionPair(SourceEntryNo: Integer; CounterpartEntryNo: Integer)
+    local procedure VerifyMaintenanceCompressionPair(SourceEntryNo: BigInteger; CounterpartEntryNo: BigInteger)
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin

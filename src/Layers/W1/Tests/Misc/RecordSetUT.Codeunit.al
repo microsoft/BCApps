@@ -2253,7 +2253,7 @@ codeunit 134235 "Record Set UT"
         FindRecordManagement: Codeunit "Find Record Management";
         RecRef: RecordRef;
         xSecurityFilter: SecurityFilter;
-        ExpectedLastEntryNo: Integer;
+        ExpectedLastEntryNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] FindLastEntryIgnoringSecurityFilter() reposition RecRef to last entry and keeps SecurityFiltering
@@ -2285,7 +2285,7 @@ codeunit 134235 "Record Set UT"
         GLEntry: Record "G/L Entry";
         FindRecordManagement: Codeunit "Find Record Management";
         RecRef: RecordRef;
-        ExpectedLastEntryNo: Integer;
+        ExpectedLastEntryNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] FindLastEntryIgnoringSecurityFilter() reposition RecRef to last entry considering current filters
@@ -2313,8 +2313,8 @@ codeunit 134235 "Record Set UT"
     procedure GLEntry_GetLastEntryNo()
     var
         GLEntry: Record "G/L Entry";
-        ExpectedLastEntryNo: Integer;
-        LastEntryNo: Integer;
+        ExpectedLastEntryNo: BigInteger;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] GLEntry.GetLastEntryNo() returns the last entry number ignoring filters
@@ -2340,8 +2340,8 @@ codeunit 134235 "Record Set UT"
     var
         GLEntry: Record "G/L Entry";
         TempGLEntry: Record "G/L Entry" temporary;
-        ExpectedLastEntryNo: Integer;
-        LastEntryNo: Integer;
+        ExpectedLastEntryNo: BigInteger;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] GLEntry.GetLastEntryNo() returns the last entry number of the temporary table
@@ -2370,10 +2370,10 @@ codeunit 134235 "Record Set UT"
     procedure GLEntry_GetLastEntry()
     var
         GLEntry: Record "G/L Entry";
-        ExpectedLastEntryNo: Integer;
-        ExpectedLastTransactionNo: Integer;
-        LastEntryNo: Integer;
-        LastTransactionNo: Integer;
+        ExpectedLastEntryNo: BigInteger;
+        ExpectedLastTransactionNo: BigInteger;
+        LastEntryNo: BigInteger;
+        LastTransactionNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] GLEntry.GetLastEntry() returns the last entry and last transaction numbers

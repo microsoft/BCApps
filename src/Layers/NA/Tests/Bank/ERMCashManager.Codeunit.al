@@ -1129,7 +1129,7 @@ codeunit 134500 "ERM Cash Manager"
         GenJournalLine: Record "Gen. Journal Line";
         CheckLedgerEntry: Record "Check Ledger Entry";
         LastCheckNo: Code[20];
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
     begin
         Initialize();
         LastCheckNo := CreateBankAccountLastCheckNo(BankAccount);

@@ -2801,7 +2801,7 @@ codeunit 147310 "ERM Apply Unapply"
         exit(PaymentMethod.Code);
     end;
 
-    local procedure ReverseTransaction(TransactionNo: Integer)
+    local procedure ReverseTransaction(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin

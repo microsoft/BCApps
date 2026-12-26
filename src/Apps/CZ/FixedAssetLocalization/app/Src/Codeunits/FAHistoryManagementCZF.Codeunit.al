@@ -123,7 +123,7 @@ codeunit 31237 "FA History Management CZF"
         FixedAsset.Modify();
     end;
 
-    local procedure InsertEntry(FAHistoryTypeCZF: Enum "FA History Type CZF"; FANo: Code[20]; OldValue: Code[20]; NewValue: Code[20]; ClosedByEntryNo: Integer; Disp: Boolean; PostingDate: Date; DocumentNo: Code[20]): Integer
+    local procedure InsertEntry(FAHistoryTypeCZF: Enum "FA History Type CZF"; FANo: Code[20]; OldValue: Code[20]; NewValue: Code[20]; ClosedByEntryNo: BigInteger; Disp: Boolean; PostingDate: Date; DocumentNo: Code[20]): Integer
     var
         FAHistoryEntryCZF: Record "FA History Entry CZF";
     begin
@@ -167,7 +167,7 @@ codeunit 31237 "FA History Management CZF"
             InsertEntry(FAHistoryEntryCZF.Type::"Responsible Employee", FixedAsset."No.", '', FixedAsset."Responsible Employee", 0, Disposed, PostingDate, DocumentNo);
     end;
 
-    local procedure PrintAssignmentAndDiscard(FAHistoryEntryNo: Integer)
+    local procedure PrintAssignmentAndDiscard(FAHistoryEntryNo: BigInteger)
     var
         FAHistoryEntryCZF: Record "FA History Entry CZF";
         ConfirmManagement: Codeunit "Confirm Management";

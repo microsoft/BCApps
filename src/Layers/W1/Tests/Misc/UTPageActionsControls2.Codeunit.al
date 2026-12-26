@@ -1194,7 +1194,7 @@ codeunit 134348 "UT Page Actions & Controls - 2"
         GenPostingSetup.Modify(true);
     end;
 
-    local procedure CreateGLAccount(var GLAccount: Record "G/L Account"; AccountType: Enum "G/L Account Type"; AccountCategory: Option; AccountCategoryEntryNo: Integer)
+    local procedure CreateGLAccount(var GLAccount: Record "G/L Account"; AccountType: Enum "G/L Account Type"; AccountCategory: Option; AccountCategoryEntryNo: BigInteger)
     begin
         LibraryERM.CreateGLAccount(GLAccount);
         GLAccount."Account Type" := AccountType;

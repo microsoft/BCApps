@@ -149,7 +149,7 @@ table 7000019 "Fee Range"
         CollExpenses.DeleteAll();
     end;
 
-    procedure CalcCollExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcCollExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -196,7 +196,7 @@ table 7000019 "Fee Range"
         DiscExpenses.DeleteAll();
     end;
 
-    procedure CalcDiscExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcDiscExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -284,7 +284,7 @@ table 7000019 "Fee Range"
         DiscInterests.DeleteAll();
     end;
 
-    procedure CalcDiscInterestsAmt(Code2: Code[20]; CurrencyCode2: Code[10]; NoOfDays: Integer; Amount: Decimal; EntryNo: Integer)
+    procedure CalcDiscInterestsAmt(Code2: Code[20]; CurrencyCode2: Code[10]; NoOfDays: Integer; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -375,7 +375,7 @@ table 7000019 "Fee Range"
         RejExpenses.DeleteAll();
     end;
 
-    procedure CalcRejExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcRejExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -460,7 +460,7 @@ table 7000019 "Fee Range"
         PmtOrdCollExpenses.DeleteAll();
     end;
 
-    procedure CalcPmtOrdCollExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcPmtOrdCollExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -506,7 +506,7 @@ table 7000019 "Fee Range"
         RiskFactExpenses.DeleteAll();
     end;
 
-    procedure CalcRiskFactExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcRiskFactExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();
@@ -591,7 +591,7 @@ table 7000019 "Fee Range"
         UnriskFactExpenses.DeleteAll();
     end;
 
-    procedure CalcUnriskFactExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: Integer)
+    procedure CalcUnriskFactExpensesAmt(Code2: Code[20]; CurrencyCode2: Code[10]; Amount: Decimal; EntryNo: BigInteger)
     begin
         "Currency Code" := CurrencyCode2;
         InitCurrency();

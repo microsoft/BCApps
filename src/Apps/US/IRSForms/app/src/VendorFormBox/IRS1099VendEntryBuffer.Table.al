@@ -9,7 +9,7 @@ table 10049 "IRS 1099 Vend. Entry Buffer"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
 
         }

@@ -224,7 +224,7 @@ report 10702 "Customer - Annual Declaration"
         SalesAmtCaptionLbl: Label 'Amount (LCY)';
 
     [Scope('OnPrem')]
-    procedure CalcTotalSalesAmt(EntryNo: Integer) TotalSalesAmt: Decimal
+    procedure CalcTotalSalesAmt(EntryNo: BigInteger) TotalSalesAmt: Decimal
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

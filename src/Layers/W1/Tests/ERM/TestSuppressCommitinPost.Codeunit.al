@@ -26,7 +26,7 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalBatch: Record "Gen. Journal Batch";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -48,7 +48,7 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalBatch: Record "Gen. Journal Batch";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -70,7 +70,7 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalBatch: Record "Gen. Journal Batch";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -93,7 +93,7 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalBatch: Record "Gen. Journal Batch";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -116,7 +116,7 @@
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
-        LastItemLedgerEntryNo: Integer;
+        LastItemLedgerEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -138,7 +138,7 @@
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
-        LastItemLedgerEntryNo: Integer;
+        LastItemLedgerEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -160,7 +160,7 @@
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
-        LastItemLedgerEntryNo: Integer;
+        LastItemLedgerEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -183,7 +183,7 @@
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
-        LastItemLedgerEntryNo: Integer;
+        LastItemLedgerEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -571,8 +571,8 @@
         RequisitionLine: Record "Requisition Line";
         TransferHeader: Record "Transfer Header";
         Item: Record Item;
-        LastGLEntryNo: Integer;
-        LastItemLedgerEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastItemLedgerEntryNo: BigInteger;
         OriginalQuantity: Decimal;
         TransferQuantity: Decimal;
         FromLocationCode: Code[10];
@@ -631,8 +631,8 @@
         RequisitionLine: Record "Requisition Line";
         TransferHeader: Record "Transfer Header";
         Item: Record Item;
-        LastGLEntryNo: Integer;
-        LastItemLedgerEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastItemLedgerEntryNo: BigInteger;
         OriginalQuantity: Decimal;
         TransferQuantity: Decimal;
         FromLocationCode: Code[10];

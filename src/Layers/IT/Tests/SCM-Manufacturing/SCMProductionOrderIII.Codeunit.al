@@ -9997,7 +9997,7 @@ codeunit 137079 "SCM Production Order III"
         ItemJournalLine.OpenItemTrackingLines(false);
     end;
 
-    local procedure OpenItemTrackingLinesSelectAndApply(var ItemJournalLine: Record "Item Journal Line"; ApplyToEntryNo: Integer)
+    local procedure OpenItemTrackingLinesSelectAndApply(var ItemJournalLine: Record "Item Journal Line"; ApplyToEntryNo: BigInteger)
     begin
         LibraryVariableStorage.Enqueue(ItemTrackingMode::SelectEntries);
         LibraryVariableStorage.Enqueue(true);
@@ -11363,7 +11363,7 @@ codeunit 137079 "SCM Production Order III"
     [Scope('OnPrem')]
     procedure ItemTrackingHandler(var ItemTrackingLines: TestPage "Item Tracking Lines")
     var
-        ApplToItemEntryNo: Integer;
+        ApplToItemEntryNo: BigInteger;
         LotNo: Code[50];
         SerialNo: Code[50];
         Quantity: Decimal;

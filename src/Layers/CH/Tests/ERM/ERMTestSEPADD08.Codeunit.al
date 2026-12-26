@@ -982,7 +982,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
                       DirectDebitCollectionEntry."Transfer Date",
                       GetCreditorNo(DirectDebitCollection."To Bank Account No."), UstrdText);
                 'InitgPty':
-                     ValidateInitgPty(XMLNode);
+                    ValidateInitgPty(XMLNode);
                 else
                     Error(XMLUnknownElementErr, XMLNode.Name);
             end;
@@ -1129,7 +1129,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         NoSeries: Record "No. Series";
         GLEntry: Record "G/L Entry";
         PostDirectDebitCollection: Report "Post Direct Debit Collection";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         i: Integer;
         CustLedgEntryNo: array[10] of Integer;
     begin

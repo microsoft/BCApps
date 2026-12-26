@@ -533,7 +533,7 @@ table 379 "Detailed Cust. Ledg. Entry"
     /// Sets the transaction number to zero and assigns an application number for all entries with the specified transaction number.
     /// </summary>
     /// <param name="TransactionNo">The transaction number to reset to zero.</param>
-    procedure SetZeroTransNo(TransactionNo: Integer)
+    procedure SetZeroTransNo(TransactionNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         ApplicationNo: BigInteger;

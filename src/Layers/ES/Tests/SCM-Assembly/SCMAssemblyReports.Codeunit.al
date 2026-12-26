@@ -128,7 +128,7 @@ codeunit 137307 "SCM Assembly Reports"
     local procedure InsertReservationEntry(ItemJournalLine: Record "Item Journal Line"; SerialNo: Code[10]; LotNo: Code[10])
     var
         ReservationEntry: Record "Reservation Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         ReservationEntry.Reset();
         NextEntryNo := 1;

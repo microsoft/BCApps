@@ -74,7 +74,7 @@ codeunit 6791 "Wthldg Tax Empl. Subscribers"
             (GenJournalLine."Bal. Account Type" = GenJournalLine."Bal. Account Type"::Employee);
     end;
 
-    local procedure PostEmployeeWithholdingTax(GenJnlLine: Record "Gen. Journal Line"; TaxAmount: Decimal; TaxBaseAmount: Decimal; NextTransactionNo: Integer; var NextTaxEntryNo: Integer; GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure PostEmployeeWithholdingTax(GenJnlLine: Record "Gen. Journal Line"; TaxAmount: Decimal; TaxBaseAmount: Decimal; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer; GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
         WHTPostingSetup: Record "Withholding Tax Posting Setup";
         GLEntry: Record "G/L Entry";
@@ -105,7 +105,7 @@ codeunit 6791 "Wthldg Tax Empl. Subscribers"
             GenJnlLine, TaxAmount, TaxBaseAmount, NextTransactionNo, NextTaxEntryNo);
     end;
 
-    local procedure PostEmployeeWHTGroupEntries(GenJnlLine: Record "Gen. Journal Line"; WHTGroupCode: Code[20]; WHTBaseAmount: Decimal; NextTransactionNo: Integer; var NextTaxEntryNo: Integer; GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure PostEmployeeWHTGroupEntries(GenJnlLine: Record "Gen. Journal Line"; WHTGroupCode: Code[20]; WHTBaseAmount: Decimal; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer; GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
         WHTGroupLine: Record "Withholding Tax Group Line";
         ComponentSetup: Record "Withholding Tax Posting Setup";

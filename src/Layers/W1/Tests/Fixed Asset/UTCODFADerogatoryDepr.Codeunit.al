@@ -381,13 +381,13 @@ codeunit 134150 "UT COD FA Derogatory Depr."
         CalculateDisposal: Codeunit "Calculate Disposal";
         DepreciationBookRecordRef: RecordRef;
         LegacyAmounts: array[14] of Decimal;
-        LegacyNumbers: array[14] of Integer;
+        LegacyNumbers: array[14] of BigInteger;
         LegacyReverseAmounts: array[4] of Decimal;
         ExtendedAmounts: array[15] of Decimal;
-        ExtendedNumbers: array[15] of Integer;
+        ExtendedNumbers: array[15] of BigInteger;
         ExtendedReverseAmounts: array[5] of Decimal;
         FrenchAmounts: array[15] of Decimal;
-        FrenchNumbers: array[15] of Integer;
+        FrenchNumbers: array[15] of BigInteger;
         FrenchReverseAmounts: array[5] of Decimal;
         IsFrenchAPI: Boolean;
         Index: Integer;

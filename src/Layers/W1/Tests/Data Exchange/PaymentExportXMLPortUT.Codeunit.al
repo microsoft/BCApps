@@ -48,7 +48,7 @@ codeunit 132573 "Payment Export XMLPort UT"
     var
         DataExch: Record "Data Exch.";
         Filename: Text[1024];
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -643,7 +643,7 @@ codeunit 132573 "Payment Export XMLPort UT"
         end;
     end;
 
-    local procedure CreateDataExchFieldForLine(ExportText: array[10, 10] of Text[250]; LineNo: Integer; DataExchEntryNo: Integer; FirstColumnIndex: Integer; SkipColumns: Integer; MaxNoOfColumns: Integer; DataExchLineDefNo: Code[20])
+    local procedure CreateDataExchFieldForLine(ExportText: array[10, 10] of Text[250]; LineNo: Integer; DataExchEntryNo: BigInteger; FirstColumnIndex: Integer; SkipColumns: Integer; MaxNoOfColumns: Integer; DataExchLineDefNo: Code[20])
     var
         DataExchField: Record "Data Exch. Field";
         j: Integer;

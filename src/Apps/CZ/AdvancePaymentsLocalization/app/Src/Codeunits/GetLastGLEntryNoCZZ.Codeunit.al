@@ -17,7 +17,7 @@ codeunit 31139 "Get Last G/L Entry No. CZZ"
     EventSubscriberInstance = Manual;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnCodeOnAfterStartOrContinuePosting', '', false, false)]
-    local procedure UpdateNextEntryNoOnCodeOnAfterStartOrContinuePosting(var NextEntryNo: Integer)
+    local procedure UpdateNextEntryNoOnCodeOnAfterStartOrContinuePosting(var NextEntryNo: BigInteger)
     var
         GLEntry: Record "G/L Entry";
     begin

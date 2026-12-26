@@ -725,7 +725,7 @@ codeunit 137107 "SCM Kitting - Able To Make"
         Item: Record Item;
         ProductionBOMLine: Record "Production BOM Line";
         BOMBuffer: Record "BOM Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Production BOM] [UT]
         // [SCENARIO 257036] Description on BOM Buffer entry transferred from a production BOM, is copied from Description field on the production BOM line.
@@ -754,7 +754,7 @@ codeunit 137107 "SCM Kitting - Able To Make"
         WorkCenter: Record "Work Center";
         RoutingLine: Record "Routing Line";
         BOMBuffer: Record "BOM Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Routing] [UT]
         // [SCENARIO 257036] Description on BOM Buffer entry transferred from a routing, is copied from Description field on the routing line.
@@ -784,7 +784,7 @@ codeunit 137107 "SCM Kitting - Able To Make"
         Item: Record Item;
         BOMComponent: Record "BOM Component";
         BOMBuffer: Record "BOM Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Assembly BOM] [UT]
         // [SCENARIO 257036] Description on BOM Buffer entry transferred from an assembly BOM, is copied from Description field on the assembly component line.

@@ -1278,7 +1278,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
         exit(FixedAsset."No.");
     end;
 
-    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
+    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1368,7 +1368,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
         end;
     end;
 
-    local procedure PostPositiveAdjustment(ItemNo: Code[20]; Quantity: Decimal): Integer
+    local procedure PostPositiveAdjustment(ItemNo: Code[20]; Quantity: Decimal): BigInteger
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -1410,7 +1410,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
         SalesInvHeader.FindLast();
     end;
 
-    local procedure FindItemLedgEntryNo(ItemNo: Code[20]; EntryType: Enum "Item Ledger Entry Type"): Integer
+    local procedure FindItemLedgEntryNo(ItemNo: Code[20]; EntryType: Enum "Item Ledger Entry Type"): BigInteger
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -1471,7 +1471,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
         Assert.IsFalse(CancelledDocument.FindSalesCorrectiveCrMemo(InvNo), '');
     end;
 
-    local procedure VerifyItemApplicationEntry(ItemLedgEntryNo: Integer; InbndItemLedgEntryNo: Integer; OutbndItemLedgEntryNo: Integer)
+    local procedure VerifyItemApplicationEntry(ItemLedgEntryNo: BigInteger; InbndItemLedgEntryNo: BigInteger; OutbndItemLedgEntryNo: BigInteger)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

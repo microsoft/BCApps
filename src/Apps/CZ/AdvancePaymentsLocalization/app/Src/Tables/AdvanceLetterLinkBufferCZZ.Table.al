@@ -19,18 +19,20 @@ table 31012 "Advance Letter Link Buffer CZZ"
             Caption = 'Advance Letter Type';
             DataClassification = CustomerContent;
         }
-        field(2; "CV Ledger Entry No."; Integer)
+        field(2; "CV Ledger Entry No."; BigInteger)
         {
             Caption = 'CV Ledger Entry No.';
             DataClassification = CustomerContent;
-            TableRelation = if ("Advance Letter Type" = const(Sales)) "Cust. Ledger Entry" where("Document Type" = const(Payment)) else
+            TableRelation =
+            if ("Advance Letter Type" = const(Sales)) "Cust. Ledger Entry" where("Document Type" = const(Payment)) else
             if ("Advance Letter Type" = const(Purchase)) "Vendor Ledger Entry" where("Document Type" = const(Payment));
         }
         field(3; "Advance Letter No."; Code[20])
         {
             Caption = 'Advance Letter No.';
             DataClassification = CustomerContent;
-            TableRelation = if ("Advance Letter Type" = const(Sales)) "Sales Adv. Letter Header CZZ"."No." where(Status = const("To Pay")) else
+            TableRelation =
+            if ("Advance Letter Type" = const(Sales)) "Sales Adv. Letter Header CZZ"."No." where(Status = const("To Pay")) else
             if ("Advance Letter Type" = const(Purchase)) "Purch. Adv. Letter Header CZZ"."No." where(Status = const("To Pay"));
         }
         field(5; Amount; Decimal)

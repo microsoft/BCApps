@@ -64,7 +64,7 @@ codeunit 10837 "Payment Management FR"
         EntryTypeCredit: Enum "Gen. Journal Account Type";
         EntryNoAccountCredit: Code[20];
         EntryPostGroupCredit: Code[20];
-        GLEntryNoTmp: Integer;
+        GLEntryNoTmp: BigInteger;
         HeaderAccountUsedGlobally: Boolean;
         Text002Lbl: Label 'One or more acceptation codes are No.';
         Text003Lbl: Label 'One or more lines have an incorrect RIB code.';

@@ -766,7 +766,7 @@ codeunit 137013 "SCM Costing Sales Returns-II"
         LibrarySales.PostSalesDocument(SalesHeader, true, false);
     end;
 
-    local procedure FindItemLedgerEtry(ItemNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): Integer
+    local procedure FindItemLedgerEtry(ItemNo: Code[20]; EntryType: Enum "Item Ledger Document Type"): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -923,7 +923,7 @@ codeunit 137013 "SCM Costing Sales Returns-II"
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
-    local procedure PostSalesOrderWithFixedCostApplication(ItemNo: Code[20]; Qty: Decimal; AppliesToEntryNo: Integer)
+    local procedure PostSalesOrderWithFixedCostApplication(ItemNo: Code[20]; Qty: Decimal; AppliesToEntryNo: BigInteger)
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";

@@ -151,7 +151,7 @@ codeunit 11729 "Cash Document-Post CZP"
 
     local procedure PostLines()
     var
-        GLEntryNo: Integer;
+        GLEntryNo: BigInteger;
         LineCount: Integer;
         TableID: array[10] of Integer;
         No: array[10] of Code[20];
@@ -498,7 +498,7 @@ codeunit 11729 "Cash Document-Post CZP"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterPostCashDocLine(var GenJournalLine: Record "Gen. Journal Line"; var CashDocumentLineCZP: Record "Cash Document Line CZP"; GLEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure OnAfterPostCashDocLine(var GenJournalLine: Record "Gen. Journal Line"; var CashDocumentLineCZP: Record "Cash Document Line CZP"; GLEntryNo: BigInteger; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     begin
     end;
 }

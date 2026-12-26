@@ -2373,7 +2373,7 @@
     local procedure MockCheckLedgerEntry(var CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountNo: Code[20]; EntryAmount: Decimal; EntryStatus: Option)
     var
         CheckLedgerEntry2: Record "Check Ledger Entry";
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
     begin
         CheckLedgerEntry2.Reset();
         if CheckLedgerEntry2.FindLast() then

@@ -71,7 +71,8 @@ table 5993 "Service Invoice Line"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const(Item)) Item
             else
@@ -90,7 +91,8 @@ table 5993 "Service Invoice Line"
         field(8; "Posting Group"; Code[20])
         {
             Caption = 'Posting Group';
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group";
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group";
         }
         field(11; Description; Text[100])
         {
@@ -199,7 +201,7 @@ table 5993 "Service Invoice Line"
             Caption = 'Unit Volume';
             DecimalPlaces = 0 : 5;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -409,7 +411,8 @@ table 5993 "Service Invoice Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {
@@ -429,7 +432,8 @@ table 5993 "Service Invoice Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             "Unit of Measure";
         }
@@ -470,7 +474,8 @@ table 5993 "Service Invoice Line"
         field(5726; "Item Reference Unit of Measure"; Code[10])
         {
             Caption = 'Unit of Measure (Item Ref.)';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5727; "Item Reference Type"; Enum "Item Reference Type")
         {
@@ -486,7 +491,7 @@ table 5993 "Service Invoice Line"
             ToolTip = 'Specifies the number of the service item to which this invoice line is linked.';
             TableRelation = "Service Item"."No.";
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Service Entry';
@@ -621,7 +626,8 @@ table 5993 "Service Invoice Line"
         field(5968; "Replaced Item No."; Code[20])
         {
             Caption = 'Replaced Item No.';
-            TableRelation = if ("Replaced Item Type" = const("Service Item")) "Service Item"
+            TableRelation =
+            if ("Replaced Item Type" = const("Service Item")) "Service Item"
             else
             if ("Replaced Item Type" = const(Item)) Item;
         }

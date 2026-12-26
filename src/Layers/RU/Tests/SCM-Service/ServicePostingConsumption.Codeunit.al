@@ -1691,8 +1691,8 @@ codeunit 136109 "Service Posting - Consumption"
         ServiceItemLine: Record "Service Item Line";
         ServiceRegister: Record "Service Register";
         ServiceShipmentHeaderNo: Code[20];
-        LastServiceLedgEntryNo: Integer;
-        LastWarrantyLedgEntryNo: Integer;
+        LastServiceLedgEntryNo: BigInteger;
+        LastWarrantyLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [Undo Consumption] [Service Shipment] [Service Register]
         // [SCENARIO 207606] Service Register should be created when "Undo Consumption" is run for posted service shipment.
@@ -1729,8 +1729,8 @@ codeunit 136109 "Service Posting - Consumption"
         ServiceItemLine: Record "Service Item Line";
         ServiceRegister: Record "Service Register";
         ServiceShipmentHeaderNo: Code[20];
-        LastServiceLedgEntryNo: Integer;
-        LastWarrantyLedgEntryNo: Integer;
+        LastServiceLedgEntryNo: BigInteger;
+        LastWarrantyLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [Undo Shipment] [Service Shipment] [Service Register]
         // [SCENARIO 207606] Service Register should be created when "Undo Shipment" is run for posted service shipment.
@@ -1799,7 +1799,7 @@ codeunit 136109 "Service Posting - Consumption"
         ServiceLine: Record "Service Line";
         ServiceShipmentLine: Record "Service Shipment Line";
         ServiceShipmentLine2: Record "Service Shipment Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // 1. Setup: Create Purchase Order, assign Item Tracking on Purchase Line, Post it as Receive, Create Service Order, select Item Tracking for
         // Service Line and Post it as Ship and Consume.
@@ -2521,7 +2521,7 @@ codeunit 136109 "Service Posting - Consumption"
         until TempServiceLine.Next() = 0;
     end;
 
-    local procedure VerifyValueEntry(var TempServiceLine: Record "Service Line" temporary; ItemLedgerEntryNo: Integer)
+    local procedure VerifyValueEntry(var TempServiceLine: Record "Service Line" temporary; ItemLedgerEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2782,7 +2782,7 @@ codeunit 136109 "Service Posting - Consumption"
         until TempServiceLine.Next() = 0;
     end;
 
-    local procedure VerifyServiceRegister(ServiceShipmentNo: Code[20]; LastServiceLedgEntryNo: Integer; LastWarrantyLedgEntryNo: Integer)
+    local procedure VerifyServiceRegister(ServiceShipmentNo: Code[20]; LastServiceLedgEntryNo: BigInteger; LastWarrantyLedgEntryNo: BigInteger)
     var
         ServiceRegister: Record "Service Register";
         ServiceLedgerEntry: Record "Service Ledger Entry";

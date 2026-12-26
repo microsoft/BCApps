@@ -560,7 +560,7 @@ report 11004 "Vendor Total-Balance"
     end;
 
     [Scope('OnPrem')]
-    procedure GetAdjAmount(VendorLedgEntryEntryNo: Integer): Decimal
+    procedure GetAdjAmount(VendorLedgEntryEntryNo: BigInteger): Decimal
     var
         AdjAmount: Decimal;
     begin

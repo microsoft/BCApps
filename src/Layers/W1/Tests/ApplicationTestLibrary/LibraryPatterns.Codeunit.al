@@ -22,7 +22,7 @@ codeunit 132212 "Library - Patterns"
         TXTUnexpectedLine: Label 'Unexpected line after getting posted line to reverse.';
         TXTLineCountMismatch: Label 'Line count mismatch in revaluation for Item %1.';
 
-    procedure POSTItemJournalLineWithApplication(TemplateType: Enum "Item Journal Template Type"; EntryType: Enum "Item Ledger Entry Type"; Item: Record Item; LocationCode: Code[10]; VariantCode: Code[10]; Qty: Decimal; PostingDate: Date; UnitAmount: Decimal; AppltoEntryNo: Integer)
+    procedure POSTItemJournalLineWithApplication(TemplateType: Enum "Item Journal Template Type"; EntryType: Enum "Item Ledger Entry Type"; Item: Record Item; LocationCode: Code[10]; VariantCode: Code[10]; Qty: Decimal; PostingDate: Date; UnitAmount: Decimal; AppltoEntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -690,7 +690,7 @@ codeunit 132212 "Library - Patterns"
             until TempItemLedgerEntry.Next() = 0;
     end;
 
-    local procedure CalculateCostAtDate(ItemLedgerEntryNo: Integer; PostingDate: Date): Decimal
+    local procedure CalculateCostAtDate(ItemLedgerEntryNo: BigInteger; PostingDate: Date): Decimal
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -705,7 +705,7 @@ codeunit 132212 "Library - Patterns"
     var
         ItemJnlBatch: Record "Item Journal Batch";
         ItemJnlLine: Record "Item Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         LibraryCosting.AdjustCostItemEntries(Item."No.", '');
         LibraryCosting.CheckAdjustment(Item);

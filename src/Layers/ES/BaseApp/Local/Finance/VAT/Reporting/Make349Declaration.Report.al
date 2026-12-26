@@ -1785,7 +1785,7 @@ report 10710 "Make 349 Declaration"
           Format(CountryRegion.GetVATRegistrationNoLimitedBySetup(VATRegistrationNo), MaxStrLen(CombinedVATRegNo));
     end;
 
-    local procedure InsertVendWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: Integer; NoTaxableEntryNo: Integer; PostingDate: Date)
+    local procedure InsertVendWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: BigInteger; NoTaxableEntryNo: BigInteger; PostingDate: Date)
     begin
         CalcVendDeclarationPeriodInfo(DocType, DocNo, No);
 
@@ -1812,7 +1812,7 @@ report 10710 "Make 349 Declaration"
         CustVendWarning349.Insert();
     end;
 
-    local procedure InsertCustWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: Integer; NoTaxableEntryNo: Integer; DeliveryOperationCode: Option; PostingDate: Date)
+    local procedure InsertCustWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: BigInteger; NoTaxableEntryNo: Integer; DeliveryOperationCode: Option; PostingDate: Date)
     begin
         CalcCustDeclarationPeriodInfo(DocType, DocNo, No);
 
@@ -1920,7 +1920,7 @@ report 10710 "Make 349 Declaration"
         CustVendWarning349.Modify();
     end;
 
-    local procedure InitVATEntry(var VATEntry: Record "VAT Entry"; CustVendWarning349VATEntryNo: Integer)
+    local procedure InitVATEntry(var VATEntry: Record "VAT Entry"; CustVendWarning349VATEntryNo: BigInteger)
     var
         NoTaxableEntry: Record "No Taxable Entry";
     begin

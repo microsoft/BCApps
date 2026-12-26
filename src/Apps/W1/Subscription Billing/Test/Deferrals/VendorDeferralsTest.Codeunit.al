@@ -60,9 +60,9 @@ codeunit 139913 "Vendor Deferrals Test"
         FirstMonthDefBaseAmount: Decimal;
         LastMonthDefBaseAmount: Decimal;
         MonthlyDefBaseAmount: Decimal;
+        PrevGLEntry: BigInteger;
         NegativeQtyContractLineNo: Integer;
         PositiveQtyContractLineNo: Integer;
-        PrevGLEntry: Integer;
         TotalNumberOfMonths: Integer;
         VendorDeferralsCount: Integer;
         IsInitialized: Boolean;
@@ -1891,7 +1891,7 @@ codeunit 139913 "Vendor Deferrals Test"
         GetCalculatedMonthAmountsForDeferrals(DeferralBaseAmount, NumberOfPeriods, CalcDate(BillingDateFormula, WorkDate()), CalcDate(BillingToDateFormula, WorkDate()), CalculateInLCY);
     end;
 
-    local procedure TestGLEntryFields(EntryNo: Integer; LocalVendorContractDeferrals: Record "Vend. Sub. Contract Deferral")
+    local procedure TestGLEntryFields(EntryNo: BigInteger; LocalVendorContractDeferrals: Record "Vend. Sub. Contract Deferral")
     var
         GLEntry: Record "G/L Entry";
     begin

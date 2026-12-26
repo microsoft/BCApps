@@ -73,7 +73,8 @@ table 6012 "Service Line Archive"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const("G/L Account")) "G/L Account"
             else
@@ -94,7 +95,8 @@ table 6012 "Service Line Archive"
             Caption = 'Posting Group';
             ToolTip = 'Specifies the inventory posting group assigned to the item.';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group";
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group";
         }
         field(11; Description; Text[100])
         {
@@ -220,7 +222,7 @@ table 6012 "Service Line Archive"
             Caption = 'Unit Volume';
             DecimalPlaces = 0 : 5;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -563,7 +565,8 @@ table 6012 "Service Line Archive"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {
@@ -587,7 +590,8 @@ table 6012 "Service Line Archive"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource)) "Resource Unit of Measure".Code where("Resource No." = field("No."))
             else
@@ -686,7 +690,8 @@ table 6012 "Service Line Archive"
         {
             AccessByPermission = TableData "Item Reference" = R;
             Caption = 'Reference Unit of Measure';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         field(5727; "Item Reference Type"; Enum "Item Reference Type")
         {
@@ -729,7 +734,7 @@ table 6012 "Service Line Archive"
             Caption = 'Shipping Agent Service Code';
             TableRelation = "Shipping Agent Services".Code where("Shipping Agent Code" = field("Shipping Agent Code"));
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';
@@ -741,7 +746,7 @@ table 6012 "Service Line Archive"
             ToolTip = 'Specifies the service item number linked to this service line.';
             TableRelation = "Service Item"."No.";
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Service Entry';
@@ -909,7 +914,8 @@ table 6012 "Service Line Archive"
         field(5968; "Replaced Item No."; Code[20])
         {
             Caption = 'Replaced Item No.';
-            TableRelation = if ("Replaced Item Type" = const(Item)) Item
+            TableRelation =
+            if ("Replaced Item Type" = const(Item)) Item
             else
             if ("Replaced Item Type" = const("Service Item")) "Service Item";
         }

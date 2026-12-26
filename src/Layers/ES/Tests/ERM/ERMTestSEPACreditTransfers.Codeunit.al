@@ -1112,7 +1112,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
     var
         PaymentExportData: Record "Payment Export Data";
         MessageID: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         PaymentInformationID: Text[35];
     begin
         // [SCENARIO] Check filling fields in Payment Export Data: fields "Message ID", "Payment Information ID" and "End-to-End ID"

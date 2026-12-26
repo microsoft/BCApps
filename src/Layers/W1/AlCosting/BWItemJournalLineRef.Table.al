@@ -34,7 +34,8 @@ table 103330 "BW Item Journal Line Ref."
         field(6; "Source No."; Code[20])
         {
             Editable = false;
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -58,7 +59,8 @@ table 103330 "BW Item Journal Line Ref."
         field(11; "Source Posting Group"; Code[20])
         {
             Editable = false;
-            TableRelation = if ("Source Type" = const(Customer)) "Customer Posting Group"
+            TableRelation =
+            if ("Source Type" = const(Customer)) "Customer Posting Group"
             else
             if ("Source Type" = const(Vendor)) "Vendor Posting Group"
             else
@@ -105,7 +107,7 @@ table 103330 "BW Item Journal Line Ref."
             Editable = false;
             TableRelation = "Source Code";
         }
-        field(29; "Applies-to Entry"; Integer)
+        field(29; "Applies-to Entry"; BigInteger)
         {
         }
         field(32; "Item Shpt. Entry No."; Integer)
@@ -366,7 +368,7 @@ table 103330 "BW Item Journal Line Ref."
         {
             Editable = false;
         }
-        field(5807; "Applies-from Entry"; Integer)
+        field(5807; "Applies-from Entry"; BigInteger)
         {
             MinValue = 0;
         }
@@ -405,7 +407,7 @@ table 103330 "BW Item Journal Line Ref."
         field(5818; Adjustment; Boolean)
         {
         }
-        field(5819; "Applies-to Value Entry"; Integer)
+        field(5819; "Applies-to Value Entry"; BigInteger)
         {
         }
         field(5830; Type; Option)
@@ -414,7 +416,8 @@ table 103330 "BW Item Journal Line Ref."
         }
         field(5831; "No."; Code[20])
         {
-            TableRelation = if (Type = const("Machine Center")) "Machine Center"
+            TableRelation =
+            if (Type = const("Machine Center")) "Machine Center"
             else
             if (Type = const("Work Center")) "Work Center";
         }
