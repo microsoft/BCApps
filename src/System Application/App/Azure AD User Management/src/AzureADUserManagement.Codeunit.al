@@ -56,7 +56,7 @@ codeunit 9010 "Azure AD User Management"
     [NonDebuggable]
     procedure SynchronizeLicensedUserFromDirectory(AuthenticationEmail: Text): Boolean
     begin
-        AzureADUserMgmtImpl.SynchronizeLicensedUserFromDirectory(AuthenticationEmail);
+        exit(AzureADUserMgmtImpl.SynchronizeLicensedUserFromDirectory(AuthenticationEmail));
     end;
 
     /// <summary>
