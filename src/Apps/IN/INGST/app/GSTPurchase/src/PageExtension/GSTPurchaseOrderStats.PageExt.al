@@ -19,6 +19,10 @@ pageextension 18101 "GST Purchase Order Stats." extends "Purchase Order Statisti
                 GSTPurchaseSubscribers: Codeunit "GST Purchase Subscribers";
             begin
                 GSTPurchaseSubscribers.ReCalculateGST(Rec."Document Type", Rec."No.");
+                RefreshTaxComponentSummary();
+                RefreshTotalInclTaxAmount();
+                GetGSTAmount();
+                CurrPage.Update(false);
             end;
         }
         addlast(General)
