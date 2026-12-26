@@ -308,6 +308,7 @@ report 8051 "Contract Deferrals Release"
     local procedure InsertTempGenJournalLine(DocumentNo: Code[20]; ContractNo: Code[20]; DeferralEntryNo: Integer; DimSetID: Integer; AccountNo: Code[20]; BalAccountNo: Code[20]; PostingAmount: Decimal; GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; Partner: Enum "Service Partner")
     begin
         LineNo += 1;
+        TempGenJournalLine.Init();
         TempGenJournalLine."Account No." := AccountNo;
         TempGenJournalLine."Bal. Account No." := BalAccountNo;
         TempGenJournalLine."Document No." := DocumentNo;
@@ -346,7 +347,7 @@ report 8051 "Contract Deferrals Release"
         CurrencyFactor: Decimal;
     begin
         InputTempGenJournalLine."Source Currency Code" := '';
-        InputTempGenJournalLine."Source Currency Amount" := 0;
+        InputTempGenJournalLine."Source Currency Amount" := InputTempGenJournalLine.Amount;
         if not CustomerContractDeferral.Get(InputTempGenJournalLine."Deferral Line No.") then
             exit;
         if CustomerContractDeferral."Currency Code" = '' then
