@@ -501,7 +501,7 @@ codeunit 134976 "ERM Sales Report"
 
         Commit();
         Customer.SetRange("No.", SalesHeader."Sell-to Customer No.");
-        
+
         // [WHEN] Run report "Customer/Item Sales"
         RequestPageXML := Report.RunRequestPage(Report::"Customer/Item Sales", RequestPageXML);
         LibraryReportDataset.RunReportAndLoad(Report::"Customer/Item Sales", Customer, RequestPageXML);
@@ -532,7 +532,7 @@ codeunit 134976 "ERM Sales Report"
     begin
         // [SCENARIO] Check that correct Sub Totals and Grand Totals are showing on the Customer Item Sales Report after posting several Sales Orders.
         Initialize();
-        
+
         // [GIVEN] Create Customer "C1" and post two Sales Headers
         LibrarySales.CreateCustomer(Customer);
         CreateSalesDocumentWithLine(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, Customer."No.");
@@ -545,7 +545,7 @@ codeunit 134976 "ERM Sales Report"
         SalesLine.Validate("Unit Cost", LibraryRandom.RandDecInRange(500, 1000, 2));
         SalesLine.Modify(true);
         LibrarySales.PostSalesDocument(SalesHeader, true, true);
-        
+
         // [GIVEN] Create Customer "C2" and post one Sales Header
         LibrarySales.CreateCustomer(Customer2);
         Clear(SalesHeader);
@@ -557,7 +557,7 @@ codeunit 134976 "ERM Sales Report"
 
         Commit();
         Customer.SetFilter("No.", '%1|%2', Customer."No.", Customer2."No.");
-        
+
         // [WHEN] Run report "Customer/Item Sales"
         RequestPageXML := Report.RunRequestPage(Report::"Customer/Item Sales", RequestPageXML);
         LibraryReportDataset.RunReportAndLoad(Report::"Customer/Item Sales", Customer, RequestPageXML);
@@ -4467,7 +4467,7 @@ codeunit 134976 "ERM Sales Report"
         LibrarySales.PostSalesDocument(SalesHeader, true, false);
     end;
 
-    local procedure ReverseTransaction(TransactionNo: Integer)
+    local procedure ReverseTransaction(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin

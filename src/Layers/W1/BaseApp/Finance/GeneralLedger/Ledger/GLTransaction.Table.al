@@ -101,7 +101,7 @@ table 57 "G/L Transaction"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"G/L Transaction", 'r')]
-    procedure GetNextTransactionNo(): Integer
+    procedure GetNextTransactionNo(): BigInteger
     var
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
     begin

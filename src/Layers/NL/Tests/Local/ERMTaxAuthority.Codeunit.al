@@ -869,7 +869,7 @@ codeunit 144005 "ERM Tax Authority"
         until GLEntry.Next() = 0;
     end;
 
-    local procedure ReverseTransaction(TransactionNo: Integer)
+    local procedure ReverseTransaction(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin
