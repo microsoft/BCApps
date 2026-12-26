@@ -31,6 +31,8 @@ page 5881 "Phys. Invt. Recording Subform"
                     trigger OnValidate()
                     begin
                         SetVariantCodeMandatory();
+                        SetExpirationDateEditable();
+                        SetExpirationDateMandatory();
                     end;
                 }
                 field("Item Reference No."; Rec."Item Reference No.")
@@ -91,14 +93,38 @@ page 5881 "Phys. Invt. Recording Subform"
                 field("Serial No."; Rec."Serial No.")
                 {
                     ApplicationArea = Warehouse;
+
+                    trigger OnValidate()
+                    begin
+                        SetExpirationDateEditable();
+                        SetExpirationDateMandatory();
+                    end;
                 }
                 field("Lot No."; Rec."Lot No.")
                 {
                     ApplicationArea = Warehouse;
+
+                    trigger OnValidate()
+                    begin
+                        SetExpirationDateEditable();
+                        SetExpirationDateMandatory();
+                    end;
                 }
                 field("Package No."; Rec."Package No.")
                 {
                     ApplicationArea = Warehouse;
+
+                    trigger OnValidate()
+                    begin
+                        SetExpirationDateEditable();
+                        SetExpirationDateMandatory();
+                    end;
+                }
+                field("Expiration Date"; Rec."Expiration Date")
+                {
+                    ApplicationArea = ItemTracking;
+                    Editable = ExpirationDateEditable;
+                    ShowMandatory = ExpirationDateMandatory;
                 }
                 field("Unit of Measure"; Rec."Unit of Measure")
                 {
@@ -211,12 +237,28 @@ page 5881 "Phys. Invt. Recording Subform"
     trigger OnAfterGetRecord()
     begin
         SetVariantCodeMandatory();
+        SetExpirationDateEditable();
+        SetExpirationDateMandatory();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        SetExpirationDateEditable();
+        SetExpirationDateMandatory();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        ExpirationDateEditable := false;
+        ExpirationDateMandatory := false;
     end;
 
     var
         CopyPhysInvtRecording: Report "Copy Phys. Invt. Recording";
         VariantCodeMandatory: Boolean;
         ItemReferenceVisible: Boolean;
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
 
     procedure CopyLine()
     begin
@@ -238,6 +280,16 @@ page 5881 "Phys. Invt. Recording Subform"
         ItemReference: Record "Item Reference";
     begin
         ItemReferenceVisible := not ItemReference.IsEmpty();
+    end;
+
+    local procedure SetExpirationDateEditable()
+    begin
+        ExpirationDateEditable := Rec.IsExpirationDateEditable();
+    end;
+
+    local procedure SetExpirationDateMandatory()
+    begin
+        ExpirationDateMandatory := Rec.IsExpirationDateMandatory();
     end;
 
     [IntegrationEvent(false, false)]

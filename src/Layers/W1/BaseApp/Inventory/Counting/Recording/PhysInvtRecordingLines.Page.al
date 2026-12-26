@@ -87,6 +87,10 @@ page 5882 "Phys. Invt. Recording Lines"
                 {
                     ApplicationArea = Warehouse;
                 }
+                field("Expiration Date"; Rec."Expiration Date")
+                {
+                    ApplicationArea = ItemTracking;
+                }
                 field(Quantity; Rec.Quantity)
                 {
                     ApplicationArea = Warehouse;
