@@ -3,6 +3,7 @@ codeunit 139652 "Library - Hybrid Management"
     EventSubscriberInstance = Manual;
 
     var
+        LibraryAssert: Codeunit Assert;
         TestJsonOutput: Text;
         GlobalProductId: Text;
         ExpectedRunId: Text;
@@ -25,6 +26,50 @@ codeunit 139652 "Library - Hybrid Management"
         TestDeployedVersionTxt: Label 'V1.0', Locked = true;
         TestLatestVersionTxt: Label 'V2.0', Locked = true;
         CanModifyDataReplicationRules: Boolean;
+
+    procedure InsertEnabledProtectedStatus(var IntelligentCloudStatus: Record "Intelligent Cloud Status")
+    var
+        CurrentThread: DotNet MigrationFixtureCurrentThread;
+        ConnectionScope: DotNet MigrationFixtureConnectionScope;
+        SqlCommand: DotNet MigrationFixtureSqlCommand;
+        ErrorText: Text;
+        Succeeded: Boolean;
+    begin
+        LibraryAssert.AreEqual(Database::"Access Control", IntelligentCloudStatus."Table Id", 'Only the protected Access Control recovery fixture can be seeded.');
+        IntelligentCloudStatus."Replicate Data" := false;
+        IntelligentCloudStatus.Insert(false);
+        Commit();
+
+        // Recovery tests need a pre-existing native-written row that AL insert validation now rejects.
+        ConnectionScope := ConnectionScope.Create(CurrentThread.Session.Database, true);
+        Succeeded := TryEnableProtectedStatus(ConnectionScope, SqlCommand, IntelligentCloudStatus);
+        if not Succeeded then
+            ErrorText := GetLastErrorText();
+        if not IsNull(SqlCommand) then
+            SqlCommand.Dispose();
+        ConnectionScope.Dispose();
+        if not Succeeded then
+            Error(ErrorText);
+
+        Commit();
+        SelectLatestVersion(Database::"Intelligent Cloud Status");
+        IntelligentCloudStatus.Get(IntelligentCloudStatus."Table Name", IntelligentCloudStatus."Company Name");
+    end;
+
+    [TryFunction]
+    local procedure TryEnableProtectedStatus(ConnectionScope: DotNet MigrationFixtureConnectionScope; var SqlCommand: DotNet MigrationFixtureSqlCommand; IntelligentCloudStatus: Record "Intelligent Cloud Status")
+    var
+        ClientCommand: DotNet MigrationFixtureClientCommand;
+        Parameters: DotNet MigrationFixtureSqlParameters;
+    begin
+        SqlCommand := SqlCommand.Create(ConnectionScope.Connection);
+        ClientCommand := SqlCommand.Command;
+        Parameters := ClientCommand.Parameters;
+        Parameters.AddWithValue('@TableName', IntelligentCloudStatus."Table Name");
+        Parameters.AddWithValue('@CompanyName', IntelligentCloudStatus."Company Name");
+        Parameters.AddWithValue('@TableId', IntelligentCloudStatus."Table Id");
+        LibraryAssert.AreEqual(1, SqlCommand.ExecuteNonQuery('UPDATE [dbo].[Intelligent Cloud Status] SET [Replicate Data] = 1 WHERE [Table Name] = @TableName AND [Company Name] = @CompanyName AND [Table Id] = @TableId'), 'The native recovery fixture must update exactly one status row.');
+    end;
 
     local procedure CanHandle(): Boolean
     var
