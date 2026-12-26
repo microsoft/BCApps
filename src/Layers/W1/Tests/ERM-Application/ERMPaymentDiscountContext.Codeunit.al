@@ -4,16 +4,22 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Setup.Test;
 
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Foundation.Enums;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
+using Microsoft.Purchases.Posting;
+using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Archive;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Posting;
 using Microsoft.Sales.Receivables;
+using Microsoft.Sales.Setup;
 using Microsoft.Service.Archive;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
@@ -1256,8 +1262,8 @@ codeunit 134936 "ERM Payment Discount Context"
         CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
         asserterror CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Posted Invoice", PostedDocumentNo, ToSalesHeader);
 
-        // [THEN] The unsupported historical-source path is rejected without initializing or clearing the target.
-        Assert.ExpectedError('historical-source calculation path is integrated');
+        // [THEN] The missing target context is rejected without initializing or clearing the target.
+        Assert.ExpectedError('Complete the document context initialization or migration');
 
         ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
         Assert.IsTrue(IsNullGuid(ToSalesHeader."Payment Discount Context ID"), 'Copying must not initialize a legacy target implicitly.');
@@ -1552,8 +1558,8 @@ codeunit 134936 "ERM Payment Discount Context"
         CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
         asserterror CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PostedDocumentNo, ToPurchaseHeader);
 
-        // [THEN] The unsupported historical-source path is rejected without initializing or clearing the target.
-        Assert.ExpectedError('historical-source calculation path is integrated');
+        // [THEN] The missing target context is rejected without initializing or clearing the target.
+        Assert.ExpectedError('Complete the document context initialization or migration');
 
         ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
         Assert.IsTrue(IsNullGuid(ToPurchaseHeader."Payment Discount Context ID"), 'Copying must not initialize a legacy target implicitly.');
@@ -2333,6 +2339,624 @@ codeunit 134936 "ERM Payment Discount Context"
     [MessageHandler]
     procedure RestoreMessageHandler(Message: Text[1024])
     begin
+    end;
+
+    [Test]
+    procedure PostedSalesCopyRetainsEquivalentAndRecalculatedTargetContexts()
+    begin
+        VerifyPostedSalesCopyContext(false, false, false);
+        VerifyPostedSalesCopyContext(false, true, false);
+    end;
+
+    [Test]
+    procedure SalesQuoteAndBlanketConversionRetainCapturedContext()
+    begin
+        VerifySalesConversionContext(false, false);
+        VerifySalesConversionContext(true, false);
+    end;
+
+    [Test]
+    procedure SalesQuoteAndBlanketConversionRejectSetupDrift()
+    begin
+        VerifySalesConversionContext(false, true);
+        VerifySalesConversionContext(true, true);
+    end;
+
+    [Test]
+    procedure PurchaseQuoteAndBlanketConversionRetainCapturedContext()
+    begin
+        VerifyPurchaseConversionContext(false, false);
+        VerifyPurchaseConversionContext(true, false);
+    end;
+
+    [Test]
+    procedure PurchaseQuoteAndBlanketConversionRejectSetupDrift()
+    begin
+        VerifyPurchaseConversionContext(false, true);
+        VerifyPurchaseConversionContext(true, true);
+    end;
+
+    [Test]
+    procedure ServiceQuoteConversionRetainsCapturedContext()
+    begin
+        VerifyServiceConversionContext(false);
+    end;
+
+    [Test]
+    procedure ServiceQuoteConversionRejectsSetupDrift()
+    begin
+        VerifyServiceConversionContext(true);
+    end;
+
+    local procedure VerifyServiceConversionContext(SetupDrift: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceOrderHeader: Record "Service Header";
+        ServiceQuoteToOrder: Codeunit "Service-Quote to Order";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Quote, LibrarySales.CreateCustomerNo());
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+
+        if SetupDrift then begin
+            ChangeVATTolerance(GLSetup);
+            GLSetup.Modify();
+            Commit();
+
+            asserterror ServiceQuoteToOrder.Run(ServiceHeader);
+
+            Assert.ExpectedError('differs from the document''s captured context');
+            ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+            ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+            exit;
+        end;
+
+        ServiceQuoteToOrder.Run(ServiceHeader);
+
+        ServiceOrderHeader.Get(ServiceOrderHeader."Document Type"::Order, ServiceQuoteToOrder.ReturnOrderNo());
+        ServiceOrderHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure VerifySalesConversionContext(BlanketOrder: Boolean; SetupDrift: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesOrderHeader: Record "Sales Header";
+        SalesOrderLine: Record "Sales Line";
+        SalesSetup: Record "Sales & Receivables Setup";
+        SalesQuoteToOrder: Codeunit "Sales-Quote to Order";
+        BlanketSalesOrderToOrder: Codeunit "Blanket Sales Order to Order";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Quote;
+        if BlanketOrder then
+            SalesHeader."Document Type" := SalesHeader."Document Type"::"Blanket Order";
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type", 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        SalesLine.Validate("Qty. to Ship", 1);
+        SalesLine.Modify(true);
+        SalesSetup.Get();
+        SalesSetup."Archive Quotes" := SalesSetup."Archive Quotes"::Never;
+        SalesSetup.Modify();
+
+        if SetupDrift then begin
+            ChangeVATTolerance(GLSetup);
+            GLSetup.Modify();
+            Commit();
+            if BlanketOrder then begin
+                BlanketSalesOrderToOrder.SetHideValidationDialog(true);
+                asserterror BlanketSalesOrderToOrder.Run(SalesHeader);
+            end else begin
+                SalesQuoteToOrder.SetHideValidationDialog(true);
+                asserterror SalesQuoteToOrder.Run(SalesHeader);
+            end;
+            Assert.ExpectedError('differs from the document''s captured context');
+            SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+            SalesHeader.TestField("Payment Discount Context ID", ContextID);
+            exit;
+        end;
+
+        if BlanketOrder then begin
+            BlanketSalesOrderToOrder.SetHideValidationDialog(true);
+            BlanketSalesOrderToOrder.Run(SalesHeader);
+            BlanketSalesOrderToOrder.GetSalesOrderHeader(SalesOrderHeader);
+        end else begin
+            SalesQuoteToOrder.SetHideValidationDialog(true);
+            SalesQuoteToOrder.Run(SalesHeader);
+            SalesQuoteToOrder.GetSalesOrderHeader(SalesOrderHeader);
+        end;
+
+        SalesOrderHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesOrderLine.SetRange("Document Type", SalesOrderHeader."Document Type");
+        SalesOrderLine.SetRange("Document No.", SalesOrderHeader."No.");
+        SalesOrderLine.SetRange(Type, SalesOrderLine.Type::"G/L Account");
+        SalesOrderLine.FindFirst();
+        SalesOrderLine.TestField("No.", SalesLine."No.");
+        SalesOrderLine.TestField(Amount, 100);
+    end;
+
+    local procedure VerifyPurchaseConversionContext(BlanketOrder: Boolean; SetupDrift: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseOrderHeader: Record "Purchase Header";
+        PurchaseOrderLine: Record "Purchase Line";
+        PurchasesSetup: Record "Purchases & Payables Setup";
+        PurchaseQuoteToOrder: Codeunit "Purch.-Quote to Order";
+        BlanketPurchaseOrderToOrder: Codeunit "Blanket Purch. Order to Order";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Quote;
+        if BlanketOrder then
+            PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::"Blanket Order";
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type", 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Validate("Qty. to Receive", 1);
+        PurchaseLine.Modify(true);
+        PurchasesSetup.Get();
+        PurchasesSetup."Archive Quotes" := PurchasesSetup."Archive Quotes"::Never;
+        PurchasesSetup.Modify();
+
+        if SetupDrift then begin
+            ChangeVATTolerance(GLSetup);
+            GLSetup.Modify();
+            Commit();
+            if BlanketOrder then
+                asserterror BlanketPurchaseOrderToOrder.Run(PurchaseHeader)
+            else
+                asserterror PurchaseQuoteToOrder.Run(PurchaseHeader);
+            Assert.ExpectedError('differs from the document''s captured context');
+            PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+            PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+            exit;
+        end;
+
+        if BlanketOrder then begin
+            BlanketPurchaseOrderToOrder.Run(PurchaseHeader);
+            BlanketPurchaseOrderToOrder.GetPurchOrderHeader(PurchaseOrderHeader);
+        end else begin
+            PurchaseQuoteToOrder.Run(PurchaseHeader);
+            PurchaseQuoteToOrder.GetPurchOrderHeader(PurchaseOrderHeader);
+        end;
+
+        PurchaseOrderHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchaseOrderLine.SetRange("Document Type", PurchaseOrderHeader."Document Type");
+        PurchaseOrderLine.SetRange("Document No.", PurchaseOrderHeader."No.");
+        PurchaseOrderLine.SetRange(Type, PurchaseOrderLine.Type::"G/L Account");
+        PurchaseOrderLine.FindFirst();
+        PurchaseOrderLine.TestField("No.", PurchaseLine."No.");
+        PurchaseOrderLine.TestField(Amount, 100);
+    end;
+
+    [Test]
+    procedure SalesCorrectionAndCancellationRetainHistoricalContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        CorrectSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        CancelSalesCrMemo: Codeunit "Cancel Posted Sales Cr. Memo";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+
+        Assert.IsTrue(CorrectSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesHeader), 'An open invoice must produce a corrective credit memo.');
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        SalesCrMemoHeader.Get(PostedDocumentNo);
+        SalesCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        CancelSalesCrMemo.Run(SalesCrMemoHeader);
+
+        SalesInvoiceHeader.Reset();
+        SalesInvoiceHeader.SetRange("Applies-to Doc. No.", PostedDocumentNo);
+        SalesInvoiceHeader.FindLast();
+        SalesInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesInvoiceHeader.CalcFields(Amount);
+        SalesInvoiceHeader.TestField(Amount, 100);
+    end;
+
+    [Test]
+    procedure PurchaseCorrectionAndCancellationRetainHistoricalContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        CorrectPurchaseInvoice: Codeunit "Correct Posted Purch. Invoice";
+        CancelPurchaseCrMemo: Codeunit "Cancel Posted Purch. Cr. Memo";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+    begin
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PurchInvHeader.Get(PostedDocumentNo);
+
+        Assert.IsTrue(CorrectPurchaseInvoice.CreateCreditMemoCopyDocument(PurchInvHeader, PurchaseHeader), 'An open invoice must produce a corrective credit memo.');
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PurchCrMemoHeader.Get(PostedDocumentNo);
+        PurchCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        CancelPurchaseCrMemo.Run(PurchCrMemoHeader);
+
+        PurchInvHeader.Reset();
+        PurchInvHeader.SetRange("Applies-to Doc. No.", PostedDocumentNo);
+        PurchInvHeader.FindLast();
+        PurchInvHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchInvHeader.CalcFields(Amount);
+        PurchInvHeader.TestField(Amount, 100);
+    end;
+
+    [Test]
+    procedure SalesPrepaymentInvoiceAndCreditMemoRetainContext()
+    var
+        GLAccount: Record "G/L Account";
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+    begin
+        LibrarySales.CreatePrepaymentVATSetup(GLAccount, "Tax Calculation Type"::"Normal VAT");
+        LibrarySales.CreateSalesHeader(
+            SalesHeader, SalesHeader."Document Type"::Order,
+            LibrarySales.CreateCustomerWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group"));
+        SalesHeader.Validate("Prepayment %", 50);
+        SalesHeader.Validate("Payment Discount %", 0);
+        SalesHeader.Validate("Prepmt. Payment Discount %", 0);
+        SalesHeader.Validate("Prices Including VAT", false);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccount."No.", 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+
+        PostedDocumentNo := LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        SalesInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesInvoiceHeader.CalcFields(Amount);
+        SalesInvoiceHeader.TestField(Amount, 50);
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+
+        PostedDocumentNo := LibrarySales.PostSalesPrepaymentCreditMemo(SalesHeader);
+
+        SalesCrMemoHeader.Get(PostedDocumentNo);
+        SalesCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesCrMemoHeader.CalcFields(Amount);
+        SalesCrMemoHeader.TestField(Amount, 50);
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::"Credit Memo");
+        CustLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure PurchasePrepaymentInvoiceAndCreditMemoRetainContext()
+    var
+        GLAccount: Record "G/L Account";
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+    begin
+        LibraryPurchase.CreatePrepaymentVATSetup(GLAccount, "Tax Calculation Type"::"Normal VAT");
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Order,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prepayment %", 50);
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Validate("Prepmt. Payment Discount %", 0);
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Vendor Cr. Memo No.", PurchaseHeader."No.");
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+
+        PostedDocumentNo := LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+
+        PurchInvHeader.Get(PostedDocumentNo);
+        PurchInvHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchInvHeader.CalcFields(Amount);
+        PurchInvHeader.TestField(Amount, 50);
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+
+        PostedDocumentNo := LibraryPurchase.PostPurchasePrepaymentCreditMemo(PurchaseHeader);
+
+        PurchCrMemoHeader.Get(PostedDocumentNo);
+        PurchCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchCrMemoHeader.CalcFields(Amount);
+        PurchCrMemoHeader.TestField(Amount, 50);
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::"Credit Memo");
+        VendorLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure SalesPrepaymentRejectsSetupDriftBeforePosting()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify();
+        Commit();
+
+        asserterror SalesPostPrepayments.Invoice(SalesHeader);
+
+        Assert.ExpectedError('differs from the document''s captured context');
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesInvoiceHeader.SetRange("Prepayment Order No.", SalesHeader."No.");
+        Assert.RecordIsEmpty(SalesInvoiceHeader);
+    end;
+
+    [Test]
+    procedure PurchasePrepaymentRejectsSetupDriftBeforePosting()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchasePostPrepayments: Codeunit "Purchase-Post Prepayments";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify();
+        Commit();
+
+        asserterror PurchasePostPrepayments.Invoice(PurchaseHeader);
+
+        Assert.ExpectedError('differs from the document''s captured context');
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchInvHeader.SetRange("Prepayment Order No.", PurchaseHeader."No.");
+        Assert.RecordIsEmpty(PurchInvHeader);
+    end;
+
+    [Test]
+    procedure PostedPurchaseCopyRetainsEquivalentAndRecalculatedTargetContexts()
+    begin
+        VerifyPostedPurchaseCopyContext(false, false, false);
+        VerifyPostedPurchaseCopyContext(false, true, false);
+    end;
+
+    [Test]
+    procedure PostedSalesCopyRequiresExplicitLegacyRecalculation()
+    begin
+        VerifyPostedSalesCopyContext(true, false, false);
+    end;
+
+    [Test]
+    procedure PostedPurchaseCopyRequiresExplicitLegacyRecalculation()
+    begin
+        VerifyPostedPurchaseCopyContext(true, false, false);
+    end;
+
+    [Test]
+    procedure PostedSalesCopyRejectsUnrecalculableLegacyLines()
+    begin
+        VerifyPostedSalesCopyContext(true, false, true);
+    end;
+
+    [Test]
+    procedure PostedPurchaseCopyRejectsUnrecalculableLegacyLines()
+    begin
+        VerifyPostedPurchaseCopyContext(true, false, true);
+    end;
+
+    local procedure VerifyPostedSalesCopyContext(LegacySource: Boolean; DifferentContext: Boolean; SystemCreatedLine: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        ToSalesHeader: Record "Sales Header";
+        ToSalesLine: Record "Sales Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PostedDocumentNo: Code[20];
+        SourceContextID: Guid;
+        TargetContextID: Guid;
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        if not LegacySource then
+            PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SourceContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        if SystemCreatedLine then begin
+            SalesInvoiceLine.Get(PostedDocumentNo, SalesLine."Line No.");
+            SalesInvoiceLine."System-Created Entry" := true;
+            SalesInvoiceLine.Modify();
+        end;
+        LibrarySales.CreateSalesHeader(ToSalesHeader, ToSalesHeader."Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        if DifferentContext then begin
+            ChangeVATTolerance(GLSetup);
+            GLSetup.Modify();
+        end;
+        PaymentDiscountContextMgt.InitializeSalesHeader(ToSalesHeader, GLSetup);
+        TargetContextID := ToSalesHeader."Payment Discount Context ID";
+        ToSalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(ToSalesLine, ToSalesHeader, ToSalesLine.Type::" ", '', 0);
+        ToSalesLine.Description := 'Existing target line';
+        ToSalesLine.Modify(true);
+        Commit();
+
+        CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
+        if LegacySource or DifferentContext then begin
+            asserterror CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Posted Invoice", PostedDocumentNo, ToSalesHeader);
+            Assert.ExpectedError('incompatible payment discount contexts');
+            ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
+            ToSalesHeader.TestField("Payment Discount Context ID", TargetContextID);
+            ToSalesLine.Get(ToSalesHeader."Document Type", ToSalesHeader."No.", ToSalesLine."Line No.");
+            ToSalesLine.TestField(Description, 'Existing target line');
+            CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        end;
+        if SystemCreatedLine then begin
+            asserterror CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Posted Invoice", PostedDocumentNo, ToSalesHeader);
+            Assert.ExpectedError('system-created lines that cannot be recalculated');
+            ToSalesLine.Get(ToSalesHeader."Document Type", ToSalesHeader."No.", ToSalesLine."Line No.");
+            ToSalesLine.TestField(Description, 'Existing target line');
+        end else begin
+            CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Posted Invoice", PostedDocumentNo, ToSalesHeader);
+            ToSalesLine.Reset();
+            ToSalesLine.SetRange("Document Type", ToSalesHeader."Document Type");
+            ToSalesLine.SetRange("Document No.", ToSalesHeader."No.");
+            ToSalesLine.SetRange(Type, ToSalesLine.Type::"G/L Account");
+            ToSalesLine.FindFirst();
+            ToSalesLine.TestField("No.", SalesLine."No.");
+            ToSalesLine.TestField(Amount, 100);
+        end;
+        ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
+        ToSalesHeader.TestField("Payment Discount Context ID", TargetContextID);
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        Assert.AreEqual(SourceContextID, SalesInvoiceHeader."Payment Discount Context ID", 'Copying must not stamp or replace the historical context.');
+    end;
+
+    local procedure VerifyPostedPurchaseCopyContext(LegacySource: Boolean; DifferentContext: Boolean; SystemCreatedLine: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        ToPurchaseHeader: Record "Purchase Header";
+        ToPurchaseLine: Record "Purchase Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PostedDocumentNo: Code[20];
+        SourceContextID: Guid;
+        TargetContextID: Guid;
+    begin
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        if not LegacySource then
+            PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        SourceContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        if SystemCreatedLine then begin
+            PurchInvLine.Get(PostedDocumentNo, PurchaseLine."Line No.");
+            PurchInvLine."System-Created Entry" := true;
+            PurchInvLine.Modify();
+        end;
+        LibraryPurchase.CreatePurchHeader(ToPurchaseHeader, ToPurchaseHeader."Document Type"::Invoice, PurchaseHeader."Buy-from Vendor No.");
+        if DifferentContext then begin
+            ChangeVATTolerance(GLSetup);
+            GLSetup.Modify();
+        end;
+        PaymentDiscountContextMgt.InitializePurchaseHeader(ToPurchaseHeader, GLSetup);
+        TargetContextID := ToPurchaseHeader."Payment Discount Context ID";
+        ToPurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(ToPurchaseLine, ToPurchaseHeader, ToPurchaseLine.Type::" ", '', 0);
+        ToPurchaseLine.Description := 'Existing target line';
+        ToPurchaseLine.Modify(true);
+        Commit();
+
+        CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
+        if LegacySource or DifferentContext then begin
+            asserterror CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PostedDocumentNo, ToPurchaseHeader);
+            Assert.ExpectedError('incompatible payment discount contexts');
+            ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
+            ToPurchaseHeader.TestField("Payment Discount Context ID", TargetContextID);
+            ToPurchaseLine.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.", ToPurchaseLine."Line No.");
+            ToPurchaseLine.TestField(Description, 'Existing target line');
+            CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        end;
+        if SystemCreatedLine then begin
+            asserterror CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PostedDocumentNo, ToPurchaseHeader);
+            Assert.ExpectedError('system-created lines that cannot be recalculated');
+            ToPurchaseLine.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.", ToPurchaseLine."Line No.");
+            ToPurchaseLine.TestField(Description, 'Existing target line');
+        end else begin
+            CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PostedDocumentNo, ToPurchaseHeader);
+            ToPurchaseLine.Reset();
+            ToPurchaseLine.SetRange("Document Type", ToPurchaseHeader."Document Type");
+            ToPurchaseLine.SetRange("Document No.", ToPurchaseHeader."No.");
+            ToPurchaseLine.SetRange(Type, ToPurchaseLine.Type::"G/L Account");
+            ToPurchaseLine.FindFirst();
+            ToPurchaseLine.TestField("No.", PurchaseLine."No.");
+            ToPurchaseLine.TestField(Amount, 100);
+        end;
+        ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
+        ToPurchaseHeader.TestField("Payment Discount Context ID", TargetContextID);
+        PurchInvHeader.Get(PostedDocumentNo);
+        Assert.AreEqual(SourceContextID, PurchInvHeader."Payment Discount Context ID", 'Copying must not stamp or replace the historical context.');
     end;
 
     local procedure VerifySalesCopyContext(DifferentContext: Boolean; SystemCreatedLine: Boolean; FromArchive: Boolean)

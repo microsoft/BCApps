@@ -566,7 +566,47 @@ author validation. Posting, Copy Document, and archive guards still reject
 setup drift where other lifecycle paths are not yet integrated; routing a
 consumer does not by itself enable the new setup methods or migrate open
 documents. Cross-document consolidation, historical posted-source reuse,
-corrections, and upgrade-tagged migration remain separate gates.
+corrections, and upgrade-tagged migration remained separate gates at that
+increment; the lifecycle work below addresses supported copy and correction
+paths.
+
+### Stage 2 lifecycle source increment
+
+The lifecycle increment extends the captured-context contract without enabling
+new setup methods. It supersedes the posted-source copy restrictions recorded
+in earlier increment notes:
+
+- Sales/purchase quote and blanket-order conversion and service quote conversion
+  preserve the source context before inserting the new order. Sales/purchase
+  corrective credit memos and credit-memo cancellation likewise preserve the
+  historical source reference instead of capturing today's settings.
+- Posted sales/purchase shipment, receipt, invoice, return, and credit-memo copy
+  paths retain the target's locked context. Equivalent snapshots can be copied
+  without recalculation; incompatible snapshots require Recalculate Lines.
+  Legacy posted sources without a snapshot can be copied into an initialized
+  target only through explicit target-context recalculation. This does not
+  initialize or rewrite historical headers.
+- Invoice/credit-memo copies reject nonblank system-created lines when their
+  amounts cannot be recalculated for the target context. Full-document preflight
+  runs before changing the target; direct posted-line copy APIs also check the
+  selected source contexts before inserting target lines.
+- Sales/purchase prepayment posting checks context compatibility before posting
+  work starts. Prepayment invoices and credit memos retain the order context,
+  and customer/vendor and balancing journal entries carry it into settlement.
+
+Focused source tests cover conversion, correction/cancellation, posted-copy
+compatibility and rejected copies, and prepayment invoice/credit-memo context
+and amounts. Copy Document changes are propagated to IT, NA, RU, and ES while
+preserving localized logic. Compilation and runtime execution remain for
+author validation.
+
+This is not completion of all lifecycle and rollout gates. Automatic
+initialization of newly created documents and upgrade-tagged open-document
+migration are not implemented. Cross-document consolidation and broader
+financial/localization scenarios remain open. Copy, conversion, correction,
+prepayment, posting, and restore operations still reject setup drift where live
+setup consumers have not been fully integrated; new setup choices remain
+unavailable.
 
 ## Goals and boundaries
 
@@ -974,6 +1014,7 @@ substitutes for compilation and runtime evidence for subsequent changes.
 | Rounding precision | Preserve current results; treat any harmonization as a separate behavior change |
 | Document context | Define fields, API, transfer rules, and open-document upgrade strategy |
 | Existing-document edits | Resolved: the captured method and combination are locked; existing payment-term and amount edits retain their normal validation |
+| Legacy posted-source reuse | Resolved: require explicit target-context recalculation into an initialized target; do not infer or stamp historical settings |
 | Contradictory setup | Define diagnostics and supported remediation without silent normalization |
 | Rollout | Define availability gating and the compatibility-adapter lifecycle |
 

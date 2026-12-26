@@ -4,12 +4,16 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Setup;
 
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Payables;
+using Microsoft.Purchases.Posting;
 using Microsoft.Sales.Archive;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Posting;
 using Microsoft.Service.Archive;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
@@ -68,6 +72,18 @@ codeunit 354 "Payment Discount Context Mgt."
 
         // Legacy copy paths still read live setup, even when copying without recalculation.
         CheckCurrentSetup(ToContextID);
+    end;
+
+    procedure CheckPostedCopyContext(FromContextID: Guid; ToContextID: Guid; RecalculateLines: Boolean): Boolean
+    begin
+        if not IsNullGuid(FromContextID) or IsNullGuid(ToContextID) then
+            exit(CheckCopyContext(FromContextID, ToContextID, RecalculateLines));
+
+        CheckContextChange(ToContextID, ToContextID);
+        if not RecalculateLines then
+            Error(CopyContextMismatchErr);
+        CheckCurrentSetup(ToContextID);
+        exit(true);
     end;
 
     procedure CheckRestoreContext(ArchivedContextID: Guid; CurrentContextID: Guid)
@@ -784,6 +800,118 @@ codeunit 354 "Payment Discount Context Mgt."
     begin
         CheckServiceHeaderArchive(xRec);
         CheckArchivedContextChange(Rec."Payment Discount Context ID", xRec."Payment Discount Context ID");
+    end;
+
+    local procedure TransferContext(SourceContextID: Guid; var TargetContextID: Guid)
+    begin
+        CheckContextChange(SourceContextID, SourceContextID);
+        CheckContextChange(SourceContextID, TargetContextID);
+        if not IsNullGuid(SourceContextID) then
+            CheckCurrentSetup(SourceContextID);
+        TargetContextID := SourceContextID;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Quote to Order", 'OnBeforeInsertSalesOrderHeader', '', false, false)]
+    local procedure OnBeforeInsertSalesQuoteOrder(var SalesOrderHeader: Record "Sales Header"; var SalesQuoteHeader: Record "Sales Header")
+    begin
+        CheckSalesHeader(SalesQuoteHeader);
+        TransferContext(SalesQuoteHeader."Payment Discount Context ID", SalesOrderHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Blanket Sales Order to Order", 'OnBeforeInsertSalesOrderHeader', '', false, false)]
+    local procedure OnBeforeInsertBlanketSalesOrder(var SalesOrderHeader: Record "Sales Header"; var BlanketOrderSalesHeader: Record "Sales Header")
+    begin
+        CheckSalesHeader(BlanketOrderSalesHeader);
+        TransferContext(BlanketOrderSalesHeader."Payment Discount Context ID", SalesOrderHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Quote to Order", 'OnCreatePurchHeaderOnBeforePurchOrderHeaderInsert', '', false, false)]
+    local procedure OnBeforeInsertPurchaseQuoteOrder(var PurchOrderHeader: Record "Purchase Header"; var PurchHeader: Record "Purchase Header")
+    begin
+        CheckPurchaseHeader(PurchHeader);
+        TransferContext(PurchHeader."Payment Discount Context ID", PurchOrderHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Blanket Purch. Order to Order", 'OnBeforeInsertPurchOrderHeader', '', false, false)]
+    local procedure OnBeforeInsertBlanketPurchaseOrder(var PurchOrderHeader: Record "Purchase Header"; BlanketOrderPurchHeader: Record "Purchase Header")
+    begin
+        CheckPurchaseHeader(BlanketOrderPurchHeader);
+        TransferContext(BlanketOrderPurchHeader."Payment Discount Context ID", PurchOrderHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Service-Quote to Order", 'OnBeforeInsertServHeader', '', false, false)]
+    local procedure OnBeforeInsertServiceQuoteOrder(var ServiceHeaderOrder: Record "Service Header"; ServiceHeaderQuote: Record "Service Header")
+    begin
+        CheckServiceHeader(ServiceHeaderQuote);
+        TransferContext(ServiceHeaderQuote."Payment Discount Context ID", ServiceHeaderOrder."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Correct Posted Sales Invoice", 'OnBeforeSalesHeaderInsert', '', false, false)]
+    local procedure OnBeforeInsertSalesCorrection(var SalesHeader: Record "Sales Header"; var SalesInvoiceHeader: Record "Sales Invoice Header")
+    begin
+        CheckSalesInvoiceHeader(SalesInvoiceHeader);
+        TransferContext(SalesInvoiceHeader."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Correct Posted Purch. Invoice", 'OnBeforePurchaseHeaderInsert', '', false, false)]
+    local procedure OnBeforeInsertPurchaseCorrection(var PurchaseHeader: Record "Purchase Header"; PurchInvHeader: Record "Purch. Inv. Header")
+    begin
+        CheckPurchInvHeader(PurchInvHeader);
+        TransferContext(PurchInvHeader."Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Cancel Posted Sales Cr. Memo", 'OnCreateCopyDocumentOnBeforeSalesHeaderInsert', '', false, false)]
+    local procedure OnBeforeInsertSalesCancellation(var SalesHeader: Record "Sales Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
+    begin
+        CheckSalesCrMemoHeader(SalesCrMemoHeader);
+        TransferContext(SalesCrMemoHeader."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Cancel Posted Purch. Cr. Memo", 'OnCreateCopyDocumentOnBeforePurchHeaderInsert', '', false, false)]
+    local procedure OnBeforeInsertPurchaseCancellation(var PurchHeader: Record "Purchase Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
+    begin
+        CheckPurchCrMemoHeader(PurchCrMemoHdr);
+        TransferContext(PurchCrMemoHdr."Payment Discount Context ID", PurchHeader."Payment Discount Context ID");
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post Prepayments", 'OnBeforePostPrepayments', '', false, false)]
+    local procedure OnBeforePostSalesPrepayments(var SalesHeader: Record "Sales Header")
+    begin
+        CheckSalesPostingContext(SalesHeader);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purchase-Post Prepayments", 'OnBeforePostPrepayments', '', false, false)]
+    local procedure OnBeforePostPurchasePrepayments(var PurchHeader: Record "Purchase Header")
+    begin
+        CheckPurchasePostingContext(PurchHeader);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post Prepayments", 'OnBeforePostCustomerEntry', '', false, false)]
+    local procedure OnBeforePostSalesPrepaymentEntry(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
+    begin
+        CheckSalesPostingContext(SalesHeader);
+        GenJnlLine."Payment Discount Context ID" := SalesHeader."Payment Discount Context ID";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purchase-Post Prepayments", 'OnBeforePostVendorEntry', '', false, false)]
+    local procedure OnBeforePostPurchasePrepaymentEntry(var GenJnlLine: Record "Gen. Journal Line"; PurchaseHeader: Record "Purchase Header")
+    begin
+        CheckPurchasePostingContext(PurchaseHeader);
+        GenJnlLine."Payment Discount Context ID" := PurchaseHeader."Payment Discount Context ID";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post Prepayments", 'OnPostBalancingEntryOnBeforeGenJnlPostLineRunWithCheck', '', false, false)]
+    local procedure OnBeforePostSalesPrepaymentBalancingEntry(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
+    begin
+        CheckSalesPostingContext(SalesHeader);
+        GenJnlLine."Payment Discount Context ID" := SalesHeader."Payment Discount Context ID";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purchase-Post Prepayments", 'OnBeforePostBalancingEntry', '', false, false)]
+    local procedure OnBeforePostPurchasePrepaymentBalancingEntry(var GenJnlLine: Record "Gen. Journal Line"; VendLedgEntry: Record "Vendor Ledger Entry")
+    begin
+        CheckContextChange(VendLedgEntry."Payment Discount Context ID", VendLedgEntry."Payment Discount Context ID");
+        GenJnlLine."Payment Discount Context ID" := VendLedgEntry."Payment Discount Context ID";
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnBeforeInsertEvent', '', false, false)]
