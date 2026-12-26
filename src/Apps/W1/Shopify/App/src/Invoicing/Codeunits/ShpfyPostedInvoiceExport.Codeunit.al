@@ -265,7 +265,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
     var
         ShopifyCustomer: Record "Shpfy Customer";
     begin
-        TempOrderHeader."Bill-to Name" := CopyStr(SalesInvoiceHeader."Bill-to Name", 1, MaxStrLen(TempOrderHeader."Bill-to Name"));
+        TempOrderHeader.Validate("Bill-to Full Name", CopyStr(SalesInvoiceHeader."Bill-to Name", 1, MaxStrLen(TempOrderHeader."Bill-to Full Name")));
         TempOrderHeader."Bill-to Name 2" := SalesInvoiceHeader."Bill-to Name 2";
         TempOrderHeader."Bill-to Address" := SalesInvoiceHeader."Bill-to Address";
         TempOrderHeader."Bill-to Address 2" := SalesInvoiceHeader."Bill-to Address 2";
@@ -287,7 +287,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
         SalesInvoiceHeader: Record "Sales Invoice Header"
     )
     begin
-        TempOrderHeader."Ship-to Name" := CopyStr(SalesInvoiceHeader."Ship-to Name", 1, MaxStrLen(TempOrderHeader."Ship-to Name"));
+        TempOrderHeader.Validate("Ship-to Full Name", CopyStr(SalesInvoiceHeader."Ship-to Name", 1, MaxStrLen(TempOrderHeader."Ship-to Full Name")));
         TempOrderHeader."Ship-to Name 2" := SalesInvoiceHeader."Ship-to Name 2";
         TempOrderHeader."Ship-to Address" := SalesInvoiceHeader."Ship-to Address";
         TempOrderHeader."Ship-to Address 2" := SalesInvoiceHeader."Ship-to Address 2";

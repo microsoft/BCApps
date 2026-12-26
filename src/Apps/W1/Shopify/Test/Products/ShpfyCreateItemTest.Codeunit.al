@@ -21,11 +21,71 @@ codeunit 139567 "Shpfy Create Item Test"
     Subtype = Test;
     TestType = Uncategorized;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
         LibraryAssert: Codeunit "Library Assert";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
+
+    [Test]
+    procedure UnitTestImportLongProductTypeAndUpdateItemCategory()
+    var
+        Item: Record Item;
+        ItemCategory: Record "Item Category";
+        Shop: Record "Shpfy Shop";
+        ShopifyProduct: Record "Shpfy Product";
+        ShopifyVariant: Record "Shpfy Variant";
+        ProductAPI: Codeunit "Shpfy Product API";
+        ProductInitTest: Codeunit "Shpfy Product Init Test";
+        InitializeTest: Codeunit "Shpfy Initialize Test";
+        JProduct: JsonObject;
+        ProductType: Text;
+    begin
+        // [SCENARIO 665435] Preserve the imported product type and truncate only the item category lookup.
+        Shop := InitializeTest.CreateShop();
+        Shop."SKU Mapping" := "Shpfy SKU Mapping"::"Item No.";
+        Shop.Modify();
+        ShopifyVariant := ProductInitTest.CreateStandardProduct(Shop);
+        ShopifyProduct.Get(ShopifyVariant."Product Id");
+        ProductType := LibraryRandom.RandText(250);
+        JProduct.Add('updatedAt', CurrentDateTime());
+        JProduct.Add('title', ShopifyProduct.Title);
+        JProduct.Add('hasOnlyDefaultVariant', true);
+        JProduct.Add('productType', ProductType);
+
+        ProductAPI.UpdateShopifyProductFields(ShopifyProduct, JProduct);
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'The full product type must be stored after import.');
+
+        ShopifyVariant.SetRecFilter();
+        Codeunit.Run(Codeunit::"Shpfy Create Item", ShopifyVariant);
+        LibraryAssert.IsTrue(Item.GetBySystemId(ShopifyVariant."Item SystemId"), 'Get Item');
+        LibraryAssert.AreEqual('', Item."Item Category Code", 'An unmatched product type must leave the item category empty.');
+
+        ItemCategory.Code := CopyStr(LibraryRandom.RandText(MaxStrLen(ItemCategory.Code)), 1, MaxStrLen(ItemCategory.Code));
+        ItemCategory.Description := CopyStr(ProductType, 1, MaxStrLen(ItemCategory.Description));
+        ItemCategory.Insert(true);
+
+        Codeunit.Run(Codeunit::"Shpfy Update Item", ShopifyVariant);
+
+        Item.GetBySystemId(ShopifyVariant."Item SystemId");
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Updating the item must match the truncated product type.');
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'Item category lookup must not shorten the stored product type.');
+    end;
+
+    [Test]
+    procedure UnitTestItemCategoryMatchesLiteralDot()
+    begin
+        VerifyLiteralItemCategoryMatch('A.B', 'A-B');
+    end;
+
+    [Test]
+    procedure UnitTestItemCategoryMatchesLiteralWildcard()
+    begin
+        VerifyLiteralItemCategoryMatch('A*B', 'A-B');
+    end;
 
     [Test]
     procedure UnitTestCreateItemSKUIsItemNo()
@@ -772,6 +832,52 @@ codeunit 139567 "Shpfy Create Item Test"
         // [THEN] The existing Tariff No. on the item is preserved (not wiped by the unmapped value).
         Item.GetBySystemId(ShopifyVariant."Item SystemId");
         LibraryAssert.AreEqual(ExistingTariffNo, Item."Tariff No.", 'Existing Tariff No. must be preserved when the Shopify value is not in BC.');
+    end;
+
+    local procedure VerifyLiteralItemCategoryMatch(CategorySuffix: Text; OtherCategorySuffix: Text)
+    var
+        Item: Record Item;
+        ItemCategory: Record "Item Category";
+        OtherItemCategory: Record "Item Category";
+        Shop: Record "Shpfy Shop";
+        ShopifyProduct: Record "Shpfy Product";
+        ShopifyVariant: Record "Shpfy Variant";
+        ProductInitTest: Codeunit "Shpfy Product Init Test";
+        InitializeTest: Codeunit "Shpfy Initialize Test";
+        CategoryPrefix: Text;
+        ProductType: Text;
+    begin
+        // [SCENARIO] Create and update match literal descriptions case-insensitively, not a wildcard collision.
+        Shop := InitializeTest.CreateShop();
+        Shop."SKU Mapping" := "Shpfy SKU Mapping"::"Item No.";
+        Shop.Modify();
+        CategoryPrefix := LibraryRandom.RandText(18);
+        OtherItemCategory.Code := CopyStr(CategoryPrefix + 'A', 1, MaxStrLen(OtherItemCategory.Code));
+        OtherItemCategory.Description := CopyStr(CategoryPrefix + OtherCategorySuffix, 1, MaxStrLen(OtherItemCategory.Description));
+        OtherItemCategory.Insert(true);
+        ItemCategory.Code := CopyStr(CategoryPrefix + 'B', 1, MaxStrLen(ItemCategory.Code));
+        ItemCategory.Description := CopyStr(CategoryPrefix + CategorySuffix, 1, MaxStrLen(ItemCategory.Description));
+        ItemCategory.Insert(true);
+        ShopifyVariant := ProductInitTest.CreateStandardProduct(Shop);
+        ShopifyProduct.Get(ShopifyVariant."Product Id");
+        ProductType := ItemCategory.Description.ToLower();
+        ShopifyProduct.Validate("Full Product Type", CopyStr(ProductType, 1, MaxStrLen(ShopifyProduct."Full Product Type")));
+        ShopifyProduct.Modify();
+        ShopifyVariant.SetRecFilter();
+
+        Codeunit.Run(Codeunit::"Shpfy Create Item", ShopifyVariant);
+
+        LibraryAssert.IsTrue(Item.GetBySystemId(ShopifyVariant."Item SystemId"), 'Get Item');
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Creation must match the literal category, not the earlier wildcard collision.');
+
+        Item.Validate("Item Category Code", OtherItemCategory.Code);
+        Item.Modify();
+        Codeunit.Run(Codeunit::"Shpfy Update Item", ShopifyVariant);
+
+        Item.GetBySystemId(ShopifyVariant."Item SystemId");
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Update must match the literal category, not the earlier wildcard collision.');
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'Category matching must preserve the stored product type.');
     end;
 
     local procedure CreateCountryRegionWithISOCode() CountryRegion: Record "Country/Region"

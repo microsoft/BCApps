@@ -64,11 +64,29 @@ table 30127 "Shpfy Product"
             DataClassification = CustomerContent;
             Editable = false;
         }
+#if not CLEANSCHEMA33
         field(9; "Product Type"; Text[50])
         {
             Caption = 'Product Type';
             DataClassification = CustomerContent;
+            ObsoleteReason = 'Use field "Full Product Type" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                if "Product Type" <> CopyStr("Full Product Type", 1, MaxStrLen("Product Type")) then
+                    "Full Product Type" := "Product Type";
+#pragma warning restore AL0432
+            end;
+#endif
         }
+#endif
         field(10; "SEO Description"; Text[250])
         {
             Caption = 'SEO Description';
@@ -101,6 +119,20 @@ table 30127 "Shpfy Product"
         {
             Caption = 'Status';
             DataClassification = CustomerContent;
+        }
+        field(16; "Full Product Type"; Text[250])
+        {
+            Caption = 'Product Type';
+            DataClassification = CustomerContent;
+
+#if not CLEAN30
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                "Product Type" := CopyStr("Full Product Type", 1, MaxStrLen("Product Type"));
+#pragma warning restore AL0432
+            end;
+#endif
         }
 
         field(100; "Shop Code"; Code[20])

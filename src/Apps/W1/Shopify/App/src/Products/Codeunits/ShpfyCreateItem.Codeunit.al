@@ -231,7 +231,6 @@ codeunit 30171 "Shpfy Create Item"
     /// <param name="ForVariant">Parameter of type Boolean.</param>
     local procedure DoCreateItem(var ShopifyProduct: Record "Shpfy Product"; var ShopifyVariant: Record "Shpfy Variant"; var Item: Record Item; ForVariant: Boolean)
     var
-        ItemCategory: Record "Item Category";
         ItemVariant: Record "Item Variant";
         Vendor: Record Vendor;
         CurrencyExchangeRate: Record "Currency Exchange Rate";
@@ -280,11 +279,8 @@ codeunit 30171 "Shpfy Create Item"
             Item.Validate("Country/Region of Origin Code", ProcessOrder.GetCountryCode(ShopifyVariant."Country/Region of Origin Code"));
         end;
 
-        if ShopifyProduct."Product Type" <> '' then begin
-            ItemCategory.SetFilter(Description, FilterMgt.CleanFilterValue(ShopifyProduct."Product Type", MaxStrLen(ItemCategory.Description)));
-            if ItemCategory.FindFirst() then
-                Item."Item Category Code" := ItemCategory.Code;
-        end;
+        if ShopifyProduct."Full Product Type" <> '' then
+            Item."Item Category Code" := GetItemCategoryCode(ShopifyProduct."Full Product Type");
 
         if ShopifyProduct.Vendor <> '' then begin
             Vendor.SetFilter(Name, FilterMgt.CleanFilterValue(ShopifyProduct.Vendor, MaxStrLen(Vendor.Name)));
@@ -480,6 +476,21 @@ codeunit 30171 "Shpfy Create Item"
                     exit(UnitofMeasure.Code);
                 end;
             end;
+    end;
+
+    internal procedure GetItemCategoryCode(ProductType: Text): Code[20]
+    var
+        ItemCategory: Record "Item Category";
+    begin
+        ProductType := CopyStr(ProductType, 1, MaxStrLen(ItemCategory.Description)).ToUpper();
+        ItemCategory.SetLoadFields(Description);
+        // Compare literally so product types cannot become filter expressions.
+        if ItemCategory.FindSet() then
+            repeat
+                if ItemCategory.Description.ToUpper() = ProductType then
+                    exit(ItemCategory.Code);
+            until ItemCategory.Next() = 0;
+        exit('');
     end;
 
     /// <summary>

@@ -439,9 +439,9 @@ codeunit 139603 "Shpfy Product Init Test"
         ShopifyProduct.Title := CopyStr(Any.AlphabeticText(100), 1, MaxStrLen(ShopifyProduct.Title));
         if ItemCategory.FindFirst() then
             if ItemCategory.Description <> '' then
-                ShopifyProduct."Product Type" := CopyStr(ItemCategory.Description, 1, MaxStrLen(ShopifyProduct."Product Type"))
+                ShopifyProduct.Validate("Full Product Type", CopyStr(ItemCategory.Description, 1, MaxStrLen(ShopifyProduct."Full Product Type")))
             else
-                ShopifyProduct."Product Type" := ItemCategory.Code;
+                ShopifyProduct.Validate("Full Product Type", ItemCategory.Code);
         if Vendor.FindFirst() then
             ShopifyProduct.Vendor := Vendor.Name;
     end;

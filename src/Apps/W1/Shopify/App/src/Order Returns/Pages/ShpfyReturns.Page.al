@@ -43,7 +43,7 @@ page 30150 "Shpfy Returns"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Sell-to Customer No. field.';
                 }
-                field("Sell-to Customer Name"; Rec."Sell-to Customer Name")
+                field("Sell-to Customer Name"; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Sell-to Customer Name field.';
@@ -53,7 +53,7 @@ page 30150 "Shpfy Returns"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Bill-to Customer No. field.';
                 }
-                field("Bill-to Customer Name"; Rec."Bill-to Customer Name")
+                field("Bill-to Customer Name"; Rec."Bill-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Bill-to Customer Name field.';
