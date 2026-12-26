@@ -309,7 +309,6 @@ report 12484 "Posted Cr. M. Factura-Invoice"
     end;
 
     var
-        DollarUSATxt: Label 'US Dollar';
         CompanyInfo: Record "Company Information";
         Customer: Record Customer;
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -325,6 +324,7 @@ report 12484 "Posted Cr. M. Factura-Invoice"
         SegManagement: Codeunit SegManagement;
         FacturaInvoiceHelper: Codeunit "Factura-Invoice Report Helper";
         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
+        DollarUSATxt: Label 'US Dollar';
         CurrencyDescription: Text;
         TotalAmount: array[8] of Decimal;
         LastTotalAmount: array[8] of Decimal;

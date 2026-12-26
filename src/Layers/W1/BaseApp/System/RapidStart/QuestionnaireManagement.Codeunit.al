@@ -13,20 +13,20 @@ codeunit 8610 "Questionnaire Management"
     end;
 
     var
-#pragma warning disable AA0470
-        KeyFieldMissingErr: Label 'The value of the key field %1 has not been filled in for questionnaire %2.';
-#pragma warning restore AA0470
         OpenXMLManagement: Codeunit "OpenXML Management";
         ConfigPackageMgt: Codeunit "Config. Package Management";
         ConfigProgressBar: Codeunit "Config. Progress Bar";
         ConfigValidateMgt: Codeunit "Config. Validate Management";
         FileMgt: Codeunit "File Management";
+        TypeHelper: Codeunit "Type Helper";
+#pragma warning disable AA0470
+        KeyFieldMissingErr: Label 'The value of the key field %1 has not been filled in for questionnaire %2.';
+#pragma warning restore AA0470
         ExportingQuestionnaireTxt: Label 'Exporting questionnaire';
         ImportingQuestionnaireTxt: Label 'Importing questionnaire';
         XMLSchemaCreationErr: Label 'Could not create the XML schema.';
         ApplyingAnswersTxt: Label 'Applying answers';
         UpdatingQuestionnaireTxt: Label 'Updating questionnaire';
-        TypeHelper: Codeunit "Type Helper";
         WrkBkWriter: DotNet WorkbookWriter;
         FieldNameCaptionList: Text;
         ExportToExcel: Boolean;
@@ -183,8 +183,8 @@ codeunit 8610 "Questionnaire Management"
     var
         ConfigQuestion: Record "Config. Question";
         RecRef1: RecordRef;
-        KeyRef: KeyRef;
         FieldRef: FieldRef;
+        KeyRef: KeyRef;
         KeyFieldCount: Integer;
     begin
         ConfigQuestion.SetRange("Questionnaire Code", ConfigQuestionArea."Questionnaire Code");
@@ -478,11 +478,11 @@ codeunit 8610 "Questionnaire Management"
     local procedure CreateQuestionNodes(var QuestionnaireXML: XmlDocument; ConfigQuestionArea: Record "Config. Question Area")
     var
         ConfigQuestion: Record "Config. Question";
+        RecRef: RecordRef;
+        QuestionRecRef: RecordRef;
         DocumentElement: XmlElement;
         QuestionAreaNode: XmlElement;
         QuestionNode: XmlElement;
-        RecRef: RecordRef;
-        QuestionRecRef: RecordRef;
     begin
         QuestionnaireXML.GetRoot(DocumentElement);
         QuestionAreaNode := XmlElement.Create(GetElementName(ConfigQuestionArea.Code + 'Questions'));
@@ -749,8 +749,8 @@ codeunit 8610 "Questionnaire Management"
 
     local procedure ValidateKeyFields(RecRef: RecordRef; RecordNode: XmlElement)
     var
-        KeyRef: KeyRef;
         FieldRef: FieldRef;
+        KeyRef: KeyRef;
         KeyFieldCount: Integer;
     begin
         KeyRef := RecRef.KeyIndex(1);

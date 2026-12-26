@@ -189,12 +189,12 @@ report 12178 "Vendor Bill Report"
     end;
 
     var
-        Text000: Label 'TEMPORARY';
-        Text001: Label 'Total for ';
         GLSetup: Record "General Ledger Setup";
         Vend: Record Vendor;
         VendBankAcc: Record "Vendor Bank Account";
         CompanyInfo: Record "Company Information";
+        Text000: Label 'TEMPORARY';
+        Text001: Label 'Total for ';
         VendInfo: array[4] of Text[100];
         VendABICAB: Text[30];
         BillReference: Text[30];

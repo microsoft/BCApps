@@ -636,6 +636,18 @@ report 12121 "G/L Book - Print"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        GLAcc: Record "G/L Account";
+        GLEntry: Record "G/L Entry";
+        GLBookEntry: Record "GL Book Entry";
+        BankAccount: Record "Bank Account";
+        FA: Record "Fixed Asset";
+        AccPeriod: Record "Accounting Period";
+        Date: Record Date;
+        GLBookEntry2: Record "GL Book Entry";
+        ReprintInfo: Record "Reprint Info Fiscal Reports";
+        CompInfo: Record "Company Information";
+        TempGLBookEntry: Record "GL Book Entry" temporary;
         FeatureTelemetry: Codeunit "Feature Telemetry";
         ITGLBookTok: Label 'IT Print and Reprint GL Books and VAT Registers', Locked = true;
         Text1034: Label 'Starting Date must not be greater than %1.';
@@ -649,18 +661,6 @@ report 12121 "G/L Book - Print"
         Text1042: Label 'Ending Date must not be blank.';
         Text1043: Label 'Ending Date must not be less than %1.';
         Text1044: Label 'Ending Date must not be greater than %1.';
-        GLSetup: Record "General Ledger Setup";
-        GLAcc: Record "G/L Account";
-        GLEntry: Record "G/L Entry";
-        GLBookEntry: Record "GL Book Entry";
-        BankAccount: Record "Bank Account";
-        FA: Record "Fixed Asset";
-        AccPeriod: Record "Accounting Period";
-        Date: Record Date;
-        GLBookEntry2: Record "GL Book Entry";
-        ReprintInfo: Record "Reprint Info Fiscal Reports";
-        CompInfo: Record "Company Information";
-        TempGLBookEntry: Record "GL Book Entry" temporary;
         ReportType: Option "Test Print","Final Print",Reprint;
         StartDate: Date;
         EndDate: Date;

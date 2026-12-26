@@ -12,10 +12,10 @@ codeunit 117182 "Create Serv. Price Group Setup"
     var
         ServPriceGroupSetup: Record "Serv. Price Group Setup";
         DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XMONITOR: Label 'MONITOR';
         XSERVER: Label 'SERVER';
         XOSP: Label 'OSP';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Service Price Group Code": Text[250]; "Fault Area Code": Text[250]; "Cust. Price Group Code": Text[250]; "Currency Code": Text[250]; "Starting Date": Date; "Serv. Price Adjmt. Gr. Code": Text[250]; "Include Discounts": Boolean; "Adjustment Type": Option; Amount: Decimal; "Include VAT": Boolean)
     var

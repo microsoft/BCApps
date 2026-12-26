@@ -183,12 +183,12 @@ table 5877 "Phys. Invt. Record Header"
     end;
 
     var
-        CannotRenameErr: Label 'You cannot rename a %1.', Comment = '%1 = Table caption';
-        CannotChangeErr: Label 'You cannot change the %1.', Comment = '%1 = Field caption';
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
         PhysInvtCommentLine: Record "Phys. Invt. Comment Line";
         Location: Record Location;
+        CannotRenameErr: Label 'You cannot rename a %1.', Comment = '%1 = Table caption';
+        CannotChangeErr: Label 'You cannot change the %1.', Comment = '%1 = Field caption';
 }
 

@@ -229,10 +229,10 @@ report 10741 "Long Term Purchase Invoices"
 
     var
         Vendor: Record Vendor;
+        DueDatePeriodLength: DateFormula;
         PaymentMethodCode: Code[10];
         PaymentTermsCode: Code[10];
         VendorName: Text[30];
-        DueDatePeriodLength: DateFormula;
         Text1100000: Label 'Due Date Period Length should be filled in to run this %1.';
         ShowregIn: Boolean;
         ShowregBi: Boolean;

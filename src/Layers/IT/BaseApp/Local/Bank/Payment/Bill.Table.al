@@ -118,7 +118,7 @@ table 12180 Bill
     end;
 
     var
-        Text000: Label 'You cannot delete %1 %2 because there are one or more payment methods for this code.';
         PaymentMethod: Record "Payment Method";
+        Text000: Label 'You cannot delete %1 %2 because there are one or more payment methods for this code.';
 }
 

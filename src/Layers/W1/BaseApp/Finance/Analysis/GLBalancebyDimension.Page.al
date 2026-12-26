@@ -445,6 +445,8 @@ page 408 "G/L Balance by Dimension"
     end;
 
     var
+        GLAcc: Record "G/L Account";
+        BusUnit: Record "Business Unit";
 #pragma warning disable AA0074
         Text001: Label 'Period';
 #pragma warning disable AA0470
@@ -452,8 +454,6 @@ page 408 "G/L Balance by Dimension"
         Text003: Label '%1 is not a valid column definition.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLAcc: Record "G/L Account";
-        BusUnit: Record "Business Unit";
         LineDimCode: Text[30];
         ColumnDimCode: Text[30];
         InternalDateFilter: Text;

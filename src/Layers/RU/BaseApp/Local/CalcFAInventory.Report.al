@@ -165,6 +165,7 @@ report 12423 "Calc. FA Inventory"
         FAJournalBatch: Record "FA Journal Batch";
         FAJournalLine: Record "FA Journal Line";
         FALocation: Record "FA Location";
+        FADepreciationBook: Record "FA Depreciation Book";
         FATemp: Code[20];
 #pragma warning disable AA0074
         Text002: Label 'Please, enter posting date';
@@ -193,7 +194,6 @@ report 12423 "Calc. FA Inventory"
 #pragma warning disable AA0074
         Text008: Label 'Phys. Inventory Journal DEFAULT';
 #pragma warning restore AA0074
-        FADepreciationBook: Record "FA Depreciation Book";
         FADeprCode: Code[20];
         FactQuantity: Integer;
         CalcQuantity: Integer;

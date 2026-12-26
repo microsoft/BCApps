@@ -494,6 +494,8 @@ report 12446 "Vendor Entries Analysis"
     end;
 
     var
+        ApplVendLedgerEntry: Record "Vendor Ledger Entry";
+        ApplicationLocalization: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -506,8 +508,6 @@ report 12446 "Vendor Entries Analysis"
 #pragma warning disable AA0074
         Text005: Label 'Balance at';
 #pragma warning restore AA0074
-        ApplVendLedgerEntry: Record "Vendor Ledger Entry";
-        ApplicationLocalization: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         SignBalanceBegining: Text[10];
         SignBalanceEnding: Text[10];

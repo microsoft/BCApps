@@ -945,12 +945,6 @@ page 10052 "Service Order Stats."
     end;
 
     var
-        Text000: Label 'Service %1 Statistics';
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalServLine: array[7] of Record "Service Line";
         TotalServLineLCY: array[7] of Record "Service Line";
         Cust: Record Customer;
@@ -958,10 +952,17 @@ page 10052 "Service Order Stats."
         TempSalesTaxLine2: Record "Sales Tax Amount Line" temporary;
         TempSalesTaxLine3: Record "Sales Tax Amount Line" temporary;
         SalesSetup: Record "Sales & Receivables Setup";
-        ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
         SalesTaxDifference: Record "Sales Tax Amount Difference";
         TaxArea: Record "Tax Area";
+        ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
         ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
+        VATLinesForm: Page "Sales Tax Lines Subform Dyn";
+        Text000: Label 'Service %1 Statistics';
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         VATAmount: array[7] of Decimal;
@@ -980,7 +981,6 @@ page 10052 "Service Order Stats."
         VATLinesFormIsEditable: Boolean;
         AllowInvDisc: Boolean;
         AllowVATDifference: Boolean;
-        VATLinesForm: Page "Sales Tax Lines Subform Dyn";
         BreakdownTitle: Text[35];
         BreakdownLabel: array[3, 4] of Text[30];
         BreakdownAmt: array[3, 4] of Decimal;

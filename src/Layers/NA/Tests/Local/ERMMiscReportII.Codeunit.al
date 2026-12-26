@@ -119,6 +119,8 @@ codeunit 142061 "ERM Misc. Report II"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryUTUtility: Codeunit "Library UT Utility";
         AmountToPrintCaption: Label 'AmountToPrint';
         CompanyNameCap: Label 'CompanyAddress1';
         CustTotalAmountDue2Caption: Label 'CustTotalAmountDue_2_';
@@ -187,8 +189,6 @@ codeunit 142061 "ERM Misc. Report II"
         VendBalanceCap: Label 'VendBalance';
         VendorLedgerEntryVendorNoCap: Label 'Vendor_Ledger_Entry__Vendor_No__';
         BalanceTotalLbl: Label 'BalanceTotal', Locked = true;
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryUTUtility: Codeunit "Library UT Utility";
 
     [Test]
     [HandlerFunctions('TopInventoryItemsRequestPageHandler')]

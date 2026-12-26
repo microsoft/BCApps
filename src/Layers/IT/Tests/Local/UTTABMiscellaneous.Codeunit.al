@@ -51,16 +51,16 @@ codeunit 144126 "UT TAB Miscellaneous"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryTablesUT: Codeunit "Library - Tables UT";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryService: Codeunit "Library - Service";
         DialogCap: Label 'Dialog';
         DisablingFieldMsg: Label 'Disabling the Source-Withholding Tax field will also disable the Recipient May Report Income field. Do you want to continue?';
         RecipientMayReportMsg: Label 'You cannot set the Recipient May Report Income field if the Source-Withholding Tax field is disabled.';
         RecordExistErr: Label 'Record must not exist.';
         ValueMatchErr: Label 'Values must match.';
-        LibraryTablesUT: Codeunit "Library - Tables UT";
         ValidatePostingDateQst: Label 'Operation Occurred Date will be modified according to Posting Date. Do you want to continue?';
-        LibrarySales: Codeunit "Library - Sales";
-        LibraryPurchase: Codeunit "Library - Purchase";
-        LibraryService: Codeunit "Library - Service";
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

@@ -1402,8 +1402,8 @@ table 252 "General Posting Setup"
     protected procedure SuggestAccount(var RecRef: RecordRef; AccountFieldNo: Integer)
     var
         TempAccountUseBuffer: Record "Account Use Buffer" temporary;
-        RecFieldRef: FieldRef;
         GenPostingSetupRecRef: RecordRef;
+        RecFieldRef: FieldRef;
         GenPostingSetupFieldRef: FieldRef;
     begin
         GenPostingSetupRecRef.Open(DATABASE::"General Posting Setup");

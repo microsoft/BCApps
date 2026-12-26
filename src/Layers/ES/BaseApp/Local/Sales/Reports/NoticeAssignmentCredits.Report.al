@@ -262,6 +262,9 @@ report 7000050 "Notice Assignment Credits"
     }
 
     var
+        CompanyInfo: Record "Company Information";
+        BankAcc: Record "Bank Account";
+        FormatAddr: Codeunit "Format Address";
         Text1100000: Label 'we have signed a Factoring Agreement with %1.';
         Text1100001: Label 'in which your company may be involved, have been assigned irrevocably to %1.';
         Text1100002: Label ', a ';
@@ -270,12 +273,9 @@ report 7000050 "Notice Assignment Credits"
         Text1100005: Label '<Month text>', Locked = true;
         Text1100006: Label '<Year4>', Locked = true;
         Text1100007: Label 'Nú CCC del Factor: ', Locked = true;
-        CompanyInfo: Record "Company Information";
-        BankAcc: Record "Bank Account";
         DeliveryDate: Date;
         CustAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
-        FormatAddr: Codeunit "Format Address";
         BankAccName: Text[100];
         BankAccNo: Code[20];
         FactorCCCNo: Text[20];

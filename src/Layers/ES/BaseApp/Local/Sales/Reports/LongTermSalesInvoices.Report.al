@@ -229,10 +229,10 @@ report 10740 "Long Term Sales Invoices"
 
     var
         Customer: Record Customer;
+        DueDatePeriodLength: DateFormula;
         PaymentMethodCode: Code[10];
         PaymentTermsCode: Code[10];
         CustomerName: Text[30];
-        DueDatePeriodLength: DateFormula;
         Text1100000: Label 'Due Date Period Length should be filled in to run this %1.';
         ShowregBi: Boolean;
         ShowregIn: Boolean;

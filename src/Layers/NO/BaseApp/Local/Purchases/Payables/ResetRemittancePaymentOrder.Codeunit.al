@@ -38,6 +38,8 @@ codeunit 15000000 "Reset Remittance Payment Order"
     end;
 
     var
+        CurrentRemPaymOrder: Record "Remittance Payment Order";
+        RemTools: Codeunit "Remittance Tools";
         Text000: Label 'Warning: Cancelling a remittance payment order could cause problems.\';
         Text001: Label 'Note following:\';
         Text002: Label '- Payments from the payment order must be remitted or posted again.\';
@@ -46,8 +48,6 @@ codeunit 15000000 "Reset Remittance Payment Order"
         Text005: Label 'Cancel remittance payment order %1?';
         Text006: Label 'Warning: Cancelling a payment can cause problems.\';
         Text007: Label 'Cancel waiting journal reference %1?';
-        CurrentRemPaymOrder: Record "Remittance Payment Order";
-        RemTools: Codeunit "Remittance Tools";
         HideDialog: Boolean;
 
     procedure ResetWaitingJournalLine(WaitingJournal: Record "Waiting Journal")

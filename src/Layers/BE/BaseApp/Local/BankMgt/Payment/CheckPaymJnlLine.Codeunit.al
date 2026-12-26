@@ -21,13 +21,13 @@ codeunit 2000001 CheckPaymJnlLine
     end;
 
     var
-        Text001: Label 'There are payment journal lines with different posting dates.';
-        Text002: Label ' is not within your range of allowed posting dates';
         GLSetup: Record "General Ledger Setup";
         ExportCheckErrorLog: Record "Export Check Error Log" temporary;
         TempGroupPmtJnlLine: Record "Payment Journal Line" temporary;
         Country: Record "Country/Region";
         BankAcc: Record "Bank Account";
+        Text001: Label 'There are payment journal lines with different posting dates.';
+        Text002: Label ' is not within your range of allowed posting dates';
         ErrorId: Integer;
         Text003: Label 'The export number series cannot be blank in export protocol %1.';
         Text004: Label 'There are no payment records to be processed.';

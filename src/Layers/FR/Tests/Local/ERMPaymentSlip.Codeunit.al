@@ -26,9 +26,9 @@ codeunit 144562 "ERM Payment Slip"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
+        LibraryFRLocalization: Codeunit "Library - FR Localization";
         TransferTypeExportedErr: Label 'Wrong exported SEPA Transfer Type';
         TransferTypeTok: Label '"%1"';
-        LibraryFRLocalization: Codeunit "Library - FR Localization";
 
     [Test]
     [HandlerFunctions('SuggestCustomerPaymentRequestPageHandler')]

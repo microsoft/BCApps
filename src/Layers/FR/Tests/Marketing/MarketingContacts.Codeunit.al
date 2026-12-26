@@ -5782,10 +5782,10 @@ codeunit 136201 "Marketing Contacts"
         Item: Record Item;
         CustomerTempl: Record "Customer Templ.";
         Contact: Record Contact;
+        ReservationEntry: Record "Reservation Entry";
         ContactCard: TestPage "Contact Card";
         SalesQuote: TestPage "Sales Quote";
         SalesOrder: TestPage "Sales Order";
-        ReservationEntry: Record "Reservation Entry";
     begin
         // [SCENARIO 470483] Verify Item is auto reserved when Sales Order is created from Sales Quote create from Contact Related for Customer Template
         Initialize();

@@ -861,6 +861,11 @@ report 28074 "Sales - Tax Cr. Memo"
         DimSetEntry2: Record "Dimension Set Entry";
         CurrExchRate: Record "Currency Exchange Rate";
         RespCenter: Record "Responsibility Center";
+        CompanyInfo2: Record "Company Information";
+        CompanyInfo3: Record "Company Information";
+        CompanyInfo1: Record "Company Information";
+        SalesSetup: Record "Sales & Receivables Setup";
+        CheckReport: Report Check;
         LanguageMgt: Codeunit Language;
         SalestaxCrMemoCountPrinted: Codeunit "Sales Tax Cr.Memo-Printed";
         FormatAddr: Codeunit "Format Address";
@@ -902,7 +907,6 @@ report 28074 "Sales - Tax Cr. Memo"
         TotalExclVATTextLCY: Text[50];
         AmountLCY: Decimal;
         AmountIncLCY: Decimal;
-        CheckReport: Report Check;
         CurrencyLCY: Boolean;
         ShowTHFormatting: Boolean;
         OutputNo: Integer;
@@ -912,10 +916,6 @@ report 28074 "Sales - Tax Cr. Memo"
         TotalVATAmt: Decimal;
         LogInteractionEnable: Boolean;
         TotalLineAmt: Decimal;
-        CompanyInfo2: Record "Company Information";
-        CompanyInfo3: Record "Company Information";
-        CompanyInfo1: Record "Company Information";
-        SalesSetup: Record "Sales & Receivables Setup";
         CompanyInfoPhoneNoCaptionLbl: Label 'Phone No.';
         CompanyInfoFaxNoCaptionLbl: Label 'Fax No.';
         CompanyInfoVATRegistrationNoCaptionLbl: Label 'VAT Registration No.';

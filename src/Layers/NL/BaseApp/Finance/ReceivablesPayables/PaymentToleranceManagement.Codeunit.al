@@ -1712,6 +1712,7 @@ codeunit 426 "Payment Tolerance Management"
         Vendor: Record Vendor;
         NewCustLedgEntry: Record "Cust. Ledger Entry";
         NewVendLedgEntry: Record "Vendor Ledger Entry";
+        CBGStatement: Record "CBG Statement";
         AppliedAmount: Decimal;
         OriginalAppliedAmount: Decimal;
         ApplyingAmount: Decimal;
@@ -1720,7 +1721,6 @@ codeunit 426 "Payment Tolerance Management"
         MaxPmtTolAmount: Decimal;
         CBGStatementLineApplID: Code[50];
         ApplnRoundingPrecision: Decimal;
-        CBGStatement: Record "CBG Statement";
         UseDocumentNo: Code[20];
     begin
         MaxPmtTolAmount := 0;

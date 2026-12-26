@@ -15,8 +15,8 @@ codeunit 141038 "ERM VAT - Details"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryRandom: Codeunit "Library - Random";
-        AmountMustBeEqual: Label 'Amount must be equal.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        AmountMustBeEqual: Label 'Amount must be equal.';
         IsInitialized: Boolean;
 
     [Test]

@@ -300,21 +300,21 @@ report 11554 "SR Vendor Orders per Period"
     end;
 
     var
-        Text000: Label 'All amounts without VAT in';
-        Text001: Label 'Amounts without VAT in Currency of Vendor';
-        Text002: Label 'The period length is not defined.';
-        Text003: Label 'Filter: ';
-        Text004: Label 'Key Date: ';
         CurrExRate: Record "Currency Exchange Rate";
         PurchSetup: Record "Purchases & Payables Setup";
         GLSetup: Record "General Ledger Setup";
         PurchHeader: Record "Purchase Header";
         Currency: Record Currency;
+        PeriodLength: DateFormula;
+        Text000: Label 'All amounts without VAT in';
+        Text001: Label 'Amounts without VAT in Currency of Vendor';
+        Text002: Label 'The period length is not defined.';
+        Text003: Label 'Filter: ';
+        Text004: Label 'Key Date: ';
         VendFilter: Text[250];
         PurchOrderAmount: Decimal;
         PurchOrderAmtLCY: Decimal;
         AmtFilterTxt: Text[100];
-        PeriodLength: DateFormula;
         PeriodStartDate: array[5] of Date;
         PurchAmtInOrder: array[5] of Decimal;
         PurchAmtInOrderLCY: array[5] of Decimal;

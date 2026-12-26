@@ -3,10 +3,10 @@ codeunit 161345 "Create Sales No. Series Lines"
 
     trigger OnRun()
     var
-        CreateNoSeries: Codeunit "Create No. Series";
         NoSeries: Record "No. Series";
-        TempSeriesCode: Code[10];
+        CreateNoSeries: Codeunit "Create No. Series";
         MakeAdj: Codeunit "Make Adjustments";
+        TempSeriesCode: Code[10];
     begin
         CreateNoSeries.InsertSeries(TempSeriesCode, XxEUVNSLS, XInvCrMemoVATNoForEUCust, XxC010001, '', '', '', 1, true,
                                            NoSeries."No. Series Type"::Sales, XxEUSALES, 0, '', true);

@@ -212,6 +212,7 @@ page 161 "Purchase Statistics"
     end;
 
     var
+        PurchSetup: Record "Purchases & Payables Setup";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Purchase %1 Statistics';
@@ -224,7 +225,6 @@ page 161 "Purchase Statistics"
         Text005: Label 'You cannot change the invoice discount because a vendor invoice discount with the code %1 exists.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        PurchSetup: Record "Purchases & Payables Setup";
 
     protected var
         Vend: Record Vendor;

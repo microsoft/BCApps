@@ -55,17 +55,17 @@ codeunit 144074 "UT REP Fiscal Book"
     end;
 
     var
+        Assert: Codeunit Assert;
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         AmountCap: Label 'Amt';
         AmountLCYCap: Label 'AmountLCY';
         CurrencyCodeCap: Label 'CurrencyCode';
         CustomerNumberCap: Label 'No_Customer';
         DecreasesAmtCap: Label 'DecreasesAmt';
         DialogErr: Label 'Dialog';
-        Assert: Codeunit Assert;
-        LibraryReportDataset: Codeunit "Library - Report Dataset";
-        LibraryUTUtility: Codeunit "Library UT Utility";
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryRandom: Codeunit "Library - Random";
         IncreasesAmtCap: Label 'IncreasesAmt';
         IcreasesAmntCap: Label 'IcreasesAmnt';
         LastNoCap: Label 'LastNo';

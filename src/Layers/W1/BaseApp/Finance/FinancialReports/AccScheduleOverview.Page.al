@@ -1417,6 +1417,7 @@ page 490 "Acc. Schedule Overview"
         // Helper records keeping computed state of the page
         AccSchedName: Record "Acc. Schedule Name";
         GLSetup: Record "General Ledger Setup";
+        ColumnLayoutArr: array[15] of Record "Column Layout";
         // Helper codeunits
         MatrixMgt: Codeunit "Matrix Management";
         DimensionManagement: Codeunit DimensionManagement;
@@ -1431,7 +1432,6 @@ page 490 "Acc. Schedule Overview"
         // Helper page state variables
         ViewLayout: Enum "Financial Report View Layout";
         ViewOnlyModeSet: Boolean;
-        ColumnLayoutArr: array[15] of Record "Column Layout";
         ColumnValues: array[15] of Decimal;
         ColumnCaptions: array[15] of Text;
         UseAmtsInAddCurrVisible: Boolean;

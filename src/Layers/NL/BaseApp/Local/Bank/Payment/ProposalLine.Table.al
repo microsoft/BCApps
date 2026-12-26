@@ -636,11 +636,11 @@ table 11000000 "Proposal Line"
     end;
 
     var
-        Text1000000: Label 'Bank Account No. %1 is not entered correctly.';
-        Text1000001: Label '%1 cannot be modified, related detail information is available.';
         BankAcc: Record "Bank Account";
         DimManagement: Codeunit DimensionManagement;
         PostCodeMgt: Codeunit "Post Code Management";
+        Text1000000: Label 'Bank Account No. %1 is not entered correctly.';
+        Text1000001: Label '%1 cannot be modified, related detail information is available.';
         BankShouldBeEmployeeNoErr: Label 'The value in the Bank field must be the same as in the Account No. field, which is the employee number.';
 
     procedure GetSourceName() Name: Text

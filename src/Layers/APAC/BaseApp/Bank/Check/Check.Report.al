@@ -988,8 +988,10 @@ report 1401 Check
         GLSetup: Record "General Ledger Setup";
         Employee: Record Employee;
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        WHTPostingSetup: Record "WHT Posting Setup";
         FormatAddr: Codeunit "Format Address";
         CheckManagement: Codeunit CheckManagement;
+        WHTManagement: Codeunit WHTManagement;
         CompanyAddr: array[8] of Text[100];
         CheckToAddr: array[8] of Text[100];
         OnesText: array[20] of Text[30];
@@ -1106,8 +1108,6 @@ report 1401 Check
         InterestAmount: Decimal;
         LineWHT: Decimal;
         TotWHTAmount: Decimal;
-        WHTManagement: Codeunit WHTManagement;
-        WHTPostingSetup: Record "WHT Posting Setup";
         Text066: Label 'Total WHT';
         Text067: Label 'Sub Total WHT';
 #pragma warning restore AA0074

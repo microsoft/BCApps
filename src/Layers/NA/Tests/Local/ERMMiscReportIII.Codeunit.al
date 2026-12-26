@@ -123,6 +123,7 @@ codeunit 142062 "ERM Misc. Report III"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         FileManagement: Codeunit "File Management";
+        LibraryJournals: Codeunit "Library - Journals";
         BalancesCap: Label 'Balances';
         ColHeadCap: Label 'ColHead';
         CompanyAddress: Label 'CompanyAddress1';
@@ -162,7 +163,6 @@ codeunit 142062 "ERM Misc. Report III"
         TotalCaptionCapTxt: Label 'TotalCaption';
         TotalCaptionTxt: Label 'Total %1:';
         PurchaseInvoiceNoTxt: Label 'No_PurchInvHeader';
-        LibraryJournals: Codeunit "Library - Journals";
         IsInitialized: Boolean;
         FieldMustBeVisibleInAreaErr: Label 'Field %1 must be visible in %2.';
         TestFieldNotFoundErr: Label 'TestFieldNotFound';

@@ -382,8 +382,8 @@ codeunit 147135 "ERM VAT Invoices Jnl. Export"
 
     local procedure VATInvoicesJournalExport(PostingDate: Date)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         VATInvoicesJournal: Report "VAT Invoices Journal";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         VATInvoicesJournal.InitializeRequest(

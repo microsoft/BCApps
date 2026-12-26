@@ -135,8 +135,8 @@ table 7000014 "Customer Pmt. Address"
     end;
 
     var
-        Text1100000: Label 'untitled';
         PostCode: Record "Post Code";
+        Text1100000: Label 'untitled';
 
     procedure Caption(): Text
     var

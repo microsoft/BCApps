@@ -14,9 +14,9 @@ codeunit 160805 "Import GLAcc. Scheme"
 
     var
         dds: Record "Demo Data Setup";
-        int: Integer;
         kontoskjema: Record "Acc. Schedules Conversion";
         analyse: Record "Analysis Conversion";
+        int: Integer;
 
     procedure lesfil2()
     var

@@ -131,12 +131,16 @@ codeunit 12 "Gen. Jnl.-Post Line"
         SourceCodeSetup: Record "Source Code Setup";
         TempRejCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         CarteraSetup: Record "Cartera Setup";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        Doc: Record "Cartera Doc.";
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
         FAJnlPostLine: Codeunit "FA Jnl.-Post Line";
         DeferralUtilities: Codeunit "Deferral Utilities";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
+        DocPost: Codeunit "Document-Post";
         DeferralDocType: Enum "Deferral Document Type";
         LastDocType: Enum "Gen. Journal Document Type";
         AddCurrencyCode: Code[10];
@@ -190,9 +194,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         IsGLRegInserted: Boolean;
         IgnoreJournalTemplNameMandatoryCheck: Boolean;
 
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        Doc: Record "Cartera Doc.";
         LastTempTransNo: Integer;
         DocAmountLCY: Decimal;
         DiscDocAmountLCY: Decimal;
@@ -212,7 +213,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         IDInvoiceSettlement: Boolean;
         CustLedgEntryInserted2: Boolean;
         VendLedgEntryInserted2: Boolean;
-        DocPost: Codeunit "Document-Post";
         NextEntryNo2: Integer;
         Text1100000: Label 'Unrealized VAT Type must be "Percentage" in VAT Posting Setup.';
         Text1100001: Label 'Invoice No. %1 does not exist';
@@ -3933,6 +3933,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         NewCustLedgEntry: Record "Cust. Ledger Entry";
         NewCVLedgEntryBuf2: Record "CV Ledger Entry Buffer";
         TempOldCustLedgEntry: Record "Cust. Ledger Entry" temporary;
+        CarteraManagement: Codeunit CarteraManagement;
         Completed: Boolean;
         AppliedAmount: Decimal;
         NewRemainingAmtBeforeAppln: Decimal;
@@ -3940,7 +3941,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         PmtTolAmtToBeApplied: Decimal;
         AllApplied: Boolean;
         IsAmountToApplyCheckHandled: Boolean;
-        CarteraManagement: Codeunit CarteraManagement;
         ShouldUpdateCalcInterest: Boolean;
         IsHandled: Boolean;
     begin
@@ -4657,6 +4657,11 @@ codeunit 12 "Gen. Jnl.-Post Line"
         VATEntry2: Record "VAT Entry";
         TaxJurisdiction: Record "Tax Jurisdiction";
         VATPostingSetup: Record "VAT Posting Setup";
+        Doc: Record "Cartera Doc.";
+        ClosedDoc: Record "Closed Cartera Doc.";
+        PostedDoc: Record "Posted Cartera Doc.";
+        CustLedgEntry3: Record "Cust. Ledger Entry";
+        CustLedgEntry4: Record "Cust. Ledger Entry";
         VATPart: Decimal;
         VATAmount: Decimal;
         VATBase: Decimal;
@@ -4668,13 +4673,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
         SalesVATAccount: Code[20];
         SalesVATUnrealAccount: Code[20];
         LastConnectionNo: Integer;
-        Doc: Record "Cartera Doc.";
-        ClosedDoc: Record "Closed Cartera Doc.";
-        PostedDoc: Record "Posted Cartera Doc.";
         FromDocInPostedBillGr: Boolean;
         FromDoc: Boolean;
-        CustLedgEntry3: Record "Cust. Ledger Entry";
-        CustLedgEntry4: Record "Cust. Ledger Entry";
         GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
@@ -6341,6 +6341,11 @@ codeunit 12 "Gen. Jnl.-Post Line"
     var
         VATEntry2: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
+        Doc: Record "Cartera Doc.";
+        ClosedDoc: Record "Closed Cartera Doc.";
+        PostedDoc: Record "Posted Cartera Doc.";
+        VendLedgEntry3: Record "Vendor Ledger Entry";
+        VendLedgEntry4: Record "Vendor Ledger Entry";
         VATPart: Decimal;
         VATAmount: Decimal;
         VATBase: Decimal;
@@ -6354,13 +6359,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
         PurchReverseAccount: Code[20];
         PurchReverseUnrealAccount: Code[20];
         LastConnectionNo: Integer;
-        Doc: Record "Cartera Doc.";
-        ClosedDoc: Record "Closed Cartera Doc.";
-        PostedDoc: Record "Posted Cartera Doc.";
         FromDocInPostedPmtOrd: Boolean;
         FromDoc: Boolean;
-        VendLedgEntry3: Record "Vendor Ledger Entry";
-        VendLedgEntry4: Record "Vendor Ledger Entry";
         GLEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
@@ -8693,9 +8693,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure PostReceivableDocs(GenJnlLine: Record "Gen. Journal Line"; CustPostingGr: Record "Customer Posting Group"; var SaveEntryNo: Integer)
     var
+        GLEntry: Record "G/L Entry";
         DocAmountAddCurr: Decimal;
         GLAccNo: Code[20];
-        GLEntry: Record "G/L Entry";
         NeedsSaveEntryNoFix: Boolean;
     begin
         //
@@ -8843,12 +8843,12 @@ codeunit 12 "Gen. Jnl.-Post Line"
     procedure VendFindVATSetup(var VATSetup: Record "VAT Posting Setup"; VendLedgEntry4: Record "Vendor Ledger Entry"; IsFromJournal: Boolean): Boolean
     var
         Vendor: Record Vendor;
-        ProdPostingGroup: Code[20];
         PurchLine2: Record "Purch. Inv. Line";
+        GLEntry: Record "G/L Entry";
+        ProdPostingGroup: Code[20];
         Text1100003: Label 'Unrealized VAT Type must be "Percentage" in VAT Posting Setup.';
         ErrorMessage: Boolean;
         ExistsVATNoReal: Boolean;
-        GLEntry: Record "G/L Entry";
         BusPostingGroup: Code[20];
         IsHandled: Boolean;
     begin
@@ -8923,12 +8923,12 @@ codeunit 12 "Gen. Jnl.-Post Line"
     procedure CustFindVATSetup(var VATSetup: Record "VAT Posting Setup"; CustLedgEntry4: Record "Cust. Ledger Entry"; IsFromJournal: Boolean): Boolean
     var
         Customer: Record Customer;
-        ProdPostingGroup: Code[20];
         SalesLine2: Record "Sales Invoice Line";
+        GLEntry: Record "G/L Entry";
+        ProdPostingGroup: Code[20];
         ErrorMessage: Boolean;
         ExistsVATNoReal: Boolean;
         Text1100003: Label 'Unrealized VAT Type must be "Percentage" in VAT Posting Setup.';
-        GLEntry: Record "G/L Entry";
         BusPostingGroup: Code[20];
     begin
         ErrorMessage := false;

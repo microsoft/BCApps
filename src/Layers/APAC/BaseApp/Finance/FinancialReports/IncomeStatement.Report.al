@@ -354,6 +354,7 @@ report 28025 "Income Statement"
 
     var
         AccPeriod: Record "Accounting Period";
+        GLSetupNNC: Record "General Ledger Setup";
         ReportMngmt: Codeunit "Report Management APAC";
         GLFilter: Text[250];
         LongText: array[4] of Text[132];
@@ -375,7 +376,6 @@ report 28025 "Income Statement"
         PageGroupNo: Integer;
         TotalLongText: Text[250];
         TotalHeaderText: Text[250];
-        GLSetupNNC: Record "General Ledger Setup";
         ShowAccType: Integer;
         NextPageGroupNo: Integer;
         Income_StatementCaptionLbl: Label 'Income Statement';

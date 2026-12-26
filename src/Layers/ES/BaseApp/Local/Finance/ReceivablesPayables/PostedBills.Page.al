@@ -438,6 +438,11 @@ page 7000067 "Posted Bills"
     end;
 
     var
+        PostedDoc: Record "Posted Cartera Doc.";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        CarteraManagement: Codeunit CarteraManagement;
+        Navigate: Page Navigate;
         Text1100000: Label 'No bills have been found that can be settled. \';
         Text1100001: Label 'Please check that at least one open bill was selected.';
         Text1100002: Label 'Related to Bill,Related to Bill Group';
@@ -448,11 +453,6 @@ page 7000067 "Posted Bills"
         Text1100007: Label 'No bills have been found that can be redrawn. \';
         Text1100008: Label 'Please check that at least one rejected or honored bill was selected.';
         Text1100009: Label 'Only bills can be redrawn.';
-        PostedDoc: Record "Posted Cartera Doc.";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        Navigate: Page Navigate;
-        CarteraManagement: Codeunit CarteraManagement;
         CategoryFilter: Code[250];
         ActiveFilter: Text[250];
         TotalCurrAmtLCY: Decimal;

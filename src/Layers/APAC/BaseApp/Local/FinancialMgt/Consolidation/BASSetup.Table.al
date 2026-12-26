@@ -176,9 +176,9 @@ table 11600 "BAS Setup"
     }
 
     var
-        Text000: Label 'must not be %1';
         GLAcc: Record "G/L Account";
         BASManagement: Codeunit "BAS Management";
+        Text000: Label 'must not be %1';
         TempType: Integer;
 }
 

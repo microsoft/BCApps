@@ -74,8 +74,8 @@ codeunit 144200 "FatturaPA Test"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -120,8 +120,8 @@ codeunit 144200 "FatturaPA Test"
         TempXMLBuffer: Record "XML Buffer" temporary;
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -161,8 +161,8 @@ codeunit 144200 "FatturaPA Test"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -198,8 +198,8 @@ codeunit 144200 "FatturaPA Test"
         TempXMLBuffer: Record "XML Buffer" temporary;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -235,8 +235,8 @@ codeunit 144200 "FatturaPA Test"
         TempXMLBuffer: Record "XML Buffer" temporary;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -890,10 +890,10 @@ codeunit 144200 "FatturaPA Test"
     procedure FatturaPAFileNameIncrementsByOne()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
         DocumentRecRef: RecordRef;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
-        TempBlob: Codeunit "Temp Blob";
         ClientFileNameFirstSend: Text[250];
         ClientFileNameSecondSend: Text[250];
     begin
@@ -923,9 +923,9 @@ codeunit 144200 "FatturaPA Test"
     procedure ExportSalesInvoiceWithMultipleShipmentsDatiOrdineAcquisto()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
         PostedInvNo: Code[20];
         CustomerNo: Code[20];
-        TempBlob: Codeunit "Temp Blob";
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Invoice]
@@ -963,9 +963,9 @@ codeunit 144200 "FatturaPA Test"
     procedure ExportSalesInvoiceWithMultipleShipmentLinesDatiOrdineAcquisto()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
         PostedInvNo: Code[20];
         CustomerNo: Code[20];
-        TempBlob: Codeunit "Temp Blob";
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Invoice]
@@ -1180,8 +1180,8 @@ codeunit 144200 "FatturaPA Test"
         TempXMLBuffer: Record "XML Buffer" temporary;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
@@ -1217,8 +1217,8 @@ codeunit 144200 "FatturaPA Test"
         TempXMLBuffer: Record "XML Buffer" temporary;
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TempBlob: Codeunit "Temp Blob";
-        InStr: InStream;
         DocumentRecRef: RecordRef;
+        InStr: InStream;
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];

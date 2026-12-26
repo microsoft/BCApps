@@ -11,9 +11,9 @@ codeunit 142070 "UT REP GERREPORTS - I"
         LibraryUTUtility: Codeunit "Library UT Utility";
         Assert: Codeunit Assert;
         LibraryRandom: Codeunit "Library - Random";
-        SameValueMsg: Label 'Value must be same.';
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        SameValueMsg: Label 'Value must be same.';
         YearCreditAmountCap: Label 'YearCreditAmount';
         GLAccNoCap: Label 'No_GLAcc';
 

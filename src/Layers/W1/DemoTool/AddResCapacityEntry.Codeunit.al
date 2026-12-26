@@ -15,9 +15,9 @@ codeunit 117563 "Add Res. Capacity Entry"
     var
         DateRec: Record Date;
         "Res. Capacity Entry": Record "Res. Capacity Entry";
+        MakeAdjustments: Codeunit "Make Adjustments";
         EntryNo: Integer;
         XKatherine: Label 'Katherine';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Resource No.": Code[20]; FromDate: Date; ToDate: Date; Capacity: Decimal)
     begin

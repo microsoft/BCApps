@@ -196,8 +196,8 @@ page 404 "Check Preview"
         CompanyInfo: Record "Company Information";
         BankAcc2: Record "Bank Account";
         Employee: Record Employee;
-        FormatAddr: Codeunit "Format Address";
         ChkTransMgt: Report "Check Translation Management";
+        FormatAddr: Codeunit "Format Address";
         CheckToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         NumberText: array[2] of Text[80];

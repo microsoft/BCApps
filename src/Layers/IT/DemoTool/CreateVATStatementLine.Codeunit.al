@@ -211,6 +211,8 @@ codeunit 101256 "Create VAT Statement Line"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
+        CA: Codeunit "Make Adjustments";
         XVATPeriodicalReportingMonth: Label 'VAT Periodical Reporting Month .........';
         XSalesBase20PERCNational: Label 'Sales Base 20% - National';
         XSalesBase10PERCNational: Label 'Sales Base 10% - National';
@@ -265,9 +267,7 @@ codeunit 101256 "Create VAT Statement Line"
         XInfraannualCredUseAsCompensat: Label 'Infra-annual Cred. to use as Compensation :';
         XxVATDECL: Label 'VATDECL';
         XxVATSETLPER: Label 'VATSETLPER';
-        DemoDataSetup: Record "Demo Data Setup";
         NextLineNo: Integer;
-        CA: Codeunit "Make Adjustments";
         XSalesVATPERCENToutgoing: Label 'Sales VAT %1 (outgoing)';
         XVATPERCENTonEUPurchasesetc: Label 'VAT %1 % on EU Purchases etc.';
         XPurchaseVATPERCENTDomestic: Label 'Purchase VAT %1 Domestic';

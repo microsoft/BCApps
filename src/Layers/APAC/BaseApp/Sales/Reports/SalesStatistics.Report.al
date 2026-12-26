@@ -492,9 +492,9 @@ report 112 "Sales Statistics"
 
     var
         ReportMgmnt: Codeunit "Report Management APAC";
+        PeriodLength: DateFormula;
         Rounding: Option " ",Tens,Hundreds,Thousands,"Hundred Thousands",Millions;
         RoundingText: Text[50];
-        PeriodLength: DateFormula;
         PeriodStartDate: array[6] of Date;
         CustFilter: Text;
         ProfitPct: array[5] of Decimal;

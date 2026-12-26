@@ -55,6 +55,9 @@ codeunit 119032 "Create WIP Accounts"
         GLAccountCategory: Record "G/L Account Category";
         Adjust: Codeunit "Make Adjustments";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
+        GLAccountCategoryMgtCZL: Codeunit "G/L Account Category Mgt. CZL";
+        CreateGLAccount: Codeunit "Create G/L Account";
         XDirectCostAppliedRetail: Label 'Direct Cost Applied, Retail';
         XOverheadAppliedRetail: Label 'Overhead Applied, Retail';
         XPurchaseVarianceRetail: Label 'Purchase Variance, Retail';
@@ -63,9 +66,6 @@ codeunit 119032 "Create WIP Accounts"
         XPurchaseVarianceCap: Label 'Purchase Variance, Cap.';
         XCapacityVariance: Label 'Capacity Variance';
         XSubcontractedVariance: Label 'Subcontracted Variance';
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
-        GLAccountCategoryMgtCZL: Codeunit "G/L Account Category Mgt. CZL";
-        CreateGLAccount: Codeunit "Create G/L Account";
 
     procedure InsertData("No.": Code[20]; Name: Text[30]; "Account Type": Option; "Income/Balance": Option; "No. of Blank Lines": Integer; Totaling: Text[30]; "Gen. Posting Type": Option; "Gen. Bus. Posting Group": Code[20]; "Gen. Prod. Posting Group": Code[20]; "Direct Posting": Boolean)
     var

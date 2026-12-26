@@ -54,14 +54,14 @@ codeunit 101038 "Create Purchase Header"
     end;
 
     var
+        "Purchase Header": Record "Purchase Header";
+        CA: Codeunit "Make Adjustments";
         XxITVNPUR: Label 'IT-VN-PUR';
         XxEXTVNPUR: Label 'EXT-VN-PUR';
         XxEUVNPUR: Label 'EU-VN-PUR';
         XxEUVNSLS: Label 'EU-VN-SLS';
         XxWWBUSD: Label 'WWB-USD';
         XxAWEC3: Label 'AWE-C3';
-        "Purchase Header": Record "Purchase Header";
-        CA: Codeunit "Make Adjustments";
         XBTZ009: Label 'BTZ-009';
         XAWE1: Label 'AWE1';
         XAWE2: Label 'AWE2';

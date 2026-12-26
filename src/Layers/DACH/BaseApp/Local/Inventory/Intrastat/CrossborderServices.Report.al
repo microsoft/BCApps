@@ -281,10 +281,10 @@ report 11111 "Crossborder Services"
     }
 
     var
-        Text1160000: Label 'All amounts are in %1.';
         GLSetup: Record "General Ledger Setup";
         Country: Record "Country/Region";
         GenProductPostingGroup: Record "Gen. Product Posting Group";
+        Text1160000: Label 'All amounts are in %1.';
         Selection: Option Country,"Type of Service",Both;
         HeaderText: Text[100];
         FilterText: Text;

@@ -13,9 +13,9 @@ codeunit 141036 "UT VAT For SEA"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryRandom: Codeunit "Library - Random";
         AmountLangCap: Label 'AmountLangB1AmountLangB2';
         AmountLangTxt: Label '%1 ';
-        LibraryRandom: Codeunit "Library - Random";
         AppliedToTextCap: Label 'AppliedToText';
         AppliesTxt: Label '(Applies to %1 %2)', Comment = '%1 for Applies to Doc. Type, %2 for Applies to Doc. No.';
         BuyfromVendNoCap: Label 'BuyfromVendNo_PurchTaxCrMemoHdr';

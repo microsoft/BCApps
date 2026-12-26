@@ -204,12 +204,12 @@ report 12459 "Posted Bank Payment Order"
     end;
 
     var
-        BankMarkTxt: Label 'Bank marks', Comment = 'Must be translated: ÄÔ¼ÑÔ¬¿ íá¡¬á';
         Vendor: Record Vendor;
         CompanyInf: Record "Company Information";
         LocMgt: Codeunit "Localisation Management";
         SdandRepManagement: Codeunit "Local Report Management";
         BankPaymentOrderHelper: Codeunit "Bank Payment Order Helper";
+        BankMarkTxt: Label 'Bank marks', Comment = 'Must be translated: ÄÔ¼ÑÔ¬¿ íá¡¬á';
         DocAmount: Decimal;
         PaymentDocType: Option "Payment Order","Collection Payment Order","Payment Requisition";
         PayerCode: array[4] of Code[20];

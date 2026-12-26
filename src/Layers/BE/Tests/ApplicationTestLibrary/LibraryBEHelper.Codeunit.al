@@ -7,13 +7,13 @@ codeunit 143000 "Library - BE Helper"
 
     var
         LibraryRandom: Codeunit "Library - Random";
-        VatRegNoFormatNotFoundErr: Label 'VAT Registration Format not found.';
         LibrarySales: Codeunit "Library - Sales";
         LibraryResource: Codeunit "Library - Resource";
         LibraryService: Codeunit "Library - Service";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryUtility: Codeunit "Library - Utility";
+        VatRegNoFormatNotFoundErr: Label 'VAT Registration Format not found.';
 
     procedure InitializeCompanyInformation()
     var

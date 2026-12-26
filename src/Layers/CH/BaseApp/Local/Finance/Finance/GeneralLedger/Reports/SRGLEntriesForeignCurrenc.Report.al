@@ -219,12 +219,12 @@ report 11521 "SR G/L Entries Foreign Currenc"
     }
 
     var
-        Text000: Label 'When a filter is set to the G/L Register No., the first and last Register No. must be defined.';
-        Text002: Label 'No G/L accounts within the filter %1.';
-        Text005: Label 'Foreign Currency';
         FromGlRegister: Record "G/L Register";
         ToGlRegister: Record "G/L Register";
         GlAcc: Record "G/L Account";
+        Text000: Label 'When a filter is set to the G/L Register No., the first and last Register No. must be defined.';
+        Text002: Label 'No G/L accounts within the filter %1.';
+        Text005: Label 'Foreign Currency';
         BalAccType: Text[1];
         BalanceLCY: Decimal;
         Entryno: Integer;

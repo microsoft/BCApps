@@ -14,13 +14,13 @@ codeunit 147314 "Cartera Payables Installments"
         LibraryCarteraPayables: Codeunit "Library - Cartera Payables";
         LibraryCarteraReceivables: Codeunit "Library - Cartera Receivables";
         LibraryPurchase: Codeunit "Library - Purchase";
-        CountMismatchErr: Label 'Number of %1 does not match %2.', Comment = '%1=TableCaption;%2=FieldCaption';
         LibraryCarteraCommon: Codeunit "Library - Cartera Common";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
+        CountMismatchErr: Label 'Number of %1 does not match %2.', Comment = '%1=TableCaption;%2=FieldCaption';
         LocalCurrencyCode: Code[10];
         RemainingAmountLCYstatsErr: Label 'Remaining Amount (LCY) stats. must be %1 in %2.', Comment = '%1= Field Value, %2=Table Name.';
         DueDateModifiedErr: Label '%1 must be False in %2.', Comment = '%1= Field Caption; %2= Table Name';

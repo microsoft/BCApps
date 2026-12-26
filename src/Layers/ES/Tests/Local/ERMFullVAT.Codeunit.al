@@ -57,12 +57,12 @@ codeunit 144051 "ERM Full VAT"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
         EqualToTxt: Label '=';
         GreaterThanTxt: Label '>';
         LessThanTxt: Label '<';
         ValueMustBeEqualMsg: Label 'Value must be equal.';
         VATEntryNotFoundErr: Label 'VAT Entry with Generated Autodocument = %1 not found';
-        LibraryUtility: Codeunit "Library - Utility";
 
     [Test]
     [Scope('OnPrem')]

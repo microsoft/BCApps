@@ -2076,9 +2076,9 @@ codeunit 103423 Corsica_ExactCostReversing
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         Item: Record Item;
-        CreateRes: Codeunit "Create Reserv. Entry";
         CombShpts: Report "Combine Shipments";
         DeleteInvoicedSalesOrders: Report "Delete Invoiced Sales Orders";
+        CreateRes: Codeunit "Create Reserv. Entry";
     begin
         WITH CostingTestScriptMgmt DO BEGIN
           SetGlobalPreconditions;

@@ -20,6 +20,14 @@ codeunit 3010531 EsrMgt
     end;
 
     var
+        ESRSetup: Record "ESR Setup";
+        LsvSetup: Record "LSV Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        GlBatchName: Record "Gen. Journal Batch";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        LsvMgt: Codeunit LSVMgt;
+        FileMgt: Codeunit "File Management";
         Text008: Label 'Do you want to import the ESR file?';
         Text011: Label 'Import cancelled.';
         Text015: Label 'Journal "%1" contains entries. Please process these first.';
@@ -32,14 +40,6 @@ codeunit 3010531 EsrMgt
         Text036: Label '%1 payments of %2 for currency %3 were successfully imported.', Comment = 'Parameters 1 and 2 - numbers. 3 - currency code.';
         Text039: Label 'The record length from the file is not known.\Import was cancelled.';
         Text040: Label 'Transaction was not identified. \Import was cancelled.';
-        ESRSetup: Record "ESR Setup";
-        LsvSetup: Record "LSV Setup";
-        GenJournalLine: Record "Gen. Journal Line";
-        GlBatchName: Record "Gen. Journal Batch";
-        CustLedgerEntry: Record "Cust. Ledger Entry";
-        GeneralLedgerSetup: Record "General Ledger Setup";
-        LsvMgt: Codeunit LSVMgt;
-        FileMgt: Codeunit "File Management";
         Window: Dialog;
         TA: Code[3];
         RefNo: Code[27];

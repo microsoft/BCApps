@@ -267,9 +267,9 @@ table 256 "VAT Statement Line"
 
     var
         GLAcc: Record "G/L Account";
+        GeneralLedgerSetup: Record "General Ledger Setup";
         TempType: Enum "VAT Statement Line Type";
         VATStmtLineTypeErr: Label 'must not be %1', Comment = '%1 is the type of the VAT statement line.';
-        GeneralLedgerSetup: Record "General Ledger Setup";
         GeneralLedgerSetupRead: Boolean;
 
 

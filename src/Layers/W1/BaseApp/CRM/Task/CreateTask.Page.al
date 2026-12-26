@@ -412,10 +412,6 @@ page 5097 "Create Task"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label '(Multiple)';
-        Text001: Label 'untitled';
-#pragma warning restore AA0074
         Cont: Record Contact;
         SalesPurchPerson: Record "Salesperson/Purchaser";
         Campaign: Record Campaign;
@@ -424,6 +420,10 @@ page 5097 "Create Task"
         SegHeader: Record "Segment Header";
         AttendeeTemp: Record Attendee temporary;
         ClientTypeManagement: Codeunit "Client Type Management";
+#pragma warning disable AA0074
+        Text000: Label '(Multiple)';
+        Text001: Label 'untitled';
+#pragma warning restore AA0074
         SalespersonFilter: Code[20];
         ContactFilter: Code[20];
         WizardContactNameEditable: Boolean;

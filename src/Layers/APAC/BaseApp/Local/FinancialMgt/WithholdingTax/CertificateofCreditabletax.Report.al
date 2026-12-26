@@ -334,6 +334,7 @@ report 16626 "Certificate of Creditable tax"
         WhtPostingSetup: Record "WHT Posting Setup";
         CompanyInformation: Record "Company Information";
         WHTEntry1: Record "WHT Entry";
+        Vend: Record Vendor;
         ForMonth: Integer;
         FirstMonthWHT: Decimal;
         SecondMonthWHT: Decimal;
@@ -350,7 +351,6 @@ report 16626 "Certificate of Creditable tax"
         VendAddress: Text[30];
         VendTIN: Text[30];
         VendPostCode: Text[30];
-        Vend: Record Vendor;
         Text001: Label 'Please enter the Pay to Vendor ID in the filter';
         Text1500011: Label 'We declare, under the penalties of perjury, that this certificate has been made in good faith, verified by me, and to the best of my knowledge and belief,';
         Text1500012: Label 'is true and correct, pursuant to the provisions of the National Internal Revenue Code, as amended, and the regulations issued under authority thereof.';

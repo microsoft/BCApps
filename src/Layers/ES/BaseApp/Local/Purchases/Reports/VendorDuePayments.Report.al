@@ -233,8 +233,11 @@ report 7000007 "Vendor - Due Payments"
     end;
 
     var
-        Text1100000: Label 'Total %1 %2';
         PurchInv: Record "Purch. Inv. Header";
+        Doc: Record "Cartera Doc.";
+        PostedDoc: Record "Posted Cartera Doc.";
+        ClosedDoc: Record "Closed Cartera Doc.";
+        Text1100000: Label 'Total %1 %2';
         DueDateFilter: Code[250];
         VLETableFilter: Code[250];
         FromDate: Date;
@@ -242,9 +245,6 @@ report 7000007 "Vendor - Due Payments"
         StartFirstMonth: Date;
         EndLastMonth: Date;
         PaymentMethod: Code[10];
-        Doc: Record "Cartera Doc.";
-        PostedDoc: Record "Posted Cartera Doc.";
-        ClosedDoc: Record "Closed Cartera Doc.";
         AccumRemainingAmtLCY: Decimal;
         AccumRemainingAmtLCYTrans: Decimal;
         CurrReport_PAGENOCaptionLbl: Label 'Page';

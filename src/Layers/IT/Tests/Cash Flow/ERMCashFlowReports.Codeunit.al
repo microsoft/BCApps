@@ -25,9 +25,9 @@ codeunit 134989 "ERM Cash Flow - Reports"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryService: Codeunit "Library - Service";
+        EmptyDateFormula: DateFormula;
         IsInitialized: Boolean;
         DocumentNoFilterText: Text[250];
-        EmptyDateFormula: DateFormula;
         SourceType: Option " ",Receivables,Payables,"Liquid Funds","Cash Flow Manual Expense","Cash Flow Manual Revenue","Sales Order","Purchase Order","Fixed Assets Budget","Fixed Assets Disposal","Service Orders","G/L Budget";
         CFForecastNo: Code[20];
 
@@ -44,10 +44,10 @@ codeunit 134989 "ERM Cash Flow - Reports"
         FixedAsset: Record "Fixed Asset";
         FixedAsset2: Record "Fixed Asset";
         IntervalLength: DateFormula;
-        TotalAmount: Decimal;
         CustomDateFormula: DateFormula;
         DeprecStartDateFormula: DateFormula;
         DeprecEndDateFormula: DateFormula;
+        TotalAmount: Decimal;
         ConsiderSource: array[16] of Boolean;
         SourceTypeValues: array[16] of Decimal;
     begin
@@ -109,9 +109,9 @@ codeunit 134989 "ERM Cash Flow - Reports"
         SalesHeader: Record "Sales Header";
         PurchHeader: Record "Purchase Header";
         IntervalLength: DateFormula;
+        CustomDateFormula: DateFormula;
         TotalAmountPeriod1: Decimal;
         TotalAmountPeriod2: Decimal;
-        CustomDateFormula: DateFormula;
         ConsiderSource: array[16] of Boolean;
         SourceTypeValues: array[16] of Decimal;
     begin
@@ -152,10 +152,10 @@ codeunit 134989 "ERM Cash Flow - Reports"
         PurchHeader: Record "Purchase Header";
         PurchHeader2: Record "Purchase Header";
         IntervalLength: DateFormula;
+        CustomDateFormula: DateFormula;
         TotalAmountBefore: Decimal;
         TotalAmountPeriod: Decimal;
         TotalAmountAfter: Decimal;
-        CustomDateFormula: DateFormula;
         ConsiderSource: array[16] of Boolean;
         SouceTypeValuesBefore: array[16] of Decimal;
         SouceTypeValuesAfter: array[16] of Decimal;
@@ -395,8 +395,8 @@ codeunit 134989 "ERM Cash Flow - Reports"
     var
         CFForecastEntry: Record "Cash Flow Forecast Entry";
         CFForecast: Record "Cash Flow Forecast";
-        Amount: Decimal;
         IntervalLength: DateFormula;
+        Amount: Decimal;
     begin
         // Bug 279751 - To check Liquidity and G/L budget columns on Cash Flow Date List report Using CashFlowDateListReportHandler.
         // Setup : Create Cash Flow card and insert Cash Flow Forecast Entry.
@@ -426,8 +426,8 @@ codeunit 134989 "ERM Cash Flow - Reports"
         CFForecastEntry: Record "Cash Flow Forecast Entry" temporary;
         CFForecast: Record "Cash Flow Forecast";
         CFDateList: Report "Cash Flow Date List";
-        Amount: Decimal;
         IntervalLength: DateFormula;
+        Amount: Decimal;
     begin
         // [SCENARIO 361088] The caption of column 'Taxes' is wrong
         Initialize();

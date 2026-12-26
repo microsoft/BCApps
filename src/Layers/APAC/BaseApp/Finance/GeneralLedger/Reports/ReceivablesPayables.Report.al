@@ -227,10 +227,10 @@ report 5 "Receivables-Payables"
     var
         GLSetup: Record "General Ledger Setup";
         ReportMgmnt: Codeunit "Report Management APAC";
+        PeriodLength: DateFormula;
         StartDate: Date;
         EndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         NetBalancesDueLCY: Decimal;
         beforeCustBalanceLCY: Decimal;
         beforeVendorBalanceLCY: Decimal;

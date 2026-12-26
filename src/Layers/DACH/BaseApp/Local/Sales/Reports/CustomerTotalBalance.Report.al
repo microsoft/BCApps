@@ -397,17 +397,17 @@ report 11003 "Customer Total-Balance"
     end;
 
     var
-        Text1140000: Label 'Accounting Period is not available';
-        Text1140001: Label 'Period: %1';
-        Text1140021: Label 'All amounts are in %1';
-        Text1140022: Label 'Exch. Rate Differences Adjustment; Debit and credit amounts are adjusted by real. losses and gains';
-        Text1140023: Label 'No Exch. Rate Differences Adjustment; Debit and credit amounts are not adjusted by real. losses and gains';
         AccountingPeriod: Record "Accounting Period";
         GLSetup: Record "General Ledger Setup";
         CustomerLedgEntry: Record "Cust. Ledger Entry";
         CustomerLedgEntry2: Record "Cust. Ledger Entry";
         DetailedCustomerLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustomerLedgEntry2: Record "Detailed Cust. Ledg. Entry";
+        Text1140000: Label 'Accounting Period is not available';
+        Text1140001: Label 'Period: %1';
+        Text1140021: Label 'All amounts are in %1';
+        Text1140022: Label 'Exch. Rate Differences Adjustment; Debit and credit amounts are adjusted by real. losses and gains';
+        Text1140023: Label 'No Exch. Rate Differences Adjustment; Debit and credit amounts are not adjusted by real. losses and gains';
         PeriodDebitTotals: Dictionary of [Code[20], Decimal];
         PeriodCreditTotals: Dictionary of [Code[20], Decimal];
         YearDebitTotals: Dictionary of [Code[20], Decimal];

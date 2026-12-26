@@ -267,10 +267,10 @@ page 11403 "Cash Journal"
     end;
 
     var
+        GenJnlManagement: Codeunit GenJnlManagement;
         Text1000000: Label '%1 Account No.';
         Text1000001: Label 'Do you want to post the %1 Journal?';
         Text1000002: Label 'Do you want to post and print the %1 Journal?';
-        GenJnlManagement: Codeunit GenJnlManagement;
         "Account No.Visible": Boolean;
         CurrencyVisible: Boolean;
 }

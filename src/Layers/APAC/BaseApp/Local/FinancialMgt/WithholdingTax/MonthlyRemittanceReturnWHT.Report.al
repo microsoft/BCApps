@@ -227,9 +227,9 @@ report 16627 "Monthly Remittance Return  WHT"
     }
 
     var
-        LastFieldNo: Integer;
         CI: Record "Company Information";
         WHTEntry1: Record "WHT Entry";
+        LastFieldNo: Integer;
         rcount: Integer;
         ForMonth: Integer;
         MonthName: Text[20];

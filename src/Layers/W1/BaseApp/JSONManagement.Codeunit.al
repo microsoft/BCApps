@@ -152,8 +152,8 @@ codeunit 5459 "JSON Management"
     procedure GetPropertyValueFromJObjectByPathSetToFieldRef(JObject: DotNet JObject; propertyPath: Text; var FieldRef: FieldRef): Boolean
     var
         OutlookSynchTypeConv: Codeunit "Outlook Synch. Type Conv";
-        JProperty: DotNet JProperty;
         RecID: RecordID;
+        JProperty: DotNet JProperty;
         Value: Variant;
         DecimalVal: Decimal;
         BoolVal: Boolean;

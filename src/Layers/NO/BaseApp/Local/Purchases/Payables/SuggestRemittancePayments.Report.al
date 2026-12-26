@@ -222,6 +222,18 @@ report 15000001 "Suggest Remittance Payments"
     }
 
     var
+        Vend2: Record Vendor;
+        GenJnlTemplate: Record "Gen. Journal Template";
+        GenJnlBatch: Record "Gen. Journal Batch";
+        GenJnlLine: Record "Gen. Journal Line";
+        PayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
+        TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
+        OldTempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
+        RemAccount: Record "Remittance Account";
+        VendLedgEntry2: Record "Vendor Ledger Entry";
+        Vend3: Record Vendor;
+        DimMgt: Codeunit DimensionManagement;
+        RemTools: Codeunit "Remittance Tools";
         Text000: Label 'Please enter the last payment date.';
         Text001: Label 'Please enter the posting date.';
         Text003: Label 'The payment date is earlier than %1.\\Do you want to continue?';
@@ -235,18 +247,6 @@ report 15000001 "Suggest Remittance Payments"
         Text019: Label 'You have only created suggested vendor payment lines for the Currency Code %1. There are, however, other open vendor ledger entries in currencies other than %2.';
         Text021: Label 'You have only created suggested vendor payment lines for the Currency Code %1. There are no other open vendor ledger entries in other currencies.';
         Text022: Label 'You have created suggested vendor payment lines for all currencies.';
-        Vend2: Record Vendor;
-        GenJnlTemplate: Record "Gen. Journal Template";
-        GenJnlBatch: Record "Gen. Journal Batch";
-        GenJnlLine: Record "Gen. Journal Line";
-        PayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
-        TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
-        OldTempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
-        RemAccount: Record "Remittance Account";
-        VendLedgEntry2: Record "Vendor Ledger Entry";
-        Vend3: Record Vendor;
-        DimMgt: Codeunit DimensionManagement;
-        RemTools: Codeunit "Remittance Tools";
         Window: Dialog;
         UsePaymentDisc: Boolean;
         PostingDate: Date;

@@ -22,9 +22,9 @@ codeunit 1294 "OCR Service Mgt."
     end;
 
     var
+        OCRServiceSetup: Record "OCR Service Setup";
         MissingCredentialsQst: Label '%1\ Do you want to open %2 to specify the missing values?', Comment = '%1=error message. %2=OCR Service Setup';
         MissingCredentialsErr: Label 'You must fill the User Name, Password, and Authorization Key fields.', Comment = '%1 = OCR Service Setup';
-        OCRServiceSetup: Record "OCR Service Setup";
         AuthCookie: Cookie;
         ConnectionSuccessMsg: Label 'Connection succeeded.';
         ConnectionFailedErr: Label 'The connection failed. Check that the User Name, Password, and Authorization Key fields are filled correctly.';
@@ -770,12 +770,12 @@ codeunit 1294 "OCR Service Mgt."
     procedure CorrectOCRFileNode(var OCRFileXMLRootNode: DotNet XmlNode; IncomingDocument: Record "Incoming Document"; FieldNo: Integer)
     var
         XMLDOMManagement: Codeunit "XML DOM Management";
+        IncomingDocumentRecRef: RecordRef;
+        IncomingDocumentFieldRef: FieldRef;
         CorrectionXMLNode: DotNet XmlNode;
         EmptyCorrectionXMLNode: DotNet XmlNode;
         CorrectionXMLNodeParent: DotNet XmlNode;
         PositionXMLNode: DotNet XmlNode;
-        IncomingDocumentRecRef: RecordRef;
-        IncomingDocumentFieldRef: FieldRef;
         XPath: Text;
         CorrectionValue: Text;
         CorrectionNeeded: Boolean;

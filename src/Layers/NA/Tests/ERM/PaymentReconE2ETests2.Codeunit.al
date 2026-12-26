@@ -1600,8 +1600,8 @@ codeunit 134266 "Payment Recon. E2E Tests 2"
     procedure PaymentRecJnlStatementEndingBalanceZero()
     var
         BankAccRecon: Record "Bank Acc. Reconciliation";
-        PmtReconJnl: TestPage "Payment Reconciliation Journal";
         TempBlobUTF8: Codeunit "Temp Blob";
+        PmtReconJnl: TestPage "Payment Reconciliation Journal";
     begin
         // [FEATURE] [Payment Reconciliation Journal] [UT]
         // [SCENARIO 421360] Statement Ending Balance field is not visible if it is 0
@@ -1625,8 +1625,8 @@ codeunit 134266 "Payment Recon. E2E Tests 2"
     var
         BankAccRecon: Record "Bank Acc. Reconciliation";
         VendLedgEntry: Record "Vendor Ledger Entry";
-        PmtReconJnl: TestPage "Payment Reconciliation Journal";
         TempBlobUTF8: Codeunit "Temp Blob";
+        PmtReconJnl: TestPage "Payment Reconciliation Journal";
         OutStream: OutStream;
     begin
         // [FEATURE] [Payment Reconciliation Journal] [UT]
@@ -1753,8 +1753,8 @@ codeunit 134266 "Payment Recon. E2E Tests 2"
         BankAccountStatement: Record "Bank Account Statement";
         PostedPaymentReconHdr: Record "Posted Payment Recon. Hdr";
         ReversePaymentRecJournal: Codeunit "Reverse Payment Rec. Journal";
-        PaymentReconciliationJournal: TestPage "Payment Reconciliation Journal";
         UndoBankStatementYesNo: Codeunit "Undo Bank Statement (Yes/No)";
+        PaymentReconciliationJournal: TestPage "Payment Reconciliation Journal";
         StatementEndingBalance: Decimal;
         InvoiceNo: Code[20];
         SalesHeaderNo: Code[20];

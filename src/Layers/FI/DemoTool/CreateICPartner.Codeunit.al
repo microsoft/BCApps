@@ -49,6 +49,7 @@ codeunit 101413 "Create IC Partner"
     var
         DemoDataSetup: Record "Demo Data Setup";
         ICPartner: Record "IC Partner";
+        Adjust: Codeunit "Make Adjustments";
         XINTERCOMP: Label 'INTERCOMP';
         XICGJNL: Label 'IC_GJNL';
         XInterCompanyGenJnl: Label 'InterCompany Gen. Jnl';
@@ -63,7 +64,6 @@ codeunit 101413 "Create IC Partner"
         XIntercompanylc: Label 'Intercompany';
         XDEFAULT: Label 'DEFAULT';
         XDefaultJournalBatch: Label 'Default Journal Batch';
-        Adjust: Codeunit "Make Adjustments";
 
     procedure InsertData("Code": Code[20]; Name: Text[30]; "Currency Code": Code[10]; "Inbox Type": Option "File Location",Database; "Inbox Details": Text[30]; "Receivables Account": Code[30]; "Payables Account": Code[30]; Blocked: Boolean; CustomerNo: Code[10]; VendorNo: Code[10])
     var

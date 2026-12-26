@@ -28,8 +28,6 @@ codeunit 144054 "ERM ES Income Statement"
 
     var
         Assert: Codeunit Assert;
-        IncomeStatementBalanceAccTxt: Label '1290001';
-        ValueMustBeSameMsg: Label 'Value must be same.';
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -38,8 +36,10 @@ codeunit 144054 "ERM ES Income Statement"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        WrongDimensionsErr: Label '%1 must be equal';
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
+        IncomeStatementBalanceAccTxt: Label '1290001';
+        ValueMustBeSameMsg: Label 'Value must be same.';
+        WrongDimensionsErr: Label '%1 must be equal';
         ExpectedMessageMsg: Label 'The journal lines have successfully been created.';
 
     [Test]

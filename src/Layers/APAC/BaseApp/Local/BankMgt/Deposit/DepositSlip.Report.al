@@ -233,11 +233,11 @@ report 28023 "Deposit Slip"
 
     var
         CompanyInfo: Record "Company Information";
+        GenJnlBatch: Record "Gen. Journal Batch";
+        BankAccount: Record "Bank Account";
         FormatAddress: Codeunit "Format Address";
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         Addr: array[8] of Text[100];
-        GenJnlBatch: Record "Gen. Journal Batch";
-        BankAccount: Record "Bank Account";
         Deposit_SlipCaptionLbl: Label 'Deposit Slip';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         BankAccount_NameCaptionLbl: Label 'Bank Name';

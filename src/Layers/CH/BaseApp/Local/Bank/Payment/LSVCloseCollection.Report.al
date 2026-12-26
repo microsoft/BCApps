@@ -142,6 +142,9 @@ report 3010833 "LSV Close Collection"
     }
 
     var
+        LsvSetup: Record "LSV Setup";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        LsvJournal: Record "LSV Journal";
         Text000: Label 'Define the desired collection date.';
         Text001: Label 'The collection date %1 may not be in the past.';
         Text002: Label 'The collection date %1 is a Saturday. It must be a weekday.\Do you want to move it to Monday,  %2?';
@@ -159,9 +162,6 @@ report 3010833 "LSV Close Collection"
         Text024: Label 'The collection amount %1 must not be higher than the remaining amount of the cust. entry %2.';
         Text025: Label 'The collection amount %1 in the journal for invoice %2 does not match the open amount %3 (Remaining %4 - Cash. disc. possible %5) of the customer entry.\Do you want to correct the difference of %6 as the cash discount?', Comment = 'Parameter 2 - document number, other ones - numbers.';
         Text028: Label 'Collection Status is not Edit.';
-        LsvSetup: Record "LSV Setup";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        LsvJournal: Record "LSV Journal";
         Window: Dialog;
         CollectionDate: Date;
         TotalAmt: Decimal;

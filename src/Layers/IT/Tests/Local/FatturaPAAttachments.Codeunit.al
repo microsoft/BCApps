@@ -26,8 +26,8 @@ codeunit 144205 "FatturaPA Attachments"
     procedure SalesInvoiceWithoutAttachment()
     var
         TempXMLBuffer: Record "XML Buffer" temporary;
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
     begin
         // [FEATURE] [Sales] [Invoice]
         // [SCENARIO 302532] Posted sales invoice without attachment
@@ -50,8 +50,8 @@ codeunit 144205 "FatturaPA Attachments"
     [Scope('OnPrem')]
     procedure SalesInvoiceSingleAttachment()
     var
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
         FileName: Text;
         Extension: Text;
         Base64String: Text;
@@ -78,8 +78,8 @@ codeunit 144205 "FatturaPA Attachments"
     [Scope('OnPrem')]
     procedure SalesInvoiceSingleBigAttachment()
     var
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
         FileName: Text;
         Extension: Text;
         Base64String: Text;
@@ -106,8 +106,8 @@ codeunit 144205 "FatturaPA Attachments"
     [Scope('OnPrem')]
     procedure SalesInvoiceTwoAttachments()
     var
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
         FileName: array[2] of Text;
         Extension: array[2] of Text;
         Base64String: array[2] of Text;
@@ -138,8 +138,8 @@ codeunit 144205 "FatturaPA Attachments"
     [Scope('OnPrem')]
     procedure SalesCrMemoSingleAttachment()
     var
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
         FileName: Text;
         Extension: Text;
         Base64String: Text;
@@ -169,8 +169,8 @@ codeunit 144205 "FatturaPA Attachments"
     var
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        RecRef: RecordRef;
         TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
         FileName: Text;
         Extension: Text;
         Base64String: Text;

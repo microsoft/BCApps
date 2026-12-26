@@ -618,19 +618,6 @@ report 15000002 "Remittance Test Report"
     }
 
     var
-        Text000: Label 'Currency exch. rate (to LCY) ';
-        Text001: Label 'Currency exchange rate';
-        Text002: Label 'Both Recipient ref. and KID/External Document No. are filled in. They cannot be used both at the same time.';
-        Text003: Label 'There are no messages for beneficiary. You have to fill in Recipient ref., External Document No., or KID.';
-        Text004: Label 'Currency payments are not used for domestic payments. Use Amount (LCY) for payments.';
-        Text005: Label 'Field %1 is filled in, but can not be used for domestic payments.';
-        Text006: Label 'LCY';
-        Text007: Label 'Curency code LCY is specified. This is the local currency code, specified with <blank>.';
-        Text009: Label 'Field %1 is filled in, but can not be used for payments abroad.';
-        Text018: Label 'Transaction amount can not be negative.';
-        Text026: Label 'Warning!';
-        Text027: Label 'Note:';
-        Text028: Label '<other accounts>';
         RemContract: Record "Remittance Agreement";
         RemAccount: Record "Remittance Account";
         GenLedgAccount: Record "G/L Account";
@@ -644,6 +631,19 @@ report 15000002 "Remittance Test Report"
         PurchaseSetup: Record "Purchases & Payables Setup";
         DimSetEntry: Record "Dimension Set Entry";
         RemittJournalCheckLine: Codeunit "Remitt. journal - Check line";
+        Text000: Label 'Currency exch. rate (to LCY) ';
+        Text001: Label 'Currency exchange rate';
+        Text002: Label 'Both Recipient ref. and KID/External Document No. are filled in. They cannot be used both at the same time.';
+        Text003: Label 'There are no messages for beneficiary. You have to fill in Recipient ref., External Document No., or KID.';
+        Text004: Label 'Currency payments are not used for domestic payments. Use Amount (LCY) for payments.';
+        Text005: Label 'Field %1 is filled in, but can not be used for domestic payments.';
+        Text006: Label 'LCY';
+        Text007: Label 'Curency code LCY is specified. This is the local currency code, specified with <blank>.';
+        Text009: Label 'Field %1 is filled in, but can not be used for payments abroad.';
+        Text018: Label 'Transaction amount can not be negative.';
+        Text026: Label 'Warning!';
+        Text027: Label 'Note:';
+        Text028: Label '<other accounts>';
         ErrorCounter: Integer;
         ErrorText: array[50] of Text[250];
         AccountName: Text[100];

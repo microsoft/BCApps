@@ -30,11 +30,11 @@ codeunit 144207 "FatturaPA Applications"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocNo: Code[20];
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice]
         // [SCENARIO 305069] An information about the sales invoice applied to credit memo from document exists in FatturaPA XML File under node DatiFattureCollegate
@@ -74,10 +74,10 @@ codeunit 144207 "FatturaPA Applications"
         CrMemoCustLedgerEntry: Record "Cust. Ledger Entry";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice]
         // [SCENARIO 305069] An information about the sales credit memo applied from invoice after posting exists in FatturaPA XML File under node DatiFattureCollegate
@@ -116,10 +116,10 @@ codeunit 144207 "FatturaPA Applications"
         CrMemoCustLedgerEntry: Record "Cust. Ledger Entry";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice]
         // [SCENARIO 305069] An information about the sales credit memo applied to invoice after posting exists in FatturaPA XML File under node DatiFattureCollegate
@@ -158,11 +158,11 @@ codeunit 144207 "FatturaPA Applications"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocNo: Code[20];
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo]
         // [SCENARIO 305069] An information about the sales credit invoice applied to credit memo from document exists in FatturaPA XML File under node DatiFattureCollegate
@@ -202,10 +202,10 @@ codeunit 144207 "FatturaPA Applications"
         CrMemoCustLedgerEntry: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo]
         // [SCENARIO 305069] An information about the sales invoice applied from credit memo after posting exists in FatturaPA XML File under node DatiFattureCollegate
@@ -244,10 +244,10 @@ codeunit 144207 "FatturaPA Applications"
         CrMemoCustLedgerEntry: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         FatturaProjectCode: Code[15];
         FatturaTenderCode: Code[15];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo]
         // [SCENARIO 305069] An information about the sales invoice applied to credit memo after posting exists in FatturaPA XML File under node DatiFattureCollegate

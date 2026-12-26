@@ -751,8 +751,8 @@ codeunit 144711 "ERM FA-1 Report"
 
     local procedure RunFAReleaseActReport(FADocHeader: Record "FA Document Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAReleaseActRep: Report "FA Release Act FA-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(FADocHeader."No.");
@@ -766,8 +766,8 @@ codeunit 144711 "ERM FA-1 Report"
 
     local procedure RunPostedFAReleaseActReport(PostedFADocHeader: Record "Posted FA Doc. Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PostedFAReleaseActRep: Report "FA Posted Release Act FA-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(PostedFADocHeader."No.");
@@ -781,8 +781,8 @@ codeunit 144711 "ERM FA-1 Report"
 
     local procedure RunSalesReleaseActReport(SalesHeader: Record "Sales Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesFAReleaseRep: Report "Sales FA Release FA-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(SalesHeader."No.");
@@ -796,8 +796,8 @@ codeunit 144711 "ERM FA-1 Report"
 
     local procedure RunPostedSalesReleaseActReport(SalesInvHeader: Record "Sales Invoice Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PostedSalesFAReleaseRep: Report "Posted Sales FA Release FA-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(SalesInvHeader."No.");

@@ -15,9 +15,9 @@ codeunit 134155 "ERM Table Fields UT"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        BalAccountNoConfirmTxt: Label 'The %1 %2 has a %3 %4.\\Do you still want to use %1 %2 in this journal line';
         LibraryERM: Codeunit "Library - ERM";
         LibraryTablesUT: Codeunit "Library - Tables UT";
+        BalAccountNoConfirmTxt: Label 'The %1 %2 has a %3 %4.\\Do you still want to use %1 %2 in this journal line';
 
     [Test]
     [Scope('OnPrem')]

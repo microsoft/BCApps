@@ -125,8 +125,8 @@ report 28001 "BarCode Batch Job"
     }
 
     var
-        Text1500001: Label 'Checking Table No.    #1######\Checking Address Type #2######\\@3@@@@@@@@@@@@@@@@@@@@@@@@@@@@';
         AddressID: Record "Address ID";
+        Text1500001: Label 'Checking Table No.    #1######\Checking Address Type #2######\\@3@@@@@@@@@@@@@@@@@@@@@@@@@@@@';
         CheckMasterCard: Boolean;
         CheckContactCard: Boolean;
         CheckDocument: Boolean;

@@ -137,10 +137,10 @@ page 1610 "Office Add-in Management"
     end;
 
     var
+        AddinManifestManagement: Codeunit "Add-in Manifest Management";
         UploadManifestTxt: Label 'Upload default manifest';
         MissingManifestErr: Label 'Cannot find a default manifest for add-in %1. To upload an XML file with the manifest, choose Upload Default Add-in Manifest.', Comment = '%1=The name of an office add-in.';
         OverwriteManifestQst: Label 'The uploaded manifest matches the existing item with name %1, would you like to overwrite it with the values from the uploaded manifest?', Comment = '%1: An Office Add-in name.';
-        AddinManifestManagement: Codeunit "Add-in Manifest Management";
         ResetWarningQst: Label 'This will restore the original add-in manifest for each of the default add-ins. Are you sure you want to continue?';
 
     local procedure CheckManifest(var OfficeAddin: Record "Office Add-in")

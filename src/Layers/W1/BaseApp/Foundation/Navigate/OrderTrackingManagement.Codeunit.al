@@ -24,16 +24,6 @@ codeunit 99000778 OrderTrackingManagement
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'Counting records...';
-        Text003: Label 'CURRENT LINE';
-        Text004: Label 'CANCELLATION';
-        Text005: Label 'NON-PEGGED ';
-        Text006: Label 'SHIPMENT';
-        Text007: Label 'RECEIPT';
-        Text008: Label 'There are no order tracking entries for this line.';
-        Text009: Label 'The order tracking entries for this line have a date conflict.';
-#pragma warning restore AA0074
         ItemLedgEntry: Record "Item Ledger Entry";
         ItemLedgEntry2: Record "Item Ledger Entry";
         ItemLedgEntry3: Record "Item Ledger Entry";
@@ -46,6 +36,16 @@ codeunit 99000778 OrderTrackingManagement
         TempOrderTrackingEntry: Record "Order Tracking Entry" temporary;
         CreateReservEntry: Codeunit "Create Reserv. Entry";
         ReservEngineMgt: Codeunit "Reservation Engine Mgt.";
+#pragma warning disable AA0074
+        Text000: Label 'Counting records...';
+        Text003: Label 'CURRENT LINE';
+        Text004: Label 'CANCELLATION';
+        Text005: Label 'NON-PEGGED ';
+        Text006: Label 'SHIPMENT';
+        Text007: Label 'RECEIPT';
+        Text008: Label 'There are no order tracking entries for this line.';
+        Text009: Label 'The order tracking entries for this line have a date conflict.';
+#pragma warning restore AA0074
         CaptionText: Text;
         Type: Option " ",Sales,"Req. Line",Purchase,"Item Jnl","BOM Jnl","Item Ledg. Entry","Prod. Order Line","Prod. Order Comp.","Planning Line","Planning Comp.",Transfer,"Service Order";
         ID: Code[20];

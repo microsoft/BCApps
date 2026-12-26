@@ -331,6 +331,7 @@ report 12443 "Vendor Post. Gr. Turnover"
 
     var
         LocMgt: Codeunit "Localisation Management";
+        VendorPostingGroupURL: RecordRef;
         LineAmount: array[10] of Decimal;
         TotalAmount: array[10] of Decimal;
         TotalText: array[10] of Text[30];
@@ -354,7 +355,6 @@ report 12443 "Vendor Post. Gr. Turnover"
         PeriodText: Text[100];
         Counter: Integer;
         I: Integer;
-        VendorPostingGroupURL: RecordRef;
         ShowChart: Boolean;
         Vendor_Posting_GroupCaptionLbl: Label 'Vendor Posting Group';
         PageCaptionLbl: Label 'Page';

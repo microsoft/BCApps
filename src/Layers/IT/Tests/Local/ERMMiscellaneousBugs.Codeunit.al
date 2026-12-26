@@ -8,7 +8,6 @@ codeunit 144105 "ERM Miscellaneous Bugs"
     end;
 
     var
-        StringTxt: Label 'A', Comment = 'Single character string is required for the field 770 Code which is of 1 character';
         Assert: Codeunit Assert;
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
@@ -21,9 +20,13 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         LibraryService: Codeunit "Library - Service";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
+        LibraryJournals: Codeunit "Library - Journals";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
+        StringTxt: Label 'A', Comment = 'Single character string is required for the field 770 Code which is of 1 character';
         AmountErr: Label '%1 must be %2.', Locked = true;
         AmountErrorMsg: Label '%1 must be %2 in %3 %4 %5.', Locked = true;
-        LibraryRandom: Codeunit "Library - Random";
         CustomerNoTok: Label 'Customer__No__';
         CustLedgEntryAmountTok: Label 'CustLedgEntry1__Remaining_Amt___LCY__';
         CustLedgEntryNumberTok: Label 'CustLedgEntry1_Entry_No_';
@@ -51,9 +54,6 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         PreviousDatesErr: Label 'There are entries in the previous period that were not printed.';
         NameTok: Label 'Name';
         SuggestedLinesCountMismatchErr: Label 'The number of sugested lines did not match the expected';
-        LibraryJournals: Codeunit "Library - Journals";
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
         IsInitialized: Boolean;
         ChangePmtToleranceQst: Label 'Do you want to change all open entries for every customer and vendor that are not blocked?';
 

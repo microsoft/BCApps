@@ -506,16 +506,17 @@ report 12431 "G/L Corresp. General Ledger"
     end;
 
     var
+        CalendarPeriodBegining: Record Date;
+        CalendarPeriodEnding: Record Date;
+        TimeGLAcc: Record "G/L Account" temporary;
+        LocMgt: Codeunit "Localisation Management";
+        PeriodReportManagement: Codeunit PeriodReportManagement;
 #pragma warning disable AA0074
         Text002: Label 'Credit';
 #pragma warning restore AA0074
 #pragma warning disable AA0074
         Text003: Label 'Debit';
 #pragma warning restore AA0074
-        CalendarPeriodBegining: Record Date;
-        CalendarPeriodEnding: Record Date;
-        LocMgt: Codeunit "Localisation Management";
-        PeriodReportManagement: Codeunit PeriodReportManagement;
         DateFilterBeg: Date;
         DateFilterEnd: Date;
         DateStartedOfPeriod: Date;
@@ -539,7 +540,6 @@ report 12431 "G/L Corresp. General Ledger"
         NetChangeDebit: Decimal;
         NetChangeCredit: Decimal;
         BalanceEnding: Decimal;
-        TimeGLAcc: Record "G/L Account" temporary;
         InterimTotal: Boolean;
         ManualInputBeginingDate: Boolean;
         ManualInputEndingDate: Boolean;

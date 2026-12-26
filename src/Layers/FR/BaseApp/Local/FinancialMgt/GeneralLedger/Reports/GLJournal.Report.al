@@ -187,12 +187,12 @@ report 10800 "G/L Journal"
     end;
 
     var
+        DateFilterCalc: Codeunit "DateFilter-Calc";
+        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
         Text004: Label 'Page %1';
-        DateFilterCalc: Codeunit "DateFilter-Calc";
-        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

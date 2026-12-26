@@ -8,9 +8,9 @@ codeunit 101572 "Create Campaign Entry"
 
     var
         "Campaign Entry": Record "Campaign Entry";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XCMP1: Label 'CMP1';
         XMyfirstcampaign: Label 'My first campaign';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Entry No.": Integer; "Campaign No.": Code[10]; Description: Text[30]; Date: Date; "User ID": Code[20]; "Segment No.": Code[10]; Canceled: Boolean; "Salesperson Code": Code[10])
     begin

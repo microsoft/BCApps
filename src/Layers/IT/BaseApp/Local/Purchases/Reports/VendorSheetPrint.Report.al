@@ -390,15 +390,15 @@ report 12110 "Vendor Sheet - Print"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        CompanyInfo: Record "Company Information";
+        DetVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         Text1035: Label 'Period: ';
         Text1036: Label 'ALL';
         Text1038: Label 'Amounts are in ';
         Text1039: Label ' currency.';
         Text1040: Label 'Vendor: ';
         Text1041: Label 'Progressive Total at ';
-        GLSetup: Record "General Ledger Setup";
-        CompanyInfo: Record "Company Information";
-        DetVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         CompAddr: array[5] of Text[100];
         VendFilterNo: Text[30];
         VendDateFilter: Text;

@@ -587,9 +587,9 @@ codeunit 144102 "SCM Inventory reports"
 
     local procedure RunUnpostedTorg16Report(ItemDocumentNo: Code[20]; OperationType: Text; OrderNo: Text; OrderDate: Date; WriteOffSource: Text)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         InvtDocumentHeader: Record "Invt. Document Header";
         ItemWriteOffActTorg16: Report "Item Write-off act TORG-16";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -607,9 +607,9 @@ codeunit 144102 "SCM Inventory reports"
 
     local procedure RunPostedTorg16Report(ItemShipmentNo: Code[20]; OperationType: Text; OrderNo: Text; OrderDate: Date; WriteOffSource: Text)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         InvtShipmentHeader: Record "Invt. Shipment Header";
         PostedItemWriteOffActTorg16: Report "Posted Item Write-off TORG-16";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -627,9 +627,9 @@ codeunit 144102 "SCM Inventory reports"
 
     local procedure RunUnpostedTorg1Report(PurchaseDocNo: Code[20]; ShowActualQty: Boolean; ReportNo: Text; ReportDate: Date; ReportOperationType: Text)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         ItemsReceiptActTORG1: Report "Items Receipt Act TORG-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -647,8 +647,8 @@ codeunit 144102 "SCM Inventory reports"
 
     local procedure RunReceiptDeviationsTorg2Report(DocumentNo: Code[20]; OrderNo: Text; OrderDate: Date; OperationType: Text; TableId: Integer; DocumentType: Integer)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ReceiptDeviationsTORG2: Report "Receipt Deviations TORG-2";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);

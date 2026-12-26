@@ -93,8 +93,8 @@ table 85 "Acc. Schedule Line"
 
             trigger OnValidate()
             var
-                Value: Decimal;
                 GLAccCategory: Record "G/L Account Category";
+                Value: Decimal;
             begin
                 case "Totaling Type" of
                     "Totaling Type"::"Posting Accounts", "Totaling Type"::"Total Accounts":

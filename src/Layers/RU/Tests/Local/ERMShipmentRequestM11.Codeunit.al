@@ -258,9 +258,9 @@ codeunit 144705 "ERM Shipment Request M-11"
 
     local procedure PrintM11TransferOrder(LineQty: Integer): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         ShipmentRequestM11: Report "Shipment Request M-11";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ItemNo: array[5] of Code[20];
         Qty: array[5] of Decimal;
         i: Integer;
@@ -287,10 +287,10 @@ codeunit 144705 "ERM Shipment Request M-11"
 
     local procedure PrintM11TransferShipment(LineQty: Integer): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         TransferShipmentHeader: Record "Transfer Shipment Header";
         ShipmentRequestM11: Report "Shipment Request M-11";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FromLocationCode: Code[10];
         ItemNo: array[5] of Code[20];
         Qty: array[5] of Decimal;
@@ -317,10 +317,10 @@ codeunit 144705 "ERM Shipment Request M-11"
 
     local procedure PrintM11TransferReceipt(LineQty: Integer): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         TransferReceiptHeader: Record "Transfer Receipt Header";
         ShipmentRequestM11: Report "Shipment Request M-11";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FromLocationCode: Code[10];
         ItemNo: array[5] of Code[20];
         Qty: array[5] of Decimal;
@@ -354,9 +354,9 @@ codeunit 144705 "ERM Shipment Request M-11"
 
     local procedure PrintM11ItemReclassJnlItemNo(LineQty: Integer; ItemNo: Array[22] of Code[20]) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ItemJnlLine: Record "Item Journal Line";
         ShipmentRequestM11: Report "Shipment Request M-11";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Qty: array[22] of Decimal;
         i: Integer;
     begin

@@ -1030,6 +1030,8 @@ report 412 "Purchase Prepmt. Doc. - Test"
         TempPrepmtInvLineBuf2: Record "Prepayment Inv. Line Buffer" temporary;
         DimSetEntry: Record "Dimension Set Entry";
         LineDimSetEntry: Record "Dimension Set Entry";
+        Currency: Record Currency;
+        PurchLineTotal: Record "Purchase Line";
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         PurchPostPrepmt: Codeunit "Purchase-Post Prepayments";
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
@@ -1076,8 +1078,6 @@ report 412 "Purchase Prepmt. Doc. - Test"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         SumPrepaymInvLineBufferAmount: Decimal;
-        Currency: Record Currency;
-        PurchLineTotal: Record "Purchase Line";
         VatBase: Decimal;
         TotalVATAmount: Decimal;
         PrepaymentVATAmount: Decimal;

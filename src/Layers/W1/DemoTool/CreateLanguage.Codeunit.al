@@ -63,6 +63,7 @@ codeunit 101008 "Create Language"
     var
         DemoDataSetup: Record "Demo Data Setup";
         Language: Record Language;
+        WindowsLang: Record "Windows Language";
         XBulgarian: Label 'Bulgarian';
         XCzech: Label 'Czech';
         XDanish: Label 'Danish';
@@ -117,7 +118,6 @@ codeunit 101008 "Create Language"
         XThai: Label 'Thai';
         XTurkish: Label 'Turkish';
         XUkrainian: Label 'Ukrainian';
-        WindowsLang: Record "Windows Language";
 
     procedure GetLanguageCode("Country Code": Code[10]): Code[10]
     var

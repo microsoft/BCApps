@@ -1120,9 +1120,6 @@ report 405 "Order"
     end;
 
     var
-#pragma warning disable AA0074
-        Text004: Label 'Order %1', Comment = '%1 = Document No.';
-#pragma warning restore AA0074
         GLSetup: Record "General Ledger Setup";
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
@@ -1149,6 +1146,9 @@ report 405 "Order"
         ArchiveManagement: Codeunit ArchiveManagement;
         SegManagement: Codeunit SegManagement;
         PurchPostPrepmt: Codeunit "Purchase-Post Prepayments";
+#pragma warning disable AA0074
+        Text004: Label 'Order %1', Comment = '%1 = Document No.';
+#pragma warning restore AA0074
         VendAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];

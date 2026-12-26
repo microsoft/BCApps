@@ -490,12 +490,12 @@ report 12109 "Account Book Sheet - Print"
     end;
 
     var
-        Text1033: Label 'Period: ';
-        Text1034: Label 'ALL';
-        Text1035: Label 'Continued: ';
         AccPeriod: Record "Accounting Period";
         CompanyInfo: Record "Company Information";
         GLBookEntry: Record "GL Book Entry";
+        Text1033: Label 'Period: ';
+        Text1034: Label 'ALL';
+        Text1035: Label 'Continued: ';
         CompAddr: array[5] of Text[100];
         GLDateFilter: Text;
         Amnt: Decimal;

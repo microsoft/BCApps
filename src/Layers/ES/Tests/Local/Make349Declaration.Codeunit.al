@@ -14,18 +14,18 @@ codeunit 147304 "Make 349 Declaration"
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
-        WrongCountryCodeErr: Label 'Wrong Country/Region Code in generated in 349 Declaration.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        WrongCountryCodeErr: Label 'Wrong Country/Region Code in generated in 349 Declaration.';
 
     [Test]
     [HandlerFunctions('RequestPageHandler,MessageHandler')]
     [Scope('OnPrem')]
     procedure CheckReportMake349Declaration()
     var
-        Make349Declaration: Report "Make 349 Declaration";
         Vendor: Record Vendor;
         Item: Record Item;
         VATPostingSetup: Record "VAT Posting Setup";
+        Make349Declaration: Report "Make 349 Declaration";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         Line: Text;
         FileName: Text[250];

@@ -260,8 +260,8 @@ codeunit 101256 "Create VAT Statement Line"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
-        NextLineNo: Integer;
         CA: Codeunit "Make Adjustments";
+        NextLineNo: Integer;
         XSalesVATPERCENToutgoing: Label 'Sales VAT %1 (outgoing)';
         XTotal: Label 'Total';
         XFuelTax: Label 'Fuel Tax';

@@ -552,9 +552,6 @@ report 408 "Purchase - Receipt"
     end;
 
     var
-#pragma warning disable AA0074
-        Text002: Label 'Purchase - Receipt %1', Comment = '%1 = Document No.';
-#pragma warning restore AA0074
         DummyCompanyInfo: Record "Company Information";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         DimSetEntry1: Record "Dimension Set Entry";
@@ -566,6 +563,9 @@ report 408 "Purchase - Receipt"
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
+#pragma warning disable AA0074
+        Text002: Label 'Purchase - Receipt %1', Comment = '%1 = Document No.';
+#pragma warning restore AA0074
         VendAddr: array[8] of Text[100];
         PurchaserText: Text[50];
         ReferenceText: Text[80];

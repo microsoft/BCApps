@@ -170,8 +170,8 @@ table 3010531 "ESR Setup"
     }
 
     var
-        Text000: Label 'The %1 must be a number with %2 digits or be filled with zeros.';
         BankMgt: Codeunit BankMgt;
         GeneralMgt: Codeunit GeneralMgt;
+        Text000: Label 'The %1 must be a number with %2 digits or be filled with zeros.';
 }
 

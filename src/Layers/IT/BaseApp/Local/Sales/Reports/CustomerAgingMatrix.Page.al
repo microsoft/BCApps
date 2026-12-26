@@ -587,9 +587,9 @@ page 35461 "Customer Aging Matrix"
     end;
 
     var
+        MatrixRecords: array[32] of Record Date;
         AmountType: Option "Period Balance","Balance at Date";
         RoundingFactor: Option "None","1","1000","1000000";
-        MatrixRecords: array[32] of Record Date;
         MATRIX_CurrentNoOfMatrixColumn: Integer;
         MATRIX_CellData: array[32] of Decimal;
         MATRIX_CaptionSet: array[32] of Text[1024];

@@ -6,8 +6,8 @@ codeunit 131013 "Library - O365 Sync"
     end;
 
     var
-        AuthenticationEmailTxt: Label 'navtest@M365B409112.onmicrosoft.com';
         User: Record User;
+        AuthenticationEmailTxt: Label 'navtest@M365B409112.onmicrosoft.com';
 
     procedure SetupNavUser()
     var

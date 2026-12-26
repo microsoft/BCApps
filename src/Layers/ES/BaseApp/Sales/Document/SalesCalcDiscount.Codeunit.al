@@ -46,11 +46,11 @@ codeunit 60 "Sales-Calc. Discount"
         CustInvDisc: Record "Cust. Invoice Disc.";
         CustPostingGr: Record "Customer Posting Group";
         Currency: Record Currency;
+        GLSetup: Record "General Ledger Setup";
         InvDiscBase: Decimal;
         ChargeBase: Decimal;
         CurrencyDate: Date;
         UpdateHeader: Boolean;
-        GLSetup: Record "General Ledger Setup";
         CustInvDiscFound: Boolean;
         InvAllow: Boolean;
 

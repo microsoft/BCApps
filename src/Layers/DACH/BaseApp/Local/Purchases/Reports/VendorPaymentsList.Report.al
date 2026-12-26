@@ -433,15 +433,15 @@ report 11507 "Vendor Payments List"
     end;
 
     var
+        GlSetup: Record "General Ledger Setup";
+        Vendor: Record Vendor;
+        TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
         Text000: Label 'Closed';
         Text001: Label 'Open';
         Text002: Label 'Partial';
         Text003: Label 'Layout ';
         Text004: Label 'Filter: ';
         Text005: Label 'Total Vendor';
-        GlSetup: Record "General Ledger Setup";
-        Vendor: Record Vendor;
-        TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
         Sorting: Option Vendor,Chronological;
         "Layout": Option Standard,"FCY Amounts","Posting Info";
         LinesPerGrp: Integer;

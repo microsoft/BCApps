@@ -84,10 +84,10 @@ codeunit 101311 "Create Sales & Receivables S."
     end;
 
     var
-        XxTMDCUS: Label 'TMDCUS';
         DemoDataSetup: Record "Demo Data Setup";
         "Sales & Receivables Setup": Record "Sales & Receivables Setup";
         "Create No. Series": Codeunit "Create No. Series";
+        XxTMDCUS: Label 'TMDCUS';
         XCUST: Label 'CUST';
         XCustomer: Label 'Customer';
         XC10: Label 'C10';

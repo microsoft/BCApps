@@ -751,9 +751,6 @@ report 11304 "Financial Ledger"
     end;
 
     var
-        Text11300: Label 'Date Filter : ';
-        Text11301: Label 'Journal Template Name: ';
-        Text11302: Label 'Add.-Curr. VAT Amount';
         GLAccount: Record "G/L Account";
         Customer: Record Customer;
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -768,6 +765,10 @@ report 11304 "Financial Ledger"
         GenJnlTemplate: Record "Gen. Journal Template";
         VATStmt: Report "VAT Statement";
         VATStmtAddCurr: Report "VAT Statement";
+        PeriodLength: DateFormula;
+        Text11300: Label 'Date Filter : ';
+        Text11301: Label 'Journal Template Name: ';
+        Text11302: Label 'Add.-Curr. VAT Amount';
         OldName: Code[10];
         CurrencyCode: Code[10];
         CurrencyAmount: Decimal;
@@ -784,7 +785,6 @@ report 11304 "Financial Ledger"
         PeriodStartDate: Date;
         PeriodEndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         Startpage: Integer;
         HeaderPrinted: Boolean;
         MultipleVATEntries: Integer;

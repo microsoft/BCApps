@@ -2181,10 +2181,10 @@ codeunit 147590 "Test VAT Statement"
         VATStatementLine: Record "VAT Statement Line";
         AEATTransferenceFormat: Record "AEAT Transference Format";
         TelematicVATDeclaration: Report "Telematic VAT Declaration";
+        GeneratedTextFromFile: BigText;
         VendorNo: Code[20];
         ItemNo: Code[20];
         NonDeductibleVATAmount: Decimal;
-        GeneratedTextFromFile: BigText;
         FileName: Text[1024];
     begin
         // [SCENARIO 592275] Test Non-Deductible VAT shown in txt file

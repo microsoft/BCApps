@@ -1000,10 +1000,10 @@ table 111 "Sales Shipment Line"
         Currency: Record Currency;
         SalesShptHeader: Record "Sales Shipment Header";
         PostedATOLink: Record "Posted Assemble-to-Order Link";
+        PostedPaymentLines: Record "Posted Payment Lines";
         DimMgt: Codeunit DimensionManagement;
         UOMMgt: Codeunit "Unit of Measure Management";
         CurrencyRead: Boolean;
-        PostedPaymentLines: Record "Posted Payment Lines";
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

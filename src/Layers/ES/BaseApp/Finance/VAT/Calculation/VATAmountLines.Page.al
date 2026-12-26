@@ -243,8 +243,8 @@ page 9401 "VAT Amount Lines"
 
     var
         TempVATAmountLine: Record "VAT Amount Line" temporary;
-        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         Currency: Record Currency;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         CurrencyCode: Code[10];
         PricesIncludingVAT: Boolean;
         VATBaseDiscPct: Decimal;

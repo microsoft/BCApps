@@ -57,13 +57,13 @@ codeunit 144113 "ERM Close Income Statement IT"
         LibraryReportDataSet: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryDimension: Codeunit "Library - Dimension";
         AmountErr: Label '%1 must be %2 in %3.';
         BalancingAccountNoErr: Label 'Please enter Balancing Account No.';
         ClosingAccountErr: Label 'Please specify the Closing Account No. and the Opening Account No.';
         DocumentNoErr: Label 'Please enter a Document No.';
         EndingDateErr: Label 'Please enter the ending date for the fiscal year.';
         GLAccountNoCap: Label 'G_L_Account___No__';
-        LibraryDimension: Codeunit "Library - Dimension";
         IncorrectDimSetIDErr: Label 'Incorrect dimension set ID';
         IncomeBalanceType: Option "Income Statement","Balance Sheet";
 

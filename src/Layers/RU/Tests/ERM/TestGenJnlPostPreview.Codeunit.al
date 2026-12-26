@@ -20,8 +20,8 @@
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        UnexpectedMessageErr: Label 'Unexpected message: %1.', Comment = '%1 = Error message';
         Assert: Codeunit Assert;
+        UnexpectedMessageErr: Label 'Unexpected message: %1.', Comment = '%1 = Error message';
         RecordRestrictedTxt: Label 'You cannot use %1 for this action.', Comment = 'You cannot use Customer 10000 for this action.';
         ExpectedEmptyErrorFromPreviewErr: Label 'Expected empty error from Preview. Actual error: ';
         UnexpectedDeleteErr: Label 'Unexpected delete of "Gen. Journal Line" in preview mode.';

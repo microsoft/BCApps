@@ -7,13 +7,13 @@ codeunit 12420 "Doc. Signature Management"
     end;
 
     var
+        DefaultSignSetup: Record "Default Signature Setup";
+        DocSign: Record "Document Signature";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You must define Employee with type %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        DefaultSignSetup: Record "Default Signature Setup";
-        DocSign: Record "Document Signature";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'You must define %1 in %2 for %3=%4.';

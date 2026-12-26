@@ -8,6 +8,7 @@ codeunit 12418 "VAT Reinstatement Management"
 
     var
         VATDocEntryBuffer: Record "VAT Document Entry Buffer";
+        GLSetup: Record "General Ledger Setup";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text002: Label 'The %1 must not be more than %2 in %3.';
@@ -23,7 +24,6 @@ codeunit 12418 "VAT Reinstatement Management"
         Text004: Label 'VAT has been already reinstated for %1 %2=%3.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLSetup: Record "General Ledger Setup";
 
     [Scope('OnPrem')]
     procedure CreateVATReinstFromFAWriteOff(FAWriteOffActNo: Code[20])

@@ -318,8 +318,8 @@ report 10157 "Sales History"
 
     var
         CompanyInformation: Record "Company Information";
-        OnlyItemsWithSales: Boolean;
         TimeDivision: DateFormula;
+        OnlyItemsWithSales: Boolean;
         ItemFilter: Text;
         DateRange: array[9] of Date;
         PriorYRMin: array[8] of Date;

@@ -342,6 +342,7 @@ report 11557 "SR Vendor Ranking"
     end;
 
     var
+        VendAmt: Record "Vendor Amount" temporary;
         Text000: Label 'Columns 1 and 2 must show different values. Select the option <blank> if only one column should be displayed.';
         Text002: Label 'Column 1 must not be empty because this is the base for the ranking.';
         Text003: Label 'Prepare statistic      #1##########';
@@ -349,7 +350,6 @@ report 11557 "SR Vendor Ranking"
         Text006: Label 'Period: ';
         Text007: Label 'Filter: ';
         Text008: Label 'Share ';
-        VendAmt: Record "Vendor Amount" temporary;
         Window: Dialog;
         VendFilter: Text[250];
         VendDateFilter: Text[30];

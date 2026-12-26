@@ -21,6 +21,7 @@ codeunit 117066 "Create Service Contract Header"
 
     var
         ServiceContractHeader: Record "Service Contract Header";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSC00004: Label 'SC00004';
         XSC00001: Label 'SC00001';
         XSC00002: Label 'SC00002';
@@ -32,7 +33,6 @@ codeunit 117066 "Create Service Contract Header"
         XNotPrpaidCntrctdashHardware: Label 'Not Prepaid Contract - Hardware';
         XHARDWARE: Label 'HARDWARE';
         XCALGARY: Label 'CALGARY';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Contract Type": Enum "Service Contract Type"; "Contract No.": Text[250]; Description: Text[250]; Status: Enum "Service Contract Status"; "Customer No.": Text[250]; "Ship-to Code": Text[250]; "Service Period": Text[250]; "Serv. Contract Acc. Gr. Code": Text[250]; "Invoice Period": Enum "Service Contract Header Invoice Period"; "Starting Date": Date; Prepaid: Boolean)
     var

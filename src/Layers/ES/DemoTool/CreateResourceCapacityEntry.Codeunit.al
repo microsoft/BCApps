@@ -38,11 +38,11 @@ codeunit 101160 "Create Resource Capacity Entry"
 
     var
         "Res. Capacity Entry": Record "Res. Capacity Entry";
+        CA: Codeunit "Make Adjustments";
         EntryNo: Integer;
         XLina: Label 'Lina';
         XMarty: Label 'Marty';
         XTerry: Label 'Terry';
-        CA: Codeunit "Make Adjustments";
 
     procedure InsertData("Resource No.": Code[20]; Date: Date; Capacity: Decimal)
     begin

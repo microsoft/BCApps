@@ -150,9 +150,9 @@ report 15000005 "Waiting Jnl - paym. overview"
     }
 
     var
+        PaymOrder: Record "Remittance Payment Order";
         TotalForPmtOrderLCYCaptionLbl: Label 'Total for payment order (LCY)';
         TotalNOKCaptionLbl: Label 'Total (NOK)';
-        PaymOrder: Record "Remittance Payment Order";
         ApprovedDate: Date;
         LastFieldNo: Integer;
         WaitingJournalPaymentOverviewCaptionLbl: Label 'Waiting journal - payment overview';

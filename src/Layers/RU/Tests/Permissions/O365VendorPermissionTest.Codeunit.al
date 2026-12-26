@@ -122,9 +122,9 @@ codeunit 139452 "O365 Vendor Permission Test"
     [Scope('OnPrem')]
     procedure TestO365VendorEdit()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // Test was moved to the end of the codeunit, because LibraryPermissionsVerify.CreateRecWithRelatedFields() removes demo data.
 
@@ -149,9 +149,9 @@ codeunit 139452 "O365 Vendor Permission Test"
     [Scope('OnPrem')]
     procedure TestO365VendorView()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // [GIVEN] An Vendor with related records and a user with O365 Basic and Vendor View
         LibraryLowerPermissions.SetOutsideO365Scope();

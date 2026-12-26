@@ -14,13 +14,13 @@ codeunit 134825 "UT Customer Table"
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
         LibraryMarketing: Codeunit "Library - Marketing";
+        LibraryERM: Codeunit "Library - ERM";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryRandom: Codeunit "Library - Random";
         CustNotRegisteredTxt: Label 'This customer is not registered. To continue, choose one of the following options:';
         YouMustSelectCustomerErr: Label 'You must select an existing customer.';
         CustomerNameWithFilterCharsTxt: Label '&C*u|s(t''o)m)e&r*';
         DummyValueForAddressTxt: Label 'Dummy address';
-        LibraryERM: Codeunit "Library - ERM";
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryRandom: Codeunit "Library - Random";
         isInitialized: Boolean;
         DeleteCustomerSalesDocExistsErr: Label 'You cannot delete %1 %2 because there is at least one outstanding Sales %3 for this customer.';
         DialogErr: Label 'Dialog';

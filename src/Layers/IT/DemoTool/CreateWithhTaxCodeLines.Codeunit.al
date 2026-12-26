@@ -15,6 +15,7 @@ codeunit 161305 "Create Withh. Tax Code Lines"
     end;
 
     var
+        CA: Codeunit "Make Adjustments";
         XxADMINISTRATORS: Label 'ADMINISTRATORS';
         XxCOLLCOORD: Label 'COLL COORD';
         XxOCCAS: Label 'OCCAS';
@@ -24,7 +25,6 @@ codeunit 161305 "Create Withh. Tax Code Lines"
         XSoleAgComm50PERC: Label 'SOLE AG. COMM. - 50%';
         XAgentComm20PERC: Label 'AGENT COMM. - 20%';
         XAgentComm50PERC: Label 'AGENT COMM. - 50%';
-        CA: Codeunit "Make Adjustments";
 
     procedure InsertData("Withhold Code": Code[20]; "Starting Date": Date; "Withholding Tax %": Decimal; "Taxable Base %": Decimal)
     var

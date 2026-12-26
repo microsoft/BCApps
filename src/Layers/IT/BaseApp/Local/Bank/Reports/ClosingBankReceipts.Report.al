@@ -152,11 +152,11 @@ report 12171 "Closing Bank Receipts"
         CustLedgEntry: Record "Cust. Ledger Entry";
         CustEntrySetApplId: Codeunit "Cust. Entry-SetAppl.ID";
         CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
-        Window: Dialog;
         RiskPeriod: DateFormula;
+        NULL: DateFormula;
+        Window: Dialog;
         ClosePerDay: Date;
         Confirmation: Boolean;
-        NULL: DateFormula;
         CheckDim: Boolean;
         Text1130000: Label 'Do you want to post the application of %1 %2?';
         Text012: Label 'The application was successfully posted.';

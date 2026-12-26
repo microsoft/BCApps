@@ -370,11 +370,11 @@ table 3010541 "DTA Setup"
     end;
 
     var
-        Text001: Label '%1 must have 2 digits.';
         ZipCode: Record "Post Code";
         CompanyInfo: Record "Company Information";
         BankDirectory: Record "Bank Directory";
         BankMgt: Codeunit BankMgt;
         GeneralMgt: Codeunit GeneralMgt;
+        Text001: Label '%1 must have 2 digits.';
 }
 

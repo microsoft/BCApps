@@ -364,6 +364,8 @@ report 160801 "Convert GL Accounts"
     var
         Finanskonto: Record "G/L Account";
         TestKonvKonto: Record "GL Accounts Conversion";
+        ICAcc: Record "IC G/L Account";
+        GLAcc: Record "G/L Account";
         Vindu: Dialog;
         VinduAntall: Integer;
         VinduTeller: Integer;
@@ -373,8 +375,6 @@ report 160801 "Convert GL Accounts"
         Test: Code[250];
         K1: Code[250];
         K2: Code[250];
-        ICAcc: Record "IC G/L Account";
-        GLAcc: Record "G/L Account";
 
     procedure OppdatereKonto()
     begin

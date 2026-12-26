@@ -16,8 +16,8 @@ codeunit 161000 "Run Close Income Statement"
     end;
 
     var
-        CloseIncStmt: Report "Close Income Statement";
         GLEntry: Record "G/L Entry";
+        CloseIncStmt: Report "Close Income Statement";
         XGENERAL: Label 'GENERAL';
         XDEFAULT: Label 'DEFAULT';
 }

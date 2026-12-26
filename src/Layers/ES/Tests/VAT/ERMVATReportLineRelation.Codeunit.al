@@ -9,8 +9,8 @@ codeunit 134057 "ERM VAT Report Line Relation"
     end;
 
     var
-        ErrorMessage: Label 'Filter not correct';
         Assert: Codeunit Assert;
+        ErrorMessage: Label 'Filter not correct';
         InsertError: Label 'The record in table %1 Relation already exists.', Comment = '%1=Table Caption;';
 
     [Test]

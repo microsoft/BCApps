@@ -80,6 +80,9 @@ codeunit 5988 "Serv-Documents Mgt."
         ServDocReg: Record "Service Document Register";
         ServiceCommentLine: Record "Service Comment Line";
         TempWarrantyLedgerEntry: Record "Warranty Ledger Entry" temporary;
+        PaymentJournalLine: Record "Payment Lines";
+        PaymentTermsLine: Record "Payment Lines";
+        PostedPayments: Record "Posted Payment Lines";
         ServPostingJnlsMgt: Codeunit "Serv-Posting Journals Mgt.";
         ServAmountsMgt: Codeunit "Serv-Amounts Mgt.";
         ServITRMgt: Codeunit "Serv-Item Tracking Rsrv. Mgt.";
@@ -135,9 +138,6 @@ codeunit 5988 "Serv-Documents Mgt."
 #pragma warning restore AA0074
         TrackingSpecificationExists: Boolean;
         ServLineInvoicedConsumedQty: Decimal;
-        PaymentJournalLine: Record "Payment Lines";
-        PaymentTermsLine: Record "Payment Lines";
-        PostedPayments: Record "Posted Payment Lines";
         Text1130003: Label 'Please enter at least one Payment Line for %1 %2.';
         Text1130000: Label 'must not be prior to %1';
         Text12100: Label 'It is not possible to post document with a customer with VAT exemption if an active VAT exemption doesn''t exist.';

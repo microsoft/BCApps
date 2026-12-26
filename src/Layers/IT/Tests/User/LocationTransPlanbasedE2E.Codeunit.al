@@ -15,16 +15,16 @@ codeunit 135402 "Location Trans. Plan-based E2E"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
-        AppleLocationNameTxt: Label 'Apples Location', Locked = true;
-        FruitsLocationNameTxt: Label 'Fruits Location', Locked = true;
-        InTransitLocationNameTxt: Label 'In-Transit Location', Locked = true;
-        OrangeLocationNameTxt: Label 'Oranges Location', Locked = true;
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
         LibraryTemplates: Codeunit "Library - Templates";
+        AppleLocationNameTxt: Label 'Apples Location', Locked = true;
+        FruitsLocationNameTxt: Label 'Fruits Location', Locked = true;
+        InTransitLocationNameTxt: Label 'In-Transit Location', Locked = true;
+        OrangeLocationNameTxt: Label 'Oranges Location', Locked = true;
         IsInitialized: Boolean;
         TransferLineNotExistsErrorTxt: Label 'Transfer lines does not exists after change of Transfer-From location.', Locked = true;
 

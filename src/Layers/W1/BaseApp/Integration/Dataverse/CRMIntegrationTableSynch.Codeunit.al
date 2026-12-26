@@ -546,9 +546,9 @@ codeunit 5340 "CRM Integration Table Synch."
 
     local procedure SynchNAVTableToCRM(IntegrationTableMapping: Record "Integration Table Mapping"; var IntegrationTableSynch: Codeunit "Integration Table Synch.") LatestLocalModifiedOn: DateTime
     var
+        TempCRMIntegrationRecord: Record "CRM Integration Record" temporary;
         IntTableManualSubscribers: Codeunit "Int. Table Manual Subscribers";
         IntegrationRecordSynch: Codeunit "Integration Record Synch.";
-        TempCRMIntegrationRecord: Record "CRM Integration Record" temporary;
         SourceRecordRef: RecordRef;
         RecordSystemId: Guid;
         FailedNotSkippedIdDictionary: Dictionary of [Guid, Boolean];
@@ -605,8 +605,8 @@ codeunit 5340 "CRM Integration Table Synch."
 
     local procedure SynchCRMTableToNAV(IntegrationTableMapping: Record "Integration Table Mapping"; var IntegrationTableSynch: Codeunit "Integration Table Synch."; var SourceRecordRef: RecordRef) LatestIntegrationModifiedOn: DateTime
     var
-        IntTableManualSubscribers: Codeunit "Int. Table Manual Subscribers";
         TempCRMIntegrationRecord: Record "CRM Integration Record" temporary;
+        IntTableManualSubscribers: Codeunit "Int. Table Manual Subscribers";
         DestinationRecordRef: RecordRef;
         CloneSourceRecordRef: RecordRef;
         IntegrationModifiedOn: DateTime;

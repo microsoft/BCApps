@@ -38,6 +38,7 @@ codeunit 5633 "FA Jnl.-Post Batch"
         FAReg: Record "FA Register";
         FALedgEntry: Record "FA Ledger Entry";
         FAJnlSetup: Record "FA Journal Setup";
+        CompressDepr: array[2] of Record "Compress Depreciation" temporary;
         FAJnlCheckLine: Codeunit "FA Jnl.-Check Line";
         FAJnlPostLine: Codeunit "FA Jnl.-Post Line";
         NoSeriesBatch: Codeunit "No. Series - Batch";
@@ -52,7 +53,6 @@ codeunit 5633 "FA Jnl.-Post Batch"
         LastPostedDocNo: Code[20];
         PreviewMode: Boolean;
         SuppressCommit: Boolean;
-        CompressDepr: array[2] of Record "Compress Depreciation" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text12100: Label '%1 compressed entries';

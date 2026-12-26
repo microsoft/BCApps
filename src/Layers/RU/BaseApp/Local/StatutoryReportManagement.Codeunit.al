@@ -7,11 +7,11 @@ codeunit 26550 "Statutory Report Management"
     end;
 
     var
+        FileMgt: Codeunit "File Management";
+        DataCompression: Codeunit "Data Compression";
 #pragma warning disable AA0074
         Text001: Label 'Sent data cannot be opened.';
 #pragma warning restore AA0074
-        FileMgt: Codeunit "File Management";
-        DataCompression: Codeunit "Data Compression";
         ServerFileName: Text;
         TestMode: Boolean;
         SelectFileNameTxt: Label 'Select a filename to export File Settings to.';

@@ -10,6 +10,7 @@ codeunit 141000 "Report Layout - Local"
 
     var
         Assert: Codeunit Assert;
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         XFULLTxt: Label 'FULL';
         XWITHOUTTxt: Label 'WITHOUT';
         XHIGHTxt: Label 'HIGH';
@@ -22,7 +23,6 @@ codeunit 141000 "Report Layout - Local"
         XVENDNOVATTxt: Label 'VENDNOVAT';
         XVENDHIGHTxt: Label 'VENDHIGH';
         XVENDLOWTxt: Label 'VENDLOW';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
 
     [Test]
     [HandlerFunctions('RHTrialBalancePreviousPeriod')]

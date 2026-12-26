@@ -351,6 +351,11 @@ report 5005272 "Delivery Reminder - Test"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        UserSetup: Record "User Setup";
+        Vend: Record Vendor;
+        PurchLine: Record "Purchase Line";
+        FormatAdrProfessional: Codeunit "Format Adress Comfort";
         Text1140000: Label '%1 must be specified.';
         Text1140002: Label '%1 must be %2.';
         Text1140003: Label '%1 %2 does not exist.';
@@ -358,11 +363,6 @@ report 5005272 "Delivery Reminder - Test"
         Text1140006: Label 'Reminder: ';
         Text1140007: Label '%1 has to be 0.';
         Text1140008: Label 'Delivery Reminder Line has no valid Purch. Order Line';
-        GLSetup: Record "General Ledger Setup";
-        UserSetup: Record "User Setup";
-        Vend: Record Vendor;
-        PurchLine: Record "Purchase Line";
-        FormatAdrProfessional: Codeunit "Format Adress Comfort";
         VendAddr: array[8] of Text[80];
         ReminderHeaderFilter: Text[250];
         ReferenceText: Text[35];

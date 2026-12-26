@@ -84,9 +84,9 @@ codeunit 142076 "Payment Tolerance"
         GenJournalBatch: Record "Gen. Journal Batch";
         PmtGenJnlLine: Record "Gen. Journal Line";
         CustLedgerEntry: array[2] of Record "Cust. Ledger Entry";
+        OldPaymentDiscountGracePeriod: DateFormula;
         CashReceiptJournal: TestPage "Cash Receipt Journal";
         OldPmtDiscToleranceWarning: Boolean;
-        OldPaymentDiscountGracePeriod: DateFormula;
     begin
         // [FEATURE] [Sales] [Payment Discount Tolerance]
         // [SCENARIO 211536] Payment Discount is calculated on "Cash Receipt Journal Factbox" page when Payment applies to multiple invoices by "Applies-To ID"
@@ -137,9 +137,9 @@ codeunit 142076 "Payment Tolerance"
         GenJournalBatch: Record "Gen. Journal Batch";
         PmtGenJnlLine: Record "Gen. Journal Line";
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        OldPaymentDiscountGracePeriod: DateFormula;
         CashReceiptJournal: TestPage "Cash Receipt Journal";
         OldPmtDiscToleranceWarning: Boolean;
-        OldPaymentDiscountGracePeriod: DateFormula;
     begin
         // [FEATURE] [Sales] [Payment Discount Tolerance]
         // [SCENARIO 211536] Payment Discount is calculated on "Cash Receipt Journal Factbox" page when Payment applies to Invoice by "Applies-To Doc. No"
@@ -179,9 +179,9 @@ codeunit 142076 "Payment Tolerance"
         GenJournalBatch: Record "Gen. Journal Batch";
         PmtGenJnlLine: Record "Gen. Journal Line";
         VendorLedgerEntry: array[2] of Record "Vendor Ledger Entry";
+        OldPaymentDiscountGracePeriod: DateFormula;
         PaymentJournal: TestPage "Payment Journal";
         OldPmtDiscToleranceWarning: Boolean;
-        OldPaymentDiscountGracePeriod: DateFormula;
     begin
         // [FEATURE] [Purchase] [Payment Discount Tolerance]
         // [SCENARIO 211536] Payment Discount is calculated on "Payment Journal Factbox" page when Payment applies to multiple invoices by "Applies-To ID"
@@ -232,9 +232,9 @@ codeunit 142076 "Payment Tolerance"
         GenJournalBatch: Record "Gen. Journal Batch";
         PmtGenJnlLine: Record "Gen. Journal Line";
         VendLedgerEntry: Record "Vendor Ledger Entry";
+        OldPaymentDiscountGracePeriod: DateFormula;
         PaymentJournal: TestPage "Payment Journal";
         OldPmtDiscToleranceWarning: Boolean;
-        OldPaymentDiscountGracePeriod: DateFormula;
     begin
         // [FEATURE] [Purchase] [Payment Discount Tolerance]
         // [SCENARIO 211536] Payment Discount is calculated on "Paymene Journal Factbox" page when Payment applies to Invoice by "Applies-To Doc. No"

@@ -1080,14 +1080,6 @@ report 10478 "Elec. Service Cr Memo MX"
     end;
 
     var
-        Text000: Label 'Salesperson';
-        Text001: Label 'Total %1';
-        Text002: Label 'Total %1 Incl. VAT';
-        Text003: Label '(Applies to %1 %2)';
-        Text004: Label 'COPY';
-        Text005: Label 'Service - Credit Memo %1';
-        Text006: Label 'Page %1';
-        Text007: Label 'Total %1 Excl. VAT';
         GLSetup: Record "General Ledger Setup";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyBankAccount: Record "Bank Account";
@@ -1103,6 +1095,14 @@ report 10478 "Elec. Service Cr Memo MX"
         ServiceCrMemoCountPrinted: Codeunit "Service Cr. Memo-Printed";
         FormatAddr: Codeunit "Format Address";
         ServiceFormatAddress: Codeunit "Service Format Address";
+        Text000: Label 'Salesperson';
+        Text001: Label 'Total %1';
+        Text002: Label 'Total %1 Incl. VAT';
+        Text003: Label '(Applies to %1 %2)';
+        Text004: Label 'COPY';
+        Text005: Label 'Service - Credit Memo %1';
+        Text006: Label 'Page %1';
+        Text007: Label 'Total %1 Excl. VAT';
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
@@ -1313,8 +1313,8 @@ report 10478 "Elec. Service Cr Memo MX"
 
     local procedure CalculateAmountInWords(AmountInclVAT: Decimal)
     var
-        LanguageId: Integer;
         TranslationManagement: Report "Check Translation Management";
+        LanguageId: Integer;
     begin
         if CurrReport.Language in [1033, 3084, 2058, 4105] then
             LanguageId := CurrReport.Language

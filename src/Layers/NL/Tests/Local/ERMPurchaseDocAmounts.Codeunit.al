@@ -18,11 +18,11 @@ codeunit 144032 "ERM Purchase Doc. Amounts"
         LibraryERM: Codeunit "Library - ERM";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryRandom: Codeunit "Library - Random";
-        ValueMustNotEqualMsg: Label 'Value must not be equal';
-        ValueMustEqualMsg: Label 'Value must be equal';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySmallBusiness: Codeunit "Library - Small Business";
         LibraryCosting: Codeunit "Library - Costing";
+        ValueMustNotEqualMsg: Label 'Value must not be equal';
+        ValueMustEqualMsg: Label 'Value must be equal';
         IsInitialized: Boolean;
         RecipientBankErr: Label 'Recipant Bank Account must be %1 in %2.', Comment = '%1 = Recipant Bank %2=Table Name';
 

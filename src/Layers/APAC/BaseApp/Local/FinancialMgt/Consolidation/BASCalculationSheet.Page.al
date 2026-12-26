@@ -702,8 +702,8 @@ page 11601 "BAS Calculation Sheet"
     var
         BASCalcSheetEntry: Record "BAS Calc. Sheet Entry";
         BASCalcSheet: Record "BAS Calculation Sheet";
-        BASMngmt: Codeunit "BAS Management";
         BASImportExport: Report "BAS - Import/Export";
+        BASMngmt: Codeunit "BAS Management";
 
     local procedure BASEntryDrillDown(FieldID: Text[30])
     begin

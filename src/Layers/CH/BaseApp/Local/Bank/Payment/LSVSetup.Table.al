@@ -327,11 +327,11 @@ table 3010831 "LSV Setup"
     end;
 
     var
-        Text000: Label '%1 must have %2 characters.';
-        Text001: Label 'You cannot delete %1 there are entries in table %2.';
         ZipCode: Record "Post Code";
         CompanyInfo: Record "Company Information";
         LsvJournal: Record "LSV Journal";
         GeneralMgt: Codeunit GeneralMgt;
+        Text000: Label '%1 must have %2 characters.';
+        Text001: Label 'You cannot delete %1 there are entries in table %2.';
 }
 

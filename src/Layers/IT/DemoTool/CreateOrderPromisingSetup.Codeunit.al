@@ -22,9 +22,9 @@ codeunit 101316 "Create Order Promising Setup"
 
     var
         OrderPromSetup: Record "Order Promising Setup";
-        "Create No. Series": Codeunit "Create No. Series";
         ReqWkshTemplate: Record "Req. Wksh. Template";
         ReqWkshName: Record "Requisition Wksh. Name";
+        "Create No. Series": Codeunit "Create No. Series";
         XOPROM: Label 'O-PROM';
         XOrderPromising: Label 'Order Promising';
         XOP101001: Label 'OP101001';

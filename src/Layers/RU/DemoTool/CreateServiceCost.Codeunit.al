@@ -16,6 +16,7 @@ codeunit 117006 "Create Service Cost"
     var
         ServiceCost: Record "Service Cost";
         DemoDataSetup: Record "Demo Data Setup";
+        CA: Codeunit "Make Adjustments";
         XSTART: Label 'START';
         XTR_EAST: Label 'TR_EAST';
         XTR_MID: Label 'TR_MID';
@@ -32,7 +33,6 @@ codeunit 117006 "Create Service Cost"
         XSE: Label 'SE';
         XS: Label 'S';
         XW: Label 'W';
-        CA: Codeunit "Make Adjustments";
 
     procedure InsertData("Code": Text[250]; Description: Text[250]; "Account No.": Text[250]; "Default Unit Price": Decimal; "Default Quantity": Decimal; "Unit of Measure Code": Text[250]; "Cost Type": Option; "Service Zone Code": Text[250]; "Default Unit Cost": Decimal)
     var

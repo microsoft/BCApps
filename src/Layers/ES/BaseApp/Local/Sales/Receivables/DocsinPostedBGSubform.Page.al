@@ -287,6 +287,10 @@ page 7000005 "Docs. in Posted BG Subform"
     end;
 
     var
+        PostedDoc: Record "Posted Cartera Doc.";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        SalesInvHeader: Record "Sales Invoice Header";
+        CarteraManagement: Codeunit CarteraManagement;
         Text1100000: Label 'No documents have been found that can be settled. \';
         Text1100001: Label 'Please check that at least one open document was selected.';
         Text1100002: Label 'No documents have been found that can be rejected. \';
@@ -296,10 +300,6 @@ page 7000005 "Docs. in Posted BG Subform"
         Text1100006: Label 'Only bills can be redrawn.';
         Text1100007: Label 'Please check that one open document was selected.';
         Text1100008: Label 'Only one open document can be selected';
-        PostedDoc: Record "Posted Cartera Doc.";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        SalesInvHeader: Record "Sales Invoice Header";
-        CarteraManagement: Codeunit CarteraManagement;
 
     [Scope('OnPrem')]
     procedure CategorizeDocs()

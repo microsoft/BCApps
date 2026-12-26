@@ -9,6 +9,7 @@ codeunit 130000 Assert
     end;
 
     var
+        LibraryAssert: Codeunit "Library Assert";
         IsTrueFailedMsg: Label 'Assert.IsTrue failed. %1';
         IsFalseFailedMsg: Label 'Assert.IsFalse failed. %1';
         AreEqualFailedMsg: Label 'Assert.AreEqual failed. Expected:<%1> (%2). Actual:<%3> (%4). %5.', Locked = true;
@@ -34,7 +35,6 @@ codeunit 130000 Assert
         ErrorHasNotBeenThrownErr: Label 'The error has not been thrown.';
         TextEndsWithErr: Label 'Assert.TextEndsWith failed. The text <%1> must end with <%2>';
         TextEndSubstringIsBlankErr: Label 'Substring must not be blank.';
-        LibraryAssert: Codeunit "Library Assert";
 
     procedure IsTrue(Condition: Boolean; Msg: Text)
     begin

@@ -50,11 +50,11 @@ codeunit 118812 "Dist. Create Sales Header"
     end;
 
     var
+        "Sales & Receivables Setup": Record "Sales & Receivables Setup";
+        CreateSalesHeader: Codeunit "Create Sales Header";
+        "Create No. Series": Codeunit "Create No. Series";
         XxEUVNSLS: Label 'EU-VN-SLS';
         XxITVNSLS: Label 'IT-VN-SLS';
-        CreateSalesHeader: Codeunit "Create Sales Header";
-        "Sales & Receivables Setup": Record "Sales & Receivables Setup";
-        "Create No. Series": Codeunit "Create No. Series";
         XSORDD1: Label 'S-ORD-D1';
         XSalesOrderDist: Label 'Sales Order (Dist)';
 }

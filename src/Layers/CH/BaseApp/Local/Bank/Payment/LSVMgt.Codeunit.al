@@ -21,6 +21,16 @@ codeunit 3010831 LSVMgt
     end;
 
     var
+        LSVSetup: Record "LSV Setup";
+        LsvJour: Record "LSV Journal";
+        LsvJournalLine: Record "LSV Journal Line";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        GlLine: Record "Gen. Journal Line";
+        GenJournalLine: Record "Gen. Journal Line";
+        GlBatchName: Record "Gen. Journal Batch";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
+        FileMgt: Codeunit "File Management";
+        EnvironmentInfo: Codeunit "Environment Information";
         DeleteLSVJournalLineQst: Label 'The payment for customer %1 with amount %2 is planned for LSV collection %3.\Do you want to delete the line?';
         GLEntriesExistErr: Label 'There are already entries in the G/L journal %1. Please post or delete them before you proceed.';
         ConfirmImportQst: Label 'Do you want to import the DebitDirect confirmation file?';
@@ -35,16 +45,6 @@ codeunit 3010831 LSVMgt
         ReopenCollectionQst: Label 'Reopen Collection, are you sure?';
         InvoiceDuplicateErr: Label 'Invoice %1 duplicate. Please check.';
         InvoiceFinishedErr: Label 'Invoice %1 was finished. Please check.';
-        LSVSetup: Record "LSV Setup";
-        LsvJour: Record "LSV Journal";
-        LsvJournalLine: Record "LSV Journal Line";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        GlLine: Record "Gen. Journal Line";
-        GenJournalLine: Record "Gen. Journal Line";
-        GlBatchName: Record "Gen. Journal Batch";
-        NoSeriesBatch: Codeunit "No. Series - Batch";
-        FileMgt: Codeunit "File Management";
-        EnvironmentInfo: Codeunit "Environment Information";
         Window: Dialog;
         WrongFileErr: Label 'Wrong file.\Import was cancelled.';
         DDPaymentTxt: Label 'Debit Direct payment ';

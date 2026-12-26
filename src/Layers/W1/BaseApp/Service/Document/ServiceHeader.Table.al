@@ -2989,6 +2989,28 @@ table 5900 "Service Header"
     end;
 
     var
+        ServiceMgtSetup: Record "Service Mgt. Setup";
+        Cust: Record Customer;
+        ServHeader: Record "Service Header";
+        ServLine: Record "Service Line";
+        ServItemLine: Record "Service Item Line";
+        PostCode: Record "Post Code";
+        CurrExchRate: Record "Currency Exchange Rate";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        ServShptHeader: Record "Service Shipment Header";
+        ServInvHeader: Record "Service Invoice Header";
+        ServCrMemoHeader: Record "Service Cr.Memo Header";
+        ReservEntry: Record "Reservation Entry";
+        TempReservEntry: Record "Reservation Entry" temporary;
+        GenJournalTemplate: Record "Gen. Journal Template";
+        Salesperson: Record "Salesperson/Purchaser";
+        ServOrderMgt: Codeunit ServOrderManagement;
+        DimMgt: Codeunit DimensionManagement;
+        NoSeries: Codeunit "No. Series";
+        ServLogMgt: Codeunit ServLogManagement;
+        UserSetupMgt: Codeunit "User Setup Management";
+        NotifyCust: Codeunit "Customer-Notify by Email";
+        ServPost: Codeunit "Service-Post";
 #pragma warning disable AA0074
         Text000: Label 'You cannot delete this document. Your identification is set up to process from Responsibility Center %1 only.', Comment = '%1=User management service filter;';
 #pragma warning disable AA0470
@@ -3017,28 +3039,6 @@ table 5900 "Service Header"
         Text021: Label 'You have changed %1 on the %2, but it has not been changed on the existing service lines.\You must update the existing service lines manually.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        ServiceMgtSetup: Record "Service Mgt. Setup";
-        Cust: Record Customer;
-        ServHeader: Record "Service Header";
-        ServLine: Record "Service Line";
-        ServItemLine: Record "Service Item Line";
-        PostCode: Record "Post Code";
-        CurrExchRate: Record "Currency Exchange Rate";
-        GeneralLedgerSetup: Record "General Ledger Setup";
-        ServShptHeader: Record "Service Shipment Header";
-        ServInvHeader: Record "Service Invoice Header";
-        ServCrMemoHeader: Record "Service Cr.Memo Header";
-        ReservEntry: Record "Reservation Entry";
-        TempReservEntry: Record "Reservation Entry" temporary;
-        GenJournalTemplate: Record "Gen. Journal Template";
-        Salesperson: Record "Salesperson/Purchaser";
-        ServOrderMgt: Codeunit ServOrderManagement;
-        DimMgt: Codeunit DimensionManagement;
-        NoSeries: Codeunit "No. Series";
-        ServLogMgt: Codeunit ServLogManagement;
-        UserSetupMgt: Codeunit "User Setup Management";
-        NotifyCust: Codeunit "Customer-Notify by Email";
-        ServPost: Codeunit "Service-Post";
         CurrencyDate: Date;
         TempLinkToServItem: Boolean;
 #pragma warning disable AA0074

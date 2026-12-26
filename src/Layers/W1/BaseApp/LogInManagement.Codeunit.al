@@ -44,10 +44,10 @@ codeunit 40 LogInManagement
     end;
 
     var
-        PasswordChangeNeededErr: Label 'You must change the password before you can continue.';
         GLSetup: Record "General Ledger Setup";
         [SecurityFiltering(SecurityFilter::Filtered)]
         User: Record User;
+        PasswordChangeNeededErr: Label 'You must change the password before you can continue.';
         LogInWorkDate: Date;
         LogInDate: Date;
         LogInTime: Time;

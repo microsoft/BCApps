@@ -2738,10 +2738,10 @@ table 18 Customer
         SalesPrepmtPct: Record "Sales Prepayment %";
         SalespersonPurchaser: Record "Salesperson/Purchaser";
         CustomizedCalendarChange: Record "Customized Calendar Change";
+        Vend: Record Vendor;
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
         NoSeries: Codeunit "No. Series";
         AgrmtMgt: Codeunit "Agreement Management";
-        Vend: Record Vendor;
         MoveEntries: Codeunit MoveEntries;
         UpdateContFromCust: Codeunit "CustCont-Update";
         DimMgt: Codeunit DimensionManagement;
@@ -2811,8 +2811,8 @@ table 18 Customer
         ItemReference: Record "Item Reference";
         MyCustomer: Record "My Customer";
         StdCustSalesCode: Record "Standard Customer Sales Code";
-        CampaignTargetGrMgmt: Codeunit "Campaign Target Group Mgt";
         CustAgrmt: Record "Customer Agreement";
+        CampaignTargetGrMgmt: Codeunit "Campaign Target Group Mgt";
     begin
         CommentLine.SetRange("Table Name", CommentLine."Table Name"::Customer);
         CommentLine.SetRange("No.", "No.");

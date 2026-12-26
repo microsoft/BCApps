@@ -286,17 +286,17 @@ table 3010834 "LSV Journal Line"
     end;
 
     var
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        LSVJournal: Record "LSV Journal";
+        LSVJournalLine2: Record "LSV Journal Line";
+        Customer: Record Customer;
+        GLSetup: Record "General Ledger Setup";
         Text000: Label 'This value does not exist.';
         Text001: Label 'The %1 entry is set on hold by %2.';
         Text002: Label 'For this collection only Currency %1 is allowed.';
         Text003: Label 'This change is not allowed.';
         Text004: Label 'Delete not allowed because File has already been created.';
         Text005: Label 'Change only allowed when File has already been created.';
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        LSVJournal: Record "LSV Journal";
-        LSVJournalLine2: Record "LSV Journal Line";
-        Customer: Record Customer;
-        GLSetup: Record "General Ledger Setup";
 
     local procedure UpdateCustLedgEntry(CustLedgEntryNo: Integer; LSVNo: Integer; Caller: Integer)
     begin

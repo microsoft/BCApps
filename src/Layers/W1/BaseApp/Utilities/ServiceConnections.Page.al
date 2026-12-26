@@ -117,11 +117,11 @@ page 1279 "Service Connections"
     local procedure CallSetup()
     var
         GuidedExperience: Codeunit "Guided Experience";
-        GuidedExperienceType: Enum "Guided Experience Type";
-        RecordRef: RecordRef;
-        RecordRefVariant: Variant;
         DummyRecordID: RecordID;
         CurrentRecordId: RecordID;
+        RecordRef: RecordRef;
+        GuidedExperienceType: Enum "Guided Experience Type";
+        RecordRefVariant: Variant;
     begin
         if not SetupActive then
             exit;

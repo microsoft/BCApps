@@ -488,6 +488,7 @@ report 393 "Suggest Vendor Payments"
 
     protected var
         GenJnlLine2: Record "Gen. Journal Line";
+        DueDateOffset: DateFormula;
         LastDueDateToPayReq: Date;
         UsePaymentDisc: Boolean;
         UsePriority: Boolean;
@@ -498,7 +499,6 @@ report 393 "Suggest Vendor Payments"
         SummarizePerDimText: Text[250];
         PostingDate: Date;
         UseDueDateAsPostingDate: Boolean;
-        DueDateOffset: DateFormula;
         NextDocNo: Code[20];
         DocNoPerLine: Boolean;
 
@@ -780,8 +780,8 @@ report 393 "Suggest Vendor Payments"
     var
         GenJnlLine1: Record "Gen. Journal Line";
         DimBuf: Record "Dimension Buffer";
-        RemainingAmtAvailable: Decimal;
         RefPaymentLines: Record "Ref. Payment - Exported";
+        RemainingAmtAvailable: Decimal;
         HandledEntry: Boolean;
     begin
         TempVendorPaymentBuffer.Reset();

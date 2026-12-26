@@ -466,6 +466,9 @@ page 14940 "G/L Corr. Analysis by Dim."
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        GLCorrAnalysisView: Record "G/L Corr. Analysis View";
+        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
 #pragma warning disable AA0074
         Text002: Label 'You have not yet defined an analysis view.';
 #pragma warning restore AA0074
@@ -486,9 +489,6 @@ page 14940 "G/L Corr. Analysis by Dim."
 #pragma warning disable AA0074
         Text008: Label '1,6,,Credit Dimension 1 Filter';
 #pragma warning restore AA0074
-        GLSetup: Record "General Ledger Setup";
-        GLCorrAnalysisView: Record "G/L Corr. Analysis View";
-        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
         GLCorrAnalysisViewCode: Code[10];
         LineDimOption: Option "Debit Dimension 1","Debit Dimension 2","Debit Dimension 3","Credit Dimension 1","Credit Dimension 2","Credit Dimension 3";
         LineDimCode: Text[30];

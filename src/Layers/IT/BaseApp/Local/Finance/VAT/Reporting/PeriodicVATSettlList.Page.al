@@ -137,8 +137,8 @@ page 12216 "Periodic VAT Settl. List"
                 var
                     PeriodicVATSettlementEntry: Record "Periodic VAT Settlement Entry";
                     VATSetup: Record "VAT Setup";
-                    PeriodicVATSplit: Page "Periodic VAT Split";
                     PeriodicVATSettlement: Codeunit "Periodic VAT Settlement";
+                    PeriodicVATSplit: Page "Periodic VAT Split";
                 begin
                     VATSetup.Get();
                     VATSetup.TestField("Per Activity Code Settl. Entry");

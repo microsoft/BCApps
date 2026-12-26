@@ -18,6 +18,14 @@ codeunit 14940 "Update G/L Corr. Analysis View"
     end;
 
     var
+        GLCorrAnalysisView: Record "G/L Corr. Analysis View";
+        GLCorrEntry: Record "G/L Correspondence Entry";
+        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
+        TempGLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry" temporary;
+        GLCorrAnalysisViewFilter: Record "G/L Corr. Analysis View Filter";
+        DimSetEntry: Record "Dimension Set Entry";
+        TempDimBuf: Record "Dimension Buffer" temporary;
+        TempDimEntryBuffer: Record "Dimension Entry Buffer" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Do you want to update %1 %2?';
@@ -43,14 +51,6 @@ codeunit 14940 "Update G/L Corr. Analysis View"
         Text008: Label 'Average Speed     #5########';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLCorrAnalysisView: Record "G/L Corr. Analysis View";
-        GLCorrEntry: Record "G/L Correspondence Entry";
-        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
-        TempGLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry" temporary;
-        GLCorrAnalysisViewFilter: Record "G/L Corr. Analysis View Filter";
-        DimSetEntry: Record "Dimension Set Entry";
-        TempDimBuf: Record "Dimension Buffer" temporary;
-        TempDimEntryBuffer: Record "Dimension Entry Buffer" temporary;
         FilterIsInitialized: Boolean;
         FiltersExist: Boolean;
         MaxNumber: Integer;

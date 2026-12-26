@@ -301,6 +301,8 @@ table 14940 "G/L Corr. Analysis View"
     end;
 
     var
+        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
+        NewGLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
 #pragma warning disable AA0074
         Text000: Label 'You cannot use the same dimension twice in the same dimension group.';
 #pragma warning restore AA0074
@@ -317,8 +319,6 @@ table 14940 "G/L Corr. Analysis View"
         Text014: Label 'If you change the contents of the %1 field, the analysis view entries will be changed as well.\\Do you want to enter a new value in the %1 field?';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
-        NewGLCorrAnalysisViewEntry: Record "G/L Corr. Analysis View Entry";
 
     [Scope('OnPrem')]
     procedure ModifyDim(DimFieldName: Text[100]; DimValue: Code[20]; xDimValue: Code[20])

@@ -325,8 +325,8 @@ page 116 "G/L Registers"
 
                     trigger OnAction()
                     var
-                        CreateGLCorr: Report "Create G/L Correspondence";
                         GLEntry: Record "G/L Entry";
+                        CreateGLCorr: Report "Create G/L Correspondence";
                     begin
                         GLEntry.SetRange("Entry No.", Rec."From Entry No.", Rec."To Entry No.");
                         GLEntry.SetFilter("G/L Register No.", '0|%1', Rec."No.");

@@ -1934,9 +1934,9 @@ codeunit 136208 "Marketing Interaction"
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         Contact: Record Contact;
+        SegMgt: Codeunit SegManagement;
         ContactCard: TestPage "Contact Card";
         SalesOrderCard: TestPage "Sales Order";
-        SegMgt: Codeunit SegManagement;
     begin
         // [FEATURE] [UI] [Contact Interaction Subform]
         // [SCENARIO 386492] Action "Show Attachments" of Contact Interaction Subform opens related document
@@ -1971,9 +1971,9 @@ codeunit 136208 "Marketing Interaction"
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         Contact: Record Contact;
+        SegMgt: Codeunit SegManagement;
         ContactCard: TestPage "Contact Card";
         SalesOrderCard: TestPage "Sales Order";
-        SegMgt: Codeunit SegManagement;
     begin
         // [FEATURE] [UI] [Contact Interaction Subform]
         // [SCENARIO 386492] AssistEdit for "Title" field of Contact Interaction Subform opens related document
@@ -2545,9 +2545,9 @@ codeunit 136208 "Marketing Interaction"
         SalespersonPurchaser: Record "Salesperson/Purchaser";
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
         DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
         Segment: TestPage Segment;
         FileExtension: Text[250];
-        TempBlob: Codeunit "Temp Blob";
         InStreamVar: InStream;
         ZipEntryList: List of [Text];
     begin
@@ -2780,8 +2780,8 @@ codeunit 136208 "Marketing Interaction"
     procedure VerifyAttachmentExistsOnInteractionWhenSegmentPostedWithWordTemplatAndTwoContacts()
     var
         SegmentHeader: Record "Segment Header";
-        Segment: TestPage Segment;
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
+        Segment: TestPage Segment;
     begin
         // [SCENARIO 491599] Segment Merge Attachment not attached to all segment line contacts
         Initialize();

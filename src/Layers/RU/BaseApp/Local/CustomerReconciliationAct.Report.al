@@ -1096,12 +1096,6 @@ report 14910 "Customer - Reconciliation Act"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'There is no debt between %2 and %3 at %1', Comment = 'Must be translated: ìá %1 ¼ÑªñÒ %2 ¿ %3 ºáñ«½ªÑ¡¡«ßÔý «ÔßÒÔßÔóÒÑÔ';
-#pragma warning restore AA0074
-#pragma warning disable AA0074
-        Text001: Label '%2 debt amount to %3 is %4 (%5) %6 at %1.', Comment = 'Must be translated: ìá %1 ºáñ«½ªÑ¡¡«ßÔý %2 »ÑÓÑñ %3 ß«ßÔáó½´ÑÔ %4 (%5) %6.';
-#pragma warning restore AA0074
         GLSetup: Record "General Ledger Setup";
         CompanyInfo: Record "Company Information";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -1113,6 +1107,13 @@ report 14910 "Customer - Reconciliation Act"
         CustAgreement: Record "Customer Agreement";
         TempProcPayDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary;
         TempProcInvVendLedgEntry: Record "Vendor Ledger Entry" temporary;
+        ReconActReportHelper: Codeunit "Recon. Act Report Helper";
+#pragma warning disable AA0074
+        Text000: Label 'There is no debt between %2 and %3 at %1', Comment = 'Must be translated: ìá %1 ¼ÑªñÒ %2 ¿ %3 ºáñ«½ªÑ¡¡«ßÔý «ÔßÒÔßÔóÒÑÔ';
+#pragma warning restore AA0074
+#pragma warning disable AA0074
+        Text001: Label '%2 debt amount to %3 is %4 (%5) %6 at %1.', Comment = 'Must be translated: ìá %1 ºáñ«½ªÑ¡¡«ßÔý %2 »ÑÓÑñ %3 ß«ßÔáó½´ÑÔ %4 (%5) %6.';
+#pragma warning restore AA0074
         CurrencyCode: Code[10];
         CurrencyClaim: Text[100];
         DateFilter: Text[250];
@@ -1163,7 +1164,6 @@ report 14910 "Customer - Reconciliation Act"
         DebitTotalBalance: Decimal;
         AppliedToPayment: Boolean;
         FileName: Text;
-        ReconActReportHelper: Codeunit "Recon. Act Report Helper";
         FirstCustomer: Boolean;
         ExclAmountDebit: Decimal;
         ExclAmountCredit: Decimal;

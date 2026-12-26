@@ -132,6 +132,7 @@ codeunit 2 "Company-Initialize"
     end;
 
     var
+        StatRepSetup: Record "Statutory Report Setup";
 #pragma warning disable AA0074
         Text000: Label 'Initializing company...';
 #pragma warning restore AA0074
@@ -296,7 +297,6 @@ codeunit 2 "Company-Initialize"
 #pragma warning disable AA0074
         Text17300: Label 'TAXDEFJNL';
 #pragma warning restore AA0074
-        StatRepSetup: Record "Statutory Report Setup";
 #pragma warning disable AA0074
         Text14809: Label 'VATONCOST';
 #pragma warning restore AA0074

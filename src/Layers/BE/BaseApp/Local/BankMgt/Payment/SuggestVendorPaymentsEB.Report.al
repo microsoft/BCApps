@@ -188,11 +188,6 @@ report 2000019 "Suggest Vendor Payments EB"
     end;
 
     var
-        Text000: Label 'Please enter the Last Due Date.';
-        Text001: Label 'The Payment Discount Date is earlier then %1. Do you want to continue?';
-        Text003: Label 'The batch job was interrupted.';
-        Text004: Label 'Processing Vendors               #1########';
-        Text005: Label 'Some payments were not suggested because there are still open payments \in journal template name %1 journal batch name %2.', Comment = 'Parameter 1 - journal template name (code), 2 - journal batch name (code)';
         Vend2: Record Vendor;
         PaymJnlTemplate: Record "Payment Journal Template";
         PaymJnlBatch: Record "Paym. Journal Batch";
@@ -201,6 +196,11 @@ report 2000019 "Suggest Vendor Payments EB"
         PaymJnlLine3: Record "Payment Journal Line";
         PaymJnlLine4: Record "Payment Journal Line";
         VendLedgEntry: Record "Vendor Ledger Entry";
+        Text000: Label 'Please enter the Last Due Date.';
+        Text001: Label 'The Payment Discount Date is earlier then %1. Do you want to continue?';
+        Text003: Label 'The batch job was interrupted.';
+        Text004: Label 'Processing Vendors               #1########';
+        Text005: Label 'Some payments were not suggested because there are still open payments \in journal template name %1 journal batch name %2.', Comment = 'Parameter 1 - journal template name (code), 2 - journal batch name (code)';
         Window: Dialog;
         IncCreditMemos: Boolean;
         IncPmtDiscount: Boolean;

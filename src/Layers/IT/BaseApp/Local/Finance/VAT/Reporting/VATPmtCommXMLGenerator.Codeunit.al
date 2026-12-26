@@ -16,9 +16,9 @@ codeunit 12150 "VAT Pmt. Comm. XML Generator"
     end;
 
     var
-        IVURLTxt: Label 'urn:www.agenziaentrate.gov.it:specificheTecniche:sco:ivp', Locked = true;
         VATPmtCommDataLookup: Codeunit "VAT Pmt. Comm. Data Lookup";
         XMLDOMManagement: Codeunit "XML DOM Management";
+        IVURLTxt: Label 'urn:www.agenziaentrate.gov.it:specificheTecniche:sco:ivp', Locked = true;
 
     [Scope('OnPrem')]
     procedure SetVATPmtCommDataLookup(VATPmtCommDataLookupValue: Codeunit "VAT Pmt. Comm. Data Lookup")

@@ -734,6 +734,16 @@ report 11383 "ExportElecPayments - Word"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        BankAccount: Record "Bank Account";
+        Customer: Record Customer;
+        CustBankAccount: Record "Customer Bank Account";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendBankAccount: Record "Vendor Bank Account";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        Vendor: Record Vendor;
+        FormatAddress: Codeunit "Format Address";
         AccountTypeErr: Label 'For Electronic Payments, the %1 must be %2 or %3.', Comment = '%1=Balance account type,%2=Customer table caption,%3=Vendor table caption';
         CopyLoopLbl: Label '- COPY';
         CannotVoidQst: Label 'Warning:  Transactions cannot be financially voided when Force Doc. Balance is set to No in the Journal Template.  Do you want to continue anyway?';
@@ -751,16 +761,6 @@ report 11383 "ExportElecPayments - Word"
         DiscountTaken_Control38CaptionLbl: Label 'Discount Taken';
         AmountPaid_Control43CaptionLbl: Label 'Amount Paid';
         Text004Lbl: Label 'Unapplied Amount';
-        CompanyInformation: Record "Company Information";
-        GenJournalTemplate: Record "Gen. Journal Template";
-        BankAccount: Record "Bank Account";
-        Customer: Record Customer;
-        CustBankAccount: Record "Customer Bank Account";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendBankAccount: Record "Vendor Bank Account";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        Vendor: Record Vendor;
-        FormatAddress: Codeunit "Format Address";
         ExportAmount: Decimal;
         BankAccountIs: Option Acnt,BalAcnt;
         NoCopies: Integer;

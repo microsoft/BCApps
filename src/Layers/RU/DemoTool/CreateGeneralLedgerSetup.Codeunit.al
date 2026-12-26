@@ -83,6 +83,7 @@ codeunit 101098 "Create General Ledger Setup"
         "Create No. Series": Codeunit "Create No. Series";
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
         GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
+        Translate: Codeunit "Translate Accounting";
         XDEPARTMENT: Label 'DEPARTMENT';
         XPROJECT: Label 'PROJECT';
         XCUSTOMERGROUP: Label 'CUSTOMERGROUP';
@@ -111,7 +112,6 @@ codeunit 101098 "Create General Ledger Setup"
         XVATSalesLedger: Label 'VAT Sales Ledger';
         XANALYTCARD: Label 'ANALYTCARD';
         XAnalyticAccountCard: Label 'Analytic Account Card';
-        Translate: Codeunit "Translate Accounting";
         XBANKPO: Label 'BANK-PO';
         XBankPaymentOrder: Label 'Bank Payment Order';
         XCO3: Label 'CASH-CO3';

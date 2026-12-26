@@ -26,15 +26,15 @@ codeunit 144018 "ERM REFINV"
     end;
 
     var
-        UnexpectedErr: Label 'Expected value is different from Actual value.';
-        PostSaleslCreditMemoCap: Label 'Post Sales Credit Memo %1.';
-        JobQueueEntryErr: Label 'The Job Queue Entry for Sales Credit Memo as result of batch posting has not been created.';
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        UnexpectedErr: Label 'Expected value is different from Actual value.';
+        PostSaleslCreditMemoCap: Label 'Post Sales Credit Memo %1.';
+        JobQueueEntryErr: Label 'The Job Queue Entry for Sales Credit Memo as result of batch posting has not been created.';
 
     [Test]
     [HandlerFunctions('CopySalesDocumentRequestPageHandler')]

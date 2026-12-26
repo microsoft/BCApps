@@ -305,12 +305,12 @@
     end;
 
     var
-        XSalesTaxPayable: Label 'Sales Tax Payable';
-        XTaxes: Label 'Taxes';
-        XNONTAXABLE: Label 'NONTAXABLE';
         DemoDataSetup: Record "Demo Data Setup";
         Adjust: Codeunit "Make Adjustments";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        XSalesTaxPayable: Label 'Sales Tax Payable';
+        XTaxes: Label 'Taxes';
+        XNONTAXABLE: Label 'NONTAXABLE';
         XBALANCESHEET: Label 'BALANCE SHEET';
         XASSETS: Label 'ASSETS';
         XFixedAssets: Label 'Fixed Assets';

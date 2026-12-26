@@ -80,6 +80,7 @@ report 12453 "Return Prepayment"
         CustLedgEntry: Record "Cust. Ledger Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
         CVLedgEntryBuf: Record "CV Ledger Entry Buffer";
+        VATPrepmtPost: Codeunit "VAT Prepayment-Post";
         PostingType: Option "Set as Prepayment","Reset as Payment";
         PostingDate: Date;
         DocumentNo: Code[20];
@@ -94,7 +95,6 @@ report 12453 "Return Prepayment"
         Text12402: Label 'Payment %1 on %2 was successfully posted.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        VATPrepmtPost: Codeunit "VAT Prepayment-Post";
         EntryType: Option Sale,Purchase;
         Correction: Boolean;
 

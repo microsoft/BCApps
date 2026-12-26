@@ -42,6 +42,7 @@ codeunit 1620 "PEPPOL Validation"
 
     var
         ConfirmManagement: Codeunit "Confirm Management";
+        PEPPOLManagement: Codeunit "PEPPOL Management";
         OutsideScopeVATBreakdowns: Dictionary of [Text, Text];
 #pragma warning disable AA0470
         WrongLengthErr: Label 'should be %1 characters long';
@@ -52,7 +53,6 @@ codeunit 1620 "PEPPOL Validation"
         MissingCustGLNOrVATRegNoErr: Label 'You must specify either GLN or VAT Registration No. for Customer %1.';
 #pragma warning restore AA0470
         MissingCompInfGLNOrVATRegNoErr: Label 'You must specify either GLN or VAT Registration No. in %1.', Comment = '%1=Company Information';
-        PEPPOLManagement: Codeunit "PEPPOL Management";
         NegativeUnitPriceErr: Label 'The unit price is negative in %1. It cannot be negative if you want to send the posted document as an electronic document. \\Do you want to continue?', Comment = '%1 - record ID';
         VatMustBeZeroForCategoryErr: Label 'VAT % must be 0 for tax category code %1', Comment = '%1 - Tax Category code';
         OnlyOneOCategoryVatPostingSetupErr: Label 'There can be only one tax subtotal present on invoice used with "Not subject to VAT" (O) tax category.';

@@ -1222,9 +1222,9 @@ codeunit 144101 "ERM G/L Reports"
 
     local procedure RunCustomerAccountingCard(CustomerNo: Code[20]; GLAccountNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Customer: Record Customer;
         CustomerAccountingCard: Report "Customer Accounting Card";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -1243,9 +1243,9 @@ codeunit 144101 "ERM G/L Reports"
 
     local procedure RunCustomerGLTurnover(GLAccountNo: Code[20]; ReportDate: Date; SkipZeroLines: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Customer: Record Customer;
         CustomerGLTurnover: Report "Customer G/L Turnover";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryVariableStorage.Enqueue(SkipZeroLines);
@@ -1273,8 +1273,8 @@ codeunit 144101 "ERM G/L Reports"
 
     local procedure RunVendorGLTurnover(GLAccountNo: Code[20]; ReportDate: Date)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Vendor: Record Vendor;
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());

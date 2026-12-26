@@ -508,16 +508,16 @@ page 28092 "Post Dated Checks-Purchases"
     end;
 
     var
-        Text001: Label 'Are you sure you want to create Cash Journal Lines?';
-        Text002: Label 'There are %1 check(s) to bank.';
-        VendorNo: Code[250];
         Vendor: Record Vendor;
         PostDatedCheck: Record "Post Dated Check Line";
         GLAccount: Record "G/L Account";
-        VendorList: Page "Vendor List";
         CreateInstallments: Report "Create Check Installments";
         PostDatedCheckMgt: Codeunit PostDatedCheckMgt;
         FilterTokens: Codeunit "Filter Tokens";
+        VendorList: Page "Vendor List";
+        Text001: Label 'Are you sure you want to create Cash Journal Lines?';
+        Text002: Label 'There are %1 check(s) to bank.';
+        VendorNo: Code[250];
         CountCheck: Integer;
         LineCount: Integer;
         VendorBalance: Decimal;

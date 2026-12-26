@@ -635,10 +635,10 @@ page 10026 "Sales Order Shipment"
     end;
 
     var
-        Text000: Label 'Unable to run this function while in View mode.';
         SalesLine: Record "Sales Line";
         ReportPrint: Codeunit "Test Report-Print";
         UserMgt: Codeunit "User Setup Management";
+        Text000: Label 'Unable to run this function while in View mode.';
         Text001: Label 'There are non posted Prepayment Amounts on %1 %2.';
         Text002: Label 'There are unpaid Prepayment Invoices related to %1 %2.';
         "Posting DateEditable": Boolean;

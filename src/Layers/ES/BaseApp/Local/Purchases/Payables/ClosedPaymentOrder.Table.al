@@ -150,10 +150,10 @@ table 7000022 "Closed Payment Order"
     end;
 
     var
-        Text1100000: Label 'untitled';
         ClosedPmtOrd: Record "Closed Payment Order";
         ClosedDoc: Record "Closed Cartera Doc.";
         BGPOCommentLine: Record "BG/PO Comment Line";
+        Text1100000: Label 'untitled';
 
     [Scope('OnPrem')]
     procedure PrintRecords(ShowRequestForm: Boolean)

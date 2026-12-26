@@ -224,6 +224,7 @@ table 17312 "Tax Calc. Term Formula"
 
     var
         TaxCalcTermFormula: Record "Tax Calc. Term Formula";
+        TaxCalcSection: Record "Tax Calc. Section";
 #pragma warning disable AA0074
         Text000: Label 'Operation must be + or -.';
 #pragma warning restore AA0074
@@ -233,7 +234,6 @@ table 17312 "Tax Calc. Term Formula"
 #pragma warning disable AA0074
         Text002: Label 'Operation must be Compare.';
 #pragma warning restore AA0074
-        TaxCalcSection: Record "Tax Calc. Section";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'cannot be %1 if Account Type is %2.';

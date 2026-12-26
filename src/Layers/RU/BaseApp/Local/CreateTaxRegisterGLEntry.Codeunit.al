@@ -8,13 +8,13 @@ codeunit 17203 "Create Tax Register GL Entry"
     end;
 
     var
+        TaxRegSetup: Record "Tax Register Setup";
+        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text21000900: Label 'Search Table    #4############################\Begin period    #1##########\End period      #2##########\@3@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxRegSetup: Record "Tax Register Setup";
-        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 #pragma warning disable AA0074
         Text21000901: Label 'Illegal filter setting.';
 #pragma warning restore AA0074

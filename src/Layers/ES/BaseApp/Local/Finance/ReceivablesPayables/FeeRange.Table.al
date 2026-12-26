@@ -79,15 +79,6 @@ table 7000019 "Fee Range"
     }
 
     var
-        Text1100000: Label 'untitled';
-        Text1100001: Label 'CollExpenses';
-        Text1100002: Label 'Out of Range';
-        Text1100003: Label 'DiscExpenses';
-        Text1100004: Label 'DiscInterests';
-        Text1100005: Label 'RejExpenses';
-        Text1100006: Label 'PmtOrdCollExpenses';
-        Text1100007: Label 'RiskFactExpenses';
-        Text1100008: Label 'UnriskFactExpenses';
         Currency: Record Currency;
         OperationFee: Record "Operation Fee";
         DiscExpenses: Record "BG/PO Post. Buffer" temporary;
@@ -97,6 +88,15 @@ table 7000019 "Fee Range"
         PmtOrdCollExpenses: Record "BG/PO Post. Buffer" temporary;
         RiskFactExpenses: Record "BG/PO Post. Buffer" temporary;
         UnriskFactExpenses: Record "BG/PO Post. Buffer" temporary;
+        Text1100000: Label 'untitled';
+        Text1100001: Label 'CollExpenses';
+        Text1100002: Label 'Out of Range';
+        Text1100003: Label 'DiscExpenses';
+        Text1100004: Label 'DiscInterests';
+        Text1100005: Label 'RejExpenses';
+        Text1100006: Label 'PmtOrdCollExpenses';
+        Text1100007: Label 'RiskFactExpenses';
+        Text1100008: Label 'UnriskFactExpenses';
         Initialized: Boolean;
         TotalDiscExpensesAmt: Decimal;
         InitDiscExpensesAmt: Decimal;

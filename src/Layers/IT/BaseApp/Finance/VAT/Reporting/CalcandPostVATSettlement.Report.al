@@ -1050,6 +1050,9 @@ report 20 "Calc. and Post VAT Settlement"
         GLSetup: Record "General Ledger Setup";
         ActivityCode: Record "Activity Code";
         VATSetup: Record "VAT Setup";
+        Data: Record Date;
+        GLAccPosRounding: Record "G/L Account";
+        GLAccNegRounding: Record "G/L Account";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         PrintVATEntries: Boolean;
         NextVATEntryNo: BigInteger;
@@ -1066,9 +1069,6 @@ report 20 "Calc. and Post VAT Settlement"
         UseAmtsInAddCurr: Boolean;
         HeaderText: Text[30];
         CountryRegionFilter: Text;
-        Data: Record Date;
-        GLAccPosRounding: Record "G/L Account";
-        GLAccNegRounding: Record "G/L Account";
         VATPeriod: Code[10];
         VATBusPostingGroup: Code[20];
         VATProdPostingGroup: Code[20];

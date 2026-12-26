@@ -177,12 +177,12 @@ codeunit 10701 "Elect. Pmts Management"
     procedure GetTransferType(AccNo: Code[20]; Amount: Decimal; var TransferType: Option National,International,Special; UpdateFromPosting: Boolean)
     var
         CompanyInfo: Record "Company Information";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
         OriginResident: Boolean;
         PayeeResident: Boolean;
         LowAmount: Boolean;
         Domestic: Boolean;
-        Vendor: Record Vendor;
-        VendorBankAccount: Record "Vendor Bank Account";
     begin
         CompanyInfo.Get();
         CompanyInfo.TestField("Country/Region Code");

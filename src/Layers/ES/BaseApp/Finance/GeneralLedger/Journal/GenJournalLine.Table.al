@@ -4171,33 +4171,6 @@ table 81 "Gen. Journal Line"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label '%1 or %2 must be a G/L Account or Bank Account.', Comment = '%1=Account Type,%2=Balance Account Type';
-#pragma warning disable AA0470
-        Text001: Label 'You must not specify %1 when %2 is %3.';
-        Text002: Label 'cannot be specified without %1';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
-        ChangeCurrencyQst: Label 'The Currency Code in the Gen. Journal Line will be changed from %1 to %2.\\Do you want to continue?', Comment = '%1=FromCurrencyCode, %2=ToCurrencyCode';
-        UpdateInterruptedErr: Label 'The update has been interrupted to respect the warning.';
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text006: Label 'The %1 option can only be used internally in the system.';
-#pragma warning restore AA0470
-        Text007: Label '%1 or %2 must be a bank account.', Comment = '%1=Account Type,%2=Balance Account Type';
-#pragma warning disable AA0470
-        Text008: Label ' must be 0 when %1 is %2.';
-#pragma warning restore AA0470
-        Text009: Label 'LCY';
-#pragma warning disable AA0470
-        Text010: Label '%1 must be %2 or %3.';
-        Text011: Label '%1 must be negative.';
-        Text012: Label '%1 must be positive.';
-        Text013: Label 'The %1 must not be more than %2.';
-#pragma warning restore AA0470
-        WrongJobQueueStatus: Label 'Journal line cannot be modified because it has been scheduled for posting.';
-#pragma warning restore AA0074
-        RenumberDocNoQst: Label 'If you have many documents it can take time to sort them, and %1 might perform slowly during the process. In those cases we suggest that you sort them during non-working hours. Do you want to continue?', Comment = '%1= Business Central';
         [SecurityFiltering(SecurityFilter::Filtered)]
         GenJnlTemplate: Record "Gen. Journal Template";
         [SecurityFiltering(SecurityFilter::Filtered)]
@@ -4230,6 +4203,34 @@ table 81 "Gen. Journal Line"
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         NoSeriesBatch: Codeunit "No. Series - Batch";
+        ElectPmtMgmt: Codeunit "Elect. Pmts Management";
+#pragma warning disable AA0074
+        Text000: Label '%1 or %2 must be a G/L Account or Bank Account.', Comment = '%1=Account Type,%2=Balance Account Type';
+#pragma warning disable AA0470
+        Text001: Label 'You must not specify %1 when %2 is %3.';
+        Text002: Label 'cannot be specified without %1';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
+        ChangeCurrencyQst: Label 'The Currency Code in the Gen. Journal Line will be changed from %1 to %2.\\Do you want to continue?', Comment = '%1=FromCurrencyCode, %2=ToCurrencyCode';
+        UpdateInterruptedErr: Label 'The update has been interrupted to respect the warning.';
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text006: Label 'The %1 option can only be used internally in the system.';
+#pragma warning restore AA0470
+        Text007: Label '%1 or %2 must be a bank account.', Comment = '%1=Account Type,%2=Balance Account Type';
+#pragma warning disable AA0470
+        Text008: Label ' must be 0 when %1 is %2.';
+#pragma warning restore AA0470
+        Text009: Label 'LCY';
+#pragma warning disable AA0470
+        Text010: Label '%1 must be %2 or %3.';
+        Text011: Label '%1 must be negative.';
+        Text012: Label '%1 must be positive.';
+        Text013: Label 'The %1 must not be more than %2.';
+#pragma warning restore AA0470
+        WrongJobQueueStatus: Label 'Journal line cannot be modified because it has been scheduled for posting.';
+#pragma warning restore AA0074
+        RenumberDocNoQst: Label 'If you have many documents it can take time to sort them, and %1 might perform slowly during the process. In those cases we suggest that you sort them during non-working hours. Do you want to continue?', Comment = '%1= Business Central';
         Window: Dialog;
         DeferralDocType: Enum "Deferral Document Type";
         CurrencyCode: Code[10];
@@ -4251,7 +4252,6 @@ table 81 "Gen. Journal Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         GLSetupRead: Boolean;
-        ElectPmtMgmt: Codeunit "Elect. Pmts Management";
         Text1100100: Label '% cannot be applied, since it is included in a payment order.';
         ExportAgainQst: Label 'One or more of the selected lines have already been exported. Do you want to export them again?';
         NothingToExportErr: Label 'There is nothing to export.';

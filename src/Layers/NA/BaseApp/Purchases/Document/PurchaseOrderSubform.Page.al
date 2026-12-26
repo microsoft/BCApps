@@ -1645,11 +1645,11 @@ page 54 "Purchase Order Subform"
         TempOptionLookupBuffer: Record "Option Lookup Buffer" temporary;
         TransferExtendedText: Codeunit "Transfer Extended Text";
         PurchAvailabilityMgt: Codeunit "Purch. Availability Mgt.";
+        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
+        DocumentTotals: Codeunit "Document Totals";
 #pragma warning disable AA0074
         Text001: Label 'You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
 #pragma warning restore AA0074
-        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
-        DocumentTotals: Codeunit "Document Totals";
         AmountWithDiscountAllowed: Decimal;
         TypeAsText: Text[30];
         ItemChargeStyleExpression: Text;

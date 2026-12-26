@@ -114,14 +114,14 @@ codeunit 11000010 "Check SEPA ISO20022"
     end;
 
     var
-        Text001: Label '%1 must be entered in %2.';
-        Text002: Label '%1 must not exceed 11 characters.';
         Country: Record "Country/Region";
-        Text003: Label '%1 cannot be %2 for %3:%4 of %5:%6.';
         BankAcc: Record "Bank Account";
-        Text004: Label '%1 must be entered for %2:%3.';
         CompanyInfo: Record "Company Information";
         FreelyTransferableMaximum: Record "Freely Transferable Maximum";
+        Text001: Label '%1 must be entered in %2.';
+        Text002: Label '%1 must not exceed 11 characters.';
+        Text003: Label '%1 cannot be %2 for %3:%4 of %5:%6.';
+        Text004: Label '%1 must be entered for %2:%3.';
         Text005: Label '%1 exceeds the maximum limit, %2 must be entered. The default value is ''goods''.';
         Text006: Label '%1 is transito trade, %2 and %3 must be filled in.';
         Text007: Label '%1 is invisible- and capital transactions, %2 must be filled in.';

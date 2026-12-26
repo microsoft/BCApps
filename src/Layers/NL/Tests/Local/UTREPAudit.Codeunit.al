@@ -37,9 +37,9 @@ codeunit 144004 "UT REP Audit"
     var
         Assert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        FileManagement: Codeunit "File Management";
         DialogErr: Label 'Dialog';
         TestFieldErr: Label 'TestField';
-        FileManagement: Codeunit "File Management";
 
     [Test]
     [HandlerFunctions('TaxAuthorityAuditFileReqestPageHandler')]

@@ -8,11 +8,11 @@ codeunit 161308 "Create Contribution Brackets"
     end;
 
     var
+        ContributionBracket: Record "Contribution Bracket";
         XxA2000P: Label 'A2000P';
         XBracketsYear2000: Label 'Brackets Year 2000';
         XxA2000V: Label 'A2000V';
         XBracketsYear2000Lawy: Label 'Brackets Year 2000 Lawy.';
-        ContributionBracket: Record "Contribution Bracket";
 
     procedure InsertData("Code": Code[10]; Description: Text[30]; ContributionType: Option)
     begin

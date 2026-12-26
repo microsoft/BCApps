@@ -12,13 +12,13 @@ codeunit 101732 "Create Item Budget Name"
 
     var
         ItemBudgetName: Record "Item Budget Name";
+        DemoDataSetup: Record "Demo Data Setup";
         XBUDGET: Label 'BUDGET';
         XDEFAULT: Label 'DEFAULT';
         XCUSTOMERGROUP: Label 'CUSTOMERGROUP';
         XSALESPERSON: Label 'SALESPERSON';
         XCustomerBudget: Label 'Customer Budget';
         XDefaultbudget: Label 'Default budget';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(AnalysisArea: Option Sales,Purchase,Inventory; Name: Code[10]; Description: Text[80]; Blocked: Boolean; BudgetDim1Code: Code[20]; BudgetDim2Code: Code[20]; BudgetDim3Code: Code[20])
     begin

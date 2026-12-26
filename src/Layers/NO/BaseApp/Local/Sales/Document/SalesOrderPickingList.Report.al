@@ -522,10 +522,6 @@ report 10606 "Sales Order Picking List"
     end;
 
     var
-        Text000: Label 'Salesperson';
-        Text003: Label 'COPY', Comment = 'copy';
-        Text004: Label 'Picking List %1';
-        PageCaptionLbl: Label 'Page';
         GLSetup: Record "General Ledger Setup";
         ShipmentMethod: Record "Shipment Method";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -535,6 +531,10 @@ report 10606 "Sales Order Picking List"
         DimSetEntry: Record "Dimension Set Entry";
         GlobalLanguage: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
+        Text000: Label 'Salesperson';
+        Text003: Label 'COPY', Comment = 'copy';
+        Text004: Label 'Picking List %1';
+        PageCaptionLbl: Label 'Page';
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];

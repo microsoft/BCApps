@@ -398,9 +398,9 @@ report 321 "Vendor - Balance to Date"
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         TempCurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         TempCurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
+        AutoFormat: Codeunit "Auto Format";
         VendorLedgerEntriesIncluded: Dictionary of [BigInteger, Boolean];
         ClosingEntryPostingDates: Dictionary of [BigInteger, Date];
-        AutoFormat: Codeunit "Auto Format";
         PrintAmountInLCY: Boolean;
         PrintOnePrPage: Boolean;
         VendFilter: Text;

@@ -118,12 +118,12 @@ table 26572 "XML Element Expression Line"
     var
         StatutoryReport: Record "Statutory Report";
         XMLElementLine: Record "XML Element Line";
+        StatutoryReportSetup: Record "Statutory Report Setup";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'Expression cannot be modified because %1 %2 contains report data.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        StatutoryReportSetup: Record "Statutory Report Setup";
 
     [Scope('OnPrem')]
     procedure UpdateReferences()

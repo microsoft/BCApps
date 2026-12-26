@@ -2187,9 +2187,9 @@ table 23 Vendor
         SalespersonPurchaser: Record "Salesperson/Purchaser";
         CustomizedCalendarChange: Record "Customized Calendar Change";
         VendAgrmt: Record "Vendor Agreement";
+        Cust: Record Customer;
         AgrmtMgt: Codeunit "Agreement Management";
         NoSeries: Codeunit "No. Series";
-        Cust: Record Customer;
         MoveEntries: Codeunit MoveEntries;
         UpdateContFromVend: Codeunit "VendCont-Update";
         DimMgt: Codeunit DimensionManagement;

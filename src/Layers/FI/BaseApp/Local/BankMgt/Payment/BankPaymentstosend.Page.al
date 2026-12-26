@@ -333,9 +333,9 @@ page 32000006 "Bank Payments to send"
         PurchSetup: Record "Purchases & Payables Setup";
         CreateLMPFile: Report "Export Ref. Payment -  LMP";
         CreateLUMFile: Report "Export Ref. Payment -  LUM";
+        CreateRefPmtSuggestion: Report "Suggest Bank Payments";
         RefPmtMgt: Codeunit "Ref. Payment Management";
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        CreateRefPmtSuggestion: Report "Suggest Bank Payments";
         TotalAmountLCY: Decimal;
         Text001: Label 'Do you want to create the payment file?';
         Text002: Label 'Do you want to combine foreign payments?';

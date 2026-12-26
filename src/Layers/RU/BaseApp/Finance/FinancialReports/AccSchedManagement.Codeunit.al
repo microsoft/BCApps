@@ -39,6 +39,16 @@ codeunit 8 AccSchedManagement
     end;
 
     var
+        AccSchedName: Record "Acc. Schedule Name";
+        AccountScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayoutName: Record "Column Layout Name";
+        TempAccSchedCellValue: Record "Acc. Sched. Cell Value" temporary;
+        CurrExchRate: Record "Currency Exchange Rate";
+        GLSetup: Record "General Ledger Setup";
+        AddRepCurrency: Record Currency;
+        AnalysisView: Record "Analysis View";
+        MatrixMgt: Codeunit "Matrix Management";
+        AccountingPeriodMgt: Codeunit "Accounting Period Mgt.";
 #pragma warning disable AA0074
         Text000: Label 'DEFAULT';
 #pragma warning restore AA0074
@@ -58,16 +68,6 @@ codeunit 8 AccSchedManagement
         Text017Txt: Label 'The error occurred when the program tried to calculate:\';
         Text018Txt: Label 'Acc. Sched. Line: Row No. = %1, Line No. = %2, Totaling = %3\', Comment = '%1 = Row No., %2= Line No., %3 = Totaling';
         Text019Txt: Label 'Acc. Sched. Column: Column No. = %1, Line No. = %2, Formula  = %3', Comment = '%1 = Column No., %2= Line No., %3 = Formula';
-        AccSchedName: Record "Acc. Schedule Name";
-        AccountScheduleLine: Record "Acc. Schedule Line";
-        ColumnLayoutName: Record "Column Layout Name";
-        TempAccSchedCellValue: Record "Acc. Sched. Cell Value" temporary;
-        CurrExchRate: Record "Currency Exchange Rate";
-        GLSetup: Record "General Ledger Setup";
-        AddRepCurrency: Record Currency;
-        AnalysisView: Record "Analysis View";
-        MatrixMgt: Codeunit "Matrix Management";
-        AccountingPeriodMgt: Codeunit "Accounting Period Mgt.";
         AnalysisViewRead: Boolean;
         DimPerspectiveRead: Boolean;
         StartDate: Date;

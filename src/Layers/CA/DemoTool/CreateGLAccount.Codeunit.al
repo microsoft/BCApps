@@ -331,7 +331,10 @@ codeunit 101015 "Create G/L Account"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         GetGLNoName: Codeunit "Get G/L Account No. and Name";
+        Adjust: Codeunit "Make Adjustments";
+        GLAccIndent: Codeunit "G/L Account-Indent";
         XTaxes: Label 'Taxes';
         XOtherMarketableSecurities: Label 'Other Marketable Securities';
         XTaxesPayables: Label 'Taxes Payables';
@@ -358,9 +361,6 @@ codeunit 101015 "Create G/L Account"
         XExtraordinaryItems: Label 'Extraordinary Items';
         XExtraordinaryItemsTotal: Label 'Extraordinary Items, Total';
         XNONTAXABLE: Label 'NONTAXABLE';
-        DemoDataSetup: Record "Demo Data Setup";
-        Adjust: Codeunit "Make Adjustments";
-        GLAccIndent: Codeunit "G/L Account-Indent";
         XTAXABLE: Label 'TAXABLE';
         XASSETS: Label 'ASSETS';
         XFixedAssets: Label 'Fixed Assets';

@@ -146,6 +146,9 @@ codeunit 117528 "Create Item (serv)"
         Item: Record Item;
         ItemUnitOfMeasure: Record "Item Unit of Measure";
         DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
+        CreatePurchHeader: Codeunit "Create Purchase Header";
+        CreatePurchLine: Codeunit "Create Purchase Line";
         XComputerIII533MHzlc: Label 'Computer III 533 MHz';
         XDESKTOP: Label 'DESKTOP';
         XFREEENTRY: Label 'FREEENTRY';
@@ -253,10 +256,7 @@ codeunit 117528 "Create Item (serv)"
         XServerEnterprisePackagelc: Label 'Server - Enterprise Package';
         XSERVERENTERPRISEPACKAGE: Label 'SERVER - ENTERPRISE PACKAGE';
         XNETWCARD: Label 'NETWCARD';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XGOODS20: Label 'GOODS20', Comment = 'GOODS20';
-        CreatePurchHeader: Codeunit "Create Purchase Header";
-        CreatePurchLine: Codeunit "Create Purchase Line";
         InvoiceNo: Code[20];
         XBLUE: Label 'BLUE';
         XVLE: Label 'VLE';

@@ -414,6 +414,10 @@ report 10126 "Return Order Confirm"
         CompanyInformation: Record "Company Information";
         RespCenter: Record "Responsibility Center";
         LanguageMgt: Codeunit Language;
+        PurchasePrinted: Codeunit "Purch.Header-Printed";
+        FormatAddress: Codeunit "Format Address";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        SegManagement: Codeunit SegManagement;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -426,10 +430,6 @@ report 10126 "Return Order Confirm"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchasePrinted: Codeunit "Purch.Header-Printed";
-        FormatAddress: Codeunit "Format Address";
-        ArchiveManagement: Codeunit ArchiveManagement;
-        SegManagement: Codeunit SegManagement;
         ArchiveDocument: Boolean;
         LogInteraction: Boolean;
         Text000: Label 'COPY';

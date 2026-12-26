@@ -1070,10 +1070,6 @@ report 10710 "Make 349 Declaration"
     end;
 
     var
-        Text1100000: Label 'Incorrect Fiscal Year.';
-        Text1100001: Label 'Contact name must be entered.';
-        Text1100002: Label 'Contact telephone must be entered.';
-        Text1100003: Label 'Receipt number must be entered.';
         CompanyInfo: Record "Company Information";
         CustEntries: Record "Cust. Ledger Entry";
         CustEntries2: Record "Cust. Ledger Entry";
@@ -1090,10 +1086,16 @@ report 10710 "Make 349 Declaration"
         TempPurchInvLines: Record "Purch. Inv. Line" temporary;
         NoTaxableMgt: Codeunit "No Taxable Mgt.";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        CVWarning349: Page "Customer/Vendor Warnings 349";
+        StartDateFormula: DateFormula;
+        EndDateFormula: DateFormula;
+        Text1100000: Label 'Incorrect Fiscal Year.';
+        Text1100001: Label 'Contact name must be entered.';
+        Text1100002: Label 'Contact telephone must be entered.';
+        Text1100003: Label 'Receipt number must be entered.';
         ESReport349Tok: Label 'ES Create Report 349', Locked = true;
         TextList: List of [Text];
         OutFile: File;
-        CVWarning349: Page "Customer/Vendor Warnings 349";
         FiscalYear: Code[4];
         RectFiscalYear: Code[4];
         ContactTelephone: Code[9];
@@ -1169,8 +1171,6 @@ report 10710 "Make 349 Declaration"
         NoTaxableAmountEUService: Decimal;
         Idx: Option ,E,M,H;
         ReportFileName: Text;
-        StartDateFormula: DateFormula;
-        EndDateFormula: DateFormula;
 
     [Scope('OnPrem')]
     procedure FormatTextAmt(Amount: Decimal): Text[15]

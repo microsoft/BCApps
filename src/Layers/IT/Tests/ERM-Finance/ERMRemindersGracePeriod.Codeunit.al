@@ -165,9 +165,9 @@ codeunit 134376 "ERM Reminders - Grace Period"
     var
         Customer: Record Customer;
         ReminderLevel: Record "Reminder Level";
+        FirstGracePeriod: DateFormula;
         PostedInvoiceNo: Code[20];
         ReminderDate: Date;
-        FirstGracePeriod: DateFormula;
     begin
         // Check that no Reminder Lines exists after Suggesting Lines on a Date after Both Level Grace Period ends.
         // SecondLevelReminder(NextLevelGracePeriod::"Both Periods");
@@ -296,9 +296,9 @@ codeunit 134376 "ERM Reminders - Grace Period"
     var
         Customer: Record Customer;
         ReminderLevel: Record "Reminder Level";
+        DateDifference: DateFormula;
         ReminderDate: Date;
         ReminderDate2: Date;
-        DateDifference: DateFormula;
     begin
         // Setup: Create and Post Sales Invoice. Create and Issue Level 1 Reminder.
         PostedInvoiceNo := CreateAndIssueFirstReminder(Customer, ReminderLevel);

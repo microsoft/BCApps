@@ -7,14 +7,14 @@ codeunit 101997 "Create Item Template"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
-        xItemDescrTxt: Label 'Item', Comment = 'Translate.';
         Item: Record Item;
+        CreateTemplateHelper: Codeunit "Create Template Helper";
+        xItemDescrTxt: Label 'Item', Comment = 'Translate.';
         xItemNoTaxDescrTxt: Label 'Item No Sales Tax', Comment = 'Translate.';
         xServiceDescTxt: Label 'Service', Comment = 'Translate.';
         xServiceNoTaxDescTxt: Label 'Service No Sales Tax', Comment = 'Translate.';
         xBaseUOMPCSTxt: Label 'PCS', Comment = 'translate';
         xBaseUOMHourTxt: Label 'Hour', Comment = 'translate';
-        CreateTemplateHelper: Codeunit "Create Template Helper";
         XOfficefurniture: Label 'Office furniture';
         XMiscellaneous: Label 'Miscellaneous';
         InventoryConditionTxt: Label '<?xml version="1.0" encoding="utf-8" standalone="yes"?><ReportParameters><DataItems><DataItem name="Table27">VERSION(1) SORTING(Field1) where(Field10=1(0))</DataItem></DataItems></ReportParameters>', Locked = true;

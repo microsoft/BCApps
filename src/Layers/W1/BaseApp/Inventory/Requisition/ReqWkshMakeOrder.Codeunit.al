@@ -42,20 +42,6 @@ codeunit 333 "Req. Wksh.-Make Order"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'Worksheet Name                     #1##########\\';
-        Text001: Label 'Checking worksheet lines           #2######\';
-        Text002: Label 'Creating purchase orders           #3######\';
-        Text003: Label 'Creating purchase lines            #4######\';
-        Text004: Label 'Updating worksheet lines           #5######';
-        Text005: Label 'Deleting worksheet lines           #5######';
-#pragma warning restore AA0470
-        Text006: Label '%1 on sales order %2 is already associated with purchase order %3.', Comment = '%1 = number of item, %2 = number of document, %3 = number of purchase order';
-        Text007: Label '<Month Text>', Locked = true;
-        Text008: Label 'The combination of dimensions used in %1 %2, %3, %4 is blocked. %5', Comment = '%1 = table caption, %2 = worksheet template name, %3 = journal batch name, %4 = number of line, %5 = error of dimension combination';
-        Text009: Label 'A dimension used in %1 %2, %3, %4 has caused an error. %5', Comment = '%1 = table caption, %2 = worksheet template name, %3 = journal batch name, %4 = number of line, %5 = error of dimension posting value';
-#pragma warning restore AA0074
         PurchSetup: Record "Purchases & Payables Setup";
         ReqTemplate: Record "Req. Wksh. Template";
         ReqWkshName: Record "Requisition Wksh. Name";
@@ -76,6 +62,20 @@ codeunit 333 "Req. Wksh.-Make Order"
         ReqLineReserve: Codeunit "Req. Line-Reserve";
         UOMMgt: Codeunit "Unit of Measure Management";
         DimMgt: Codeunit DimensionManagement;
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'Worksheet Name                     #1##########\\';
+        Text001: Label 'Checking worksheet lines           #2######\';
+        Text002: Label 'Creating purchase orders           #3######\';
+        Text003: Label 'Creating purchase lines            #4######\';
+        Text004: Label 'Updating worksheet lines           #5######';
+        Text005: Label 'Deleting worksheet lines           #5######';
+#pragma warning restore AA0470
+        Text006: Label '%1 on sales order %2 is already associated with purchase order %3.', Comment = '%1 = number of item, %2 = number of document, %3 = number of purchase order';
+        Text007: Label '<Month Text>', Locked = true;
+        Text008: Label 'The combination of dimensions used in %1 %2, %3, %4 is blocked. %5', Comment = '%1 = table caption, %2 = worksheet template name, %3 = journal batch name, %4 = number of line, %5 = error of dimension combination';
+        Text009: Label 'A dimension used in %1 %2, %3, %4 has caused an error. %5', Comment = '%1 = table caption, %2 = worksheet template name, %3 = journal batch name, %4 = number of line, %5 = error of dimension posting value';
+#pragma warning restore AA0074
         Window: Dialog;
         OrderDateReq: Date;
         PostingDateReq: Date;

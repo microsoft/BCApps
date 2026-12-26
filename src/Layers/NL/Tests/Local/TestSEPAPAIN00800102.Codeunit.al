@@ -1340,8 +1340,8 @@ codeunit 144102 "Test SEPA PAIN 008.001.02"
 
     local procedure TestPaymentLine(TestOption: Option Cancel,Reject; ReportNo: Integer)
     var
-        BankAccountNo: Code[20];
         PaymentHistoryLine: Record "Payment History Line";
+        BankAccountNo: Code[20];
         Identification: Code[80];
         ErrorMessage: Text;
     begin

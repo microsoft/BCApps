@@ -37,8 +37,8 @@ codeunit 144042 "UT TAB Due Date"
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryRandom: Codeunit "Library - Random";
-        RecordMustBeExistMsg: Label 'Record must be Exist.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        RecordMustBeExistMsg: Label 'Record must be Exist.';
 
     [Test]
     [HandlerFunctions('PaymentDaysModalPageHandler')]

@@ -1203,11 +1203,6 @@ report 10704 "Sales Invoice Book"
     end;
 
     var
-        Text1100000: Label 'VAT Registration No.: ';
-        Text1100001: Label 'Specify the VAT registration number of your company in the Company information window.';
-        Text1100002: Label 'All amounts are in %1.', Comment = '%1 - currency code';
-        Text1100003: Label 'UNKNOWN';
-        Text1100004: Label 'Invoice|Credit Memo';
         SalesInvHeader: Record "Sales Invoice Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         Customer: Record Customer;
@@ -1223,6 +1218,12 @@ report 10704 "Sales Invoice Book"
         Vendor: Record Vendor;
         VendLedgEntry: Record "Vendor Ledger Entry";
         VatEntryTemporary: Record "VAT Entry" temporary;
+        TempVATEntry: Record "VAT Entry" temporary;
+        Text1100000: Label 'VAT Registration No.: ';
+        Text1100001: Label 'Specify the VAT registration number of your company in the Company information window.';
+        Text1100002: Label 'All amounts are in %1.', Comment = '%1 - currency code';
+        Text1100003: Label 'UNKNOWN';
+        Text1100004: Label 'Invoice|Credit Memo';
         HeaderText: Text[250];
         CompanyAddr: array[7] of Text[100];
         LineNo: Decimal;
@@ -1279,7 +1280,6 @@ report 10704 "Sales Invoice Book"
         TotalCaption_Control99Lbl: Label 'Total';
         No_SerieCaption_Control100Lbl: Label 'No. Series';
         ContinuedCaption_Control117Lbl: Label 'Continued';
-        TempVATEntry: Record "VAT Entry" temporary;
         NoTaxableAmount: Decimal;
         NoTaxableVATTxt: Label 'No Taxable VAT';
         NoTaxableText: Text;

@@ -267,9 +267,9 @@ codeunit 1373 "Batch Posting Print Mgt."
         GLReg: Record "G/L Register";
         PurchSetup: Record "Purchases & Payables Setup";
         GLSetup: record "General Ledger Setup";
+        TaxPostBuffer: Record "Tax Posting Buffer";
         WHTManagement: Codeunit WHTManagement;
         TaxManagement: Codeunit TaxInvoiceManagement;
-        TaxPostBuffer: Record "Tax Posting Buffer";
     begin
         PurchSetup.Get();
         if (not GenJournalLine."Skip WHT") and (PurchSetup."Print WHT Docs. on Pay. Post") and (not PrintWHT) then

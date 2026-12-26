@@ -497,6 +497,8 @@ report 12442 "Customer Entries Analysis"
     end;
 
     var
+        ApplCustLedgerEntry: Record "Cust. Ledger Entry";
+        ApplicationLocalization: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -509,8 +511,6 @@ report 12442 "Customer Entries Analysis"
 #pragma warning disable AA0074
         Text005: Label 'Balance at';
 #pragma warning restore AA0074
-        ApplCustLedgerEntry: Record "Cust. Ledger Entry";
-        ApplicationLocalization: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         SignBalanceBegining: Text[10];
         SignBalanceEnding: Text[10];

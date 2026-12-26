@@ -100,9 +100,9 @@ table 2000040 "CODA Statement"
     end;
 
     var
-        Text000: Label 'You cannot rename a %1.';
         BankAcc: Record "Bank Account";
         CODAStatementLine: Record "CODA Statement Line";
+        Text000: Label 'You cannot rename a %1.';
 
     local procedure GetCurrencyCode(): Code[10]
     begin

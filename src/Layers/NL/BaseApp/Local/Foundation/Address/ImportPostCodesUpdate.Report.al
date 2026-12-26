@@ -103,14 +103,14 @@ report 11415 "Import Post Codes Update"
 
     var
         PostCodeUpdateLogEntry: Record "Post Code Update Log Entry";
+        OldPostCodeRange: Record "Post Code Range";
+        NewPostCodeRange: Record "Post Code Range";
         InvalidSignatureErr: Label 'Invalid update file signature.\\%1', Comment = '%1 = Header of file';
         InvalidMonthErr: Label 'Invalid month %1 in update file signature.\\Valid months are %2.', Comment = '%2 = list of valid months';
         InvalidYearErr: Label 'Invalid year %1 in update file signature.', Comment = '%1 = the invalid year';
         NoImportErr: Label 'Cannot import this update; this update or a newer one has already been imported.';
         GapQst: Label 'There is a gap between the current and the previous post code range update.\\If you continue, you will not be able to import the missing update(s), which may render your post code table incomplete. Continue?';
         NoFullDataSetQst: Label 'No full data sets are present yet. Do you still want to import this update?';
-        OldPostCodeRange: Record "Post Code Range";
-        NewPostCodeRange: Record "Post Code Range";
         ImportFileName: Text;
 
     local procedure ReadText(String: Text; Position: Integer; Length: Integer): Text

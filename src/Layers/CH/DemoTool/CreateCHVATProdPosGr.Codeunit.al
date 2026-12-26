@@ -18,6 +18,7 @@ codeunit 161502 "Create CH VAT Prod.Pos.Gr."
     end;
 
     var
+        "VAT Product Posting Group": Record "VAT Product Posting Group";
         xCodeRed: Label 'RED';
         xCodeNormal: Label 'NORMAL';
         xCodeFrei: Label 'NO VAT';
@@ -32,7 +33,6 @@ codeunit 161502 "Create CH VAT Prod.Pos.Gr."
         xDescBetrieb: Label 'Purch. VAT Operating Expenses 8.0%';
         xDescHotel: Label 'Hotels, 3.6%';
         xDescHalbNor: Label 'Half Standard Rate';
-        "VAT Product Posting Group": Record "VAT Product Posting Group";
 
     procedure InsertData(ActCode: Code[10]; ActDescription: Text[50])
     begin

@@ -21,10 +21,10 @@ codeunit 137620 "SCM Costing Bugs I"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPatterns: Codeunit "Library - Patterns";
         LibraryRandom: Codeunit "Library - Random";
-        ERR_REM_QTY_TOO_LOW: Label 'You cannot ship more than the';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryWarehouse: Codeunit "Library - Warehouse";
+        ERR_REM_QTY_TOO_LOW: Label 'You cannot ship more than the';
         isInitialized: Boolean;
         OriginalQtyMsg: Label 'For one or more return document lines, you chose to return the original quantity';
         TXT_WrongTextInHandler: Label 'Expected message did not appear.';

@@ -17,18 +17,18 @@ codeunit 134179 "WF Demo Purch. Inv. Approvals"
         LibraryDocumentApprovals: Codeunit "Library - Document Approvals";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryRandom: Codeunit "Library - Random";
-        DocCannotBeReleasedErr: Label 'This document can only be released when the approval process is complete.';
-        DocCannotBePostedErr: Label '%1 %2 must be approved and released before you can perform this action.', Comment = '%1 = PurchHeader."Document Type", %2 = PurchHeader."No."';
         LibraryWorkflow: Codeunit "Library - Workflow";
         LibraryIncomingDocuments: Codeunit "Library - Incoming Documents";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
+        DocCannotBeReleasedErr: Label 'This document can only be released when the approval process is complete.';
+        DocCannotBePostedErr: Label '%1 %2 must be approved and released before you can perform this action.', Comment = '%1 = PurchHeader."Document Type", %2 = PurchHeader."No."';
         NoWorkflowEnabledErr: Label 'No approval workflow for this record type is enabled.';
         ApprovalRequestSendMsg: Label 'An approval request has been sent.';
         RecordIsRestrictedErr: Label 'You cannot use %1 for this action.', Comment = '%1=Record Id';
         ApprovalShouldBeHandledErr: Label 'The approval process must be cancelled or completed to reopen this document.';
         UnexpectedNoOfApprovalEntriesErr: Label 'Unexpected number of approval entries found.';
-        LibraryJobQueue: Codeunit "Library - Job Queue";
         IsInitialized: Boolean;
 
     [Test]

@@ -117,6 +117,8 @@ report 5067 "Questionnaire - Test"
     }
 
     var
+        ProfileQuestnLine: Record "Profile Questionnaire Line";
+        ProfileQuestnLine2: Record "Profile Questionnaire Line";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You must specify the Class. Field when %1 is set.';
@@ -130,8 +132,6 @@ report 5067 "Questionnaire - Test"
 #pragma warning restore AA0470
         Text007: Label 'No Question created.';
 #pragma warning restore AA0074
-        ProfileQuestnLine: Record "Profile Questionnaire Line";
-        ProfileQuestnLine2: Record "Profile Questionnaire Line";
         ErrorCounter: Integer;
         ErrorText: array[50] of Text[250];
         Profile_Questionnaire_LineCaptionLbl: Label 'Profile Questionnaire Line';

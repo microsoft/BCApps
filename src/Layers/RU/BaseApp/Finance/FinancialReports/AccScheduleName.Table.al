@@ -200,12 +200,12 @@ table 84 "Acc. Schedule Name"
     var
         AccSchedLine: Record "Acc. Schedule Line";
         ColumnLayoutName: Record "Column Layout Name";
+        FileMgt: Codeunit "File Management";
         AccSchedPrefixTxt: Label 'ROW.DEF.', MaxLength = 10, Comment = 'Part of the name for the confguration package, stands for Row Definition';
         TwoPosTxt: Label '%1%2', Locked = true;
         PackageNameTxt: Label 'Row Definition - %1', MaxLength = 40, Comment = '%1 - Rows definition name';
         ClearDimensionTotalingConfirmTxt: Label 'Changing Analysis View will clear differing dimension totaling columns of Account Schedule Lines. \Do you want to continue?';
         PackageImportErr: Label 'The row definitions could not be imported.';
-        FileMgt: Codeunit "File Management";
         TelemetryEventTxt: Label 'Financial Report Row Definition %1: %2', Comment = '%1 = event type, %2 = row definition', Locked = true;
 
     [Scope('OnPrem')]
@@ -292,8 +292,8 @@ table 84 "Acc. Schedule Name"
     /// <param name="DimNumber">Dimension number (1-4) to clear totaling values for</param>
     procedure ClearDimTotalingLines(DimNumber: Integer)
     var
-        FieldRef: FieldRef;
         RecRef: RecordRef;
+        FieldRef: FieldRef;
     begin
         AccSchedLine.Reset();
         AccSchedLine.SetRange("Schedule Name", Name);

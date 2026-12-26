@@ -48,12 +48,12 @@ codeunit 101312 "Create Purchases & Payables S."
     end;
 
     var
-        XxTMDVEN: Label 'TMDVEN';
-        XxPINV: Label 'P-INV';
-        XxPCR: Label 'P-CR';
         DemoDataSetup: Record "Demo Data Setup";
         "Purchases & Payables Setup": Record "Purchases & Payables Setup";
         "Create No. Series": Codeunit "Create No. Series";
+        XxTMDVEN: Label 'TMDVEN';
+        XxPINV: Label 'P-INV';
+        XxPCR: Label 'P-CR';
         XVEND: Label 'VEND';
         XVendor: Label 'Vendor';
         XV10: Label 'V10';

@@ -381,15 +381,6 @@ report 7000097 "Reject Docs."
     end;
 
     var
-        Text1100000: Label 'Please fill in both the Template Name and the Batch Name of the Auxiliary Journal with correct values.';
-        Text1100001: Label 'Rejecting receivable bills              #1######';
-        Text1100002: Label 'Rejecting receivable invoices           #1######';
-        Text1100003: Label 'Rejecting receivable documents          #1######';
-        Text1100004: Label 'Rejected Bill %1/%2';
-        Text1100005: Label 'Rejected Document %1';
-        Text1100006: Label 'Document Rejection Expenses';
-        Text1100007: Label '%1 documents have been rejected.';
-        Text1100008: Label 'This field must be blank for Direct Posting.';
         GenJnlTemplate: Record "Gen. Journal Template";
         GenJnlBatch: Record "Gen. Journal Batch";
         PostedBillGr: Record "Posted Bill Group";
@@ -405,11 +396,23 @@ report 7000097 "Reject Docs."
         GLSetup: Record "General Ledger Setup";
         GLReg: Record "G/L Register";
         Currency: Record Currency;
+        VATPostingSetup: Record "VAT Posting Setup";
+        NoRealVATBuffer: Record "BG/PO Post. Buffer" temporary;
+        MemIntReg: Record "BG/PO Post. Buffer";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DocPost: Codeunit "Document-Post";
         CarteraManagement: Codeunit CarteraManagement;
         GenJnlManagement: Codeunit GenJnlManagement;
         CarteraJnlForm: Page "Cartera Journal";
+        Text1100000: Label 'Please fill in both the Template Name and the Batch Name of the Auxiliary Journal with correct values.';
+        Text1100001: Label 'Rejecting receivable bills              #1######';
+        Text1100002: Label 'Rejecting receivable invoices           #1######';
+        Text1100003: Label 'Rejecting receivable documents          #1######';
+        Text1100004: Label 'Rejected Bill %1/%2';
+        Text1100005: Label 'Rejected Document %1';
+        Text1100006: Label 'Document Rejection Expenses';
+        Text1100007: Label '%1 documents have been rejected.';
+        Text1100008: Label 'This field must be blank for Direct Posting.';
         Window: Dialog;
         IncludeExpenses: Boolean;
         PostingDate: Date;
@@ -429,8 +432,6 @@ report 7000097 "Reject Docs."
         ArePostedDocs: Boolean;
         ReasonCode: Code[10];
         Factoring: Boolean;
-        VATPostingSetup: Record "VAT Posting Setup";
-        NoRealVATBuffer: Record "BG/PO Post. Buffer" temporary;
         FirstVATEntryNo: Integer;
         LastVATEntryNo: Integer;
         ExistVATEntry: Boolean;
@@ -439,7 +440,6 @@ report 7000097 "Reject Docs."
         TempCurrCode: Code[10];
         NoRegs: Integer;
         i: Integer;
-        MemIntReg: Record "BG/PO Post. Buffer";
         EntryType: Option " ","Initial Entry",Application,"Unrealized Loss","Unrealized Gain","Realized Loss","Realized Gain","Payment Discount","Payment Discount (VAT Excl.)","Payment Discount (VAT Adjustment)","Appln. Rounding","Correction of Remaining Amount",,,,,,,,,Settlement,Rejection,Redrawal,Expenses;
         ExistsNoRealVAT: Boolean;
         FindInClosedBills: Boolean;
@@ -658,8 +658,8 @@ report 7000097 "Reject Docs."
 
     local procedure PostGenJournal()
     var
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlLine2: Record "Gen. Journal Line";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         LastLineNo: Integer;
     begin
         OnBeforePostGenJournal(GenJnlLine, CustLedgEntry);

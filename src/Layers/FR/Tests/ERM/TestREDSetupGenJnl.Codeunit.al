@@ -1198,8 +1198,8 @@ codeunit 134803 "Test RED Setup Gen. Jnl."
         GenJournalLine: Record "Gen. Journal Line";
         DeferralHeader: Record "Deferral Header";
         DeferralLine: Record "Deferral Line";
-        GeneralJournal: TestPage "General Journal";
         GenJnlManagement: Codeunit GenJnlManagement;
+        GeneralJournal: TestPage "General Journal";
         GLAccountNo: Code[20];
         DeferralCode: Code[10];
         Amount: Decimal;

@@ -6326,8 +6326,8 @@ codeunit 137051 "SCM Warehouse - III"
         SalesLine: Record "Sales Line";
         WarehouseActivityLine: Record "Warehouse Activity Line";
         WarehouseEmployee: Record "Warehouse Employee";
-        ExpirationCalculation: DateFormula;
         ReservationEntry: Record "Reservation Entry";
+        ExpirationCalculation: DateFormula;
         LotNo: Code[50];
         QtyPerUOM: Decimal;
         QtyBaseInInventory: Decimal;

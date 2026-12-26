@@ -129,8 +129,8 @@ codeunit 1201 "Process Data Exch."
         DataExchColumnDef: Record "Data Exch. Column Def";
         TransformationRule: Record "Transformation Rule";
         TempBlob: Codeunit "Temp Blob";
-        OutStream: OutStream;
         FieldRef: FieldRef;
+        OutStream: OutStream;
         TransformedValue: Text;
         NegativeSignIdentifier: Text;
         IsHandled: Boolean;
@@ -241,8 +241,8 @@ codeunit 1201 "Process Data Exch."
 
     local procedure GetLastIntegerKeyField(RecRef: RecordRef): Integer
     var
-        KeyRef: KeyRef;
         FieldRef: FieldRef;
+        KeyRef: KeyRef;
     begin
         KeyRef := RecRef.KeyIndex(1);
         FieldRef := KeyRef.FieldIndex(KeyRef.FieldCount);
@@ -293,8 +293,8 @@ codeunit 1201 "Process Data Exch."
 
     local procedure SetKeyAsFilter(var RecRef: RecordRef)
     var
-        KeyRef: KeyRef;
         FieldRef: FieldRef;
+        KeyRef: KeyRef;
         i: Integer;
     begin
         KeyRef := RecRef.KeyIndex(1);

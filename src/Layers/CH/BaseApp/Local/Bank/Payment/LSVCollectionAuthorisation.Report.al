@@ -280,10 +280,10 @@ report 3010836 "LSV Collection Authorisation"
     }
 
     var
-        SendToAllCustomersQst: Label 'Are you sure that you want to send the collection authorization to all customers?\You have not set any filter and therefore you have selected all customers.\Do you want to continue?';
         CompanyInfo: Record "Company Information";
         LsvSetup: Record "LSV Setup";
         FormatAdr: Codeunit "Format Address";
+        SendToAllCustomersQst: Label 'Are you sure that you want to send the collection authorization to all customers?\You have not set any filter and therefore you have selected all customers.\Do you want to continue?';
         Adr: array[8] of Text[100];
         CompanyAdr: array[8] of Text[100];
         LSVIDENTLbl: Label 'LSV-IDENT.', Locked = true;

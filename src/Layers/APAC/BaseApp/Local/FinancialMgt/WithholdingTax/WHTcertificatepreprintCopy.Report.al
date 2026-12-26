@@ -366,6 +366,9 @@ report 14306 "WHT certificate preprint Copy"
         Vendor: Record Vendor;
         PurchSetup: Record "Purchases & Payables Setup";
         WHTEntry2: Record "Temp WHT Entry";
+        WHTPostingSetup: Record "WHT Posting Setup";
+        PayToVendor: Record Vendor;
+        CheckReport: Report Check;
         FormatAddr: Codeunit "Format Address";
         TotalAmountLCY: Decimal;
         TotalBaseLCY: Decimal;
@@ -375,8 +378,6 @@ report 14306 "WHT certificate preprint Copy"
         VendAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         AmtInWords: array[2] of Text[200];
-        CheckReport: Report Check;
-        WHTPostingSetup: Record "WHT Posting Setup";
         CheckBox1: Code[10];
         CheckBox2: Code[10];
         CheckBox1s: Code[10];
@@ -386,7 +387,6 @@ report 14306 "WHT certificate preprint Copy"
         CheckBox53: Code[10];
         CheckBox55: Code[10];
         PayToVendAddr: array[8] of Text[100];
-        PayToVendor: Record Vendor;
         PrintPayToVendor: Boolean;
         Text004Lbl: Label 'Withholding Certificate';
         WHT_Registration_IDCaptionLbl: Label 'WHT Registration ID';

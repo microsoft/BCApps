@@ -145,11 +145,11 @@ report 10104 "Vendor Comment List"
     end;
 
     var
-        NewPagePer: Boolean;
-        FilterString: Text;
         Vendor: Record Vendor;
         CommentLine2: Record "Comment Line";
         CompanyInformation: Record "Company Information";
+        NewPagePer: Boolean;
+        FilterString: Text;
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Vendor__No__CaptionLbl: Label 'Vendor';
         Phone_CaptionLbl: Label 'Phone:';

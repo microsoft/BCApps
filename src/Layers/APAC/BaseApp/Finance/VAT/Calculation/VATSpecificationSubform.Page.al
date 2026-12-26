@@ -233,6 +233,10 @@ page 576 "VAT Specification Subform"
 
     var
         Currency: Record Currency;
+        PurchHeader1: Record "Purchase Header";
+        CurrExchRate: Record "Currency Exchange Rate";
+        GLSetup: Record "General Ledger Setup";
+        AddCurrency: Record Currency;
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         SourceHeader: Variant;
         PricesIncludingVAT: Boolean;
@@ -240,10 +244,6 @@ page 576 "VAT Specification Subform"
         ParentControl: Integer;
         CurrentTabNo: Integer;
         MainFormActiveTab: Option Other,Prepayment;
-        PurchHeader1: Record "Purchase Header";
-        CurrExchRate: Record "Currency Exchange Rate";
-        GLSetup: Record "General Ledger Setup";
-        AddCurrency: Record Currency;
         CurrencyFactor: Decimal;
         VATAmountEditable: Boolean;
         NonDeductibleVATVisible: Boolean;

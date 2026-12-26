@@ -128,9 +128,9 @@ page 12181 "Subform Issued Cust.Bill Lines"
     }
 
     var
-        Text000: Label 'Customer Bill %1 already recalled.';
         IssuedCustomerBillLine: Record "Issued Customer Bill Line";
         IssuingCustomerBill: Codeunit "Recall Customer Bill";
+        Text000: Label 'Customer Bill %1 already recalled.';
 
     [Scope('OnPrem')]
     procedure RecallBill()

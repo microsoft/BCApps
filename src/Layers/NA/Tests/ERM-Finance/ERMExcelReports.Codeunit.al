@@ -15,11 +15,11 @@ codeunit 134999 "ERM Excel Reports"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryReportValidation: Codeunit "Library - Report Validation";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
         EvaluateErr: Label 'Value %1 cannot be converted to decimal.';
         IncorrectTotalBalanceLCYErr: Label 'Incorrect total balance LCY value.';
         CellValueNotFoundErr: Label 'Excel cell (row=%1, column=%2) value is not found.';
         TotalLCYCap: Label 'Total (%1)';
-        LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
         AmountMustBeSpecifiedTxt: Label 'Amount must be specified.';
         DefaultTxt: Label 'LCY';

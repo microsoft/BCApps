@@ -792,6 +792,9 @@ page 286 "Recurring Item Jnl."
     end;
 
     var
+        ItemJnlMgt: Codeunit ItemJnlManagement;
+        ReportPrint: Codeunit "Test Report-Print";
+        ItemAvailFormsMgt: Codeunit "Item Availability Forms Mgt";
         EntryTypeErr: Label 'You cannot use entry type %1 in this journal.', Comment = '%1 - Entry Type';
 #pragma warning disable AA0074
         Text001: Label '1,2,3,New ';
@@ -801,9 +804,6 @@ page 286 "Recurring Item Jnl."
         Text005: Label '1,2,7,New ';
         Text006: Label '1,2,8,New ';
 #pragma warning restore AA0074
-        ItemJnlMgt: Codeunit ItemJnlManagement;
-        ReportPrint: Codeunit "Test Report-Print";
-        ItemAvailFormsMgt: Codeunit "Item Availability Forms Mgt";
         ItemDescription: Text[100];
 
     protected var

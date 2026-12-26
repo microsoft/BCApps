@@ -297,13 +297,13 @@ report 6 "Trial Balance"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        ReportMgmnt: Codeunit "Report Management APAC";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Period: %1';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLSetup: Record "General Ledger Setup";
-        ReportMgmnt: Codeunit "Report Management APAC";
         Trial_BalanceCaptionLbl: Label 'Trial Balance';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Net_ChangeCaptionLbl: Label 'Net Change';

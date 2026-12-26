@@ -289,8 +289,8 @@ codeunit 1221 "SEPA CT-Fill Export Buffer"
 
     local procedure GetEntriesFromSet(var TempInteger: Record "Integer" temporary; RecVariant: Variant)
     var
-        FieldRef: FieldRef;
         RecordRef: RecordRef;
+        FieldRef: FieldRef;
     begin
         RecordRef.GetTable(RecVariant);
         FieldRef := RecordRef.FieldIndex(1);

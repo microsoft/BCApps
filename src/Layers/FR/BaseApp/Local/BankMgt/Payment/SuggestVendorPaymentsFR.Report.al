@@ -201,6 +201,14 @@ report 10862 "Suggest Vendor Payments FR"
     }
 
     var
+        Vend2: Record Vendor;
+        GenPayHead: Record "Payment Header";
+        GenPayLine: Record "Payment Line";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
+        TempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
+        OldTempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
+        PaymentClass: Record "Payment Class";
         Text000: Label 'Please enter the last payment date.';
         Text001: Label 'Please enter the posting date.';
         Text003: Label 'The selected last due date is earlier than %1.\\';
@@ -211,14 +219,6 @@ report 10862 "Suggest Vendor Payments FR"
         Text008: Label 'Inserting payment journal lines #1##########';
         Text011: Label 'Use Vendor Priority must be activated when the value in the Amount Available field is not 0.';
         Text016: Label ' is already applied to %1 %2 for vendor %3.';
-        Vend2: Record Vendor;
-        GenPayHead: Record "Payment Header";
-        GenPayLine: Record "Payment Line";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        PayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
-        TempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
-        OldTempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
-        PaymentClass: Record "Payment Class";
         Window: Dialog;
         UsePaymentDisc: Boolean;
         PostingDate: Date;

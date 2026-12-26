@@ -1238,9 +1238,9 @@ page 6641 "Purchase Return Order Subform"
         TransferExtendedText: Codeunit "Transfer Extended Text";
         PurchAvailabilityMgt: Codeunit "Purch. Availability Mgt.";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
-        CannotExplodeBOMErr: Label 'You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         DocumentTotals: Codeunit "Document Totals";
+        CannotExplodeBOMErr: Label 'You cannot use the Explode BOM function because a prepayment of the purchase order has been invoiced.';
         AmountWithDiscountAllowed: Decimal;
         VariantCodeMandatory: Boolean;
         InvDiscAmountEditable: Boolean;

@@ -111,11 +111,11 @@ codeunit 144006 "IT - VAT Reporting - Gen. Jnl."
     var
         GenJournalLine: Record "Gen. Journal Line";
         VATTransRepAmount: Record "VAT Transaction Report Amount";
+        Delta: DateFormula;
         Amount: Decimal;
         GenPostingType: Enum "General Posting Type";
         DocumentType: Enum "Gen. Journal Document Type";
         AccountType: Enum "Gen. Journal Account Type";
-        Delta: DateFormula;
     begin
         Initialize();
 
@@ -724,8 +724,8 @@ codeunit 144006 "IT - VAT Reporting - Gen. Jnl."
     local procedure VerifyGenJnlLineReqFields(DocumentType: Enum "Gen. Journal Document Type"; GenPostingType: Enum "General Posting Type"; AccountType: Enum "Gen. Journal Account Type"; IndividualPerson: Boolean; Resident: Option; FieldId: Integer)
     var
         GenJournalLine: Record "Gen. Journal Line";
-        FieldRef: FieldRef;
         RecordRef: RecordRef;
+        FieldRef: FieldRef;
         Amount: Decimal;
     begin
         Initialize();
@@ -947,8 +947,8 @@ codeunit 144006 "IT - VAT Reporting - Gen. Jnl."
 
     local procedure ClearField(RecordRef: RecordRef; FieldRef: FieldRef)
     var
-        FieldRef2: FieldRef;
         RecordRef2: RecordRef;
+        FieldRef2: FieldRef;
     begin
         RecordRef2.Open(RecordRef.Number, true); // Open temp table.
         FieldRef2 := RecordRef2.Field(FieldRef.Number);

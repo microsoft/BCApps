@@ -26,9 +26,9 @@ codeunit 5404 "Lead-Time Management"
         Item: Record Item;
         TempSKU: Record "Stockkeeping Unit" temporary;
         CalChange: Record "Customized Calendar Change";
-        LeadTimeCalcNegativeErr: Label 'The amount of time to replenish the item must not be negative.';
         GetPlanningParameters: Codeunit "Planning-Get Parameters";
         CalendarMgmt: Codeunit "Calendar Management";
+        LeadTimeCalcNegativeErr: Label 'The amount of time to replenish the item must not be negative.';
         ManualScheduling: Boolean;
 
     procedure PurchaseLeadTime(ItemNo: Code[20]; LocationCode: Code[10]; VariantCode: Code[10]; VendorNo: Code[20]) Result: Code[20]

@@ -329,6 +329,8 @@ report 12445 "Vendor Accounting Card"
     end;
 
     var
+        DtldVendLedgEntry2: Record "Detailed Vendor Ledg. Entry";
+        LocMgt: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -338,8 +340,6 @@ report 12445 "Vendor Accounting Card"
 #pragma warning disable AA0074
         Text004: Label 'Balance at';
 #pragma warning restore AA0074
-        DtldVendLedgEntry2: Record "Detailed Vendor Ledg. Entry";
-        LocMgt: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         RequestFilter: Text;
         SignBalanceBegining: Text[10];

@@ -22,14 +22,14 @@ codeunit 103402 "Test Use Case 1"
         PurchRcptHeader: Record "Purch. Rcpt. Header";
         PurchRcptLine: Record "Purch. Rcpt. Line";
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
+        Item: Record Item;
+        PostInvtCostToGL: Report "Post Inventory Cost to G/L";
+        DelInvSalesOrders: Report "Delete Invoiced Sales Orders";
         CreateRes: Codeunit "Create Reserv. Entry";
         ItemChargeAssigntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
         SalesGetShipment: Codeunit "Sales-Get Shipment";
-        Item: Record Item;
-        SelectionForm: Page Page103404;
-        PostInvtCostToGL: Report "Post Inventory Cost to G/L";
-        DelInvSalesOrders: Report "Delete Invoiced Sales Orders";
         TestScriptMgmt: Codeunit Codeunit103492;
+        SelectionForm: Page Page103404;
         ObjectNo: Integer;
         UseCaseNo: Integer;
         TestLevel: Option All,Selected;

@@ -243,9 +243,9 @@ codeunit 144709 "ERM Item And Phys. Inventory"
 
     local procedure PrintM17ItemCard(ItemNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Item: Record Item;
         ItemCardM17: Report "Item Card M-17";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -269,8 +269,8 @@ codeunit 144709 "ERM Item And Phys. Inventory"
 
     local procedure PrintINV3PhysInvFormForExistingJournal(var ItemJnlLine: Record "Item Journal Line")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PhysInventoryFormINV3: Report "Phys. Inventory Form INV-3";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -285,8 +285,8 @@ codeunit 144709 "ERM Item And Phys. Inventory"
 
     local procedure PrintINV19PhysInvForm(var ItemJnlLine: Record "Item Journal Line"; Sign: Integer)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PhysInvFormINV19: Report "Phys. Inventory Form INV-19";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();

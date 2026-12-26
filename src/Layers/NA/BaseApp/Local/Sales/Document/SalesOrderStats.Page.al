@@ -1005,12 +1005,6 @@ page 10038 "Sales Order Stats."
     end;
 
     var
-        Text000: Label 'Sales %1 Statistics';
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalSalesLine: array[3] of Record "Sales Line";
         TotalSalesLineLCY: array[3] of Record "Sales Line";
         Cust: Record Customer;
@@ -1025,6 +1019,12 @@ page 10038 "Sales Order Stats."
         SalesPostPrepmt: Codeunit "Sales-Post Prepayments";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         VATLinesForm: Page "Sales Tax Lines Subform Dyn";
+        Text000: Label 'Sales %1 Statistics';
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalAmount1: array[3] of Decimal;
         TotalAmount2: array[3] of Decimal;
         VATAmount: array[3] of Decimal;

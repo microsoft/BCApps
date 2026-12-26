@@ -305,12 +305,6 @@ page 10043 "Purchase Stats."
     end;
 
     var
-        Text000: Label 'Purchase %1 Statistics';
-        Text001: Label 'Amount';
-        Text002: Label 'Total';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalPurchLine: Record "Purchase Line";
         TotalPurchLineLCY: Record "Purchase Line";
         Vend: Record Vendor;
@@ -319,6 +313,12 @@ page 10043 "Purchase Stats."
         TaxArea: Record "Tax Area";
         PurchPost: Codeunit "Purch.-Post";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        Text000: Label 'Purchase %1 Statistics';
+        Text001: Label 'Amount';
+        Text002: Label 'Total';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalAmount1: Decimal;
         TotalAmount2: Decimal;
         TaxAmount: Decimal;

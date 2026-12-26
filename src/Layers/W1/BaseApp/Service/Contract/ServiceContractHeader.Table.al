@@ -1661,6 +1661,27 @@ table 5965 "Service Contract Header"
     end;
 
     var
+        ServHeader: Record "Service Header";
+        ServContractHeader: Record "Service Contract Header";
+        ServContractLine: Record "Service Contract Line";
+        ServMgtSetup: Record "Service Mgt. Setup";
+        ServCommentLine: Record "Service Comment Line";
+        Cust: Record Customer;
+        ShipToAddr: Record "Ship-to Address";
+        ContractChangeLog: Record "Contract Change Log";
+        ContractGainLossEntry: Record "Contract Gain/Loss Entry";
+        RespCenter: Record "Responsibility Center";
+        ServHour: Record "Service Hour";
+        ServContractLine2: Record "Service Contract Line";
+        Currency: Record Currency;
+        Salesperson: Record "Salesperson/Purchaser";
+        NoSeries: Codeunit "No. Series";
+        UserMgt: Codeunit "User Setup Management";
+        ServContractMgt: Codeunit ServContractManagement;
+        ServOrderMgt: Codeunit ServOrderManagement;
+        DimMgt: Codeunit DimensionManagement;
+        ServMoveEntries: Codeunit "Serv. Move Entries";
+        InvPeriodDuration: DateFormula;
 #pragma warning disable AA0074
         Text000: Label 'Do you want to create the contract using a contract template?';
 #pragma warning disable AA0470
@@ -1693,26 +1714,6 @@ table 5965 "Service Contract Header"
         Text040: Label 'Your identification is set up to process from %1 %2 only.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        ServHeader: Record "Service Header";
-        ServContractHeader: Record "Service Contract Header";
-        ServContractLine: Record "Service Contract Line";
-        ServMgtSetup: Record "Service Mgt. Setup";
-        ServCommentLine: Record "Service Comment Line";
-        Cust: Record Customer;
-        ShipToAddr: Record "Ship-to Address";
-        ContractChangeLog: Record "Contract Change Log";
-        ContractGainLossEntry: Record "Contract Gain/Loss Entry";
-        RespCenter: Record "Responsibility Center";
-        ServHour: Record "Service Hour";
-        ServContractLine2: Record "Service Contract Line";
-        Currency: Record Currency;
-        Salesperson: Record "Salesperson/Purchaser";
-        NoSeries: Codeunit "No. Series";
-        UserMgt: Codeunit "User Setup Management";
-        ServContractMgt: Codeunit ServContractManagement;
-        ServOrderMgt: Codeunit ServOrderManagement;
-        DimMgt: Codeunit DimensionManagement;
-        ServMoveEntries: Codeunit "Serv. Move Entries";
         DaysInThisInvPeriod: Integer;
         DaysInFullInvPeriod: Integer;
         TempDate: Date;
@@ -1762,7 +1763,6 @@ table 5965 "Service Contract Header"
         Text063: Label 'You cannot rename a %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        InvPeriodDuration: DateFormula;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text064: Label '%1 cannot be less than %2.';

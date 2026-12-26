@@ -434,8 +434,8 @@ codeunit 144704 "ERM INV-17 Report"
 
     local procedure RunINV17Report(InvtActHeader: Record "Invent. Act Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         InvActRep: Report "Invent. Act INV-17";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(InvtActHeader."No.");
@@ -449,8 +449,8 @@ codeunit 144704 "ERM INV-17 Report"
 
     local procedure RunINV17SupplementReport(InvtActHeader: Record "Invent. Act Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SupplementInvActRep: Report "Supplement to INV-17";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(InvtActHeader."No.");

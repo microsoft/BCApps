@@ -38,9 +38,9 @@ codeunit 10750 "SII XML Creator"
         SIISetup: Record "SII Setup";
         SIIManagement: Codeunit "SII Management";
         XMLDOMManagement: Codeunit "XML DOM Management";
+        DataTypeManagement: Codeunit "Data Type Management";
         SoapenvTxt: Label 'http://schemas.xmlsoap.org/soap/envelope/', Locked = true;
         CompanyInformationMissingErr: Label 'Your company is not properly set up. Go to company information and complete your setup.';
-        DataTypeManagement: Codeunit "Data Type Management";
         LastXMLNode: DotNet XmlNode;
         ErrorMsg: Text;
         DetailedLedgerEntryShouldBePaymentOrRefundErr: Label 'Expected the detailed ledger entry to have a Payment or Refund document type, but got %1 instead.', Comment = '%1 is the actual value of the Detailed Ledger Entry document type';
@@ -158,9 +158,9 @@ codeunit 10750 "SII XML Creator"
     var
         Vendor: Record Vendor;
         SIIDocUploadState: Record "SII Doc. Upload State";
+        PurchaseVendorLedgerEntryRecRef: RecordRef;
         TempXMLNode: DotNet XmlNode;
         XMLNode: DotNet XmlNode;
-        PurchaseVendorLedgerEntryRecRef: RecordRef;
         DocumentType: Option Sales,Purchase,"Intra Community","Payment Received","Payment Sent","Collection In Cash";
         HeaderName: Text;
         HeaderVATNo: Text;
@@ -207,9 +207,9 @@ codeunit 10750 "SII XML Creator"
 
     local procedure CreateReceivedPaymentsXml(CustLedgerEntry: Record "Cust. Ledger Entry"; var XMLDocOut: DotNet XmlDocument): Boolean
     var
+        SalesCustLedgerEntryRecRef: RecordRef;
         TempXMLNode: DotNet XmlNode;
         XMLNode: DotNet XmlNode;
-        SalesCustLedgerEntryRecRef: RecordRef;
         DocumentType: Option Sales,Purchase,"Intra Community","Payment Received","Payment Sent","Collection In Cash";
         HeaderName: Text;
         HeaderVATNo: Text;
@@ -480,13 +480,13 @@ codeunit 10750 "SII XML Creator"
         Customer: Record Customer;
         TempServVATEntryCalcNonExempt: Record "VAT Entry" temporary;
         TempGoodsVATEntryCalcNonExempt: Record "VAT Entry" temporary;
+        CustLedgerEntryRecRef: RecordRef;
         TempXMLNode: DotNet XmlNode;
         DesgloseFacturaXMLNode: DotNet XmlNode;
         DesgloseTipoOperacionXMLNode: DotNet XmlNode;
         DomesticXMLNode: DotNet XmlNode;
         EUServiceXMLNode: DotNet XmlNode;
         NonEUServiceXMLNode: DotNet XmlNode;
-        CustLedgerEntryRecRef: RecordRef;
         NonExemptTransactionType: array[2] of Option S1,S2,S3,Initial;
         ExemptionCausePresent: array[2, 10] of Boolean;
         ExemptExists: array[2] of Boolean;
@@ -620,8 +620,8 @@ codeunit 10750 "SII XML Creator"
         TempVATEntryReverseChargeCalculated: Record "VAT Entry" temporary;
         VATEntry: Record "VAT Entry";
         Vendor: Record Vendor;
-        TempXMLNode: DotNet XmlNode;
         VendorLedgerEntryRecRef: RecordRef;
+        TempXMLNode: DotNet XmlNode;
         AddNodeForTotals: Boolean;
         ECVATEntryExists: Boolean;
         CuotaDeducibleValue: Decimal;
@@ -1279,8 +1279,8 @@ codeunit 10750 "SII XML Creator"
     var
         OldCustLedgerEntry: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        TempXMLNode: DotNet XmlNode;
         CustLedgerEntryRecRef: RecordRef;
+        TempXMLNode: DotNet XmlNode;
         TotalBase: Decimal;
         TotalNonExemptBase: Decimal;
         TotalVATAmount: Decimal;
@@ -1489,8 +1489,8 @@ codeunit 10750 "SII XML Creator"
     var
         TempVATEntryPerPercent: Record "VAT Entry" temporary;
         TempOldVATEntryPerPercent: Record "VAT Entry" temporary;
-        TempXMLNode: DotNet XmlNode;
         OldVendorLedgerEntryRecRef: RecordRef;
+        TempXMLNode: DotNet XmlNode;
         OldTotalBase: Decimal;
         OldTotalNonExemptBase: Decimal;
         OldTotalVATAmount: Decimal;
@@ -1622,8 +1622,8 @@ codeunit 10750 "SII XML Creator"
         TempVATEntryNormalCalculated: Record "VAT Entry" temporary;
         TempVATEntryReverseChargeCalculated: Record "VAT Entry" temporary;
         VATEntry: Record "VAT Entry";
-        TempXMLNode: DotNet XmlNode;
         VendorLedgerEntryRecRef: RecordRef;
+        TempXMLNode: DotNet XmlNode;
         VATEntriesFound: Boolean;
         ECVATEntryExists: Boolean;
         CuotaDeducibleDecValue: Decimal;
@@ -1702,6 +1702,8 @@ codeunit 10750 "SII XML Creator"
         NewVATEntry: Record "VAT Entry";
         TempVATEntryPerPercent: Record "VAT Entry" temporary;
         SIIInitialDocUpload: Codeunit "SII Initial Doc. Upload";
+        OldCustLedgerEntryRecRef: RecordRef;
+        CustLedgerEntryRecRef: RecordRef;
         TempXMLNode: DotNet XmlNode;
         TipoDesgloseXMLNode: DotNet XmlNode;
         DesgloseFacturaXMLNode: DotNet XmlNode;
@@ -1709,8 +1711,6 @@ codeunit 10750 "SII XML Creator"
         DesgloseTipoOperacionXMLNode: DotNet XmlNode;
         EUXMLNode: DotNet XmlNode;
         VATXMLNode: DotNet XmlNode;
-        OldCustLedgerEntryRecRef: RecordRef;
-        CustLedgerEntryRecRef: RecordRef;
         RegimeCodes: array[3] of Code[2];
         ExemptionCode: Enum "SII Exemption Code";
         OldTotalBase: Decimal;

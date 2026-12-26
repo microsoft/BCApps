@@ -462,9 +462,10 @@ report 10047 "Customer Sales Statistics"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
+        PeriodLength: DateFormula;
         FilterString: Text;
         PeriodStartingDate: array[6] of Date;
-        PeriodLength: DateFormula;
         i: Integer;
         "Profit%": array[5] of Decimal;
         "Profits$": array[5] of Decimal;
@@ -474,7 +475,6 @@ report 10047 "Customer Sales Statistics"
         "Payments$": array[5] of Decimal;
         "FinanceCharges$": array[5] of Decimal;
         "CostOfSales$": array[5] of Decimal;
-        CompanyInformation: Record "Company Information";
         Customer_Sales_StatisticsCaptionLbl: Label 'Customer Sales Statistics';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         BeforeCaptionLbl: Label 'Before';

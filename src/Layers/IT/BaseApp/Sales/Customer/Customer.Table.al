@@ -2747,9 +2747,9 @@ table 18 Customer
         ItemReference: Record "Item Reference";
         MyCustomer: Record "My Customer";
         StdCustSalesCode: Record "Standard Customer Sales Code";
-        CampaignTargetGrMgmt: Codeunit "Campaign Target Group Mgt";
         FixedDueDates: Record "Fixed Due Dates";
         DeferringDueDates: Record "Deferring Due Dates";
+        CampaignTargetGrMgmt: Codeunit "Campaign Target Group Mgt";
     begin
         CommentLine.SetRange("Table Name", CommentLine."Table Name"::Customer);
         CommentLine.SetRange("No.", "No.");

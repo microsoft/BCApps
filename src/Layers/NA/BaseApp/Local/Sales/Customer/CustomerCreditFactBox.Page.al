@@ -172,8 +172,8 @@ page 36642 "Customer Credit FactBox"
     end;
 
     var
-        AgingTitle: array[4] of Text[30];
         AgingPeriod: DateFormula;
+        AgingTitle: array[4] of Text[30];
         I: Integer;
         PeriodStart: Date;
         PeriodEnd: Date;

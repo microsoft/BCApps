@@ -307,9 +307,6 @@ report 7000090 "Payment order - Export N34"
     end;
 
     var
-        Text1100000: Label '<Integer>', Locked = true;
-        Text1100002: Label '<Day,2><month,2><year>', Locked = true;
-        Text1100003: Label 'Some data from the Bank Account of Vendor %1 are missing.';
         CompanyInfo: Record "Company Information";
         Vendor: Record Vendor;
         BankAcc: Record "Bank Account";
@@ -317,6 +314,9 @@ report 7000090 "Payment order - Export N34"
         GLSetup: Record "General Ledger Setup";
         DocMisc: Codeunit "Document-Misc";
         FileMgt: Codeunit "File Management";
+        Text1100000: Label '<Integer>', Locked = true;
+        Text1100002: Label '<Day,2><month,2><year>', Locked = true;
+        Text1100003: Label 'Some data from the Bank Account of Vendor %1 are missing.';
         OutFile: File;
         ExternalFile: Text[1024];
         CheckErrors: Boolean;

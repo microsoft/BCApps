@@ -233,10 +233,10 @@ codeunit 135404 "Sales Document Plan-based E2E"
     [Scope('OnPrem')]
     procedure TestCustomerOnSalesQuoteWithAssemblyItemTeamMember()
     var
-        SalesQuote: TestPage "Sales Quote";
         Item: Record Item;
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
+        SalesQuote: TestPage "Sales Quote";
         CustomerNo: Code[20];
     begin
         // [SCENARIO] Change customer on sales quote with assembly-to-order items work
@@ -269,11 +269,11 @@ codeunit 135404 "Sales Document Plan-based E2E"
     procedure TestValidateQuantityOnSalesOrderWithNonEmptyReOrderingPolicyItemTeamMember()
     var
         TempCustomerDetails: Record Customer temporary;
-        NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
-        SalesOrder: TestPage "Sales Order";
         Item: Record Item;
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
+        NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
+        SalesOrder: TestPage "Sales Order";
     begin
         // [SCENARIO] Change quantity on sales orderline with order - reordering policy items works
         Initialize();

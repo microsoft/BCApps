@@ -43,15 +43,15 @@ codeunit 101281 "Create Item Ledger,Phys. Invt."
     var
         DemoDataSetup: Record "Demo Data Setup";
         GLEntry: Record "G/L Entry";
-        "Line No.": Integer;
         CalcQty: Report "Calculate Inventory";
+        CA: Codeunit "Make Adjustments";
+        "Line No.": Integer;
         XPHYS1: Label 'PHYS1';
         XBLUE: Label 'BLUE';
         XDEFAULT: Label 'DEFAULT';
         XPHYSINV: Label 'PHYS. INV.';
         XMAT: Label 'MAT';
         XITE: Label 'ITE';
-        CA: Codeunit "Make Adjustments";
         XEXP: Label 'EXP';
 
     procedure ModifyData("Item No.": Code[20]; "Shortcut Dimension 1": Code[20]; "Shortcut Dimension 2": Code[20]; Location: Code[10]; Quantity: Decimal; "Gen. Bus. Posting Group": Code[20])

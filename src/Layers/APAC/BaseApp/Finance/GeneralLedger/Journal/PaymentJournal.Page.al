@@ -2006,9 +2006,9 @@ page 256 "Payment Journal"
         BackgroundErrorHandlingMgt: Codeunit "Background Error Handling Mgt.";
         ApprovalMgmt: Codeunit "Approvals Mgmt.";
         ClientTypeManagement: Codeunit "Client Type Management";
-        ChangeExchangeRate: Page "Change Exchange Rate";
         WHTManagement: Codeunit WHTManagement;
         PostDatedCheckMgt: Codeunit PostDatedCheckMgt;
+        ChangeExchangeRate: Page "Change Exchange Rate";
         SpendRequestNotificationID: Guid;
         GenJnlBatchApprovalStatus: Text[20];
         GenJnlLineApprovalStatus: Text[20];

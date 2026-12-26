@@ -19,6 +19,7 @@ codeunit 141026 "ERM GST On Prepayments"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         AmountErr: Label '%1 must be %2 in %3.';
         NotEqualToZeroTxt: Label '<>%1.';
         PurchaseLineAmountCap: Label 'Purchase_Line___Line_Amount_';
@@ -26,7 +27,6 @@ codeunit 141026 "ERM GST On Prepayments"
         TotalAUDIncVATCap: Label 'Prepayment_Inv__Line_Buffer__Amount___VATAmount';
         VATIdentifierCap: Label 'VATAmountLine__VAT_Identifier_';
         VATPctCap: Label 'VATAmountLine__VAT___';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
 
     [Test]

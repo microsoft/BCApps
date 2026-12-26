@@ -50,6 +50,9 @@ codeunit 161370 "Create Payment Terms Lines"
     end;
 
     var
+        PaymentLines: Record "Payment Lines";
+        DueDateCalculation: DateFormula;
+        DiscountDateCalculation: DateFormula;
         XxCM: Label 'CM';
         XxCOD: Label 'COD';
         Xx1MxI8DIx: Label '1M(8D)';
@@ -58,9 +61,6 @@ codeunit 161370 "Create Payment Terms Lines"
         Xx30X2: Label '30X2';
         Xx30X3FM: Label '30X3FM';
         X7Days: Label '7 DAYS';
-        PaymentLines: Record "Payment Lines";
-        DueDateCalculation: DateFormula;
-        DiscountDateCalculation: DateFormula;
 
     procedure InsertData(Type: Enum "Payment Lines Document Type"; "Code": Code[10]; "Line No.": Integer; "Payment %": Decimal; "Due Date Calculation": DateFormula; "Discount Date Calculation": DateFormula; "Discount %": Decimal; "Due Date": Date; "Pmt. Discount Date": Date; "Sales/Purchase": Option; "Journal Template Name": Code[10]; "Journal Line No.": Integer)
     begin

@@ -10,9 +10,9 @@ codeunit 132566 "Read Master Data from Cache 2"
     end;
 
     var
+        TempBlob: Codeunit "Temp Blob";
         ImportFileQst: Label 'File is not available in the cache. Do you want to import it?';
         SetupTableMissingErr: Label '%1 is missing.', Comment = '%1=TableCaption';
-        TempBlob: Codeunit "Temp Blob";
 
     local procedure IdentifyCacheLocation(): Text
     var

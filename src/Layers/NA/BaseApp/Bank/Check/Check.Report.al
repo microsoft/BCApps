@@ -1149,10 +1149,10 @@ report 1401 Check
         GenJnlTemplate: Record "Gen. Journal Template";
         Employee: Record Employee;
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        ChkTransMgt: Report "Check Translation Management";
         FormatAddr: Codeunit "Format Address";
         CheckManagement: Codeunit CheckManagement;
         PrintCheckHelper: Codeunit "Print Check Helper";
-        ChkTransMgt: Report "Check Translation Management";
         CompanyAddr: array[8] of Text[100];
         CheckToAddr: array[8] of Text[100];
         BalancingType: Enum "Gen. Journal Account Type";

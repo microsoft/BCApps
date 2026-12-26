@@ -451,14 +451,14 @@ report 11559 "SR Vendor - Balance to Date"
     end;
 
     var
-        Text000: Label 'Balance on %1';
-        Text001: Label 'Remaining Amount Document';
-        Text002: Label 'Total';
-        Text003: Label 'The calculated balance of the report doesn''t meet the balance of all payables accounts in G/L. There''s a difference of %1 %2. Please check if no direct postings have been done on this accounts.';
         CurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         CurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         GLSetup: Record "General Ledger Setup";
+        Text000: Label 'Balance on %1';
+        Text001: Label 'Remaining Amount Document';
+        Text002: Label 'Total';
+        Text003: Label 'The calculated balance of the report doesn''t meet the balance of all payables accounts in G/L. There''s a difference of %1 %2. Please check if no direct postings have been done on this accounts.';
         PrintOnePerPage: Boolean;
         VendFilter: Text[250];
         FixedDay: Date;

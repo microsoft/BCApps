@@ -260,9 +260,9 @@ table 11003 "Data Export Record Definition"
 
     local procedure FindDateFilterHandling(DataExportRecordSource: Record "Data Export Record Source"): Integer
     var
-        TableFilterPage: Page "Table Filter";
         TempTableFilter: Record "Table Filter";
         DataExportRecordField: Record "Data Export Record Field";
+        TableFilterPage: Page "Table Filter";
         TableFilterText: Text;
     begin
         TableFilterText := Format(DataExportRecordSource."Table Filter");

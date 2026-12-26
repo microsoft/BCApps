@@ -347,9 +347,9 @@ codeunit 134905 "ERM Issued Reminder Addnl Fee"
     var
         Customer: Record Customer;
         ReminderHeader: Record "Reminder Header";
+        ReminderLevelGracePeriod: DateFormula;
         DocumentDate: Date;
         DueDate: Date;
-        ReminderLevelGracePeriod: DateFormula;
     begin
         // Test No. Of Reminders for customer ledger entries with  different level are correct when option "Use Header Level" = TRUE.
 

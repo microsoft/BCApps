@@ -1123,19 +1123,6 @@ table 5406 "Prod. Order Line"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'A %1 %2 cannot be inserted, modified, or deleted.';
-#pragma warning restore AA0470
-        Text99000000: Label 'You cannot delete %1 %2 because there is at least one %3 associated with it.', Comment = '%1 = Table Caption; %2 = Field Value; %3 = Table Caption';
-#pragma warning disable AA0470
-        Text99000001: Label 'You cannot rename a %1.';
-        Text99000002: Label 'You cannot change %1 when %2 is %3.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
-        Text99000004Err: Label 'You cannot modify %1 %2 because there is at least one %3 associated with it.', Comment = '%1 = Field Caption; %2 = Field Value; %3 = Table Caption';
-        ShowProductionBOMLbl: Label 'Show Production BOM %1', Comment = '%1 = Production BOM No.';
-        ShowRoutingLbl: Label 'Show Routing %1', Comment = '%1 = Routing No.';
         Item: Record Item;
         SKU: Record "Stockkeeping Unit";
         ProdOrder: Record "Production Order";
@@ -1149,6 +1136,19 @@ table 5406 "Prod. Order Line"
         CalcProdOrder: Codeunit "Calculate Prod. Order";
         DimMgt: Codeunit DimensionManagement;
         ConfirmManagement: Codeunit "Confirm Management";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'A %1 %2 cannot be inserted, modified, or deleted.';
+#pragma warning restore AA0470
+        Text99000000: Label 'You cannot delete %1 %2 because there is at least one %3 associated with it.', Comment = '%1 = Table Caption; %2 = Field Value; %3 = Table Caption';
+#pragma warning disable AA0470
+        Text99000001: Label 'You cannot rename a %1.';
+        Text99000002: Label 'You cannot change %1 when %2 is %3.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
+        Text99000004Err: Label 'You cannot modify %1 %2 because there is at least one %3 associated with it.', Comment = '%1 = Field Caption; %2 = Field Value; %3 = Table Caption';
+        ShowProductionBOMLbl: Label 'Show Production BOM %1', Comment = '%1 = Production BOM No.';
+        ShowRoutingLbl: Label 'Show Routing %1', Comment = '%1 = Routing No.';
         Blocked: Boolean;
         GLSetupRead: Boolean;
         IgnoreErrors: Boolean;

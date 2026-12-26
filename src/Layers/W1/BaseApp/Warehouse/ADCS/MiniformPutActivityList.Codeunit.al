@@ -32,6 +32,7 @@ codeunit 7709 "Miniform Put Activity List"
         MiniformHeader2: Record "Miniform Header";
         ADCSCommunication: Codeunit "ADCS Communication";
         ADCSMgt: Codeunit "ADCS Management";
+        RecRef: RecordRef;
         DOMxmlin: XmlDocument;
         RootNode: XmlNode;
 #pragma warning disable AA0074
@@ -39,7 +40,6 @@ codeunit 7709 "Miniform Put Activity List"
         Text006: Label 'No input Node found.';
 #pragma warning restore AA0074
         ReturnedNode: XmlNode;
-        RecRef: RecordRef;
         TextValue: Text[250];
         ADCSUserId: Text[250];
         WhseEmpId: Text[250];

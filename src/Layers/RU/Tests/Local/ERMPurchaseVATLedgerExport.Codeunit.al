@@ -643,8 +643,8 @@ codeunit 147141 "ERM Purchase VAT Ledger Export"
 
     local procedure Initialize()
     var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibrarySetupStorage.Restore();
         if IsInitialized then

@@ -489,13 +489,15 @@ report 14311 "Stock Card"
     end;
 
     var
-        LastFieldNo: Integer;
-        TotalFor: Label 'Total for ';
         ValueEntry: Record "Value Entry";
         ItemLedgEntry1: Record "Item Ledger Entry";
         ItemLedgEntry2: Record "Item Ledger Entry";
         Location: Record Location;
         Item: Record Item;
+        Previous: Record "Item Ledger Entry";
+        PreviousApplication: Record "Item Application Entry";
+        LastFieldNo: Integer;
+        TotalFor: Label 'Total for ';
         GroupTotals: Option Location,"Item ";
         StartingDate: Date;
         EndingDate: Date;
@@ -521,7 +523,6 @@ report 14311 "Stock Card"
         Text005: Label 'STANDARD';
         Text006: Label 'Please enter the Date filter.';
         CostingMethod: Code[10];
-        Previous: Record "Item Ledger Entry";
         PreviousTotalBalanceAmount: Decimal;
         PreviousBalanceQty: Decimal;
         OpeningStock2: Decimal;
@@ -529,7 +530,6 @@ report 14311 "Stock Card"
         OpeningStockAmount2: Decimal;
         ShowOutput: Boolean;
         ShowOutput2: Boolean;
-        PreviousApplication: Record "Item Application Entry";
         PreviousBalanceQty2: Decimal;
         PreviousTotalBalanceAmount2: Decimal;
 }

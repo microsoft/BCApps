@@ -13,12 +13,12 @@ codeunit 147526 "SII Initial Documents"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
-        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryInventory: Codeunit "Library - Inventory";
         Assert: Codeunit Assert;
         LibrarySII: Codeunit "Library - SII";
         SIIXMLCreator: Codeunit "SII XML Creator";
+        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         IsInitialized: Boolean;
         XPathPurchFacturaRecibidaTok: Label '//soapenv:Body/siiRL:SuministroLRFacturasRecibidas/siiRL:RegistroLRFacturasRecibidas/siiRL:FacturaRecibida';
         XPathSalesFacturaExpedidaTok: Label '//soapenv:Body/siiRL:SuministroLRFacturasEmitidas/siiRL:RegistroLRFacturasEmitidas/siiRL:FacturaExpedida';

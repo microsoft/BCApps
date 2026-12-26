@@ -336,6 +336,16 @@ table 7000005 "Bill Group"
     end;
 
     var
+        BillGr: Record "Bill Group";
+        PostedBillGr: Record "Posted Bill Group";
+        ClosedBillGr: Record "Closed Bill Group";
+        Doc: Record "Cartera Doc.";
+        CarteraSetup: Record "Cartera Setup";
+        Currency: Record Currency;
+        BankAcc: Record "Bank Account";
+        BGPOCommentLine: Record "BG/PO Comment Line";
+        CarteraManagement: Codeunit CarteraManagement;
+        Currencies: Page Currencies;
         Text1100000: Label '&Collection,&Discount';
         Text1100001: Label 'The creation of a new %1 was cancelled by the user';
         Text1100002: Label 'This Bill Group is not empty. Remove all its bills and try again.';
@@ -349,16 +359,6 @@ table 7000005 "Bill Group"
         Text1100010: Label ' is currently in use in a Posted Bill Group.';
         Text1100011: Label ' is currently in use in a Closed Bill Group.';
         Text1100012: Label 'untitled';
-        BillGr: Record "Bill Group";
-        PostedBillGr: Record "Posted Bill Group";
-        ClosedBillGr: Record "Closed Bill Group";
-        Doc: Record "Cartera Doc.";
-        CarteraSetup: Record "Cartera Setup";
-        Currency: Record Currency;
-        BankAcc: Record "Bank Account";
-        BGPOCommentLine: Record "BG/PO Comment Line";
-        Currencies: Page Currencies;
-        CarteraManagement: Codeunit CarteraManagement;
         Option: Integer;
         SilentDirectDebitFormat: Option " ",Standard,N58;
         DirectDebitOptionTxt: Label 'Direct Debit';

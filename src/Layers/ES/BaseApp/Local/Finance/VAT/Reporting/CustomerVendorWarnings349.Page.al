@@ -247,12 +247,12 @@ page 10736 "Customer/Vendor Warnings 349"
     procedure Rectify(FiscalYear: Code[4]; Period: Code[2])
     var
         VATEntry: Record "VAT Entry";
+        StartDateFormula: DateFormula;
+        EndDateFormula: DateFormula;
         NumPeriod: Integer;
         AmountEUService: Decimal;
         AmountOpTri: Decimal;
         NormalAmount: Decimal;
-        StartDateFormula: DateFormula;
-        EndDateFormula: DateFormula;
         FromDate: Date;
         ToDate: Date;
     begin

@@ -523,13 +523,13 @@ report 11529 "SR Account Interest"
     end;
 
     var
-        Text000: Label 'Account no, interest rate, start date, end date and interest date must be specified.';
-        Text001: Label 'Days';
-        Text004: Label 'Total per ';
         GlAcc: Record "G/L Account";
         Customer: Record Customer;
         Vendor: Record Vendor;
         BankAcc: Record "Bank Account";
+        Text000: Label 'Account no, interest rate, start date, end date and interest date must be specified.';
+        Text001: Label 'Days';
+        Text004: Label 'Total per ';
         AccNumber: Code[20];
         AccNameTxt: Text[100];
         InterestDaysTxt: Text[30];

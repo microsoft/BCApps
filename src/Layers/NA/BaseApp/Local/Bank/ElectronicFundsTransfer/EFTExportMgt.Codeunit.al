@@ -41,8 +41,8 @@ codeunit 10331 "EFT Export Mgt"
         DataExch: Record "Data Exch.";
         TempBlob: Codeunit "Temp Blob";
         ExportGenericFixedWidth: XMLport "Export Generic Fixed Width";
-        ExportFile: File;
         RecordRef: RecordRef;
+        ExportFile: File;
         OutStream: OutStream;
         InStream: InStream;
         CRLF: Text;
@@ -125,8 +125,8 @@ codeunit 10331 "EFT Export Mgt"
         DataExchField: Record "Data Exch. Field";
         DataExchFieldMapping: Record "Data Exch. Field Mapping";
         TransformationRule: Record "Transformation Rule";
-        ValueAsDestType: Variant;
         FieldRef2: FieldRef;
+        ValueAsDestType: Variant;
         ValueAsString: Text[250];
     begin
         if not DataExchDef.Get(DataExch."Data Exch. Def Code") then

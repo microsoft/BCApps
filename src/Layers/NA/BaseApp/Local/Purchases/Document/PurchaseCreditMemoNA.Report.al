@@ -487,8 +487,6 @@ report 10120 "Purchase Credit Memo NA"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyInformation: Record "Company Information";
         RespCenter: Record "Responsibility Center";
@@ -496,6 +494,12 @@ report 10120 "Purchase Credit Memo NA"
         TaxArea: Record "Tax Area";
         Vend: Record Vendor;
         LanguageMgt: Codeunit Language;
+        PurchaseCrMemoPrinted: Codeunit "PurchCrMemo-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        SegManagement: Codeunit SegManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -508,10 +512,6 @@ report 10120 "Purchase Credit Memo NA"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchaseCrMemoPrinted: Codeunit "PurchCrMemo-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         TotalTaxLabel: Text[30];
         BreakdownTitle: Text[30];

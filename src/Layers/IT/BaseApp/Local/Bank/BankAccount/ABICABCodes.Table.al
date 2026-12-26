@@ -82,8 +82,8 @@ table 12176 "ABI/CAB Codes"
     }
 
     var
-        ABICodeEmptyErr: Label 'Select the ABI code first.';
         PostCode: Record "Post Code";
+        ABICodeEmptyErr: Label 'Select the ABI code first.';
         SpecialCharactersUsageErr: Label 'You cannot use special characters in Italian bank account numbers.';
 
     procedure CheckABICAB(ABI: Code[20]; CAB: Code[20])

@@ -12,7 +12,6 @@ codeunit 144004 Domicilations
     var
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
-        DomFileNotExistsErr: Label 'Domiciliation file not created after exporting domiciliation journal line.';
         FileMgt: Codeunit "File Management";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -23,6 +22,7 @@ codeunit 144004 Domicilations
         LibraryRandom: Codeunit "Library - Random";
         LibraryPaymentJournalBE: Codeunit "Library - Payment Journal BE";
         DomiciliationJnlManagement: Codeunit DomiciliationJnlManagement;
+        DomFileNotExistsErr: Label 'Domiciliation file not created after exporting domiciliation journal line.';
         DimensionIsNotCorrectErr: Label '%1 is not correct for line %2.';
         DomLineDoesNotExistErr: Label '%1 does not exist.';
 

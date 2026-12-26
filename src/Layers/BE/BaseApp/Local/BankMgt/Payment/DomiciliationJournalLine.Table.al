@@ -422,10 +422,6 @@ table 2000022 "Domiciliation Journal Line"
     end;
 
     var
-        Text000: Label 'Payment has been posted, changes are not allowed.';
-        Text001: Label 'There is no valid %1 for the Customer.';
-        Text002: Label 'cannot be specified without %1.';
-        Text003: Label '%1 %2 is not a Customer Ledger Entry.', Comment = 'First parameter is a sales document type, second one - document number.';
         GLSetup: Record "General Ledger Setup";
         Cust: Record Customer;
         Currency: Record Currency;
@@ -436,6 +432,10 @@ table 2000022 "Domiciliation Journal Line"
         DomiciliationJnlMgt: Codeunit DomiciliationJnlManagement;
         DimMgt: Codeunit DimensionManagement;
         ApplyCustLedgEntries: Page "Apply Customer Entries";
+        Text000: Label 'Payment has been posted, changes are not allowed.';
+        Text001: Label 'There is no valid %1 for the Customer.';
+        Text002: Label 'cannot be specified without %1.';
+        Text003: Label '%1 %2 is not a Customer Ledger Entry.', Comment = 'First parameter is a sales document type, second one - document number.';
         AccNo: Code[20];
         Text004: Label 'must have the same sign as %1.';
 

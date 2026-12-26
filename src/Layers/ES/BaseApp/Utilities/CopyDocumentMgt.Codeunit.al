@@ -6533,8 +6533,8 @@ codeunit 6620 "Copy Document Mgt."
 
     local procedure TestPurchEfecs(FromDocType: Enum "Gen. Journal Document Type"; var ToPurchHeader: Record "Purchase Header"; var FromPurchInvHeader: Record "Purch. Inv. Header"; var VendorLedgEntry: Record "Vendor Ledger Entry")
     var
-        ErrorCount: Integer;
         ApplyVendorEntries: Page "Apply Vendor Entries";
+        ErrorCount: Integer;
     begin
         ErrorCount := 0;
         VendorLedgEntry.SetFilter(
@@ -6578,8 +6578,8 @@ codeunit 6620 "Copy Document Mgt."
 
     local procedure TestSalesEfecs(FromDocType: Enum "Gen. Journal Document Type"; var ToSalesHeader: Record "Sales Header"; var FromSalesInvHeader: Record "Sales Invoice Header"; var CustLedgerEntry: Record "Cust. Ledger Entry")
     var
-        ErrorCount: Integer;
         ApplyCustEntries: Page "Apply Customer Entries";
+        ErrorCount: Integer;
     begin
         ErrorCount := 0;
         CustLedgerEntry.SetFilter(

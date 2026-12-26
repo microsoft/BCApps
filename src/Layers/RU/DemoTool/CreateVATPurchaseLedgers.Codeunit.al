@@ -18,8 +18,8 @@ codeunit 163404 "Create VAT Purchase Ledgers"
     var
         DemoDataSetup: Record "Demo Data Setup";
         VATLedger: Record "VAT Ledger";
-        CA: Codeunit "Make Adjustments";
         CreateVATPurchLedger: Report "Create VAT Purchase Ledger";
+        CA: Codeunit "Make Adjustments";
         XPB: Label 'PB';
 
     procedure InsertLedger(Type: Option Purchase,Sales; "Code": Code[20]; StartDate: Date; EndDate: Date)

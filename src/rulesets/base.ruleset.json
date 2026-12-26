@@ -140,7 +140,7 @@
     },
     {
       "id": "AA0021",
-      "action": "Warning",
+      "action": "Error",
       "justification": "Variable declarations should be ordered by type. Variables should be sorted like this: Record, Report, Codeunit, XmlPort, Page, Query, Notification, BigText, DateFormula, RecordId, RecordRef, FieldRef, and FilterPageBuilder. The rest of the variables are not sorted."
     },
     {

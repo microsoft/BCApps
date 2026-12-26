@@ -42,16 +42,16 @@ codeunit 2000002 "Check Domestic Payments"
     end;
 
     var
-        Text000: Label 'Beneficiary bank account number %1 did not pass the MOD97 test in payment journal line number %2.';
-        Text001: Label 'The beneficiary bank account number cannot be blank in payment journal line  number %1.';
-        Text002: Label 'You can only specify one valid bank account in the filter for this export protocol.';
         TempBankAcc: Record "Bank Account" temporary;
         GLSetup: Record "General Ledger Setup";
-        Text003: Label 'There are no payment records to be processed.';
-        Text004: Label 'The currency is not euro in payment journal line number %1.';
         BankAcc: Record "Bank Account";
         CheckPaymJnlLine: Codeunit CheckPaymJnlLine;
         PmtJnlManagement: Codeunit PmtJrnlManagement;
+        Text000: Label 'Beneficiary bank account number %1 did not pass the MOD97 test in payment journal line number %2.';
+        Text001: Label 'The beneficiary bank account number cannot be blank in payment journal line  number %1.';
+        Text002: Label 'You can only specify one valid bank account in the filter for this export protocol.';
+        Text003: Label 'There are no payment records to be processed.';
+        Text004: Label 'The currency is not euro in payment journal line number %1.';
         Text005: Label 'Bank account number %1 for bank account code %2 in payment journal line number %3 did not pass the MOD97 test.', Comment = 'Parameter 1 - bank account number, 2 - bank account code, 3 - integer number.';
         Text006: Label 'Bank Branch No. for Bank Account No. %1 needs to be filled in.';
         Text007: Label 'The bank account number cannot be blank in payment journal line number %1.';

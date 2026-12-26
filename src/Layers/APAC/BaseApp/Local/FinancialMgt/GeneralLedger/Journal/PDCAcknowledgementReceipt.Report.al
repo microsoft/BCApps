@@ -182,14 +182,14 @@ report 28092 "PDC Acknowledgement Receipt"
     }
 
     var
+        Cust: Record Customer;
+        Vend: Record Vendor;
+        GLSetup: Record "General Ledger Setup";
+        FormatAddr: Codeunit "Format Address";
         LastFieldNo: Integer;
         Marked: Text[10];
         CurrencyCode: Code[3];
         Addr: array[8] of Text[100];
-        FormatAddr: Codeunit "Format Address";
-        Cust: Record Customer;
-        Vend: Record Vendor;
-        GLSetup: Record "General Ledger Setup";
         Title: Text[30];
         CheckCount: Integer;
         RecordNum: Integer;

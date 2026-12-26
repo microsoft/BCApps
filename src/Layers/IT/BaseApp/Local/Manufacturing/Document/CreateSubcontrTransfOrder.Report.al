@@ -119,15 +119,15 @@ report 12152 "Create Subcontr.Transf. Order"
     end;
 
     var
-        Text1130000: Label 'Warning. Specify a Purchase Order No. for the Subcontractor work.';
-        Text1130001: Label 'Order %1 is not a Subcontractor work.';
-        Text1130002: Label 'Order %1 for operation reference %4 of the routing %2 does not exist in Prod. Order %3.';
-        Text1130003: Label 'Components to send to subcontractor do not exist.';
         ManufacturingSetup: Record "Manufacturing Setup";
         Vendor: Record Vendor;
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         SubcontractingMgt: Codeunit SubcontractingManagement;
+        Text1130000: Label 'Warning. Specify a Purchase Order No. for the Subcontractor work.';
+        Text1130001: Label 'Order %1 is not a Subcontractor work.';
+        Text1130002: Label 'Order %1 for operation reference %4 of the routing %2 does not exist in Prod. Order %3.';
+        Text1130003: Label 'Components to send to subcontractor do not exist.';
         LineNum: Integer;
         PurchOrderNo: Code[20];
 

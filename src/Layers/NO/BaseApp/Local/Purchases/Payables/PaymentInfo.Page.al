@@ -188,10 +188,10 @@ page 15000001 "Payment Info"
     }
 
     var
-        Text000: Label 'KID is specified in payments info.\Delete KID and insert recipient ref.?';
-        Text001: Label 'Transaction does not apply to a vendor entry.\KID/Recipient ref. can not be formatted.';
         VendEntry: Record "Vendor Ledger Entry";
         RemTools: Codeunit "Remittance Tools";
+        Text000: Label 'KID is specified in payments info.\Delete KID and insert recipient ref.?';
+        Text001: Label 'Transaction does not apply to a vendor entry.\KID/Recipient ref. can not be formatted.';
 
     local procedure InitVendEntry()
     begin

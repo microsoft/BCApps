@@ -101,6 +101,7 @@ report 99001021 "Refresh Planning Demand"
     end;
 
     var
+        PlngLnMgt: Codeunit "Planning Line Management";
 #pragma warning disable AA0074
         Text000: Label 'Refreshing planning lines...\\';
 #pragma warning disable AA0470
@@ -108,7 +109,6 @@ report 99001021 "Refresh Planning Demand"
         Text002: Label 'Starting Date  #2##########';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        PlngLnMgt: Codeunit "Planning Line Management";
         Window: Dialog;
         CalcRoutings: Boolean;
         CalcComponents: Boolean;

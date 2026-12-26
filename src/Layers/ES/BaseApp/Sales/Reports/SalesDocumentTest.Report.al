@@ -1791,6 +1791,34 @@ report 202 "Sales Document - Test"
     end;
 
     var
+        SalesSetup: Record "Sales & Receivables Setup";
+        GLSetup: Record "General Ledger Setup";
+        Cust: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesLine2: Record "Sales Line";
+        TempSalesLine: Record "Sales Line" temporary;
+        GLAcc: Record "G/L Account";
+        Item: Record Item;
+        Res: Record Resource;
+        SaleShptLine: Record "Sales Shipment Line";
+        ReturnRcptLine: Record "Return Receipt Line";
+        PurchOrderHeader: Record "Purchase Header";
+        GenPostingSetup: Record "General Posting Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        DimSetEntry1: Record "Dimension Set Entry";
+        DimSetEntry2: Record "Dimension Set Entry";
+        TempDimSetEntry: Record "Dimension Set Entry" temporary;
+        FA: Record "Fixed Asset";
+        FADeprBook: Record "FA Depreciation Book";
+        InvtPeriod: Record "Inventory Period";
+        FormatAddr: Codeunit "Format Address";
+        DimMgt: Codeunit DimensionManagement;
+        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
+        SalesPost: Codeunit "Sales-Post";
+        ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
 #pragma warning disable AA0074
         Text000: Label 'Ship and Invoice';
         Text001: Label 'Ship';
@@ -1842,34 +1870,6 @@ report 202 "Sales Document - Test"
         Text039: Label '%1 must have the same sign as the return receipt.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        SalesSetup: Record "Sales & Receivables Setup";
-        GLSetup: Record "General Ledger Setup";
-        Cust: Record Customer;
-        SalesHeader: Record "Sales Header";
-        SalesLine: Record "Sales Line";
-        SalesLine2: Record "Sales Line";
-        TempSalesLine: Record "Sales Line" temporary;
-        GLAcc: Record "G/L Account";
-        Item: Record Item;
-        Res: Record Resource;
-        SaleShptLine: Record "Sales Shipment Line";
-        ReturnRcptLine: Record "Return Receipt Line";
-        PurchOrderHeader: Record "Purchase Header";
-        GenPostingSetup: Record "General Posting Setup";
-        VATPostingSetup: Record "VAT Posting Setup";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        TempVATAmountLine: Record "VAT Amount Line" temporary;
-        DimSetEntry1: Record "Dimension Set Entry";
-        DimSetEntry2: Record "Dimension Set Entry";
-        TempDimSetEntry: Record "Dimension Set Entry" temporary;
-        FA: Record "Fixed Asset";
-        FADeprBook: Record "FA Depreciation Book";
-        InvtPeriod: Record "Inventory Period";
-        FormatAddr: Codeunit "Format Address";
-        DimMgt: Codeunit DimensionManagement;
-        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
-        SalesPost: Codeunit "Sales-Post";
-        ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
         SalesHeaderFilter: Text;
         SellToAddr: array[8] of Text[100];
         BillToAddr: array[8] of Text[100];

@@ -1063,9 +1063,9 @@ codeunit 131332 "Library - Cash Flow Helper"
         SalesHeader: Record "Sales Header";
         PurchaseHeader: Record "Purchase Header";
         ServiceHeader: Record "Service Header";
-        TotalAmount: Decimal;
         DiscountDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        TotalAmount: Decimal;
     begin
         case DocType of
             DocumentType::Sale:

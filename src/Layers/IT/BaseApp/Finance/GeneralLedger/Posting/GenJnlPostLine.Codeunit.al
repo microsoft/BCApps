@@ -830,6 +830,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         Vend: Record Vendor;
         GeneralLedgerSetup: Record "General Ledger Setup";
         NoSeriesRec: Record "No. Series";
+        VATEntry2: Record "VAT Entry";
         NoSeries: Codeunit "No. Series";
         VATAmount: Decimal;
         VATBase: Decimal;
@@ -839,7 +840,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         SrcCurrVATDifference: Decimal;
         NonDedVATDiffACY: Decimal;
         UnrealizedVAT: Boolean;
-        VATEntry2: Record "VAT Entry";
         NondeducVATAmount: Decimal;
         NondeducBaseAmount: Decimal;
         SrcCurrNondeducVATAmount: Decimal;
@@ -4096,6 +4096,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         NewCVLedgEntryBuf2: Record "CV Ledger Entry Buffer";
         TempOldCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         TempCVLedgerEntryBufferDocOccurrence: Record "CV Ledger Entry Buffer" temporary;
+        PaymentTerms: Record "Payment Terms";
         Completed: Boolean;
         AppliedAmount: Decimal;
         NewRemainingAmtBeforeAppln: Decimal;
@@ -4103,7 +4104,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         PmtTolAmtToBeApplied: Decimal;
         AllApplied: Boolean;
         IsAmountToApplyCheckHandled: Boolean;
-        PaymentTerms: Record "Payment Terms";
         ShouldUpdateCalcInterest: Boolean;
         IsHandled: Boolean;
     begin

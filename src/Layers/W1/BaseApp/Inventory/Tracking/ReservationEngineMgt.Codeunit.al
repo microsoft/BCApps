@@ -21,6 +21,13 @@ codeunit 99000831 "Reservation Engine Mgt."
     end;
 
     var
+        Item: Record Item;
+        TempSurplusEntry: Record "Reservation Entry" temporary;
+        TempSortRec1: Record "Reservation Entry" temporary;
+        TempSortRec2: Record "Reservation Entry" temporary;
+        TempSortRec3: Record "Reservation Entry" temporary;
+        TempSortRec4: Record "Reservation Entry" temporary;
+        ReservMgt: Codeunit "Reservation Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label '%1 must be greater than 0.';
@@ -31,17 +38,10 @@ codeunit 99000831 "Reservation Engine Mgt."
         Text003: Label '%1 can only be reduced.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        Item: Record Item;
-        TempSurplusEntry: Record "Reservation Entry" temporary;
-        TempSortRec1: Record "Reservation Entry" temporary;
-        TempSortRec2: Record "Reservation Entry" temporary;
-        TempSortRec3: Record "Reservation Entry" temporary;
-        TempSortRec4: Record "Reservation Entry" temporary;
 #pragma warning disable AA0074
         Text006: Label 'Signing mismatch.';
         Text007: Label 'Renaming reservation entries...';
 #pragma warning restore AA0074
-        ReservMgt: Codeunit "Reservation Management";
         LostReservationQty: Decimal;
 #pragma warning disable AA0470
         CannotStateItemTrackingErr: Label 'You cannot state item tracking on a demand when it is linked to a supply by %1 = %2.';

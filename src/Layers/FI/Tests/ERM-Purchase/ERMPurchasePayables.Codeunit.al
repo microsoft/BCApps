@@ -295,8 +295,8 @@
     var
         PurchaseHeader: array[2] of Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        ErrorMessages: TestPage "Error Messages";
         RecID: RecordID;
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [SCENARIO] One of two invoices is posted by "Batch Post Purchase Invoices" report if errors occurred in the first document.
         Initialize();
@@ -379,8 +379,8 @@
     var
         PurchaseHeader: array[3] of Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        ErrorMessages: TestPage "Error Messages";
         RecID: RecordID;
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [SCENARIO] The two of three invoices are posted by "Batch Post Purchase Invoices" report if errors occurred in the second document.
         Initialize();
@@ -442,8 +442,8 @@
     var
         PurchaseHeader: array[2] of Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        ErrorMessages: TestPage "Error Messages";
         RecID: RecordID;
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [SCENARIO] Purchase Order is posted via Batch Post Purchase Orders Report.
 
@@ -2369,8 +2369,8 @@
     procedure EditDescriptionVendorLedgerEntryLoggedInChangeLog()
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        VendorLedgerEntries: TestPage "Vendor Ledger Entries";
         RecordRef: RecordRef;
+        VendorLedgerEntries: TestPage "Vendor Ledger Entries";
         NewDescription, OldDescription : Text;
     begin
         Initialize();

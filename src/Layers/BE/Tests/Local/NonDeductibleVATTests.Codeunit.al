@@ -2050,10 +2050,10 @@ codeunit 144000 "Non-Deductible VAT Tests"
     [Scope('OnPrem')]
     procedure NonDeductibleVATIsConsideredInTotalVAT_NormalVAT_PriceExclVAT()
     var
-        VATCalculationType: Enum "Tax Calculation Type";
         PurchaseHeader: Record "Purchase Header";
         VATPostingSetup: Record "VAT Posting Setup";
         GLAccount: array[3] of Record "G/L Account";
+        VATCalculationType: Enum "Tax Calculation Type";
     begin
         // [SCENARIO 359756] Total Exc. VAT and Total VAT are not update when use a non deductible VAT in belgium localization
         Initialize();
@@ -2091,10 +2091,10 @@ codeunit 144000 "Non-Deductible VAT Tests"
     [Scope('OnPrem')]
     procedure NonDeductibleVATIsConsideredInTotalVAT_NormalVAT_PriceInclVAT()
     var
-        VATCalculationType: Enum "Tax Calculation Type";
         PurchaseHeader: Record "Purchase Header";
         VATPostingSetup: Record "VAT Posting Setup";
         GLAccount: array[3] of Record "G/L Account";
+        VATCalculationType: Enum "Tax Calculation Type";
     begin
         // [SCENARIO 359756] Total Exc. VAT and Total VAT are not update when use a non deductible VAT in belgium localization
         Initialize();
@@ -2132,10 +2132,10 @@ codeunit 144000 "Non-Deductible VAT Tests"
     [Scope('OnPrem')]
     procedure NonDeductibleVATIsConsideredInTotalVAT_ReverseChargeVAT_PriceExclVAT()
     var
-        VATCalculationType: Enum "Tax Calculation Type";
         PurchaseHeader: Record "Purchase Header";
         VATPostingSetup: Record "VAT Posting Setup";
         GLAccount: array[3] of Record "G/L Account";
+        VATCalculationType: Enum "Tax Calculation Type";
     begin
         // [SCENARIO 359756] Total Exc. VAT and Total VAT are not update when use a non deductible VAT in belgium localization
         Initialize();
@@ -2173,10 +2173,10 @@ codeunit 144000 "Non-Deductible VAT Tests"
     [Scope('OnPrem')]
     procedure NonDeductibleVATIsConsideredInTotalVAT_ReverseChargeVAT_PriceInclVAT()
     var
-        VATCalculationType: Enum "Tax Calculation Type";
         PurchaseHeader: Record "Purchase Header";
         VATPostingSetup: Record "VAT Posting Setup";
         GLAccount: array[3] of Record "G/L Account";
+        VATCalculationType: Enum "Tax Calculation Type";
     begin
         // [SCENARIO 359756] Total Exc. VAT and Total VAT are not update when use a non deductible VAT in belgium localization
         Initialize();
@@ -3892,10 +3892,10 @@ codeunit 144000 "Non-Deductible VAT Tests"
 
     local procedure VerifyTotalAmountAndTotalVAT(PurchaseHeader: Record "Purchase Header"; ExpectedAmount: Decimal; ExpectedVAT: Decimal)
     var
-        DocumentTotals: Codeunit "Document Totals";
         PurchaseLine: Record "Purchase Line";
         ZeroPurchaseLine: Record "Purchase Line";
         TotalPurchaseLine: Record "Purchase Line";
+        DocumentTotals: Codeunit "Document Totals";
         VATAmount: Decimal;
         InvDiscAmt: Decimal;
         InvDiscPcs: Decimal;

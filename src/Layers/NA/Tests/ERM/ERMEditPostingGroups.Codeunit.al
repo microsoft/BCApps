@@ -1244,8 +1244,8 @@ codeunit 134069 "ERM Edit Posting Groups"
     [Scope('OnPrem')]
     procedure CustomerPostingGroupInterestAccoutLookupValidates()
     var
-        CustomerPostingGroupPage: TestPage "Customer Posting Groups";
         GlAcc: Record "G/L Account";
+        CustomerPostingGroupPage: TestPage "Customer Posting Groups";
         GLAccountNo: Code[20];
     begin
         // [FEATURE] [Customer] [UI]

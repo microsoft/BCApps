@@ -712,9 +712,9 @@ xmlport 1000 "SEPA CT pain.001.001.03"
 
     var
         TempPaymentExportRemittanceText: Record "Payment Export Remittance Text" temporary;
-        NoDataToExportErr: Label 'There is no data to export.', Comment = '%1=Field;%2=Value;%3=Value';
         CHMgt: Codeunit CHMgt;
         BankMgt: Codeunit BankMgt;
+        NoDataToExportErr: Label 'There is no data to export.', Comment = '%1=Field;%2=Value;%3=Value';
         SwissExport: Boolean;
 
     local procedure InitData()

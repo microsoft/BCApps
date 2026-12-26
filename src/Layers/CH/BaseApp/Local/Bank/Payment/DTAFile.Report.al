@@ -161,6 +161,17 @@ report 3010541 "DTA File"
     end;
 
     var
+        FileBank: Record "DTA Setup";
+        DtaSetup: Record "DTA Setup";
+        GlSetup: Record "General Ledger Setup";
+        BankDirectory: Record "Bank Directory";
+        VendBank: Record "Vendor Bank Account";
+        Vendor: Record Vendor;
+        VendEntry: Record "Vendor Ledger Entry";
+        NextGlLine: Record "Gen. Journal Line";
+        DtaMgt: Codeunit DtaMgt;
+        GeneralMgt: Codeunit GeneralMgt;
+        FileMgt: Codeunit "File Management";
         Text006: Label 'Total of %1 records for %2 %3 processed. %4 payment records created.';
         Text007: Label 'No bank connection found with bank code %1 for vendor %2.';
         Text010: Label 'The sender IDs and customer IDs of all debit banks, that is, DTA bank %1 and %2, must be identical.\If necessary, generate multiple files for your payments.';
@@ -186,17 +197,6 @@ report 3010541 "DTA File"
         Text061: Label 'The Amount off %1 is %2, it can have only a maximum of 2 decimal places.';
         Text063: Label 'IBAN %1 is to long.';
         Text070: Label 'The Entry %1 with Account No. %2 generates a wrong DTA Line, please check.';
-        FileBank: Record "DTA Setup";
-        DtaSetup: Record "DTA Setup";
-        GlSetup: Record "General Ledger Setup";
-        BankDirectory: Record "Bank Directory";
-        VendBank: Record "Vendor Bank Account";
-        Vendor: Record Vendor;
-        VendEntry: Record "Vendor Ledger Entry";
-        NextGlLine: Record "Gen. Journal Line";
-        DtaMgt: Codeunit DtaMgt;
-        GeneralMgt: Codeunit GeneralMgt;
-        FileMgt: Codeunit "File Management";
         Window: Dialog;
         Filename: File;
         TestFile: Boolean;

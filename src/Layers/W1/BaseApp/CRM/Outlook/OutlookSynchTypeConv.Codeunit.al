@@ -14,6 +14,7 @@ codeunit 5302 "Outlook Synch. Type Conv"
     end;
 
     var
+        "Field": Record "Field";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'The filter expression ''%1'' is invalid.\Please redefine your criteria.';
@@ -23,7 +24,6 @@ codeunit 5302 "Outlook Synch. Type Conv"
         Text003: Label 'The synchronization failed because the %1 field in the %2 table is of an unsupported type. Please contact your system administrator.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        "Field": Record "Field";
 
     local procedure GetOptionsQuantity(OptionString: Text): Integer
     var
@@ -69,6 +69,8 @@ codeunit 5302 "Outlook Synch. Type Conv"
 
     procedure EvaluateTextToFieldRef(InputText: Text; var FieldRef: FieldRef; ToValidate: Boolean): Boolean
     var
+        DateFormulaVar: DateFormula;
+        DateFormulaVar1: DateFormula;
         GUIDVar: Guid;
         GUIDVar1: Guid;
         BigIntVar: BigInteger;
@@ -87,8 +89,6 @@ codeunit 5302 "Outlook Synch. Type Conv"
         DateTimeVar1: DateTime;
         DurationVar: Duration;
         DurationVar1: Duration;
-        DateFormulaVar: DateFormula;
-        DateFormulaVar1: DateFormula;
         TextVar: Text;
         TextVar1: Text;
     begin

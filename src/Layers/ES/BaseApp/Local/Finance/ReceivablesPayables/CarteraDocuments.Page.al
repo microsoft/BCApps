@@ -346,14 +346,14 @@ page 7000003 "Cartera Documents"
     end;
 
     var
-        Text1100000: Label 'Payable Bills cannot be printed.';
-        Text1100001: Label 'Only Receivable Bills can be rejected.';
-        Text1100002: Label 'Only  Bills can be rejected.';
         Doc: Record "Cartera Doc.";
         CustLedgEntry: Record "Cust. Ledger Entry";
         SalesInvHeader: Record "Sales Invoice Header";
         PurchInvHeader: Record "Purch. Inv. Header";
         CarteraManagement: Codeunit CarteraManagement;
+        Text1100000: Label 'Payable Bills cannot be printed.';
+        Text1100001: Label 'Only Receivable Bills can be rejected.';
+        Text1100002: Label 'Only  Bills can be rejected.';
         CategoryFilter: Code[250];
         CurrTotalAmountLCY: Decimal;
         ShowCurrent: Boolean;

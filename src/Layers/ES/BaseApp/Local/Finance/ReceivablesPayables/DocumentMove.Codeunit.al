@@ -24,12 +24,6 @@ codeunit 7000004 "Document-Move"
     end;
 
     var
-        Text1100000: Label 'You cannot delete a bank account with bill groups in preparation.';
-        Text1100001: Label 'You cannot delete a bank account with bill groups.';
-        Text1100002: Label 'You cannot delete a bank account with closed bill groups in a fiscal year that has not been closed yet.';
-        Text1100003: Label 'You cannot delete a bank account with payment orders in preparation.';
-        Text1100004: Label 'You cannot delete a bank account with payment orders.';
-        Text1100005: Label 'You cannot delete a bank account with closed payment orders in a fiscal year that has not been closed yet.';
         AccountingPeriod: Record "Accounting Period";
         BillGr: Record "Bill Group";
         BillGr2: Record "Bill Group";
@@ -44,6 +38,12 @@ codeunit 7000004 "Document-Move"
         PostedPmtOrd2: Record "Posted Payment Order";
         ClosedPmtOrd: Record "Closed Payment Order";
         ClosedPmtOrd2: Record "Closed Payment Order";
+        Text1100000: Label 'You cannot delete a bank account with bill groups in preparation.';
+        Text1100001: Label 'You cannot delete a bank account with bill groups.';
+        Text1100002: Label 'You cannot delete a bank account with closed bill groups in a fiscal year that has not been closed yet.';
+        Text1100003: Label 'You cannot delete a bank account with payment orders in preparation.';
+        Text1100004: Label 'You cannot delete a bank account with payment orders.';
+        Text1100005: Label 'You cannot delete a bank account with closed payment orders in a fiscal year that has not been closed yet.';
 
     [Scope('OnPrem')]
     procedure MoveBankAccDocs(BankAcc: Record "Bank Account")

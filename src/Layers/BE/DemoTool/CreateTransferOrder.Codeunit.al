@@ -60,6 +60,7 @@ codeunit 118012 "Create Transfer Order"
     var
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
+        CA: Codeunit "Make Adjustments";
         XBLUE: Label 'BLUE';
         XYELLOW: Label 'YELLOW';
         XOUTLOG: Label 'OUT. LOG.';
@@ -67,7 +68,6 @@ codeunit 118012 "Create Transfer Order"
         XOWNLOG: Label 'OWN LOG.';
         XGREEN: Label 'GREEN';
         XWHITE: Label 'WHITE';
-        CA: Codeunit "Make Adjustments";
 
     local procedure InsertHeader(TransferFromCode: Code[20]; TransferToCode: Code[20]; InTransitCode: Code[20]; PostingDate: Date; ShipmentDate: Date; ReceiptDate: Date): Code[20]
     var

@@ -18,6 +18,9 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryPaymentExport: Codeunit "Library - Payment Export";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryJournals: Codeunit "Library - Journals";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryPaymentFormat: Codeunit "Library - Payment Format";
         AssertMsg: Label '%1 Field:"%2" different from expected.';
         BankAccIdentifierIsEmptyErr: Label 'You must specify either a Bank Account No. or an IBAN.';
         ExpectedErrorFailedErr: Label 'Assert.ExpectedError failed. Expected: %1. Actual: %2.';
@@ -28,9 +31,6 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         RecipientBankAccErr: Label 'Recipient Bank Account is wrong.';
         RollbackChangesErr: Label 'Roll back all the changes.';
         TableErrorMsg: Label '%1 Line:%2', Comment = 'Adding line no to the error message from the caller';
-        LibraryJournals: Codeunit "Library - Journals";
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        LibraryPaymentFormat: Codeunit "Library - Payment Format";
         AnyText: Text[20];
         AnyDecimal: Decimal;
         AnyDate: Date;

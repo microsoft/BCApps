@@ -744,9 +744,6 @@ report 11300 "Sales Ledger"
     end;
 
     var
-        Text11300: Label 'Date Filter : ';
-        Text11301: Label 'Journal Template Name: ';
-        Text11302: Label 'Add.-Curr. VAT Amount';
         VATSumBuffer: Record "VAT Summary Buffer" temporary;
         VATDetail: Record "VAT Entry";
         GLAccount: Record "G/L Account";
@@ -757,6 +754,10 @@ report 11300 "Sales Ledger"
         SourceCodeSetup: Record "Source Code Setup";
         VATStmt: Report "VAT Statement";
         VATStmtAddCurr: Report "VAT Statement";
+        PeriodLength: DateFormula;
+        Text11300: Label 'Date Filter : ';
+        Text11301: Label 'Journal Template Name: ';
+        Text11302: Label 'Add.-Curr. VAT Amount';
         OldName: Code[10];
         OldDate: Date;
         OldDocno: Code[20];
@@ -777,7 +778,6 @@ report 11300 "Sales Ledger"
         PeriodStartDate: Date;
         PeriodEndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         Startpage: Integer;
         MultipleVATEntries: Integer;
         OldTransactionNo: Integer;

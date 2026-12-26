@@ -138,10 +138,10 @@ page 10060 "Sales Tax Lines Serv. Subform"
     end;
 
     var
-        Text000: Label '%1 can only be modified on the Invoicing tab.';
-        Text001: Label 'The total %1 for a document must not exceed %2 = %3.';
         TempSalesTaxLine: Record "Sales Tax Amount Line" temporary;
         Currency: Record Currency;
+        Text000: Label '%1 can only be modified on the Invoicing tab.';
+        Text001: Label 'The total %1 for a document must not exceed %2 = %3.';
         CurrencyCode: Code[10];
         AllowVATDifference: Boolean;
         AllowVATDifferenceOnThisTab: Boolean;

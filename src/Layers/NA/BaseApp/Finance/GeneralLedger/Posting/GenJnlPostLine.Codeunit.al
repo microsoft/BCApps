@@ -4574,6 +4574,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TaxJurisdiction: Record "Tax Jurisdiction";
         VATPostingSetup: Record "VAT Posting Setup";
         GLEntry: Record "G/L Entry";
+        Currency: Record Currency;
         InvoicePartAmountByVAT: Decimal;
         SettledAmountByVAT: Decimal;
         VATPart: Decimal;
@@ -4595,7 +4596,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         RealizedVATBase: Decimal;
         RealizedVATAmountAddCurr: Decimal;
         RealizedVATBaseAddCurr: Decimal;
-        Currency: Record Currency;
         VATBaseFCY: Decimal;
         VATAmountFCY: Decimal;
         VATAmountCash: Decimal;
@@ -6153,6 +6153,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         VATEntry2: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
         GLEntry: Record "G/L Entry";
+        Currency: Record Currency;
         VATPart: Decimal;
         VATAmount: Decimal;
         VATBase: Decimal;
@@ -6173,7 +6174,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         RealizedVATBase: Decimal;
         RealizedVATAmountAddCurr: Decimal;
         RealizedVATBaseAddCurr: Decimal;
-        Currency: Record Currency;
         VATBaseFCY: Decimal;
         VATAmountFCY: Decimal;
         VATAmountCash: Decimal;

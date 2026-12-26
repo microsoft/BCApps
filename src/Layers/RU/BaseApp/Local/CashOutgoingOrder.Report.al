@@ -187,12 +187,6 @@ report 12402 "Cash Outgoing Order"
     end;
 
     var
-#pragma warning disable AA0470
-        PrintQst: Label 'If %1 is not empty then it will be changed during posting\\Do you want to continue printing?';
-#pragma warning restore AA0470
-#pragma warning disable AA0470
-        CannotBeUsedErr: Label 'Cannot be used if %1 %2.', Comment = 'Parameter 1 - field caption, parameter 2 - bank payment type';
-#pragma warning restore AA0470
         CompanyInfo: Record "Company Information";
         BankAcc: Record "Bank Account";
         CheckLedgEntry: Record "Check Ledger Entry";
@@ -207,6 +201,12 @@ report 12402 "Cash Outgoing Order"
         LocMgt: Codeunit "Localisation Management";
         LocRepMgt: Codeunit "Local Report Management";
         CashOrderReportHelper: Codeunit "Cash Order Report Helper";
+#pragma warning disable AA0470
+        PrintQst: Label 'If %1 is not empty then it will be changed during posting\\Do you want to continue printing?';
+#pragma warning restore AA0470
+#pragma warning disable AA0470
+        CannotBeUsedErr: Label 'Cannot be used if %1 %2.', Comment = 'Parameter 1 - field caption, parameter 2 - bank payment type';
+#pragma warning restore AA0470
         FileName: Text;
         WrittenAmount: Text[250];
         BalAccNo: Code[20];

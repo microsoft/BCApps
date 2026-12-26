@@ -618,10 +618,10 @@ report 10098 "Projected Cash Payments"
         CurrExchRate: Record "Currency Exchange Rate";
         VendLedgEntry2: Record "Vendor Ledger Entry";
         GLSetup: Record "General Ledger Setup";
+        PeriodCalculation: DateFormula;
         FilterString: Text;
         SubTitle: Text[88];
         VendTotalLabel: Text[50];
-        PeriodCalculation: DateFormula;
         PeriodStartingDate: array[6] of Date;
         BeginProjectionDate: Date;
         DateToSelectColumn: Date;

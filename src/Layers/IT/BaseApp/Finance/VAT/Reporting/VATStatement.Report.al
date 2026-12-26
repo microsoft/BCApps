@@ -284,6 +284,7 @@ report 12 "VAT Statement"
         VATEntry: Record "VAT Entry";
         GLSetup: Record "General Ledger Setup";
         VATStmtLine: Record "VAT Statement Line";
+        PeriodVATSettlEntry: Record "Periodic VAT Settlement Entry";
         VATStmtLineFilter: Text;
         Heading: Text[50];
         Amount: Decimal;
@@ -293,7 +294,6 @@ report 12 "VAT Statement"
         PageGroupNo: Integer;
         NextPageGroupNo: Integer;
         Heading2: Text[50];
-        PeriodVATSettlEntry: Record "Periodic VAT Settlement Entry";
         VATPeriod: Code[10];
 #pragma warning disable AA0074
 #pragma warning disable AA0470
