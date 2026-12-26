@@ -1880,7 +1880,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJnlLine."Posting Group" = '' then
             GenJnlLine."Posting Group" := Employee."Employee Posting Group"
         else
-            if GenJnlLine."Posting Group" <> Employee."Employee Posting Group" then
+            if (GenJnlLine."Posting Group" <> Employee."Employee Posting Group") and not GenJnlLine."Financial Void" then
                 Employee.CheckAllowMultiplePostingGroups();
 
         EmployeePostingGr.Get(GenJnlLine."Posting Group");
@@ -7999,7 +7999,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     /// <summary>
     /// Sets the global variable IgnoreJournalTemplNameMandatoryCheck for the current instance of the codeunit.
-    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line 
+    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line
     /// </summary>
     procedure SetIgnoreJournalTemplNameMandatoryCheck()
     begin

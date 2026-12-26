@@ -4,11 +4,30 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
+using Microsoft.HumanResources.Employee;
+
 codeunit 7447 "EA Corp Card Selection Mgt"
 {
     Access = Internal;
     Permissions = tabledata "EA Corp Card" = r,
                   tabledata "EA Corp Card Trans" = r;
+
+    internal procedure OpenEmployeeCorporateCards(Employee: Record Employee)
+    var
+        ExpenseUser: Record "Expense User";
+        CorpCard: Record "EA Corp Card";
+        CorporateCards: Page "EA Corp Card Cards";
+    begin
+        Employee.TestField("No.");
+        ExpenseUser.SetRange("Employee No.", Employee."No.");
+        if not ExpenseUser.FindFirst() then
+            Error(EmployeeNotExpenseUserErr, Employee."No.");
+
+        CorpCard.SetCurrentKey("Expense User No.");
+        CorpCard.SetRange("Expense User No.", ExpenseUser."No.");
+        CorporateCards.SetTableView(CorpCard);
+        CorporateCards.Run();
+    end;
 
     internal procedure ValidateExpenseCard(Expense: Record Expense; RequireCard: Boolean)
     var
@@ -320,6 +339,7 @@ codeunit 7447 "EA Corp Card Selection Mgt"
     end;
 
     var
+        EmployeeNotExpenseUserErr: Label 'Employee %1 is not set up as an expense user. Set up an expense user for this employee before managing corporate cards.', Comment = '%1 = employee number';
         UseCardLookupErr: Label 'Use the lookup to select a corporate card.';
         SelectCorporateCardLbl: Label 'Select corporate card';
         CreditCardPaymentRequiredErr: Label 'A corporate card can only be selected for an expense paid by credit card. Clear the corporate card before changing the payment type.';
