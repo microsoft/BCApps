@@ -55,6 +55,7 @@ codeunit 13916 "Export XRechnung Document"
         GLNSchemeIDTok: Label '0088', Locked = true;
         EMailSchemeIDTok: Label 'EM', Locked = true;
         SEPASchemeIDTok: Label 'SEPA', Locked = true;
+        NotApplicableOrderReferenceTok: Label 'NA', Locked = true;
         UnitCodeOneTok: Label 'C62', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
@@ -204,7 +205,7 @@ codeunit 13916 "Export XRechnung Document"
         CalculateLineAmounts(SalesInvoiceHeader, SalesInvLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesInvLine);
         ClassifyItemCharges(SalesInvoiceHeader, SalesInvLine);
-        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code");
+        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
         InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
@@ -261,7 +262,7 @@ codeunit 13916 "Export XRechnung Document"
         CalculateLineAmounts(SalesCrMemoHeader, SalesCrMemoLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(SalesCrMemoLine);
         ClassifyItemCharges(SalesCrMemoHeader, SalesCrMemoLine);
-        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code");
+        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
         InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
@@ -324,7 +325,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAttachment(RootXMLNode, Database::"Service Invoice Header", SalesInvoiceHeader."No.");
         CalculateLineAmounts(SalesInvoiceHeader, TempSalesInvLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(TempSalesInvLine);
-        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code");
+        InsertAccountingSupplierParty(SalesInvoiceHeader."Responsibility Center", SalesInvoiceHeader."Salesperson Code", RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
         InsertAccountingCustomerParty(RootXMLNode, SalesInvoiceHeader);
         InsertDelivery(RootXMLNode, SalesInvoiceHeader);
         InsertPaymentMeans(RootXMLNode, SalesInvoiceHeader."Payment Method Code", SalesInvoiceHeader."Company Bank Account Code", SalesInvoiceHeader."Direct Debit Mandate ID");
@@ -391,7 +392,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAttachment(RootXMLNode, Database::"Service Cr.Memo Header", SalesCrMemoHeader."No.");
         CalculateLineAmounts(SalesCrMemoHeader, TempSalesCrMemoLine, Currency, LineAmounts);
         DetectNotSubjectToVATLines(TempSalesCrMemoLine);
-        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code");
+        InsertAccountingSupplierParty(SalesCrMemoHeader."Responsibility Center", SalesCrMemoHeader."Salesperson Code", RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
         InsertAccountingCustomerParty(RootXMLNode, SalesCrMemoHeader);
         InsertDelivery(RootXMLNode, SalesCrMemoHeader);
         InsertPaymentMeans(RootXMLNode, SalesCrMemoHeader."Payment Method Code", SalesCrMemoHeader."Company Bank Account Code", '');
@@ -441,7 +442,7 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(XmlElement.Create('ProfileID', XmlNamespaceCBC, 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'));
         RootXMLNode.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesInvoiceHeader."No."));
         RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Document Date")));
-        if SalesInvoiceHeader."Due Date" <> CalcDate('<0D>') then
+        if SalesInvoiceHeader."Due Date" <> 0D then
             RootXMLNode.Add(XmlElement.Create('DueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Due Date")));
         RootXMLNode.Add(XmlElement.Create('InvoiceTypeCode', XmlNamespaceCBC, '380'));
         RootXMLNode.Add(XmlElement.Create('DocumentCurrencyCode', XmlNamespaceCBC, CurrencyCode));
@@ -976,13 +977,13 @@ codeunit 13916 "Export XRechnung Document"
     end;
     #endregion
 
-    local procedure InsertAccountingSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var RootXMLNode: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20])
+    local procedure InsertAccountingSupplierParty(RespCenterCode: Code[10]; SalespersonCode: Code[20]; var RootXMLNode: XmlElement; PaymentMethodCode: Code[10]; CompanyBankAccountCode: Code[20]; DirectDebitMandateID: Code[35])
     var
         AccountingSupplierPartyElement: XmlElement;
         PaymentMeansCode: Code[3];
     begin
         AccountingSupplierPartyElement := XmlElement.Create('AccountingSupplierParty', XmlNamespaceCAC);
-        PaymentMeansCode := DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode);
+        PaymentMeansCode := DEPaymentMeansHelper.GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID);
         case PaymentMeansCode of
             '49', '59':
                 InsertDirectDebitSupplierParty(RespCenterCode, SalespersonCode, AccountingSupplierPartyElement, CompanyBankAccountCode);
@@ -1174,7 +1175,7 @@ codeunit 13916 "Export XRechnung Document"
         PaymentMeansElement: XmlElement;
         PaymentMeansCode: Code[3];
     begin
-        PaymentMeansCode := DEPaymentMeansHelper.GetPaymentMeansCode(PaymentMethodCode);
+        PaymentMeansCode := DEPaymentMeansHelper.GetEffectivePaymentMeansCode(PaymentMethodCode, DirectDebitMandateID);
         PaymentMeansElement := XmlElement.Create('PaymentMeans', XmlNamespaceCAC);
         PaymentMeansElement.Add(XmlElement.Create('PaymentMeansCode', XmlNamespaceCBC, PaymentMeansCode));
 
@@ -1927,20 +1928,15 @@ codeunit 13916 "Export XRechnung Document"
         SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
-        if SalesInvoiceHeader."External Document No." = '' then
-            SalesInvoiceHeader."External Document No." := SalesInvoiceHeader."No.";
-        if SalesInvoiceHeader."Order No." = '' then
-            SalesInvoiceHeader."Order No." := SalesInvoiceHeader."Pre-Assigned No.";
         OrderReferenceID := SalesInvoiceHeader."External Document No.";
         SalesOrderID := SalesInvoiceHeader."Order No.";
 
         OnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceID, SalesOrderID);
 
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
+        OrderReferenceElement := CreateOrderReferenceElement(OrderReferenceID, SalesOrderID);
         OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
         OnInsertOrderReferenceOnAfterInsertSalesInvoiceElement(SalesInvoiceHeader, RootElement);
     end;
 
@@ -1950,21 +1946,34 @@ codeunit 13916 "Export XRechnung Document"
         SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
-        if SalesCrMemoHeader."External Document No." = '' then
-            SalesCrMemoHeader."External Document No." := SalesCrMemoHeader."No.";
-        if SalesCrMemoHeader."Return Order No." = '' then
-            SalesCrMemoHeader."Return Order No." := SalesCrMemoHeader."Pre-Assigned No.";
         OrderReferenceID := SalesCrMemoHeader."External Document No.";
         SalesOrderID := SalesCrMemoHeader."Return Order No.";
 
         OnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceID, SalesOrderID);
 
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
+        OrderReferenceElement := CreateOrderReferenceElement(OrderReferenceID, SalesOrderID);
         OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
         OnInsertOrderReferenceOnAfterInsertSalesCrMemoElement(SalesCrMemoHeader, RootElement);
+    end;
+
+    /// <summary>
+    /// Creates cac:OrderReference with BT-13 (cbc:ID, purchase order reference) and BT-14 (cbc:SalesOrderID, sales order reference).
+    /// The element stays empty when neither reference is known. UBL requires cbc:ID inside cac:OrderReference,
+    /// so it is set to NA when only the sales order reference is known.
+    /// </summary>
+    local procedure CreateOrderReferenceElement(PurchaseOrderReference: Text; SalesOrderReference: Text) OrderReferenceElement: XmlElement
+    begin
+        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
+        if (PurchaseOrderReference = '') and (SalesOrderReference = '') then
+            exit;
+
+        if PurchaseOrderReference = '' then
+            PurchaseOrderReference := NotApplicableOrderReferenceTok;
+        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, PurchaseOrderReference));
+        if SalesOrderReference <> '' then
+            OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderReference));
     end;
 
     local procedure InsertInvoiceLines(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
@@ -2587,6 +2596,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires after the order reference is added to the document root of a sales invoice, before the additional document references.
+    /// Also fires when the document has no order reference and none is added.
     /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
     /// </summary>
     [IntegrationEvent(false, false)]
@@ -2596,6 +2606,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires after the order reference is added to the document root of a sales credit memo, before the additional document references.
+    /// Also fires when the document has no order reference and none is added.
     /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
     /// </summary>
     [IntegrationEvent(false, false)]
