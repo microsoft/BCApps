@@ -142,6 +142,104 @@ codeunit 139752 "Outlook API Helper Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestAddEmailAttachmentsAddsContentIdForInlineAttachment()
+    var
+        APIHelper: Codeunit "Email - Outlook API Helper";
+        EmailMessage: Codeunit "Email Message";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+        MessageJson: JsonObject;
+        AttachmentJson: JsonObject;
+    begin
+        // [SCENARIO] Only an inline attachment with a content id gets contentId, so a cid: reference in the HTML body resolves
+        // [GIVEN] An HTML email with an inline attachment with a content id, an inline attachment without one and a regular attachment
+        EmailMessage.Create('recipient@contoso.com', 'Subject', '<img src="cid:test-1">', true);
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        AttachmentOutStream.WriteText('Attachment content');
+        TempBlob.CreateInStream(AttachmentInStream);
+        EmailMessage.AddAttachment('inline.png', 'image/png', true, 'test-1', AttachmentInStream);
+        TempBlob.CreateInStream(AttachmentInStream);
+        EmailMessage.AddAttachment('inline-no-id.png', 'image/png', true, '', AttachmentInStream);
+        TempBlob.CreateInStream(AttachmentInStream);
+        EmailMessage.AddAttachment('regular.png', 'image/png', false, 'test-2', AttachmentInStream);
+
+        // [WHEN] The attachments are added to the message JSON
+        APIHelper.AddEmailAttachments(EmailMessage, MessageJson);
+
+        // [THEN] The inline attachment with a content id holds that contentId
+        GetAttachmentJson(MessageJson, 'inline.png', AttachmentJson);
+        LibraryAssert.AreEqual('test-1', GetJsonText(AttachmentJson, 'contentId'), 'The inline attachment should hold its content id.');
+
+        // [THEN] The inline attachment without a content id and the regular attachment hold no contentId
+        GetAttachmentJson(MessageJson, 'inline-no-id.png', AttachmentJson);
+        LibraryAssert.IsFalse(AttachmentJson.Contains('contentId'), 'An inline attachment without a content id should not hold contentId.');
+        GetAttachmentJson(MessageJson, 'regular.png', AttachmentJson);
+        LibraryAssert.IsFalse(AttachmentJson.Contains('contentId'), 'A regular attachment should not hold contentId.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestAddEmailAttachmentsAddsContentIdForLargeInlineAttachment()
+    var
+        APIHelper: Codeunit "Email - Outlook API Helper";
+        EmailMessage: Codeunit "Email Message";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+        MessageJson: JsonObject;
+        AttachmentJson: JsonObject;
+        Counter: Integer;
+    begin
+        // [SCENARIO] A large inline attachment, sent through an upload session as an attachmentItem, keeps its content id
+        // [GIVEN] An HTML email with an inline attachment of more than 3 MB with a content id
+        EmailMessage.Create('recipient@contoso.com', 'Subject', '<img src="cid:test-1">', true);
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        for Counter := 1 to 3100 do
+            AttachmentOutStream.WriteText(PadStr('', 1024, 'x'));
+        TempBlob.CreateInStream(AttachmentInStream);
+        EmailMessage.AddAttachment('large.png', 'image/png', true, 'test-1', AttachmentInStream);
+
+        // [WHEN] The attachments are added to the message JSON
+        APIHelper.AddEmailAttachments(EmailMessage, MessageJson);
+
+        // [THEN] The attachment item holds the content id
+        GetAttachmentJson(MessageJson, 'large.png', AttachmentJson);
+        LibraryAssert.AreEqual('file', GetJsonText(AttachmentJson, 'attachmentType'), 'The large attachment should be an attachment item.');
+        LibraryAssert.IsTrue(GetJsonBoolean(AttachmentJson, 'isInline'), 'The large inline attachment should stay inline.');
+        LibraryAssert.AreEqual('test-1', GetJsonText(AttachmentJson, 'contentId'), 'The large inline attachment should hold its content id.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestAddEmailAttachmentsAddsNoContentIdForPlainTextBody()
+    var
+        APIHelper: Codeunit "Email - Outlook API Helper";
+        EmailMessage: Codeunit "Email Message";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+        MessageJson: JsonObject;
+        AttachmentJson: JsonObject;
+    begin
+        // [SCENARIO] A plain text email is unchanged: an inline attachment with a content id gets no contentId
+        // [GIVEN] A plain text email with an inline attachment with a content id
+        EmailMessage.Create('recipient@contoso.com', 'Subject', 'Plain text body', false);
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        AttachmentOutStream.WriteText('Attachment content');
+        TempBlob.CreateInStream(AttachmentInStream);
+        EmailMessage.AddAttachment('inline.png', 'image/png', true, 'test-1', AttachmentInStream);
+
+        // [WHEN] The attachments are added to the message JSON
+        APIHelper.AddEmailAttachments(EmailMessage, MessageJson);
+
+        // [THEN] The attachment holds no contentId
+        GetAttachmentJson(MessageJson, 'inline.png', AttachmentJson);
+        LibraryAssert.IsFalse(AttachmentJson.Contains('contentId'), 'An attachment of a plain text email should not hold contentId.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
     [HandlerFunctions('GraphRetrieveEmailsHandler')]
     procedure TestRetrieveEmailWithInlineAttachment()
     var
@@ -1004,6 +1102,40 @@ codeunit 139752 "Outlook API Helper Tests"
     begin
         AzureADPlanTestLibraries.DeleteAllPlans();
         AzureADPlanTestLibraries.DeleteAllUserPlan();
+    end;
+
+    local procedure GetAttachmentJson(MessageJson: JsonObject; AttachmentName: Text; var AttachmentJson: JsonObject)
+    var
+        AttachmentsToken: JsonToken;
+        AttachmentToken: JsonToken;
+        AttachmentItemToken: JsonToken;
+        AttachmentNotFoundErr: Label 'Attachment %1 not found in the message JSON.', Comment = '%1 = attachment name', Locked = true;
+    begin
+        MessageJson.Get('attachments', AttachmentsToken);
+        foreach AttachmentToken in AttachmentsToken.AsArray() do begin
+            AttachmentJson := AttachmentToken.AsObject();
+            if AttachmentJson.Get('AttachmentItem', AttachmentItemToken) then
+                AttachmentJson := AttachmentItemToken.AsObject();
+            if GetJsonText(AttachmentJson, 'name') = AttachmentName then
+                exit;
+        end;
+        LibraryAssert.Fail(StrSubstNo(AttachmentNotFoundErr, AttachmentName));
+    end;
+
+    local procedure GetJsonText(JsonObject: JsonObject; PropertyName: Text): Text
+    var
+        PropertyToken: JsonToken;
+    begin
+        JsonObject.Get(PropertyName, PropertyToken);
+        exit(PropertyToken.AsValue().AsText());
+    end;
+
+    local procedure GetJsonBoolean(JsonObject: JsonObject; PropertyName: Text): Boolean
+    var
+        PropertyToken: JsonToken;
+    begin
+        JsonObject.Get(PropertyName, PropertyToken);
+        exit(PropertyToken.AsValue().AsBoolean());
     end;
 
     local procedure GetEmailJson(EmailMessage: Codeunit "Email Message"): JsonObject

@@ -13,6 +13,8 @@ codeunit 139771 "SMTP API Test"
         TestServerTxt: Label 'test-smtp-server-host';
         AssertFailFormatTxt: Label '%1 Last error: %2', Locked = true;
         TryPrepareFailedTxt: Label 'MimeMessage.Prepare() failed - inline-image MimePart was disposed: %1', Locked = true;
+        InlineAttachmentNameTxt: Label 'inline-%1.png', Locked = true;
+        InlineContentIdTxt: Label 'test-%1', Locked = true;
         TestServerPort: Integer;
 
     [Test]
@@ -322,6 +324,150 @@ codeunit 139771 "SMTP API Test"
         TempBlob.CreateInStream(AttachmentInStream);
 
         LibraryAssert.IsTrue(SMTPMessage.AddAttachment(AttachmentInStream, 'bad<>name?.txt'), 'AddAttachment should succeed when the filename contains illegal characters.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestAddInlineAttachment()
+    var
+        SMTPMessage: Codeunit "SMTP Message";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+    begin
+        // [SCENARIO] AddInlineAttachment with a valid stream, name and content id returns true.
+
+        SMTPMessage.SetBody('<html><body><img src="cid:test-1" /></body></html>', true);
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        AttachmentOutStream.WriteText('picture content');
+        TempBlob.CreateInStream(AttachmentInStream);
+
+        LibraryAssert.IsTrue(SMTPMessage.AddInlineAttachment(AttachmentInStream, 'test.png', 'test-1'), 'AddInlineAttachment should succeed for a valid stream, name and content id.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestInlineAttachmentIsLinkedResourceWithContentId()
+    var
+        SMTPMessageImpl: Codeunit "SMTP Message Impl";
+        MimeText: Text;
+    begin
+        // [SCENARIO] In the MIME output an inline attachment is a linked resource of the HTML body with its Content-ID,
+        // so a cid: reference in the HTML body resolves, and a regular attachment stays a regular attachment without one.
+
+        // [GIVEN] An HTML message with two inline attachments, one with a content id in angle brackets, and a regular attachment
+        InitializeInlineAttachmentMessage(SMTPMessageImpl, '<html><body><img src="cid:test-1" /><img src="cid:test-2" /></body></html>', true);
+        LibraryAssert.IsTrue(AddInlineAttachment(SMTPMessageImpl, 'inline-1.png', 'test-1'), 'AddInlineAttachment should succeed.');
+        LibraryAssert.IsTrue(AddInlineAttachment(SMTPMessageImpl, 'inline-2.png', '<test-2>'), 'AddInlineAttachment should succeed for a content id in angle brackets.');
+        LibraryAssert.IsTrue(AddAttachment(SMTPMessageImpl, 'regular.txt'), 'AddAttachment should succeed.');
+
+        // [WHEN] The MIME message is built
+        MimeText := LowerCase(SMTPMessageImpl.GetMessageAsText());
+
+        // [THEN] The HTML body and the inline attachments form a multipart/related part, and each inline attachment holds its Content-ID once in angle brackets
+        LibraryAssert.IsTrue(MimeText.Contains('multipart/related'), 'The HTML body and the inline attachments should be a multipart/related part.');
+        LibraryAssert.IsTrue(MimeText.Contains('content-id: <test-1>'), 'The first inline attachment should hold its Content-ID.');
+        LibraryAssert.IsTrue(MimeText.Contains('content-id: <test-2>'), 'The second inline attachment should hold its Content-ID without doubled angle brackets.');
+
+        // [THEN] Only the inline attachments hold a Content-ID, and the regular attachment is still an attachment
+        LibraryAssert.AreEqual(2, CountOccurrences(MimeText, 'content-id:'), 'Only the inline attachments should hold a Content-ID.');
+        LibraryAssert.AreEqual(1, CountOccurrences(MimeText, 'content-disposition: attachment'), 'The regular attachment should stay an attachment.');
+        LibraryAssert.IsTrue(SMTPMessageImpl.TryPrepareMessage(), StrSubstNo(TryPrepareFailedTxt, GetLastErrorText()));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestInlineAttachmentOfPlainTextMessageIsRegularAttachment()
+    var
+        SMTPMessageImpl: Codeunit "SMTP Message Impl";
+        MimeText: Text;
+    begin
+        // [SCENARIO] A message without an HTML body has nothing to link an inline attachment to, so it is added as a regular attachment instead of being dropped.
+
+        // [GIVEN] A plain text message with an inline attachment with a content id
+        InitializeInlineAttachmentMessage(SMTPMessageImpl, 'Plain text body', false);
+        LibraryAssert.IsTrue(AddInlineAttachment(SMTPMessageImpl, 'inline.png', 'test-1'), 'AddInlineAttachment should succeed.');
+
+        // [WHEN] The MIME message is built
+        MimeText := LowerCase(SMTPMessageImpl.GetMessageAsText());
+
+        // [THEN] The attachment is a regular attachment without a Content-ID
+        LibraryAssert.IsFalse(MimeText.Contains('multipart/related'), 'A plain text message should hold no multipart/related part.');
+        LibraryAssert.AreEqual(0, CountOccurrences(MimeText, 'content-id:'), 'The attachment should hold no Content-ID.');
+        LibraryAssert.IsTrue(MimeText.Contains('content-disposition: attachment; filename=inline.png'), 'The attachment should be a regular attachment.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestInlineAttachmentBeyondLinkedResourceLimitIsRegularAttachment()
+    var
+        SMTPMessageImpl: Codeunit "SMTP Message Impl";
+        MimeText: Text;
+        Counter: Integer;
+    begin
+        // [SCENARIO] An inline attachment beyond the limit of 100 linked resources per message is added as a regular attachment instead of being dropped.
+
+        // [GIVEN] An HTML message with 101 inline attachments with a content id
+        InitializeInlineAttachmentMessage(SMTPMessageImpl, '<html><body><img src="cid:test-1" /></body></html>', true);
+        for Counter := 1 to 101 do
+            LibraryAssert.IsTrue(AddInlineAttachment(SMTPMessageImpl, StrSubstNo(InlineAttachmentNameTxt, Counter), StrSubstNo(InlineContentIdTxt, Counter)), 'AddInlineAttachment should succeed.');
+
+        // [WHEN] The MIME message is built
+        MimeText := LowerCase(SMTPMessageImpl.GetMessageAsText());
+
+        // [THEN] The first 100 are linked resources with their Content-ID, and the last one is a regular attachment
+        LibraryAssert.AreEqual(100, CountOccurrences(MimeText, 'content-id:'), 'The first 100 inline attachments should hold their Content-ID.');
+        LibraryAssert.IsTrue(MimeText.Contains('content-id: <test-100>'), 'The 100th inline attachment should hold its Content-ID.');
+        LibraryAssert.IsFalse(MimeText.Contains('content-id: <test-101>'), 'The 101st inline attachment should hold no Content-ID.');
+        LibraryAssert.IsTrue(MimeText.Contains('content-disposition: attachment; filename=inline-101.png'), 'The 101st inline attachment should be a regular attachment.');
+        LibraryAssert.IsTrue(SMTPMessageImpl.TryPrepareMessage(), StrSubstNo(TryPrepareFailedTxt, GetLastErrorText()));
+    end;
+
+    local procedure InitializeInlineAttachmentMessage(var SMTPMessageImpl: Codeunit "SMTP Message Impl"; Body: Text; HtmlFormatted: Boolean)
+    var
+        Recipients: List of [Text];
+    begin
+        SMTPMessageImpl.AddFrom('Sender', 'sender@contoso.com');
+        Recipients.Add('recipient@contoso.com');
+        SMTPMessageImpl.SetToRecipients(Recipients);
+        SMTPMessageImpl.SetSubject('Inline attachment');
+        SMTPMessageImpl.SetBody(Body, HtmlFormatted);
+    end;
+
+    local procedure AddInlineAttachment(var SMTPMessageImpl: Codeunit "SMTP Message Impl"; AttachmentName: Text; ContentId: Text): Boolean
+    var
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        AttachmentOutStream.WriteText('picture content');
+        TempBlob.CreateInStream(AttachmentInStream);
+        exit(SMTPMessageImpl.AddInlineAttachment(AttachmentInStream, AttachmentName, ContentId));
+    end;
+
+    local procedure AddAttachment(var SMTPMessageImpl: Codeunit "SMTP Message Impl"; AttachmentName: Text): Boolean
+    var
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentInStream: InStream;
+        AttachmentOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(AttachmentOutStream);
+        AttachmentOutStream.WriteText('attachment content');
+        TempBlob.CreateInStream(AttachmentInStream);
+        exit(SMTPMessageImpl.AddAttachment(AttachmentInStream, AttachmentName));
+    end;
+
+    local procedure CountOccurrences(Value: Text; SearchText: Text) OccurrenceCount: Integer
+    var
+        Position: Integer;
+    begin
+        Position := StrPos(Value, SearchText);
+        while Position > 0 do begin
+            OccurrenceCount += 1;
+            Value := CopyStr(Value, Position + StrLen(SearchText));
+            Position := StrPos(Value, SearchText);
+        end;
     end;
 
     [Test]
