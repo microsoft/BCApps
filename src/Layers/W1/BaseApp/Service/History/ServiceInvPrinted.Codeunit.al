@@ -14,6 +14,7 @@ codeunit 5902 "Service Inv.-Printed"
         SuppressCommit: Boolean;
     begin
         OnBeforeOnRun(Rec, SuppressCommit);
+        Rec.ReadIsolation(IsolationLevel::UpdLock);
         Rec.Find();
         Rec."No. Printed" := Rec."No. Printed" + 1;
         OnBeforeModify(Rec);
