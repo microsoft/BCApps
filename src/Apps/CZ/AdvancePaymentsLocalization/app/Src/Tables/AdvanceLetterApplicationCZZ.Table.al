@@ -25,7 +25,8 @@ table 31007 "Advance Letter Application CZZ"
         {
             Caption = 'Advance Letter No.';
             DataClassification = CustomerContent;
-            TableRelation = if ("Advance Letter Type" = const(Sales)) "Sales Adv. Letter Header CZZ"."No." else
+            TableRelation =
+            if ("Advance Letter Type" = const(Sales)) "Sales Adv. Letter Header CZZ"."No." else
             if ("Advance Letter Type" = const(Purchase)) "Purch. Adv. Letter Header CZZ"."No.";
 
             trigger OnValidate()
@@ -37,7 +38,6 @@ table 31007 "Advance Letter Application CZZ"
                     "Posting Date" := 0D;
                     exit;
                 end;
-
                 case "Advance Letter Type" of
                     "Advance Letter Type"::Sales:
                         if SalesAdvLetterHeaderCZZ.Get("Advance Letter No.") then begin
@@ -63,7 +63,8 @@ table 31007 "Advance Letter Application CZZ"
         {
             Caption = 'Document No.';
             DataClassification = CustomerContent;
-            TableRelation = if ("Document Type" = const("Sales Order")) "Sales Header"."No." where("Document Type" = const(Order)) else
+            TableRelation =
+            if ("Document Type" = const("Sales Order")) "Sales Header"."No." where("Document Type" = const(Order)) else
             if ("Document Type" = const("Sales Invoice")) "Sales Header"."No." where("Document Type" = const(Invoice)) else
             if ("Document Type" = const("Purchase Order")) "Purchase Header"."No." where("Document Type" = const(Order)) else
             if ("Document Type" = const("Purchase Invoice")) "Purchase Header"."No." where("Document Type" = const(Invoice));
@@ -103,6 +104,20 @@ table 31007 "Advance Letter Application CZZ"
             AutoFormatType = 1;
             AutoFormatExpression = '';
             Caption = 'Amount to Use (LCY)';
+            DataClassification = CustomerContent;
+        }
+        field(15; "Used Amount"; Decimal)
+        {
+            AutoFormatType = 1;
+            AutoFormatExpression = Rec."Currency Code";
+            Caption = 'Used Amount';
+            DataClassification = CustomerContent;
+        }
+        field(16; "Used Amount (LCY)"; Decimal)
+        {
+            AutoFormatType = 1;
+            AutoFormatExpression = '';
+            Caption = 'Used Amount (LCY)';
             DataClassification = CustomerContent;
         }
         field(20; "Currency Code"; Code[10])
@@ -282,45 +297,20 @@ table 31007 "Advance Letter Application CZZ"
     procedure GetAssignedAdvance(NewFromAdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; NewFromDocumentNo: Code[20]; var NewAdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ")
     var
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
-        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
-        PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ";
     begin
         NewAdvanceLetterApplicationCZZ.Reset();
         NewAdvanceLetterApplicationCZZ.DeleteAll();
 
+        AdvanceLetterApplicationCZZ.SetRange("Document Type", NewFromAdvLetterUsageDocTypeCZZ);
+        AdvanceLetterApplicationCZZ.SetRange("Document No.", NewFromDocumentNo);
+        if AdvanceLetterApplicationCZZ.FindSet() then
+            repeat
+                NewAdvanceLetterApplicationCZZ := AdvanceLetterApplicationCZZ;
+                NewAdvanceLetterApplicationCZZ.CalcAmountsToUse(NewAdvanceLetterApplicationCZZ."Amount to Use", NewAdvanceLetterApplicationCZZ."Amount to Use (LCY)");
+                OnGetAssignedAdvanceOnBeforeInsertNewAdvanceLetterApplication(NewAdvanceLetterApplicationCZZ, AdvanceLetterApplicationCZZ);
+                NewAdvanceLetterApplicationCZZ.Insert();
+            until AdvanceLetterApplicationCZZ.Next() = 0;
         case NewFromAdvLetterUsageDocTypeCZZ of
-            NewFromAdvLetterUsageDocTypeCZZ::"Purchase Invoice",
-            NewFromAdvLetterUsageDocTypeCZZ::"Purchase Order",
-            NewFromAdvLetterUsageDocTypeCZZ::"Sales Invoice",
-            NewFromAdvLetterUsageDocTypeCZZ::"Sales Order":
-                begin
-                    AdvanceLetterApplicationCZZ.SetRange("Document Type", NewFromAdvLetterUsageDocTypeCZZ);
-                    AdvanceLetterApplicationCZZ.SetRange("Document No.", NewFromDocumentNo);
-                    if AdvanceLetterApplicationCZZ.FindSet() then
-                        repeat
-                            NewAdvanceLetterApplicationCZZ := AdvanceLetterApplicationCZZ;
-                            case AdvanceLetterApplicationCZZ."Advance Letter Type" of
-                                AdvanceLetterApplicationCZZ."Advance Letter Type"::Sales:
-                                    begin
-                                        SalesAdvLetterEntryCZZ.SetRange("Sales Adv. Letter No.", AdvanceLetterApplicationCZZ."Advance Letter No.");
-                                        SalesAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2|%3', SalesAdvLetterEntryCZZ."Entry Type"::Payment, SalesAdvLetterEntryCZZ."Entry Type"::Usage, SalesAdvLetterEntryCZZ."Entry Type"::Close);
-                                        SalesAdvLetterEntryCZZ.CalcSums(Amount, "Amount (LCY)");
-                                        NewAdvanceLetterApplicationCZZ."Amount to Use" := -SalesAdvLetterEntryCZZ.Amount;
-                                        NewAdvanceLetterApplicationCZZ."Amount to Use (LCY)" := -SalesAdvLetterEntryCZZ."Amount (LCY)";
-                                    end;
-                                AdvanceLetterApplicationCZZ."Advance Letter Type"::Purchase:
-                                    begin
-                                        PurchAdvLetterEntryCZZ.SetRange("Purch. Adv. Letter No.", AdvanceLetterApplicationCZZ."Advance Letter No.");
-                                        PurchAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2|%3', PurchAdvLetterEntryCZZ."Entry Type"::Payment, PurchAdvLetterEntryCZZ."Entry Type"::Usage, PurchAdvLetterEntryCZZ."Entry Type"::Close);
-                                        PurchAdvLetterEntryCZZ.CalcSums(Amount, "Amount (LCY)");
-                                        NewAdvanceLetterApplicationCZZ."Amount to Use" := PurchAdvLetterEntryCZZ.Amount;
-                                        NewAdvanceLetterApplicationCZZ."Amount to Use (LCY)" := PurchAdvLetterEntryCZZ."Amount (LCY)";
-                                    end;
-                            end;
-                            OnGetAssignedAdvanceOnBeforeInsertNewAdvanceLetterApplication(NewAdvanceLetterApplicationCZZ, AdvanceLetterApplicationCZZ);
-                            NewAdvanceLetterApplicationCZZ.Insert();
-                        until AdvanceLetterApplicationCZZ.Next() = 0;
-                end;
             NewFromAdvLetterUsageDocTypeCZZ::"Posted Purchase Invoice":
                 GetAssignedAdvanceToPostedPurchaseInvoice(NewFromDocumentNo, NewAdvanceLetterApplicationCZZ);
             NewFromAdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
@@ -335,7 +325,6 @@ table 31007 "Advance Letter Application CZZ"
 
     procedure GetAssignedAdvance(JobNo: Code[20]; JobTaskNo: Code[20]; var NewAdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ")
     var
-        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
         SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
     begin
         NewAdvanceLetterApplicationCZZ.Reset();
@@ -347,19 +336,11 @@ table 31007 "Advance Letter Application CZZ"
             SalesAdvLetterHeaderCZZ.SetRange("Job Task No.", JobTaskNo);
         if SalesAdvLetterHeaderCZZ.FindSet() then
             repeat
-                SalesAdvLetterEntryCZZ.SetRange("Sales Adv. Letter No.", SalesAdvLetterHeaderCZZ."No.");
-                SalesAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2|%3',
-                    SalesAdvLetterEntryCZZ."Entry Type"::Payment,
-                    SalesAdvLetterEntryCZZ."Entry Type"::Usage,
-                    SalesAdvLetterEntryCZZ."Entry Type"::Close);
-                SalesAdvLetterEntryCZZ.CalcSums(Amount, "Amount (LCY)");
-
                 NewAdvanceLetterApplicationCZZ.Init();
                 NewAdvanceLetterApplicationCZZ.CopyFrom(SalesAdvLetterHeaderCZZ);
                 NewAdvanceLetterApplicationCZZ.Amount := SalesAdvLetterHeaderCZZ."Amount Including VAT";
                 NewAdvanceLetterApplicationCZZ."Amount (LCY)" := SalesAdvLetterHeaderCZZ."Amount Including VAT (LCY)";
-                NewAdvanceLetterApplicationCZZ."Amount to Use" := -SalesAdvLetterEntryCZZ.Amount;
-                NewAdvanceLetterApplicationCZZ."Amount to Use (LCY)" := -SalesAdvLetterEntryCZZ."Amount (LCY)";
+                NewAdvanceLetterApplicationCZZ.CalcAmountsToUse(NewAdvanceLetterApplicationCZZ."Amount to Use", NewAdvanceLetterApplicationCZZ."Amount to Use (LCY)");
                 NewAdvanceLetterApplicationCZZ.Insert();
             until SalesAdvLetterHeaderCZZ.Next() = 0;
     end;
@@ -367,7 +348,6 @@ table 31007 "Advance Letter Application CZZ"
     local procedure GetAssignedAdvanceToPostedPurchaseInvoice(DocumentNo: Code[20]; var AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ")
     var
         PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ";
-        PurchAdvLetterEntryCZZ2: Record "Purch. Adv. Letter Entry CZZ";
     begin
         PurchAdvLetterEntryCZZ.SetRange("Document No.", DocumentNo);
         PurchAdvLetterEntryCZZ.SetRange(Cancelled, false);
@@ -378,13 +358,6 @@ table 31007 "Advance Letter Application CZZ"
                     "Advance Letter Type CZZ"::Purchase, PurchAdvLetterEntryCZZ."Purch. Adv. Letter No.",
                     "Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice", DocumentNo)
                 then begin
-                    PurchAdvLetterEntryCZZ2.SetRange("Purch. Adv. Letter No.", PurchAdvLetterEntryCZZ."Purch. Adv. Letter No.");
-                    PurchAdvLetterEntryCZZ2.SetFilter("Entry Type", '%1|%2|%3',
-                        PurchAdvLetterEntryCZZ."Entry Type"::Payment,
-                        PurchAdvLetterEntryCZZ."Entry Type"::Usage,
-                        PurchAdvLetterEntryCZZ."Entry Type"::Close);
-                    PurchAdvLetterEntryCZZ2.CalcSums(Amount);
-
                     AdvanceLetterApplicationCZZ.Init();
                     AdvanceLetterApplicationCZZ."Advance Letter Type" := AdvanceLetterApplicationCZZ."Advance Letter Type"::Purchase;
                     AdvanceLetterApplicationCZZ."Advance Letter No." := PurchAdvLetterEntryCZZ."Purch. Adv. Letter No.";
@@ -393,14 +366,13 @@ table 31007 "Advance Letter Application CZZ"
                     AdvanceLetterApplicationCZZ."Posting Date" := PurchAdvLetterEntryCZZ."Posting Date";
                     AdvanceLetterApplicationCZZ."Currency Code" := PurchAdvLetterEntryCZZ."Currency Code";
                     AdvanceLetterApplicationCZZ."Currency Factor" := PurchAdvLetterEntryCZZ."Currency Factor";
-                    AdvanceLetterApplicationCZZ."Amount to Use" := PurchAdvLetterEntryCZZ2.Amount;
-                    AdvanceLetterApplicationCZZ."Amount to Use (LCY)" := PurchAdvLetterEntryCZZ2."Amount (LCY)";
-                    AdvanceLetterApplicationCZZ.Amount := -PurchAdvLetterEntryCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" := -PurchAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ."Used Amount" := -PurchAdvLetterEntryCZZ.Amount;
+                    AdvanceLetterApplicationCZZ."Used Amount (LCY)" := -PurchAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ.CalcAmountsToUse(AdvanceLetterApplicationCZZ."Amount to Use", AdvanceLetterApplicationCZZ."Amount to Use (LCY)");
                     AdvanceLetterApplicationCZZ.Insert();
                 end else begin
-                    AdvanceLetterApplicationCZZ.Amount -= PurchAdvLetterEntryCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" -= PurchAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ."Used Amount" -= PurchAdvLetterEntryCZZ.Amount;
+                    AdvanceLetterApplicationCZZ."Used Amount (LCY)" -= PurchAdvLetterEntryCZZ."Amount (LCY)";
                     AdvanceLetterApplicationCZZ.Modify();
                 end;
             until PurchAdvLetterEntryCZZ.Next() = 0;
@@ -409,7 +381,6 @@ table 31007 "Advance Letter Application CZZ"
     local procedure GetAssignedAdvanceToPostedSalesInvoice(DocumentNo: Code[20]; var AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ")
     var
         SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
-        SalesAdvLetterEntryCZZ2: Record "Sales Adv. Letter Entry CZZ";
     begin
         SalesAdvLetterEntryCZZ.SetRange("Document No.", DocumentNo);
         SalesAdvLetterEntryCZZ.SetRange(Cancelled, false);
@@ -420,13 +391,6 @@ table 31007 "Advance Letter Application CZZ"
                     "Advance Letter Type CZZ"::Sales, SalesAdvLetterEntryCZZ."Sales Adv. Letter No.",
                     "Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", DocumentNo)
                 then begin
-                    SalesAdvLetterEntryCZZ2.SetRange("Sales Adv. Letter No.", SalesAdvLetterEntryCZZ."Sales Adv. Letter No.");
-                    SalesAdvLetterEntryCZZ2.SetFilter("Entry Type", '%1|%2|%3',
-                        SalesAdvLetterEntryCZZ."Entry Type"::Payment,
-                        SalesAdvLetterEntryCZZ."Entry Type"::Usage,
-                        SalesAdvLetterEntryCZZ."Entry Type"::Close);
-                    SalesAdvLetterEntryCZZ2.CalcSums(Amount, "Amount (LCY)");
-
                     AdvanceLetterApplicationCZZ.Init();
                     AdvanceLetterApplicationCZZ."Advance Letter Type" := AdvanceLetterApplicationCZZ."Advance Letter Type"::Sales;
                     AdvanceLetterApplicationCZZ."Advance Letter No." := SalesAdvLetterEntryCZZ."Sales Adv. Letter No.";
@@ -435,14 +399,13 @@ table 31007 "Advance Letter Application CZZ"
                     AdvanceLetterApplicationCZZ."Posting Date" := SalesAdvLetterEntryCZZ."Posting Date";
                     AdvanceLetterApplicationCZZ."Currency Code" := SalesAdvLetterEntryCZZ."Currency Code";
                     AdvanceLetterApplicationCZZ."Currency Factor" := SalesAdvLetterEntryCZZ."Currency Factor";
-                    AdvanceLetterApplicationCZZ."Amount to Use" := -SalesAdvLetterEntryCZZ2.Amount;
-                    AdvanceLetterApplicationCZZ."Amount to Use (LCY)" := -SalesAdvLetterEntryCZZ2."Amount (LCY)";
-                    AdvanceLetterApplicationCZZ.Amount := SalesAdvLetterEntryCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" := SalesAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ."Used Amount" := SalesAdvLetterEntryCZZ.Amount;
+                    AdvanceLetterApplicationCZZ."Used Amount (LCY)" := SalesAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ.CalcAmountsToUse(AdvanceLetterApplicationCZZ."Amount to Use", AdvanceLetterApplicationCZZ."Amount to Use (LCY)");
                     AdvanceLetterApplicationCZZ.Insert();
                 end else begin
-                    AdvanceLetterApplicationCZZ.Amount += SalesAdvLetterEntryCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" += SalesAdvLetterEntryCZZ."Amount (LCY)";
+                    AdvanceLetterApplicationCZZ."Used Amount" += SalesAdvLetterEntryCZZ.Amount;
+                    AdvanceLetterApplicationCZZ."Used Amount (LCY)" += SalesAdvLetterEntryCZZ."Amount (LCY)";
                     AdvanceLetterApplicationCZZ.Modify();
                 end;
             until SalesAdvLetterEntryCZZ.Next() = 0;
@@ -463,6 +426,8 @@ table 31007 "Advance Letter Application CZZ"
         "Amount (LCY)" := AdvanceLetterApplicationCZZ."Amount (LCY)";
         "Amount to Use" := AdvanceLetterApplicationCZZ."Amount to Use";
         "Amount to Use (LCY)" := AdvanceLetterApplicationCZZ."Amount to Use (LCY)";
+        "Used Amount" := AdvanceLetterApplicationCZZ."Used Amount";
+        "Used Amount (LCY)" := AdvanceLetterApplicationCZZ."Used Amount (LCY)";
     end;
 
     internal procedure CopyFrom(SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ")
@@ -530,9 +495,51 @@ table 31007 "Advance Letter Application CZZ"
             else
                 exit;
         end;
-
         if SalesAdvLetterHeaderCZZ."VAT Registration No." <> SalesHeader."VAT Registration No." then
             AltCustVATRegImplCZZ.ThrowDiffVATRegNoNotification();
+    end;
+
+    internal procedure CalcAmountsToUse(var AmountToUse: Decimal; var AmountToUseLCY: Decimal)
+    var
+        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
+        PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ";
+    begin
+        case "Advance Letter Type" of
+            "Advance Letter Type"::Sales:
+                begin
+                    SalesAdvLetterEntryCZZ.SetRange("Sales Adv. Letter No.", "Advance Letter No.");
+                    SalesAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2|%3',
+                        SalesAdvLetterEntryCZZ."Entry Type"::Payment,
+                        SalesAdvLetterEntryCZZ."Entry Type"::Usage,
+                        SalesAdvLetterEntryCZZ."Entry Type"::Close);
+                    SalesAdvLetterEntryCZZ.SetRange(Cancelled, false);
+                    SalesAdvLetterEntryCZZ.CalcSums(Amount, "Amount (LCY)");
+                    AmountToUse := -SalesAdvLetterEntryCZZ.Amount;
+                    AmountToUseLCY := -SalesAdvLetterEntryCZZ."Amount (LCY)";
+                end;
+            "Advance Letter Type"::Purchase:
+                begin
+                    PurchAdvLetterEntryCZZ.SetRange("Purch. Adv. Letter No.", "Advance Letter No.");
+                    PurchAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2|%3',
+                        PurchAdvLetterEntryCZZ."Entry Type"::Payment,
+                        PurchAdvLetterEntryCZZ."Entry Type"::Usage,
+                        PurchAdvLetterEntryCZZ."Entry Type"::Close);
+                    PurchAdvLetterEntryCZZ.SetRange(Cancelled, false);
+                    PurchAdvLetterEntryCZZ.CalcSums(Amount, "Amount (LCY)");
+                    AmountToUse := PurchAdvLetterEntryCZZ.Amount;
+                    AmountToUseLCY := PurchAdvLetterEntryCZZ."Amount (LCY)";
+                end;
+        end;
+    end;
+
+    internal procedure GetAssignedAmount(): Decimal
+    begin
+        exit("Used Amount" + Amount);
+    end;
+
+    internal procedure ValidateAssignedAmount(AssignedAmount: Decimal)
+    begin
+        Rec.Validate("Amount", AssignedAmount - Rec."Used Amount");
     end;
 
     [IntegrationEvent(false, false)]
