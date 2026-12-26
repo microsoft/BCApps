@@ -1107,6 +1107,7 @@ codeunit 135160 "Cloud Migration Property Test"
         ListOfTablesToMigrate.Add(8890); // Database:: Email Retry
         ListOfTablesToMigrate.Add(Database::"Email Scenario Attachments");
         ListOfTablesToMigrate.Add(Database::"Employee Absence");
+        ListOfTablesToMigrate.Add(Database::"Employee Bank Account");
         ListOfTablesToMigrate.Add(Database::"Employee Ledger Entry");
         ListOfTablesToMigrate.Add(Database::"Employee Posting Group");
         ListOfTablesToMigrate.Add(Database::"Employee Qualification");

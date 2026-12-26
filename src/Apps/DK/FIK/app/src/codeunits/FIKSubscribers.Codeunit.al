@@ -157,15 +157,15 @@ codeunit 13657 FIKSubscribers
             ((GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee) and (GenJournalLine."Document Type" <> GenJournalLine."Document Type"::Payment))
             then
             GenJournalLine.InsertPaymentFileError(MustBeVendPmtOrCustRefundErr);
-        if not (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee) and (GenJournalLine."Recipient Bank Account" = '') and
+        if not (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee) and (GenJournalLine."Recipient Bank Account Code" = '') and
             (GenJournalLine."Creditor No." = '') and (GenJournalLine.GiroAccNo = '')
             then
             GenJournalLine.InsertPaymentFileError(STRSUBSTNO(EmptyPaymentDetailsErr,
-                GenJournalLine.FIELDCAPTION("Recipient Bank Account"), GenJournalLine.FIELDCAPTION("Creditor No."), GenJournalLine.FIELDCAPTION(GiroAccNo)));
+                GenJournalLine.FIELDCAPTION("Recipient Bank Account Code"), GenJournalLine.FIELDCAPTION("Creditor No."), GenJournalLine.FIELDCAPTION(GiroAccNo)));
 
-        if (GenJournalLine."Recipient Bank Account" <> '') and (GenJournalLine.GiroAccNo <> '') then
+        if (GenJournalLine."Recipient Bank Account Code" <> '') and (GenJournalLine.GiroAccNo <> '') then
             GenJournalLine.InsertPaymentFileError(STRSUBSTNO(SimultaneousPaymentDetailsErr,
-                GenJournalLine.FIELDCAPTION("Recipient Bank Account"), GenJournalLine.FIELDCAPTION(GiroAccNo)));
+                GenJournalLine.FIELDCAPTION("Recipient Bank Account Code"), GenJournalLine.FIELDCAPTION(GiroAccNo)));
 
         if (GenJournalLine."Creditor No." <> '') and (GenJournalLine."Payment Reference" = '') then
             if PaymentMethod.GET(GenJournalLine."Payment Method Code") then
@@ -179,11 +179,11 @@ codeunit 13657 FIKSubscribers
 
         case GenJournalLine."Account Type" of
             GenJournalLine."Account Type"::Vendor:
-                if VendBankAcc.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account") then
+                if VendBankAcc.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code") then
                     PaymentExportManagement.CheckBankTransferCountryRegion(GenJournalLine, VendBankAcc."Country/Region Code");
 
             GenJournalLine."Account Type"::Customer:
-                if CustomerBankAcc.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account") then
+                if CustomerBankAcc.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code") then
                     PaymentExportManagement.CheckBankTransferCountryRegion(GenJournalLine, CustomerBankAcc."Country/Region Code");
 
         end;
@@ -241,7 +241,7 @@ codeunit 13657 FIKSubscribers
     var
         VendorBankAccount: Record "Vendor Bank Account";
     begin
-        if not VendorBankAccount.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account") then
+        if not VendorBankAccount.GET(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code") then
             if (GenJournalLine."Creditor No." <> '') or (GenJournalLine.GiroAccNo <> '') then begin
                 PaymentExportData.Amount := GenJournalLine."Amount (LCY)";
                 PaymentExportData."Currency Code" := GeneralLedgerSetup."LCY Code";

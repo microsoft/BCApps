@@ -491,6 +491,7 @@ permissionset 732 "D365 BASIC ISV"
                   tabledata "Email Parameter" = RIMD,
                   tabledata Employee = RIMD,
                   tabledata "Employee Absence" = RIMD,
+                  tabledata "Employee Bank Account" = RIMD,
                   tabledata "Employee Ledger Entry" = Rimd,
                   tabledata "Employee Payment Buffer" = RIMD,
                   tabledata "Employee Posting Group" = RIMD,

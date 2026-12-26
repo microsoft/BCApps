@@ -582,7 +582,7 @@ page 6407 "Gen. Journal Line Entity"
                     ApplicationArea = All;
                     Caption = 'Applies-to Ext. Doc. No.', Locked = true;
                 }
-                field(recipientBankAccount; Rec."Recipient Bank Account")
+                field(recipientBankAccount; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = All;
                     Caption = 'Recipient Bank Account', Locked = true;

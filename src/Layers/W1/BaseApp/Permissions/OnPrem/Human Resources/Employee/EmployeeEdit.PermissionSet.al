@@ -25,6 +25,7 @@ permissionset 2698 "Employee - Edit"
                   tabledata "Default Dimension" = RIMD,
                   tabledata Employee = RIMD,
                   tabledata "Employee Absence" = RmD,
+                  tabledata "Employee Bank Account" = RIMD,
                   tabledata "Employee Qualification" = RIMD,
                   tabledata "Employee Relative" = RIMD,
                   tabledata "Employee Statistics Group" = R,

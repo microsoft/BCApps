@@ -194,7 +194,7 @@ codeunit 144033 "UT Remittance"
         GenJournalLine.Amount := LibraryRandom.RandDec(10, 2);  // Using random for Amount.
         GenJournalLine."Bal. Account Type" := GenJournalLine."Bal. Account Type"::"Bank Account";
         GenJournalLine."Bal. Account No." := BalAccountNo;
-        GenJournalLine."Recipient Bank Account" := BankAccountCode;
+        GenJournalLine."Recipient Bank Account Code" := BankAccountCode;
         GenJournalLine."Currency Code" := CurrencyCode;
         GenJournalLine.Insert();
     end;

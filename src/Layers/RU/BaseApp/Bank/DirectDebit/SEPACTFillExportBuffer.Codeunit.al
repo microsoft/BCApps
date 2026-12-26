@@ -52,6 +52,7 @@ codeunit 1221 "SEPA CT-Fill Export Buffer"
         Customer: Record Customer;
         Vendor: Record Vendor;
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         TempInteger: Record "Integer" temporary;
         VendorBankAccount: Record "Vendor Bank Account";
         CustomerBankAccount: Record "Customer Bank Account";
@@ -111,21 +112,22 @@ codeunit 1221 "SEPA CT-Fill Export Buffer"
                 TempGenJnlLine."Account Type"::Customer:
                     begin
                         Customer.Get(TempGenJnlLine."Account No.");
-                        CustomerBankAccount.Get(Customer."No.", TempGenJnlLine."Recipient Bank Account");
+                        CustomerBankAccount.Get(Customer."No.", TempGenJnlLine."Recipient Bank Account Code");
                         PaymentExportData.SetCustomerAsRecipient(Customer, CustomerBankAccount);
                         OnFillExportBufferOnAfterSetCustomerAsRecipient(PaymentExportData, TempGenJnlLine, Customer, CustomerBankAccount);
                     end;
                 TempGenJnlLine."Account Type"::Vendor:
                     begin
                         Vendor.Get(TempGenJnlLine."Account No.");
-                        VendorBankAccount.Get(Vendor."No.", TempGenJnlLine."Recipient Bank Account");
+                        VendorBankAccount.Get(Vendor."No.", TempGenJnlLine."Recipient Bank Account Code");
                         PaymentExportData.SetVendorAsRecipient(Vendor, VendorBankAccount);
                         OnFillExportBufferOnAfterSetVendorAsRecipient(PaymentExportData, TempGenJnlLine, Vendor, VendorBankAccount);
                     end;
                 TempGenJnlLine."Account Type"::Employee:
                     begin
                         Employee.Get(TempGenJnlLine."Account No.");
-                        PaymentExportData.SetEmployeeAsRecipient(Employee);
+                        EmployeeBankAccount.Get(Employee."No.", TempGenJnlLine."Recipient Bank Account Code");
+                        PaymentExportData.SetEmployeeAsRecipient(Employee, EmployeeBankAccount);
                     end;
                 TempGenJnlLine."Account Type"::"Bank Account":
                     begin
@@ -180,7 +182,7 @@ codeunit 1221 "SEPA CT-Fill Export Buffer"
             TempGenJnlLine."Account Type", TempGenJnlLine."Account No.", LedgerEntryNo,
             PaymentExportData."Transfer Date", PaymentExportData."Currency Code", PaymentExportData.Amount,
             CopyStr(PaymentExportData."End-to-End ID", 1, MaxStrLen(PaymentExportData."End-to-End ID")),
-            TempGenJnlLine."Recipient Bank Account", TempGenJnlLine."Message to Recipient");
+            TempGenJnlLine."Recipient Bank Account Code", TempGenJnlLine."Message to Recipient");
 
         OnAfterCreateNewCreditTransferEntry(PaymentExportData, CreditTransferEntry, TempGenJnlLine);
     end;

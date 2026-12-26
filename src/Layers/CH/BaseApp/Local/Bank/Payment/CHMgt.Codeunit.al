@@ -315,7 +315,12 @@ codeunit 11503 CHMgt
         end else
             GenJournalLine."Reference No." := VendorLedgerEntry."Reference No.";
 
-        GenJournalLine."Recipient Bank Account" := VendorLedgerEntry."Recipient Bank Account";
+        GenJournalLine."Recipient Bank Account Code" := VendorLedgerEntry."Recipient Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJournalLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
     end;
 
     local procedure FindFirstVendLedgEntryWithAppliesToID(var VendorLedgerEntry: Record "Vendor Ledger Entry"; AccNo: Code[20]; AppliesToID: Code[50]): Boolean
@@ -393,7 +398,7 @@ codeunit 11503 CHMgt
             GenJournalLineTarget."Reference No." := VendorPaymentBufferSource."Reference No.";
             VendorLedgerEntry.Get(VendorPaymentBufferSource."Vendor Ledg. Entry No.");
             if VendorLedgerEntry."Recipient Bank Account" <> '' then
-                GenJournalLineTarget.Validate("Recipient Bank Account", VendorLedgerEntry."Recipient Bank Account");
+                GenJournalLineTarget.Validate("Recipient Bank Account Code", VendorLedgerEntry."Recipient Bank Account");
         end;
     end;
 

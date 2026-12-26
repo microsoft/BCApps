@@ -489,12 +489,12 @@ codeunit 136400 "Resource Employee"
         EmployeeCard: TestPage "Employee Card";
     begin
         // [FEATURE] [UT] [UI]
-        // [SCENARIO 274730] SWIFT Code is visible and editable on Employee Card
+        // [SCENARIO 274730] Preferred Bank Account Code is visible and editable on Employee Card
         Initialize();
         LibraryLowerPermissions.SetO365HREdit();
         EmployeeCard.OpenNew();
-        Assert.IsTrue(EmployeeCard."SWIFT Code".Visible(), 'SWIFT Code should be visible');
-        Assert.IsTrue(EmployeeCard."SWIFT Code".Editable(), 'SWIFT Code should be editable');
+        Assert.IsTrue(EmployeeCard."Preferred Bank Account Code".Visible(), 'Preferred Bank Account Code should be visible');
+        Assert.IsTrue(EmployeeCard."Preferred Bank Account Code".Editable(), 'Preferred Bank Account Code should be editable');
     end;
 
     [Test]

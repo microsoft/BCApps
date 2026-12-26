@@ -31,7 +31,12 @@ codeunit 11412 "Serv. Document Mgt. NL"
     local procedure OnAfterCopyToGenJnlLinePayment(var GenJournalLine: Record "Gen. Journal Line"; ServiceHeader: Record "Service Header")
     begin
         GenJournalLine."Transaction Mode Code" := ServiceHeader."Transaction Mode Code";
-        GenJournalLine."Recipient Bank Account" := ServiceHeader."Bank Account Code";
+        GenJournalLine."Recipient Bank Account Code" := ServiceHeader."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJournalLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
     end;
 
 }

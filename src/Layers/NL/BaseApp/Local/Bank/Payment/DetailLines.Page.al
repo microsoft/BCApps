@@ -38,7 +38,7 @@ page 11000004 "Detail Lines"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the date when you want the payment or collection to be performed.';
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the code for the employee/vendor/customer''s bank you want to perform payments to, or collections from.';

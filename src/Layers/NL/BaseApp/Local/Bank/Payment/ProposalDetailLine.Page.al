@@ -39,7 +39,7 @@ page 11000002 "Proposal Detail Line"
                     Editable = false;
                     ToolTip = 'Specifies the account for which the proposal line will be created.';
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;

@@ -421,7 +421,12 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
             GenJnlLine."Bank Receipt" := Bill."Bank Receipt";
             GenJnlLine."Allow Issue" := Bill."Allow Issue";
         end;
-        GenJnlLine."Recipient Bank Account" := ServiceHeader."Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := ServiceHeader."Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Cumulative Bank Receipts" := ServiceHeader."Cumulative Bank Receipts";
         GenJnlLine."Payment Method Code" := ServiceHeader."Payment Method Code";
 

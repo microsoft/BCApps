@@ -159,14 +159,26 @@ table 11000003 "Detail Line"
             OptionCaption = 'Proposal,In process,Posted,Correction';
             OptionMembers = Proposal,"In process",Posted,Correction;
         }
+#if not CLEANSCHEMA33
         field(6; Bank; Code[20])
         {
             Caption = 'Bank';
             Editable = false;
-            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
-            else
-            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."));
+            ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+                "Bank Account Code" := GetBankAccountCodeFromBank();
+            end;
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(7; "Our Bank"; Code[20])
         {
             Caption = 'Our Bank';
@@ -301,6 +313,25 @@ table 11000003 "Detail Line"
             Caption = 'Currency Code (Entry)';
             Editable = false;
         }
+        field(18; "Bank Account Code"; Code[20])
+        {
+            Caption = 'Bank Account Code';
+            Editable = false;
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."));
+#if not CLEAN30
+
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                SyncBank();
+#pragma warning restore AL0432
+            end;
+#endif
+        }
     }
 
     keys
@@ -313,7 +344,7 @@ table 11000003 "Detail Line"
         {
             SumIndexFields = Amount, "Amount (Entry)";
         }
-        key(Key3; "Account Type", "Account No.", Bank, "Transaction Mode", "Currency Code", Date)
+        key(Key3; "Account Type", "Account No.", "Bank Account Code", "Transaction Mode", "Currency Code", Date)
         {
         }
         key(Key4; "Our Bank", Status, "Connect Batches", "Connect Lines", Date)
@@ -371,6 +402,43 @@ table 11000003 "Detail Line"
         CustLedgEntry: Record "Cust. Ledger Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    /// <summary>
+    /// Copies the Bank Account Code to the obsolete Bank field. For employees, the employee number is copied instead.
+    /// </summary>
+    [Obsolete('Field Bank is replaced by Bank Account Code. The fields are kept in sync until the field is removed.', '30.0')]
+    procedure SyncBank()
+    begin
+        if ("Account Type" = "Account Type"::Employee) and ("Bank Account Code" <> '') then
+            Bank := "Account No."
+        else
+            Bank := "Bank Account Code";
+    end;
+
+    local procedure GetBankAccountCodeFromBank(): Code[20]
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        if "Account Type" <> "Account Type"::Employee then
+            exit(Bank);
+        // The obsolete field refers to the employee rather than to an employee bank account.
+        if Bank = '' then
+            exit('');
+        if not Employee.Get(Bank) then
+            exit('');
+        if Employee."Bank Account No." <> '' then begin
+            EmployeeBankAccount.SetRange("Employee No.", Employee."No.");
+            EmployeeBankAccount.SetRange("Bank Account No.", Employee."Bank Account No.");
+            if EmployeeBankAccount.FindFirst() then
+                exit(EmployeeBankAccount.Code);
+        end;
+        exit(Employee."Preferred Bank Account Code");
+    end;
+#pragma warning restore AL0432
+#endif
 
     procedure CalculateBalance(UseCurrency: Code[10]) Balance: Decimal
     begin

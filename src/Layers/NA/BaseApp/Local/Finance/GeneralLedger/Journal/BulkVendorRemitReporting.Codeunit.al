@@ -10,6 +10,8 @@ using Microsoft.Bank.ElectronicFundsTransfer;
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using Microsoft.Foundation.Reporting;
+using Microsoft.HumanResources.Employee;
+using Microsoft.HumanResources.Payables;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -35,6 +37,7 @@ codeunit 10250 "Bulk Vendor Remit Reporting"
         ReportSelections: Record "Report Selections";
         Vendor: Record Vendor;
         Customer: Record Customer;
+        Employee: Record Employee;
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLineRecRef: RecordRef;
         GenJournalLineFieldName: Text;
@@ -65,6 +68,12 @@ codeunit 10250 "Bulk Vendor Remit Reporting"
                     JoinDatabaseNumber := DATABASE::Customer;
                     JoinDatabaseFieldName := Customer.FieldName("No.");
                 end;
+            GenJournalLine."Bal. Account Type"::Employee:
+                begin
+                    GenJournalLineFieldName := GenJournalLine.FieldName("Bal. Account No.");
+                    JoinDatabaseNumber := DATABASE::Employee;
+                    JoinDatabaseFieldName := Employee.FieldName("No.");
+                end;
             GenJournalLine."Bal. Account Type"::"Bank Account":
                 case GenJournalLine."Account Type" of
                     GenJournalLine."Account Type"::Customer:
@@ -78,6 +87,12 @@ codeunit 10250 "Bulk Vendor Remit Reporting"
                             GenJournalLineFieldName := GenJournalLine.FieldName("Account No.");
                             JoinDatabaseNumber := DATABASE::Vendor;
                             JoinDatabaseFieldName := Vendor.FieldName("No.");
+                        end;
+                    GenJournalLine."Account Type"::Employee:
+                        begin
+                            GenJournalLineFieldName := GenJournalLine.FieldName("Account No.");
+                            JoinDatabaseNumber := DATABASE::Employee;
+                            JoinDatabaseFieldName := Employee.FieldName("No.");
                         end;
                 end;
             else
@@ -186,7 +201,10 @@ codeunit 10250 "Bulk Vendor Remit Reporting"
         if GenJournalLine."Document No." = '' then
             exit;
 
-        UpdateVendorLedgerEntryByAppliesToID(GenJournalLine);
+        if IsEmployeePayment(GenJournalLine) then
+            UpdateEmployeeLedgerEntryByAppliesToID(GenJournalLine)
+        else
+            UpdateVendorLedgerEntryByAppliesToID(GenJournalLine);
 
         if GenJournalLine."Applies-to ID" <> '' then begin
             GenJournalLine.Validate("Applies-to ID", GenJournalLine."Document No.");
@@ -218,6 +236,37 @@ codeunit 10250 "Bulk Vendor Remit Reporting"
             exit(GenJournalLine."Account No.");
 
         exit(GenJournalLine."Bal. Account No.");
+    end;
+
+    local procedure UpdateEmployeeLedgerEntryByAppliesToID(GenJournalLine: Record "Gen. Journal Line")
+    var
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
+    begin
+        if (GenJournalLine."Document No." = GenJournalLine."Applies-to ID") or (GenJournalLine."Applies-to ID" = '') then
+            exit;
+
+        EmployeeLedgerEntry.SetRange("Employee No.", GetEmployeeNo(GenJournalLine));
+        EmployeeLedgerEntry.SetRange("Applies-to ID", GenJournalLine."Applies-to ID");
+        if EmployeeLedgerEntry.FindSet() then
+            repeat
+                EmployeeLedgerEntry."Applies-to ID" := GenJournalLine."Document No.";
+                CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", EmployeeLedgerEntry);
+            until EmployeeLedgerEntry.Next() = 0;
+    end;
+
+    local procedure GetEmployeeNo(GenJournalLine: Record "Gen. Journal Line"): Code[20]
+    begin
+        if GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee then
+            exit(GenJournalLine."Account No.");
+
+        exit(GenJournalLine."Bal. Account No.");
+    end;
+
+    local procedure IsEmployeePayment(GenJournalLine: Record "Gen. Journal Line"): Boolean
+    begin
+        exit(
+          (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Employee) or
+          (GenJournalLine."Bal. Account Type" = GenJournalLine."Bal. Account Type"::Employee));
     end;
 
     local procedure CheckReportSelectionsExists()

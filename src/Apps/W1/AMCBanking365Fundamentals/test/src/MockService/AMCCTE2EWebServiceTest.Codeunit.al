@@ -394,7 +394,7 @@ codeunit 135087 "AMC CT E2E Web Service Test"
         GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"Bank Account");
         GenJournalLine.Validate("Bal. Account No.", BankAccountNo);
         GenJournalLine.Validate("Payment Method Code", PaymentMethodCode);
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccountCode);
 
         GenJournalLine.Modify();
     end;

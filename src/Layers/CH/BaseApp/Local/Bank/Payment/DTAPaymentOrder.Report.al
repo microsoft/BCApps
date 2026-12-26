@@ -110,11 +110,11 @@ report 3010543 "DTA Payment Order"
                 trigger OnAfterGetRecord()
                 begin
                     // Find transaction type
-                    TestField("Recipient Bank Account");
-                    VendorBankAccount.Get("Account No.", "Recipient Bank Account");
+                    TestField("Recipient Bank Account Code");
+                    VendorBankAccount.Get("Account No.", "Recipient Bank Account Code");
 
                     xCurr := DtaMgt.GetIsoCurrencyCode("Currency Code");
-                    xTA := Format(DtaMgt.GetRecordType(xCurr, Amount, "Account No.", "Recipient Bank Account", 'DTA'));
+                    xTA := Format(DtaMgt.GetRecordType(xCurr, Amount, "Account No.", "Recipient Bank Account Code", 'DTA'));
 
                     if xTA in ['826', '827'] then begin
                         TotalAmtDomestic := TotalAmtDomestic + Amount;

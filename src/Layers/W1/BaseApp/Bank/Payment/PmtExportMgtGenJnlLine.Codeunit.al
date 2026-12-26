@@ -135,7 +135,7 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
             CreditTransferEntry.CreateNew(CreditTransferRegister."No.", LineNo,
               GenJnlLine2."Account Type", GenJnlLine2."Account No.", GenJnlLine2.GetAppliesToDocEntryNo(),
               GenJnlLine2."Posting Date", GenJnlLine2."Currency Code", GenJnlLine2.Amount, '',
-              GenJnlLine2."Recipient Bank Account", GenJnlLine2."Message to Recipient");
+              GenJnlLine2."Recipient Bank Account Code", GenJnlLine2."Message to Recipient");
         until GenJnlLine2.Next() = 0;
         Window.Close();
 
@@ -198,9 +198,9 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         if IsEmployee then begin
             TempPaymentExportData.Amount := GenJnlLine.Amount;
             TempPaymentExportData."Currency Code" := GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code");
-            FillPaymentExportDataFromEmployee(TempPaymentExportData, Employee);
+            FillPaymentExportDataFromEmployee(TempPaymentExportData, Employee, GenJnlLine."Recipient Bank Account Code");
         end else begin
-            if VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account") then begin
+            if VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code") then begin
                 TempPaymentExportData.Amount := GenJnlLine.Amount;
                 TempPaymentExportData."Currency Code" := GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code");
                 TempPaymentExportData."Recipient Bank Acc. No." :=
@@ -262,11 +262,13 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         exit(PaymentExportMgt.GetServerTempFileName());
     end;
 
-    local procedure FillPaymentExportDataFromEmployee(var TempPaymentExportData: Record "Payment Export Data" temporary; Employee: Record Employee)
+    local procedure FillPaymentExportDataFromEmployee(var TempPaymentExportData: Record "Payment Export Data" temporary; Employee: Record Employee; RecipientBankAccountCode: Code[20])
     var
+        EmployeeBankAccount: Record "Employee Bank Account";
         EmployeeBankAccNo: Text;
     begin
-        EmployeeBankAccNo := Employee.GetBankAccountNo();
+        if EmployeeBankAccount.Get(Employee."No.", RecipientBankAccountCode) then
+            EmployeeBankAccNo := EmployeeBankAccount.GetBankAccountNo();
         if EmployeeBankAccNo = '' then
             Error(EmployeeMustHaveBankAccountNoErr, Employee.FullName());
 
@@ -278,8 +280,15 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         TempPaymentExportData."Recipient Country/Region Code" := Employee."Country/Region Code";
         TempPaymentExportData."Recipient Email Address" := Employee."E-Mail";
         TempPaymentExportData."Recipient Bank Acc. No." := CopyStr(EmployeeBankAccNo, 1, MaxStrLen(TempPaymentExportData."Recipient Bank Acc. No."));
-        TempPaymentExportData."Recipient Reg. No." := Employee."Bank Branch No.";
-        TempPaymentExportData."Recipient Acc. No." := Employee."Bank Account No.";
+        TempPaymentExportData."Recipient Reg. No." := EmployeeBankAccount."Bank Branch No.";
+        TempPaymentExportData."Recipient Acc. No." := EmployeeBankAccount."Bank Account No.";
+        TempPaymentExportData."Recipient Bank Country/Region" := EmployeeBankAccount."Country/Region Code";
+        TempPaymentExportData."Recipient Bank Name" := CopyStr(EmployeeBankAccount.Name, 1, 35);
+        TempPaymentExportData."Recipient Bank Address" := CopyStr(EmployeeBankAccount.Address, 1, 35);
+        TempPaymentExportData."Recipient Bank City" := CopyStr(EmployeeBankAccount."Post Code" + EmployeeBankAccount.City, 1, 35);
+        TempPaymentExportData."Recipient Bank BIC" := EmployeeBankAccount."SWIFT Code";
+        TempPaymentExportData."Recipient Bank County" := EmployeeBankAccount.County;
+        TempPaymentExportData."Recipient Bank Post Code" := EmployeeBankAccount."Post Code";
     end;
 
     /// <summary>
