@@ -1476,9 +1476,9 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                         PurchaseLine."Non-Deductible VAT Amount" :=
                             DividePostingComponent(TempNonDedVATGroup."Non-Deductible VAT Amount", Part, Total, VATRemainder, Currency."Amount Rounding Precision");
                     if ApplyEdits then begin
-                        if QtyType = QtyType::Invoicing then begin
-                            TotalInvoiceDiscount += PurchaseLine."Inv. Disc. Amount to Invoice";
-                        end else begin
+                        if QtyType = QtyType::Invoicing then
+                            TotalInvoiceDiscount += PurchaseLine."Inv. Disc. Amount to Invoice"
+                        else begin
                             CheckPostingSplit(TempNonDedVATGroup."VAT Amount", PurchaseLine."Amount Including VAT" - PurchaseLine.Amount);
                             CumulativeVATAmount += PurchaseLine."Amount Including VAT" - PurchaseLine.Amount;
                             if TempNonDedVATGroup."VAT Amount" = 0 then
