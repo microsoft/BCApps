@@ -76,6 +76,7 @@ using Microsoft.Foundation.Navigate;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Period;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Foundation.Task;
@@ -506,6 +507,8 @@ codeunit 1751 "Data Classification Eval. Data"
     end;
 
     local procedure ClassifyTablesToNormalPart2()
+    var
+        RegistrationNoMigration: Record "Registration No. Migration";
     begin
         SetTableFieldsToNormal(DATABASE::"Extended Text Header");
         SetTableFieldsToNormal(DATABASE::"Extended Text Line");
@@ -547,6 +550,11 @@ codeunit 1751 "Data Classification Eval. Data"
         SetTableFieldsToNormal(DATABASE::"Object Translation");
         SetTableFieldsToNormal(DATABASE::"Report List Translation");
         SetTableFieldsToNormal(DATABASE::"VAT Registration No. Format");
+        SetTableFieldsToNormal(Database::"Registration No. Format");
+        SetTableFieldsToNormal(Database::"Registration No. Migration");
+        SetFieldToPersonal(Database::"Registration No. Migration", RegistrationNoMigration.FieldNo("Record ID"));
+        SetFieldToPersonal(Database::"Registration No. Migration", RegistrationNoMigration.FieldNo("Local Registration No."));
+        SetFieldToPersonal(Database::"Registration No. Migration", RegistrationNoMigration.FieldNo("Registration Number"));
         SetTableFieldsToNormal(DATABASE::"Dimension Translation");
         SetTableFieldsToNormal(DATABASE::"Change Log Setup");
         SetTableFieldsToNormal(DATABASE::"Change Log Setup (Table)");

@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.AuditFileExport;
 
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using System.Utilities;
 
 codeunit 10827 "Data Handling FEC" implements "Audit File Export Data Handling"
@@ -46,14 +47,21 @@ codeunit 10827 "Data Handling FEC" implements "Audit File Export Data Handling"
     var
         AuditFileExportHeader: Record "Audit File Export Header";
         CompanyInformation: Record "Company Information";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+        SIREN: Text;
     begin
         if not AuditFileExportHeader.Get(AuditFileExportLine.ID) then
             exit('');
 
         CompanyInformation.Get();
-        CompanyInformation.TestField("Registration No.");
+        RegistrationNoMgtFR.CheckCompanyRegistrationNo(CompanyInformation);
+        if RegistrationNoFeature.IsEnabled() then
+            SIREN := RegistrationNoMgtFR.GetSIREN(CompanyInformation.GetRegistrationNumber())
+        else
+            SIREN := Format(CompanyInformation.GetSIREN());
         FileName :=
-            StrSubstNo(FileNameTemplateTxt, Format(CompanyInformation.GetSIREN()), GetFormattedDate(AuditFileExportHeader."Ending Date"));
+            StrSubstNo(FileNameTemplateTxt, SIREN, GetFormattedDate(AuditFileExportHeader."Ending Date"));
         FileName := DelChr(FileName, '=', InvalidWindowsChrStringTxt);
     end;
 

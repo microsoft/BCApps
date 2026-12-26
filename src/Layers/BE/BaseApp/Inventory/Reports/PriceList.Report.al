@@ -53,7 +53,7 @@ report 715 "Price List"
             column(CompanyInfoFaxNo; CompanyInfo."Fax No.")
             {
             }
-            column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+            column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
             {
             }
             column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -110,7 +110,7 @@ report 715 "Price List"
             column(CompanyInfoFaxNoCaption; CompanyInfoFaxNoCaptionLbl)
             {
             }
-            column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+            column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
             {
             }
             column(CompanyInfoGiroNoCaption; CompanyInfoGiroNoCaptionLbl)
@@ -558,7 +558,6 @@ report 715 "Price List"
         PriceListCaptionLbl: Label 'Price List';
         CompanyInfoPhoneNoCaptionLbl: Label 'Phone No.';
         CompanyInfoFaxNoCaptionLbl: Label 'Fax No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCaptionLbl: Label 'Giro No.';
         CompanyInfoBankNameCaptionLbl: Label 'Bank';
         CompanyInfoBankAccNoCaptionLbl: Label 'Account No.';

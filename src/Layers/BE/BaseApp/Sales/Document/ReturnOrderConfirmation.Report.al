@@ -180,7 +180,7 @@ report 6631 "Return Order Confirmation"
                     column(CompanyInfoVATRegNo; CompanyInfo."VAT Registration No.")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                     {
                     }
                     column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -276,7 +276,7 @@ report 6631 "Return Order Confirmation"
                     column(VATRegNoCaption; VATRegNoCaptionLbl)
                     {
                     }
-                    column(EnterpriseNoCaption; EnterpriseNoCaptionLbl)
+                    column(EnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(GiroNoCaption; GiroNoCaptionLbl)
@@ -948,7 +948,6 @@ report 6631 "Return Order Confirmation"
         PhNoCaptionLbl: Label 'Phone No.';
         FaxNoCaptionLbl: Label 'Fax No.';
         VATRegNoCaptionLbl: Label 'VAT Reg. No.';
-        EnterpriseNoCaptionLbl: Label 'Enterprise No.';
         GiroNoCaptionLbl: Label 'Giro No.';
         BankNameCaptionLbl: Label 'Bank';
         AccNoCaptionLbl: Label 'Account No.';

@@ -656,7 +656,7 @@
                                               <Paragraph>
                                                 <TextRuns>
                                                   <TextRun>
-                                                    <Value>=Parameters!RegistrationNo_CompanyInformationCaption.Value</Value>
+                                                    <Value>=First(Fields!RegistrationNo_CompanyInformationCaption.Value, "DataSet_Result")</Value>
                                                     <Style>
                                                       <FontSize>8pt</FontSize>
                                                     </Style>
@@ -2112,15 +2112,6 @@
       </DefaultValue>
       <Prompt>TotalLbl</Prompt>
     </ReportParameter>
-    <ReportParameter Name="RegistrationNo_CompanyInformationCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>RegistrationNo_CompanyInformationCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>RegistrationNo_CompanyInformationCaption</Prompt>
-    </ReportParameter>
     <ReportParameter Name="VATRegistrationNo_CompanyInformationCaption">
       <DataType>String</DataType>
       <DefaultValue>
@@ -2312,11 +2303,6 @@
         </CellDefinition>
         <CellDefinition>
           <ColumnIndex>0</ColumnIndex>
-          <RowIndex>6</RowIndex>
-          <ParameterName>RegistrationNo_CompanyInformationCaption</ParameterName>
-        </CellDefinition>
-        <CellDefinition>
-          <ColumnIndex>0</ColumnIndex>
           <RowIndex>7</RowIndex>
           <ParameterName>VATRegistrationNo_CompanyInformationCaption</ParameterName>
         </CellDefinition>
@@ -2465,6 +2451,9 @@ End Function
         </Field>
         <Field Name="RegistrationNo_CompanyInformation">
           <DataField>RegistrationNo_CompanyInformation</DataField>
+        </Field>
+        <Field Name="RegistrationNo_CompanyInformationCaption">
+          <DataField>RegistrationNo_CompanyInformationCaption</DataField>
         </Field>
         <Field Name="VATRegistrationNo_CompanyInformation">
           <DataField>VATRegistrationNo_CompanyInformation</DataField>

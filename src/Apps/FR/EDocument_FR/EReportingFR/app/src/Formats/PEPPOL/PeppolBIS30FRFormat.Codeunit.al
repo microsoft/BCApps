@@ -8,6 +8,7 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.IO.Peppol;
 using Microsoft.eServices.EDocument.Service.Participant;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Peppol;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Comment;
@@ -173,7 +174,7 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
         SetCustomizationId(XmlDoc, NamespaceMgr);
         SetFrenchBillingMode(XmlDoc, NamespaceMgr, SourceDocumentLines);
         RemoveZeroAllowanceTotal(XmlDoc, NamespaceMgr);
-        InjectSupplierIdentification(XmlDoc, NamespaceMgr, CompanyInformation);
+        InjectSupplierIdentification(XmlDoc, NamespaceMgr, CompanyInformation, SourceDocumentHeader);
         InjectBuyerIdentification(XmlDoc, NamespaceMgr, SourceDocumentHeader);
         InjectSupplierEndpoint(XmlDoc, NamespaceMgr, CompanyInformation, EDocumentService.Code);
         InjectRegulatoryComments(XmlDoc, NamespaceMgr, SourceDocumentHeader);
@@ -562,7 +563,7 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
         NamespaceMgr.AddNamespace('cac', CacNamespaceTok);
     end;
 
-    local procedure InjectSupplierIdentification(var XmlDoc: XmlDocument; NamespaceMgr: XmlNamespaceManager; CompanyInformation: Record "Company Information")
+    local procedure InjectSupplierIdentification(var XmlDoc: XmlDocument; NamespaceMgr: XmlNamespaceManager; CompanyInformation: Record "Company Information"; SourceDocumentHeader: RecordRef)
     var
         FREDocHelpers: Codeunit "EDoc. Helpers";
         SupplierPartyNode: XmlNode;
@@ -586,8 +587,11 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
         end;
 
         // Add SIREN (BT-30, schemeID=0002) as PartyLegalEntity/CompanyID.
-        // A valid SIRET always carries its coherent SIREN in the first nine digits.
-        SIRENNo := FREDocHelpers.GetSIRENNo(CompanyInformation."Registration No.", CompanyInformation."SIRET No.");
+        if FREDocHelpers.TryGetDocumentSIREN(SourceDocumentHeader, true, SIRENNo) then begin
+            InjectLegalEntitySIREN(PartyNode, NamespaceMgr, CopyStr(SIRENNo, 1, 20));
+            exit;
+        end;
+        SIRENNo := FREDocHelpers.GetSIRENNo(CompanyInformation.GetRegistrationNumber(), CompanyInformation."SIRET No.");
         if SIRENNo <> '' then
             InjectLegalEntitySIREN(PartyNode, NamespaceMgr, CopyStr(SIRENNo, 1, 20));
     end;
@@ -603,6 +607,10 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
     begin
         if not XmlDoc.SelectSingleNode('//cac:AccountingCustomerParty/cac:Party', NamespaceMgr, BuyerPartyNode) then
             exit;
+        if FREDocHelpers.TryGetDocumentSIREN(SourceDocumentHeader, false, SIRENNo) then begin
+            InjectLegalEntitySIREN(BuyerPartyNode, NamespaceMgr, CopyStr(SIRENNo, 1, 20));
+            exit;
+        end;
         if not FREDocHelpers.TryGetCustomerNoFieldRef(SourceDocumentHeader, CustomerNoFieldRef) then
             exit;
         CustomerNo := CustomerNoFieldRef.Value();
@@ -623,6 +631,11 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
         CompanyIdElement: XmlElement;
         LegalEntityElement: XmlElement;
     begin
+        if SIRENNo = '' then begin
+            if PartyNode.SelectSingleNode('cac:PartyLegalEntity/cbc:CompanyID', NamespaceMgr, ExistingCompanyIdNode) then
+                ExistingCompanyIdNode.Remove();
+            exit;
+        end;
         if PartyNode.SelectSingleNode('cac:PartyLegalEntity', NamespaceMgr, LegalEntityNode) then
             LegalEntityElement := LegalEntityNode.AsXmlElement()
         else begin
@@ -649,6 +662,8 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
     local procedure InjectSupplierEndpoint(var XmlDoc: XmlDocument; NamespaceMgr: XmlNamespaceManager; CompanyInformation: Record "Company Information"; EDocumentServiceCode: Code[20])
     var
         FREDocHelpers: Codeunit "EDoc. Helpers";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
         SupplierPartyNode: XmlNode;
         ExistingEndpointNode: XmlNode;
         EndpointElement: XmlElement;
@@ -663,8 +678,11 @@ codeunit 10977 "Peppol BIS 3.0 FR Format" implements "E-Document"
                 ElecAddress := CompanyInformation."SIRET No.";
                 ElecAddressScheme := ElecAddressScheme::"0009";
             end else
-                if CompanyInformation."Registration No." <> '' then begin
-                    ElecAddress := CompanyInformation."Registration No.";
+                if CompanyInformation.GetRegistrationNumber() <> '' then begin
+                    if RegistrationNoFeature.IsEnabled() then
+                        ElecAddress := RegistrationNoMgtFR.GetSIREN(CompanyInformation.GetRegistrationNumber())
+                    else
+                        ElecAddress := CompanyInformation."Registration No.";
                     ElecAddressScheme := ElecAddressScheme::"0002";
                 end else
                     if FREDocHelpers.IsFrenchCompany(CompanyInformation) then begin

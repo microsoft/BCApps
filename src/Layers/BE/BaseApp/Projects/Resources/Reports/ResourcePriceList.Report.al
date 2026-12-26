@@ -54,7 +54,7 @@ report 1115 "Resource - Price List"
             column(PhoneNo_CompanyInfo; CompanyInfo."Phone No.")
             {
             }
-            column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+            column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
             {
             }
             column(GiroNo_CompanyInfo; CompanyInfo."Giro No.")
@@ -118,7 +118,7 @@ report 1115 "Resource - Price List"
             column(WorkTypeDescriptionCaption; WorkTypeDescriptionCaptionLbl)
             {
             }
-            column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+            column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
             {
             }
             dataitem("Integer"; "Integer")
@@ -299,7 +299,6 @@ report 1115 "Resource - Price List"
         WorkTypeCaptionLbl: Label 'Work Type';
         ResourceNameCaptionLbl: Label 'Resource Name';
         WorkTypeDescriptionCaptionLbl: Label 'Work Type Description';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
 
     local procedure FindWorkTypes()
     begin

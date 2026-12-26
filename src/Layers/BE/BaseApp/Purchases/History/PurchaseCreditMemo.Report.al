@@ -14,6 +14,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -152,7 +153,7 @@ report 407 "Purchase - Credit Memo"
                     column(CompanyInfoEMail; CompanyInfo."E-Mail")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Purch. Cr. Memo Hdr.".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyPicture; DummyCompanyInfo.Picture)
@@ -236,7 +237,7 @@ report 407 "Purchase - Credit Memo"
                     column(PhoneNoCaption; PhoneNoCaptionLbl)
                     {
                     }
-                    column(VATRegNoCptn; EnterpriseNoCptnLbl)
+                    column(VATRegNoCptn; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(GiroNoCaption; GiroNoCaptionLbl)
@@ -918,6 +919,7 @@ report 407 "Purchase - Credit Memo"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         VendAddr: array[8] of Text[100];
         ReturnOrderNoText: Text[80];
@@ -969,7 +971,6 @@ report 407 "Purchase - Credit Memo"
         TotalInvoiceDiscountAmount: Decimal;
         TotalPaymentDiscountOnVAT: Decimal;
         PhoneNoCaptionLbl: Label 'Phone No.';
-        EnterpriseNoCptnLbl: Label 'Enterprise No.';
         GiroNoCaptionLbl: Label 'Giro No.';
         BankNameCaptionLbl: Label 'Bank';
         AccountNoCaptionLbl: Label 'Account No.';
@@ -1052,9 +1053,9 @@ report 407 "Purchase - Credit Memo"
         ReturnOrderNoText := FormatDocument.SetText(PurchCrMemoHdr."Return Order No." <> '', PurchCrMemoHdr.FieldCaption("Return Order No."));
         ReferenceText := FormatDocument.SetText(PurchCrMemoHdr."Your Reference" <> '', PurchCrMemoHdr.FieldCaption("Your Reference"));
         VATNoText := FormatDocument.SetText(PurchCrMemoHdr."VAT Registration No." <> '', PurchCrMemoHdr.FieldCaption("VAT Registration No."));
-        AppliedToText :=
-          FormatDocument.SetText(
-            PurchCrMemoHdr."Applies-to Doc. No." <> '', Format(StrSubstNo(Text003, Format(PurchCrMemoHdr."Applies-to Doc. Type"), PurchCrMemoHdr."Applies-to Doc. No.")));
+        AppliedToText := '';
+        if PurchCrMemoHdr."Applies-to Doc. No." <> '' then
+            AppliedToText := StrSubstNo(Text003, Format(PurchCrMemoHdr."Applies-to Doc. Type"), PurchCrMemoHdr."Applies-to Doc. No.");
     end;
 
     [IntegrationEvent(true, false)]

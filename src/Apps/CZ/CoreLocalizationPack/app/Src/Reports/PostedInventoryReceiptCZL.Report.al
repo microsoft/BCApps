@@ -46,9 +46,11 @@ report 11751 "Posted Inventory Receipt CZL"
             column(CompanyAddr6; CompanyAddr[6])
             {
             }
-            column(RegistrationNo_CompanyInformation; "Registration No.")
+            column(RegistrationNo_CompanyInformation; "Company Information".GetRegistrationNumber())
             {
-                IncludeCaption = true;
+            }
+            column(RegistrationNo_CompanyInformationCaption; "Company Information".GetRegistrationNumberLbl())
+            {
             }
             column(VATRegistrationNo_CompanyInformation; "VAT Registration No.")
             {

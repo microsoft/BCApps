@@ -160,7 +160,7 @@ report 405 "Order"
                     column(CompanyInfoFaxNo; CompanyInfo."Fax No.")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                     {
                     }
                     column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -268,7 +268,7 @@ report 405 "Order"
                     column(CompanyInfoPhoneNoCaption; CompanyInfoPhoneNoCaptionLbl)
                     {
                     }
-                    column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+                    column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(CompanyInfoGiroNoCaption; CompanyInfoGiroNoCaptionLbl)
@@ -1195,7 +1195,6 @@ report 405 "Order"
         TotalAmount: Decimal;
         TotalInvoiceDiscountAmount: Decimal;
         CompanyInfoPhoneNoCaptionLbl: Label 'Phone No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCaptionLbl: Label 'Giro No.';
         CompanyInfoBankNameCaptionLbl: Label 'Bank';
         CompanyInfoBankAccNoCaptionLbl: Label 'Account No.';

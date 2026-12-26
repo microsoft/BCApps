@@ -20,6 +20,7 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Calendar;
 using Microsoft.Foundation.Comment;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Integration.Dataverse;
 using Microsoft.Integration.SyncEngine;
@@ -388,6 +389,7 @@ page 26 "Vendor Card"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the SIREN No. for the vendor.';
+                    Visible = not GlobalRegistrationNumbersEnabled;
                 }
                 group("Posting Details")
                 {
@@ -1875,7 +1877,10 @@ page 26 "Vendor Card"
     end;
 
     trigger OnOpenPage()
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
     begin
+        GlobalRegistrationNumbersEnabled := RegistrationNoFeature.IsEnabled();
         if GuiAllowed() then
             OnOpenPageFunc();
     end;
@@ -1976,6 +1981,7 @@ page 26 "Vendor Card"
         IsPowerAutomatePrivacyNoticeApproved: Boolean;
         SendToIncomingDocumentVisible: Boolean;
         NoFieldVisible: Boolean;
+        GlobalRegistrationNumbersEnabled: Boolean;
         NewMode: Boolean;
         CanRequestApprovalForFlow: Boolean;
         CanCancelApprovalForFlow: Boolean;
