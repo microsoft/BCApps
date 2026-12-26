@@ -4393,6 +4393,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
         FindBill: Boolean;
         DtldCustLedgEntryNoOffset: BigInteger;
         SaveEntryNo: BigInteger;
+        PaymentGainLossAmountLCY: Decimal;
+        PostedGainLossAmountLCY: Decimal;
         IsHandled: Boolean;
     begin
         OnBeforePostDtldCustLedgEntries(GenJnlLine, DtldCVLedgEntryBuf, CustPostingGr, LedgEntryInserted);
@@ -4406,6 +4408,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
         OnPostDtldCustLedgEntriesOnAfterSetDtldCustLedgEntryNoOffset(GenJnlLine, DtldCVLedgEntryBuf, CustPostingGr, LedgEntryInserted, NextEntryNo);
 
         MultiplePostingGroups := CheckCustMultiplePostingGroups(DtldCVLedgEntryBuf);
+        if MultiplePostingGroups and IsAppliedToCustInvoiceInCartera(DtldCVLedgEntryBuf) then
+            PaymentGainLossAmountLCY := GetCustPaymentGainLossAmountLCY(GenJnlLine, DtldCVLedgEntryBuf, LedgEntryInserted);
 
         DtldCVLedgEntryBuf.Reset();
         OnAfterSetDtldCustLedgEntryNoOffset(DtldCVLedgEntryBuf, DtldCustLedgEntryNoOffset);
@@ -4453,7 +4457,8 @@ codeunit 12 "Gen. Jnl.-Post Line"
                                         DtldCVLedgEntryBuf."Currency Code" = AddCurrencyCode,
                                         CalcAmountSrcCurr(GenJnlLine, -DtldCVLedgEntryBuf."Amount (LCY)"));
                                 end else
-                                    PostDtldCustLedgEntry(GenJnlLine, DtldCVLedgEntryBuf, CustPostingGr, AdjAmount);
+                                    PostedGainLossAmountLCY +=
+                                        PostDtldCustApplnEntryInclGainLoss(GenJnlLine, DtldCVLedgEntryBuf, CustPostingGr, AdjAmount, PaymentGainLossAmountLCY);
                             DtldCVLedgEntryBuf."Entry Type"::Redrawal:
                                 ;
                             DtldCVLedgEntryBuf."Entry Type"::Rejection:
@@ -4476,7 +4481,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
             CalcPostingBufferTotals(TempDimPostingBuffer);
             ReceivableAccAmtLCY :=
-              TempDimPostingBuffer.Amount -
+              TempDimPostingBuffer.Amount - PostedGainLossAmountLCY -
               (DocAmountLCY + DiscDocAmountLCY +
                CollDocAmountLCY + RejDocAmountLCY + DiscRiskFactAmountLCY +
                DiscUnriskFactAmountLCY + CollFactAmountLCY);
@@ -4521,6 +4526,22 @@ codeunit 12 "Gen. Jnl.-Post Line"
         DtldCVLedgEntryBuf.DeleteAll();
     end;
 
+    local procedure IsAppliedToCustInvoiceInCartera(var DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer") AppliedToInvoiceInCartera: Boolean
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetLoadFields("Document Situation");
+        DetailedCVLedgEntryBuffer.Reset();
+        DetailedCVLedgEntryBuffer.SetRange("Entry Type", DetailedCVLedgEntryBuffer."Entry Type"::Application);
+        DetailedCVLedgEntryBuffer.SetRange("Initial Document Type", DetailedCVLedgEntryBuffer."Initial Document Type"::Invoice);
+        if DetailedCVLedgEntryBuffer.FindSet() then
+            repeat
+                CustLedgerEntry.Get(DetailedCVLedgEntryBuffer."CV Ledger Entry No.");
+                AppliedToInvoiceInCartera := CustLedgerEntry."Document Situation" <> CustLedgerEntry."Document Situation"::" ";
+            until AppliedToInvoiceInCartera or (DetailedCVLedgEntryBuffer.Next() = 0);
+        DetailedCVLedgEntryBuffer.Reset();
+    end;
+
     local procedure ResetDocAmountsForMultiplePostingGroups()
     begin
         if MultiplePostingGroups and (IDBillSettlement or FromBillSettlement) then begin
@@ -4543,6 +4564,41 @@ codeunit 12 "Gen. Jnl.-Post Line"
         else
             AccNo := GetDtldCustLedgEntryAccNo(GenJournalLine, DetailedCVLedgEntryBuffer, CustPostingGr, 0, false);
         PostDtldCVLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, AccNo, AdjAmount, false);
+    end;
+
+    local procedure GetCustPaymentGainLossAmountLCY(GenJournalLine: Record "Gen. Journal Line"; var DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; LedgEntryInserted: Boolean) GainLossAmountLCY: Decimal
+    begin
+        // Only a payment that is already posted has a receivables balance at its own exchange rate that the application must close.
+        // Payments applied directly in the journal are posted at the exchange rate of the applied document.
+        if LedgEntryInserted or not MultiplePostingGroups or (GenJournalLine."Document Type" <> GenJournalLine."Document Type"::Payment) then
+            exit(0);
+
+        DetailedCVLedgEntryBuffer.Reset();
+        DetailedCVLedgEntryBuffer.SetRange("Entry Type", DetailedCVLedgEntryBuffer."Entry Type"::Application);
+        if DetailedCVLedgEntryBuffer.FindFirst() then begin
+            DetailedCVLedgEntryBuffer.SetRange("CV Ledger Entry No.", DetailedCVLedgEntryBuffer."Applied CV Ledger Entry No.");
+            DetailedCVLedgEntryBuffer.SetFilter(
+                "Entry Type", '%1|%2', DetailedCVLedgEntryBuffer."Entry Type"::"Realized Loss", DetailedCVLedgEntryBuffer."Entry Type"::"Realized Gain");
+            DetailedCVLedgEntryBuffer.CalcSums("Amount (LCY)");
+            GainLossAmountLCY := DetailedCVLedgEntryBuffer."Amount (LCY)";
+        end;
+        DetailedCVLedgEntryBuffer.Reset();
+    end;
+
+    local procedure PostDtldCustApplnEntryInclGainLoss(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; CustPostingGr: Record "Customer Posting Group"; var AdjAmount: array[4] of Decimal; var PaymentGainLossAmountLCY: Decimal) PostedGainLossAmountLCY: Decimal
+    begin
+        // Post the payment's application entry and its realized gain or loss as one G/L entry on the payment's receivables account.
+        if (PaymentGainLossAmountLCY <> 0) and
+           (DetailedCVLedgEntryBuffer."CV Ledger Entry No." = DetailedCVLedgEntryBuffer."Applied CV Ledger Entry No.")
+        then begin
+            DetailedCVLedgEntryBuffer."Amount (LCY)" += PaymentGainLossAmountLCY;
+            // Use the payment's own exchange rate, so that the source currency amount equals the applied amount.
+            if DetailedCVLedgEntryBuffer."Amount (LCY)" <> 0 then
+                GenJournalLine."Currency Factor" := DetailedCVLedgEntryBuffer.Amount / DetailedCVLedgEntryBuffer."Amount (LCY)";
+            PostedGainLossAmountLCY := PaymentGainLossAmountLCY;
+            PaymentGainLossAmountLCY := 0;
+        end;
+        PostDtldCustLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, CustPostingGr, AdjAmount);
     end;
 
     local procedure PostDtldCustLedgEntryUnapply(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; CustPostingGr: Record "Customer Posting Group"; OriginalTransactionNo: BigInteger)
