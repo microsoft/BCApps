@@ -33,4 +33,28 @@ interface ICustomAgentSample
     /// </summary>
     /// <returns>A URL pointing to agent documentation or an empty string if not available.</returns>
     procedure GetAgentLearnMoreUrl(): Text[2048];
+
+    /// <summary>
+    /// Specifies whether this sample supports Business Skills. Samples support them by default.
+    /// </summary>
+    procedure SupportsBusinessSkills(): Boolean
+    begin
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Creates the sample's Business Skills. The default implementation does not create any skills.
+    /// </summary>
+    procedure SetupBusinessSkills()
+    begin
+    end;
+
+    /// <summary>
+    /// Returns the instructions to use with Business Skills. By default, the sample's complete instructions are retained.
+    /// </summary>
+    /// <param name="DefaultInstructions">The complete instructions from the sample agent definition.</param>
+    procedure GetBusinessSkillsInstructions(DefaultInstructions: Text): Text
+    begin
+        exit(DefaultInstructions);
+    end;
 }
