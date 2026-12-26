@@ -22,8 +22,12 @@ codeunit 101312 "Create Purchases & Payables S."
         "Create No. Series".InitBaseSeries("Purchases & Payables Setup"."Price List Nos.", XPPL, XPurchasePriceList, XP00001, XP99999, '', '', 1, Enum::"No. Series Implementation"::Sequence);
         "Create No. Series".InitFinalSeries("Purchases & Payables Setup"."Posted Return Shpt. Nos.", XPShpt, XPostedPurchaseShipment, 5);
         "Create No. Series".InitFinalSeries("Purchases & Payables Setup"."Posted Credit Memo Nos.", XPCRPLUS, XPostedPurchaseCreditMemo, 9);
+#if not CLEAN30
+#pragma warning disable AL0432
         "Create No. Series".InitTempSeries("Purchases & Payables Setup"."Delivery Reminder Nos.", XPDELREM, XPurchaseDeliveryReminder);
         "Create No. Series".InitFinalSeries("Purchases & Payables Setup"."Issued Delivery Reminder Nos.", XPDELREMPLUS, XIssuedPurchaseDeliveryReminder, 4);
+#pragma warning restore AL0432
+#endif
         "Purchases & Payables Setup"."Invoice Nos." := "Purchases & Payables Setup"."Posted Invoice Nos.";
         "Purchases & Payables Setup"."Credit Memo Nos." := "Purchases & Payables Setup"."Posted Credit Memo Nos.";
         "Purchases & Payables Setup"."Appln. between Currencies" := "Purchases & Payables Setup"."Appln. between Currencies"::All;
@@ -63,10 +67,14 @@ codeunit 101312 "Create Purchases & Payables S."
         XPostedPurchaseShipment: Label 'Posted Purchase Shipment';
         XPCRPLUS: Label 'P-CR+';
         XPostedPurchaseCreditMemo: Label 'Posted Purchase Credit Memo';
+#if not CLEAN30
+#pragma warning disable AL0432
         XPDELREM: Label 'P-DELREM', Comment = 'PURCHASE DELIVERY REMINDER';
         XPurchaseDeliveryReminder: Label 'Purchase Delivery Reminder';
         XPDELREMPLUS: Label 'P-DELREM+', Comment = 'PURCHASE DELIVERY REMINDER';
         XIssuedPurchaseDeliveryReminder: Label 'Issued Purch. Deliv. Reminder';
+#pragma warning restore AL0432
+#endif
 
     procedure InsertMiniAppData()
     begin
@@ -88,8 +96,12 @@ codeunit 101312 "Create Purchases & Payables S."
         "Create No. Series".InitTempSeries("Purchases & Payables Setup"."Blanket Order Nos.", XPBLK, XBlanketPurchaseOrder);
         "Create No. Series".InitTempSeries("Purchases & Payables Setup"."Return Order Nos.", XPRETORD, XPurchaseReturnOrder);
         "Create No. Series".InitFinalSeries("Purchases & Payables Setup"."Posted Return Shpt. Nos.", XPShpt, XPostedPurchaseShipment, 5);
+#if not CLEAN30
+#pragma warning disable AL0432
         "Create No. Series".InitTempSeries("Purchases & Payables Setup"."Delivery Reminder Nos.", XPDELREM, XPurchaseDeliveryReminder);
         "Create No. Series".InitFinalSeries("Purchases & Payables Setup"."Issued Delivery Reminder Nos.", XPDELREMPLUS, XIssuedPurchaseDeliveryReminder, 4);
+#pragma warning restore AL0432
+#endif
         "Purchases & Payables Setup"."Appln. between Currencies" := "Purchases & Payables Setup"."Appln. between Currencies"::All;
         "Purchases & Payables Setup"."Discount Posting" := "Purchases & Payables Setup"."Discount Posting"::"All Discounts";
         "Purchases & Payables Setup"."Ext. Doc. No. Mandatory" := true;

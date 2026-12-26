@@ -4,12 +4,20 @@
 // ------------------------------------------------------------------------------------------------
 #pragma warning disable AA0247
 
+namespace Microsoft.Purchases.DeliveryReminders;
+
+#if not CLEAN30
+using Microsoft.Purchases.Document;
+#endif
+
 permissionset 26001 "PURCHASE-DEL.REMIND."
 {
     Access = Public;
     Assignable = true;
     Caption = 'Purchase Delivery Reminder';
+    IncludedPermissionSets = "Delivery Reminders";
 
+#if not CLEAN30
     Permissions = tabledata "Delivery Reminder Comment Line" = RIMD,
                   tabledata "Delivery Reminder Header" = RIMD,
                   tabledata "Delivery Reminder Ledger Entry" = RIMD,
@@ -19,4 +27,5 @@ permissionset 26001 "PURCHASE-DEL.REMIND."
                   tabledata "Delivery Reminder Text" = RIMD,
                   tabledata "Issued Deliv. Reminder Header" = RIMD,
                   tabledata "Issued Deliv. Reminder Line" = RIMD;
+#endif
 }

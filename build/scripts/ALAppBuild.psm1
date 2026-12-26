@@ -430,6 +430,10 @@ class BuildMetadataProvider
         $buildMetadata.IsPrivatePreview = $projectInfo.isPrivatePreview
         $buildMetadata.AllowedUpdates = $projectInfo.allowedUpdates
         $buildMetadata.InstallOnEnvironmentUpdate = $projectInfo.installOnEnvironmentUpdate
+        if ($projectInfo.installOnEnvironmentUpdateCountries -contains $CountryCode)
+        {
+            $buildMetadata.InstallOnEnvironmentUpdate = $true
+        }
         $buildMetadata.RepositoryUrl = $projectInfo.repositoryUrl
 
         if ($buildMetadata.IsPrivatePreview -and !$buildMetadata.IsInternal)

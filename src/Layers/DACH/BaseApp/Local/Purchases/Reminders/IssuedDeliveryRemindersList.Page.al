@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -8,7 +9,10 @@ using Microsoft.Foundation.Navigate;
 
 page 5005275 "Issued Delivery Reminders List"
 {
-    ApplicationArea = Basic, Suite;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
+    ApplicationArea = LegacyDeliveryReminders;
     Caption = 'Issued Delivery Reminder';
     CardPageID = "Issued Delivery Reminder";
     Editable = false;
@@ -111,5 +115,13 @@ page 5005275 "Issued Delivery Reminders List"
         NavigateForm.SetDoc(Rec."Posting Date", Rec."No.");
         NavigateForm.Run();
     end;
-}
 
+    var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+
+    trigger OnOpenPage()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif

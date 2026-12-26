@@ -1,3 +1,5 @@
+#pragma warning disable AL0432
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,3 +20,5 @@ permissionsetextension 5005270 "DR LOCAL" extends "LOCAL"
                   tabledata "Issued Deliv. Reminder Header" = RIMD,
                   tabledata "Issued Deliv. Reminder Line" = RIMD;
 }
+#endif
+#pragma warning restore AL0432

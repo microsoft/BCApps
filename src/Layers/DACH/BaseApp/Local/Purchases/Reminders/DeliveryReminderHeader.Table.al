@@ -1,3 +1,4 @@
+#if not CLEANSCHEMA33
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -7,16 +8,30 @@ namespace Microsoft.Purchases.Document;
 using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.NoSeries;
+#if not CLEAN30
 using Microsoft.Purchases.Setup;
+#endif
 using Microsoft.Purchases.Vendor;
 using System.Globalization;
 
 table 5005270 "Delivery Reminder Header"
 {
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+#if CLEAN30
+    ObsoleteState = Removed;
+    ObsoleteTag = '33.0';
+#else
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+#endif
     Caption = 'Delivery Reminder Header';
     DataCaptionFields = "No.", Name;
+#if not CLEAN30
     DrillDownPageID = "Delivery Reminder List";
+#endif
+#if not CLEAN30
     LookupPageID = "Delivery Reminder List";
+#endif
     DataClassification = CustomerContent;
 
     fields
@@ -30,6 +45,7 @@ table 5005270 "Delivery Reminder Header"
             Caption = 'Vendor No.';
             TableRelation = Vendor;
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 DeliveryReminderLine.Reset();
@@ -39,7 +55,7 @@ table 5005270 "Delivery Reminder Header"
                    (xRec."Vendor No." <> '') and
                    DeliveryReminderLine.FindFirst()
                 then begin
-                    if not Confirm(Text1140001, false) then begin
+                    if not Confirm(DeleteLinesQst, false) then begin
                         "Vendor No." := xRec."Vendor No.";
                         exit;
                     end;
@@ -60,6 +76,7 @@ table 5005270 "Delivery Reminder Header"
                 "Reminder Terms Code" := Vend."Delivery Reminder Terms";
                 Validate("Reminder Terms Code");
             end;
+#endif
         }
         field(3; Name; Text[100])
         {
@@ -128,6 +145,7 @@ table 5005270 "Delivery Reminder Header"
             Caption = 'Reminder Terms Code';
             TableRelation = "Delivery Reminder Term";
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 if CurrFieldNo = FieldNo("Reminder Terms Code") then
@@ -140,6 +158,7 @@ table 5005270 "Delivery Reminder Header"
                     Validate("Reminder Level");
                 end;
             end;
+#endif
         }
         field(27; "Due Date"; Date)
         {
@@ -149,6 +168,7 @@ table 5005270 "Delivery Reminder Header"
         {
             Caption = 'Reminder Level';
 
+#if not CLEAN30
             trigger OnValidate()
             begin
                 if ("Reminder Level" <> 0) and ("Reminder Terms Code" <> '') then begin
@@ -159,6 +179,7 @@ table 5005270 "Delivery Reminder Header"
                         "Due Date" := CalcDate(DeliveryReminderLevel."Due Date Calculation", "Document Date");
                 end;
             end;
+#endif
         }
         field(29; "Posting Description"; Text[100])
         {
@@ -188,6 +209,7 @@ table 5005270 "Delivery Reminder Header"
             Caption = 'Issuing No. Series';
             TableRelation = "No. Series";
 
+#if not CLEAN30
             trigger OnLookup()
             var
                 NoSeries: Codeunit "No. Series";
@@ -205,7 +227,9 @@ table 5005270 "Delivery Reminder Header"
                 end;
                 Rec := DeliveryReminderHeader;
             end;
+#endif
 
+#if not CLEAN30
             trigger OnValidate()
             var
                 NoSeries: Codeunit "No. Series";
@@ -218,6 +242,7 @@ table 5005270 "Delivery Reminder Header"
                 end;
                 TestField("Issuing No.", '');
             end;
+#endif
         }
         field(39; "Issuing No."; Code[20])
         {
@@ -243,8 +268,11 @@ table 5005270 "Delivery Reminder Header"
         }
     }
 
+#if not CLEAN30
     trigger OnDelete()
     begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
         LockTable();
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", "No.");
@@ -261,6 +289,8 @@ table 5005270 "Delivery Reminder Header"
         NoSeries: Codeunit "No. Series";
         IsHandled: Boolean;
     begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
         PurchSetup.Get();
         IsHandled := false;
         OnBeforeInsert(Rec, IsHandled);
@@ -273,7 +303,7 @@ table 5005270 "Delivery Reminder Header"
                         "No. Series" := xRec."No. Series";
                     "No." := NoSeries.GetNextNo("No. Series", "Posting Date");
             end;
-            "Posting Description" := StrSubstNo(Text1140000, "No.");
+            "Posting Description" := StrSubstNo(ReminderDescriptionLbl, "No.");
             if ("No. Series" <> '') and (PurchSetup."Delivery Reminder Nos." = PurchSetup."Issued Delivery Reminder Nos.") then
                 "Issuing No. Series" := "No. Series"
             else
@@ -290,10 +320,6 @@ table 5005270 "Delivery Reminder Header"
     end;
 
     var
-        Text1140000: Label 'Reminder %1';
-        Text1140001: Label 'All entered Lines will be deleted?';
-        Text1140002: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
-        Text1140003: Label 'Do you want to continue?';
         PurchSetup: Record "Purchases & Payables Setup";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
         DeliveryReminderLine: Record "Delivery Reminder Line";
@@ -301,6 +327,11 @@ table 5005270 "Delivery Reminder Header"
         DeliveryReminderLevel: Record "Delivery Reminder Level";
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
         Vend: Record Vendor;
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+        ReminderDescriptionLbl: Label 'Reminder %1', Comment = '%1 = Reminder number';
+        DeleteLinesQst: Label 'All entered Lines will be deleted?';
+        ChangeDeletesLinesMsg: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
+        ContinueQst: Label 'Do you want to continue?';
 
     [Scope('OnPrem')]
     procedure AssistEdit(OldReminderHeader: Record "Delivery Reminder Header"): Boolean
@@ -337,8 +368,8 @@ table 5005270 "Delivery Reminder Header"
             Commit();
             if not
                Confirm(
-                 Text1140002 +
-                 Text1140003,
+                 ChangeDeletesLinesMsg +
+                 ContinueQst,
                  false)
             then
                 exit(true);
@@ -361,4 +392,18 @@ table 5005270 "Delivery Reminder Header"
     local procedure OnBeforeLookupIssuingNoSeries(var DeliveryReminderHeader: Record "Delivery Reminder Header"; var IsHandled: Boolean)
     begin
     end;
+
+    trigger OnModify()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+
+    trigger OnRename()
+    begin
+        if not IsTemporary() then
+            DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+#endif
 }
+#endif

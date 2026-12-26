@@ -268,7 +268,11 @@ codeunit 110000 "Interface Basis Data"
         RunCodeunit(CODEUNIT::"Create Analysis Line");
         RunCodeunit(CODEUNIT::"Create Analysis Report Name");
 
+#if not CLEAN30
+#pragma warning disable AL0432
         RunCodeunit(CODEUNIT::"Create Delivery Reminders");
+#pragma warning restore AL0432
+#endif
         RunCodeunit(CODEUNIT::"Create Digital Audit Data");
 
         RunCodeunit(CODEUNIT::"Create Cost Center");

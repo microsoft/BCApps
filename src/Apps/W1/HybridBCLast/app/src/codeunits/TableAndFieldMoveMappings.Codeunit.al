@@ -92,8 +92,10 @@ codeunit 40030 "Table and Field Move Mappings"
                 FieldNos.AddRange(11307, 2000020);
             'CA', 'US':
                 FieldNos.AddRange(10002, 10003);
+#if not CLEANSCHEMA33
             'DE', 'AT', 'CH':
                 FieldNos.Add(5005270);
+#endif
             'ES':
                 FieldNos.Add(7000000);
 #if not CLEANSCHEMA33
