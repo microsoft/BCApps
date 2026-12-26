@@ -64,6 +64,7 @@ codeunit 442 "Sales-Post Prepayments"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         ValidTaxAreaCode: Boolean;
         SuppressCommit: Boolean;
@@ -642,7 +643,9 @@ codeunit 442 "Sales-Post Prepayments"
                 PrepmtInvLineBuf.Amount := PrepmtInvLineBuf."Amount Incl. VAT";
             PrepmtInvLineBuf."VAT Amount" := PrepmtInvLineBuf."Amount Incl. VAT" - PrepmtInvLineBuf.Amount;
             if PrepmtInvLineBuf."VAT Base Amount" <> 0 then
-                PrepmtInvLineBuf."VAT Base Amount" := PrepmtInvLineBuf.Amount;
+                PrepmtInvLineBuf."VAT Base Amount" := PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+                    SalesHeader."Payment Discount Context ID", PrepmtInvLineBuf.Amount, SalesHeader."Payment Discount %",
+                    GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code"));
             PrepmtInvLineBuf."Orig. Pmt. Disc. Possible" :=
               AmountToLCY(
                 SalesHeader,
@@ -915,7 +918,10 @@ codeunit 442 "Sales-Post Prepayments"
         PrepmtInvLineBuf.FillFromGLAcc(SalesHeader."Compress Prepayment");
 
         PrepmtInvLineBuf.SetAmounts(
-          SalesLine."Prepayment Amount", SalesLine."Prepmt. Amt. Incl. VAT", SalesLine."Prepayment Amount",
+          SalesLine."Prepayment Amount", SalesLine."Prepmt. Amt. Incl. VAT",
+          PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+              SalesHeader."Payment Discount Context ID", SalesLine."Prepayment Amount", SalesHeader."Payment Discount %",
+              GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code")),
           SalesLine."Prepayment Amount", SalesLine."Prepayment Amount", SalesLine."Prepayment VAT Difference");
 
         PrepmtInvLineBuf."VAT Amount" := SalesLine."Prepmt. Amt. Incl. VAT" - SalesLine."Prepayment Amount";

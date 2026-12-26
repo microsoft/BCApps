@@ -16,7 +16,9 @@ codeunit 61 "Sales-Disc. (Yes/No)"
 
     trigger OnRun()
     var
+        SalesHeader: Record "Sales Header";
         ConfirmManagement: Codeunit "Confirm Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -25,8 +27,11 @@ codeunit 61 "Sales-Disc. (Yes/No)"
             exit;
 
         SalesLine.Copy(Rec);
-        GLSetup.Get();
-        if GLSetup."Payment Discount Type" <> GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then begin
+        if SalesHeader.Get(SalesLine."Document Type", SalesLine."Document No.") then
+            GLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader)
+        else
+            GLSetup.Get();
+        if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then begin
             if ConfirmManagement.GetResponseOrDefault(Text000, true) then
                 CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
         end else

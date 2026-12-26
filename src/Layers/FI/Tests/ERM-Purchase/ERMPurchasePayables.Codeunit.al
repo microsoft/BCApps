@@ -58,6 +58,49 @@
         PostedDocumentNoErr: Label 'Document No. must be equal to %1', Comment = '%1= Document No.';
 
     [Test]
+    procedure DefaultPurchaseDiscountPostingUsesDiscountPostingOption()
+    var
+        PurchSetup: Record "Purchases & Payables Setup";
+    begin
+        // [SCENARIO] The default purchase discount posting rules follow the setup option and never post payment discounts on invoice lines.
+        // [GIVEN] Purchase setup does not post invoice or line discounts.
+        PurchSetup."Discount Posting" := PurchSetup."Discount Posting"::"No Discounts";
+        VerifyDefaultPurchaseDiscountPosting(PurchSetup, false, false);
+
+        // [GIVEN] Purchase setup posts invoice discounts only.
+        PurchSetup."Discount Posting" := PurchSetup."Discount Posting"::"Invoice Discounts";
+        VerifyDefaultPurchaseDiscountPosting(PurchSetup, true, false);
+
+        // [GIVEN] Purchase setup posts line discounts only.
+        PurchSetup."Discount Posting" := PurchSetup."Discount Posting"::"Line Discounts";
+        VerifyDefaultPurchaseDiscountPosting(PurchSetup, false, true);
+
+        // [GIVEN] Purchase setup posts both invoice and line discounts.
+        PurchSetup."Discount Posting" := PurchSetup."Discount Posting"::"All Discounts";
+        VerifyDefaultPurchaseDiscountPosting(PurchSetup, true, true);
+    end;
+
+    local procedure VerifyDefaultPurchaseDiscountPosting(PurchSetup: Record "Purchases & Payables Setup"; InvoiceDiscount: Boolean; LineDiscount: Boolean)
+    var
+        PurchDiscountPosting: Codeunit "Purch. Discount Posting";
+        DiscountPostingSetup: Interface "Purchase Discount Posting";
+        PostInvoiceDiscount: Boolean;
+        PostLineDiscount: Boolean;
+        PostPaymentDiscount: Boolean;
+    begin
+        // [WHEN] The default implementation evaluates invoice, line and payment discount posting for the setup.
+        DiscountPostingSetup := PurchDiscountPosting;
+        PostInvoiceDiscount := DiscountPostingSetup.ShouldPostInvoiceDiscount(PurchSetup);
+        PostLineDiscount := DiscountPostingSetup.ShouldPostLineDiscount(PurchSetup);
+        PostPaymentDiscount := DiscountPostingSetup.ShouldPostPaymentDiscount(PurchSetup);
+
+        // [THEN] Invoice and line discount posting match the option, while payment discount posting is disabled.
+        Assert.AreEqual(InvoiceDiscount, PostInvoiceDiscount, 'Unexpected invoice discount posting.');
+        Assert.AreEqual(LineDiscount, PostLineDiscount, 'Unexpected line discount posting.');
+        Assert.IsFalse(PostPaymentDiscount, 'The default implementation must not post payment discounts on invoice lines.');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure DeleteInvdBlnktPurchOrders()
     var

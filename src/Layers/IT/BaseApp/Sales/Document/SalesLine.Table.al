@@ -4501,6 +4501,7 @@ table 37 "Sales Line"
         CalendarMgmt: Codeunit "Calendar Management";
         PostingSetupMgt: Codeunit PostingSetupManagement;
         ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         PriceType: Enum "Price Type";
         FieldCausedPriceCalculation: Integer;
         FullAutoReservation: Boolean;
@@ -6155,10 +6156,9 @@ table 37 "Sales Line"
                                 (TotalLineAmount - TotalInvDiscAmount + CalcLineAmount()) / (1 + GetVATPct() / 100),
                                 Currency."Amount Rounding Precision") -
                               TotalAmount;
-                            "VAT Base Amount" :=
-                              Round(
-                                Amount * (1 - GetVatBaseDiscountPct(SalesHeader) / 100),
-                                Currency."Amount Rounding Precision");
+                            "VAT Base Amount" := PaymentDiscountAllocation.CalculateVATBase(
+                                SalesHeader."Payment Discount Context ID", Amount, TotalAmount, TotalVATBaseAmount,
+                                "VAT %", GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision");
                             "Amount Including VAT" :=
                               TotalLineAmount + "Line Amount" -
                               Round(
@@ -6195,8 +6195,9 @@ table 37 "Sales Line"
                     "VAT Calculation Type"::"No Taxable VAT":
                         begin
                             Amount := Round(CalcLineAmount(), Currency."Amount Rounding Precision");
-                            "VAT Base Amount" :=
-                              Round(Amount * (1 - GetVatBaseDiscountPct(SalesHeader) / 100), Currency."Amount Rounding Precision");
+                            "VAT Base Amount" := PaymentDiscountAllocation.CalculateVATBase(
+                                SalesHeader."Payment Discount Context ID", Amount, TotalAmount, TotalVATBaseAmount,
+                                "VAT %", GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision");
                             "Amount Including VAT" :=
                               TotalAmount + Amount +
                               Round(
@@ -7435,6 +7436,8 @@ table 37 "Sales Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7452,6 +7455,7 @@ table 37 "Sales Line"
         if QtyType = QtyType::Shipping then
             exit;
 
+        DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
         Currency.Initialize(SalesHeader."Currency Code");
         OnUpdateVATOnLinesOnAfterCurrencyInitialize(Rec, SalesHeader, Currency);
 
@@ -7523,19 +7527,19 @@ table 37 "Sales Line"
                                 NewAmount :=
                                   Round(NewAmountIncludingVAT, Currency."Amount Rounding Precision") -
                                   Round(VATAmount, Currency."Amount Rounding Precision");
-                                NewVATBaseAmount :=
-                                  Round(
-                                    NewAmount * (1 - SalesLine.GetVatBaseDiscountPct(SalesHeader) / 100), Currency."Amount Rounding Precision");
+                                NewVATBaseAmount := PaymentDiscountAllocation.CalculateVATBaseOnLines(
+                                    SalesHeader."Payment Discount Context ID", VATAmountLine, SalesLine.CalcLineAmount(), NewAmount, SalesLine."VAT %",
+                                    SalesLine.GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
                             end else begin
                                 if SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Full VAT" then begin
-                                    VATAmount := SalesLine.CalcLineAmount();
+                                    VATAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
                                     NewAmount := 0;
                                     NewVATBaseAmount := 0;
                                 end else begin
-                                    NewAmount := SalesLine.CalcLineAmount();
-                                    NewVATBaseAmount :=
-                                      Round(
-                                        NewAmount * (1 - SalesLine.GetVatBaseDiscountPct(SalesHeader) / 100), Currency."Amount Rounding Precision");
+                                    NewAmount := DiscountGLSetup.CalculateLineAmountForVAT(SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
+                                    NewVATBaseAmount := PaymentDiscountAllocation.CalculateVATBaseOnLines(
+                                        SalesHeader."Payment Discount Context ID", VATAmountLine, SalesLine.CalcLineAmount(), NewAmount, SalesLine."VAT %",
+                                        SalesLine.GetVatBaseDiscountPct(SalesHeader), Currency."Amount Rounding Precision", TempVATAmountLineRemainder."VAT Base (Lowered)");
                                     if VATAmountLine."VAT Base" = 0 then
                                         VATAmount := 0
                                     else
@@ -7569,6 +7573,11 @@ table 37 "Sales Line"
                                 SalesLine.UpdatePrepmtAmounts();
                             UpdateBaseAmounts(NewAmount, Round(NewAmountIncludingVAT, Currency."Amount Rounding Precision"), NewVATBaseAmount);
                             OnUpdateVATOnLinesOnAfterUpdateBaseAmounts(SalesHeader, SalesLine, TempVATAmountLineRemainder, VATAmountLine, Currency);
+                            if PaymentDiscountAllocation.UseDocumentAllocation(SalesHeader."Payment Discount Context ID") then
+                                if SalesLine."VAT %" <> 0 then
+                                    SalesLine."VAT Base Amount" := Round(NewVATBaseAmount, Currency."Amount Rounding Precision")
+                                else
+                                    SalesLine."VAT Base Amount" := SalesLine.Amount;
                         end;
                         SalesLine.InitOutstanding();
                         if SalesLine.Type = SalesLine.Type::"Charge (Item)" then
@@ -7584,6 +7593,8 @@ table 37 "Sales Line"
                           NewAmountIncludingVAT - Round(NewAmountIncludingVAT, Currency."Amount Rounding Precision");
                         TempVATAmountLineRemainder."VAT Amount" := VATAmount - NewAmountIncludingVAT + NewAmount;
                         TempVATAmountLineRemainder."VAT Difference" := VATDifference - SalesLine."VAT Difference";
+                        if PaymentDiscountAllocation.UseDocumentAllocation(SalesHeader."Payment Discount Context ID") then
+                            TempVATAmountLineRemainder."VAT Base (Lowered)" := NewVATBaseAmount - SalesLine."VAT Base Amount";
                         OnUpdateVATOnLinesOnBeforeTempVATAmountLineRemainderModify(Rec, TempVATAmountLineRemainder, VATAmount, NewVATBaseAmount);
                         TempVATAmountLineRemainder.Modify();
                     end;
@@ -11172,7 +11183,7 @@ table 37 "Sales Line"
             Quantity, "Quantity (Base)", "Qty. to Invoice", "Qty. to Invoice (Base)", "Qty. Shipped Not Invoiced", "Qty. Shipped Not Invd. (Base)", "Ret. Qty. Rcd. Not Invd.(Base)", "Return Qty. Received (Base)",
             "Return Qty. Rcd. Not Invd.", "Qty. to Ship", "Qty. to Ship (Base)", "Return Qty. to Receive", "Return Qty. to Receive (Base)", "Return Qty. Received", "Outstanding Quantity", "Outstanding Qty. (Base)",
             "Quantity Invoiced", "Qty. Invoiced (Base)", "Quantity Shipped", "Qty. Shipped (Base)", "Qty. per Unit of Measure", "Reserved Quantity",
-            "Unit Price", "Amount Including VAT", Amount, "Line Amount", "Inv. Discount Amount", "Inv. Disc. Amount to Invoice", "VAT Difference", "VAT Base Amount",
+            "Unit Price", "Amount Including VAT", Amount, "Line Amount", "Inv. Discount Amount", "Inv. Disc. Amount to Invoice", "VAT Difference", "VAT Base Amount", "Pmt. Discount Amount",
             "Outstanding Amount", "Outstanding Amount (LCY)", "Shipped Not Invoiced", "Shipped Not Invoiced (LCY)", "Return Rcd. Not Invd.", "Return Rcd. Not Invd. (LCY)",
             "System-Created Entry", "VAT Identifier", "VAT Calculation Type", "Tax Group Code", "VAT %", "Allow Invoice Disc.", "Prepayment Line", "Completely Shipped", Planned);
     end;

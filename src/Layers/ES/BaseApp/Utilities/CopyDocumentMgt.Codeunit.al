@@ -68,6 +68,7 @@ codeunit 6620 "Copy Document Mgt."
         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
         UOMMgt: Codeunit "Unit of Measure Management";
         ErrorMessageMgt: Codeunit "Error Message Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         Window: Dialog;
         HideProcessWindow: Boolean;
         WindowUpdateDateTime: DateTime;
@@ -77,6 +78,7 @@ codeunit 6620 "Copy Document Mgt."
         IncludeHeader: Boolean;
         RecalculateLines: Boolean;
         MoveNegLines: Boolean;
+        ContextRecalculationLineErr: Label 'The source document contains system-created lines that cannot be recalculated for a different payment discount context. Copy from a document with a compatible context instead.';
 #pragma warning disable AA0074
         Text008: Label 'There are no negative sales lines to move.';
 #pragma warning disable AA0470
@@ -282,21 +284,26 @@ codeunit 6620 "Copy Document Mgt."
     procedure CopySalesDoc(FromDocType: Enum "Sales Document Type From"; FromDocNo: Code[20]; var ToSalesHeader: Record "Sales Header")
     var
         ToSalesLine: Record "Sales Line";
+        FromSystemCreatedSalesLine: Record "Sales Line";
         FromSalesHeader: Record "Sales Header";
         FromSalesShptHeader: Record "Sales Shipment Header";
         FromSalesInvHeader: Record "Sales Invoice Header";
         FromReturnRcptHeader: Record "Return Receipt Header";
         FromSalesCrMemoHeader: Record "Sales Cr.Memo Header";
         FromSalesHeaderArchive: Record "Sales Header Archive";
+        FromSystemCreatedSalesLineArchive: Record "Sales Line Archive";
         ReleaseSalesDocument: Codeunit "Release Sales Document";
         ConfirmManagement: Codeunit "Confirm Management";
         ErrorContextElement: Codeunit "Error Context Element";
         ErrorMessageHandler: Codeunit "Error Message Handler";
+        FromPaymentDiscountContextID: Guid;
         NextLineNo: Integer;
         LinesNotCopied: Integer;
         MissingExCostRevLink: Boolean;
         ReleaseDocument: Boolean;
         IsHandled, ShouldExit : Boolean;
+        PostedContextSource: Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         if not CreateToHeader then begin
             ToSalesHeader.TestField(Status, ToSalesHeader.Status::Open);
@@ -318,6 +325,54 @@ codeunit 6620 "Copy Document Mgt."
              FromSalesHeaderArchive)
         then
             exit;
+
+        case FromDocType of
+            FromDocType::"Posted Shipment":
+                FromPaymentDiscountContextID := FromSalesShptHeader."Payment Discount Context ID";
+            FromDocType::"Posted Invoice":
+                FromPaymentDiscountContextID := FromSalesInvHeader."Payment Discount Context ID";
+            FromDocType::"Posted Return Receipt":
+                FromPaymentDiscountContextID := FromReturnRcptHeader."Payment Discount Context ID";
+            FromDocType::"Posted Credit Memo":
+                FromPaymentDiscountContextID := FromSalesCrMemoHeader."Payment Discount Context ID";
+        end;
+        if FromDocType in
+           [FromDocType::Quote, FromDocType::"Blanket Order", FromDocType::Order,
+            FromDocType::Invoice, FromDocType::"Return Order", FromDocType::"Credit Memo"]
+        then
+            FromPaymentDiscountContextID := FromSalesHeader."Payment Discount Context ID";
+        if FromDocType in
+           [FromDocType::"Arch. Quote", FromDocType::"Arch. Order",
+            FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
+        then
+            FromPaymentDiscountContextID := FromSalesHeaderArchive."Payment Discount Context ID";
+        PostedContextSource := FromDocType in
+           [FromDocType::"Posted Shipment", FromDocType::"Posted Invoice",
+            FromDocType::"Posted Return Receipt", FromDocType::"Posted Credit Memo"];
+        if PostedContextSource then
+            ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(FromPaymentDiscountContextID, ToSalesHeader."Payment Discount Context ID", RecalculateLines)
+        else
+            ContextRecalculationRequired := PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToSalesHeader."Payment Discount Context ID", RecalculateLines);
+        if ContextRecalculationRequired and PostedContextSource then
+            CheckPostedSalesContextRecalculation(FromDocType, FromDocNo);
+        if ContextRecalculationRequired and not PostedContextSource then
+            if FromSalesHeaderArchive."No." <> '' then begin
+                FromSystemCreatedSalesLineArchive.SetRange("Document Type", FromSalesHeaderArchive."Document Type");
+                FromSystemCreatedSalesLineArchive.SetRange("Document No.", FromSalesHeaderArchive."No.");
+                FromSystemCreatedSalesLineArchive.SetRange("Doc. No. Occurrence", FromSalesHeaderArchive."Doc. No. Occurrence");
+                FromSystemCreatedSalesLineArchive.SetRange("Version No.", FromSalesHeaderArchive."Version No.");
+                FromSystemCreatedSalesLineArchive.SetRange("System-Created Entry", true);
+                FromSystemCreatedSalesLineArchive.SetFilter(Type, '<>%1', FromSystemCreatedSalesLineArchive.Type::" ");
+                if not FromSystemCreatedSalesLineArchive.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end else begin
+                FromSystemCreatedSalesLine.SetRange("Document Type", FromSalesHeader."Document Type");
+                FromSystemCreatedSalesLine.SetRange("Document No.", FromSalesHeader."No.");
+                FromSystemCreatedSalesLine.SetRange("System-Created Entry", true);
+                FromSystemCreatedSalesLine.SetFilter(Type, '<>%1', FromSystemCreatedSalesLine.Type::" ");
+                if not FromSystemCreatedSalesLine.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end;
 
         ToSalesLine.LockTable();
 
@@ -567,6 +622,31 @@ codeunit 6620 "Copy Document Mgt."
         CopySalesShptLinesToDoc(ToSalesHeader, FromSalesShptLine, LinesNotCopied, MissingExCostRevLink);
     end;
 
+    local procedure CheckPostedSalesContextRecalculation(FromDocType: Enum "Sales Document Type From"; FromDocNo: Code[20])
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+    begin
+        case FromDocType of
+            FromDocType::"Posted Invoice":
+                begin
+                    SalesInvoiceLine.SetRange("Document No.", FromDocNo);
+                    SalesInvoiceLine.SetRange("System-Created Entry", true);
+                    SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
+                    if not SalesInvoiceLine.IsEmpty() then
+                        Error(ContextRecalculationLineErr);
+                end;
+            FromDocType::"Posted Credit Memo":
+                begin
+                    SalesCrMemoLine.SetRange("Document No.", FromDocNo);
+                    SalesCrMemoLine.SetRange("System-Created Entry", true);
+                    SalesCrMemoLine.SetFilter(Type, '<>%1', SalesCrMemoLine.Type::" ");
+                    if not SalesCrMemoLine.IsEmpty() then
+                        Error(ContextRecalculationLineErr);
+                end;
+        end;
+    end;
+
     local procedure CopySalesDocInvLine(FromSalesInvHeader: Record "Sales Invoice Header"; ToSalesHeader: Record "Sales Header"; var LinesNotCopied: Integer; var MissingExCostRevLink: Boolean)
     var
         FromSalesInvLine: Record "Sales Invoice Line";
@@ -767,6 +847,7 @@ codeunit 6620 "Copy Document Mgt."
     begin
         FromSalesHeader.CalcFields("Work Description");
         ToSalesHeader.TransferFields(FromSalesHeader, false);
+        ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
         UpdateShipToAddress(ToSalesHeader);
         UpdateSalesHeaderWhenCopyFromSalesHeader(ToSalesHeader, OldSalesHeader, FromDocType);
         SetReceivedFromCountryCode(FromDocType, ToSalesHeader);
@@ -781,6 +862,7 @@ codeunit 6620 "Copy Document Mgt."
         if ToSalesHeader."Sell-to Customer No." <> FromSalesShptHeader."Sell-to Customer No." then
             exit;
         ToSalesHeader.TransferFields(FromSalesShptHeader, false);
+        ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
         UpdateShipToAddress(ToSalesHeader);
         SetReceivedFromCountryCode(FromSalesShptHeader, ToSalesHeader);
         OnAfterCopyPostedShipment(ToSalesHeader, OldSalesHeader, FromSalesShptHeader);
@@ -799,6 +881,7 @@ codeunit 6620 "Copy Document Mgt."
             if ToSalesHeader."Sell-to Customer No." <> FromSalesInvHeader."Sell-to Customer No." then
                 exit;
             ToSalesHeader.TransferFields(FromSalesInvHeader, false);
+            ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
             UpdateShipToAddress(ToSalesHeader);
             SetReceivedFromCountryCode(FromSalesInvHeader, ToSalesHeader);
             OnCopySalesDocOnAfterTransferPostedInvoiceFields(ToSalesHeader, FromSalesInvHeader, OldSalesHeader);
@@ -812,6 +895,7 @@ codeunit 6620 "Copy Document Mgt."
         if ToSalesHeader."Sell-to Customer No." <> FromReturnRcptHeader."Sell-to Customer No." then
             exit;
         ToSalesHeader.TransferFields(FromReturnRcptHeader, false);
+        ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
         SetReceivedFromCountryCode(ToSalesHeader);
         OnAfterCopyPostedReturnReceipt(ToSalesHeader, OldSalesHeader, FromReturnRcptHeader);
     end;
@@ -823,6 +907,7 @@ codeunit 6620 "Copy Document Mgt."
         if ToSalesHeader."Sell-to Customer No." <> FromSalesHeaderArchive."Sell-to Customer No." then
             exit;
         ToSalesHeader.TransferFields(FromSalesHeaderArchive, false);
+        ToSalesHeader."Payment Discount Context ID" := OldSalesHeader."Payment Discount Context ID";
         OnCopySalesDocOnAfterTransferArchSalesHeaderFields(ToSalesHeader, FromSalesHeaderArchive);
         UpdateSalesHeaderWhenCopyFromSalesHeaderArchive(ToSalesHeader);
         CopyFromArchSalesDocDimToHdr(ToSalesHeader, FromSalesHeaderArchive);
@@ -926,22 +1011,27 @@ codeunit 6620 "Copy Document Mgt."
     procedure CopyPurchDoc(FromDocType: Enum "Purchase Document Type From"; FromDocNo: Code[20]; var ToPurchHeader: Record "Purchase Header"; ClearOriginalDocNo: Boolean)
     var
         ToPurchLine: Record "Purchase Line";
+        FromSystemCreatedPurchLine: Record "Purchase Line";
         FromPurchHeader: Record "Purchase Header";
         FromPurchRcptHeader: Record "Purch. Rcpt. Header";
         FromPurchInvHeader: Record "Purch. Inv. Header";
         FromReturnShptHeader: Record "Return Shipment Header";
         FromPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         FromPurchHeaderArchive: Record "Purchase Header Archive";
+        FromSystemCreatedPurchLineArchive: Record "Purchase Line Archive";
         ReleasePurchaseDocument: Codeunit "Release Purchase Document";
         ConfirmManagement: Codeunit "Confirm Management";
         ErrorContextElement: Codeunit "Error Context Element";
         ErrorMessageHandler: Codeunit "Error Message Handler";
+        FromPaymentDiscountContextID: Guid;
         NextLineNo: Integer;
         LinesNotCopied: Integer;
         MissingExCostRevLink: Boolean;
         ReleaseDocument: Boolean;
         IsHandled: Boolean;
         DoExit: Boolean;
+        PostedContextSource: Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         if not CreateToHeader then begin
             ToPurchHeader.TestField(Status, ToPurchHeader.Status::Open);
@@ -963,6 +1053,54 @@ codeunit 6620 "Copy Document Mgt."
              FromPurchHeaderArchive)
         then
             exit;
+
+        case FromDocType of
+            FromDocType::"Posted Receipt":
+                FromPaymentDiscountContextID := FromPurchRcptHeader."Payment Discount Context ID";
+            FromDocType::"Posted Invoice":
+                FromPaymentDiscountContextID := FromPurchInvHeader."Payment Discount Context ID";
+            FromDocType::"Posted Return Shipment":
+                FromPaymentDiscountContextID := FromReturnShptHeader."Payment Discount Context ID";
+            FromDocType::"Posted Credit Memo":
+                FromPaymentDiscountContextID := FromPurchCrMemoHeader."Payment Discount Context ID";
+        end;
+        if FromDocType in
+           [FromDocType::Quote, FromDocType::"Blanket Order", FromDocType::Order,
+            FromDocType::Invoice, FromDocType::"Return Order", FromDocType::"Credit Memo"]
+        then
+            FromPaymentDiscountContextID := FromPurchHeader."Payment Discount Context ID";
+        if FromDocType in
+           [FromDocType::"Arch. Quote", FromDocType::"Arch. Order",
+            FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
+        then
+            FromPaymentDiscountContextID := FromPurchHeaderArchive."Payment Discount Context ID";
+        PostedContextSource := FromDocType in
+           [FromDocType::"Posted Receipt", FromDocType::"Posted Invoice",
+            FromDocType::"Posted Return Shipment", FromDocType::"Posted Credit Memo"];
+        if PostedContextSource then
+            ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(FromPaymentDiscountContextID, ToPurchHeader."Payment Discount Context ID", RecalculateLines)
+        else
+            ContextRecalculationRequired := PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToPurchHeader."Payment Discount Context ID", RecalculateLines);
+        if ContextRecalculationRequired and PostedContextSource then
+            CheckPostedPurchaseContextRecalculation(FromDocType, FromDocNo);
+        if ContextRecalculationRequired and not PostedContextSource then
+            if FromPurchHeaderArchive."No." <> '' then begin
+                FromSystemCreatedPurchLineArchive.SetRange("Document Type", FromPurchHeaderArchive."Document Type");
+                FromSystemCreatedPurchLineArchive.SetRange("Document No.", FromPurchHeaderArchive."No.");
+                FromSystemCreatedPurchLineArchive.SetRange("Doc. No. Occurrence", FromPurchHeaderArchive."Doc. No. Occurrence");
+                FromSystemCreatedPurchLineArchive.SetRange("Version No.", FromPurchHeaderArchive."Version No.");
+                FromSystemCreatedPurchLineArchive.SetRange("System-Created Entry", true);
+                FromSystemCreatedPurchLineArchive.SetFilter(Type, '<>%1', FromSystemCreatedPurchLineArchive.Type::" ");
+                if not FromSystemCreatedPurchLineArchive.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end else begin
+                FromSystemCreatedPurchLine.SetRange("Document Type", FromPurchHeader."Document Type");
+                FromSystemCreatedPurchLine.SetRange("Document No.", FromPurchHeader."No.");
+                FromSystemCreatedPurchLine.SetRange("System-Created Entry", true);
+                FromSystemCreatedPurchLine.SetFilter(Type, '<>%1', FromSystemCreatedPurchLine.Type::" ");
+                if not FromSystemCreatedPurchLine.IsEmpty() then
+                    Error(ContextRecalculationLineErr);
+            end;
 
         ToPurchLine.LockTable();
 
@@ -1129,6 +1267,31 @@ codeunit 6620 "Copy Document Mgt."
             FromPurchRcptLine.SetFilter(Quantity, '<=0');
         OnCopyPurchDocRcptLineOnAfterSetFilters(ToPurchHeader, FromPurchRcptHeader, FromPurchRcptLine, RecalculateLines);
         CopyPurchRcptLinesToDoc(ToPurchHeader, FromPurchRcptLine, LinesNotCopied, MissingExCostRevLink);
+    end;
+
+    local procedure CheckPostedPurchaseContextRecalculation(FromDocType: Enum "Purchase Document Type From"; FromDocNo: Code[20])
+    var
+        PurchInvLine: Record "Purch. Inv. Line";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+    begin
+        case FromDocType of
+            FromDocType::"Posted Invoice":
+                begin
+                    PurchInvLine.SetRange("Document No.", FromDocNo);
+                    PurchInvLine.SetRange("System-Created Entry", true);
+                    PurchInvLine.SetFilter(Type, '<>%1', PurchInvLine.Type::" ");
+                    if not PurchInvLine.IsEmpty() then
+                        Error(ContextRecalculationLineErr);
+                end;
+            FromDocType::"Posted Credit Memo":
+                begin
+                    PurchCrMemoLine.SetRange("Document No.", FromDocNo);
+                    PurchCrMemoLine.SetRange("System-Created Entry", true);
+                    PurchCrMemoLine.SetFilter(Type, '<>%1', PurchCrMemoLine.Type::" ");
+                    if not PurchCrMemoLine.IsEmpty() then
+                        Error(ContextRecalculationLineErr);
+                end;
+        end;
     end;
 
     local procedure CopyPurchDocInvLine(FromPurchInvHeader: Record "Purch. Inv. Header"; ToPurchHeader: Record "Purchase Header"; var LinesNotCopied: Integer; var MissingExCostRevLink: Boolean)
@@ -1319,6 +1482,7 @@ codeunit 6620 "Copy Document Mgt."
             exit;
 
         ToPurchHeader.TransferFields(FromPurchHeader, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         UpdatePurchHeaderWhenCopyFromPurchHeader(ToPurchHeader, OldPurchHeader, FromDocType);
         OnAfterCopyPurchaseHeader(ToPurchHeader, OldPurchHeader, FromPurchHeader);
     end;
@@ -1328,6 +1492,7 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchHeader.Validate("Buy-from Vendor No.", FromPurchRcptHeader."Buy-from Vendor No.");
         OnCopyPurchHeaderFromPostedReceiptOnBeforeTransferFields(ToPurchHeader, OldPurchHeader, FromPurchRcptHeader);
         ToPurchHeader.TransferFields(FromPurchRcptHeader, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         OnAfterCopyPostedReceipt(ToPurchHeader, OldPurchHeader, FromPurchRcptHeader);
     end;
 
@@ -1346,6 +1511,7 @@ codeunit 6620 "Copy Document Mgt."
         end;
         OnCopyPurchHeaderFromPostedInvoiceOnBeforeTransferFields(ToPurchHeader, OldPurchHeader, FromPurchInvHeader);
         ToPurchHeader.TransferFields(FromPurchInvHeader, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         OnAfterCopyPostedPurchInvoice(ToPurchHeader, OldPurchHeader, FromPurchInvHeader);
     end;
 
@@ -1354,6 +1520,7 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchHeader.Validate("Buy-from Vendor No.", FromReturnShptHeader."Buy-from Vendor No.");
         OnCopyPurchHeaderFromPostedReturnShipmentOnBeforeTransferFields(ToPurchHeader, OldPurchHeader, FromReturnShptHeader);
         ToPurchHeader.TransferFields(FromReturnShptHeader, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         OnAfterCopyPostedReturnShipment(ToPurchHeader, OldPurchHeader, FromReturnShptHeader);
     end;
 
@@ -1362,6 +1529,7 @@ codeunit 6620 "Copy Document Mgt."
         ToPurchHeader.Validate("Buy-from Vendor No.", FromPurchCrMemoHeader."Buy-from Vendor No.");
         OnCopyPurchHeaderFromPostedCreditMemoOnBeforeTransferFields(ToPurchHeader, OldPurchHeader, FromPurchCrMemoHeader);
         ToPurchHeader.TransferFields(FromPurchCrMemoHeader, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         OnAfterCopyPurchHeaderFromPostedCreditMemo(ToPurchHeader, OldPurchHeader, FromPurchCrMemoHeader);
     end;
 
@@ -1369,6 +1537,7 @@ codeunit 6620 "Copy Document Mgt."
     begin
         ToPurchHeader.Validate("Buy-from Vendor No.", FromPurchHeaderArchive."Buy-from Vendor No.");
         ToPurchHeader.TransferFields(FromPurchHeaderArchive, false);
+        ToPurchHeader."Payment Discount Context ID" := OldPurchHeader."Payment Discount Context ID";
         UpdatePurchHeaderWhenCopyFromPurchHeaderArchive(ToPurchHeader);
         CopyFromArchPurchDocDimToHdr(ToPurchHeader, FromPurchHeaderArchive);
         OnAfterCopyPurchHeaderArchive(ToPurchHeader, OldPurchHeader, FromPurchHeaderArchive)
@@ -3050,6 +3219,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromSalesShptHeader."No." <> FromSalesShptLine."Document No." then begin
                     FromSalesShptHeader.Get(FromSalesShptLine."Document No.");
+                    PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromSalesShptHeader."Payment Discount Context ID", ToSalesHeader."Payment Discount Context ID", RecalculateLines);
                     TransferOldExtLines.ClearLineNumbers();
                 end;
 
@@ -3193,6 +3364,7 @@ codeunit 6620 "Copy Document Mgt."
         ItemChargeAssgntNextLineNo: Integer;
         ShouldInsertOldSalesDocNoLine: Boolean;
         ShouldGetNextLineNo, ShouldIncrementNextLineNo : Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         IsHandled := false;
         OnBeforeCopySalesInvLinesToDoc(ToSalesHeader, FromSalesInvLine, CopyJobData, RecalculateLines, IsHandled);
@@ -3222,6 +3394,8 @@ codeunit 6620 "Copy Document Mgt."
                 SetTempSalesInvLine(FromSalesInvLine, TempSalesInvLine, SalesInvLineCount, NextLineNo, FirstLineText);
                 if FromSalesInvHeader."No." <> FromSalesInvLine."Document No." then begin
                     FromSalesInvHeader.Get(FromSalesInvLine."Document No.");
+                    ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromSalesInvHeader."Payment Discount Context ID", ToSalesHeader."Payment Discount Context ID", RecalculateLines);
                     TransferOldExtLines.ClearLineNumbers();
                     OnCopySalesInvLinesToDocOnAfterGetFromSalesInvHeader(ToSalesHeader, FromSalesInvHeader);
                 end;
@@ -3236,6 +3410,8 @@ codeunit 6620 "Copy Document Mgt."
                 OnCopySalesInvLinesToDocOnAfterFromSalesHeaderTransferFields(FromSalesHeader, FromSalesInvHeader);
                 FillExactCostRevLink := IsSalesFillExactCostRevLink(ToSalesHeader, 1, FromSalesHeader."Currency Code");
                 FromSalesLine.TransferFields(FromSalesInvLine);
+                if ContextRecalculationRequired and FromSalesInvLine."System-Created Entry" and (FromSalesInvLine.Type <> FromSalesInvLine.Type::" ") then
+                    Error(ContextRecalculationLineErr);
                 FromSalesLine."Appl.-from Item Entry" := 0;
                 // Reuse fields to buffer invoice line information
                 FromSalesLine."Shipment No." := FromSalesInvLine."Document No.";
@@ -3408,6 +3584,7 @@ codeunit 6620 "Copy Document Mgt."
         FillExactCostRevLink: Boolean;
         ShouldCopyItemTracking: Boolean;
         ShouldGetNextLineNo: Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         MissingExCostRevLink := false;
         InitCurrency(ToSalesHeader."Currency Code");
@@ -3427,6 +3604,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromSalesCrMemoHeader."No." <> FromSalesCrMemoLine."Document No." then begin
                     FromSalesCrMemoHeader.Get(FromSalesCrMemoLine."Document No.");
+                    ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromSalesCrMemoHeader."Payment Discount Context ID", ToSalesHeader."Payment Discount Context ID", RecalculateLines);
                     TransferOldExtLines.ClearLineNumbers();
                 end;
                 OnCopySalesCrMemoLinesToDocOnBeforeFromSalesHeaderTransferFields(FromSalesCrMemoHeader, FromSalesHeader, ToSalesHeader, FromSalesCrMemoLine);
@@ -3435,6 +3614,8 @@ codeunit 6620 "Copy Document Mgt."
                 FillExactCostRevLink :=
                   IsSalesFillExactCostRevLink(ToSalesHeader, 3, FromSalesHeader."Currency Code");
                 FromSalesLine.TransferFields(FromSalesCrMemoLine);
+                if ContextRecalculationRequired and FromSalesCrMemoLine."System-Created Entry" and (FromSalesCrMemoLine.Type <> FromSalesCrMemoLine.Type::" ") then
+                    Error(ContextRecalculationLineErr);
                 FromSalesLine."Appl.-from Item Entry" := 0;
                 // Reuse fields to buffer credit memo line information
                 FromSalesLine."Shipment No." := FromSalesCrMemoLine."Document No.";
@@ -3590,6 +3771,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromReturnRcptHeader."No." <> FromReturnRcptLine."Document No." then begin
                     FromReturnRcptHeader.Get(FromReturnRcptLine."Document No.");
+                    PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromReturnRcptHeader."Payment Discount Context ID", ToSalesHeader."Payment Discount Context ID", RecalculateLines);
                     TransferOldExtLines.ClearLineNumbers();
                 end;
                 OnCopySalesReturnRcptLinesToDocOnBeforeFromSalesHeaderTransferFields(FromReturnRcptHeader, FromSalesHeader, ToSalesHeader, FromReturnRcptLine);
@@ -4066,6 +4249,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromPurchRcptHeader."No." <> FromPurchRcptLine."Document No." then begin
                     FromPurchRcptHeader.Get(FromPurchRcptLine."Document No.");
+                    PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromPurchRcptHeader."Payment Discount Context ID", ToPurchHeader."Payment Discount Context ID", RecalculateLines);
                     IsHandled := false;
                     OnCopyPurchRcptLinesToDocOnBeforeTestFieldPricesIncludingVAT(ToPurchHeader, IncludeHeader, RecalculateLines, FromPurchRcptHeader, IsHandled);
                     if not IsHandled then
@@ -4196,6 +4381,7 @@ codeunit 6620 "Copy Document Mgt."
         ShouldInsertOldPurchDocNoLine: Boolean;
         ShouldCopyItemTrackingEntries: Boolean;
         IsHandled: Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         MissingExCostRevLink := false;
         InitCurrency(ToPurchHeader."Currency Code");
@@ -4215,6 +4401,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromPurchInvHeader."No." <> FromPurchInvLine."Document No." then begin
                     FromPurchInvHeader.Get(FromPurchInvLine."Document No.");
+                    ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromPurchInvHeader."Payment Discount Context ID", ToPurchHeader."Payment Discount Context ID", RecalculateLines);
                     IsHandled := false;
                     OnCopyPurchInvLinesToDocOnBeforeTestFieldPricesIncludingVAT(ToPurchHeader, IncludeHeader, RecalculateLines, FromPurchInvHeader, IsHandled);
                     if not IsHandled then
@@ -4224,6 +4412,8 @@ codeunit 6620 "Copy Document Mgt."
                 FromPurchHeader.TransferFields(FromPurchInvHeader);
                 FillExactCostRevLink := IsPurchFillExactCostRevLink(ToPurchHeader, 1, FromPurchHeader."Currency Code");
                 FromPurchLine.TransferFields(FromPurchInvLine);
+                if ContextRecalculationRequired and FromPurchInvLine."System-Created Entry" and (FromPurchInvLine.Type <> FromPurchInvLine.Type::" ") then
+                    Error(ContextRecalculationLineErr);
                 FromPurchLine."Appl.-to Item Entry" := 0;
                 // Reuse fields to buffer invoice line information
                 FromPurchLine."Receipt No." := FromPurchInvLine."Document No.";
@@ -4379,6 +4569,7 @@ codeunit 6620 "Copy Document Mgt."
         FillExactCostRevLink: Boolean;
         ShouldCopyItemTrackingEntries: Boolean;
         IsHandled: Boolean;
+        ContextRecalculationRequired: Boolean;
     begin
         MissingExCostRevLink := false;
         InitCurrency(ToPurchHeader."Currency Code");
@@ -4398,6 +4589,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromPurchCrMemoHeader."No." <> FromPurchCrMemoLine."Document No." then begin
                     FromPurchCrMemoHeader.Get(FromPurchCrMemoLine."Document No.");
+                    ContextRecalculationRequired := PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromPurchCrMemoHeader."Payment Discount Context ID", ToPurchHeader."Payment Discount Context ID", RecalculateLines);
                     IsHandled := false;
                     OnCopyPurchCrMemoLinesToDocOnBeforeTestFieldPricesIncludingVAT(ToPurchHeader, IncludeHeader, RecalculateLines, FromPurchCrMemoHeader, IsHandled);
                     if not IsHandled then
@@ -4408,6 +4601,8 @@ codeunit 6620 "Copy Document Mgt."
                 FillExactCostRevLink :=
                   IsPurchFillExactCostRevLink(ToPurchHeader, 3, FromPurchHeader."Currency Code");
                 FromPurchLine.TransferFields(FromPurchCrMemoLine);
+                if ContextRecalculationRequired and FromPurchCrMemoLine."System-Created Entry" and (FromPurchCrMemoLine.Type <> FromPurchCrMemoLine.Type::" ") then
+                    Error(ContextRecalculationLineErr);
                 FromPurchLine."Appl.-to Item Entry" := 0;
                 // Reuse fields to buffer credit memo line information
                 FromPurchLine."Receipt No." := FromPurchCrMemoLine."Document No.";
@@ -4567,6 +4762,8 @@ codeunit 6620 "Copy Document Mgt."
                     UpdateWindow(1, FromLineCounter);
                 if FromReturnShptHeader."No." <> FromReturnShptLine."Document No." then begin
                     FromReturnShptHeader.Get(FromReturnShptLine."Document No.");
+                    PaymentDiscountContextMgt.CheckPostedCopyContext(
+                        FromReturnShptHeader."Payment Discount Context ID", ToPurchHeader."Payment Discount Context ID", RecalculateLines);
                     IsHandled := false;
                     OnCopyPurchReturnShptLinesToDocOnBeforeTestFieldPricesIncludingVAT(ToPurchHeader, IncludeHeader, RecalculateLines, FromReturnShptHeader, IsHandled);
                     if not IsHandled then
@@ -8232,7 +8429,9 @@ codeunit 6620 "Copy Document Mgt."
     local procedure TransferFieldsFromCrMemoToInv(var ToSalesHeader: Record "Sales Header"; FromSalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         IsHandled: Boolean;
+        TargetPaymentDiscountContextID: Guid;
     begin
+        TargetPaymentDiscountContextID := ToSalesHeader."Payment Discount Context ID";
         IsHandled := false;
         OnBeforeTransferFieldsFromCrMemoToInv(ToSalesHeader, FromSalesCrMemoHeader, IsHandled);
         if not IsHandled then begin
@@ -8241,6 +8440,7 @@ codeunit 6620 "Copy Document Mgt."
                 exit;
             OnTransferFieldsFromCrMemoToInvOnBeforeTransferFields(ToSalesHeader, FromSalesCrMemoHeader);
             ToSalesHeader.TransferFields(FromSalesCrMemoHeader, false);
+            ToSalesHeader."Payment Discount Context ID" := TargetPaymentDiscountContextID;
             if (ToSalesHeader."Document Type" = ToSalesHeader."Document Type"::Invoice) and IncludeHeader then begin
                 ToSalesHeader.CopySellToAddressToShipToAddress();
                 ToSalesHeader.Validate("Ship-to Code", FromSalesCrMemoHeader."Ship-to Code");

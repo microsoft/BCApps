@@ -91,6 +91,7 @@ codeunit 5988 "Serv-Documents Mgt."
         ServAllocMgt: Codeunit ServAllocationManagement;
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         ErrorMessageMgt: Codeunit "Error Message Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvoicePostingInterface: Interface "Invoice Posting";
         IsInterfaceInitialized: Boolean;
         GenJnlLineExtDocNo: Code[35];
@@ -149,6 +150,7 @@ codeunit 5988 "Serv-Documents Mgt."
     begin
         CloseCondition := true;
         OnBeforeInitialize(PassedServiceHeader, PassedServiceLine, CloseCondition);
+        PaymentDiscountContextMgt.CheckServicePostingContext(PassedServiceHeader);
 
         Clear(ServPostingJnlsMgt);
         Clear(ServAmountsMgt);
@@ -808,6 +810,7 @@ codeunit 5988 "Serv-Documents Mgt."
             ServShptHeader."Shipment Method Code" := ServHeader."Shipment Method Code";
             ServShptHeader."Shipping Agent Code" := ServHeader."Shipping Agent Code";
             OnBeforeServShptHeaderInsert(ServShptHeader, ServHeader);
+            PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, ServShptHeader."Payment Discount Context ID");
             ServShptHeader.Insert();
             OnAfterServShptHeaderInsert(ServShptHeader, ServHeader);
 
@@ -977,6 +980,7 @@ codeunit 5988 "Serv-Documents Mgt."
         ServInvHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(ServInvHeader."User ID"));
         ServInvHeader."No. Printed" := 0;
         OnBeforeServInvHeaderInsert(ServInvHeader, ServHeader);
+        PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, ServInvHeader."Payment Discount Context ID");
         ServInvHeader.Insert();
         OnAfterServInvHeaderInsert(ServInvHeader, ServHeader);
 
@@ -1047,6 +1051,7 @@ codeunit 5988 "Serv-Documents Mgt."
         ServCrMemoHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(ServCrMemoHeader."User ID"));
         ServCrMemoHeader."No. Printed" := 0;
         OnBeforeServCrMemoHeaderInsert(ServCrMemoHeader, ServHeader);
+        PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, ServCrMemoHeader."Payment Discount Context ID");
         ServCrMemoHeader.Insert();
         OnAfterServCrMemoHeaderInsert(ServCrMemoHeader, ServHeader);
 
@@ -1248,6 +1253,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 PassedServHeader.CalcFields("Work Description");
                 ServiceShipmentHeader2."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeShipmentDocumentOnBeforeServiceShipmentHeaderInsert(ServiceShipmentHeader2, ServShptHeader, ServHeader);
+                PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, ServiceShipmentHeader2."Payment Discount Context ID");
                 ServiceShipmentHeader2.Insert();
             end;
             ServShptHeader.DeleteAll();
@@ -1292,6 +1298,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 PassedServHeader.CalcFields("Work Description");
                 ServiceInvoiceHeader2."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeInvoiceDocumentOnBeforeServiceInvoiceHeaderInsert(ServiceInvoiceHeader2, ServInvHeader, ServHeader);
+                PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, ServiceInvoiceHeader2."Payment Discount Context ID");
                 ServiceInvoiceHeader2.Insert();
             end;
             ServInvHeader.DeleteAll();
@@ -1354,6 +1361,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 PassedServHeader.CalcFields("Work Description");
                 PServCrMemoHeader."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeCrMemoDocumentOnBeforeServiceCreditMemoHeaderInsert(PServCrMemoHeader, ServCrMemoHeader, ServHeader);
+                PaymentDiscountContextMgt.CheckServicePostingContext(ServHeader, PServCrMemoHeader."Payment Discount Context ID");
                 PServCrMemoHeader.Insert();
             end;
             ServCrMemoHeader.DeleteAll();

@@ -2518,6 +2518,8 @@ codeunit 22 "Item Jnl.-Post Line"
 
     local procedure InitValueEntry(var ValueEntry: Record "Value Entry"; ItemLedgerEntry: Record "Item Ledger Entry")
     var
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvoicedQuantityNotEmpty: Boolean;
         CostAmt: Decimal;
         CostAmtACY: Decimal;
@@ -2772,7 +2774,10 @@ codeunit 22 "Item Jnl.-Post Line"
                 end;
         end;
 
-        if GLSetup."Payment Discount Type" = GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then
+        DiscountGLSetup := GLSetup;
+        if not IsNullGuid(ItemJnlLine."Payment Discount Context ID") then
+            PaymentDiscountContextMgt.ApplyToSetup(ItemJnlLine."Payment Discount Context ID", DiscountGLSetup);
+        if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines() then
             if (ValueEntry."Discount Amount" <> 0) and (ItemJnlLine."Item Charge No." <> '') then
                 case ItemJnlLine."Entry Type" of
                     ItemJnlLine."Entry Type"::Sale:
