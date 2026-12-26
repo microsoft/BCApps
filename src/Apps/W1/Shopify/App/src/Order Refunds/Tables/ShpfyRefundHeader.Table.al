@@ -90,6 +90,26 @@ table 30142 "Shpfy Refund Header"
             Caption = 'Last Error Call Stack';
             DataClassification = SystemMetadata;
         }
+        field(53; "On Hold"; Boolean)
+        {
+            Caption = 'On Hold';
+            DataClassification = SystemMetadata;
+            ToolTip = 'Specifies whether to pause processing this refund. Business Central puts it on hold automatically after five failed attempts. Consider reimporting the entire Shopify order before clearing the checkbox.';
+
+            trigger OnValidate()
+            begin
+                if not "On Hold" then
+                    "Failed Attempts" := 0;
+            end;
+        }
+        field(54; "Failed Attempts"; Integer)
+        {
+            Caption = 'Failed Attempts';
+            DataClassification = SystemMetadata;
+            Editable = false;
+            MinValue = 0;
+            ToolTip = 'Specifies how many times Business Central failed to create the sales document since the count was last reset.';
+        }
         field(101; "Sell-to Customer No."; Code[20])
         {
             Caption = 'Sell-to Customer No.';
@@ -184,6 +204,9 @@ table 30142 "Shpfy Refund Header"
         key(ReturnId; "Return Id")
         {
         }
+        key(OnHold; "On Hold")
+        {
+        }
     }
 
     trigger OnDelete()
@@ -272,6 +295,9 @@ table 30142 "Shpfy Refund Header"
     var
         DocLinkToBCDoc: Record "Shpfy Doc. Link To Doc.";
     begin
+        if "On Hold" then
+            exit(false);
+
         DocLinkToBCDoc.SetRange("Shopify Document Type", "Shpfy Shop Document Type"::"Shopify Shop Refund");
         DocLinkToBCDoc.SetRange("Shopify Document Id", Rec."Refund Id");
         DocLinkToBCDoc.SetCurrentKey("Shopify Document Type", "Shopify Document Id");
