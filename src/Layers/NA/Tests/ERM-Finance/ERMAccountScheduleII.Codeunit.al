@@ -29,6 +29,7 @@
         LibraryCostAccounting: Codeunit "Library - Cost Accounting";
         LibraryCashFlow: Codeunit "Library - Cash Flow";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        CodeCoverageMgt: Codeunit "Code Coverage Mgt.";
         DimFilterErr: Label 'Wrong Dimension filter.';
         DimFilterStrTok: Label '%1 FILTER';
         DimFilterStringTok: Label 'Dimension 1 Filter: %1, Dimension 2 Filter: %2, Dimension 3 Filter: %3, Dimension 4 Filter: %4';
@@ -46,6 +47,9 @@
         SheetNameTok: Label 'Sheet%1', Locked = true;
         SheetNotListedErr: Label 'The sheet selection page must list sheet %1 of the workbook.', Comment = '%1 = Sheet number';
         LastRunByCurrentUserErr: Label 'The Your Last Run value must be calculated for the user in the User Security ID Filter flow filter.';
+        FinancialReportCalculationCountErr: Label 'Financial report cells were not reused or recalculated as expected.';
+        FinancialReportCellValueErr: Label 'The financial report cell value is incorrect.';
+        FinancialReportCellErrorErr: Label 'The financial report cell has an incorrect division error state.';
         IsInitialized: Boolean;
 
     [Test]
@@ -3417,6 +3421,100 @@
         ColumnLayoutPage.Close();
     end;
 
+    [Test]
+    procedure CellCacheReusesFormulaAcrossMarkedOnlyChanges()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        AlternateDimensionValueCode: Code[20];
+        CalculationsBefore: Integer;
+        DependencyLineNo: Integer;
+        ExpectedAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665929] Visibility marking does not discard a cached formula value.
+        Initialize();
+
+        // [GIVEN] A filtered row definition "R" has a cached formula "F" totaling two posted accounts.
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo);
+        CalculationsBefore := StartFinancialReportCalculationCoverage();
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+
+        // [WHEN] Only the current row is marked for display and then all rows are reconsidered.
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+        AccScheduleLine.MarkedOnly(false);
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+        CodeCoverageMgt.StopApplicationCoverage();
+
+        // [THEN] Each of the two account rows was calculated only once.
+        VerifyFinancialReportCalculationCount(CalculationsBefore, 2);
+    end;
+
+    [Test]
+    procedure CellCacheInvalidatesDimensionFilter()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        AlternateDimensionValueCode: Code[20];
+        CalculationsBefore: Integer;
+        DependencyLineNo: Integer;
+        ExpectedAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665929] Normalizing visibility filters does not hide a real dimension-filter change.
+        Initialize();
+
+        // [GIVEN] A cached formula "F" has ten times the amount under dimension value "D2".
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo);
+        CalculationsBefore := StartFinancialReportCalculationCoverage();
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+
+        // [WHEN] The dimension filter changes to "D2".
+        AccScheduleLine.SetRange("Dimension 1 Filter", AlternateDimensionValueCode);
+
+        // [THEN] Both account rows are recalculated and the new amount is returned.
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount * 10);
+        CodeCoverageMgt.StopApplicationCoverage();
+        VerifyFinancialReportCalculationCount(CalculationsBefore, 4);
+    end;
+
+    [Test]
+    procedure CellCacheKeepsDependencyErrorStateLocal()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        FormulaLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        AlternateDimensionValueCode: Code[20];
+        DependencyLineNo: Integer;
+        ExpectedAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665929] An invalid hidden formula does not cache its error on a valid dependency.
+        Initialize();
+
+        // [GIVEN] Formula "F" divides by zero before calculating positive row "B".
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo) * 2 / 3;
+        AccScheduleLine.Validate(Totaling, '1/0+B');
+        AccScheduleLine.Validate(Show, AccScheduleLine.Show::"When Negative Balance");
+        AccScheduleLine.Modify(true);
+        FormulaLine.Copy(AccScheduleLine);
+        VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
+
+        // [WHEN] The valid dependency "B" is marked for display.
+        AccScheduleLine.Get(AccScheduleLine."Schedule Name", DependencyLineNo);
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+
+        // [THEN] The cached dependency has no error, while the formula retains its error.
+        VerifyFinancialReportCellError(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, false);
+        VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
+    end;
+
     local procedure Initialize()
     var
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
@@ -3424,6 +3522,7 @@
         LibraryVariableStorage.Clear();
         Clear(LibraryReportValidation);
         LibrarySetupStorage.Restore();
+        CodeCoverageMgt.StopApplicationCoverage();
 
         if IsInitialized then
             exit;
@@ -3869,12 +3968,64 @@
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
+    local procedure CreateAndPostGLEntry(GLAccountNo: Code[20]; Amount: Decimal; DimensionValueCode: Code[20])
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account", GLAccountNo, Amount);
+        GenJournalLine.Validate("Posting Date", WorkDate());
+        GenJournalLine.Validate("Shortcut Dimension 1 Code", DimensionValueCode);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
     local procedure CreateFinancialReportStatus(IsBlocked: Boolean) FinRepStatus: Record "Financial Report Status";
     begin
         FinRepStatus.Init();
         FinRepStatus.Validate(Code, LibraryUtility.GenerateRandomCode(FinRepStatus.FieldNo(Code), Database::"Financial Report Status"));
         FinRepStatus.Validate(Blocked, IsBlocked);
         FinRepStatus.Insert(true);
+    end;
+
+    local procedure CreateCellCacheFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; var AlternateDimensionValueCode: Code[20]; var DependencyLineNo: Integer): Decimal
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        ColumnLayoutName: Record "Column Layout Name";
+        DimensionValue: array[2] of Record "Dimension Value";
+        GLAccountNo: array[2] of Code[20];
+        Amount: Decimal;
+    begin
+        LibraryERM.SetAllowPostingFromTo(WorkDate(), WorkDate());
+        Amount := 100;
+        LibraryDimension.CreateDimensionValue(DimensionValue[1], LibraryERM.GetGlobalDimensionCode(1));
+        LibraryDimension.CreateDimensionValue(DimensionValue[2], LibraryERM.GetGlobalDimensionCode(1));
+        GLAccountNo[1] := LibraryERM.CreateGLAccountNo();
+        GLAccountNo[2] := LibraryERM.CreateGLAccountNo();
+        CreateAndPostGLEntry(GLAccountNo[1], Amount, DimensionValue[1].Code);
+        CreateAndPostGLEntry(GLAccountNo[2], Amount * 2, DimensionValue[1].Code);
+        CreateAndPostGLEntry(GLAccountNo[1], Amount * 10, DimensionValue[2].Code);
+        CreateAndPostGLEntry(GLAccountNo[2], Amount * 20, DimensionValue[2].Code);
+
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithGLAcc(AccScheduleLine, AccScheduleName.Name, GLAccountNo[1], AccScheduleLine.Show::Yes);
+        AccScheduleLine.Validate("Row No.", 'A');
+        AccScheduleLine.Modify(true);
+        CreateAccScheduleLineWithGLAcc(AccScheduleLine, AccScheduleName.Name, GLAccountNo[2], AccScheduleLine.Show::Yes);
+        AccScheduleLine.Validate("Row No.", 'B');
+        AccScheduleLine.Modify(true);
+        DependencyLineNo := AccScheduleLine."Line No.";
+        CreateAccScheduleLine(AccScheduleLine, AccScheduleName.Name, AccScheduleLine."Totaling Type"::Formula, 'A+B');
+        AccScheduleLine.Validate("Row No.", 'F');
+        AccScheduleLine.Modify(true);
+        AccScheduleLine.SetRange("Schedule Name", AccScheduleName.Name);
+        AccScheduleLine.SetRange("Date Filter", WorkDate());
+        AccScheduleLine.SetRange("Dimension 1 Filter", DimensionValue[1].Code);
+
+        LibraryERM.CreateColumnLayoutName(ColumnLayoutName);
+        CreateColumnLayoutLine(ColumnLayout, ColumnLayoutName.Name, ColumnLayout."Column Type"::"Net Change", '');
+        AlternateDimensionValueCode := DimensionValue[2].Code;
+        exit(Amount * 3);
     end;
 
     local procedure VerifyTextValueAppearsOnce(TextValue: Text[20])
@@ -3893,6 +4044,35 @@
                     OccurrenceCount += 1;
             end;
         Assert.AreEqual(1, OccurrenceCount, StrSubstNo(TextValueDuplicateErr, TextValue, OccurrenceCount));
+    end;
+
+    local procedure StartFinancialReportCalculationCoverage(): Integer
+    var
+        CodeCoverage: Record "Code Coverage";
+    begin
+        CodeCoverageMgt.StartApplicationCoverage();
+        exit(CodeCoverageMgt.GetNoOfHitsCoverageForObject(CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, 'OnBeforeCalcGLAcc'));
+    end;
+
+    local procedure VerifyFinancialReportCalculationCount(CalculationsBefore: Integer; ExpectedCount: Integer)
+    var
+        CodeCoverage: Record "Code Coverage";
+    begin
+        Assert.AreEqual(
+            ExpectedCount,
+            CodeCoverageMgt.GetNoOfHitsCoverageForObject(CodeCoverage."Object Type"::Codeunit, Codeunit::AccSchedManagement, 'OnBeforeCalcGLAcc') - CalculationsBefore,
+            FinancialReportCalculationCountErr);
+    end;
+
+    local procedure VerifyFinancialReportCell(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal)
+    begin
+        Assert.AreEqual(ExpectedAmount, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), FinancialReportCellValueErr);
+    end;
+
+    local procedure VerifyFinancialReportCellError(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal; ExpectedDivisionError: Boolean)
+    begin
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+        Assert.AreEqual(ExpectedDivisionError, AccSchedManagement.GetDivisionError(), FinancialReportCellErrorErr);
     end;
 
     [RequestPageHandler]
