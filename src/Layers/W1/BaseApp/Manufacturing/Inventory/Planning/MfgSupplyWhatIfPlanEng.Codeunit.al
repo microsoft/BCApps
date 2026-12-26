@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Inventory.Planning;
 
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Document;
@@ -110,6 +111,38 @@ codeunit 99000848 "Mfg. Supply What-If Plan. Eng."
 
         ProdOrderLine.Modify();
         IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnGetWhatIfOutstandingQtyBaseOnElseCase, '', false, false)]
+    local procedure OnGetWhatIfOutstandingQtyBaseOnElseCase(var TempWhatIfScenario: Record "Supply What-If Scenario" temporary; var WhatIfOutstandingQtyBase: Decimal; var IsHandled: Boolean)
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+        UOMMgt: Codeunit "Unit of Measure Management";
+    begin
+        if IsHandled then
+            exit;
+
+        if TempWhatIfScenario."Document Table No." <> Database::"Prod. Order Line" then
+            exit;
+
+        ProdOrderLine.SetLoadFields("Qty. per Unit of Measure", "Finished Qty. (Base)");
+        ProdOrderLine.Get(Enum::"Production Order Status".FromInteger(TempWhatIfScenario."Document Type"), TempWhatIfScenario."Document No.", TempWhatIfScenario."Document Line No.");
+        WhatIfOutstandingQtyBase := UOMMgt.CalcBaseQty(TempWhatIfScenario."What-If Quantity", ProdOrderLine."Qty. per Unit of Measure") - ProdOrderLine."Finished Qty. (Base)";
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnSetImpactUnitOfMeasureOnElseCase, '', false, false)]
+    local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        if WhatIfImpact."Impact Table Id" <> Database::"Prod. Order Line" then
+            exit;
+
+        ProdOrderLine.SetLoadFields("Unit of Measure Code", Description);
+        ProdOrderLine.Get(Enum::"Production Order Status".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+        WhatIfImpact."Unit of Measure Code" := ProdOrderLine."Unit of Measure Code";
+        WhatIfImpact.Description := ProdOrderLine.Description;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnAddItemToListOnAfterAddItem, '', false, false)]

@@ -4,11 +4,13 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Inventory.Planning;
 
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Purchases.Document;
+using Microsoft.Sales.Document;
 
 codeunit 5455 "Supply What-If Planning Engine"
 {
@@ -134,6 +136,7 @@ codeunit 5455 "Supply What-If Planning Engine"
         RequisitionLine: Record "Requisition Line";
         FindReservationEntry: Record "Reservation Entry";
         CarryOutActionMsgPlan: Report "Carry Out Action Msg. - Plan.";
+        WhatIfOutstandingQtyBase: Decimal;
     begin
         Item.SetRange("No.", TempWhatIfScenario."Item No.");
         Item.FindFirst();
@@ -167,9 +170,83 @@ codeunit 5455 "Supply What-If Planning Engine"
         if not FindReservationEntry.FindSet() then
             Error(CannotFindImpactedDocumentsErr);
 
+        if GetWhatIfOutstandingQtyBaseForQtyReduction(TempWhatIfScenario, WhatIfOutstandingQtyBase) then begin
+            InsertWhatIfFromDemandBeyondSupply(TempWhatIfImpact, FindReservationEntry, WhatIfOutstandingQtyBase);
+            exit;
+        end;
+
         repeat
             InsertWhatIfFromOutboundReservations(TempWhatIfImpact, FindReservationEntry);
         until FindReservationEntry.Next() = 0;
+    end;
+
+    local procedure GetWhatIfOutstandingQtyBaseForQtyReduction(TempWhatIfScenario: Record "Supply What-If Scenario" temporary; var WhatIfOutstandingQtyBase: Decimal): Boolean
+    var
+        PurchaseLine: Record "Purchase Line";
+        TransferLine: Record "Transfer Line";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        IsHandled: Boolean;
+    begin
+        if (TempWhatIfScenario."What-If Date" <> TempWhatIfScenario."Original Date") or
+           (TempWhatIfScenario."What-If Quantity" >= TempWhatIfScenario."Original Quantity")
+        then
+            exit(false);
+
+        case TempWhatIfScenario."Document Table No." of
+            Database::"Purchase Line":
+                begin
+                    PurchaseLine.SetLoadFields("Qty. per Unit of Measure", "Qty. Received (Base)");
+                    PurchaseLine.Get(Enum::"Purchase Document Type".FromInteger(TempWhatIfScenario."Document Type"), TempWhatIfScenario."Document No.", TempWhatIfScenario."Document Line No.");
+                    WhatIfOutstandingQtyBase := UOMMgt.CalcBaseQty(TempWhatIfScenario."What-If Quantity", PurchaseLine."Qty. per Unit of Measure") - PurchaseLine."Qty. Received (Base)";
+                end;
+            Database::"Transfer Line":
+                begin
+                    TransferLine.SetLoadFields("Qty. per Unit of Measure", "Qty. Received (Base)");
+                    TransferLine.Get(TempWhatIfScenario."Document No.", TempWhatIfScenario."Document Line No.");
+                    WhatIfOutstandingQtyBase := UOMMgt.CalcBaseQty(TempWhatIfScenario."What-If Quantity", TransferLine."Qty. per Unit of Measure") - TransferLine."Qty. Received (Base)";
+                end;
+            else begin
+                OnGetWhatIfOutstandingQtyBaseOnElseCase(TempWhatIfScenario, WhatIfOutstandingQtyBase, IsHandled);
+                exit(IsHandled);
+            end;
+        end;
+
+        exit(true);
+    end;
+
+    local procedure InsertWhatIfFromDemandBeyondSupply(var TempWhatIfImpact: Record "What-If Impact" temporary; var InboundReservationEntry: Record "Reservation Entry"; WhatIfOutstandingQtyBase: Decimal)
+    var
+        ReservationEntry: Record "Reservation Entry";
+        TempDemandReservationEntry: Record "Reservation Entry" temporary;
+    begin
+        repeat
+            ReservationEntry.SetRange("Entry No.", InboundReservationEntry."Entry No.");
+            ReservationEntry.SetRange(Positive, false);
+            if ReservationEntry.FindSet() then
+                repeat
+                    TempDemandReservationEntry := ReservationEntry;
+                    TempDemandReservationEntry.Insert();
+                until ReservationEntry.Next() = 0;
+        until InboundReservationEntry.Next() = 0;
+
+        // Demand is affected only when the linked demand due up to its date exceeds the reduced supply.
+        if TempDemandReservationEntry.FindSet() then
+            repeat
+                if CalcLinkedDemandQtyBaseUpToDate(TempDemandReservationEntry, TempDemandReservationEntry."Shipment Date") > WhatIfOutstandingQtyBase then
+                    InsertWhatIfImpact(TempDemandReservationEntry, TempWhatIfImpact);
+            until TempDemandReservationEntry.Next() = 0;
+    end;
+
+    local procedure CalcLinkedDemandQtyBaseUpToDate(var TempDemandReservationEntry: Record "Reservation Entry" temporary; ShipmentDate: Date) LinkedDemandQtyBase: Decimal
+    var
+        TempLinkedDemandReservationEntry: Record "Reservation Entry" temporary;
+    begin
+        TempLinkedDemandReservationEntry.Copy(TempDemandReservationEntry, true);
+        TempLinkedDemandReservationEntry.SetRange("Shipment Date", 0D, ShipmentDate);
+        if TempLinkedDemandReservationEntry.FindSet() then
+            repeat
+                LinkedDemandQtyBase -= TempLinkedDemandReservationEntry."Quantity (Base)";
+            until TempLinkedDemandReservationEntry.Next() = 0;
     end;
 
     local procedure InsertWhatIfFromOutboundReservations(var TempWhatIfImpact: Record "What-If Impact" temporary; InboundReservationEntry: Record "Reservation Entry")
@@ -207,9 +284,42 @@ codeunit 5455 "Supply What-If Planning Engine"
 
         TempWhatIfImpact."Impacted Item No." := ImpactedItemNo;
         TempWhatIfImpact."Document Quantity (Base)" := ReservationEntry."Quantity (Base)";
-        TempWhatIfImpact."Description" := ReservationEntry.Description;
+        SetImpactUnitOfMeasureDescription(TempWhatIfImpact);
 
         TempWhatIfImpact.Insert();
+    end;
+
+    local procedure SetImpactUnitOfMeasureDescription(var WhatIfImpact: Record "What-If Impact")
+    var
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
+        TransferLine: Record "Transfer Line";
+    begin
+        case WhatIfImpact."Impact Table Id" of
+            Database::"Purchase Line":
+                begin
+                    PurchaseLine.SetLoadFields("Unit of Measure Code", Description);
+                    PurchaseLine.Get(Enum::"Purchase Document Type".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := PurchaseLine."Unit of Measure Code";
+                    WhatIfImpact.Description := PurchaseLine.Description;
+                end;
+            Database::"Sales Line":
+                begin
+                    SalesLine.SetLoadFields("Unit of Measure Code", Description);
+                    SalesLine.Get(Enum::"Sales Document Type".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := SalesLine."Unit of Measure Code";
+                    WhatIfImpact.Description := SalesLine.Description;
+                end;
+            Database::"Transfer Line":
+                begin
+                    TransferLine.SetLoadFields("Unit of Measure Code", Description);
+                    TransferLine.Get(WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := TransferLine."Unit of Measure Code";
+                    WhatIfImpact.Description := TransferLine.Description;
+                end;
+            else
+                OnSetImpactUnitOfMeasureOnElseCase(WhatIfImpact);
+        end;
     end;
 
     local procedure UpdateTableRecord(TempWhatIfScenario: Record "Supply What-If Scenario")
@@ -286,12 +396,22 @@ codeunit 5455 "Supply What-If Planning Engine"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateTableRecord(var TempWhatIfScenario: Record "Supply What-If Scenario" temporary; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
     local procedure OnAddItemToListOnAfterAddItem(ItemNo: Code[20]; var Item: Record Item; var ItemsToAnalyze: List of [Code[20]])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetWhatIfOutstandingQtyBaseOnElseCase(var TempWhatIfScenario: Record "Supply What-If Scenario" temporary; var WhatIfOutstandingQtyBase: Decimal; var IsHandled: Boolean)
     begin
     end;
 
