@@ -12,6 +12,7 @@ using Microsoft.Bank.Reports;
 using Microsoft.Bank.Statement;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Reports;
+using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Comment;
 using System.Diagnostics;
 using System.Email;
@@ -154,6 +155,14 @@ page 371 "Bank Account List"
         }
         area(factboxes)
         {
+            part("Attached Documents List"; "Doc. Attachment List Factbox")
+            {
+                ApplicationArea = All;
+                Caption = 'Documents';
+                UpdatePropagation = Both;
+                SubPageLink = "Table ID" = const(Database::"Bank Account"),
+                              "No." = field("No.");
+            }
             part(Control1905532107; "Dimensions FactBox")
             {
                 ApplicationArea = Basic, Suite;

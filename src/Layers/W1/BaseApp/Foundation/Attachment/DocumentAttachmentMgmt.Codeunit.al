@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Foundation.Attachment;
 
+using Microsoft.Bank.BankAccount;
 using Microsoft.CRM.Opportunity;
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.FixedAssets.FixedAsset;
@@ -156,6 +157,7 @@ codeunit 1173 "Document Attachment Mgmt"
         PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
         VATReportHeader: Record "VAT Report Header";
         Opportunity: Record Opportunity;
+        BankAccount: Record "Bank Account";
     begin
         case DocumentAttachment."Table ID" of
             0:
@@ -211,6 +213,9 @@ codeunit 1173 "Document Attachment Mgmt"
             Database::Opportunity:
                 if Opportunity.Get(DocumentAttachment."No.") then
                     RecRef.GetTable(Opportunity);
+            Database::"Bank Account":
+                if BankAccount.Get(DocumentAttachment."No.") then
+                    RecRef.GetTable(BankAccount);
         end;
 
         OnAfterGetRefTable(RecRef, DocumentAttachment);
@@ -370,7 +375,8 @@ codeunit 1173 "Document Attachment Mgmt"
             Database::Job,
             Database::Resource,
             Database::"VAT Report Header",
-            Database::Opportunity:
+            Database::Opportunity,
+            Database::"Bank Account":
                 begin
                     FieldNo := 1;
                     exit(true);
@@ -449,6 +455,19 @@ codeunit 1173 "Document Attachment Mgmt"
         then begin
             FieldNo := 2;
             exit(true);
+        end;
+
+        exit(false);
+    end;
+
+    internal procedure TableHasFixedAttachmentDocumentType(TableNo: Integer; var AttachmentDocumentType: Enum "Attachment Document Type"): Boolean
+    begin
+        case TableNo of
+            Database::"Bank Account":
+                begin
+                    AttachmentDocumentType := AttachmentDocumentType::"Bank Account";
+                    exit(true);
+                end;
         end;
 
         exit(false);
@@ -1210,6 +1229,15 @@ codeunit 1173 "Document Attachment Mgmt"
         DeleteAttachedDocuments(RecRef);
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Bank Account", OnAfterDeleteEvent, '', false, false)]
+    local procedure DeleteAttachedDocumentsOnAfterDeleteBankAccount(var Rec: Record "Bank Account"; RunTrigger: Boolean)
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Rec);
+        DeleteAttachedDocuments(RecRef);
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Customer", 'OnAfterRenameEvent', '', false, false)]
     local procedure MoveAttachedDocumentsOnAfterRenameCustomer(var Rec: Record Customer; var xRec: Record Customer; RunTrigger: Boolean)
     var
@@ -1314,14 +1342,30 @@ codeunit 1173 "Document Attachment Mgmt"
         MoveAttachmentsWithinSameRecordType(MoveFromRecRef, MoveToRecRef);
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Bank Account", OnAfterRenameEvent, '', false, false)]
+    local procedure MoveAttachedDocumentsOnAfterRenameBankAccount(var Rec: Record "Bank Account"; var xRec: Record "Bank Account"; RunTrigger: Boolean)
+    var
+        MoveFromRecRef: RecordRef;
+        MoveToRecRef: RecordRef;
+    begin
+        // Moves attached docs when a Bank Account record is renamed [When No. is changed] from old to new rec
+        MoveFromRecRef.GetTable(xRec);
+        MoveToRecRef.GetTable(Rec);
+
+        MoveAttachmentsWithinSameRecordType(MoveFromRecRef, MoveToRecRef);
+    end;
+
 
     procedure IsDuplicateFile(TableID: Integer; DocumentNo: Code[20]; AttachmentDocumentType: Enum "Attachment Document Type"; RecLineNo: Integer; FileName: Text; FileExtension: Text): Boolean
     var
         DocumentAttachment: Record "Document Attachment";
+        FixedAttachmentDocumentType: Enum "Attachment Document Type";
     begin
         DocumentAttachment.SetRange("Table ID", TableID);
         DocumentAttachment.SetRange("No.", DocumentNo);
-        DocumentAttachment.SetRange("Document Type", AttachmentDocumentType);
+        // Attachments of tables with a fixed document type are listed regardless of "Document Type", so duplicates are checked the same way
+        if not TableHasFixedAttachmentDocumentType(TableID, FixedAttachmentDocumentType) then
+            DocumentAttachment.SetRange("Document Type", AttachmentDocumentType);
         DocumentAttachment.SetRange("Line No.", RecLineNo);
         DocumentAttachment.SetRange("File Name", FileName);
         DocumentAttachment.SetRange("File Extension", FileExtension);
@@ -1705,7 +1749,8 @@ codeunit 1173 "Document Attachment Mgmt"
                                 Database::"Fixed Asset",
                                 Database::Resource,
                                 Database::Item,
-                                Database::Opportunity];
+                                Database::Opportunity,
+                                Database::"Bank Account"];
 
         OnAfterTableIsEntity(TableNo, IsEntity);
     end;
