@@ -11,6 +11,7 @@ using Microsoft.Foundation.Reporting;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Service.Contract;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
@@ -973,6 +974,33 @@ codeunit 136150 "Service Pages"
 
         if CreatedServiceContractTemplate then
             ServiceContractTemplate.Delete();
+    end;
+
+    [Test]
+    procedure QuantityOnSalesOrderLineWithBlankNoDoesNotError()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesOrder: TestPage "Sales Order";
+        SalesLineType: Enum "Sales Line Type";
+        Qty: Decimal;
+    begin
+        // [SCENARIO 10576] Entering Quantity on an Item sales line before "No." is entered does not raise an error
+        Initialize();
+
+        // [GIVEN] Sales order with a new line of Type = Item and blank "No."
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrder.SalesLines.New();
+        SalesOrder.SalesLines.Type.SetValue(SalesLineType::Item);
+
+        // [WHEN] Quantity is entered
+        Qty := 1;
+        SalesOrder.SalesLines.Quantity.SetValue(Qty);
+
+        // [THEN] No error is raised and the quantity is kept
+        SalesOrder.SalesLines.Quantity.AssertEquals(Qty);
+        SalesOrder.Close();
     end;
 
     local procedure GenerateServiceItemsForCustomer(var Customer: Record Customer; NoOfItems: Integer)

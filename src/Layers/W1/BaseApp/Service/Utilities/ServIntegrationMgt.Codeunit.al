@@ -184,6 +184,8 @@ codeunit 6450 "Serv. Integration Mgt."
         Item: Record Item;
         ServItemGroup: Record "Service Item Group";
     begin
+        if SalesLine."No." = '' then
+            exit;
         Item.Get(SalesLine."No.");
         if Item."Service Item Group" = '' then
             exit;
