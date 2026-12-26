@@ -19,6 +19,7 @@ codeunit 144201 "FatturaPA ValidateDocOnPosting"
         LibraryErrorMessage: Codeunit "Library - Error Message";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
+        ForeignFiscalIdentifierErrorPageShown: Boolean;
         FatturaPATxt: Label 'FATTURAPA', Locked = true;
 
     [Test]
@@ -243,6 +244,49 @@ codeunit 144201 "FatturaPA ValidateDocOnPosting"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerYes,MissingForeignFiscalIdentifierErrorMessagesPageHandler')]
+    [Scope('OnPrem')]
+    procedure SalesInvoice_EnabledValidate_ForeignCustomerWithoutFiscalIdentifier()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        CountryRegion: Record "Country/Region";
+    begin
+        // [FEATURE] [Sales] [Invoice] [FatturaPA]
+        // [SCENARIO] Posting validation rejects a foreign customer without any fiscal identifier
+        Initialize();
+
+        // [GIVEN] Sales Setup "Validate Document On Posting" = TRUE
+        LibraryITLocalization.SetValidateDocumentOnPostingSales(true, FatturaPATxt);
+
+        // [GIVEN] A foreign customer without VAT Registration No. or Fiscal Code
+        Customer.Get(CreateCustomerNo(''));
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'US';
+        CountryRegion.Modify();
+        Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."VAT Registration No." := '';
+        Customer."Fiscal Code" := '';
+        Customer.Modify(true);
+        CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.", CreatePaymentMethod());
+
+        // [WHEN] Posting the invoice without either foreign fiscal identifier
+        // The page action handles validation errors internally and need not throw.
+        ForeignFiscalIdentifierErrorPageShown := false;
+        PostSalesInvoiceUI(SalesHeader);
+
+        // [THEN] The error page shows the specific FatturaPA diagnostic,
+        // and no sales invoice has been posted.
+        Assert.IsTrue(ForeignFiscalIdentifierErrorPageShown, 'The missing foreign fiscal identifier error page was not shown.');
+        Assert.IsTrue(
+          SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No."),
+          'The unposted sales invoice was unexpectedly deleted.');
+        SalesInvoiceHeader.SetRange("Pre-Assigned No.", SalesHeader."No.");
+        Assert.RecordIsEmpty(SalesInvoiceHeader);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure SalesInvoice_EnabledValidate_TypedPACode_TypedPmtMethod()
     var
@@ -321,29 +365,28 @@ codeunit 144201 "FatturaPA ValidateDocOnPosting"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     [Scope('OnPrem')]
     procedure SalesInvoice_EnabledValidate_BlankedPACode_BlankedPmtMethod()
     var
         SalesHeader: Record "Sales Header";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        DocumentNo: Code[20];
     begin
         // [FEATURE] [Sales] [Invoice]
-        // [SCENARIO 259342] No errors on posting sales invoice with blanked PA Code, blanked Payment Method
-        // [SCENARIO 259342] in case of "Validate Document On Posting" = TRUE
+        // [SCENARIO] Blanked PA Code no longer bypasses FatturaPA validation
         Initialize();
 
         // [GIVEN] Sales Setup "Validate Document On Posting" = TRUE
         LibraryITLocalization.SetValidateDocumentOnPostingSales(true, FatturaPATxt);
 
-        // [GIVEN] Sales invoice for customer with blanked "PA Code", blanked Payment Method
+        // [GIVEN] Sales invoice for customer with blanked PA Code and blanked Payment Method
         CreateSalesDocument(SalesHeader, SalesHeader."Document Type"::Invoice, CreateCustomerNo(''), '');
 
         // [WHEN] Post the document
-        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibraryErrorMessage.TrapErrorMessages();
+        PostSalesInvoiceUI(SalesHeader);
 
-        // [THEN] The document has been posted
-        SalesInvoiceHeader.Get(DocumentNo);
+        // [THEN] Normal FatturaPA validation is applied
+        VerifyErrorMessageLog(SalesHeader);
     end;
 
     [Test]
@@ -632,27 +675,28 @@ codeunit 144201 "FatturaPA ValidateDocOnPosting"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
     [Scope('OnPrem')]
     procedure ServiceInvoice_EnabledValidate_BlankedPACode_BlankedPmtMethod()
     var
         ServiceHeader: Record "Service Header";
     begin
         // [FEATURE] [Service] [Invoice]
-        // [SCENARIO 259342] No errors on posting service invoice with blanked PA Code, blanked Payment Method
-        // [SCENARIO 259342] in case of "Validate Document On Posting" = TRUE
+        // [SCENARIO] Blanked PA Code no longer bypasses FatturaPA validation
         Initialize();
 
         // [GIVEN] Service Setup "Validate Document On Posting" = TRUE
         LibraryITLocalization.SetValidateDocumentOnPostingService(true, FatturaPATxt);
 
-        // [GIVEN] Service invoice for customer with blanked "PA Code", blanked Payment Method
+        // [GIVEN] Service invoice for customer with blanked PA Code and blanked Payment Method
         CreateServiceDocument(ServiceHeader, ServiceHeader."Document Type"::Invoice, CreateCustomerNo(''), '');
 
         // [WHEN] Post the document
-        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        LibraryErrorMessage.TrapErrorMessages();
+        PostServiceInvoiceUI(ServiceHeader);
 
-        // [THEN] The document has been posted
-        VerifyServiceInvoiceHeaderExists(ServiceHeader);
+        // [THEN] Normal FatturaPA validation is applied
+        VerifyErrorMessageLog(ServiceHeader);
     end;
 
     [Test]
@@ -994,6 +1038,22 @@ codeunit 144201 "FatturaPA ValidateDocOnPosting"
         LibraryErrorMessage.LoadErrorMessages();
         LibraryErrorMessage.AssertLogIfMessageExists(
           RecordVariant, DummySalesHeader.FieldNo("Payment Method Code"), DummyErrorMessage."Message Type"::Error);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure MissingForeignFiscalIdentifierErrorMessagesPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        MissingIdentifierErrorFound: Boolean;
+    begin
+        if ErrorMessages.First() then
+            repeat
+                if StrPos(ErrorMessages.Description.Value, 'A foreign customer must have either VAT Registration No. or Fiscal Code') > 0 then
+                    MissingIdentifierErrorFound := true;
+            until not ErrorMessages.Next();
+
+        Assert.IsTrue(MissingIdentifierErrorFound, 'The FatturaPA missing foreign fiscal identifier diagnostic was not shown.');
+        ForeignFiscalIdentifierErrorPageShown := true;
     end;
 
     [ConfirmHandler]
