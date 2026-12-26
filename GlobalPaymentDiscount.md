@@ -608,6 +608,54 @@ prepayment, posting, and restore operations still reject setup drift where live
 setup consumers have not been fully integrated; new setup choices remain
 unavailable.
 
+### Feature-gated initialization and migration source increment
+
+**Agreed activation:** one `GlobalPaymentDiscount` Feature Key, disabled by
+default in W1, BE, and ES. The AL side is now connected to the standard
+`Feature Data Update` interface through `Feature To Update - BaseApp`.
+The platform-provided key must be provisioned with `Enabled = None` and
+`Data Update Required = true`; this repository does not define or insert
+records into the read-only system Feature Key table. Do not assign an automatic
+enablement date before the financial and lifecycle gates pass.
+
+`Feature - Payment Discount` requires both `Feature Management Facade.IsEnabled`
+and a company migration tag before automatic capture is active. Activation
+validates effective legacy settings, backfills only missing sales, purchase,
+and service header contexts, and retains existing snapshots. It changes no
+lines, amounts, posted headers, or archives. The update forbids intermediate
+commits and writes its completion tag only after all three document families
+have been processed. Rerunning does not replace snapshots or modify already
+initialized documents; later reactivation also backfills legacy documents
+created while the feature was disabled.
+
+Normal persistent header insertion captures a context before insert-trigger
+initialization. Repeated `InitRecord` calls do not refresh it, and transferred
+references are retained. Temporary buffers are not initialized. Triggerless
+insertion of an uninitialized persistent header is rejected once capture is
+active. Missing contexts on persisted documents then produce an explicit
+initialization/migration error rather than silently reading live setup.
+Incomplete company feature status is locked through legacy header insertion
+so activation cannot miss an in-flight document; creation during an updating
+status is rejected. Concurrency and performance require author validation.
+
+Switching the feature off affects automatic initialization, not the meaning
+of existing captured documents. Legacy calculation dispatch remains unchanged
+while disabled. This increment does not expose new global calculation methods
+or replace BE/ES policy dispatch.
+
+There is an explicit active-feature boundary for legacy historical correction
+and cancellation: a missing original snapshot is rejected, not replaced with
+today's setup. Ordinary historical copying retains the approved explicit
+target-context recalculation path. Historical correction adapters and full
+financial/localization validation remain release gates.
+
+Focused source regressions cover disabled creation, migration-gated capture,
+retained inputs after disabling, preservation of amounts and history,
+idempotent reruns, rollback of partial updates and the completion tag, and
+creation during migration. Compilation and runtime execution remain for
+author validation. This increment supersedes the preceding notes that
+automatic initialization and migration were not implemented.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

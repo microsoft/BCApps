@@ -26,11 +26,15 @@ using Microsoft.Service.History;
 using Microsoft.Service.Posting;
 using Microsoft.Service.Test;
 using Microsoft.Utilities;
+using System.Environment.Configuration;
+using System.TestLibraries.Upgrade;
+using System.Upgrade;
 
 // [FEATURE] [Payment Discount] [Context]
 codeunit 134936 "ERM Payment Discount Context"
 {
     Subtype = Test;
+    EventSubscriberInstance = Manual;
     TestPermissions = NonRestrictive;
 
     var
@@ -40,6 +44,324 @@ codeunit 134936 "ERM Payment Discount Context"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
+        FeatureEnabledForTest: Boolean;
+        FailMigrationForTest: Boolean;
+        MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
+
+    [Test]
+    procedure DisabledFeatureLeavesNewDocumentsLegacy()
+    var
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+    begin
+        Subscribers.SetFeatureEnabledForTest(false);
+        BindSubscription(Subscribers);
+
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+
+        Assert.IsTrue(IsNullGuid(SalesHeader."Payment Discount Context ID"), 'Disabled sales creation must retain legacy behavior.');
+        Assert.IsTrue(IsNullGuid(PurchaseHeader."Payment Discount Context ID"), 'Disabled purchase creation must retain legacy behavior.');
+        Assert.IsTrue(IsNullGuid(ServiceHeader."Payment Discount Context ID"), 'Disabled service creation must retain legacy behavior.');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure FeatureCapturesNewDocumentsOnlyAfterMigration()
+    var
+        GLSetup: Record "General Ledger Setup";
+        CapturedGLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        SalesContextID: Guid;
+        PurchaseContextID: Guid;
+        ServiceContextID: Guid;
+        CapturedTolerance: Decimal;
+    begin
+        ResetPaymentDiscountMigrationTag();
+        Subscribers.SetFeatureEnabledForTest(true);
+        BindSubscription(Subscribers);
+        Assert.IsFalse(FeaturePaymentDiscount.IsEnabled(), 'A feature switch alone must not bypass company migration.');
+
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+        Assert.IsTrue(FeaturePaymentDiscount.IsEnabled(), 'Completed migration permits the enabled feature.');
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        SalesContextID := SalesHeader."Payment Discount Context ID";
+        PurchaseContextID := PurchaseHeader."Payment Discount Context ID";
+        ServiceContextID := ServiceHeader."Payment Discount Context ID";
+        Assert.IsFalse(IsNullGuid(SalesContextID), 'Sales creation must capture its context.');
+        Assert.IsFalse(IsNullGuid(PurchaseContextID), 'Purchase creation must capture its context.');
+        Assert.IsFalse(IsNullGuid(ServiceContextID), 'Service creation must capture its context.');
+        VerifySalesConversionContext(false, false);
+        VerifyPurchaseConversionContext(false, false);
+        VerifyServiceConversionContext(false);
+        GLSetup.Get();
+        CapturedTolerance := GLSetup."VAT Tolerance %";
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify();
+
+        Subscribers.SetFeatureEnabledForTest(false);
+        SalesHeader.InitRecord();
+        PurchaseHeader.InitRecord();
+        ServiceHeader.InitRecord();
+        CapturedGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
+        Assert.AreEqual(CapturedTolerance, CapturedGLSetup."VAT Tolerance %", 'Disabling must not reinterpret captured sales documents.');
+        CapturedGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchaseHeader);
+        Assert.AreEqual(CapturedTolerance, CapturedGLSetup."VAT Tolerance %", 'Disabling must not reinterpret captured purchase documents.');
+        CapturedGLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
+        Assert.AreEqual(CapturedTolerance, CapturedGLSetup."VAT Tolerance %", 'Disabling must not reinterpret captured service documents.');
+        SalesHeader.TestField("Payment Discount Context ID", SalesContextID);
+        PurchaseHeader.TestField("Payment Discount Context ID", PurchaseContextID);
+        ServiceHeader.TestField("Payment Discount Context ID", ServiceContextID);
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure MigrationPreservesAmountsSnapshotsAndHistoryOnRerun()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ServiceHeader: Record "Service Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesHeaderArchive: Record "Sales Header Archive";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        ServiceContextID: Guid;
+        SalesContextID: Guid;
+        ModifiedAt: DateTime;
+        ContextCount: Integer;
+        PostedDocumentNo: Code[20];
+    begin
+        ResetPaymentDiscountMigrationTag();
+        Subscribers.SetFeatureEnabledForTest(false);
+        BindSubscription(Subscribers);
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, 1);
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Quote, LibrarySales.CreateCustomerNo());
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify();
+        SalesHeaderArchive."Document Type" := SalesHeader."Document Type";
+        SalesHeaderArchive."No." := SalesHeader."No.";
+        SalesHeaderArchive."Doc. No. Occurrence" := 1;
+        SalesHeaderArchive."Version No." := 1;
+        SalesHeaderArchive.Insert();
+
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        SalesContextID := SalesHeader."Payment Discount Context ID";
+        Assert.IsFalse(IsNullGuid(SalesContextID), 'Existing legacy sales documents must be backfilled.');
+        PurchaseHeader.TestField("Payment Discount Context ID", SalesContextID);
+        ServiceHeader.TestField("Payment Discount Context ID", ServiceContextID);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        SalesLine.TestField(Amount, 100);
+        PurchaseLine.TestField(Amount, 100);
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        Assert.IsTrue(IsNullGuid(SalesInvoiceHeader."Payment Discount Context ID"), 'Migration must not stamp posted history.');
+        SalesHeaderArchive.Get(SalesHeaderArchive."Document Type", SalesHeaderArchive."No.", 1, 1);
+        Assert.IsTrue(IsNullGuid(SalesHeaderArchive."Payment Discount Context ID"), 'Migration must not stamp archives.');
+        ModifiedAt := SalesHeader.SystemModifiedAt;
+        ContextCount := PaymentDiscountContext.Count();
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify();
+
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", SalesContextID);
+        Assert.AreEqual(ModifiedAt, SalesHeader.SystemModifiedAt, 'Rerunning must not modify initialized documents.');
+        Assert.AreEqual(ContextCount, PaymentDiscountContext.Count(), 'Rerunning must not create replacement snapshots.');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure FailedMigrationRollsBackEarlierDocumentsAndCompletionTag()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        ContextCount: Integer;
+    begin
+        ResetPaymentDiscountMigrationTag();
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, 1);
+        ContextCount := PaymentDiscountContext.Count();
+        Commit();
+        Subscribers.SetMigrationFailureForTest();
+        BindSubscription(Subscribers);
+
+        asserterror FeaturePaymentDiscount.MigrateOpenDocuments();
+
+        Assert.ExpectedError(MigrationFailureErr);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.IsTrue(IsNullGuid(SalesHeader."Payment Discount Context ID"), 'Earlier sales updates must roll back.');
+        Assert.IsTrue(IsNullGuid(PurchaseHeader."Payment Discount Context ID"), 'Failed purchase updates must roll back.');
+        Assert.AreEqual(ContextCount, PaymentDiscountContext.Count(), 'The failed migration snapshot must roll back.');
+        Assert.IsFalse(UpgradeTag.HasUpgradeTag(FeaturePaymentDiscount.GetMigrationTag()), 'Failure must not mark migration complete.');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure UpdatingFeatureBlocksPersistentButNotTemporaryCreation()
+    var
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        SalesHeader: Record "Sales Header";
+        TempSalesHeader: Record "Sales Header" temporary;
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        OriginalStatus: Enum "Feature Status";
+        CreatedStatus: Boolean;
+    begin
+        if not FeatureDataUpdateStatus.Get(FeaturePaymentDiscount.GetFeatureKey(), CompanyName()) then begin
+            FeatureDataUpdateStatus."Feature Key" := FeaturePaymentDiscount.GetFeatureKey();
+            FeatureDataUpdateStatus."Company Name" := CompanyName();
+            FeatureDataUpdateStatus.Insert();
+            CreatedStatus := true;
+        end;
+        OriginalStatus := FeatureDataUpdateStatus."Feature Status";
+        FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Updating;
+        FeatureDataUpdateStatus.Modify();
+        SalesHeader."Document Type" := SalesHeader."Document Type"::Invoice;
+        SalesHeader."No." := NewDocumentNo();
+        Commit();
+
+        asserterror SalesHeader.Insert(true);
+
+        Assert.ExpectedError('data update is running');
+        SalesHeader.SetRange("Document Type", SalesHeader."Document Type");
+        SalesHeader.SetRange("No.", SalesHeader."No.");
+        Assert.RecordIsEmpty(SalesHeader);
+        TempSalesHeader."Document Type" := TempSalesHeader."Document Type"::Invoice;
+        TempSalesHeader."No." := NewDocumentNo();
+        TempSalesHeader.Insert(false);
+        Assert.IsTrue(IsNullGuid(TempSalesHeader."Payment Discount Context ID"), 'Temporary buffers must not acquire snapshots.');
+        if CreatedStatus then
+            FeatureDataUpdateStatus.Delete()
+        else begin
+            FeatureDataUpdateStatus."Feature Status" := OriginalStatus;
+            FeatureDataUpdateStatus.Modify();
+        end;
+        Commit();
+    end;
+
+    [Test]
+    procedure ActiveFeatureRejectsLegacySalesCorrectionWithoutStampingHistory()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CorrectSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        PostedDocumentNo: Code[20];
+    begin
+        ResetPaymentDiscountMigrationTag();
+        BindSubscription(Subscribers);
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+        Subscribers.SetFeatureEnabledForTest(true);
+        Commit();
+
+        asserterror CorrectSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesHeader);
+
+        Assert.ExpectedError('Automatic correction or cancellation is not supported');
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        Assert.IsTrue(IsNullGuid(SalesInvoiceHeader."Payment Discount Context ID"), 'Rejected correction must not invent historical settings.');
+        SalesInvoiceHeader.CalcFields(Amount);
+        SalesInvoiceHeader.TestField(Amount, 100);
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure ActiveFeatureRejectsLegacyPurchaseCorrectionWithoutStampingHistory()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CorrectPurchaseInvoice: Codeunit "Correct Posted Purch. Invoice";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        PostedDocumentNo: Code[20];
+    begin
+        ResetPaymentDiscountMigrationTag();
+        BindSubscription(Subscribers);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PurchInvHeader.Get(PostedDocumentNo);
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+        Subscribers.SetFeatureEnabledForTest(true);
+        Commit();
+
+        asserterror CorrectPurchaseInvoice.CreateCreditMemoCopyDocument(PurchInvHeader, PurchaseHeader);
+
+        Assert.ExpectedError('Automatic correction or cancellation is not supported');
+        PurchInvHeader.Get(PostedDocumentNo);
+        Assert.IsTrue(IsNullGuid(PurchInvHeader."Payment Discount Context ID"), 'Rejected correction must not invent historical settings.');
+        PurchInvHeader.CalcFields(Amount);
+        PurchInvHeader.TestField(Amount, 100);
+        UnbindSubscription(Subscribers);
+    end;
+
+    procedure SetFeatureEnabledForTest(Enabled: Boolean)
+    begin
+        FeatureEnabledForTest := Enabled;
+    end;
+
+    procedure SetMigrationFailureForTest()
+    begin
+        FailMigrationForTest := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Feature - Payment Discount", 'OnAfterIsFeatureEnabled', '', false, false)]
+    local procedure OverrideFeatureEnabledForTest(var FeatureEnabled: Boolean)
+    begin
+        FeatureEnabled := FeatureEnabledForTest;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Header", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure FailPurchaseMigrationForTest(var Rec: Record "Purchase Header")
+    begin
+        if FailMigrationForTest and not IsNullGuid(Rec."Payment Discount Context ID") then
+            Error(MigrationFailureErr);
+    end;
+
+    local procedure ResetPaymentDiscountMigrationTag()
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        if UpgradeTag.HasUpgradeTag(FeaturePaymentDiscount.GetMigrationTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(FeaturePaymentDiscount.GetMigrationTag(), CopyStr(CompanyName(), 1, 30));
+    end;
 
     [Test]
     procedure PaymentDiscountContextRetainsCapturedSetup()

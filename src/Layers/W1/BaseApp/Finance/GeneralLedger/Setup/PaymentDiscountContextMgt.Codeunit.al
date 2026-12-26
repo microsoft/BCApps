@@ -30,14 +30,13 @@ codeunit 354 "Payment Discount Context Mgt."
         CopyContextMismatchErr: Label 'The source and target documents have incompatible payment discount contexts. Select Recalculate Lines to copy using the target document''s locked context.';
         CapturedSetupMismatchErr: Label 'The current payment discount setup differs from the document''s captured context. This operation is not supported until its calculation path can use the captured setup.';
         RestoreContextMismatchErr: Label 'The archived and current documents have incompatible payment discount contexts. Restore cannot replace the current document''s locked context.';
+        LegacyHistoryContinuationErr: Label 'The historical document has no captured payment discount context. Automatic correction or cancellation is not supported while global payment discount is enabled. Use an initialized target and explicit Recalculate Lines in Copy Document instead.';
 
     procedure CreateContext(GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination"): Guid
     var
         PaymentDiscountContext: Record "Payment Discount Context";
     begin
-        if Method = Method::"Deduct on Invoice Lines" then
-            if Combination = Combination::" " then
-                Error(MissingCombinationErr);
+        CheckContextConfiguration(Method, Combination);
 
         PaymentDiscountContext.ID := CreateGuid();
         PaymentDiscountContext.Method := Method;
@@ -72,6 +71,22 @@ codeunit 354 "Payment Discount Context Mgt."
 
         // Legacy copy paths still read live setup, even when copying without recalculation.
         CheckCurrentSetup(ToContextID);
+    end;
+
+    procedure CheckLegacySetup(GLSetup: Record "General Ledger Setup")
+    var
+        Method: Enum "Payment Discount Method";
+        Combination: Enum "Discount Combination";
+    begin
+        ResolveLegacySetup(GLSetup, Method, Combination);
+        CheckContextConfiguration(Method, Combination);
+    end;
+
+    local procedure CheckContextConfiguration(Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
+    begin
+        if Method = Method::"Deduct on Invoice Lines" then
+            if Combination = Combination::" " then
+                Error(MissingCombinationErr);
     end;
 
     procedure CheckPostedCopyContext(FromContextID: Guid; ToContextID: Guid; RecalculateLines: Boolean): Boolean
@@ -189,7 +204,7 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     // Callers supply effective legacy inputs before calculation and persist the header themselves.
-    // Initialization is deliberately not part of InitRecord or generic insert triggers.
+    // Repeated InitRecord calls must not refresh an existing snapshot.
     procedure InitializeSalesHeader(var SalesHeader: Record "Sales Header"; GLSetup: Record "General Ledger Setup")
     begin
         CheckSalesHeader(SalesHeader);
@@ -369,30 +384,42 @@ codeunit 354 "Payment Discount Context Mgt."
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")
     var
         StoredSalesHeader: Record "Sales Header";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
     begin
         if not SalesHeader.IsTemporary() then
-            if StoredSalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.") then
+            if StoredSalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.") then begin
                 CheckContextChange(SalesHeader."Payment Discount Context ID", StoredSalesHeader."Payment Discount Context ID");
+                if IsNullGuid(SalesHeader."Payment Discount Context ID") and FeaturePaymentDiscount.IsEnabled() then
+                    Error(MissingContextErr, SalesHeader."Payment Discount Context ID");
+            end;
         CheckContextChange(SalesHeader."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
     end;
 
     local procedure CheckPurchaseHeader(PurchaseHeader: Record "Purchase Header")
     var
         StoredPurchaseHeader: Record "Purchase Header";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
     begin
         if not PurchaseHeader.IsTemporary() then
-            if StoredPurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.") then
+            if StoredPurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.") then begin
                 CheckContextChange(PurchaseHeader."Payment Discount Context ID", StoredPurchaseHeader."Payment Discount Context ID");
+                if IsNullGuid(PurchaseHeader."Payment Discount Context ID") and FeaturePaymentDiscount.IsEnabled() then
+                    Error(MissingContextErr, PurchaseHeader."Payment Discount Context ID");
+            end;
         CheckContextChange(PurchaseHeader."Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
     end;
 
     local procedure CheckServiceHeader(ServiceHeader: Record "Service Header")
     var
         StoredServiceHeader: Record "Service Header";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
     begin
         if not ServiceHeader.IsTemporary() then
-            if StoredServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.") then
+            if StoredServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.") then begin
                 CheckContextChange(ServiceHeader."Payment Discount Context ID", StoredServiceHeader."Payment Discount Context ID");
+                if IsNullGuid(ServiceHeader."Payment Discount Context ID") and FeaturePaymentDiscount.IsEnabled() then
+                    Error(MissingContextErr, ServiceHeader."Payment Discount Context ID");
+            end;
         CheckContextChange(ServiceHeader."Payment Discount Context ID", ServiceHeader."Payment Discount Context ID");
     end;
 
@@ -803,12 +830,24 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     local procedure TransferContext(SourceContextID: Guid; var TargetContextID: Guid)
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
     begin
+        if IsNullGuid(SourceContextID) and FeaturePaymentDiscount.IsEnabled() then
+            Error(MissingContextErr, SourceContextID);
         CheckContextChange(SourceContextID, SourceContextID);
         CheckContextChange(SourceContextID, TargetContextID);
         if not IsNullGuid(SourceContextID) then
             CheckCurrentSetup(SourceContextID);
         TargetContextID := SourceContextID;
+    end;
+
+    local procedure CheckHistoricalContinuation(ContextID: Guid)
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+    begin
+        if IsNullGuid(ContextID) and FeaturePaymentDiscount.IsEnabled() then
+            Error(LegacyHistoryContinuationErr);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Quote to Order", 'OnBeforeInsertSalesOrderHeader', '', false, false)]
@@ -850,6 +889,7 @@ codeunit 354 "Payment Discount Context Mgt."
     local procedure OnBeforeInsertSalesCorrection(var SalesHeader: Record "Sales Header"; var SalesInvoiceHeader: Record "Sales Invoice Header")
     begin
         CheckSalesInvoiceHeader(SalesInvoiceHeader);
+        CheckHistoricalContinuation(SalesInvoiceHeader."Payment Discount Context ID");
         TransferContext(SalesInvoiceHeader."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
     end;
 
@@ -857,6 +897,7 @@ codeunit 354 "Payment Discount Context Mgt."
     local procedure OnBeforeInsertPurchaseCorrection(var PurchaseHeader: Record "Purchase Header"; PurchInvHeader: Record "Purch. Inv. Header")
     begin
         CheckPurchInvHeader(PurchInvHeader);
+        CheckHistoricalContinuation(PurchInvHeader."Payment Discount Context ID");
         TransferContext(PurchInvHeader."Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
     end;
 
@@ -864,6 +905,7 @@ codeunit 354 "Payment Discount Context Mgt."
     local procedure OnBeforeInsertSalesCancellation(var SalesHeader: Record "Sales Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     begin
         CheckSalesCrMemoHeader(SalesCrMemoHeader);
+        CheckHistoricalContinuation(SalesCrMemoHeader."Payment Discount Context ID");
         TransferContext(SalesCrMemoHeader."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
     end;
 
@@ -871,6 +913,7 @@ codeunit 354 "Payment Discount Context Mgt."
     local procedure OnBeforeInsertPurchaseCancellation(var PurchHeader: Record "Purchase Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
     begin
         CheckPurchCrMemoHeader(PurchCrMemoHdr);
+        CheckHistoricalContinuation(PurchCrMemoHdr."Payment Discount Context ID");
         TransferContext(PurchCrMemoHdr."Payment Discount Context ID", PurchHeader."Payment Discount Context ID");
     end;
 
@@ -915,9 +958,22 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnBeforeInsertEvent', '', false, false)]
-    local procedure OnBeforeInsertSalesHeader(var Rec: Record "Sales Header")
+    local procedure OnBeforeInsertSalesHeader(var Rec: Record "Sales Header"; RunTrigger: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        CaptureContext: Boolean;
     begin
         CheckSalesHeader(Rec);
+        if Rec.IsTemporary() then
+            exit;
+        CaptureContext := FeaturePaymentDiscount.CheckDocumentCreation();
+        if not RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then
+            Error(MissingContextErr, Rec."Payment Discount Context ID");
+        if RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then begin
+            GLSetup.Get();
+            InitializeSalesHeader(Rec, GLSetup);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Header", 'OnBeforeModifyEvent', '', false, false)]
@@ -934,9 +990,22 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Header", 'OnBeforeInsertEvent', '', false, false)]
-    local procedure OnBeforeInsertPurchaseHeader(var Rec: Record "Purchase Header")
+    local procedure OnBeforeInsertPurchaseHeader(var Rec: Record "Purchase Header"; RunTrigger: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        CaptureContext: Boolean;
     begin
         CheckPurchaseHeader(Rec);
+        if Rec.IsTemporary() then
+            exit;
+        CaptureContext := FeaturePaymentDiscount.CheckDocumentCreation();
+        if not RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then
+            Error(MissingContextErr, Rec."Payment Discount Context ID");
+        if RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then begin
+            GLSetup.Get();
+            InitializePurchaseHeader(Rec, GLSetup);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Header", 'OnBeforeModifyEvent', '', false, false)]
@@ -953,9 +1022,22 @@ codeunit 354 "Payment Discount Context Mgt."
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Service Header", 'OnBeforeInsertEvent', '', false, false)]
-    local procedure OnBeforeInsertServiceHeader(var Rec: Record "Service Header")
+    local procedure OnBeforeInsertServiceHeader(var Rec: Record "Service Header"; RunTrigger: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        CaptureContext: Boolean;
     begin
         CheckServiceHeader(Rec);
+        if Rec.IsTemporary() then
+            exit;
+        CaptureContext := FeaturePaymentDiscount.CheckDocumentCreation();
+        if not RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then
+            Error(MissingContextErr, Rec."Payment Discount Context ID");
+        if RunTrigger and IsNullGuid(Rec."Payment Discount Context ID") and CaptureContext then begin
+            GLSetup.Get();
+            InitializeServiceHeader(Rec, GLSetup);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Service Header", 'OnBeforeModifyEvent', '', false, false)]

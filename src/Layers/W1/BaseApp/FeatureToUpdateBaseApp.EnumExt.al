@@ -4,10 +4,15 @@
 // ------------------------------------------------------------------------------------------------
 namespace System.Environment.Configuration;
 
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Pricing.Calculation;
 
 enumextension 2611 "Feature To Update - BaseApp" extends "Feature To Update"
 {
+    value(359; GlobalPaymentDiscount)
+    {
+        Implementation = "Feature Data Update" = "Feature - Payment Discount";
+    }
     value(7049; SalesPrices)
     {
         Implementation = "Feature Data Update" = "Feature - Price Calculation";
