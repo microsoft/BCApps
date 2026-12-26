@@ -4962,6 +4962,11 @@ table 36 "Sales Header"
     /// If true, confirmation message is shown to update the lines, otherwise confirmation is not shown.
     /// </param>
     procedure UpdateSalesLinesByFieldNo(ChangedFieldNo: Integer; AskQuestion: Boolean)
+    begin
+        UpdateSalesLinesByFieldNo(ChangedFieldNo, AskQuestion, false);
+    end;
+
+    internal procedure UpdateSalesLinesByFieldNo(ChangedFieldNo: Integer; AskQuestion: Boolean; PreservePricesAndDiscounts: Boolean)
     var
         "Field": Record "Field";
         JobTransferLine: Codeunit "Job Transfer Line";
@@ -5032,7 +5037,7 @@ table 36 "Sales Header"
                                 SalesLine.Validate("Shipment Date", "Shipment Date");
                         FieldNo("Currency Factor"):
                             if SalesLine.Type <> SalesLine.Type::" " then begin
-                                if SalesLine."Line Discount %" <> 0 then
+                                if (not PreservePricesAndDiscounts) and (SalesLine."Line Discount %" <> 0) then
                                     SalesLine.Validate("Unit Price");
                                 SalesLine.Validate("Unit Cost (LCY)");
                                 if SalesLine."Job No." <> '' then
