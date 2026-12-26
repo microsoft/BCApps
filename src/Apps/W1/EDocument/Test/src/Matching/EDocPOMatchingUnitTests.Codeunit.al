@@ -3390,7 +3390,7 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         Item: Record Item;
-        EDocPurchaseDraftUtility: Codeunit "E-Doc. Purchase Draft Utility";
+        EDocPurchaseDraftWriter: Codeunit "E-Doc. Purchase Draft Writer";
         PreviousLineSystemId: Guid;
     begin
         Initialize();
@@ -3414,10 +3414,98 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         TempEDocumentPurchaseLine.Insert();
 
         // [WHEN] The draft is re-persisted
-        EDocPurchaseDraftUtility.PersistDraft(EDocument, TempEDocumentPurchaseHeader, TempEDocumentPurchaseLine);
+        EDocPurchaseDraftWriter.PersistDraft(EDocument, TempEDocumentPurchaseHeader, TempEDocumentPurchaseLine);
 
         // [THEN] The matches of the replaced line are cleaned up by the line's OnDelete trigger
         Assert.AreEqual(0, LiveMatchCountForLineSystemId(PreviousLineSystemId), 'Expected the replaced line''s matches to be removed when re-persisting the draft');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure RejectsProcessedDraftReplacementPreservingMatches()
+    begin
+        // [SCENARIO] A processed import cannot have its matched draft replaced.
+        VerifyRejectedDraftReplacement(true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure RejectsLinkedDraftReplacementPreservingMatches()
+    begin
+        // [SCENARIO] A linked import cannot have its matched draft replaced.
+        VerifyRejectedDraftReplacement(false);
+    end;
+
+    local procedure VerifyRejectedDraftReplacement(IsProcessed: Boolean)
+    var
+        EDocument: Record "E-Document";
+        StaleEDocument: Record "E-Document";
+        EDocumentServiceStatus: Record "E-Document Service Status";
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        TempEDocumentPurchaseHeader: Record "E-Document Purchase Header" temporary;
+        TempEDocumentPurchaseLine: Record "E-Document Purchase Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
+        EDocPurchaseDraftWriter: Codeunit "E-Doc. Purchase Draft Writer";
+        PreviousLineSystemId: Guid;
+        PreviousMatchCount: Integer;
+        PreviousLineNo: Integer;
+    begin
+        Initialize();
+        // [GIVEN] A prepared purchase draft with a live purchase-order match
+        CreateMockEDocumentDraftWithLine(EDocument, EDocumentPurchaseHeader, EDocumentPurchaseLine, 10);
+        LibraryEDocument.CreateItemWithStandardVAT(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 10);
+        MatchEDocumentLineToPOLine(EDocumentPurchaseLine, PurchaseLine);
+        PreviousLineSystemId := EDocumentPurchaseLine.SystemId;
+        PreviousLineNo := EDocumentPurchaseLine."Line No.";
+        PreviousMatchCount := LiveMatchCountForLineSystemId(PreviousLineSystemId);
+        Assert.AreNotEqual(0, PreviousMatchCount, 'Expected a live match before replacement.');
+        EDocumentPurchaseHeader."Vendor Company Name" := 'Original supplier';
+        EDocumentPurchaseHeader.Modify();
+        EDocumentPurchaseLine.Description := 'Original line';
+        EDocumentPurchaseLine.Modify();
+
+        // [GIVEN] The stored document becomes processed or linked after the caller reads it
+        EDocument.Get(EDocument."Entry No");
+        StaleEDocument := EDocument;
+        if IsProcessed then begin
+            EDocumentServiceStatus.Get(EDocument."Entry No", EDocument.Service);
+            EDocumentServiceStatus.Validate("Import Processing Status", EDocumentServiceStatus."Import Processing Status"::Processed);
+            EDocumentServiceStatus.Modify();
+        end else begin
+            EDocument."Document Record ID" := PurchaseHeader.RecordId;
+            EDocument.Modify();
+        end;
+
+        TempEDocumentPurchaseHeader := EDocumentPurchaseHeader;
+        TempEDocumentPurchaseHeader."Vendor Company Name" := 'Replacement supplier';
+        TempEDocumentPurchaseLine."Line No." := 10000;
+        TempEDocumentPurchaseLine.Description := 'Replacement line';
+        TempEDocumentPurchaseLine.Insert();
+
+        // Commit the fixture so the expected error cannot roll back its creation.
+        Commit();
+
+        // [WHEN] The caller attempts replacement with its stale document record
+        asserterror EDocPurchaseDraftWriter.PersistDraft(StaleEDocument, TempEDocumentPurchaseHeader, TempEDocumentPurchaseLine);
+
+        // [THEN] The stored lifecycle guard rejects the call and preserves the draft and matches
+        if IsProcessed then
+            Assert.ExpectedError('The purchase draft of a processed E-Document cannot be replaced.')
+        else
+            Assert.ExpectedError('The purchase draft of an E-Document linked to a document cannot be replaced.');
+        EDocumentPurchaseHeader.Get(EDocument."Entry No");
+        Assert.AreEqual('Original supplier', EDocumentPurchaseHeader."Vendor Company Name", 'The original header must remain.');
+        EDocumentPurchaseLine.Get(EDocument."Entry No", PreviousLineNo);
+        Assert.AreEqual(PreviousLineSystemId, EDocumentPurchaseLine.SystemId, 'The original line identity must remain.');
+        Assert.AreEqual('Original line', EDocumentPurchaseLine.Description, 'The original line must remain.');
+        EDocumentPurchaseLine.SetRange("E-Document Entry No.", EDocument."Entry No");
+        Assert.AreEqual(1, EDocumentPurchaseLine.Count(), 'No replacement lines must be inserted.');
+        Assert.AreEqual(PreviousMatchCount, LiveMatchCountForLineSystemId(PreviousLineSystemId), 'The original matches must remain.');
     end;
 
     local procedure SetInvoiceNoSeriesInSetup()
