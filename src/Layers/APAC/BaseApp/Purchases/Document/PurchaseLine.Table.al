@@ -165,6 +165,8 @@ table 39 "Purchase Line"
 
                 Type := TempPurchLine.Type;
                 "System-Created Entry" := TempPurchLine."System-Created Entry";
+                if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                    "Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State"::Automatic;
                 OnValidateTypeOnCopyFromTempPurchLine(Rec, TempPurchLine, xRec);
                 Validate("FA Posting Type");
 
@@ -263,8 +265,11 @@ table 39 "Purchase Line"
                 OnValidateNoOnCopyFromTempPurchLine(Rec, TempPurchLine, xRec, IsHandled);
                 if IsHandled then
                     exit;
-                if "No." = '' then
+                if "No." = '' then begin
+                    if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                        "Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State"::Automatic;
                     exit;
+                end;
 
                 if HasTypeToFillMandatoryFields() then begin
                     Quantity := TempPurchLine.Quantity;
@@ -292,9 +297,22 @@ table 39 "Purchase Line"
                     Type::Resource:
                         CopyFromResource();
                     Type::"Fixed Asset":
-                        CopyFromFixedAsset();
+                        begin
+                            if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+                                "Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                                "Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
+                            end;
+                            CopyFromFixedAsset();
+                        end;
                     Type::"Charge (Item)":
                         CopyFromItemCharge();
+                end;
+
+                if (Type <> Type::"Fixed Asset") and
+                   (TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized)
+                then begin
+                    "Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                    "Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
                 end;
 
                 OnAfterAssignFieldsForNo(Rec, xRec, PurchHeader);
@@ -315,6 +333,12 @@ table 39 "Purchase Line"
                             Validate("VAT Prod. Posting Group");
                         Validate("WHT Product Posting Group");
                     end;
+
+                if (Type = Type::"Fixed Asset") and ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) then
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec);
+
+                if (Type = Type::"Fixed Asset") and ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) then
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec);
 
                 UpdatePrepmtSetupFields();
 
@@ -2678,6 +2702,9 @@ table 39 "Purchase Line"
                 TestStatusOpen();
                 DeferralPostDate := GetDeferralPostDate(PurchHeader);
 
+                if ("Deferral Code" <> '') and ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) then
+                    NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
+
                 DeferralUtilities.DeferralCodeOnValidate(
                   "Deferral Code", Enum::"Deferral Document Type"::Purchase.AsInteger(), '', '',
                   "Document Type".AsInteger(), "Document No.", "Line No.",
@@ -3741,7 +3768,18 @@ table 39 "Purchase Line"
             DecimalPlaces = 0 : 5;
 
             trigger OnValidate()
+            var
+                RateVATPostingSetup: Record "VAT Posting Setup";
             begin
+                if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                    TestStatusOpen();
+                    if HasTypeToFillMandatoryFields() and ("No." <> '') then
+                        RateVATPostingSetup.Get("VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    NonDeductibleVAT.SetExplicitNonDeductibleVATRate(
+                        RateVATPostingSetup, Enum::"General Posting Type"::Purchase, "Non-Deductible VAT %", "Non-Deductible VAT %", "Non-Ded. VAT Rate State");
+                    if "Non-Deductible VAT %" <> xRec."Non-Deductible VAT %" then
+                        NonDeductibleVAT.InitNonDeductibleVATDiff(Rec);
+                end;
                 NonDeductibleVAT.CheckPrepmtWithNonDeductubleVATInPurchaseLine(Rec);
                 NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
                 UpdateAmounts();
@@ -3787,6 +3825,12 @@ table 39 "Purchase Line"
         field(6206; "Item Charge Has Non.Ded. VAT"; Boolean)
         {
             Caption = 'Item Charge Has Non-Deductible VAT';
+            Editable = false;
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
             Editable = false;
         }
         field(6600; "Return Shipment No."; Code[20])
@@ -5801,6 +5845,12 @@ table 39 "Purchase Line"
         if IsHandled then
             exit;
 
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+            NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
+            if "Non-Deductible VAT %" = 0 then
+                NonDeductibleVAT.ClearNonDeductibleVAT(Rec);
+        end;
+
         GetPurchHeader();
         PurchLine2.SetRange("Document Type", "Document Type");
         PurchLine2.SetRange("Document No.", "Document No.");
@@ -7312,6 +7362,7 @@ table 39 "Purchase Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7338,6 +7389,7 @@ table 39 "Purchase Line"
         LineWasModified := false;
         if QtyType = QtyType::Shipping then
             exit;
+        NonDedVATGroupMgt.CheckSingleRateSource(PurchHeader, PurchLine);
         if PurchHeader."Currency Code" = '' then
             Currency.InitRoundingPrecision()
         else
@@ -7600,6 +7652,13 @@ table 39 "Purchase Line"
         OnAfterUpdateVATOnLines(PurchHeader, PurchLine, VATAmountLine, QtyType);
     end;
 
+    internal procedure UpdateVATOnLines(QtyType: Option General,Invoicing,Shipping; var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"): Boolean
+    var
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        exit(NonDedVATGroupMgt.Redistribute(PurchHeader, QtyType, PurchLine, TempVATAmountLine, TempNonDedVATGroup));
+    end;
+
     /// <summary>
     /// Calculates the VAT amounts for purchase lines based on the quantity type, and updates the VAT amount lines accordingly.
     /// </summary>
@@ -7612,11 +7671,33 @@ table 39 "Purchase Line"
     /// <param name="VATAmountLine">Return value: Calculated and inserted VAT amount lines.</param>
     procedure CalcVATAmountLines(QtyType: Option General,Invoicing,Shipping; var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var VATAmountLine: Record "VAT Amount Line")
     var
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        NonDedVATGroupMgt.CheckSingleRateSource(PurchHeader, PurchLine);
+        CalcVATAmountLines(QtyType, PurchHeader, PurchLine, VATAmountLine, TempNonDedVATGroup, false);
+    end;
+
+    internal procedure CalcVATAmountLines(QtyType: Option General,Invoicing,Shipping; var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        NonDedVATGroupMgt.CheckCompany(PurchHeader, PurchLine);
+        TempVATAmountLine.Reset();
+        TempNonDedVATGroup.Reset();
+        TempNonDedVATGroup.DeleteAll();
+        CalcVATAmountLines(QtyType, PurchHeader, PurchLine, TempVATAmountLine, TempNonDedVATGroup, true);
+    end;
+
+    local procedure CalcVATAmountLines(QtyType: Option General,Invoicing,Shipping; var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; UseRateGroups: Boolean)
+    var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
-        PrevVatAmountLine: Record "VAT Amount Line";
+        TempPrevVATAmountLine: Record "VAT Amount Line";
+        TempPreviousVATAmountLine: Record "VAT Amount Line";
         Currency: Record Currency;
         AddCurrency: Record Currency;
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
         TotalVATAmount: Decimal;
         QtyToHandle: Decimal;
         AmtToHandle: Decimal;
@@ -7630,8 +7711,11 @@ table 39 "Purchase Line"
         IsHandled: Boolean;
         ShouldProcessRounding: Boolean;
     begin
-        if IsCalcVATAmountLinesHandled(PurchHeader, PurchLine, VATAmountLine, QtyType) then
+        if IsCalcVATAmountLinesHandled(PurchHeader, PurchLine, TempVATAmountLine, QtyType) then begin
+            if UseRateGroups then
+                NonDedVATGroupMgt.ErrorHandledCalculation();
             exit;
+        end;
 
         Currency.Initialize(PurchHeader."Currency Code");
 
@@ -7654,7 +7738,9 @@ table 39 "Purchase Line"
                         UseDate, GLSetup."Additional Reporting Currency");
         end;
 
-        VATAmountLine.DeleteAll();
+        QtyToHandle := 0;
+        AmtToHandle := 0;
+        TempVATAmountLine.DeleteAll();
 
         PurchLine.SetRange("Document Type", PurchHeader."Document Type");
         PurchLine.SetRange("Document No.", PurchHeader."No.");
@@ -7663,7 +7749,7 @@ table 39 "Purchase Line"
         if PurchLine.FindSet() then
             repeat
                 if not PurchLine.ZeroAmountLine(QtyType) then begin
-                    OnCalcVATAmountLinesOnBeforeProcessPurchLine(PurchLine, PurchHeader, VATAmountLine, QtyType);
+                    OnCalcVATAmountLinesOnBeforeProcessPurchLine(PurchLine, PurchHeader, TempVATAmountLine, QtyType);
                     if (PurchLine.Type = PurchLine.Type::"G/L Account") and not PurchLine."Prepayment Line" then
                         RoundingLineInserted := ((PurchLine."No." = PurchLine.GetVPGInvRoundAcc(PurchHeader)) and PurchLine."System-Created Entry") or RoundingLineInserted;
                     if PurchLine."VAT Calculation Type" in
@@ -7671,286 +7757,298 @@ table 39 "Purchase Line"
                     then
                         PurchLine.ClearVATPct();
 
-                    if not FindVATAmountLine(PurchLine, VATAmountLine) then begin
-                        InsertVATAmountLine(PurchLine, VATAmountLine);
-                        OnCalcVATAmountLinesAfterVATAmountLineInsertNewLine(PurchLine, VATAmountLine);
+                    if not FindVATAmountLine(PurchLine, TempVATAmountLine) then begin
+                        InsertVATAmountLine(PurchLine, TempVATAmountLine);
+                        OnCalcVATAmountLinesAfterVATAmountLineInsertNewLine(PurchLine, TempVATAmountLine);
                     end;
+                    if UseRateGroups then
+                        TempPreviousVATAmountLine := TempVATAmountLine;
 
                     case QtyType of
                         QtyType::General:
                             begin
-                                VATAmountLine.Quantity += PurchLine."Quantity (Base)";
-                                NonDeductibleVAT.AddNonDedAmountsOfPurchLineToVATAmountLine(VATAmountLine, TempVATAmountLineRemainder, PurchLine, Currency, 1, 1);
-                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, VATAmountLine, QtyType, PurchLine);
-                                SumVATAmountLine(PurchHeader, PurchLine, VATAmountLine, QtyType, AmtToHandle, QtyToHandle);
-                                VATAmountLine."VAT Base (ACY)" := VATAmountLine."Amount (ACY)";
-                                VATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
-                                VATAmountLine.Modify();
+                                TempVATAmountLine.Quantity += PurchLine."Quantity (Base)";
+                                if not UseRateGroups then
+                                    NonDeductibleVAT.AddNonDedAmountsOfPurchLineToVATAmountLine(TempVATAmountLine, TempVATAmountLineRemainder, PurchLine, Currency, 1, 1);
+                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, TempVATAmountLine, QtyType, PurchLine);
+                                SumVATAmountLine(PurchHeader, PurchLine, TempVATAmountLine, QtyType, AmtToHandle, QtyToHandle);
+                                TempVATAmountLine."VAT Base (ACY)" := TempVATAmountLine."Amount (ACY)";
+                                TempVATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
+                                TempVATAmountLine.Modify();
                                 AmountToInvoice := PurchLine.Amount;
                             end;
                         QtyType::Invoicing:
                             begin
                                 IsHandled := false;
-                                OnCalcVATAmountLinesOnBeforeAssignQuantities(PurchHeader, PurchLine, VATAmountLine, QtyToHandle, IsHandled);
+                                OnCalcVATAmountLinesOnBeforeAssignQuantities(PurchHeader, PurchLine, TempVATAmountLine, QtyToHandle, IsHandled);
                                 if not IsHandled then
                                     case true of
                                         (PurchLine."Document Type" in [PurchLine."Document Type"::Order, PurchLine."Document Type"::Invoice]) and
                                     (not PurchHeader.Receive) and PurchHeader.Invoice and (not PurchLine."Prepayment Line"):
                                             if not PurchLine.IsMatchedToReceiptOrOrder() then begin
                                                 QtyToHandle := PurchLine.GetAbsMin(PurchLine."Qty. to Invoice", PurchLine."Qty. Rcd. Not Invoiced");
-                                                VATAmountLine.Quantity += PurchLine.GetAbsMin(PurchLine."Qty. to Invoice (Base)", PurchLine."Qty. Rcd. Not Invoiced (Base)");
+                                                TempVATAmountLine.Quantity += PurchLine.GetAbsMin(PurchLine."Qty. to Invoice (Base)", PurchLine."Qty. Rcd. Not Invoiced (Base)");
                                             end else begin
                                                 QtyToHandle := PurchLine."Qty. to Invoice";
-                                                VATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
+                                                TempVATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
                                             end;
                                         PurchLine.IsCreditDocType() and (not PurchHeader.Ship) and PurchHeader.Invoice:
                                             if PurchLine."Return Shipment No." = '' then begin
                                                 QtyToHandle := PurchLine.GetAbsMin(PurchLine."Qty. to Invoice", PurchLine."Return Qty. Shipped Not Invd.");
-                                                VATAmountLine.Quantity += PurchLine.GetAbsMin(PurchLine."Qty. to Invoice (Base)", PurchLine."Ret. Qty. Shpd Not Invd.(Base)");
+                                                TempVATAmountLine.Quantity += PurchLine.GetAbsMin(PurchLine."Qty. to Invoice (Base)", PurchLine."Ret. Qty. Shpd Not Invd.(Base)");
                                             end else begin
                                                 QtyToHandle := PurchLine."Qty. to Invoice";
-                                                VATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
+                                                TempVATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
                                             end;
                                         else begin
                                             QtyToHandle := PurchLine."Qty. to Invoice";
-                                            VATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
+                                            TempVATAmountLine.Quantity += PurchLine."Qty. to Invoice (Base)";
                                         end;
                                     end;
-                                OnCalcVATAmountLinesOnQtyTypeInvoicingOnBeforeCalcAmtToHandle(PurchLine, PurchHeader, QtyToHandle, VATAmountLine);
+                                OnCalcVATAmountLinesOnQtyTypeInvoicingOnBeforeCalcAmtToHandle(PurchLine, PurchHeader, QtyToHandle, TempVATAmountLine);
                                 AmtToHandle := PurchLine.GetLineAmountToHandleInclPrepmt(QtyToHandle);
-                                NonDeductibleVAT.AddNonDedAmountsOfPurchLineToVATAmountLine(VATAmountLine, TempVATAmountLineRemainder, PurchLine, Currency, QtyToHandle, PurchLine.Quantity);
-                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, VATAmountLine, QtyType, PurchLine);
-                                SumVATAmountLine(PurchHeader, PurchLine, VATAmountLine, QtyType, AmtToHandle, QtyToHandle);
-                                VATAmountLine."VAT Base (ACY)" := VATAmountLine."Amount (ACY)";
-                                VATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
-                                VATAmountLine.Modify();
+                                if not UseRateGroups then
+                                    NonDeductibleVAT.AddNonDedAmountsOfPurchLineToVATAmountLine(TempVATAmountLine, TempVATAmountLineRemainder, PurchLine, Currency, QtyToHandle, PurchLine.Quantity);
+                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, TempVATAmountLine, QtyType, PurchLine);
+                                SumVATAmountLine(PurchHeader, PurchLine, TempVATAmountLine, QtyType, AmtToHandle, QtyToHandle);
+                                TempVATAmountLine."VAT Base (ACY)" := TempVATAmountLine."Amount (ACY)";
+                                TempVATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
+                                TempVATAmountLine.Modify();
                                 AmountToInvoice := PurchLine.Amount * QtyToHandle / PurchLine.Quantity;
                             end;
                         QtyType::Shipping:
                             begin
                                 IsHandled := false;
-                                OnCalcVATAmountLinesOnBeforeAssignShippingQuantities(PurchHeader, PurchLine, VATAmountLine, QtyToHandle, IsHandled);
+                                OnCalcVATAmountLinesOnBeforeAssignShippingQuantities(PurchHeader, PurchLine, TempVATAmountLine, QtyToHandle, IsHandled);
                                 if not IsHandled then
                                     if PurchLine.IsCreditDocType() then begin
                                         QtyToHandle := PurchLine."Return Qty. to Ship";
-                                        VATAmountLine.Quantity += PurchLine."Return Qty. to Ship (Base)";
+                                        TempVATAmountLine.Quantity += PurchLine."Return Qty. to Ship (Base)";
                                     end else begin
                                         QtyToHandle := PurchLine."Qty. to Receive";
-                                        VATAmountLine.Quantity += PurchLine."Qty. to Receive (Base)";
+                                        TempVATAmountLine.Quantity += PurchLine."Qty. to Receive (Base)";
                                     end;
-                                OnCalcVATAmountLinesOnQtyTypeShippingOnBeforeCalcAmtToHandle(PurchLine, PurchHeader, QtyToHandle, VATAmountLine);
+                                OnCalcVATAmountLinesOnQtyTypeShippingOnBeforeCalcAmtToHandle(PurchLine, PurchHeader, QtyToHandle, TempVATAmountLine);
                                 AmtToHandle := PurchLine.GetLineAmountToHandleInclPrepmt(QtyToHandle);
-                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, VATAmountLine, QtyType, PurchLine);
-                                SumVATAmountLine(PurchHeader, PurchLine, VATAmountLine, QtyType, AmtToHandle, QtyToHandle);
-                                VATAmountLine."VAT Base (ACY)" := VATAmountLine."Amount (ACY)";
-                                VATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
-                                VATAmountLine.Modify();
+                                OnCalcVATAmountLinesOnBeforeVATAmountLineSumLine(Rec, TempVATAmountLine, QtyType, PurchLine);
+                                SumVATAmountLine(PurchHeader, PurchLine, TempVATAmountLine, QtyType, AmtToHandle, QtyToHandle);
+                                TempVATAmountLine."VAT Base (ACY)" := TempVATAmountLine."Amount (ACY)";
+                                TempVATAmountLine."VAT Difference (ACY)" += PurchLine."VAT Difference (ACY)";
+                                TempVATAmountLine.Modify();
                                 AmountToInvoice := PurchLine.Amount * QtyToHandle / PurchLine.Quantity;
                             end;
                     end;
 
                     if PurchHeader."Currency Code" = GLSetup."Additional Reporting Currency" then
-                        VATAmountLine."Amount (ACY)" += PurchLine.Amount
+                        TempVATAmountLine."Amount (ACY)" += PurchLine.Amount
                     else begin
                         AmountLCY := CurrExchRate.ExchangeAmtFCYToLCY(UseDate, PurchHeader."Currency Code", Round(AmountToInvoice, Currency."Amount Rounding Precision"), PurchHeader."Currency Factor");
                         AmountACY := CurrExchRate.ExchangeAmtLCYToFCY(UseDate, GLSetup."Additional Reporting Currency", Round(AmountLCY, Currency."Amount Rounding Precision"), CurrencyFactor);
-                        VATAmountLine."Amount (ACY)" += Round(AmountACY, AddCurrency."Amount Rounding Precision");
+                        TempVATAmountLine."Amount (ACY)" += Round(AmountACY, AddCurrency."Amount Rounding Precision");
                     end;
-                    VATAmountLine.Modify();
+                    TempVATAmountLine.Modify();
 
                     TotalVATAmount += PurchLine."Amount Including VAT" - PurchLine.Amount;
                     TotalVATAmountACY += PurchLine."Amount Including VAT (ACY)" - PurchLine."Amount (ACY)";
-                    OnCalcVATAmountLinesOnAfterCalcLineTotals(VATAmountLine, PurchHeader, PurchLine, Currency, QtyType, TotalVATAmount);
+                    OnCalcVATAmountLinesOnAfterCalcLineTotals(TempVATAmountLine, PurchHeader, PurchLine, Currency, QtyType, TotalVATAmount);
+                    if UseRateGroups then
+                        NonDedVATGroupMgt.AddLine(PurchHeader, PurchLine, PurchLine.GetFilters(), QtyType, TempPreviousVATAmountLine, TempVATAmountLine, TempNonDedVATGroup);
                 end;
             until PurchLine.Next() = 0;
-        VATAmountLine.Reset();
+        TempVATAmountLine.Reset();
         PurchLine.SetLoadFields();
 
-        OnCalcVATAmountLinesOnBeforeVATAmountLineUpdateLines(PurchLine, VATAmountLine, TotalVATAmount);
-
-        if VATAmountLine.FindSet() then
-            repeat
-                if (PrevVatAmountLine."VAT Identifier" <> VATAmountLine."VAT Identifier") or
-                   (PrevVatAmountLine."VAT Calculation Type" <> VATAmountLine."VAT Calculation Type") or
-                   (PrevVatAmountLine."Tax Group Code" <> VATAmountLine."Tax Group Code") or
-                   (PrevVatAmountLine."Use Tax" <> VATAmountLine."Use Tax")
-                then
-                    PrevVatAmountLine.Init();
-                if PurchHeader."Prices Including VAT" then
-                    case VATAmountLine."VAT Calculation Type" of
-                        VATAmountLine."VAT Calculation Type"::"Normal VAT",
-                        VATAmountLine."VAT Calculation Type"::"Reverse Charge VAT":
-                            begin
-                                if VATAmountLine."Full GST on Prepayment" and VATAmountLine."Includes Prepayment" then begin
-                                    VATAmountLine."VAT Amount" := VATAmountLine."VAT Difference" +
-                                      Round(
-                                        PrevVatAmountLine."VAT Amount" +
-                                        VATAmountLine."VAT Base" * VATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
-                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                    VATAmountLine."Amount Including VAT" := VATAmountLine."Line Amount";
-                                end else begin
-                                    VATAmountLine."VAT Base" :=
-                                      Round(
-                                        (VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount") / (1 + VATAmountLine."VAT %" / 100),
-                                        Currency."Amount Rounding Precision") - VATAmountLine."VAT Difference";
-                                    VATAmountLine."VAT Amount" :=
-                                      VATAmountLine."VAT Difference" +
-                                      Round(
-                                        PrevVatAmountLine."VAT Amount" +
-                                        (VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount" - VATAmountLine."VAT Base" - VATAmountLine."VAT Difference") *
-                                        (1 - PurchHeader."VAT Base Discount %" / 100),
-                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                    VATAmountLine."Amount Including VAT" := VATAmountLine."VAT Base" + VATAmountLine."VAT Amount";
-                                    VATAmountLine."VAT Base (ACY)" :=
+        OnCalcVATAmountLinesOnBeforeVATAmountLineUpdateLines(PurchLine, TempVATAmountLine, TotalVATAmount);
+        if UseRateGroups then
+            TempVATAmountLine.UpdateFullVATLines(
+                TotalVATAmount, Currency, PurchHeader."Currency Factor", PurchHeader."Prices Including VAT",
+                PurchHeader."VAT Base Discount %", PurchHeader."Tax Area Code", PurchHeader."Tax Liable", PurchHeader."Posting Date")
+        else
+            if TempVATAmountLine.FindSet() then
+                repeat
+                    if (TempPrevVATAmountLine."VAT Identifier" <> TempVATAmountLine."VAT Identifier") or
+                       (TempPrevVATAmountLine."VAT Calculation Type" <> TempVATAmountLine."VAT Calculation Type") or
+                       (TempPrevVATAmountLine."Tax Group Code" <> TempVATAmountLine."Tax Group Code") or
+                       (TempPrevVATAmountLine."Use Tax" <> TempVATAmountLine."Use Tax")
+                    then
+                        TempPrevVATAmountLine.Init();
+                    if PurchHeader."Prices Including VAT" then
+                        case TempVATAmountLine."VAT Calculation Type" of
+                            TempVATAmountLine."VAT Calculation Type"::"Normal VAT",
+                            TempVATAmountLine."VAT Calculation Type"::"Reverse Charge VAT":
+                                begin
+                                    if TempVATAmountLine."Full GST on Prepayment" and TempVATAmountLine."Includes Prepayment" then begin
+                                        TempVATAmountLine."VAT Amount" := TempVATAmountLine."VAT Difference" +
                                           Round(
-                                            (VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount") / (1 + VATAmountLine."VAT %" / 100),
-                                            Currency."Amount Rounding Precision") - VATAmountLine."VAT Difference (ACY)";
-                                    VATAmountLine."VAT Amount (ACY)" :=
-                                      VATAmountLine."VAT Difference (ACY)" +
-                                      Round(
-                                        PrevVatAmountLine."VAT Amount (ACY)" +
-                                        (VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount" - VATAmountLine."VAT Base (ACY)" - VATAmountLine."VAT Difference (ACY)") *
-                                        (1 - PurchHeader."VAT Base Discount %" / 100),
-                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                    VATAmountLine."Amount Including VAT (ACY)" := VATAmountLine."VAT Base (ACY)" + VATAmountLine."VAT Amount (ACY)";
-
-                                end;
-                                if VATAmountLine.Positive then
-                                    PrevVatAmountLine.Init()
-                                else begin
-                                    PrevVatAmountLine := VATAmountLine;
-                                    PrevVatAmountLine."VAT Amount" :=
-                                      (VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount" - VATAmountLine."VAT Base" - VATAmountLine."VAT Difference") *
-                                      (1 - PurchHeader."VAT Base Discount %" / 100);
-                                    PrevVatAmountLine."VAT Amount" :=
-                                      PrevVatAmountLine."VAT Amount" -
-                                      Round(PrevVatAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                    PrevVatAmountLine."VAT Amount (ACY)" :=
-                                      PrevVatAmountLine."VAT Amount (ACY)" -
-                                      Round(PrevVatAmountLine."VAT Amount (ACY)", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                    if VATAmountLine."Full GST on Prepayment" then
-                                        CalcFullGSTValues(VATAmountLine, PurchLine, PurchHeader."Prices Including VAT");
-                                end;
-                            end;
-                        VATAmountLine."VAT Calculation Type"::"Full VAT":
-                            begin
-                                VATAmountLine."VAT Base" := 0;
-                                VATAmountLine."VAT Amount" := VATAmountLine."VAT Difference" + VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount";
-                                VATAmountLine."Amount Including VAT" := VATAmountLine."VAT Amount";
-                            end;
-                        VATAmountLine."VAT Calculation Type"::"Sales Tax":
-                            begin
-                                VATAmountLine."Amount Including VAT" := VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount";
-                                if VATAmountLine."Use Tax" then
-                                    VATAmountLine."VAT Base" := VATAmountLine."Amount Including VAT"
-                                else
-                                    VATAmountLine."VAT Base" :=
-                                      Round(
-                                        SalesTaxCalculate.ReverseCalculateTax(
-                                          PurchHeader."Tax Area Code", VATAmountLine."Tax Group Code", PurchHeader."Tax Liable",
-                                          PurchHeader."Posting Date", VATAmountLine."Amount Including VAT", VATAmountLine.Quantity, PurchHeader."Currency Factor"),
-                                        Currency."Amount Rounding Precision");
-                                VATAmountLine."VAT Amount" := VATAmountLine."VAT Difference" + VATAmountLine."Amount Including VAT" - VATAmountLine."VAT Base";
-                                if VATAmountLine."VAT Base" = 0 then
-                                    VATAmountLine."VAT %" := 0
-                                else
-                                    VATAmountLine."VAT %" := Round(100 * VATAmountLine."VAT Amount" / VATAmountLine."VAT Base", 0.00001);
-                            end;
-                    end
-                else
-                    case VATAmountLine."VAT Calculation Type" of
-                        VATAmountLine."VAT Calculation Type"::"Normal VAT",
-                        VATAmountLine."VAT Calculation Type"::"Reverse Charge VAT":
-                            begin
-                                if not (VATAmountLine."Full GST on Prepayment" and VATAmountLine."Includes Prepayment") then
-                                    VATAmountLine."VAT Base" := VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount";
-                                VATAmountLine."VAT Amount" :=
-                                  VATAmountLine."VAT Difference" +
-                                  Round(
-                                    PrevVatAmountLine."VAT Amount" +
-                                    VATAmountLine."VAT Base" * VATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
-                                    Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                VATAmountLine."VAT Base (ACY)" :=
-                                  Round(
-                                    VATAmountLine."Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100),
-                                    Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                VATAmountLine."VAT Amount (ACY)" :=
-                                  VATAmountLine."VAT Difference (ACY)" +
-                                  Round(
-                                    PrevVatAmountLine."VAT Amount (ACY)" +
-                                    VATAmountLine."VAT Base (ACY)" * VATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
-                                    Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                VATAmountLine."Amount Including VAT" := VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount" + VATAmountLine."VAT Amount";
-                                VATAmountLine."Amount Including VAT (ACY)" := VATAmountLine."Amount (ACY)" + VATAmountLine."VAT Amount (ACY)";
-                                NonDeductibleVAT.UpdateNonDeductibleAmountsWithDiffInVATAmountLine(VATAmountLine, Currency);
-                                if VATAmountLine.Positive then
-                                    PrevVatAmountLine.Init()
-                                else begin
-                                    if not VATAmountLine."Includes Prepayment" then begin
-                                        PrevVatAmountLine := VATAmountLine;
-                                        PrevVatAmountLine."VAT Amount" :=
-                                          VATAmountLine."VAT Base" * VATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100);
-                                        PrevVatAmountLine."VAT Amount" :=
-                                          PrevVatAmountLine."VAT Amount" -
-                                          Round(PrevVatAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                        PrevVatAmountLine."VAT Amount (ACY)" :=
+                                            TempPrevVATAmountLine."VAT Amount" +
+                                            TempVATAmountLine."VAT Base" * TempVATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
+                                            Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                        TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."Line Amount";
+                                    end else begin
+                                        TempVATAmountLine."VAT Base" :=
                                           Round(
-                                            CurrExchRate.ExchangeAmtLCYToFCY(
-                                              UseDate, GLSetup."Additional Reporting Currency",
-                                              Round(CurrExchRate.ExchangeAmtFCYToLCY(
-                                                  UseDate, PurchHeader."Currency Code", PrevVatAmountLine."VAT Amount",
-                                                  PurchHeader."Currency Factor"), Currency."Amount Rounding Precision"), CurrencyFactor),
-                                            AddCurrency."Amount Rounding Precision");
+                                            (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount") / (1 + TempVATAmountLine."VAT %" / 100),
+                                            Currency."Amount Rounding Precision") - TempVATAmountLine."VAT Difference";
+                                        TempVATAmountLine."VAT Amount" :=
+                                          TempVATAmountLine."VAT Difference" +
+                                          Round(
+                                            TempPrevVATAmountLine."VAT Amount" +
+                                            (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount" - TempVATAmountLine."VAT Base" - TempVATAmountLine."VAT Difference") *
+                                            (1 - PurchHeader."VAT Base Discount %" / 100),
+                                            Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                        TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."VAT Base" + TempVATAmountLine."VAT Amount";
+                                        TempVATAmountLine."VAT Base (ACY)" :=
+                                              Round(
+                                                (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount") / (1 + TempVATAmountLine."VAT %" / 100),
+                                                Currency."Amount Rounding Precision") - TempVATAmountLine."VAT Difference (ACY)";
+                                        TempVATAmountLine."VAT Amount (ACY)" :=
+                                          TempVATAmountLine."VAT Difference (ACY)" +
+                                          Round(
+                                            TempPrevVATAmountLine."VAT Amount (ACY)" +
+                                            (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount" - TempVATAmountLine."VAT Base (ACY)" - TempVATAmountLine."VAT Difference (ACY)") *
+                                            (1 - PurchHeader."VAT Base Discount %" / 100),
+                                            Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                        TempVATAmountLine."Amount Including VAT (ACY)" := TempVATAmountLine."VAT Base (ACY)" + TempVATAmountLine."VAT Amount (ACY)";
+
                                     end;
-                                    if VATAmountLine."Full GST on Prepayment" then
-                                        CalcFullGSTValues(VATAmountLine, PurchLine, PurchHeader."Prices Including VAT");
+                                    if TempVATAmountLine.Positive then
+                                        TempPrevVATAmountLine.Init()
+                                    else begin
+                                        TempPrevVATAmountLine := TempVATAmountLine;
+                                        TempPrevVATAmountLine."VAT Amount" :=
+                                          (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount" - TempVATAmountLine."VAT Base" - TempVATAmountLine."VAT Difference") *
+                                          (1 - PurchHeader."VAT Base Discount %" / 100);
+                                        TempPrevVATAmountLine."VAT Amount" :=
+                                          TempPrevVATAmountLine."VAT Amount" -
+                                          Round(TempPrevVATAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                        TempPrevVATAmountLine."VAT Amount (ACY)" :=
+                                          TempPrevVATAmountLine."VAT Amount (ACY)" -
+                                          Round(TempPrevVATAmountLine."VAT Amount (ACY)", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                        if TempVATAmountLine."Full GST on Prepayment" then
+                                            CalcFullGSTValues(TempVATAmountLine, PurchLine, PurchHeader."Prices Including VAT");
+                                    end;
                                 end;
-                            end;
-                        VATAmountLine."VAT Calculation Type"::"Full VAT":
-                            begin
-                                VATAmountLine."VAT Base" := 0;
-                                VATAmountLine."VAT Amount" := VATAmountLine."VAT Difference" + VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount";
-                                VATAmountLine."Amount Including VAT" := VATAmountLine."VAT Amount";
-                            end;
-                        VATAmountLine."VAT Calculation Type"::"Sales Tax":
-                            begin
-                                VATAmountLine."VAT Base" := VATAmountLine."Line Amount" - VATAmountLine."Invoice Discount Amount";
-                                if VATAmountLine."Use Tax" then
-                                    VATAmountLine."VAT Amount" := 0
-                                else
-                                    VATAmountLine."VAT Amount" :=
-                                      SalesTaxCalculate.CalculateTax(
-                                        PurchHeader."Tax Area Code", VATAmountLine."Tax Group Code", PurchHeader."Tax Liable",
-                                        PurchHeader."Posting Date", VATAmountLine."VAT Base", VATAmountLine.Quantity, PurchHeader."Currency Factor");
-                                if VATAmountLine."VAT Base" = 0 then
-                                    VATAmountLine."VAT %" := 0
-                                else
-                                    VATAmountLine."VAT %" := Round(100 * VATAmountLine."VAT Amount" / VATAmountLine."VAT Base", 0.00001);
-                                VATAmountLine."VAT Amount" :=
-                                  VATAmountLine."VAT Difference" +
-                                  Round(VATAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
-                                VATAmountLine."Amount Including VAT" := VATAmountLine."VAT Base" + VATAmountLine."VAT Amount";
-                            end;
-                    end;
+                            TempVATAmountLine."VAT Calculation Type"::"Full VAT":
+                                begin
+                                    TempVATAmountLine."VAT Base" := 0;
+                                    TempVATAmountLine."VAT Amount" := TempVATAmountLine."VAT Difference" + TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount";
+                                    TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."VAT Amount";
+                                end;
+                            TempVATAmountLine."VAT Calculation Type"::"Sales Tax":
+                                begin
+                                    TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount";
+                                    if TempVATAmountLine."Use Tax" then
+                                        TempVATAmountLine."VAT Base" := TempVATAmountLine."Amount Including VAT"
+                                    else
+                                        TempVATAmountLine."VAT Base" :=
+                                          Round(
+                                            SalesTaxCalculate.ReverseCalculateTax(
+                                              PurchHeader."Tax Area Code", TempVATAmountLine."Tax Group Code", PurchHeader."Tax Liable",
+                                              PurchHeader."Posting Date", TempVATAmountLine."Amount Including VAT", TempVATAmountLine.Quantity, PurchHeader."Currency Factor"),
+                                            Currency."Amount Rounding Precision");
+                                    TempVATAmountLine."VAT Amount" := TempVATAmountLine."VAT Difference" + TempVATAmountLine."Amount Including VAT" - TempVATAmountLine."VAT Base";
+                                    if TempVATAmountLine."VAT Base" = 0 then
+                                        TempVATAmountLine."VAT %" := 0
+                                    else
+                                        TempVATAmountLine."VAT %" := Round(100 * TempVATAmountLine."VAT Amount" / TempVATAmountLine."VAT Base", 0.00001);
+                                end;
+                        end
+                    else
+                        case TempVATAmountLine."VAT Calculation Type" of
+                            TempVATAmountLine."VAT Calculation Type"::"Normal VAT",
+                            TempVATAmountLine."VAT Calculation Type"::"Reverse Charge VAT":
+                                begin
+                                    if not (TempVATAmountLine."Full GST on Prepayment" and TempVATAmountLine."Includes Prepayment") then
+                                        TempVATAmountLine."VAT Base" := TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount";
+                                    TempVATAmountLine."VAT Amount" :=
+                                      TempVATAmountLine."VAT Difference" +
+                                      Round(
+                                        TempPrevVATAmountLine."VAT Amount" +
+                                        TempVATAmountLine."VAT Base" * TempVATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
+                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                    TempVATAmountLine."VAT Base (ACY)" :=
+                                      Round(
+                                        TempVATAmountLine."Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100),
+                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                    TempVATAmountLine."VAT Amount (ACY)" :=
+                                      TempVATAmountLine."VAT Difference (ACY)" +
+                                      Round(
+                                        TempPrevVATAmountLine."VAT Amount (ACY)" +
+                                        TempVATAmountLine."VAT Base (ACY)" * TempVATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100),
+                                        Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                    TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount" + TempVATAmountLine."VAT Amount";
+                                    TempVATAmountLine."Amount Including VAT (ACY)" := TempVATAmountLine."Amount (ACY)" + TempVATAmountLine."VAT Amount (ACY)";
+                                    NonDeductibleVAT.UpdateNonDeductibleAmountsWithDiffInVATAmountLine(TempVATAmountLine, Currency);
+                                    if TempVATAmountLine.Positive then
+                                        TempPrevVATAmountLine.Init()
+                                    else begin
+                                        if not TempVATAmountLine."Includes Prepayment" then begin
+                                            TempPrevVATAmountLine := TempVATAmountLine;
+                                            TempPrevVATAmountLine."VAT Amount" :=
+                                              TempVATAmountLine."VAT Base" * TempVATAmountLine."VAT %" / 100 * (1 - PurchHeader."VAT Base Discount %" / 100);
+                                            TempPrevVATAmountLine."VAT Amount" :=
+                                              TempPrevVATAmountLine."VAT Amount" -
+                                              Round(TempPrevVATAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                            TempPrevVATAmountLine."VAT Amount (ACY)" :=
+                                              Round(
+                                                CurrExchRate.ExchangeAmtLCYToFCY(
+                                                  UseDate, GLSetup."Additional Reporting Currency",
+                                                  Round(CurrExchRate.ExchangeAmtFCYToLCY(
+                                                      UseDate, PurchHeader."Currency Code", TempPrevVATAmountLine."VAT Amount",
+                                                      PurchHeader."Currency Factor"), Currency."Amount Rounding Precision"), CurrencyFactor),
+                                                AddCurrency."Amount Rounding Precision");
+                                        end;
+                                        if TempVATAmountLine."Full GST on Prepayment" then
+                                            CalcFullGSTValues(TempVATAmountLine, PurchLine, PurchHeader."Prices Including VAT");
+                                    end;
+                                end;
+                            TempVATAmountLine."VAT Calculation Type"::"Full VAT":
+                                begin
+                                    TempVATAmountLine."VAT Base" := 0;
+                                    TempVATAmountLine."VAT Amount" := TempVATAmountLine."VAT Difference" + TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount";
+                                    TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."VAT Amount";
+                                end;
+                            TempVATAmountLine."VAT Calculation Type"::"Sales Tax":
+                                begin
+                                    TempVATAmountLine."VAT Base" := TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount";
+                                    if TempVATAmountLine."Use Tax" then
+                                        TempVATAmountLine."VAT Amount" := 0
+                                    else
+                                        TempVATAmountLine."VAT Amount" :=
+                                          SalesTaxCalculate.CalculateTax(
+                                            PurchHeader."Tax Area Code", TempVATAmountLine."Tax Group Code", PurchHeader."Tax Liable",
+                                            PurchHeader."Posting Date", TempVATAmountLine."VAT Base", TempVATAmountLine.Quantity, PurchHeader."Currency Factor");
+                                    if TempVATAmountLine."VAT Base" = 0 then
+                                        TempVATAmountLine."VAT %" := 0
+                                    else
+                                        TempVATAmountLine."VAT %" := Round(100 * TempVATAmountLine."VAT Amount" / TempVATAmountLine."VAT Base", 0.00001);
+                                    TempVATAmountLine."VAT Amount" :=
+                                      TempVATAmountLine."VAT Difference" +
+                                      Round(TempVATAmountLine."VAT Amount", Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
+                                    TempVATAmountLine."Amount Including VAT" := TempVATAmountLine."VAT Base" + TempVATAmountLine."VAT Amount";
+                                end;
+                        end;
 
-                if RoundingLineInserted then
-                    TotalVATAmount := TotalVATAmount - VATAmountLine."VAT Amount";
-                VATAmountLine."Calculated VAT Amount" := VATAmountLine."VAT Amount" - VATAmountLine."VAT Difference";
-                VATAmountLine."Calculated VAT Amount (ACY)" := VATAmountLine."VAT Amount (ACY)" - VATAmountLine."VAT Difference (ACY)";
-                VATAmountLine.Modify();
-            until VATAmountLine.Next() = 0;
+                    if RoundingLineInserted then
+                        TotalVATAmount := TotalVATAmount - TempVATAmountLine."VAT Amount";
+                    TempVATAmountLine."Calculated VAT Amount" := TempVATAmountLine."VAT Amount" - TempVATAmountLine."VAT Difference";
+                    TempVATAmountLine."Calculated VAT Amount (ACY)" := TempVATAmountLine."VAT Amount (ACY)" - TempVATAmountLine."VAT Difference (ACY)";
+                    TempVATAmountLine.Modify();
+                until TempVATAmountLine.Next() = 0;
 
         ShouldProcessRounding := RoundingLineInserted and (TotalVATAmount <> 0);
-        OnCalcVATAmountLinesOnAfterCalcShouldProcessRounding(PurchLine, VATAmountLine, TotalVATAmount, Currency, ShouldProcessRounding);
+        OnCalcVATAmountLinesOnAfterCalcShouldProcessRounding(PurchLine, TempVATAmountLine, TotalVATAmount, Currency, ShouldProcessRounding);
         if ShouldProcessRounding then
-            if GetVATAmountLineOfMaxAmt(VATAmountLine, PurchLine) then begin
-                VATAmountLine."VAT Amount" += TotalVATAmount;
-                VATAmountLine."Amount Including VAT" += TotalVATAmount;
-                VATAmountLine."Calculated VAT Amount" += TotalVATAmount;
-                VATAmountLine.Modify();
+            if GetVATAmountLineOfMaxAmt(TempVATAmountLine, PurchLine) then begin
+                TempVATAmountLine."VAT Amount" += TotalVATAmount;
+                TempVATAmountLine."Amount Including VAT" += TotalVATAmount;
+                TempVATAmountLine."Calculated VAT Amount" += TotalVATAmount;
+                TempVATAmountLine.Modify();
             end;
 
-        OnAfterCalcVATAmountLines(PurchHeader, PurchLine, VATAmountLine, QtyType);
+        OnAfterCalcVATAmountLines(PurchHeader, PurchLine, TempVATAmountLine, QtyType);
+        if UseRateGroups then
+            NonDedVATGroupMgt.Complete(PurchHeader, Currency, TempVATAmountLine, TempNonDedVATGroup);
     end;
 
     local procedure FindVATAmountLine(var PurchaseLine: Record "Purchase Line"; var VATAmountLine: Record "VAT Amount Line" temporary): Boolean

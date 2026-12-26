@@ -99,6 +99,10 @@ codeunit 181 "Copy Gen. Journal Mgt."
 
         GenJournalLine.Init();
         GenJournalLine.TransferFields(PostedGenJournalLine, true);
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            GenJournalLine."Non-Ded. VAT Rate State" := GenJournalLine."Non-Ded. VAT Rate State"::Explicit;
+        if GenJournalLine."Bal. Non-Ded. VAT Rate State" <> GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized then
+            GenJournalLine."Bal. Non-Ded. VAT Rate State" := GenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit;
         GenJournalLine."Journal Template Name" := CopyGenJournalParameters."Journal Template Name";
         GenJournalLine."Journal Batch Name" := CopyGenJournalParameters."Journal Batch Name";
         if CopyGenJournalParameters."Replace Posting Date" <> 0D then

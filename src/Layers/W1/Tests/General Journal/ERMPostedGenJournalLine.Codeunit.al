@@ -13,6 +13,7 @@ codeunit 134935 "ERM Posted Gen. Journal Line"
         LibraryDimension: Codeunit "Library - Dimension";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryNonDeductibleVAT: Codeunit "Library - NonDeductible VAT";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
@@ -926,6 +927,280 @@ codeunit 134935 "ERM Posted Gen. Journal Line"
         VerifyGenJournalLineLinkNotFound(GenJournalLine.RecordId)
     end;
 
+    [Test]
+    procedure ArchiveCapturedJournalRetainsBothSnapshots()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Archiving freezes both captured VAT snapshots without changing the source journal line.
+        // [GIVEN] A journal line has an automatic main rate, an explicit balancing rate of 25%, and ACY amounts.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 25);
+        GenJournalLine."Non-Deductible VAT Base ACY" := 63.01;
+        GenJournalLine."Non-Deductible VAT Amount ACY" := 12.61;
+        GenJournalLine."Non-Deductible VAT Diff." := 0.01;
+
+        // [WHEN] The journal line is archived.
+        PostedGenJournalLine.InsertFromGenJournalLine(GenJournalLine, 0, true);
+
+        // [THEN] Both archived states are Explicit and all captured rates, amounts, and differences are retained.
+        PostedGenJournalLine.TestField("Non-Ded. VAT Rate State", PostedGenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", PostedGenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+        PostedGenJournalLine.TestField("Non-Deductible VAT %", GenJournalLine."Non-Deductible VAT %");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Base", GenJournalLine."Non-Deductible VAT Base");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Amount", GenJournalLine."Non-Deductible VAT Amount");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Base LCY", GenJournalLine."Non-Deductible VAT Base LCY");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Amount LCY", GenJournalLine."Non-Deductible VAT Amount LCY");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Base ACY", 63.01);
+        PostedGenJournalLine.TestField("Non-Deductible VAT Amount ACY", 12.61);
+        PostedGenJournalLine.TestField("Non-Deductible VAT Diff.", 0.01);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT %", 25);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base", GenJournalLine."Bal. Non-Ded. VAT Base");
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount", GenJournalLine."Bal. Non-Ded. VAT Amount");
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base LCY", GenJournalLine."Bal. Non-Ded. VAT Base LCY");
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount LCY", GenJournalLine."Bal. Non-Ded. VAT Amount LCY");
+
+        // [THEN] The source retains its Automatic main state and Explicit balancing state.
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure ArchiveCapturedZeroDoesNotClassifyLegacySide()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Archiving an explicit balancing zero does not classify the legacy main side as captured.
+        // [GIVEN] A legacy journal line has a main rate of 50% and an explicitly captured balancing rate of zero.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 0);
+
+        // [WHEN] The journal line is archived.
+        PostedGenJournalLine.InsertFromGenJournalLine(GenJournalLine, 0, true);
+
+        // [THEN] The main side remains Uninitialized at 50%, while the balancing side retains its explicit zero.
+        PostedGenJournalLine.TestField("Non-Ded. VAT Rate State", PostedGenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+        PostedGenJournalLine.TestField("Non-Deductible VAT %", 50);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", PostedGenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base LCY", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount LCY", 0);
+    end;
+
+    [Test]
+    procedure ArchiveLegacyJournalKeepsLegacyProjection()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        // [SCENARIO] Archiving a legacy journal retains its main VAT projection without creating captured intent.
+        // [GIVEN] A legacy journal line has a balancing rate of 50% and a nonzero balancing VAT amount.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 50);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount");
+
+        // [WHEN] The journal line is archived.
+        PostedGenJournalLine.InsertFromGenJournalLine(GenJournalLine, 0, true);
+
+        // [THEN] Both states remain Uninitialized, the main projection is retained, and legacy balancing fields are cleared.
+        PostedGenJournalLine.TestField("Non-Ded. VAT Rate State", PostedGenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", PostedGenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+        PostedGenJournalLine.TestField("Non-Deductible VAT %", GenJournalLine."Non-Deductible VAT %");
+        PostedGenJournalLine.TestField("Non-Deductible VAT Amount", GenJournalLine."Non-Deductible VAT Amount");
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Base LCY", 0);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Amount LCY", 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyGenJournalParametersHandler,ConfirmHandler')]
+    procedure CopyCapturedJournalKeepsZeroAndSnapshot()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        TargetGenJournalBatch: Record "Gen. Journal Batch";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        CopyGenJournalMgt: Codeunit "Copy Gen. Journal Mgt.";
+    begin
+        // [SCENARIO] Copying captured journal snapshots preserves explicit zero and the captured balancing rate.
+        // [GIVEN] A posted journal has an explicit main rate of zero and a captured balancing rate of 50%.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, true);
+        PostNonDeductibleJournal(PostedGenJournalLine, GenJournalLine);
+
+        // [GIVEN] Defaults have changed and a target journal batch is selected without reversing the amounts.
+        ChangeNonDeductibleDefaults(VATPostingSetup, GenJournalLine);
+        CreateGenJnlBatch(TargetGenJournalBatch, false);
+        QueueCopyParameters(TargetGenJournalBatch, false);
+
+        // [WHEN] The posted journal is copied to the target batch.
+        CopyGenJournalMgt.CopyToGenJournal(PostedGenJournalLine);
+
+        // [THEN] Both copied states are Explicit, with a zero main allocation and the original balancing snapshot.
+        FindGenJnlLine(GenJournalLine, TargetGenJournalBatch."Journal Template Name", TargetGenJournalBatch.Name);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 50);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Base", PostedGenJournalLine."Bal. Non-Ded. VAT Base");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount", PostedGenJournalLine."Bal. Non-Ded. VAT Amount");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Base LCY", PostedGenJournalLine."Bal. Non-Ded. VAT Base LCY");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount LCY", PostedGenJournalLine."Bal. Non-Ded. VAT Amount LCY");
+
+        // [WHEN] Both VAT product posting groups are revalidated.
+        GenJournalLine.Validate("VAT Prod. Posting Group");
+        GenJournalLine.Validate("Bal. VAT Prod. Posting Group");
+
+        // [THEN] The copied rates remain zero and 50% instead of refreshing from the changed defaults.
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 50);
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyCapturedJournalParametersHandler,ConfirmHandler')]
+    procedure CopyJournalFreezesAutomaticBeforeOptions()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        TargetGenJournalBatch: Record "Gen. Journal Batch";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        CopyGenJournalMgt: Codeunit "Copy Gen. Journal Mgt.";
+    begin
+        // [SCENARIO] Copying freezes Automatic VAT snapshots before applying reversal and posting-date options.
+        // [GIVEN] A posted journal captures a main rate of 50% and a balancing rate of zero.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 0);
+        PostNonDeductibleJournal(PostedGenJournalLine, GenJournalLine);
+        // [GIVEN] Another archive caller supplies Automatic snapshots through the persisted fields.
+        PostedGenJournalLine."Non-Ded. VAT Rate State" := PostedGenJournalLine."Non-Ded. VAT Rate State"::Automatic;
+        PostedGenJournalLine."Bal. Non-Ded. VAT Rate State" := PostedGenJournalLine."Bal. Non-Ded. VAT Rate State"::Automatic;
+        PostedGenJournalLine.Modify();
+
+        // [GIVEN] Defaults have changed, amounts will be reversed, and the posting date will move forward one day.
+        ChangeNonDeductibleDefaults(VATPostingSetup, GenJournalLine);
+        CreateGenJnlBatch(TargetGenJournalBatch, false);
+        QueueCopyParameters(TargetGenJournalBatch, true);
+        LibraryVariableStorage.Enqueue(WorkDate() + 1);
+
+        // [WHEN] The posted journal is copied with the selected options.
+        CopyGenJournalMgt.CopyToGenJournal(PostedGenJournalLine);
+
+        // [THEN] The copy has the new date, reversed amounts, and Explicit states retaining the original 50% and zero.
+        FindGenJnlLine(GenJournalLine, TargetGenJournalBatch."Journal Template Name", TargetGenJournalBatch.Name);
+        GenJournalLine.TestField("Posting Date", WorkDate() + 1);
+        GenJournalLine.TestField(Amount, -PostedGenJournalLine.Amount);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", -PostedGenJournalLine."Non-Deductible VAT Amount");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Base", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount", 0);
+
+        // [THEN] Both persisted source states remain Automatic.
+        PostedGenJournalLine.Find();
+        PostedGenJournalLine.TestField("Non-Ded. VAT Rate State", PostedGenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+        PostedGenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", PostedGenJournalLine."Bal. Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyGenJournalParametersHandler,ConfirmHandler')]
+    procedure CopyLegacyJournalDoesNotAcquireCapturedIntent()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PostedGenJournalLine: Record "Posted Gen. Journal Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        TargetGenJournalBatch: Record "Gen. Journal Batch";
+        CopyGenJournalMgt: Codeunit "Copy Gen. Journal Mgt.";
+    begin
+        // [SCENARIO] Copying a legacy journal retains legacy intent and allows later default-based recalculation.
+        // [GIVEN] A legacy journal has been posted before VAT defaults change.
+        CreateNonDeductibleJournal(GenJournalLine, VATPostingSetup);
+        PostNonDeductibleJournal(PostedGenJournalLine, GenJournalLine);
+        ChangeNonDeductibleDefaults(VATPostingSetup, GenJournalLine);
+        CreateGenJnlBatch(TargetGenJournalBatch, false);
+        QueueCopyParameters(TargetGenJournalBatch, false);
+
+        // [WHEN] The posted journal is copied without reversing the amounts.
+        CopyGenJournalMgt.CopyToGenJournal(PostedGenJournalLine);
+
+        // [THEN] Both states remain Uninitialized, with the original main rate of 50% and cleared balancing rate.
+        FindGenJnlLine(GenJournalLine, TargetGenJournalBatch."Journal Template Name", TargetGenJournalBatch.Name);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+
+        // [WHEN] Both VAT product posting groups are revalidated.
+        GenJournalLine.Validate("VAT Prod. Posting Group");
+        GenJournalLine.Validate("Bal. VAT Prod. Posting Group");
+
+        // [THEN] Both rates refresh to the setup default of 80% without acquiring captured intent.
+        GenJournalLine.TestField("Non-Deductible VAT %", 80);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 80);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+    end;
+
+    local procedure CreateNonDeductibleJournal(var GenJournalLine: Record "Gen. Journal Line"; var VATPostingSetup: Record "VAT Posting Setup")
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+    begin
+        Initialize();
+        LibraryNonDeductibleVAT.EnableNonDeductibleVAT();
+        LibraryNonDeductibleVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 20, 50);
+        CreateGenJnlBatch(GenJournalBatch, true);
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::" ",
+            GenJournalLine."Account Type"::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase),
+            GenJournalLine."Bal. Account Type"::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase), 120);
+    end;
+
+    local procedure PostNonDeductibleJournal(var PostedGenJournalLine: Record "Posted Gen. Journal Line"; GenJournalLine: Record "Gen. Journal Line")
+    begin
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        PostedGenJournalLine.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
+        PostedGenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+        PostedGenJournalLine.FindFirst();
+    end;
+
+    local procedure ChangeNonDeductibleDefaults(var VATPostingSetup: Record "VAT Posting Setup"; GenJournalLine: Record "Gen. Journal Line")
+    var
+        GLAccount: Record "G/L Account";
+    begin
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+        GLAccount.Get(GenJournalLine."Account No.");
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+        GLAccount.Get(GenJournalLine."Bal. Account No.");
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
@@ -1170,6 +1445,16 @@ codeunit 134935 "ERM Posted Gen. Journal Line"
         CopyGenJournalParameters."Journal Template Name".SetValue(LibraryVariableStorage.DequeueText());
         CopyGenJournalParameters."Journal Batch Name".SetValue(LibraryVariableStorage.DequeueText());
         CopyGenJournalParameters."Reverse Sign".SetValue(LibraryVariableStorage.DequeueBoolean());
+        CopyGenJournalParameters.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CopyCapturedJournalParametersHandler(var CopyGenJournalParameters: TestPage "Copy Gen. Journal Parameters")
+    begin
+        CopyGenJournalParameters."Journal Template Name".SetValue(LibraryVariableStorage.DequeueText());
+        CopyGenJournalParameters."Journal Batch Name".SetValue(LibraryVariableStorage.DequeueText());
+        CopyGenJournalParameters."Reverse Sign".SetValue(LibraryVariableStorage.DequeueBoolean());
+        CopyGenJournalParameters."Replace Posting Date".SetValue(LibraryVariableStorage.DequeueDate());
         CopyGenJournalParameters.OK().Invoke();
     end;
 

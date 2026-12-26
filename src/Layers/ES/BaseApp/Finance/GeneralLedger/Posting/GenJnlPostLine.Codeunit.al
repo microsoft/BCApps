@@ -9747,9 +9747,15 @@ codeunit 12 "Gen. Jnl.-Post Line"
         GLEntry."Source Code" := DeferralSourceCode;
         OnPostDeferralOnBeforeInsertGLEntryForDeferralAccount(GenJournalLine, DeferralLine, GLEntry);
         InsertGLEntry(GenJournalLine, GLEntry, true);
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            NonDeductibleVATPct := GenJournalLine."Non-Deductible VAT %";
         if VATPostingSetup.Get(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group") then
-            NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group", DeferralDocType);
+            if GenJournalLine."Non-Ded. VAT Rate State" = GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+                NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group", DeferralDocType);
         OnPostDeferralOnAfterGetNonDeductibleVATPct(GenJournalLine, DeferralDocType, NonDeductibleVATPct);
+        // Captured source intent takes precedence over legacy percentage callbacks.
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, DeferralDocType);
         DeferralPostingBuffer.InitFromDeferralLine(DeferralLine);
         DeferralPostingBuffer."Posting Date" := GenJournalLine."Posting Date";
         DeferralPostingBuffer."G/L Account" := DeferralTemplate."Deferral Account";
@@ -9855,11 +9861,17 @@ codeunit 12 "Gen. Jnl.-Post Line"
             DeferralPostingBuffer.SetRange("Deferral Line No.", GenJournalLine."Deferral Line No.");
             OnPostDeferralPostBufferOnAfterSetFilters(DeferralPostingBuffer, GenJournalLine, GLReg."No.", NextTransactionNo);
             if VATPostingSetup.Get(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group") then
-                NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group", DeferralDocType);
+                if GenJournalLine."Non-Ded. VAT Rate State" = GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+                    NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group", DeferralDocType);
+            if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+                NonDeductibleVATPct := NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, DeferralDocType);
             if DeferralPostingBuffer.FindSet() then begin
                 DeferralTemplate.Get(DeferralPostingBuffer."Deferral Code");
                 repeat
                     OnPostDeferralPostBufferOnAfterFindDeferalPostingBuffer(GenJournalLine, DeferralPostingBuffer, NonDeductibleVATPct);
+                    // Do not let a legacy percentage callback reprice a captured source.
+                    if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+                        NonDeductibleVATPct := GenJournalLine."Non-Deductible VAT %";
                     PostDate := DeferralPostingBuffer."Posting Date";
                     IsHandled := false;
                     OnPostDeferralPostBufferOnAfterSetPostDate(DeferralPostingBuffer, IsHandled);
@@ -9926,6 +9938,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     local procedure InsertDeferralNonDeductibleVATGLEntries(NonDeductibleVATPct: Decimal; DeferralPostingBuffer: Record "Deferral Posting Buffer"; VATPostingSetup: Record "VAT Posting Setup"; GenJournalLine: Record "Gen. Journal Line"; DeferralTemplate: Record "Deferral Template"; var PositiveVATAmountRounding: Decimal; var NegativeVATAmountRounding: Decimal; var PositiveNDVATAmountRounding: Decimal; var NegativeNDVATAmountRounding: Decimal)
     var
         GLEntry: Record "G/L Entry";
+        NonDeductibleVATDocType: Enum "Deferral Document Type";
         NonDeductibleVATAmount: Decimal;
         VATAmount: Decimal;
         UnroundedVATAmount: Decimal;
@@ -9993,8 +10006,13 @@ codeunit 12 "Gen. Jnl.-Post Line"
         GLEntry.CopyFromDeferralPostBuffer(DeferralPostingBuffer);
         InsertGLEntry(GenJournalLine, GLEntry, true);
 
+        NonDeductibleVATDocType := DeferralDocType;
+        if (GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized) and
+           (GenJournalLine."Gen. Posting Type" = GenJournalLine."Gen. Posting Type"::Purchase)
+        then
+            NonDeductibleVATDocType := NonDeductibleVATDocType::Purchase;
         InitGLEntry(
-            GenJournalLine, GLEntry, NonDeductibleVAT.GetNonDeductibleVATAccForDeferrals(DeferralDocType, PostingGLAccountNo, VATPostingSetup),
+            GenJournalLine, GLEntry, NonDeductibleVAT.GetNonDeductibleVATAccForDeferrals(NonDeductibleVATDocType, PostingGLAccountNo, VATPostingSetup),
             -NonDeductibleVATAmount, -NonDeductibleVATAmount, true, true,
             CalcAmountSrcCurr(GenJournalLine, -NonDeductibleVATAmount));
         GLEntry."Posting Date" := DeferralPostingBuffer."Posting Date";
