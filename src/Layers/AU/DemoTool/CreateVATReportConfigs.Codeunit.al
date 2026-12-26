@@ -20,7 +20,7 @@ codeunit 101254 "Create VAT Report Configs"
         VATReportsConfiguration.Insert();
 
         VATReportsConfiguration.Init();
-        VATReportsConfiguration."VAT Report Type" := VATReportsConfiguration."VAT Report Type"::"BAS Report";
+        VATReportsConfiguration."VAT Report Type" := VATReportMediator.GetBASReportType();
         VATReportsConfiguration."VAT Report Version" := 'CURRENT';
         VATReportsConfiguration."Suggest Lines Codeunit ID" := CODEUNIT::"VAT Report Suggest Lines";
         VATReportsConfiguration."Validate Codeunit ID" := CODEUNIT::"VAT Report Validate";
@@ -33,6 +33,7 @@ codeunit 101254 "Create VAT Report Configs"
 
     var
         CreateNoSeries: Codeunit "Create No. Series";
+        VATReportMediator: Codeunit "VAT Report Mediator";
         ECSLCodeTxt: Label 'ECSL', Locked = true;
         ECSLDescription: Label 'EC Sales List reports.';
         ECSLStart: Label 'ECSL-0001', Locked = true;

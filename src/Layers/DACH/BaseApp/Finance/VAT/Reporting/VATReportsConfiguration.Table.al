@@ -20,6 +20,7 @@ table 746 "VAT Reports Configuration"
         /// <summary>
         /// Type of VAT report defining the processing framework and submission requirements.
         /// </summary>
+#if not CLEANSCHEMA33
         field(1; "VAT Report Type"; Option)
         {
             Caption = 'VAT Report Type';
@@ -27,6 +28,16 @@ table 746 "VAT Reports Configuration"
             OptionCaption = 'EC Sales List,VAT Return,Intrastat Report,Service Declaration';
             OptionMembers = "EC Sales List","VAT Return","Intrastat Report","Service Declaration";
         }
+#else
+        // After the 30.0 compatibility window, the country upgrade migrates Service Declaration from 3 to 5010.
+#pragma warning disable AS0069, AS0070, AS0071
+        field(1; "VAT Report Type"; Enum "VAT Report Configuration")
+        {
+            Caption = 'VAT Report Type';
+            ToolTip = 'Specifies if you want to create a new VAT report, or if you want to change a previously submitted report.';
+        }
+#pragma warning restore AS0069, AS0070, AS0071
+#endif
         /// <summary>
         /// Version identifier for VAT report configuration allowing multiple versions per type.
         /// </summary>

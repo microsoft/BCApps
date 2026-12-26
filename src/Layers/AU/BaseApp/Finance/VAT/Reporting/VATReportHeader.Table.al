@@ -356,7 +356,7 @@ table 740 "VAT Report Header"
 
             trigger OnValidate()
             begin
-                TestField("VAT Report Config. Code", "VAT Report Config. Code"::"BAS Report");
+                TestField("VAT Report Config. Code", VATReportMediator.GetBASReportType());
             end;
         }
         field(11601; "BAS Version No."; Integer)
@@ -366,7 +366,7 @@ table 740 "VAT Report Header"
 
             trigger OnValidate()
             begin
-                TestField("VAT Report Config. Code", "VAT Report Config. Code"::"BAS Report");
+                TestField("VAT Report Config. Code", VATReportMediator.GetBASReportType());
             end;
         }
         field(11602; "Settlement Posted"; Boolean)
@@ -426,12 +426,21 @@ table 740 "VAT Report Header"
 
     trigger OnRename()
     begin
+#if CLEANSCHEMA33
+        if (GetCurrentModuleExecutionContext() = ExecutionContext::Upgrade) or IsTemporary() then
+            if (xRec."VAT Report Config. Code".AsInteger() = 3) and
+               ("VAT Report Config. Code" = VATReportMediator.GetBASReportType()) and
+               ("No." = xRec."No.")
+            then
+                exit;
+#endif
         Error(Text004);
     end;
 
     var
         VATReportSetup: Record "VAT Report Setup";
         NoSeries: Codeunit "No. Series";
+        VATReportMediator: Codeunit "VAT Report Mediator";
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -463,16 +472,16 @@ table 740 "VAT Report Header"
             exit(Result);
 
         VATReportSetup.Get();
+        if "VAT Report Config. Code" = VATReportMediator.GetBASReportType() then begin
+            VATReportSetup.TestField("BAS Report No. Series");
+            exit(VATReportSetup."BAS Report No. Series");
+        end;
+
         case "VAT Report Config. Code" of
             "VAT Report Config. Code"::"VAT Return":
                 begin
                     VATReportSetup.TestField("VAT Return No. Series");
                     exit(VATReportSetup."VAT Return No. Series");
-                end;
-            "VAT Report Config. Code"::"BAS Report":
-                begin
-                    VATReportSetup.TestField("BAS Report No. Series");
-                    exit(VATReportSetup."BAS Report No. Series");
                 end;
         end;
 
@@ -503,20 +512,16 @@ table 740 "VAT Report Header"
         VATReportsConfiguration: Record "VAT Reports Configuration";
         date: Date;
     begin
-        case "VAT Report Config. Code" of
-            "VAT Report Config. Code"::"EC Sales List",
-            "VAT Report Config. Code"::"VAT Return",
-            "VAT Report Config. Code"::"BAS Report":
-                begin
-                    date := CalcDate('<-1M>', WorkDate());
-                    Validate("Period Year", Date2DMY(date, 3));
-                    Validate("Period Type", "Period Type"::Month);
-                    Validate("Period No.", Date2DMY(date, 2));
-                end;
-            else begin
-                "Start Date" := WorkDate();
-                "End Date" := WorkDate();
-            end;
+        if "VAT Report Config. Code" in
+           ["VAT Report Config. Code"::"EC Sales List", "VAT Report Config. Code"::"VAT Return", VATReportMediator.GetBASReportType()]
+        then begin
+            date := CalcDate('<-1M>', WorkDate());
+            Validate("Period Year", Date2DMY(date, 3));
+            Validate("Period Type", "Period Type"::Month);
+            Validate("Period No.", Date2DMY(date, 2));
+        end else begin
+            "Start Date" := WorkDate();
+            "End Date" := WorkDate();
         end;
 
         VATReportsConfiguration.SetRange("VAT Report Type", "VAT Report Config. Code");
