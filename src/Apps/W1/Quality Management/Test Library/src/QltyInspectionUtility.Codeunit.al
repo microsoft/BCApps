@@ -1895,6 +1895,16 @@ codeunit 139940 "Qlty. Inspection Utility"
     end;
 
     /// <summary>
+    /// Wrapper for internal QltyAutoConfigure.EnsureWhseReceiptToTransferConfigExists.
+    /// </summary>
+    internal procedure EnsureWhseReceiptToTransferConfigExists()
+    var
+        QltyAutoConfigure: Codeunit "Qlty. Auto Configure";
+    begin
+        QltyAutoConfigure.EnsureWhseReceiptToTransferConfigExists();
+    end;
+
+    /// <summary>
     /// Wrapper for internal QltyInspectionHeader.IsItemTrackingUsed (no parameters).
     /// </summary>
     internal procedure IsInspectionItemTrackingUsed(QltyInspectionHeader: Record "Qlty. Inspection Header"): Boolean
