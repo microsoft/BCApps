@@ -14,6 +14,8 @@ report 6627 "SN Label"
     Caption = 'SN Label';
     WordMergeDataItem = "Serial No. Information";
     DefaultRenderingLayout = Word;
+    DefaultHeaderFooterPart = None;
+    DefaultThemePart = None;
 
     dataset
     {

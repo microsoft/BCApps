@@ -442,7 +442,7 @@ page 1 "Company Information"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Default Theme';
                     Visible = DocumentReportExperienceEnabled;
-                    ToolTip = 'Specifies the default theme applied to this company''s Word report layouts when no more specific configuration applies. Use the assist-edit to pick a theme; clear the value to remove it.';
+                    ToolTip = 'Specifies the company default theme. Use the assist-edit to inherit defaults, use no theme, or select an approved shared theme.';
 
                     trigger OnAssistEdit()
                     begin
@@ -461,7 +461,7 @@ page 1 "Company Information"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Default Header/Footer';
                     Visible = DocumentReportExperienceEnabled;
-                    ToolTip = 'Specifies the default header/footer applied to this company''s Word report layouts when no more specific configuration applies. Use the assist-edit to pick a part; clear the value to remove it.';
+                    ToolTip = 'Specifies the company default header/footer. Use the assist-edit to inherit defaults, use no header/footer, or select an approved shared part.';
 
                     trigger OnAssistEdit()
                     begin
