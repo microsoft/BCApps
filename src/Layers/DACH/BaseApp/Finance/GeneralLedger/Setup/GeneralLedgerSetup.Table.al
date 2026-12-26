@@ -1838,6 +1838,15 @@ table 98 "General Ledger Setup"
         exit(PaymentDiscountPolicy.ShouldCalculatePaymentDiscountOnLines(Rec));
     end;
 
+    procedure ShouldCalculatePaymentDiscountOnLines(ContextID: Guid): Boolean
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.ShouldCalculatePaymentDiscountOnLines(CapturedGLSetup));
+    end;
+
     procedure CalculateLineAmountForVAT(LineAmount: Decimal; PaymentDiscountAmount: Decimal): Decimal
     var
         PaymentDiscountPolicy: Interface "Payment Discount Policy";

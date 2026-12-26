@@ -6,7 +6,6 @@ namespace Microsoft.Service.Document;
 
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.Currency;
-using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
@@ -239,45 +238,4 @@ codeunit 10763 "Service Document Subscr. ES"
         VATAmountLine."EC %" := VATPostingSetup."EC %";
     end;
 
-    // Service Calc Discount
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Service-Calc. Discount", 'OnCalculateInvoiceDiscountOnAfterApplyServiceCharge', '', true, true)]
-    local procedure OnCalculateInvoiceDiscountOnAfterApplyServiceCharge(var CustInvoiceDisc: Record "Cust. Invoice Disc."; var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; CurrencyDate: Date; TemporaryHeader: Boolean)
-    var
-        GLAcc: Record "G/L Account";
-        GLSetup: Record "General Ledger Setup";
-        TempServiceLine: Record "Service Line" temporary;
-        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
-        InvAllow: Boolean;
-    begin
-        GLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
-        if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then
-            ServiceLine.SetRange("Allow Invoice Disc.", true);
-        if ServiceLine.Find('-') then begin
-            if TemporaryHeader then
-                ServiceLine.SetServHeader(ServiceHeader);
-            repeat
-                InvAllow := false;
-                if ServiceLine.Type = ServiceLine.Type::"G/L Account" then
-                    InvAllow := GLAcc.InvoiceDiscountAllowed(ServiceLine."No.");
-                if (ServiceLine.Quantity <> 0) and not InvAllow then begin
-                    ServiceLine."Pmt. Discount Amount" := 0;
-                    ServiceLine.Validate("Inv. Discount Amount");
-                    if ServiceLine."Allow Invoice Disc." then
-                        ServiceLine."Inv. Discount Amount" :=
-                            GLSetup.CalculateInvoiceDiscount(
-                                ServiceLine."Line Amount", ServiceLine."Line Discount Amount", CustInvoiceDisc."Discount %",
-                                0.00001, TempServiceLine."Inv. Discount Amount");
-                    if GLSetup.ShouldCalculatePaymentDiscountOnLines() then
-                        ServiceLine."Pmt. Discount Amount" :=
-                            GLSetup.CalculateLinePaymentDiscount(
-                                ServiceLine."Line Amount", ServiceLine."Line Discount Amount", ServiceLine."Inv. Discount Amount",
-                                ServiceHeader."Payment Discount %", TempServiceLine."Pmt. Discount Amount");
-
-                    ServiceLine.Validate("Inv. Discount Amount");
-                    ServiceLine.Modify();
-                end;
-            until ServiceLine.Next() = 0;
-        end;
-    end;
 }

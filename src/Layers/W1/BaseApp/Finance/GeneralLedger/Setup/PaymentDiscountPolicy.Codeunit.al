@@ -25,6 +25,35 @@ codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
         HasCapturedContext := true;
     end;
 
+    internal procedure UseInvoiceLineDiscountCalculation(ContextID: Guid; GLSetup: Record "General Ledger Setup") UseCalculation: Boolean
+    var
+        PaymentDiscountContext: Record "Payment Discount Context";
+    begin
+        if GLSetup.ShouldCalculatePaymentDiscountOnLines(ContextID) then
+            exit(true);
+        if not IsNullGuid(ContextID) then begin
+            PaymentDiscountContext.Get(ContextID);
+            if PaymentDiscountContext.Method <> PaymentDiscountContext.Method::"Conditional Ledger" then
+                exit(false);
+        end;
+        OnResolveLegacyInvoiceLineCalculation(GLSetup, UseCalculation);
+    end;
+
+    internal procedure IsAccountExcludedFromDiscount(AccountNo: Code[20]) Excluded: Boolean
+    begin
+        OnResolveAccountDiscountExclusion(AccountNo, Excluded);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnResolveLegacyInvoiceLineCalculation(GLSetup: Record "General Ledger Setup"; var UseCalculation: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnResolveAccountDiscountExclusion(AccountNo: Code[20]; var Excluded: Boolean)
+    begin
+    end;
+
     procedure CheckVATPaymentDiscountAdjustment(GLSetup: Record "General Ledger Setup")
     begin
         GLSetup.TestField("Adjust for Payment Disc.", true);

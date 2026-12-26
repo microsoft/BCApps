@@ -770,6 +770,38 @@ company setup controls or relax the posting and historical compatibility guards.
 Global configuration, remaining shared ES posting consumers, and author-owned
 runtime validation remain delivery gates.
 
+### Shared invoice-line discount preparation source increment
+
+Sales, purchase, and service discount calculators now prepare immediate payment
+discounts through shared, explicit context-aware paths. They preserve the ES
+invoice-discount preparation precisions (`0.00001` for sales/service and `0.01`
+for purchases), caller-owned document remainders, G/L-account exclusions,
+quantity eligibility, and the existing charge/prepayment validation boundaries.
+Payment discount calculation does not require an invoice-discount record or
+invoice-discount eligibility.
+
+An additive captured-context overload also selects whether payment discounts
+are calculated on lines. Sales and purchase confirmation prompts use that
+selection, including after feature disablement, while retaining the original
+localized labels. Null contexts still select the legacy country policy.
+
+ES retains thin adapters for its legacy line-preparation path and existing
+`Ignore Discounts` account setting. The shared selector does not allow that
+legacy adapter to clear conditional document discounts. The former ES service
+discount-preparation subscriber is removed; its other EC and document subscribers
+are unchanged. Sales/purchase ES helpers match the shared implementations while
+retaining native charge-item eligibility, vendor-discount discovery, VAT/EC sums,
+and surrounding public hooks. All 17 affected physical country copies are
+integrated.
+
+Five shared regression sources cover each document family's captured calculation
+without invoice-discount setup, repeated calculation, separate invoice eligibility,
+conditional-document selection, missing snapshots, and excluded-account handling.
+This increment prepares line discounts; it does not complete the remaining shared
+VAT/posting/ledger consumers or expose global setup controls. Default-off rollout
+and existing posting/historical guards remain unchanged. Compilation and financial
+runtime validation remain author-owned.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

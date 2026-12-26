@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Setup;
 
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 
 codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
@@ -66,6 +67,20 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
             exit(GenJournalLine."Sales/Purch. (LCY)" * GenJournalLine.Amount / GenJournalLine."Amount (LCY)");
 
         exit(GenJournalLine.Amount);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Policy", 'OnResolveLegacyInvoiceLineCalculation', '', false, false)]
+    local procedure ResolveLegacyInvoiceLineCalculation(var UseCalculation: Boolean)
+    begin
+        UseCalculation := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Policy", 'OnResolveAccountDiscountExclusion', '', false, false)]
+    local procedure ResolveAccountDiscountExclusion(AccountNo: Code[20]; var Excluded: Boolean)
+    var
+        GLAccount: Record "G/L Account";
+    begin
+        Excluded := Excluded or GLAccount.InvoiceDiscountAllowed(AccountNo);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Context Mgt.", 'OnAfterResolveLegacySetup', '', false, false)]

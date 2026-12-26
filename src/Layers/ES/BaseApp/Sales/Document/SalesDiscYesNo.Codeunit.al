@@ -17,9 +17,11 @@ codeunit 61 "Sales-Disc. (Yes/No)"
     trigger OnRun()
     var
         SalesHeader: Record "Sales Header";
+        GLSetup: Record "General Ledger Setup";
         ConfirmManagement: Codeunit "Confirm Management";
         PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
+        ConfirmationText: Text[1024];
     begin
         IsHandled := false;
         OnBeforeOnRun(Rec, IsHandled);
@@ -31,19 +33,17 @@ codeunit 61 "Sales-Disc. (Yes/No)"
             GLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader)
         else
             GLSetup.Get();
-        if not GLSetup.ShouldCalculatePaymentDiscountOnLines() then begin
-            if ConfirmManagement.GetResponseOrDefault(Text000, true) then
-                CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
-        end else
-            if ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
-                CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
-
+        if GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID") then
+            ConfirmationText := Text1100000
+        else
+            ConfirmationText := Text000;
+        if ConfirmManagement.GetResponseOrDefault(ConfirmationText, true) then
+            CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
         Rec := SalesLine;
     end;
 
     var
         SalesLine: Record "Sales Line";
-        GLSetup: Record "General Ledger Setup";
 
 #pragma warning disable AA0074
         Text000: Label 'Do you want to calculate the invoice discount?';

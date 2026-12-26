@@ -16,6 +16,7 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Posting;
 using Microsoft.Purchases.Setup;
 using Microsoft.Sales.Archive;
+using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Posting;
@@ -46,10 +47,159 @@ codeunit 134936 "ERM Payment Discount Context"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
         ExpectedPolicyContextID: Guid;
+        ExcludedDiscountAccountNo: Code[20];
         FeatureEnabledForTest: Boolean;
         FailMigrationForTest: Boolean;
         VerifyCapturedPolicyForTest: Boolean;
         MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
+
+    [Test]
+    procedure SalesLineDiscountCalculationUsesSnapshotWithoutInvoiceSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        SalesHeader."Payment Discount %" := 5;
+        SalesHeader."Invoice Disc. Code" := NewDocumentNo();
+        SalesHeader.Modify(true);
+        SalesLine.Validate("Line Discount %", 20);
+        SalesLine.Validate("Allow Invoice Disc.", false);
+        SalesLine.Modify(true);
+
+        Codeunit.Run(Codeunit::"Sales-Calc. Discount", SalesLine);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Pmt. Discount Amount", 5);
+        SalesLine.TestField("Inv. Discount Amount", 0);
+        Codeunit.Run(Codeunit::"Sales-Calc. Discount", SalesLine);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Pmt. Discount Amount", 5);
+    end;
+
+    [Test]
+    procedure PurchaseLineDiscountCalculationUsesSnapshotWithoutInvoiceSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        PurchaseHeader."Payment Discount %" := 5;
+        PurchaseHeader."Invoice Disc. Code" := NewDocumentNo();
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Validate("Line Discount %", 20);
+        PurchaseLine.Validate("Allow Invoice Disc.", false);
+        PurchaseLine.Modify(true);
+
+        Codeunit.Run(Codeunit::"Purch.-Calc.Discount", PurchaseLine);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Pmt. Discount Amount", 5);
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+        Codeunit.Run(Codeunit::"Purch.-Calc.Discount", PurchaseLine);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Pmt. Discount Amount", 5);
+    end;
+
+    [Test]
+    procedure ServiceLineDiscountCalculationUsesSnapshotWithoutInvoiceSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        CustomerPostingGroup: Record "Customer Posting Group";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        CustomerPostingGroup.Get(ServiceHeader."Customer Posting Group");
+        CustomerPostingGroup."Service Charge Acc." := LibraryERM.CreateGLAccountWithSalesSetup();
+        CustomerPostingGroup.Modify(true);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(
+            ServiceHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        ServiceHeader."Payment Discount %" := 5;
+        ServiceHeader."Invoice Disc. Code" := NewDocumentNo();
+        ServiceHeader.Modify(true);
+        ServiceLine.Validate("Line Discount %", 20);
+        ServiceLine.Validate("Allow Invoice Disc.", false);
+        ServiceLine.Modify(true);
+
+        Codeunit.Run(Codeunit::"Service-Calc. Discount", ServiceLine);
+        ServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Pmt. Discount Amount", 5);
+        ServiceLine.TestField("Inv. Discount Amount", 0);
+        Codeunit.Run(Codeunit::"Service-Calc. Discount", ServiceLine);
+        ServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Pmt. Discount Amount", 5);
+    end;
+
+    [Test]
+    procedure InvoiceLinePreparationKeepsConditionalDocumentAllocation()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        DocumentContextID: Guid;
+        DeductionContextID: Guid;
+    begin
+        DocumentContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        DeductionContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        Assert.IsFalse(GLSetup.ShouldCalculatePaymentDiscountOnLines(DocumentContextID),
+            'Conditional document allocation must not select immediate invoice deduction.');
+        Assert.IsFalse(PaymentDiscountPolicy.UseInvoiceLineDiscountCalculation(DocumentContextID, GLSetup),
+            'The legacy ES preparation adapter must not clear conditional document discounts.');
+        Assert.IsTrue(GLSetup.ShouldCalculatePaymentDiscountOnLines(DeductionContextID),
+            'The captured invoice-line method must be selected without live feature enablement.');
+        Assert.IsTrue(PaymentDiscountPolicy.UseInvoiceLineDiscountCalculation(DeductionContextID, GLSetup),
+            'Captured invoice deduction must prepare lines in every country.');
+        asserterror GLSetup.ShouldCalculatePaymentDiscountOnLines(CreateGuid());
+        Assert.ExpectedError('does not exist');
+    end;
+
+    [Test]
+    procedure InvoiceLinePreparationKeepsExcludedAccountDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        SalesHeader."Payment Discount %" := 5;
+        SalesHeader."Invoice Disc. Code" := NewDocumentNo();
+        SalesHeader.Modify(true);
+        SalesLine."Pmt. Discount Amount" := 7;
+        SalesLine.Modify();
+        ExcludedDiscountAccountNo := SalesLine."No.";
+        BindSubscription(this);
+
+        Codeunit.Run(Codeunit::"Sales-Calc. Discount", SalesLine);
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Pmt. Discount Amount", 7);
+
+        Clear(ExcludedDiscountAccountNo);
+        UnbindSubscription(this);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Policy", 'OnResolveAccountDiscountExclusion', '', false, false)]
+    local procedure ExcludeDiscountAccount(AccountNo: Code[20]; var Excluded: Boolean)
+    begin
+        if (ExcludedDiscountAccountNo <> '') and (AccountNo = ExcludedDiscountAccountNo) then
+            Excluded := true;
+    end;
 
     [Test]
     procedure CapturedPolicyKeepsInvoiceCombinationWithoutEnablement()
