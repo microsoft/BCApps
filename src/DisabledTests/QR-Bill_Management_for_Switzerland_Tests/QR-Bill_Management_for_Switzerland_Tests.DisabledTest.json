@@ -62,18 +62,6 @@
   {
     "codeunitId": 148096,
     "codeunitName": "Swiss QR-Bill Test Purchases",
-    "method": "Invoice_Scan_PmtRefExists_Journal_Accept",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148096,
-    "codeunitName": "Swiss QR-Bill Test Purchases",
-    "method": "Invoice_Scan_PmtRefExists_Journal_Deny",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148096,
-    "codeunitName": "Swiss QR-Bill Test Purchases",
     "method": "InvoiceScanQRBillWithOptionalInfo",
     "scope": "BCApps"
   },
@@ -87,6 +75,18 @@
     "codeunitId": 148096,
     "codeunitName": "Swiss QR-Bill Test Purchases",
     "method": "InvoiceScanQRBillZeroAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148096,
+    "codeunitName": "Swiss QR-Bill Test Purchases",
+    "method": "Invoice_Scan_PmtRefExists_Journal_Accept",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148096,
+    "codeunitName": "Swiss QR-Bill Test Purchases",
+    "method": "Invoice_Scan_PmtRefExists_Journal_Deny",
     "scope": "BCApps"
   },
   {

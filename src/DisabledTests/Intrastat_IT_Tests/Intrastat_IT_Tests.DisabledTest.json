@@ -8,6 +8,12 @@
   {
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
+    "method": "E2EIntrastatReportITCorrPurchHeaderNoExtraZeros",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139511,
+    "codeunitName": "Intrastat IT Test",
     "method": "E2EIntrastatReportITFileCreationCPM",
     "scope": "BCApps"
   },
@@ -57,18 +63,6 @@
     "codeunitId": 139511,
     "codeunitName": "Intrastat IT Test",
     "method": "GetPartnerIDFromVATRegNoOfSalesShipment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139511,
-    "codeunitName": "Intrastat IT Test",
-    "method": "ValidateIntrastatReportLineDateWithQuarterlyPeriod",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139511,
-    "codeunitName": "Intrastat IT Test",
-    "method": "ItemLedgerEntryForPurchase",
     "scope": "BCApps"
   }
 ]

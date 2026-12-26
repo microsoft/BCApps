@@ -8,7 +8,7 @@
   {
     "codeunitId": 148700,
     "codeunitName": "Intrastat Report Test DE",
-    "method": "ExportXMLWithIDEVKeepsMaterialNoInId",
+    "method": "ExportXMLWithCoreIgnoresMaterialNo",
     "scope": "BCApps"
   },
   {
@@ -20,7 +20,7 @@
   {
     "codeunitId": 148700,
     "codeunitName": "Intrastat Report Test DE",
-    "method": "ExportXMLWithCoreIgnoresMaterialNo",
+    "method": "ExportXMLWithIDEVKeepsMaterialNoInId",
     "scope": "BCApps"
   }
 ]

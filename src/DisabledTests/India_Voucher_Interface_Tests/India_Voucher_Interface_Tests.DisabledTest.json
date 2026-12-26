@@ -206,25 +206,13 @@
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreatedCashReceiptVoucherWithSpecificNoseries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
     "method": "CreateJournalVoucherWithSpecficNoSeries",
     "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughCompanyInformation",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughLocation",
+    "method": "CreatedCashReceiptVoucherWithSpecificNoseries",
     "scope": "BCApps"
   },
   {
@@ -291,12 +279,6 @@
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
     "method": "ToCheckChequeNumberAndDateInBankReceiptVoucher",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
-    "method": "ToCheckPagesofDifferentTypeofVoucher",
     "scope": "BCApps"
   },
   {
@@ -398,12 +380,6 @@
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithoutActivateChequeNo",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18999,
-    "codeunitName": "Stale Cheque Tests",
     "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDS",
     "scope": "BCApps"
   },
@@ -411,6 +387,12 @@
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
     "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDSComputerCheque",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 18999,
+    "codeunitName": "Stale Cheque Tests",
+    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithoutActivateChequeNo",
     "scope": "BCApps"
   },
   {

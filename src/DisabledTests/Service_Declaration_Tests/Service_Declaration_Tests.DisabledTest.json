@@ -8,13 +8,13 @@
   {
     "codeunitId": 139902,
     "codeunitName": "Service Declaration UI Tests",
-    "method": "ShowErorMessageOnServDeclarationsPageWhenFeatureIsDisabled",
+    "method": "ShowErorMessageOnServDeclSetupPageWhenFeatureIsDisabled",
     "scope": "BCApps"
   },
   {
     "codeunitId": 139902,
     "codeunitName": "Service Declaration UI Tests",
-    "method": "ShowErorMessageOnServDeclSetupPageWhenFeatureIsDisabled",
+    "method": "ShowErorMessageOnServDeclarationsPageWhenFeatureIsDisabled",
     "scope": "BCApps"
   },
   {

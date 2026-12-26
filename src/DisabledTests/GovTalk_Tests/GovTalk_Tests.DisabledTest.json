@@ -36,12 +36,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 144031,
-    "codeunitName": "GovTalk Setup Test",
-    "method": "TestRegisteredInAssistedSetup",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 144034,
     "codeunitName": "Test Submit VAT Declare Rqst",
     "method": "TestSubmitAcceptedRequest",

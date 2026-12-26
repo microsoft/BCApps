@@ -32,13 +32,13 @@
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "ServiceDeclarationshowCorrectAmount",
+    "method": "ServiceDeclarationSumInvoiceAndCreditMemoAmount",
     "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "ServiceDeclarationSumInvoiceAndCreditMemoAmount",
+    "method": "ServiceDeclarationshowCorrectAmount",
     "scope": "BCApps"
   }
 ]

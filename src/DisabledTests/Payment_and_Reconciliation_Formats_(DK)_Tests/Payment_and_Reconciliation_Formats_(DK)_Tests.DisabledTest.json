@@ -2,18 +2,6 @@
   {
     "codeunitId": 148020,
     "codeunitName": "Payment Export Formats",
-    "method": "CheckBankDataForCustomerLedgerEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148020,
-    "codeunitName": "Payment Export Formats",
-    "method": "CheckBankDataForVendorLedgerEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148020,
-    "codeunitName": "Payment Export Formats",
     "method": "CheckBECForCustomerLedgerEntries",
     "scope": "BCApps"
   },
@@ -21,6 +9,18 @@
     "codeunitId": 148020,
     "codeunitName": "Payment Export Formats",
     "method": "CheckBECForVendorLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBankDataForCustomerLedgerEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148020,
+    "codeunitName": "Payment Export Formats",
+    "method": "CheckBankDataForVendorLedgerEntries",
     "scope": "BCApps"
   },
   {

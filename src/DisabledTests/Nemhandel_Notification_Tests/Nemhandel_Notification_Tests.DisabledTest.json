@@ -2,31 +2,7 @@
   {
     "codeunitId": 148012,
     "codeunitName": "Nemhandel Tests",
-    "method": "CVRFormatNotificationNotShownWhenBlankCVRNumber",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148012,
-    "codeunitName": "Nemhandel Tests",
-    "method": "CVRFormatNotificationNotShownWhenValidNewCVRNumberFormat",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148012,
-    "codeunitName": "Nemhandel Tests",
-    "method": "CVRFormatNotificationShownWhenNotValidCVRNumberFormat",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148012,
-    "codeunitName": "Nemhandel Tests",
     "method": "NotificationNotShownWhenChangeCVRNumberFromRegToNotReg",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148012,
-    "codeunitName": "Nemhandel Tests",
-    "method": "NotificationNotShownWhenCompanyStatusRegistered",
     "scope": "BCApps"
   },
   {
