@@ -147,8 +147,7 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
             IntelligentCloudStatus."Table Id" := Database::"Access Control";
         end;
 
-        IntelligentCloudStatus."Replicate Data" := true;
-        IntelligentCloudStatus.Insert(false);
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
         OpenCloudMigSelectTablesPage(CloudMigSelectTables);
         CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Access Control"));
         Assert.AreEqual(Database::"Access Control", CloudMigSelectTables."Table Id".AsInteger(), 'A wrongly included protected table must be visible for exclusion.');
@@ -170,7 +169,10 @@ codeunit 148498 "Cloud Mig Select Tables Tests"
         if StatusExisted then begin
             IntelligentCloudStatus.Delete();
             IntelligentCloudStatus."Replicate Data" := PreviousReplicateData;
-            IntelligentCloudStatus.Insert(false);
+            if PreviousReplicateData then
+                LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus)
+            else
+                IntelligentCloudStatus.Insert(false);
         end else
             IntelligentCloudStatus.Delete();
         CloudMigOverrideLog.SetRange("Table Id", Database::"Access Control");

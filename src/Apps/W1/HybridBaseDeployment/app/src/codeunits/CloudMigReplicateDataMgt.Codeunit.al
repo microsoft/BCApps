@@ -31,6 +31,15 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
         exit(true);
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnBeforeInsertEvent, '', false, false)]
+    local procedure CheckInsertedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
+    begin
+        if Rec.IsTemporary() or not Rec."Replicate Data" then
+            exit;
+
+        CheckIntelligentCloudStatusCanBeChanged(Rec);
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnBeforeModifyEvent, '', false, false)]
     local procedure CheckModifiedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
     var

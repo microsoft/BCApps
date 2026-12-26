@@ -1,0 +1,34 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+
+namespace Microsoft.DataMigration.Tests;
+
+dotnet
+{
+    assembly("Microsoft.Data.SqlClient")
+    {
+        type("Microsoft.Data.SqlClient.SqlCommand"; "MigrationFixtureClientCommand")
+        {
+        }
+        type("Microsoft.Data.SqlClient.SqlParameterCollection"; "MigrationFixtureSqlParameters")
+        {
+        }
+    }
+
+    assembly("Microsoft.Dynamics.Nav.Ncl")
+    {
+        Culture = 'neutral';
+        PublicKeyToken = '31bf3856ad364e35';
+        type("Microsoft.Dynamics.Nav.Runtime.NavCurrentThread"; "MigrationFixtureCurrentThread")
+        {
+        }
+        type("Microsoft.Dynamics.Nav.Runtime.NavSqlConnectionScope"; "MigrationFixtureConnectionScope")
+        {
+        }
+        type("Microsoft.Dynamics.Nav.Runtime.NavSqlCommand"; "MigrationFixtureSqlCommand")
+        {
+        }
+    }
+}

@@ -508,6 +508,118 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
+    procedure TestProtectedStatusInsertWithoutTriggersRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+    begin
+        // [SCENARIO] An enabled protected status row cannot be inserted with table triggers disabled.
+        // [GIVEN] A protected table is selected for replication.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Custom Migration Enabled" := false;
+        IntelligentCloudSetup.Modify(false);
+        IntelligentCloudStatus.Delete();
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        // [WHEN] The enabled row is inserted without running table triggers.
+        asserterror IntelligentCloudStatus.Insert(false);
+
+        // [THEN] The protected-table insertion is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedStatusInsertWithTriggersRejected()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] An enabled protected status row cannot be inserted with table triggers enabled.
+        // [GIVEN] A protected table is selected for replication.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus.Delete();
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        // [WHEN] The enabled row is inserted while running table triggers.
+        asserterror IntelligentCloudStatus.Insert(true);
+
+        // [THEN] The protected-table insertion is rejected.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestExcludedProtectedStatusInsertAllowed()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] Protected tables can have persisted status rows when replication is disabled.
+        // [GIVEN] A protected table is excluded from replication.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus.Delete();
+
+        // [WHEN] The excluded status row is inserted.
+        IntelligentCloudStatus.Insert(false);
+
+        // [THEN] Its status is persisted without enabling replication.
+        IntelligentCloudStatus.Get('Access Control', '');
+        Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'An excluded protected status row must remain excluded.');
+    end;
+
+    [Test]
+    procedure TestTemporaryProtectedStatusInsertAllowed()
+    var
+        TempIntelligentCloudStatus: Record "Intelligent Cloud Status" temporary;
+    begin
+        // [SCENARIO] Temporary status rows do not change persistent replication settings.
+        // [GIVEN] An enabled protected status row exists only in memory.
+        TempIntelligentCloudStatus."Table Id" := Database::"Access Control";
+        TempIntelligentCloudStatus."Table Name" := 'Access Control';
+        TempIntelligentCloudStatus."Replicate Data" := true;
+
+        // [WHEN] The temporary row is inserted.
+        TempIntelligentCloudStatus.Insert(false);
+
+        // [THEN] The temporary row is available without being subject to persistent replication validation.
+        Assert.IsTrue(TempIntelligentCloudStatus.Get('Access Control', ''), 'The temporary status row should be available.');
+    end;
+
+    [Test]
+    procedure TestLegacyRecordLinkStatusInsertAllowed()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        PreviousIntelligentCloudStatus: Record "Intelligent Cloud Status";
+        StatusExisted: Boolean;
+    begin
+        // [SCENARIO] Record Link retains its legacy exception for enabled status insertion.
+        InitializeReplicationValidation();
+
+        // [GIVEN] An enabled Record Link status row is ready for insertion.
+        StatusExisted := IntelligentCloudStatus.Get('Record Link', '');
+        if StatusExisted then begin
+            PreviousIntelligentCloudStatus := IntelligentCloudStatus;
+            IntelligentCloudStatus.Delete();
+        end;
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Record Link";
+        IntelligentCloudStatus."Table Name" := 'Record Link';
+        IntelligentCloudStatus."Company Name" := '';
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        // [WHEN] The enabled status row is inserted.
+        IntelligentCloudStatus.Insert(false);
+
+        // [THEN] The legacy table is allowed to remain enabled.
+        IntelligentCloudStatus.Get('Record Link', '');
+        Assert.IsTrue(IntelligentCloudStatus."Replicate Data", 'Record Link must retain its supported migration exception.');
+
+        IntelligentCloudStatus.Delete();
+        if StatusExisted then begin
+            IntelligentCloudStatus := PreviousIntelligentCloudStatus;
+            IntelligentCloudStatus.Insert(false);
+        end;
+    end;
+
+    [Test]
     procedure TestExcludedProtectedStatusCanBeReset()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
@@ -558,8 +670,7 @@ codeunit 139656 "Hybrid Cloud Management Tests"
 
         // [GIVEN] A protected status row was populated with replication enabled.
         IntelligentCloudStatus.Delete();
-        IntelligentCloudStatus."Replicate Data" := true;
-        IntelligentCloudStatus.Insert(false);
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
 
         // [WHEN] The existing exclusion procedure is called.
         CloudMigReplicateDataMgt.ExcludeTableFromReplication(Database::"Access Control", '');
@@ -567,6 +678,7 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         // [THEN] The protected table is excluded without deleting its status row.
         IntelligentCloudStatus.Get('Access Control', '');
         Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'A wrongly included protected table must be excludable.');
+        Commit();
     end;
 
     [Test]
@@ -619,14 +731,18 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         IntelligentCloudStatus.Init();
         IntelligentCloudStatus."Table Id" := Database::"Access Control";
         IntelligentCloudStatus."Table Name" := 'Access Control';
-        IntelligentCloudStatus."Replicate Data" := true;
-        IntelligentCloudStatus.Insert(false);
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
 
         // [WHEN] The replication configuration is validated.
         asserterror HybridCloudManagement.ValidateCustomMigrationTables();
 
         // [THEN] The enabled protected table is reported and replication is blocked.
         Assert.ExpectedError('The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: Access Control');
+
+        IntelligentCloudStatus.Get('Access Control', '');
+        IntelligentCloudStatus."Replicate Data" := false;
+        IntelligentCloudStatus.Modify(false);
+        Commit();
     end;
 
     local procedure InitializeReplicationValidation()
