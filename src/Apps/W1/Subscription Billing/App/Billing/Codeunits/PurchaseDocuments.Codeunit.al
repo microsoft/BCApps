@@ -245,13 +245,13 @@ codeunit 8066 "Purchase Documents"
         exit(false);
     end;
 
-    internal procedure IsInvoiceCredited(DocumentNo: Code[20]): Boolean
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; ContractNo: Code[20]; ContractLineNo: Integer): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
-        exit(BillingLineArchive.IsInvoiceCredited("Service Partner"::Vendor, DocumentNo));
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Vendor, DocumentNo, ContractNo, ContractLineNo));
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purch. Inv. Line", OnAfterInitFromPurchLine, '', false, false)]

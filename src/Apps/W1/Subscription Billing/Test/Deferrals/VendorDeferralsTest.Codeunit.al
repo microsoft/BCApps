@@ -362,6 +362,65 @@ codeunit 139913 "Vendor Deferrals Test"
     end;
 
     [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SecondPartialPurchCreditMemoReversesDeferralsOfNotYetCreditedContractLine()
+    var
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        FirstCreditMemoNo: Code[20];
+        CreditedContractLineNo: Integer;
+    begin
+        // [SCENARIO 665283] A second credit memo for the same contract invoice reverses the deferrals of the contract line not credited by the first credit memo
+        Initialize();
+
+        // [GIVEN] Posted contract invoice with two contract lines and deferrals
+        CreateVendorContractWithDeferrals('<2M-CM>', true, 2);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostPurchDocumentAndGetPurchInvoice();
+
+        // [GIVEN] First corrective credit memo crediting only one contract line has been posted
+        CorrectPostedPurchaseInvoice.CreateCreditMemoCopyDocument(PurchaseInvoiceHeader, PurchaseCrMemoHeader);
+        PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        PurchaseCrMemoHeader.Modify(false);
+        PurchaseLine.SetRange("Document Type", PurchaseCrMemoHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.FindLast();
+        PurchaseLine.Delete(true);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
+        FirstCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+        PurchCrMemoLine.SetRange("Document No.", FirstCreditMemoNo);
+        PurchCrMemoLine.SetFilter("Subscription Contract Line No.", '<>0');
+        Assert.RecordCount(PurchCrMemoLine, 1);
+        PurchCrMemoLine.FindFirst();
+        CreditedContractLineNo := PurchCrMemoLine."Subscription Contract Line No.";
+
+        // [WHEN] Second credit memo for all lines of the same invoice is posted
+        PurchaseCrMemoHeader.Init();
+        PurchaseCrMemoHeader.Validate("Document Type", PurchaseCrMemoHeader."Document Type"::"Credit Memo");
+        PurchaseCrMemoHeader.Validate("Buy-from Vendor No.", PurchaseInvoiceHeader."Buy-from Vendor No.");
+        PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        PurchaseCrMemoHeader.Insert(true);
+        CopyDocumentMgt.CopyPurchDoc(Enum::"Purchase Document Type From"::"Posted Invoice", PurchaseInvoiceHeader."No.", PurchaseCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
+        CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+
+        // [THEN] Credit memo deferrals are created only for the contract line that was not credited before
+        VendorContractDeferral.Reset();
+        VendorContractDeferral.SetRange("Document No.", CorrectedDocumentNo);
+        VendorContractDeferral.SetRange("Subscription Contract Line No.", CreditedContractLineNo);
+        Assert.RecordIsEmpty(VendorContractDeferral);
+        VendorContractDeferral.SetFilter("Subscription Contract Line No.", '<>%1', CreditedContractLineNo);
+        Assert.RecordIsNotEmpty(VendorContractDeferral);
+
+        // [THEN] All invoice deferrals of the invoice are released
+        VendorContractDeferral.Reset();
+        VendorContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, PostedDocumentNo);
+        VendorContractDeferral.SetRange(Released, false);
+        Assert.RecordIsEmpty(VendorContractDeferral);
+    end;
+
+    [Test]
     [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
     procedure DeferralsFollowLineSignOnCreditMemoWithNegativeQuantityLine()
     var
