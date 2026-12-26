@@ -3,6 +3,7 @@
     "projectName":  "Apps FI",
     "country":  "FI",
     "appFolders":  [
+                       "../../../src/Apps/FI/BankingAndPaymentsFI/app",
                        "../../../src/Apps/FI/ContosoCoffeeDemoDatasetFI/app",
                        "../../../src/Apps/FI/DepreciationDifferencesFI/app",
                        "../../../src/Apps/FI/DepreciationDifferencesFI/demo data",

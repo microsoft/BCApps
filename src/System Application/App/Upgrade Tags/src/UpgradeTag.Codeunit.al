@@ -185,6 +185,19 @@ codeunit 9999 "Upgrade Tag"
     end;
 
     /// <summary>
+    /// Checks whether a non-skipped tag exists with an identity different from its pre-migration target backup.
+    /// This comparison alone is not proof of replication; use it only after the cloud framework verifies replication.
+    /// </summary>
+    /// <param name="Tag">The upgrade tag to check.</param>
+    /// <param name="TagCompanyName">The company associated with the tag.</param>
+    /// <param name="BackupId">The target backup created before replication.</param>
+    /// <returns>False for missing/skipped tags, unavailable backups, and unchanged or restored target tags.</returns>
+    procedure HasUpgradeTagNotInBackup(Tag: Code[250]; TagCompanyName: Code[30]; BackupId: Integer): Boolean
+    begin
+        exit(UpgradeTagImpl.HasUpgradeTagNotInBackup(Tag, TagCompanyName, BackupId));
+    end;
+
+    /// <summary>
     /// Use this event if you want to add upgrade tag for PerCompany upgrade method for a new company.
     /// </summary>
     /// <param name="PerCompanyUpgradeTags">
