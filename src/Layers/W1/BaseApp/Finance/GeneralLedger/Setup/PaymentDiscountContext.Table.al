@@ -51,6 +51,12 @@ table 358 "Payment Discount Context"
             MinValue = 0;
             ToolTip = 'Specifies the VAT tolerance percentage captured for payment discount calculations.';
         }
+        field(7; "Global Calculation Selected"; Boolean)
+        {
+            Caption = 'Global Calculation Selected';
+            Editable = false;
+            ToolTip = 'Specifies whether the document was initialized from an explicitly configured global payment discount setup instead of the effective legacy setup.';
+        }
     }
 
     keys

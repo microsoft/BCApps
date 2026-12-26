@@ -2777,16 +2777,16 @@ codeunit 22 "Item Jnl.-Post Line"
         DiscountGLSetup := GLSetup;
         if not IsNullGuid(ItemJnlLine."Payment Discount Context ID") then
             PaymentDiscountContextMgt.ApplyToSetup(ItemJnlLine."Payment Discount Context ID", DiscountGLSetup);
-        if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines() then
+        if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(ItemJnlLine."Payment Discount Context ID") then
             if (ValueEntry."Discount Amount" <> 0) and (ItemJnlLine."Item Charge No." <> '') then
                 case ItemJnlLine."Entry Type" of
                     ItemJnlLine."Entry Type"::Sale:
-                        ValueEntry."Sales Amount (Actual)" := ValueEntry."Sales Amount (Actual)" - ItemJnlLine."Pmt. Discount Amount";
+                        ValueEntry."Sales Amount (Actual)" -= ItemJnlLine."Pmt. Discount Amount";
                     ItemJnlLine."Entry Type"::Purchase:
                         begin
                             if ValueEntry.Inventoriable and not ValueEntry."Expected Cost" then
                                 ValueEntry."Cost Amount (Actual)" := CostAmt - ItemJnlLine."Pmt. Discount Amount";
-                            ValueEntry."Purchase Amount (Actual)" := ValueEntry."Purchase Amount (Actual)" - ItemJnlLine."Pmt. Discount Amount";
+                            ValueEntry."Purchase Amount (Actual)" -= ItemJnlLine."Pmt. Discount Amount";
                         end;
                 end;
 

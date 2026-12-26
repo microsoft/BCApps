@@ -42,6 +42,23 @@ page 118 "General Ledger Setup"
     {
         area(content)
         {
+            group(GlobalPaymentDiscount)
+            {
+                Caption = 'Payment Discount';
+                Visible = GlobalPaymentDiscountEnabled;
+                field("Payment Discount Method"; Rec."Payment Discount Method")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Discount Combination"; Rec."Discount Combination")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Global Discount Configured"; Rec."Global Discount Configured")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+            }
             group(General)
             {
                 Caption = 'General';
@@ -720,8 +737,36 @@ page 118 "General Ledger Setup"
 
     actions
     {
-        area(processing)
+        area(Processing)
         {
+            action(ConfigurePaymentDiscount)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Configure Payment Discount';
+                Enabled = GlobalPaymentDiscountEnabled and Rec."Global Discount Initialized";
+                Image = Setup;
+                ToolTip = 'Choose the global payment discount method and discount combination for newly initialized documents. Existing documents retain their captured settings.';
+                Visible = GlobalPaymentDiscountEnabled;
+
+                trigger OnAction()
+                var
+                    GLSetup: Record "General Ledger Setup";
+                    SelectedGLSetup: Record "General Ledger Setup";
+                    PaymentDiscountSetup: Page "Payment Discount Setup";
+                begin
+                    CurrPage.SaveRecord();
+                    PaymentDiscountSetup.SetSetup(Rec);
+                    if PaymentDiscountSetup.RunModal() <> Action::OK then
+                        exit;
+                    PaymentDiscountSetup.GetRecord(SelectedGLSetup);
+                    GLSetup.LockTable();
+                    GLSetup.Get();
+                    GLSetup.ConfigureGlobalPaymentDiscount(SelectedGLSetup."Payment Discount Method", SelectedGLSetup."Discount Combination");
+                    GLSetup.Modify(true);
+                    Rec := GLSetup;
+                    CurrPage.Update(false);
+                end;
+            }
             group("F&unctions")
             {
                 Caption = 'F&unctions';
@@ -1001,6 +1046,7 @@ page 118 "General Ledger Setup"
 
     trigger OnOpenPage()
     var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
     begin
         Rec.Reset();
         if not Rec.Get() then begin
@@ -1008,6 +1054,7 @@ page 118 "General Ledger Setup"
             Rec.Insert();
         end;
         xGeneralLedgerSetup := Rec;
+        GlobalPaymentDiscountEnabled := FeaturePaymentDiscount.IsEnabled();
 
         IsJournalTemplatesVisible := Rec."Journal Templ. Name Mandatory";
 
@@ -1016,6 +1063,7 @@ page 118 "General Ledger Setup"
     var
         xGeneralLedgerSetup: Record "General Ledger Setup";
         IsJournalTemplatesVisible: Boolean;
+        GlobalPaymentDiscountEnabled: Boolean;
 
 #pragma warning disable AA0074
         Text001: Label 'Do you want to change all open entries for every customer and vendor that are not blocked?';

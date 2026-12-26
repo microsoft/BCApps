@@ -31,6 +31,7 @@ codeunit 5986 "Serv-Amounts Mgt."
         DimBufMgt: Codeunit "Dimension Buffer Management";
         UOMMgt: Codeunit "Unit of Measure Management";
         PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         RoundingLineNo: Integer;
 #pragma warning disable AA0074
         Text016: Label 'VAT Amount';
@@ -63,6 +64,7 @@ codeunit 5986 "Serv-Amounts Mgt."
 
     procedure DivideAmount(QtyType: Option General,Invoicing,Shipping; ServLineQty: Decimal; var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempVATAmountLineRemainder: Record "VAT Amount Line")
     var
+        DiscountGLSetup: Record "General Ledger Setup";
         ChargeableQty: Decimal;
         LineAmountExpected: Decimal;
         LineDiscountAmountExpected: Decimal;
@@ -130,7 +132,8 @@ codeunit 5986 "Serv-Amounts Mgt."
 
                 LinePaymentDiscountToDeduct := ServiceLine."Pmt. Discount Amount";
                 GroupPaymentDiscountToDeduct := TempVATAmountLine."Pmt. Discount Amount";
-                if PaymentDiscountAllocation.UseDocumentAllocation(ServiceHeader."Payment Discount Context ID") then begin
+                DiscountGLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
+                if not DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID") then begin
                     LinePaymentDiscountToDeduct := 0;
                     GroupPaymentDiscountToDeduct := 0;
                 end;
@@ -151,7 +154,7 @@ codeunit 5986 "Serv-Amounts Mgt."
                     end;
 
                 if ServiceHeader."Prices Including VAT" then begin
-                    if (TempVATAmountLine."Line Amount" - TempVATAmountLine."Invoice Discount Amount" = 0) or
+                    if (TempVATAmountLine.CalcLineAmount() - GroupPaymentDiscountToDeduct = 0) or
                        (ServiceLine."Line Amount" = 0)
                     then begin
                         TempVATAmountLineRemainder."VAT Amount" := 0;
@@ -195,7 +198,9 @@ codeunit 5986 "Serv-Amounts Mgt."
                         ServiceLine."VAT Base Amount" := PaymentDiscountAllocation.CalculatePostingVATBase(
                             ServiceHeader."Payment Discount Context ID", TempVATAmountLine, ServiceLine.CalcLineAmount(), ServiceLine.Amount,
                             ServiceLine."VAT %", ServiceHeader."VAT Base Discount %", Currency."Amount Rounding Precision", TempVATAmountLineRemainder);
-                        if TempVATAmountLine."VAT Base" = 0 then
+                        if (TempVATAmountLine."VAT Base" = 0) or
+                           (TempVATAmountLine.CalcLineAmount() - GroupPaymentDiscountToDeduct = 0)
+                        then
                             TempVATAmountLineRemainder."VAT Amount" := 0
                         else
                             if TempVATAmountLine."Line Amount" <> 0 then begin

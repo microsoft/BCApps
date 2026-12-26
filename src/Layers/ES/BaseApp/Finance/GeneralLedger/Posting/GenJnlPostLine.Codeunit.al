@@ -1349,7 +1349,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
     local procedure PostCust(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
         LineFeeNoteOnReportHist: Record "Line Fee Note on Report Hist.";
-        CapturedGLSetup: Record "General Ledger Setup";
         Cust: Record Customer;
         CustPostingGr: Record "Customer Posting Group";
         CustLedgEntry: Record "Cust. Ledger Entry";
@@ -1357,7 +1356,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         SalesSetup: Record "Sales & Receivables Setup";
-        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountPolicyES: Codeunit "Payment Discount Policy ES";
         ReceivablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         ShouldCheckDocNo: Boolean;
@@ -1406,19 +1405,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
                 CalcPmtTolerancePossible(
                     GenJournalLine, CustLedgEntry."Pmt. Discount Date", CustLedgEntry."Pmt. Disc. Tolerance Date",
                     CustLedgEntry."Max. Payment Tolerance");
-            CapturedGLSetup := GLSetup;
-            if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
-                PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
-            if CapturedGLSetup.ShouldCalculatePaymentDiscountOnLines() then
-                CustLedgEntry."Pmt. Disc. Given (LCY)" := GenJournalLine."Pmt. Discount Given/Rec. (LCY)"
-            else
-                if GenJournalLine."Amount (LCY)" <> 0 then begin
-                    CustLedgEntry."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
-                    CustLedgEntry."Original Pmt. Disc. Possible" :=
-                    Round(
-                        CustLedgEntry."Original Pmt. Disc. Possible" * GenJournalLine."Payment Discount %" / 100, AmountRoundingPrecision);
-                    CustLedgEntry."Remaining Pmt. Disc. Possible" := CustLedgEntry."Original Pmt. Disc. Possible";
-                end;
+            PaymentDiscountPolicyES.InitializeLegacyLedgerDiscount(
+                GenJournalLine, CustLedgEntry."Original Pmt. Disc. Possible", CustLedgEntry."Remaining Pmt. Disc. Possible",
+                CustLedgEntry."Pmt. Disc. Given (LCY)", AmountRoundingPrecision);
 
             TempDtldCVLedgEntryBuf.DeleteAll();
             TempDtldCVLedgEntryBuf.Init();
@@ -1436,6 +1425,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             CVLedgEntryBuf.Open := CVLedgEntryBuf."Remaining Amount" <> 0;
             CVLedgEntryBuf.Positive := CVLedgEntryBuf."Remaining Amount" > 0;
             OnPostCustOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine, Cust, CustLedgEntry, TempDtldCVLedgEntryBuf);
+            CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
             if GenJournalLine."Currency Code" <> '' then begin
                 GenJournalLine.TestField("Currency Factor");
                 CVLedgEntryBuf."Original Currency Factor" := GenJournalLine."Currency Factor"
@@ -1508,7 +1498,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     local procedure PostVend(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean)
     var
-        CapturedGLSetup: Record "General Ledger Setup";
         Vend: Record Vendor;
         VendPostingGr: Record "Vendor Posting Group";
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -1516,7 +1505,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempDtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer" temporary;
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         PurchSetup: Record "Purchases & Payables Setup";
-        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountPolicyES: Codeunit "Payment Discount Policy ES";
         PayablesAccount: Code[20];
         DtldLedgEntryInserted: Boolean;
         CheckExtDocNoHandled: Boolean;
@@ -1565,19 +1554,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
             CalcPmtTolerancePossible(
                 GenJournalLine, VendLedgEntry."Pmt. Discount Date", VendLedgEntry."Pmt. Disc. Tolerance Date",
                 VendLedgEntry."Max. Payment Tolerance");
-        CapturedGLSetup := GLSetup;
-        if not IsNullGuid(GenJournalLine."Payment Discount Context ID") then
-            PaymentDiscountContextMgt.ApplyToSetup(GenJournalLine."Payment Discount Context ID", CapturedGLSetup);
-        if CapturedGLSetup.ShouldCalculatePaymentDiscountOnLines() then
-            VendLedgEntry."Pmt. Disc. Rcd.(LCY)" := GenJournalLine."Pmt. Discount Given/Rec. (LCY)"
-        else
-            if GenJournalLine."Amount (LCY)" <> 0 then begin
-                VendLedgEntry."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(GenJournalLine, 0);
-                VendLedgEntry."Original Pmt. Disc. Possible" :=
-                  Round(
-                    VendLedgEntry."Original Pmt. Disc. Possible" * GenJournalLine."Payment Discount %" / 100, AmountRoundingPrecision);
-                VendLedgEntry."Remaining Pmt. Disc. Possible" := VendLedgEntry."Original Pmt. Disc. Possible";
-            end;
+        PaymentDiscountPolicyES.InitializeLegacyLedgerDiscount(
+            GenJournalLine, VendLedgEntry."Original Pmt. Disc. Possible", VendLedgEntry."Remaining Pmt. Disc. Possible",
+            VendLedgEntry."Pmt. Disc. Rcd.(LCY)", AmountRoundingPrecision);
 
         TempDtldCVLedgEntryBuf.DeleteAll();
         TempDtldCVLedgEntryBuf.Init();
@@ -1591,6 +1570,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         CVLedgEntryBuf.Open := CVLedgEntryBuf."Remaining Amount" <> 0;
         CVLedgEntryBuf.Positive := CVLedgEntryBuf."Remaining Amount" > 0;
         OnPostVendOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine);
+        CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
         if GenJournalLine."Currency Code" <> '' then begin
             GenJournalLine.TestField("Currency Factor");
             CVLedgEntryBuf."Adjusted Currency Factor" := GenJournalLine."Currency Factor"
@@ -2832,6 +2812,52 @@ codeunit 12 "Gen. Jnl.-Post Line"
         end;
     end;
 
+    local procedure CalcPmtDiscPossible(GenJnlLine: Record "Gen. Journal Line"; var CVLedgEntryBuf: Record "CV Ledger Entry Buffer")
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountDateWithGracePeriod: Date;
+        VATAmountLCY: Decimal;
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnBeforeCalcPmtDiscPossible(GenJnlLine, CVLedgEntryBuf, IsHandled, AmountRoundingPrecision);
+        if IsHandled then
+            exit;
+        GLSetup.GetRecordOnce();
+        CapturedGLSetup := GLSetup;
+        if not IsNullGuid(GenJnlLine."Payment Discount Context ID") then
+            PaymentDiscountContextMgt.ApplyToSetup(GenJnlLine."Payment Discount Context ID", CapturedGLSetup);
+        if CapturedGLSetup.ShouldCalculatePaymentDiscountOnLines(GenJnlLine."Payment Discount Context ID") then begin
+            CVLedgEntryBuf."Original Pmt. Disc. Possible" := 0;
+            CVLedgEntryBuf."Orig. Pmt. Disc. Possible(LCY)" := 0;
+            CVLedgEntryBuf."Remaining Pmt. Disc. Possible" := 0;
+            CVLedgEntryBuf."Pmt. Disc. Given (LCY)" := GenJnlLine."Pmt. Discount Given/Rec. (LCY)";
+            OnAfterCalcPmtDiscPossible(GenJnlLine, CVLedgEntryBuf);
+            exit;
+        end;
+        if GenJnlLine."Amount (LCY)" <> 0 then begin
+            PaymentDiscountDateWithGracePeriod := CVLedgEntryBuf."Pmt. Discount Date";
+            if PaymentDiscountDateWithGracePeriod <> 0D then
+                PaymentDiscountDateWithGracePeriod :=
+                  CalcDate(GLSetup."Payment Discount Grace Period", PaymentDiscountDateWithGracePeriod);
+            if (PaymentDiscountDateWithGracePeriod >= CVLedgEntryBuf."Posting Date") or
+               (PaymentDiscountDateWithGracePeriod = 0D)
+            then begin
+                if CapturedGLSetup."Pmt. Disc. Excl. VAT" and (GenJnlLine."Sales/Purch. (LCY)" = 0) then
+                    VATAmountLCY := TotalVATAmountOnJnlLines(GenJnlLine);
+                CVLedgEntryBuf."Original Pmt. Disc. Possible" := CapturedGLSetup.CalculatePaymentDiscountBase(
+                    GenJnlLine."Payment Discount Context ID", GenJnlLine, VATAmountLCY);
+                OnCalcPmtDiscPossibleOnBeforeOriginalPmtDiscPossible(GenJnlLine, CVLedgEntryBuf, AmountRoundingPrecision);
+                CVLedgEntryBuf."Original Pmt. Disc. Possible" :=
+                    Round(CVLedgEntryBuf."Original Pmt. Disc. Possible" * GenJnlLine."Payment Discount %" / 100, AmountRoundingPrecision);
+            end;
+            CVLedgEntryBuf."Remaining Pmt. Disc. Possible" := CVLedgEntryBuf."Original Pmt. Disc. Possible";
+        end;
+
+        OnAfterCalcPmtDiscPossible(GenJnlLine, CVLedgEntryBuf);
+    end;
+
     local procedure CalcPmtTolerancePossible(GenJnlLine: Record "Gen. Journal Line"; PmtDiscountDate: Date; var PmtDiscToleranceDate: Date; var MaxPaymentTolerance: Decimal)
     var
         IsHandled: Boolean;
@@ -2863,7 +2889,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             exit(GLSetup.ShouldAdjustVATForPaymentDiscount());
         AppliedGLSetup := GLSetup;
         PaymentDiscountContextMgt.ApplyToSetup(OldCVLedgEntryBuf."Payment Discount Context ID", AppliedGLSetup);
-        exit(AppliedGLSetup.ShouldAdjustVATForPaymentDiscount());
+        exit(AppliedGLSetup.ShouldAdjustVATForPaymentDiscount(OldCVLedgEntryBuf."Payment Discount Context ID"));
     end;
     local procedure CalcPmtTolerance(var NewCVLedgEntryBuf: Record "CV Ledger Entry Buffer"; var OldCVLedgEntryBuf: Record "CV Ledger Entry Buffer"; var OldCVLedgEntryBuf2: Record "CV Ledger Entry Buffer"; var DtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer"; GenJnlLine: Record "Gen. Journal Line"; var PmtTolAmtToBeApplied: Decimal; NextTransactionNo: BigInteger; FirstNewVATEntryNo: BigInteger; AdjustVATForAppliedEntry: Boolean)
     var

@@ -6,7 +6,6 @@ namespace Microsoft.Finance.GeneralLedger.Setup;
 
 enum 350 "Payment Discount Method"
 {
-    Access = Internal;
     Extensible = false;
 
     value(0; "Conditional Ledger")

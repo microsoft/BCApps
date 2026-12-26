@@ -6,7 +6,6 @@ namespace Microsoft.Finance.GeneralLedger.Setup;
 
 enum 351 "Discount Combination"
 {
-    Access = Internal;
     Extensible = false;
 
     value(0; " ")

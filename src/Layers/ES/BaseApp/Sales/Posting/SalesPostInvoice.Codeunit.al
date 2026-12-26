@@ -224,16 +224,16 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        if SalesSetup.ShouldPostPaymentDiscount() then begin
+        if SalesSetup.ShouldPostPaymentDiscount(SalesHeader."Payment Discount Context ID") then begin
             if SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Reverse Charge VAT" then
                 InvoicePostingBuffer.CalcDiscountNoVAT(-SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount")
             else
                 InvoicePostingBuffer.CalcDiscount(
-                  SalesHeader."Prices Including VAT", -SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount");
+                    SalesHeader."Prices Including VAT", -SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount");
             if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                 GenPostingSetup.TestField("Sales Pmt. Disc. Debit Acc.");
                 InvoicePostingBuffer.SetAccount(
-                  GenPostingSetup."Sales Pmt. Disc. Debit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                    GenPostingSetup."Sales Pmt. Disc. Debit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                 InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                 UpdateInvoicePostingBuffer(InvoicePostingBuffer, true);
             end;
@@ -670,6 +670,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
 
     local procedure InitGenJnlLineAmountFieldsFromTotalSalesLine(var GenJnlLine: Record "Gen. Journal Line"; var SalesHeader: Record "Sales Header")
     var
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -684,7 +685,10 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         GenJnlLine."Sales/Purch. (LCY)" := -TotalSalesLineLCY.Amount;
         GenJnlLine."Profit (LCY)" := -(TotalSalesLineLCY.Amount - TotalSalesLineLCY."Unit Cost (LCY)");
         GenJnlLine."Inv. Discount (LCY)" := -TotalSalesLineLCY."Inv. Discount Amount";
-        GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalSalesLineLCY."Pmt. Discount Amount";
+        if not PaymentDiscountContextMgt.IsGlobalCalculation(SalesHeader."Payment Discount Context ID") or
+           GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID")
+        then
+            GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalSalesLineLCY."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible" := -TotalSalesLine."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible(LCY)" :=
             CurrExchRate.ExchangeAmtFCYToLCY(

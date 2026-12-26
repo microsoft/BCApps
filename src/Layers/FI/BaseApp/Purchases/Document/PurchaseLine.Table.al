@@ -7573,6 +7573,7 @@ table 39 "Purchase Line"
         VATAmountLine."VAT Difference" += PurchaseLine."VAT Difference";
         if PurchaseLine."Prepayment Line" then
             VATAmountLine."Includes Prepayment" := true;
+        VATAmountLine."Pmt. Discount Amount" += PurchaseLine."Pmt. Discount Amount";
         OnSumVATAmountLineOnBeforeModify(PurchaseLine, VATAmountLine);
         VATAmountLine.Modify();
     end;

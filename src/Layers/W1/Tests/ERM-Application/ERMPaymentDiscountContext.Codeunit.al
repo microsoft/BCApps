@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.GeneralLedger.Setup.Test;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
@@ -52,6 +53,352 @@ codeunit 134936 "ERM Payment Discount Context"
         FailMigrationForTest: Boolean;
         VerifyCapturedPolicyForTest: Boolean;
         MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
+
+    [Test]
+    procedure GlobalConfigurationRequiresCompanyInitialization()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        GLSetup.Get();
+        GLSetup."Global Discount Initialized" := false;
+        asserterror GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        Assert.ExpectedError('complete the company data update');
+    end;
+
+    [Test]
+    procedure GlobalMigrationPreservesLegacySelectionUntilConfigured()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header" temporary;
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        ContextID: Guid;
+    begin
+        EnableGlobalConfigurationForTest(GLSetup, Subscribers);
+        GLSetup.TestField("Global Discount Initialized", true);
+        GLSetup.TestField("Global Discount Configured", false);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext.TestField("Global Calculation Selected", false);
+        PaymentDiscountContext.TestField(Method, GLSetup."Payment Discount Method");
+        PaymentDiscountContext.TestField(Combination, GLSetup."Discount Combination");
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure GlobalConfigurationIsCapturedOnlyByNewDocuments()
+    var
+        GLSetup: Record "General Ledger Setup";
+        LegacySalesHeader: Record "Sales Header" temporary;
+        SalesHeader: Record "Sales Header" temporary;
+        PurchaseHeader: Record "Purchase Header" temporary;
+        ServiceHeader: Record "Service Header" temporary;
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        LegacyContextID: Guid;
+        SalesContextID: Guid;
+        PurchaseContextID: Guid;
+        ServiceContextID: Guid;
+    begin
+        EnableGlobalConfigurationForTest(GLSetup, Subscribers);
+        PaymentDiscountContextMgt.InitializeSalesHeader(LegacySalesHeader, GLSetup);
+        LegacyContextID := LegacySalesHeader."Payment Discount Context ID";
+        GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup.Modify(true);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        SalesContextID := SalesHeader."Payment Discount Context ID";
+        PurchaseContextID := PurchaseHeader."Payment Discount Context ID";
+        ServiceContextID := ServiceHeader."Payment Discount Context ID";
+        PaymentDiscountContext.Get(SalesContextID);
+        PaymentDiscountContext.TestField("Global Calculation Selected", true);
+        PaymentDiscountContext.TestField(Method, "Payment Discount Method"::"Deduct on Invoice Lines");
+        PaymentDiscountContext.Get(PurchaseContextID);
+        PaymentDiscountContext.TestField("Global Calculation Selected", true);
+        PaymentDiscountContext.Get(ServiceContextID);
+        PaymentDiscountContext.TestField("Global Calculation Selected", true);
+
+        GLSetup.ConfigureGlobalPaymentDiscount("Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        GLSetup.Modify(true);
+        PaymentDiscountContextMgt.InitializeSalesHeader(LegacySalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        LegacySalesHeader.TestField("Payment Discount Context ID", LegacyContextID);
+        SalesHeader.TestField("Payment Discount Context ID", SalesContextID);
+        PurchaseHeader.TestField("Payment Discount Context ID", PurchaseContextID);
+        ServiceHeader.TestField("Payment Discount Context ID", ServiceContextID);
+        PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader);
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchaseHeader);
+        PaymentDiscountContextMgt.CheckServicePostingContext(ServiceHeader);
+        Assert.AreEqual(95, GLSetup.CalculateLineAmountForVAT(SalesContextID, 100, 5), 'Sales must retain the captured method.');
+        Assert.AreEqual(95, GLSetup.CalculateLineAmountForVAT(PurchaseContextID, 100, 5), 'Purchase must retain the captured method.');
+        Assert.AreEqual(95, GLSetup.CalculateLineAmountForVAT(ServiceContextID, 100, 5), 'Service must retain the captured method.');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure GlobalConfigurationRejectsInvalidImmediateSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+    begin
+        EnableGlobalConfigurationForTest(GLSetup, Subscribers);
+        Commit();
+        asserterror GLSetup.ConfigureGlobalPaymentDiscount("Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::" ");
+        Assert.ExpectedError('Choose a discount combination');
+        GLSetup.Get();
+        GLSetup.TestField("Global Discount Configured", false);
+        GLSetup."Adjust for Payment Disc." := true;
+        asserterror GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        Assert.ExpectedError('Adjust for Payment Disc.');
+        GLSetup.Get();
+        GLSetup."VAT Tolerance %" := 1;
+        asserterror GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        Assert.ExpectedError('VAT Tolerance %');
+        GLSetup.Get();
+        GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup.Modify(true);
+        GLSetup."Adjust for Payment Disc." := true;
+        GLSetup.Modify();
+        asserterror PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        Assert.ExpectedError('Adjust for Payment Disc.');
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure VATRecalculationUsesCapturedImmediateDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        TotalVATAmount: Decimal;
+    begin
+        GLSetup.Get();
+        TempVATAmountLine."Payment Discount Context ID" := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        TempVATAmountLine."VAT Identifier" := 'VAT20';
+        TempVATAmountLine."VAT Calculation Type" := TempVATAmountLine."VAT Calculation Type"::"Normal VAT";
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := 100;
+        TempVATAmountLine."Pmt. Discount Amount" := 5;
+        TempVATAmountLine.Insert();
+        Currency.Initialize('');
+        TempVATAmountLine.UpdateLines(TotalVATAmount, Currency, 1, false, 0, '', false, WorkDate());
+        TempVATAmountLine.TestField("VAT Base", 95);
+        TempVATAmountLine.TestField("VAT Amount", 19);
+        TempVATAmountLine.TestField("Amount Including VAT", 114);
+
+        TempVATAmountLine."Pmt. Discount Amount" := 100;
+        TempVATAmountLine.Modify();
+        TotalVATAmount := 0;
+        TempVATAmountLine.UpdateLines(TotalVATAmount, Currency, 1, false, 0, '', false, WorkDate());
+        TempVATAmountLine.TestField("VAT Base", 0);
+        TempVATAmountLine.TestField("VAT Amount", 0);
+        TempVATAmountLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    procedure VATRecalculationRejectsMixedCapturedMethods()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        TotalVATAmount: Decimal;
+    begin
+        GLSetup.Get();
+        TempVATAmountLine."VAT Identifier" := 'VAT20';
+        TempVATAmountLine."VAT Calculation Type" := TempVATAmountLine."VAT Calculation Type"::"Normal VAT";
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := 100;
+        TempVATAmountLine."Pmt. Discount Amount" := 5;
+        TempVATAmountLine."Payment Discount Context ID" := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        TempVATAmountLine.Insert();
+        TempVATAmountLine."VAT Identifier" := 'VAT10';
+        TempVATAmountLine."VAT %" := 10;
+        TempVATAmountLine."Payment Discount Context ID" := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        TempVATAmountLine.Insert();
+        Currency.Initialize('');
+        asserterror TempVATAmountLine.UpdateLines(TotalVATAmount, Currency, 1, false, 0, '', false, WorkDate());
+        Assert.ExpectedError('incompatible payment discount contexts');
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("VAT Base", 0);
+        TempVATAmountLine.TestField("VAT Amount", 0);
+        TempVATAmountLine.TestField("Line Amount", 100);
+    end;
+
+    [Test]
+    procedure SalesAndPurchaseVATGroupsIncludeImmediateDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        GLSetup.Get();
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        SalesHeader.Modify();
+        SalesLine."Pmt. Discount Amount" := 5;
+        SalesLine.Modify();
+        SalesLine.CalcVATAmountLines(0, SalesHeader, SalesLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Pmt. Discount Amount", 5);
+        TempVATAmountLine.DeleteAll();
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        PurchaseHeader.Modify();
+        PurchaseLine."Pmt. Discount Amount" := 5;
+        PurchaseLine.Modify();
+        PurchaseLine.CalcVATAmountLines(0, PurchaseHeader, PurchaseLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Pmt. Discount Amount", 5);
+    end;
+
+    [Test]
+    procedure GlobalImmediateSalesPostingDoesNotOfferSettlementDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesSetup: Record "Sales & Receivables Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        PostedDocumentNo: Code[20];
+    begin
+        EnableGlobalConfigurationForTest(GLSetup, Subscribers);
+        GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup.Modify(true);
+        SalesSetup.Get();
+        SalesSetup."Discount Posting" := SalesSetup."Discount Posting"::"No Discounts";
+        SalesSetup.Modify();
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        SalesHeader."Payment Discount %" := 5;
+        SalesHeader.Modify(true);
+        Codeunit.Run(Codeunit::"Sales-Calc. Discount", SalesLine);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        CustLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        CustLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+        CustLedgerEntry.TestField("Pmt. Disc. Given (LCY)", 5);
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure GlobalImmediatePurchasePostingDoesNotOfferSettlementDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchSetup: Record "Purchases & Payables Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        Subscribers: Codeunit "ERM Payment Discount Context";
+        PostedDocumentNo: Code[20];
+    begin
+        EnableGlobalConfigurationForTest(GLSetup, Subscribers);
+        GLSetup.ConfigureGlobalPaymentDiscount(
+            "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup.Modify(true);
+        PurchSetup.Get();
+        PurchSetup."Discount Posting" := PurchSetup."Discount Posting"::"No Discounts";
+        PurchSetup.Modify();
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        PurchaseHeader."Payment Discount %" := 5;
+        PurchaseHeader.Modify(true);
+        Codeunit.Run(Codeunit::"Purch.-Calc.Discount", PurchaseLine);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VendorLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        VendorLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+        VendorLedgerEntry.TestField("Pmt. Disc. Rcd.(LCY)", -5);
+        UnbindSubscription(Subscribers);
+    end;
+
+    [Test]
+    procedure ImmediateServicePostingHandlesZeroNetVATGroup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempRemainder: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ServAmountsMgt: Codeunit "Serv-Amounts Mgt.";
+    begin
+        GLSetup.Get();
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeServiceHeader(
+            ServiceHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        ServiceHeader."Prices Including VAT" := false;
+        ServiceHeader.Modify();
+        ServiceLine."Unit Price" := 100;
+        ServiceLine."Line Amount" := 100;
+        ServiceLine."Line Discount Amount" := 0;
+        ServiceLine."Inv. Discount Amount" := 0;
+        ServiceLine."Pmt. Discount Amount" := 100;
+        ServiceLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type"::"Normal VAT";
+        TempVATAmountLine."VAT Identifier" := ServiceLine."VAT Identifier";
+        TempVATAmountLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type";
+        TempVATAmountLine."Tax Group Code" := ServiceLine."Tax Group Code";
+        TempVATAmountLine.Positive := true;
+        TempVATAmountLine."Line Amount" := 100;
+        TempVATAmountLine."Pmt. Discount Amount" := 100;
+        TempVATAmountLine."Payment Discount Context ID" := ServiceHeader."Payment Discount Context ID";
+        TempVATAmountLine.Insert();
+        ServAmountsMgt.Initialize('');
+        ServAmountsMgt.DivideAmount(0, 1, ServiceHeader, ServiceLine, TempVATAmountLine, TempRemainder);
+        ServiceLine.TestField(Amount, 0);
+        ServiceLine.TestField("Amount Including VAT", 0);
+        ServiceHeader."Prices Including VAT" := true;
+        ServAmountsMgt.DivideAmount(0, 1, ServiceHeader, ServiceLine, TempVATAmountLine, TempRemainder);
+        ServiceLine.TestField(Amount, 0);
+        ServiceLine.TestField("Amount Including VAT", 0);
+    end;
+
+    local procedure EnableGlobalConfigurationForTest(var GLSetup: Record "General Ledger Setup"; var Subscribers: Codeunit "ERM Payment Discount Context")
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+    begin
+        GLSetup.Get();
+        GLSetup."Global Discount Initialized" := false;
+        GLSetup."Global Discount Configured" := false;
+        GLSetup."Adjust for Payment Disc." := false;
+        GLSetup."VAT Tolerance %" := 0;
+        GLSetup.Modify();
+        Subscribers.SetFeatureEnabledForTest(true);
+        BindSubscription(Subscribers);
+        FeaturePaymentDiscount.MigrateOpenDocuments();
+        GLSetup.Get();
+    end;
 
     [Test]
     procedure SalesLineDiscountCalculationUsesSnapshotWithoutInvoiceSetup()
@@ -1706,7 +2053,7 @@ codeunit 134936 "ERM Payment Discount Context"
         PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         ContextID: Guid;
     begin
-        // [SCENARIO] Matching context identities do not permit copying when captured settings differ from live setup.
+        // [SCENARIO] Matching contexts permit copying after company setup changes without changing the captured settings.
         // [GIVEN] A context captures a VAT tolerance different from the persisted general ledger setup.
         GLSetup.Get();
         ChangeVATTolerance(GLSetup);
@@ -1714,12 +2061,8 @@ codeunit 134936 "ERM Payment Discount Context"
         Commit();
 
         // [WHEN] Copy compatibility is checked with and without recalculation.
-        asserterror PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, true);
-
-        // [THEN] Both paths report setup drift instead of silently substituting current settings.
-        Assert.ExpectedError('current payment discount setup differs');
-        asserterror PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, false);
-        Assert.ExpectedError('current payment discount setup differs');
+        Assert.IsFalse(PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, true), 'Matching contexts must not require recalculation after setup changes.');
+        Assert.IsFalse(PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, false), 'Copying must retain the captured context instead of requiring live setup.');
     end;
 
     [Test]

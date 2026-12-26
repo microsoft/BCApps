@@ -6,9 +6,13 @@ namespace Microsoft.Finance.GeneralLedger.Setup;
 
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Posting;
+using Microsoft.Finance.ReceivablesPayables;
 
 codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
 {
+    Permissions = tabledata "Payment Discount Context" = r;
+
     var
         MissingLegacyContextErr: Label 'The payment discount context does not contain the original Spanish discount setup. Complete context initialization or migration before processing the document.';
 
@@ -121,6 +125,8 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Context Mgt.", 'OnAfterCompareDiscountSetup', '', false, false)]
     local procedure CompareLegacySetup(FirstGLSetup: Record "General Ledger Setup"; SecondGLSetup: Record "General Ledger Setup"; var Compatible: Boolean)
     begin
+        if FirstGLSetup."Global Discount Configured" and SecondGLSetup."Global Discount Configured" then
+            exit;
         Compatible := Compatible and
             (FirstGLSetup."Payment Discount Type" = SecondGLSetup."Payment Discount Type") and
             (FirstGLSetup."Discount Calculation" = SecondGLSetup."Discount Calculation");
@@ -129,6 +135,8 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Context Mgt.", 'OnBeforeInsertContext', '', false, false)]
     local procedure CaptureLegacyContext(var PaymentDiscountContext: Record "Payment Discount Context"; GLSetup: Record "General Ledger Setup")
     begin
+        if PaymentDiscountContext."Global Calculation Selected" then
+            ConfigureLegacySetup(GLSetup);
         PaymentDiscountContext."Payment Discount Type ES" := GLSetup."Payment Discount Type";
         PaymentDiscountContext."Discount Calculation ES" := GLSetup."Discount Calculation";
         PaymentDiscountContext."Legacy Setup Captured ES" := true;
@@ -144,11 +152,79 @@ codeunit 10800 "Payment Discount Policy ES" implements "Payment Discount Policy"
         GLSetup."Discount Calculation" := PaymentDiscountContext."Discount Calculation ES";
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"General Ledger Setup", 'OnAfterGetPaymentDiscountPolicy', '', false, false)]
-    local procedure OnAfterGetPaymentDiscountPolicy(var PaymentDiscountPolicy: Interface "Payment Discount Policy")
+    [EventSubscriber(ObjectType::Table, Database::"General Ledger Setup", 'OnAfterSelectPaymentDiscountPolicy', '', false, false)]
+    local procedure OnAfterSelectPaymentDiscountPolicy(GLSetup: Record "General Ledger Setup"; var PaymentDiscountPolicy: Interface "Payment Discount Policy")
     var
         PaymentDiscountPolicyES: Codeunit "Payment Discount Policy ES";
     begin
+        if GLSetup.UseGlobalPaymentDiscountSetup() then
+            exit;
         PaymentDiscountPolicy := PaymentDiscountPolicyES;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"General Ledger Setup", 'OnConfigureGlobalPaymentDiscount', '', false, false)]
+    local procedure ConfigureLegacySetup(var GLSetup: Record "General Ledger Setup")
+    begin
+        if GLSetup."Payment Discount Method" = GLSetup."Payment Discount Method"::"Deduct on Invoice Lines" then begin
+            GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+            case GLSetup."Discount Combination" of
+                GLSetup."Discount Combination"::"Line + Invoice + Payment":
+                    GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+                GLSetup."Discount Combination"::"Line + Invoice * Payment":
+                    GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+                GLSetup."Discount Combination"::"Line * Invoice + Payment":
+                    GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.";
+                GLSetup."Discount Combination"::"Line * Invoice * Payment":
+                    GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.";
+            end;
+        end else begin
+            GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+            if GLSetup."Pmt. Disc. Excl. VAT" then
+                GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Pmt. Disc. Excl. VAT"
+            else
+                if GLSetup."Adjust for Payment Disc." then
+                    GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc."
+                else
+                    GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        end;
+    end;
+
+    internal procedure InitializeLegacyLedgerDiscount(GenJnlLine: Record "Gen. Journal Line"; var OriginalDiscount: Decimal; var RemainingDiscount: Decimal; var GivenDiscountLCY: Decimal; RoundingPrecision: Decimal): Boolean
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        if not IsNullGuid(GenJnlLine."Payment Discount Context ID") then begin
+            PaymentDiscountContext.Get(GenJnlLine."Payment Discount Context ID");
+            if PaymentDiscountContext."Global Calculation Selected" or
+               (PaymentDiscountContext.Method <> PaymentDiscountContext.Method::"Conditional Ledger")
+            then
+                exit(false);
+        end;
+        GLSetup.Get();
+        if not IsNullGuid(GenJnlLine."Payment Discount Context ID") then
+            PaymentDiscountContextMgt.ApplyToSetup(GenJnlLine."Payment Discount Context ID", GLSetup);
+        if ShouldCalculatePaymentDiscountOnLines(GLSetup) then
+            GivenDiscountLCY := GenJnlLine."Pmt. Discount Given/Rec. (LCY)"
+        else
+            if GenJnlLine."Amount (LCY)" <> 0 then begin
+                OriginalDiscount := Round(
+                    CalculatePaymentDiscountBase(GLSetup, GenJnlLine, 0) * GenJnlLine."Payment Discount %" / 100, RoundingPrecision);
+                RemainingDiscount := OriginalDiscount;
+            end;
+        exit(true);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnBeforeCalcPmtDiscPossible', '', false, false)]
+    local procedure PreserveLegacyLedgerDiscount(var GenJnlLine: Record "Gen. Journal Line"; var CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; var IsHandled: Boolean; RoundingPrecision: Decimal)
+    begin
+        if IsHandled then
+            exit;
+        if InitializeLegacyLedgerDiscount(
+            GenJnlLine, CVLedgEntryBuf."Original Pmt. Disc. Possible", CVLedgEntryBuf."Remaining Pmt. Disc. Possible",
+            CVLedgEntryBuf."Pmt. Disc. Given (LCY)", RoundingPrecision)
+        then
+            IsHandled := true;
     end;
 }

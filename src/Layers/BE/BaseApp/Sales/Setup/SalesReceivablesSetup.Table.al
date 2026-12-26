@@ -1091,6 +1091,17 @@ table 311 "Sales & Receivables Setup"
         exit(DiscountPostingSetup.ShouldPostPaymentDiscount(Rec));
     end;
 
+    procedure ShouldPostPaymentDiscount(ContextID: Guid): Boolean
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        if IsNullGuid(ContextID) then
+            exit(ShouldPostPaymentDiscount());
+        if not GLSetup.ShouldCalculatePaymentDiscountOnLines(ContextID) then
+            exit(false);
+        exit(("Discount Posting" = "Discount Posting"::"All Discounts") or ShouldPostPaymentDiscount());
+    end;
+
     local procedure GetDiscountPostingSetup() DiscountPostingSetup: Interface "Sales Discount Posting"
     var
         SalesDiscountPosting: Codeunit "Sales Discount Posting";

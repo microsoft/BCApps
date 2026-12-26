@@ -42,6 +42,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         DeferralUtilities: Codeunit "Deferral Utilities";
         DimensionManagement: Codeunit DimensionManagement;
         JobPostLine: Codeunit "Job Post-Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         PurchPostInvoiceEvents: Codeunit "Purch. Post Invoice Events";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         DeferralLineNo: Integer;
@@ -231,6 +232,35 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                         UpdateInvoicePostingBuffer(InvoicePostingBuffer);
                         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetLineDiscAccount(PurchLine, GenPostingSetup, InvoicePostingBuffer, TempInvoicePostingBuffer);
                     end;
+                end;
+            end;
+        end;
+
+        if PurchSetup.ShouldPostPaymentDiscount(PurchHeader."Payment Discount Context ID") then begin
+            CalcPaymentDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
+            if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax" then
+                SetSalesTax(PurchLine, InvoicePostingBuffer);
+            if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
+                GenPostingSetup.TestField("Purch. Pmt. Disc. Credit Acc.");
+                if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
+                    PrepareLineFADiscount(
+                        InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
+                        TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
+                    InvoicePostingBuffer.SetAccount(
+                        GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                    InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
+                    if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+                        NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
+                    InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
+                    UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                    InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"Fixed Asset";
+                end else begin
+                    InvoicePostingBuffer.SetAccount(
+                        GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                    InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
+                    if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+                        NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
+                    UpdateInvoicePostingBuffer(InvoicePostingBuffer);
                 end;
             end;
         end;
@@ -470,6 +500,23 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         end;
 
         PurchPostInvoiceEvents.RunOnAfterCalcLineDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
+    end;
+
+    local procedure CalcPaymentDiscountPosting(PurchHeader: Record "Purchase Header"; PurchLine: Record "Purchase Line"; PurchLineACY: Record "Purchase Line"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    begin
+        case PurchLine."VAT Calculation Type" of
+            PurchLine."VAT Calculation Type"::"Normal VAT", PurchLine."VAT Calculation Type"::"Full VAT":
+                InvoicePostingBuffer.CalcDiscount(
+                    PurchHeader."Prices Including VAT", -PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount");
+            PurchLine."VAT Calculation Type"::"Reverse Charge VAT":
+                InvoicePostingBuffer.CalcDiscountNoVAT(-PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount");
+            PurchLine."VAT Calculation Type"::"Sales Tax":
+                if not PurchLine."Use Tax" then
+                    InvoicePostingBuffer.CalcDiscount(
+                        PurchHeader."Prices Including VAT", -PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount")
+                else
+                    InvoicePostingBuffer.CalcDiscountNoVAT(-PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount");
+        end;
     end;
 
     local procedure InitTotalAmounts(PurchLine: Record "Purchase Line"; PurchLineACY: Record "Purchase Line"; var TotalVAT: Decimal; var TotalVATACY: Decimal; var TotalAmount: Decimal; var TotalAmountACY: Decimal; var TotalVATBase: Decimal; var TotalVATBaseACY: Decimal; var TotalNonDedVATBase: Decimal; var TotalNonDedVATAmount: Decimal; var TotalNonDedVATBaseACY: Decimal; var TotalNonDedVATAmountACY: Decimal; var TotalNonDedVATDiff: Decimal)
@@ -784,6 +831,9 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Amount (LCY)" := -TotalPurchLineLCY."Amount Including VAT";
         GenJnlLine."Sales/Purch. (LCY)" := -TotalPurchLineLCY.Amount;
         GenJnlLine."Inv. Discount (LCY)" := -TotalPurchLineLCY."Inv. Discount Amount";
+        if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+            if GLSetup.ShouldCalculatePaymentDiscountOnLines(PurchHeader."Payment Discount Context ID") then
+                GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalPurchLineLCY."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible" := -TotalPurchLine."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible(LCY)" :=
             CurrExchRate.ExchangeAmtFCYToLCY(

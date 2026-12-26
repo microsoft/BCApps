@@ -2036,6 +2036,7 @@ codeunit 80 "Sales-Post"
         OriginalAmt: Decimal;
         OriginalDiscountAmt: Decimal;
         OriginalQty: Decimal;
+        PaymentDiscountToDeduct: Decimal;
         SignFactor: Integer;
         IsHandled: Boolean;
     begin
@@ -2089,12 +2090,14 @@ codeunit 80 "Sales-Post"
             ItemJnlLine2.Amount / ItemJnlLine2."Invoiced Qty. (Base)", GLSetup."Unit-Amount Rounding Precision");
         ItemJnlLine2."Applies-to Entry" := ItemJnlLine2."Item Shpt. Entry No.";
 
+        if GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID") then
+            PaymentDiscountToDeduct := ItemChargeSalesLine."Pmt. Discount Amount";
         if SalesHeader."Currency Code" <> '' then
             ItemJnlLine2."Discount Amount" := Round(
                 CurrExchRate.ExchangeAmtFCYToLCY(
                   SalesHeader.GetUseDate(), SalesHeader."Currency Code",
                   (ItemChargeSalesLine."Line Discount Amount" +
-                   ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Pmt. Discount Amount") *
+                   ItemChargeSalesLine."Inv. Discount Amount" + PaymentDiscountToDeduct) *
                   ItemJnlLine2."Invoiced Qty. (Base)" /
                   ItemChargeSalesLine."Quantity (Base)" * TempItemChargeAssgntSales."Qty. to Handle" / QtyToInvoice,
                   SalesHeader."Currency Factor"),
@@ -2102,14 +2105,20 @@ codeunit 80 "Sales-Post"
         else
             ItemJnlLine2."Discount Amount" := Round(
                 (ItemChargeSalesLine."Line Discount Amount" +
-                 ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Pmt. Discount Amount") *
+                 ItemChargeSalesLine."Inv. Discount Amount" + PaymentDiscountToDeduct) *
                 ItemJnlLine2."Invoiced Qty. (Base)" /
                 ItemChargeSalesLine."Quantity (Base)" * TempItemChargeAssgntSales."Qty. to Handle" / QtyToInvoice,
                 GLSetup."Amount Rounding Precision");
 
         ItemJnlLine2."Pmt. Discount Amount" :=
-          ItemChargeSalesLine."Pmt. Discount Amount" * ItemJnlLine2."Invoiced Qty. (Base)" / ItemChargeSalesLine."Quantity (Base)" *
-          TempItemChargeAssgntSales."Qty. to Assign" / QtyToInvoice;
+            PaymentDiscountToDeduct * ItemJnlLine2."Invoiced Qty. (Base)" / ItemChargeSalesLine."Quantity (Base)" *
+            TempItemChargeAssgntSales."Qty. to Assign" / QtyToInvoice;
+        if PaymentDiscountContextMgt.IsGlobalCalculation(SalesHeader."Payment Discount Context ID") then
+            if SalesHeader."Currency Code" <> '' then
+                ItemJnlLine2."Pmt. Discount Amount" := Round(
+                    CurrExchRate.ExchangeAmtFCYToLCY(
+                        SalesHeader.GetUseDate(), SalesHeader."Currency Code", ItemJnlLine2."Pmt. Discount Amount", SalesHeader."Currency Factor"),
+                    GLSetup."Amount Rounding Precision");
         if SalesLine.IsCreditDocType() then begin
             ItemJnlLine2."Discount Amount" := -ItemJnlLine2."Discount Amount";
             ItemJnlLine2."Pmt. Discount Amount" := -ItemJnlLine2."Pmt. Discount Amount";
@@ -3410,6 +3419,8 @@ codeunit 80 "Sales-Post"
     var
         DiscountGLSetup: Record "General Ledger Setup";
         OriginalDeferralAmount: Decimal;
+        LineAmountForVAT: Decimal;
+        VATLineAmountForVAT: Decimal;
         IsHandled: Boolean;
     begin
         if RoundingLineInserted and (RoundingLineNo = SalesLine."Line No.") then
@@ -3467,25 +3478,30 @@ codeunit 80 "Sales-Post"
 
             IsHandled := false;
             OnDivideAmountOnBeforeUpdateTempVATAmountLineRemainder(SalesLine, SalesHeader, TempVATAmountLine, TempVATAmountLineRemainder, Currency, IsHandled);
+            DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
+            LineAmountForVAT := DiscountGLSetup.CalculateLineAmountForVAT(
+                SalesHeader."Payment Discount Context ID", SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
+            VATLineAmountForVAT := DiscountGLSetup.CalculateLineAmountForVAT(
+                SalesHeader."Payment Discount Context ID", TempVATAmountLine.CalcLineAmount(), TempVATAmountLine."Pmt. Discount Amount");
             if not IsHandled then
                 if SalesHeader."Prices Including VAT" then begin
-                    if (TempVATAmountLine.CalcLineAmount() = 0) or (SalesLine."Line Amount" = 0) then begin
+                    if (VATLineAmountForVAT = 0) or (SalesLine."Line Amount" = 0) then begin
                         TempVATAmountLineRemainder."VAT Amount" := 0;
                         TempVATAmountLineRemainder."EC Amount" := 0;
                         TempVATAmountLineRemainder."Amount Including VAT" := 0;
                     end else begin
                         TempVATAmountLineRemainder."VAT Amount" +=
                             TempVATAmountLine."VAT Amount" *
-                            (SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount") /
-                            (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                            LineAmountForVAT /
+                            VATLineAmountForVAT;
                         TempVATAmountLineRemainder."EC Amount" +=
                             TempVATAmountLine."EC Amount" *
-                            (SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount") /
-                            (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                            LineAmountForVAT /
+                            VATLineAmountForVAT;
                         TempVATAmountLineRemainder."Amount Including VAT" +=
                             TempVATAmountLine."Amount Including VAT" *
-                            (SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount") /
-                            (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                            LineAmountForVAT /
+                            VATLineAmountForVAT;
                     end;
                     if SalesLine."Line Discount %" <> 100 then
                         SalesLine."Amount Including VAT" :=
@@ -3510,20 +3526,20 @@ codeunit 80 "Sales-Post"
                         SalesLine.Amount := 0;
                         SalesLine."VAT Base Amount" := 0;
                     end else begin
-                        SalesLine.Amount := SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount";
+                        SalesLine.Amount := LineAmountForVAT;
                         CalcVATBaseAmount(SalesHeader, SalesLine, TempVATAmountLine, TempVATAmountLineRemainder);
-                        if TempVATAmountLine."VAT Base" = 0 then
+                        if (TempVATAmountLine."VAT Base" = 0) or (VATLineAmountForVAT = 0) then
                             TempVATAmountLineRemainder."VAT Amount" := 0
                         else
                             if TempVATAmountLine."Line Amount" <> 0 then begin
                                 TempVATAmountLineRemainder."VAT Amount" +=
                                   TempVATAmountLine."VAT Amount" *
-                                  (SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount") /
-                                  (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                                  LineAmountForVAT /
+                                  VATLineAmountForVAT;
                                 TempVATAmountLineRemainder."EC Amount" +=
                                   TempVATAmountLine."EC Amount" *
-                                  (SalesLine.CalcLineAmount() - SalesLine."Pmt. Discount Amount") /
-                                  (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                                  LineAmountForVAT /
+                                  VATLineAmountForVAT;
                             end;
                         if SalesLine."Line Discount %" <> 100 then
                             SalesLine."Amount Including VAT" :=

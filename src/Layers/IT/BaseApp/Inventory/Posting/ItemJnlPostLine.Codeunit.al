@@ -2549,6 +2549,8 @@ codeunit 22 "Item Jnl.-Post Line"
 
     local procedure InitValueEntry(var ValueEntry: Record "Value Entry"; ItemLedgerEntry: Record "Item Ledger Entry")
     var
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvoicedQuantityNotEmpty: Boolean;
         CostAmt: Decimal;
         CostAmtACY: Decimal;
@@ -2802,6 +2804,22 @@ codeunit 22 "Item Jnl.-Post Line"
                     ValueEntry."Cost Amount (Non-Invtbl.)(ACY)" := CostAmtACY;
                 end;
         end;
+
+        DiscountGLSetup := GLSetup;
+        if not IsNullGuid(ItemJnlLine."Payment Discount Context ID") then
+            PaymentDiscountContextMgt.ApplyToSetup(ItemJnlLine."Payment Discount Context ID", DiscountGLSetup);
+        if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(ItemJnlLine."Payment Discount Context ID") then
+            if (ValueEntry."Discount Amount" <> 0) and (ItemJnlLine."Item Charge No." <> '') then
+                case ItemJnlLine."Entry Type" of
+                    ItemJnlLine."Entry Type"::Sale:
+                        ValueEntry."Sales Amount (Actual)" -= ItemJnlLine."Pmt. Discount Amount";
+                    ItemJnlLine."Entry Type"::Purchase:
+                        begin
+                            if ValueEntry.Inventoriable and not ValueEntry."Expected Cost" then
+                                ValueEntry."Cost Amount (Actual)" := CostAmt - ItemJnlLine."Pmt. Discount Amount";
+                            ValueEntry."Purchase Amount (Actual)" -= ItemJnlLine."Pmt. Discount Amount";
+                        end;
+                end;
 
         OnInitValueEntryOnBeforeRoundAmtValueEntry(ValueEntry, ItemJnlLine);
 

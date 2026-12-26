@@ -1442,6 +1442,30 @@ table 98 "General Ledger Setup"
             Caption = 'Use Concurrent Posting';
             ToolTip = 'Specifies whether to use concurrent posting when posting journals. Concurrent posting can reduce the time it takes to post journals by allowing multiple batches to be posted at the same time. Enabling this option requires additional configuration and setup, such as setting up a batch job to run the concurrent posting process and ensuring that your system has the necessary resources to support concurrent processing.';
         }
+        field(350; "Payment Discount Method"; Enum "Payment Discount Method")
+        {
+            Caption = 'Payment Discount Method';
+            Editable = false;
+            ToolTip = 'Specifies the payment discount method captured when new documents are initialized after global payment discount is configured.';
+        }
+        field(351; "Discount Combination"; Enum "Discount Combination")
+        {
+            Caption = 'Discount Combination';
+            Editable = false;
+            ToolTip = 'Specifies how line, invoice, and payment discounts are combined for newly initialized documents.';
+        }
+        field(352; "Global Discount Initialized"; Boolean)
+        {
+            Caption = 'Global Discount Initialized';
+            Editable = false;
+            ToolTip = 'Specifies whether the company data update has initialized the global payment discount setup from the effective legacy settings.';
+        }
+        field(353; "Global Discount Configured"; Boolean)
+        {
+            Caption = 'Global Discount Configured';
+            Editable = false;
+            ToolTip = 'Specifies whether a global payment discount method has been explicitly configured. Until then, new documents retain the effective legacy settings.';
+        }
 #if not CLEANSCHEMA30
         field(10500; "Threshold applies"; Boolean)
         {
@@ -1474,6 +1498,19 @@ table 98 "General Ledger Setup"
     {
     }
 
+    trigger OnModify()
+    begin
+        if ("Payment Discount Method" <> xRec."Payment Discount Method") or
+           ("Discount Combination" <> xRec."Discount Combination") or
+           ("Global Discount Configured" <> xRec."Global Discount Configured")
+        then
+            CheckGlobalPaymentDiscountReady();
+        if UseGlobalPaymentDiscountSetup() then begin
+            CheckGlobalPaymentDiscountConfiguration();
+            OnConfigureGlobalPaymentDiscount(Rec);
+        end;
+    end;
+
     var
         Dim: Record Dimension;
         GLEntry: Record "G/L Entry";
@@ -1493,6 +1530,7 @@ table 98 "General Ledger Setup"
         FeatureTelemetry: Codeunit "Feature Telemetry";
         ErrorMessage: Boolean;
         RecordHasBeenRead: Boolean;
+        GlobalDiscountNotReadyErr: Label 'Enable global payment discount and complete the company data update before configuring the payment discount method.';
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -1845,6 +1883,15 @@ table 98 "General Ledger Setup"
         exit(PaymentDiscountPolicy.ShouldCalculatePaymentDiscountOnLines(Rec));
     end;
 
+    procedure ShouldAdjustVATForPaymentDiscount(ContextID: Guid): Boolean
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.ShouldAdjustVATForPaymentDiscount(CapturedGLSetup));
+    end;
+
     procedure ShouldCalculatePaymentDiscountOnLines(ContextID: Guid): Boolean
     var
         CapturedGLSetup: Record "General Ledger Setup";
@@ -1913,12 +1960,70 @@ table 98 "General Ledger Setup"
         exit(PaymentDiscountPolicy.CalculatePaymentDiscountBase(Rec, GenJournalLine, VATAmountLCY));
     end;
 
+    procedure CalculatePaymentDiscountBase(ContextID: Guid; GenJournalLine: Record "Gen. Journal Line"; VATAmountLCY: Decimal): Decimal
+    var
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountPolicy: Interface "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy := GetPaymentDiscountPolicy(ContextID, CapturedGLSetup);
+        exit(PaymentDiscountPolicy.CalculatePaymentDiscountBase(CapturedGLSetup, GenJournalLine, VATAmountLCY));
+    end;
+
+    internal procedure UseGlobalPaymentDiscountSetup(): Boolean
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+    begin
+        exit("Global Discount Initialized" and "Global Discount Configured" and FeaturePaymentDiscount.IsEnabled());
+    end;
+
+    internal procedure ConfigureGlobalPaymentDiscount(Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
+    begin
+        CheckGlobalPaymentDiscountReady();
+        "Payment Discount Method" := Method;
+        "Discount Combination" := Combination;
+        "Global Discount Configured" := true;
+        CheckGlobalPaymentDiscountConfiguration();
+        OnConfigureGlobalPaymentDiscount(Rec);
+    end;
+
+    local procedure CheckGlobalPaymentDiscountReady()
+    var
+        FeaturePaymentDiscount: Codeunit "Feature - Payment Discount";
+    begin
+        if not "Global Discount Initialized" or not FeaturePaymentDiscount.IsEnabled() then
+            Error(GlobalDiscountNotReadyErr);
+    end;
+
+    internal procedure CheckGlobalPaymentDiscountConfiguration()
+    var
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+    begin
+        PaymentDiscountPolicy.CheckCombination("Payment Discount Method", "Discount Combination");
+        if "Payment Discount Method" = "Payment Discount Method"::"Deduct on Invoice Lines" then begin
+            TestField("Adjust for Payment Disc.", false);
+            TestField("VAT Tolerance %", 0);
+        end;
+    end;
+
     local procedure GetPaymentDiscountPolicy() PaymentDiscountPolicy: Interface "Payment Discount Policy"
     var
         DefaultPaymentDiscountPolicy: Codeunit "Payment Discount Policy";
     begin
+        if UseGlobalPaymentDiscountSetup() then
+            DefaultPaymentDiscountPolicy.SetConfiguration("Payment Discount Method", "Discount Combination");
         PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+        OnAfterSelectPaymentDiscountPolicy(Rec, PaymentDiscountPolicy);
         OnAfterGetPaymentDiscountPolicy(PaymentDiscountPolicy);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnConfigureGlobalPaymentDiscount(var GLSetup: Record "General Ledger Setup")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterSelectPaymentDiscountPolicy(GLSetup: Record "General Ledger Setup"; var PaymentDiscountPolicy: Interface "Payment Discount Policy")
+    begin
     end;
 
     local procedure GetPaymentDiscountPolicy(ContextID: Guid; var CapturedGLSetup: Record "General Ledger Setup") PaymentDiscountPolicy: Interface "Payment Discount Policy"

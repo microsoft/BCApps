@@ -15,6 +15,7 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
 {
     Access = Internal;
     Permissions = tabledata "Payment Discount Context" = ri,
+                  tabledata "General Ledger Setup" = rm,
                   tabledata "Sales Header" = rm,
                   tabledata "Purchase Header" = rm,
                   tabledata "Service Header" = rm,
@@ -25,7 +26,7 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
         TempDocumentEntry: Record "Document Entry" temporary;
         FeatureKeyTok: Label 'GlobalPaymentDiscount', Locked = true, MaxLength = 50;
         MigrationTagTok: Label 'MS-GlobalPaymentDiscount-OpenDocuments-20261226', Locked = true;
-        MigrationDescriptionTxt: Label 'Capture the effective legacy payment discount settings for existing sales, purchase, and service documents without recalculating amounts. Posted documents and archives are not changed.';
+        MigrationDescriptionTxt: Label 'Initialize company payment discount defaults and capture the effective legacy payment discount settings for existing sales, purchase, and service documents without recalculating amounts. Posted documents and archives are not changed.';
         MigrationInProgressErr: Label 'You cannot create a document while the global payment discount data update is running. Try again after the company data update has completed.';
         WrongCompanyErr: Label 'The payment discount data update must run in the company specified by the feature data update status.';
         MissingMigrationErr: Label 'Complete the company payment discount data update before enabling automatic context capture.';
@@ -83,7 +84,7 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
         GLSetup.Get();
         PaymentDiscountContextMgt.CheckLegacySetup(GLSetup);
         CountRecords();
-        exit(not UpgradeTag.HasUpgradeTag(GetMigrationTag()) or not TempDocumentEntry.IsEmpty());
+        exit(not GLSetup."Global Discount Initialized" or not UpgradeTag.HasUpgradeTag(GetMigrationTag()) or not TempDocumentEntry.IsEmpty());
     end;
 
     procedure ReviewData()
@@ -105,6 +106,7 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
 
     procedure AfterUpdate(FeatureDataUpdateStatus: Record "Feature Data Update Status")
     var
+        GLSetup: Record "General Ledger Setup";
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
         FeatureDataUpdateStatus.TestField("Feature Key", GetFeatureKey());
@@ -112,6 +114,8 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
             Error(WrongCompanyErr);
         if not UpgradeTag.HasUpgradeTag(GetMigrationTag()) then
             Error(MissingMigrationErr);
+        GLSetup.Get();
+        GLSetup.TestField("Global Discount Initialized", true);
     end;
 
     procedure GetTaskDescription() TaskDescription: Text
@@ -133,6 +137,10 @@ codeunit 359 "Feature - Payment Discount" implements "Feature Data Update"
         GLSetup.LockTable();
         GLSetup.Get();
         PaymentDiscountContextMgt.CheckLegacySetup(GLSetup);
+        if not GLSetup."Global Discount Initialized" then begin
+            PaymentDiscountContextMgt.InitializeGlobalSetup(GLSetup);
+            GLSetup.Modify();
+        end;
         SalesHeader.LockTable();
         PurchaseHeader.LockTable();
         ServiceHeader.LockTable();

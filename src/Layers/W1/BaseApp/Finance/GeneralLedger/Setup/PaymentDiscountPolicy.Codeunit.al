@@ -25,6 +25,15 @@ codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
         HasCapturedContext := true;
     end;
 
+    internal procedure SetConfiguration(Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
+    begin
+        CheckCombination(Method, Combination);
+        Clear(CapturedContext);
+        CapturedContext.Method := Method;
+        CapturedContext.Combination := Combination;
+        HasCapturedContext := true;
+    end;
+
     internal procedure UseInvoiceLineDiscountCalculation(ContextID: Guid; GLSetup: Record "General Ledger Setup") UseCalculation: Boolean
     var
         PaymentDiscountContext: Record "Payment Discount Context";
@@ -61,6 +70,8 @@ codeunit 352 "Payment Discount Policy" implements "Payment Discount Policy"
 
     procedure CheckPaymentDiscountPosting(GLSetup: Record "General Ledger Setup")
     begin
+        if ShouldCalculatePaymentDiscountOnLines(GLSetup) then
+            exit;
         GLSetup.TestField("Adjust for Payment Disc.", true);
     end;
 

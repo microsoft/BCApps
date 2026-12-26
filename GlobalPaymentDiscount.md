@@ -802,6 +802,46 @@ VAT/posting/ledger consumers or expose global setup controls. Default-off rollou
 and existing posting/historical guards remain unchanged. Compilation and financial
 runtime validation remain author-owned.
 
+### Shared VAT/posting/ledger and global setup source increment
+
+The app source now routes VAT recalculation, sales/purchase/service posting,
+invoice payment-discount accounts, item-charge value entries, and ledger
+discount initialization through the document's captured method. Zero net VAT
+groups are guarded, and temporary VAT recalculation rejects incompatible
+contexts before changing amounts. Existing Full VAT/Sales Tax distinctions,
+ES EC and legacy ledger rules, BE non-deductible VAT handling, and native
+country rounding/ACY/prepayment branches are retained. Native IT installment
+posting keeps its legacy ledger calculation and allocates explicitly global
+document/already-taken discounts across payment terms without duplicating totals.
+All affected physical country copies are integrated.
+
+General Ledger Setup now stores the selected method/combination and separate
+company-initialized and explicitly-configured markers. Company migration
+initializes defaults from the effective legacy policy without enabling a new
+calculation method. A feature-gated, atomic Configure Payment Discount dialog
+changes the method and combination together after company migration. Immediate
+deduction requires a nonblank combination, no payment-discount VAT adjustment,
+and zero VAT tolerance. ES native options are synchronized only after explicit
+global configuration.
+
+Only newly initialized documents capture configured choices. Existing
+documents, archives, posted records, and compatible copies retain their immutable
+snapshots after setup changes or feature disablement. An additional immutable
+profile marker distinguishes new global accounting behavior from legacy ES
+purchase/service reporting. No current setup is stamped onto legacy history.
+
+Ten focused regression sources cover configuration readiness/validation,
+idempotent legacy initialization, new-document-only capture, VAT recalculation
+and mixed-context rejection, sales/purchase VAT groups and immediate ledger
+posting, and zero-net service posting. The copy/setup-drift regression now
+accepts compatible captured contexts independently of live setup.
+
+This is source implementation, not release or financial-runtime acceptance.
+Compilation and runtime validation remain author-owned. The default-off platform
+`GlobalPaymentDiscount` key is supplied in a separate PR; the app does not insert
+it. Automatic correction/cancellation of legacy history without a snapshot
+continues to fail explicitly, pending a separately validated historical adapter.
+
 ## Goals and boundaries
 
 - Make the existing W1, BE, and ES calculation behaviors available through

@@ -2017,6 +2017,7 @@ codeunit 80 "Sales-Post"
         OriginalAmt: Decimal;
         OriginalDiscountAmt: Decimal;
         OriginalQty: Decimal;
+        PaymentDiscountToDeduct: Decimal;
         SignFactor: Integer;
         IsHandled: Boolean;
     begin
@@ -2070,24 +2071,37 @@ codeunit 80 "Sales-Post"
             ItemJnlLine2.Amount / ItemJnlLine2."Invoiced Qty. (Base)", GLSetup."Unit-Amount Rounding Precision");
         ItemJnlLine2."Applies-to Entry" := ItemJnlLine2."Item Shpt. Entry No.";
 
+        if GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID") then
+            PaymentDiscountToDeduct := ItemChargeSalesLine."Pmt. Discount Amount";
         if SalesHeader."Currency Code" <> '' then
             ItemJnlLine2."Discount Amount" := Round(
                 CurrExchRate.ExchangeAmtFCYToLCY(
                   SalesHeader.GetUseDate(), SalesHeader."Currency Code",
-                  (ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Line Discount Amount") *
+                  (ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Line Discount Amount" + PaymentDiscountToDeduct) *
                   ItemJnlLine2."Invoiced Qty. (Base)" / ItemChargeSalesLine."Quantity (Base)" *
                   TempItemChargeAssgntSales."Qty. to Handle" / QtyToInvoice,
                   SalesHeader."Currency Factor"),
                 GLSetup."Amount Rounding Precision")
         else
             ItemJnlLine2."Discount Amount" := Round(
-                (ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Line Discount Amount") *
+                (ItemChargeSalesLine."Inv. Discount Amount" + ItemChargeSalesLine."Line Discount Amount" + PaymentDiscountToDeduct) *
                 ItemJnlLine2."Invoiced Qty. (Base)" / ItemChargeSalesLine."Quantity (Base)" *
                 TempItemChargeAssgntSales."Qty. to Handle" / QtyToInvoice,
                 GLSetup."Amount Rounding Precision");
 
-        if SalesLine.IsCreditDocType() then
+        ItemJnlLine2."Pmt. Discount Amount" :=
+            PaymentDiscountToDeduct * ItemJnlLine2."Invoiced Qty. (Base)" / ItemChargeSalesLine."Quantity (Base)" *
+            TempItemChargeAssgntSales."Qty. to Assign" / QtyToInvoice;
+        if PaymentDiscountContextMgt.IsGlobalCalculation(SalesHeader."Payment Discount Context ID") then
+            if SalesHeader."Currency Code" <> '' then
+                ItemJnlLine2."Pmt. Discount Amount" := Round(
+                    CurrExchRate.ExchangeAmtFCYToLCY(
+                        SalesHeader.GetUseDate(), SalesHeader."Currency Code", ItemJnlLine2."Pmt. Discount Amount", SalesHeader."Currency Factor"),
+                    GLSetup."Amount Rounding Precision");
+        if SalesLine.IsCreditDocType() then begin
             ItemJnlLine2."Discount Amount" := -ItemJnlLine2."Discount Amount";
+            ItemJnlLine2."Pmt. Discount Amount" := -ItemJnlLine2."Pmt. Discount Amount";
+        end;
         ItemJnlLine2."Shortcut Dimension 1 Code" := ItemChargeSalesLine."Shortcut Dimension 1 Code";
         ItemJnlLine2."Shortcut Dimension 2 Code" := ItemChargeSalesLine."Shortcut Dimension 2 Code";
         ItemJnlLine2."Dimension Set ID" := ItemChargeSalesLine."Dimension Set ID";
@@ -3390,6 +3404,8 @@ codeunit 80 "Sales-Post"
         DivideFactor: Decimal;
         CurrencyFactor: Decimal;
         FullGST: Boolean;
+        LineAmountForVAT: Decimal;
+        VATLineAmountForVAT: Decimal;
         IsHandled: Boolean;
     begin
         GLSetup.Get();
@@ -3452,16 +3468,21 @@ codeunit 80 "Sales-Post"
 
             IsHandled := false;
             OnDivideAmountOnBeforeUpdateTempVATAmountLineRemainder(SalesLine, SalesHeader, TempVATAmountLine, TempVATAmountLineRemainder, Currency, IsHandled);
+            DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
+            LineAmountForVAT := DiscountGLSetup.CalculateLineAmountForVAT(
+                SalesHeader."Payment Discount Context ID", SalesLine.CalcLineAmount(), SalesLine."Pmt. Discount Amount");
+            VATLineAmountForVAT := DiscountGLSetup.CalculateLineAmountForVAT(
+                SalesHeader."Payment Discount Context ID", TempVATAmountLine.CalcLineAmount(), TempVATAmountLine."Pmt. Discount Amount");
             if not IsHandled then
                 if SalesHeader."Prices Including VAT" then begin
-                    if (TempVATAmountLine.CalcLineAmount() = 0) or (SalesLine."Line Amount" = 0) then begin
+                    if (VATLineAmountForVAT = 0) or (SalesLine."Line Amount" = 0) then begin
                         TempVATAmountLineRemainder."VAT Amount" := 0;
                         TempVATAmountLineRemainder."Amount Including VAT" := 0;
                     end else begin
                         TempVATAmountLineRemainder."VAT Amount" +=
-                            TempVATAmountLine."VAT Amount" * SalesLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                            TempVATAmountLine."VAT Amount" * LineAmountForVAT / VATLineAmountForVAT;
                         TempVATAmountLineRemainder."Amount Including VAT" +=
-                            TempVATAmountLine."Amount Including VAT" * SalesLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                            TempVATAmountLine."Amount Including VAT" * LineAmountForVAT / VATLineAmountForVAT;
                     end;
                     if SalesLine."Line Discount %" <> 100 then
                         SalesLine."Amount Including VAT" :=
@@ -3494,7 +3515,7 @@ codeunit 80 "Sales-Post"
                         SalesLine.Amount := 0;
                         SalesLine."VAT Base Amount" := 0;
                     end else begin
-                        SalesLine.Amount := SalesLine.CalcLineAmount();
+                        SalesLine.Amount := LineAmountForVAT;
                         DivideFactor := Round(SalesLineQty / SalesLine.Quantity);
                         SalesLine."Prepmt. Line Amount" := Round(SalesLine."Prepmt. Line Amount" * DivideFactor, Currency."Amount Rounding Precision");
                         SalesLine."Prepmt. Amt. Inv." := Round(SalesLine."Prepmt. Amt. Inv." * DivideFactor, Currency."Amount Rounding Precision");
@@ -3505,7 +3526,7 @@ codeunit 80 "Sales-Post"
                             SalesLine."VAT Base Amount" := TempVATAmountLine."VAT Base"
                         else
                             CalcVATBaseAmount(SalesHeader, SalesLine, TempVATAmountLine, TempVATAmountLineRemainder);
-                        if TempVATAmountLine."VAT Base" = 0 then begin
+                        if (TempVATAmountLine."VAT Base" = 0) or (VATLineAmountForVAT = 0) then begin
                             TempVATAmountLineRemainder."VAT Amount" := 0;
                             TempVATAmountLineRemainder."VAT Amount (ACY)" := 0;
                         end else
@@ -3518,9 +3539,9 @@ codeunit 80 "Sales-Post"
                                     (TempVATAmountLine."Line Amount" - SalesLine."Inv. Discount Amount");
                             end else begin
                                 TempVATAmountLineRemainder."VAT Amount" +=
-                                    TempVATAmountLine."VAT Amount" * SalesLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                                    TempVATAmountLine."VAT Amount" * LineAmountForVAT / VATLineAmountForVAT;
                                 TempVATAmountLineRemainder."VAT Amount (ACY)" +=
-                          TempVATAmountLine."VAT Amount (ACY)" * SalesLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                          TempVATAmountLine."VAT Amount (ACY)" * LineAmountForVAT / VATLineAmountForVAT;
                             end;
                         if SalesLine."Line Discount %" <> 100 then
                             SalesLine."Amount Including VAT" :=

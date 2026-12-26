@@ -76,7 +76,7 @@ codeunit 10789 "Service Posting Subscr. ES"
     begin
         GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
-           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
+           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID")
         then
             if (ServiceHeader."Payment Terms Code" <> '') and (ServiceHeader."Document Date" <> 0D) then begin
                 PaymentTerms.Get(ServiceHeader."Payment Terms Code");
@@ -241,7 +241,7 @@ codeunit 10789 "Service Posting Subscr. ES"
     begin
         GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
-           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
+           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID")
         then
             if (ServiceHeader."Payment Terms Code" <> '') and (ServiceHeader."Document Date" <> 0D) then begin
                 PaymentTerms.Get(ServiceHeader."Payment Terms Code");
@@ -293,11 +293,15 @@ codeunit 10789 "Service Posting Subscr. ES"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Serv-Amounts Mgt.", 'OnDivideAmountOnAfterCalcRemainderVATAmount', '', true, true)]
     local procedure OnDivideAmountOnAfterCalcRemainderVATAmount(var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; var ServiceLine: Record "Service Line"; var TempVATAmountLine: Record "VAT Amount Line" temporary)
+    var
+        GLSetup: Record "General Ledger Setup";
     begin
         TempVATAmountLineRemainder."EC Amount" +=
             TempVATAmountLine."EC Amount" *
-            (ServiceLine.CalcLineAmount() - ServiceLine."Pmt. Discount Amount") /
-            (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+            GLSetup.CalculateLineAmountForVAT(
+                TempVATAmountLine."Payment Discount Context ID", ServiceLine.CalcLineAmount(), ServiceLine."Pmt. Discount Amount") /
+            GLSetup.CalculateLineAmountForVAT(
+                TempVATAmountLine."Payment Discount Context ID", TempVATAmountLine.CalcLineAmount(), TempVATAmountLine."Pmt. Discount Amount");
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Serv-Amounts Mgt.", 'OnDivideAmountOnAfterCalcServiceLineAmountIncludingVAT', '', true, true)]
@@ -314,10 +318,14 @@ codeunit 10789 "Service Posting Subscr. ES"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Serv-Amounts Mgt.", 'OnDivideAmountOnAfterCalcVATAmountLineRemainder', '', true, true)]
     local procedure OnDivideAmountOnAfterCalcVATAmountLineRemainder(var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; var TempVATAmountLine: Record "VAT Amount Line" temporary; var ServiceLine: Record "Service Line")
+    var
+        GLSetup: Record "General Ledger Setup";
     begin
         TempVATAmountLineRemainder."EC Amount" +=
             TempVATAmountLine."EC Amount" *
-            (ServiceLine.CalcLineAmount() - ServiceLine."Pmt. Discount Amount") /
-            (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+            GLSetup.CalculateLineAmountForVAT(
+                TempVATAmountLine."Payment Discount Context ID", ServiceLine.CalcLineAmount(), ServiceLine."Pmt. Discount Amount") /
+            GLSetup.CalculateLineAmountForVAT(
+                TempVATAmountLine."Payment Discount Context ID", TempVATAmountLine.CalcLineAmount(), TempVATAmountLine."Pmt. Discount Amount");
     end;
 }

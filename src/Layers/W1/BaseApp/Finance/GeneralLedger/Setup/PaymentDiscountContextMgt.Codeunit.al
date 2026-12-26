@@ -28,20 +28,27 @@ codeunit 354 "Payment Discount Context Mgt."
         ContextLockedErr: Label 'A captured payment discount context cannot be changed.';
         MissingContextErr: Label 'Payment discount context %1 does not exist. Complete the document context initialization or migration before processing the document.', Comment = '%1 = Payment discount context ID';
         CopyContextMismatchErr: Label 'The source and target documents have incompatible payment discount contexts. Select Recalculate Lines to copy using the target document''s locked context.';
-        CapturedSetupMismatchErr: Label 'The current payment discount setup differs from the document''s captured context. This operation is not supported until its calculation path can use the captured setup.';
         RestoreContextMismatchErr: Label 'The archived and current documents have incompatible payment discount contexts. Restore cannot replace the current document''s locked context.';
         LegacyHistoryContinuationErr: Label 'The historical document has no captured payment discount context. Automatic correction or cancellation is not supported while global payment discount is enabled. Use an initialized target and explicit Recalculate Lines in Copy Document instead.';
         MixedVATContextsErr: Label 'The VAT amount lines have incompatible payment discount contexts. Calculate VAT amount lines for one document at a time.';
 
     procedure CreateContext(GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination"): Guid
+    begin
+        exit(CreateContext(GLSetup, Method, Combination, false));
+    end;
+
+    local procedure CreateContext(GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination"; GlobalCalculationSelected: Boolean): Guid
     var
         PaymentDiscountContext: Record "Payment Discount Context";
     begin
         CheckContextConfiguration(Method, Combination);
+        if GlobalCalculationSelected then
+            GLSetup.CheckGlobalPaymentDiscountConfiguration();
 
         PaymentDiscountContext.ID := CreateGuid();
         PaymentDiscountContext.Method := Method;
         PaymentDiscountContext.Combination := Combination;
+        PaymentDiscountContext."Global Calculation Selected" := GlobalCalculationSelected;
         PaymentDiscountContext."Pmt. Disc. Excl. VAT" := GLSetup."Pmt. Disc. Excl. VAT";
         PaymentDiscountContext."Adjust for Payment Disc." := GLSetup."Adjust for Payment Disc.";
         PaymentDiscountContext."VAT Tolerance %" := GLSetup."VAT Tolerance %";
@@ -59,6 +66,32 @@ codeunit 354 "Payment Discount Context Mgt."
         exit(CreateContext(GLSetup, Method, Combination));
     end;
 
+    procedure InitializeGlobalSetup(var GLSetup: Record "General Ledger Setup")
+    var
+        Method: Enum "Payment Discount Method";
+        Combination: Enum "Discount Combination";
+    begin
+        if GLSetup."Global Discount Initialized" then
+            exit;
+        ResolveLegacySetup(GLSetup, Method, Combination);
+        CheckContextConfiguration(Method, Combination);
+        GLSetup."Payment Discount Method" := Method;
+        GLSetup."Discount Combination" := Combination;
+        GLSetup."Global Discount Initialized" := true;
+        GLSetup."Global Discount Configured" := false;
+    end;
+
+    procedure IsGlobalCalculation(ContextID: Guid): Boolean
+    var
+        PaymentDiscountContext: Record "Payment Discount Context";
+    begin
+        if IsNullGuid(ContextID) then
+            exit(false);
+        CheckContextChange(ContextID, ContextID);
+        PaymentDiscountContext.Get(ContextID);
+        exit(PaymentDiscountContext."Global Calculation Selected");
+    end;
+
     procedure CheckCopyContext(FromContextID: Guid; ToContextID: Guid; RecalculateLines: Boolean) RecalculationRequired: Boolean
     begin
         if IsNullGuid(FromContextID) and IsNullGuid(ToContextID) then
@@ -70,8 +103,6 @@ codeunit 354 "Payment Discount Context Mgt."
         if RecalculationRequired and not RecalculateLines then
             Error(CopyContextMismatchErr);
 
-        // Legacy copy paths still read live setup, even when copying without recalculation.
-        CheckCurrentSetup(ToContextID);
     end;
 
     procedure CheckLegacySetup(GLSetup: Record "General Ledger Setup")
@@ -98,7 +129,6 @@ codeunit 354 "Payment Discount Context Mgt."
         CheckContextChange(ToContextID, ToContextID);
         if not RecalculateLines then
             Error(CopyContextMismatchErr);
-        CheckCurrentSetup(ToContextID);
         exit(true);
     end;
 
@@ -111,7 +141,6 @@ codeunit 354 "Payment Discount Context Mgt."
         if not ContextsAreCompatible(ArchivedContextID, CurrentContextID) then
             Error(RestoreContextMismatchErr);
 
-        CheckCurrentSetup(CurrentContextID);
     end;
 
     procedure CheckArchivedContextChange(ContextID: Guid; PreviousContextID: Guid)
@@ -129,9 +158,6 @@ codeunit 354 "Payment Discount Context Mgt."
     procedure CheckSalesPostingContext(SalesHeader: Record "Sales Header")
     begin
         CheckSalesHeader(SalesHeader);
-        // Legacy posting still reads live setup; do not stamp a context that does not describe that setup.
-        if not IsNullGuid(SalesHeader."Payment Discount Context ID") then
-            CheckCurrentSetup(SalesHeader."Payment Discount Context ID");
     end;
 
     procedure CheckSalesPostingContext(SalesHeader: Record "Sales Header"; PostedContextID: Guid)
@@ -149,9 +175,6 @@ codeunit 354 "Payment Discount Context Mgt."
     procedure CheckPurchasePostingContext(PurchaseHeader: Record "Purchase Header")
     begin
         CheckPurchaseHeader(PurchaseHeader);
-        // Legacy posting still reads live setup; do not stamp a context that does not describe that setup.
-        if not IsNullGuid(PurchaseHeader."Payment Discount Context ID") then
-            CheckCurrentSetup(PurchaseHeader."Payment Discount Context ID");
     end;
 
     procedure CheckPurchasePostingContext(PurchaseHeader: Record "Purchase Header"; PostedContextID: Guid)
@@ -173,8 +196,6 @@ codeunit 354 "Payment Discount Context Mgt."
         // Service posting uses temporary source buffers; still check the persisted reference.
         PostingServiceHeader := ServiceHeader;
         CheckServiceHeader(PostingServiceHeader);
-        if not IsNullGuid(ServiceHeader."Payment Discount Context ID") then
-            CheckCurrentSetup(ServiceHeader."Payment Discount Context ID");
     end;
 
     procedure CheckServicePostingContext(ServiceHeader: Record "Service Header"; PostedContextID: Guid)
@@ -201,15 +222,18 @@ codeunit 354 "Payment Discount Context Mgt."
         GLSetup."Pmt. Disc. Excl. VAT" := PaymentDiscountContext."Pmt. Disc. Excl. VAT";
         GLSetup."Adjust for Payment Disc." := PaymentDiscountContext."Adjust for Payment Disc.";
         GLSetup."VAT Tolerance %" := PaymentDiscountContext."VAT Tolerance %";
+        GLSetup."Payment Discount Method" := PaymentDiscountContext.Method;
+        GLSetup."Discount Combination" := PaymentDiscountContext.Combination;
+        GLSetup."Global Discount Configured" := PaymentDiscountContext."Global Calculation Selected";
         OnAfterApplyToSetup(PaymentDiscountContext, GLSetup);
     end;
 
-    // Callers supply effective legacy inputs before calculation and persist the header themselves.
+    // Callers supply setup before calculation and persist the header themselves.
     // Repeated InitRecord calls must not refresh an existing snapshot.
     procedure InitializeSalesHeader(var SalesHeader: Record "Sales Header"; GLSetup: Record "General Ledger Setup")
     begin
         CheckSalesHeader(SalesHeader);
-        InitializeLegacyContext(SalesHeader."Payment Discount Context ID", GLSetup);
+        InitializeCurrentContext(SalesHeader."Payment Discount Context ID", GLSetup);
     end;
 
     procedure InitializeSalesHeader(var SalesHeader: Record "Sales Header"; GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
@@ -221,7 +245,7 @@ codeunit 354 "Payment Discount Context Mgt."
     procedure InitializePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; GLSetup: Record "General Ledger Setup")
     begin
         CheckPurchaseHeader(PurchaseHeader);
-        InitializeLegacyContext(PurchaseHeader."Payment Discount Context ID", GLSetup);
+        InitializeCurrentContext(PurchaseHeader."Payment Discount Context ID", GLSetup);
     end;
 
     procedure InitializePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
@@ -233,7 +257,7 @@ codeunit 354 "Payment Discount Context Mgt."
     procedure InitializeServiceHeader(var ServiceHeader: Record "Service Header"; GLSetup: Record "General Ledger Setup")
     begin
         CheckServiceHeader(ServiceHeader);
-        InitializeLegacyContext(ServiceHeader."Payment Discount Context ID", GLSetup);
+        InitializeCurrentContext(ServiceHeader."Payment Discount Context ID", GLSetup);
     end;
 
     procedure InitializeServiceHeader(var ServiceHeader: Record "Service Header"; GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
@@ -338,30 +362,12 @@ codeunit 354 "Payment Discount Context Mgt."
         ToContext.Get(ToContextID);
         ApplyToSetup(FromContextID, FromGLSetup);
         ApplyToSetup(ToContextID, ToGLSetup);
-        if (FromContext.Method <> ToContext.Method) or (FromContext.Combination <> ToContext.Combination) then
+        if (FromContext.Method <> ToContext.Method) or (FromContext.Combination <> ToContext.Combination) or
+           (FromContext."Global Calculation Selected" <> ToContext."Global Calculation Selected")
+        then
             exit(false);
 
         exit(DiscountSetupsAreCompatible(FromGLSetup, ToGLSetup));
-    end;
-
-    local procedure CheckCurrentSetup(ContextID: Guid)
-    var
-        PaymentDiscountContext: Record "Payment Discount Context";
-        GLSetup: Record "General Ledger Setup";
-        CapturedGLSetup: Record "General Ledger Setup";
-        Method: Enum "Payment Discount Method";
-        Combination: Enum "Discount Combination";
-    begin
-        PaymentDiscountContext.Get(ContextID);
-        GLSetup.Get();
-        CapturedGLSetup := GLSetup;
-        ApplyToSetup(ContextID, CapturedGLSetup);
-        ResolveLegacySetup(GLSetup, Method, Combination);
-        if (Method <> PaymentDiscountContext.Method) or
-           (Combination <> PaymentDiscountContext.Combination) or
-           not DiscountSetupsAreCompatible(GLSetup, CapturedGLSetup)
-        then
-            Error(CapturedSetupMismatchErr);
     end;
 
     local procedure DiscountSetupsAreCompatible(FirstGLSetup: Record "General Ledger Setup"; SecondGLSetup: Record "General Ledger Setup") Compatible: Boolean
@@ -383,14 +389,17 @@ codeunit 354 "Payment Discount Context Mgt."
         OnAfterResolveLegacySetup(GLSetup, Method, Combination);
     end;
 
-    local procedure InitializeLegacyContext(var ContextID: Guid; GLSetup: Record "General Ledger Setup")
+    local procedure InitializeCurrentContext(var ContextID: Guid; GLSetup: Record "General Ledger Setup")
     begin
         if not IsNullGuid(ContextID) then begin
             CheckContextChange(ContextID, ContextID);
             exit;
         end;
 
-        ContextID := CreateLegacyContext(GLSetup);
+        if GLSetup.UseGlobalPaymentDiscountSetup() then
+            ContextID := CreateContext(GLSetup, GLSetup."Payment Discount Method", GLSetup."Discount Combination", true)
+        else
+            ContextID := CreateLegacyContext(GLSetup);
     end;
 
     local procedure InitializeContext(var ContextID: Guid; GLSetup: Record "General Ledger Setup"; Method: Enum "Payment Discount Method"; Combination: Enum "Discount Combination")
@@ -859,8 +868,6 @@ codeunit 354 "Payment Discount Context Mgt."
             Error(MissingContextErr, SourceContextID);
         CheckContextChange(SourceContextID, SourceContextID);
         CheckContextChange(SourceContextID, TargetContextID);
-        if not IsNullGuid(SourceContextID) then
-            CheckCurrentSetup(SourceContextID);
         TargetContextID := SourceContextID;
     end;
 

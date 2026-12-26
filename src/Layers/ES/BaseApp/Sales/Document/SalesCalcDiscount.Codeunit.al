@@ -528,7 +528,6 @@ codeunit 60 "Sales-Calc. Discount"
     [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnSumVATAmountLineOnBeforeModify', '', false, false)]
     local procedure OnSumVATAmountLineOnBeforeModify(var SalesLine: Record "Sales Line"; var VATAmountLine: Record "VAT Amount Line")
     begin
-        VATAmountLine."Pmt. Discount Amount" += SalesLine."Pmt. Discount Amount";
         VATAmountLine."EC Difference" += SalesLine."EC Difference";
     end;
 }

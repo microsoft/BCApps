@@ -615,6 +615,17 @@ table 312 "Purchases & Payables Setup"
         exit(DiscountPostingSetup.ShouldPostPaymentDiscount(Rec));
     end;
 
+    procedure ShouldPostPaymentDiscount(ContextID: Guid): Boolean
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        if IsNullGuid(ContextID) then
+            exit(ShouldPostPaymentDiscount());
+        if not GLSetup.ShouldCalculatePaymentDiscountOnLines(ContextID) then
+            exit(false);
+        exit(("Discount Posting" = "Discount Posting"::"All Discounts") or ShouldPostPaymentDiscount());
+    end;
+
     local procedure GetDiscountPostingSetup() DiscountPostingSetup: Interface "Purchase Discount Posting"
     var
         PurchDiscountPosting: Codeunit "Purch. Discount Posting";
