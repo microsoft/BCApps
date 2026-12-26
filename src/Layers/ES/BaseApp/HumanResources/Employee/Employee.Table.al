@@ -1,4 +1,4 @@
-// ------------------------------------------------------------------------------------------------
+﻿// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -49,21 +49,27 @@ table 5200 Employee
                 end;
             end;
         }
-        field(2; Name; Text[30])
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        field(10703; Name; Text[30])
         {
             Caption = 'Name';
             ToolTip = 'Specifies the employee''s first name.';
         }
-        field(3; "Second Family Name"; Text[30])
+        field(10704; "Second Family Name"; Text[30])
         {
             Caption = 'Second Family Name';
             ToolTip = 'Specifies the employee''s middle name.';
         }
-        field(4; "First Family Name"; Text[30])
+        field(10705; "First Family Name"; Text[30])
         {
             Caption = 'First Family Name';
             ToolTip = 'Specifies the employee''s last name.';
         }
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
         field(5; Initials; Text[30])
         {
             Caption = 'Initials';
@@ -452,14 +458,14 @@ table 5200 Employee
         field(57; "Bank Account No."; Text[30])
         {
             Caption = 'Bank Account No.';
-            MaskType = Concealed;
             ToolTip = 'Specifies the number used by the bank for the bank account.';
+            MaskType = Concealed;
         }
         field(58; IBAN; Code[50])
         {
             Caption = 'IBAN';
-            MaskType = Concealed;
             ToolTip = 'Specifies the bank account''s international bank account number.';
+            MaskType = Concealed;
 
             trigger OnValidate()
             var
