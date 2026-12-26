@@ -940,7 +940,7 @@ table 7311 "Warehouse Journal Line"
             ReservEntry.SetSourceFilter("Source Type", "Source Subtype", "Journal Template Name", "Source Line No.", true);
             ReservEntry.SetSourceFilter("Journal Batch Name", 0);
         end;
-        ReservEntry.SetTrackingFilterFromWhseJnlLine(WhseJnlLine);
+        ReservEntry.SetTrackingFilterFromWhseJnlLine(Rec);
         if ReservEntry.FindFirst() then
             exit(ReservEntry."Quantity (Base)");
         exit("Qty. (Base)");
