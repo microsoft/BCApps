@@ -234,6 +234,7 @@ report 29 "Export Acc. Sched. to Excel"
           RowNo, AccSchedLine.GetFilter("Cash Flow Forecast Filter"), AccSchedLine.FieldCaption("Cash Flow Forecast Filter"),
           '', TempExcelBuffer."Cell Type"::Text);
 
+        OnPopulateExcelBufferOnBeforeGetIntroductoryParagraph(TempExcelBuffer, RowNo, AccSchedLine);
         IntroductionParagraph := FinancialReport.GetIntroductoryParagraph();
         if IntroductionParagraph <> '' then begin
             RowNo += 1;
@@ -579,6 +580,11 @@ report 29 "Export Acc. Sched. to Excel"
     /// <param name="AccScheduleLine">Account schedule line record with applied filters</param>
     [IntegrationEvent(false, false)]
     local procedure OnIntegerOnAfterGetRecordOnAfterAccSchedLineSetFilter(var AccScheduleLine: Record "Acc. Schedule Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPopulateExcelBufferOnBeforeGetIntroductoryParagraph(var TempExcelBuffer: Record "Excel Buffer" temporary; var RowNumber: Integer; var AccScheduleLine: Record "Acc. Schedule Line")
     begin
     end;
 }
