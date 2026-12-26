@@ -6,9 +6,11 @@ namespace Microsoft.Sales.Posting;
 
 using Microsoft.Finance.Analysis;
 using Microsoft.Foundation.BatchProcessing;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Intercompany.Outbox;
 using Microsoft.Inventory.Analysis;
 using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
 using Microsoft.Sales.Setup;
 using System.Automation;
 using System.Threading;
@@ -165,6 +167,128 @@ codeunit 1371 "Sales Batch Post Mgt."
         BatchProcessingMgt.BatchProcess(RecRef);
 
         RecRef.SetTable(SalesHeader);
+    end;
+
+    internal procedure GetPostingOrder(var SalesHeader: Record "Sales Header"; UseBatchParameters: Boolean; var PostingOrder: List of [RecordId])
+    var
+        SalesHeaderToSort: Record "Sales Header";
+        TempSalesInvoiceHeader: Record "Sales Invoice Header" temporary;
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        SortedRecordId: RecordId;
+        DateOrderedPositions: List of [Integer];
+        DateOrderedRecordIds: Dictionary of [Code[20], RecordId];
+        ReplacePostingDate: Boolean;
+        EffectivePostingDate: Date;
+        PositionIndex: Integer;
+        OrderChanged: Boolean;
+    begin
+        Clear(PostingOrder);
+        SalesHeaderToSort.Copy(SalesHeader);
+        if not SalesHeaderToSort.FindSet() then
+            exit;
+
+        SalesReceivablesSetup.Get();
+        repeat
+            PostingOrder.Add(SalesHeaderToSort.RecordId());
+            if RequiresDateOrderedPosting(SalesHeaderToSort, SalesReceivablesSetup) then begin
+                EffectivePostingDate := SalesHeaderToSort."Posting Date";
+                if UseBatchParameters then begin
+                    Clear(ReplacePostingDate);
+                    BatchProcessingMgt.GetBooleanParameter(SalesHeaderToSort.RecordId(), Enum::"Batch Posting Parameter Type"::"Replace Posting Date", ReplacePostingDate);
+                    if ReplacePostingDate then begin
+                        Clear(EffectivePostingDate);
+                        BatchProcessingMgt.GetDateParameter(SalesHeaderToSort.RecordId(), Enum::"Batch Posting Parameter Type"::"Posting Date", EffectivePostingDate);
+                        // The deferral confirmation can leave subsequent documents on their original dates.
+                        // Preserve the existing order when the effective dates cannot be known before posting.
+                        if (EffectivePostingDate <> SalesHeaderToSort."Posting Date") and SalesHeaderToSort.DeferralHeadersExist() then begin
+                            Clear(PostingOrder);
+                            exit;
+                        end;
+                    end;
+                end;
+
+                // Use the posted invoice header's existing date key as an in-memory sort buffer.
+                // The number stored here is the draft invoice number, not an allocated posting number.
+                TempSalesInvoiceHeader.Init();
+                TempSalesInvoiceHeader."No." := SalesHeaderToSort."No.";
+                TempSalesInvoiceHeader."Posting Date" := EffectivePostingDate;
+                TempSalesInvoiceHeader.Insert();
+                DateOrderedRecordIds.Add(SalesHeaderToSort."No.", SalesHeaderToSort.RecordId());
+                DateOrderedPositions.Add(PostingOrder.Count());
+            end;
+        until SalesHeaderToSort.Next() = 0;
+
+        if DateOrderedPositions.Count() < 2 then begin
+            Clear(PostingOrder);
+            exit;
+        end;
+
+        // Only replace the positions occupied by date-ordered invoices, leaving other documents in place.
+        // The primary key ("No.") is appended to the posting date key as the tie-breaker.
+        TempSalesInvoiceHeader.SetCurrentKey("Posting Date");
+        PositionIndex := 0;
+        TempSalesInvoiceHeader.FindSet();
+        repeat
+            PositionIndex += 1;
+            SortedRecordId := DateOrderedRecordIds.Get(TempSalesInvoiceHeader."No.");
+            if PostingOrder.Get(DateOrderedPositions.Get(PositionIndex)) <> SortedRecordId then
+                OrderChanged := true;
+            PostingOrder.Set(DateOrderedPositions.Get(PositionIndex), SortedRecordId);
+        until TempSalesInvoiceHeader.Next() = 0;
+
+        if not OrderChanged then
+            Clear(PostingOrder);
+    end;
+
+    local procedure RequiresDateOrderedPosting(SalesHeader: Record "Sales Header"; SalesReceivablesSetup: Record "Sales & Receivables Setup"): Boolean
+    var
+        ShipmentNoSeries: Code[20];
+    begin
+        if SalesHeader."Document Type" <> SalesHeader."Document Type"::Invoice then
+            exit(false);
+
+        if UsesDateOrderedPostingNo(SalesHeader, SalesReceivablesSetup."Posted Invoice Nos.") then
+            exit(true);
+
+        // Sales-Post sets Ship to true for invoices, independently of the batch Ship parameter.
+        if not SalesReceivablesSetup."Shipment on Invoice" or (SalesHeader."Shipping No." <> '') then
+            exit(false);
+
+        ShipmentNoSeries := SalesHeader."Shipping No. Series";
+        if ShipmentNoSeries = '' then
+            ShipmentNoSeries := SalesReceivablesSetup."Posted Shipment Nos.";
+
+        exit(IsDateOrderedSeries(ShipmentNoSeries));
+    end;
+
+    local procedure UsesDateOrderedPostingNo(SalesHeader: Record "Sales Header"; DefaultPostingNoSeries: Code[20]): Boolean
+    var
+        PostingNoSeries: Code[20];
+    begin
+        if SalesHeader."Posting No." <> '' then
+            exit(false);
+
+        PostingNoSeries := SalesHeader."Posting No. Series";
+        if (PostingNoSeries = '') and (SalesHeader."No. Series" <> '') then
+            PostingNoSeries := DefaultPostingNoSeries;
+
+        if (PostingNoSeries = '') or (PostingNoSeries = SalesHeader."No. Series") then
+            exit(false);
+
+        exit(IsDateOrderedSeries(PostingNoSeries));
+    end;
+
+    local procedure IsDateOrderedSeries(NoSeriesCode: Code[20]): Boolean
+    var
+        NoSeries: Record "No. Series";
+    begin
+        // Missing or invalid series must still be handled by the normal posting validation.
+        if NoSeriesCode = '' then
+            exit(false);
+        if not NoSeries.Get(NoSeriesCode) then
+            exit(false);
+
+        exit(NoSeries."Date Order");
     end;
 
     local procedure GetICBatchFileName() Result: Text
@@ -378,6 +502,18 @@ codeunit 1371 "Sales Batch Post Mgt."
                 ReleaseSalesDoc.PerformManualReopen(SalesHeader);
                 ManualReopen := true;
             end;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Batch Processing Mgt.", 'OnGetBatchProcessingOrder', '', false, false)]
+    local procedure GetBatchProcessingOrder(RecRef: RecordRef; ProcessingCodeunitID: Integer; var ProcessingOrder: List of [RecordId])
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        if (RecRef.Number() <> Database::"Sales Header") or (ProcessingCodeunitID <> Codeunit::"Sales-Post") then
+            exit;
+
+        RecRef.SetTable(SalesHeader);
+        GetPostingOrder(SalesHeader, true, ProcessingOrder);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Batch Processing Mgt.", 'OnBeforeBatchProcessing', '', false, false)]

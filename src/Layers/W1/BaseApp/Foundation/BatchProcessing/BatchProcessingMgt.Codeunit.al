@@ -83,7 +83,9 @@ codeunit 1380 "Batch Processing Mgt."
         ErrorMessageMgt: Codeunit "Error Message Management";
         ErrorMessageHandler: Codeunit "Error Message Handler";
         BatchProcessingMgtHandler: Codeunit "Batch Processing Mgt. Handler";
+        ProcessingRecordId: RecordId;
         Window: Dialog;
+        ProcessingOrder: List of [RecordId];
         CounterTotal: Integer;
         CounterToPost: Integer;
         CounterPosted: Integer;
@@ -113,18 +115,17 @@ codeunit 1380 "Batch Processing Mgt."
 
         if ErrorMessageMgt.Activate(ErrorMessageHandler) then
             ErrorMessageMgt.PushContext(ErrorContextElement, RecRef.Number, 0, StrSubstNo(BatchProcessingTxt, RecRef.Caption));
-        if not BatchShouldBeProcessedInBackground(RecRef, FullBatchProcessed) then
-            repeat
-                CounterToPost += 1;
-                if GuiAllowed() then
-                    Window.Update(1, Round(CounterToPost / CounterTotal * 10000, 1));
-
-                if CanProcessRecord(RecRef) then
-                    if ProcessRecord(RecRef, BatchConfirm) then begin
-                        CounterPosted += 1;
-                        OnBatchProcessOnAfterIncreaseCounterPosted(RecRef, ProcessingCodeunitID);
-                    end;
-            until RecRef.Next() = 0;
+        if not BatchShouldBeProcessedInBackground(RecRef, FullBatchProcessed) then begin
+            OnGetBatchProcessingOrder(RecRef, ProcessingCodeunitID, ProcessingOrder);
+            if ProcessingOrder.Count() = 0 then
+                repeat
+                    ProcessBatchRecord(RecRef, BatchConfirm, Window, CounterTotal, CounterToPost, CounterPosted);
+                until RecRef.Next() = 0
+            else
+                foreach ProcessingRecordId in ProcessingOrder do
+                    if FindBatchRecord(RecRef, ProcessingRecordId) then
+                        ProcessBatchRecord(RecRef, BatchConfirm, Window, CounterTotal, CounterToPost, CounterPosted);
+        end;
 
         OnBatchProcessOnBeforeResetBatchID(RecRef, ProcessingCodeunitID);
 
@@ -146,6 +147,28 @@ codeunit 1380 "Batch Processing Mgt."
         end;
 
         OnAfterBatchProcess(RecRef, CounterPosted, ProcessingCodeunitID);
+    end;
+
+    local procedure ProcessBatchRecord(var RecRef: RecordRef; var BatchConfirm: Option; var Window: Dialog; CounterTotal: Integer; var CounterToPost: Integer; var CounterPosted: Integer)
+    begin
+        CounterToPost += 1;
+        if GuiAllowed() then
+            Window.Update(1, Round(CounterToPost / CounterTotal * 10000, 1));
+
+        if CanProcessRecord(RecRef) then
+            if ProcessRecord(RecRef, BatchConfirm) then begin
+                CounterPosted += 1;
+                OnBatchProcessOnAfterIncreaseCounterPosted(RecRef, ProcessingCodeunitID);
+            end;
+    end;
+
+    internal procedure FindBatchRecord(var RecRef: RecordRef; ProcessingRecordId: RecordId): Boolean
+    begin
+        if not RecRef.Get(ProcessingRecordId) then
+            exit(false);
+
+        // Get ignores the ordinary filters. Recheck the existing view, including selection marks.
+        exit(RecRef.Find('='));
     end;
 
     procedure BatchProcessGenJournalLine(var GenJournalLine: Record "Gen. Journal Line"; PostingCodeunitId: Integer)
@@ -566,6 +589,11 @@ codeunit 1380 "Batch Processing Mgt."
 
     [IntegrationEvent(true, false)]
     local procedure OnBeforeBatchProcess(var RecRef: RecordRef)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnGetBatchProcessingOrder(RecRef: RecordRef; ProcessingCodeunitID: Integer; var ProcessingOrder: List of [RecordId])
     begin
     end;
 
