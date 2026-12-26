@@ -3039,6 +3039,51 @@ codeunit 137271 "SCM Reservation IV"
     end;
 
     [Test]
+    procedure CannotReserveOrdinaryNonInventoryPurchaseLineDirectly()
+    var
+        NonInventoryItem: Record Item;
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ProdOrderComponent: Record "Prod. Order Component";
+        TrackingSpecification: Record "Tracking Specification";
+        ReservationEntry: Record "Reservation Entry";
+        ProdOrderCompReserve: Codeunit "Prod. Order Comp.-Reserve";
+        PurchLineReserve: Codeunit "Purch. Line-Reserve";
+    begin
+        // [FEATURE] [Non-Inventory Item] [Reservation]
+        // [SCENARIO 660861] Direct CreateReservation on an ordinary purchase line enforces Reserve <> Never.
+        Initialize();
+
+        // [GIVEN] An ordinary (non-special-order) purchase line for a non-inventory item.
+        LibraryInventory.CreateNonInventoryTypeItem(NonInventoryItem);
+        CreatePurchaseOrder(PurchaseLine, NonInventoryItem."No.", '');
+        PurchaseLine.TestField("Special Order", false);
+
+        // [GIVEN] A released production order with a component for the same item.
+        CreateAndCertifyProductionBOM(ProductionBOMHeader, NonInventoryItem."No.", PurchaseLine."Unit of Measure Code", 1);
+        Item.Get(CreateItem(Item."Replenishment System"::"Prod. Order"));
+        UpdateProductionBOMOnItem(Item, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(
+          ProductionOrder, ProductionOrder.Status::Released, Item."No.", PurchaseLine.Quantity, '');
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderComponent.FindFirst();
+        ProdOrderCompReserve.InitFromProdOrderComp(TrackingSpecification, ProdOrderComponent);
+
+        // [WHEN] Call CreateReservation directly, bypassing the Reservation page.
+        PurchLineReserve.CreateReservationSetFrom(TrackingSpecification);
+        asserterror PurchLineReserve.CreateReservation(
+            PurchaseLine, '', PurchaseLine."Expected Receipt Date", PurchaseLine.Quantity,
+            PurchaseLine."Quantity (Base)", ReservationEntry);
+
+        // [THEN] Reserve = Never is enforced.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(ReserveMustNotBeNeverErr);
+    end;
+
+    [Test]
     procedure CannotChangeReserveFieldOnSalesLineForServiceItem()
     var
         ServiceTypeItem: Record Item;
