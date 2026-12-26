@@ -115,31 +115,39 @@ table 6751 "Reminder Action Group"
         Rec.Modify();
     end;
 
-    internal procedure GetNextRunDate(): DateTime
-    var
-        NextDate: Date;
+    internal procedure GetRecurrenceFormula(var RecurrenceFormula: DateFormula)
     begin
+        Clear(RecurrenceFormula);
         case Rec.Schedule of
-            Rec.Schedule::Manual:
-                exit(0DT);
-            Rec.Schedule::Monthly:
-                begin
-                    NextDate := CalcDate('<+1M>', DT2Date(Rec."Start DateTime"));
-                    exit(CreateDateTime(NextDate, DT2Time(Rec."Start DateTime")));
-                end;
             Rec.Schedule::Weekly:
-                begin
-                    NextDate := CalcDate('<+1W>', DT2Date(Rec."Start DateTime"));
-                    exit(CreateDateTime(NextDate, DT2Time(Rec."Start DateTime")));
-                end;
+                Evaluate(RecurrenceFormula, '<1W>');
+            Rec.Schedule::Monthly:
+                Evaluate(RecurrenceFormula, '<1M>');
             Rec.Schedule::"Custom schedule":
                 begin
-                    NextDate := CalcDate(Rec."Next Run Date Formula", DT2Date(Rec."Start DateTime"));
-                    exit(CreateDateTime(NextDate, DT2Time(Rec."Start DateTime")));
+                    if Format(Rec."Next Run Date Formula") = '' then
+                        Error(NextRunDateFormulaMissingErr, Rec.FieldCaption("Next Run Date Formula"), Rec.Schedule);
+                    RecurrenceFormula := Rec."Next Run Date Formula";
                 end;
         end;
+    end;
 
-        exit(0DT);
+    local procedure SetJobQueueEntrySchedule(var ReminderActionGroup: Record "Reminder Action Group"; var JobQueueEntry: Record "Job Queue Entry")
+    var
+        RecurrenceFormula: DateFormula;
+    begin
+        ReminderActionGroup.GetRecurrenceFormula(RecurrenceFormula);
+        JobQueueEntry."Ending Time" := 0T;
+        JobQueueEntry."Starting Time" := 0T;
+        JobQueueEntry."Reference Starting Time" := 0DT;
+        JobQueueEntry."Earliest Start Date/Time" := 0DT;
+        JobQueueEntry.Validate("Next Run Date Formula", RecurrenceFormula);
+
+        if ReminderActionGroup.Schedule = ReminderActionGroup.Schedule::Manual then
+            exit;
+
+        JobQueueEntry.Validate("Starting Time", DT2Time(ReminderActionGroup."Start DateTime"));
+        JobQueueEntry."Earliest Start Date/Time" := ReminderActionGroup."Start DateTime";
     end;
 
     internal procedure GetLastRunStatusText(): Text
@@ -212,14 +220,11 @@ table 6751 "Reminder Action Group"
         JobQueueEntry."Object ID to Run" := Codeunit::"Reminders Automation Job";
         JobQueueEntry."Rerun Delay (sec.)" := 1;
         JobQueueEntry."Maximum No. of Attempts to Run" := 3;
-        JobQueueEntry."Recurring Job" := true;
-        if ReminderActionGroup.Schedule = ReminderActionGroup.Schedule::Manual then
-            JobQueueEntry."Recurring Job" := false;
+        SetJobQueueEntrySchedule(ReminderActionGroup, JobQueueEntry);
 
         JobQueueEntry."Record ID to Process" := ReminderActionGroup.RecordId;
         JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
         JobQueueEntry."Job Queue Category Code" := JobQueueCategoryCodeTxt;
-        JobQueueEntry."Earliest Start Date/Time" := Rec.GetNextRunDate();
         Clear(JobQueueEntry."Error Message");
         Clear(JobQueueEntry."Error Message Register Id");
         JobQueueEntry.Description := CopyStr(StrSubstNo(JobQueueEntryDescTxt, ReminderActionGroup.Code), 1, MaxStrLen(JobQueueEntry.Description));
@@ -343,4 +348,5 @@ table 6751 "Reminder Action Group"
         ReminderActionStatusLbl: Label 'Status: %1. Completed on: %2', Comment = '%1 - Status, succeded, failed etc... %2 - When it was completed';
         NoReminderActionsAreDefinedErr: Label 'No actions are defined for this reminder action group.';
         NoReminderTermsAreDefinedErr: Label 'No reminder terms are selected for this reminder action group. Please select reminder terms under Reminder Terms Filter.';
+        NextRunDateFormulaMissingErr: Label 'You must specify the %1 when the cadence is %2.', Comment = '%1 - Next Run Date Formula field caption, %2 - Cadence, e.g. Custom schedule';
 }

@@ -362,5 +362,5 @@ page 6752 "Reminder Automation Card"
         ReminderTermsText: Text;
         LastRunStatus: Text;
         NumberOfActiveErrors: Integer;
-        CannotFindJobQueueEntryErr: Label 'Cannot find job queue entry for the automaiton group';
+        CannotFindJobQueueEntryErr: Label 'Cannot find job queue entry for the automation group. Choose Start to create it.';
 }

@@ -71,4 +71,36 @@ codeunit 6750 "Reminders Automation Job"
 
         ReminderActionProgress.CreateGroupEntry(ReminderActionGroup, ReminderActionGroupLog)
     end;
+
+    /// <summary>
+    /// Moves a run time that falls before the entry's Starting Time to the Starting Time on the same day,
+    /// so the job queue dispatcher does not reject the run and reschedule it immediately in a loop.
+    /// </summary>
+    internal procedure AlignRunTimeToStartingTime(var JobQueueEntry: Record "Job Queue Entry"; RunDateTime: DateTime): DateTime
+    begin
+        if (JobQueueEntry."Object Type to Run" <> JobQueueEntry."Object Type to Run"::Codeunit) or
+           (JobQueueEntry."Object ID to Run" <> Codeunit::"Reminders Automation Job")
+        then
+            exit(RunDateTime);
+
+        if not JobQueueEntry."Recurring Job" or not JobQueueEntry.IsNextRunDateFormulaSet() then
+            exit(RunDateTime);
+
+        if (RunDateTime = 0DT) or (JobQueueEntry."Starting Time" = 0T) or (JobQueueEntry."Ending Time" <> 0T) then
+            exit(RunDateTime);
+
+        if DT2Time(RunDateTime) < JobQueueEntry."Starting Time" then
+            exit(CreateDateTime(DT2Date(RunDateTime), JobQueueEntry."Starting Time"));
+
+        exit(RunDateTime);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Queue Dispatcher", 'OnCalcInitialRunTimeOnAfterCalcEarliestPossibleRunTime', '', false, false)]
+    local procedure AlignInitialRunTimeToStartingTime(var JobQueueEntry: Record "Job Queue Entry"; var EarliestPossibleRunTime: DateTime; var IsHandled: Boolean)
+    begin
+        if IsHandled then
+            exit;
+
+        EarliestPossibleRunTime := AlignRunTimeToStartingTime(JobQueueEntry, EarliestPossibleRunTime);
+    end;
 }
