@@ -1085,6 +1085,7 @@ codeunit 426 "Payment Tolerance Management"
             until AppliedCustLedgEntry.Next() = 0;
 
         AcceptedTolAmount := Amount + AppliedAmount;
+        OnPutCustPmtTolAmountOnAfterCalcAcceptedTolAmount(CustledgEntry, AcceptedTolAmount);
         Number := AppliedCustLedgEntry.Count();
 
         AppliedCustLedgEntry.ReadIsolation(IsolationLevel::UpdLock);
@@ -3021,6 +3022,16 @@ codeunit 426 "Payment Tolerance Management"
     /// <param name="CustLedgerEntry">Customer ledger entry with calculated tolerance amount</param>
     [IntegrationEvent(false, false)]
     local procedure OnPutCustPmtTolAmountAfterCalcAmount(var CustLedgerEntry: Record "Cust. Ledger Entry")
+    begin
+    end;
+
+    /// <summary>
+    /// Integration event raised after calculating the accepted customer payment tolerance amount.
+    /// </summary>
+    /// <param name="CustLedgerEntry">Customer ledger entry for the payment tolerance calculation</param>
+    /// <param name="AcceptedToleranceAmount">Accepted payment tolerance amount</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnPutCustPmtTolAmountOnAfterCalcAcceptedTolAmount(CustLedgerEntry: Record "Cust. Ledger Entry"; var AcceptedToleranceAmount: Decimal)
     begin
     end;
 
