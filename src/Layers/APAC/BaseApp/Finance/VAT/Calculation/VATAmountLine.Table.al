@@ -393,6 +393,13 @@ table 290 "VAT Amount Line"
             Caption = 'Payment Discount Context ID';
             DataClassification = SystemMetadata;
         }
+        field(11301; "VAT Base (Lowered)"; Decimal)
+        {
+            AutoFormatType = 1;
+            AutoFormatExpression = '';
+            Caption = 'VAT Base (Lowered)';
+            Editable = false;
+        }
     }
 
     keys

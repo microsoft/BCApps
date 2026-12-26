@@ -1363,13 +1363,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             CVLedgEntryBuf.Open := CVLedgEntryBuf."Remaining Amount" <> 0;
             CVLedgEntryBuf.Positive := CVLedgEntryBuf."Remaining Amount" > 0;
             OnPostCustOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine, Cust, CustLedgEntry, TempDtldCVLedgEntryBuf);
-            if GenJournalLine."Amount (LCY)" <> 0 then
-                if GenJournalLine."System-Created Entry" then begin
-                    CVLedgEntryBuf."Original Pmt. Disc. Possible" := Round(GenJournalLine."Orig. Pmt. Disc. Possible", AmountRoundingPrecision);
-                    CVLedgEntryBuf."Orig. Pmt. Disc. Possible(LCY)" := Round(GenJournalLine."Orig. Pmt. Disc. Possible(LCY)");
-                    CVLedgEntryBuf."Remaining Pmt. Disc. Possible" := CVLedgEntryBuf."Original Pmt. Disc. Possible";
-                end else
-                    CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
+            CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
             if GenJournalLine."Currency Code" <> '' then begin
                 GenJournalLine.TestField("Currency Factor");
                 CVLedgEntryBuf."Original Currency Factor" := GenJournalLine."Currency Factor"
@@ -1489,13 +1483,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         CVLedgEntryBuf.Open := CVLedgEntryBuf."Remaining Amount" <> 0;
         CVLedgEntryBuf.Positive := CVLedgEntryBuf."Remaining Amount" > 0;
         OnPostVendOnAfterCopyCVLedgEntryBuf(CVLedgEntryBuf, GenJournalLine);
-        if GenJournalLine."Amount (LCY)" <> 0 then
-            if GenJournalLine."System-Created Entry" then begin
-                CVLedgEntryBuf."Original Pmt. Disc. Possible" := Round(GenJournalLine."Orig. Pmt. Disc. Possible", AmountRoundingPrecision);
-                CVLedgEntryBuf."Orig. Pmt. Disc. Possible(LCY)" := Round(GenJournalLine."Orig. Pmt. Disc. Possible(LCY)");
-                CVLedgEntryBuf."Remaining Pmt. Disc. Possible" := CVLedgEntryBuf."Original Pmt. Disc. Possible";
-            end else
-                CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
+        CalcPmtDiscPossible(GenJournalLine, CVLedgEntryBuf);
         if GenJournalLine."Currency Code" <> '' then begin
             GenJournalLine.TestField("Currency Factor");
             CVLedgEntryBuf."Adjusted Currency Factor" := GenJournalLine."Currency Factor"

@@ -50,6 +50,244 @@ codeunit 134936 "ERM Payment Discount Context"
         MigrationFailureErr: Label 'Forced payment discount migration failure.', Locked = true;
 
     [Test]
+    procedure DocumentAllocationUsesCapturedMethodWithoutEnablement()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        Assert.IsTrue(PaymentDiscountAllocation.UseDocumentAllocation(
+            PaymentDiscountContextMgt.CreateContext(GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ")),
+            'Captured document allocation must not depend on live feature enablement.');
+        Assert.IsFalse(PaymentDiscountAllocation.UseDocumentAllocation(
+            PaymentDiscountContextMgt.CreateContext(GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ")),
+            'A captured ledger method must not select document allocation, including in BE.');
+        asserterror PaymentDiscountAllocation.UseDocumentAllocation(CreateGuid());
+        Assert.ExpectedError('does not exist');
+    end;
+
+    [Test]
+    procedure DocumentAllocationReconcilesSignedGroupRemainders()
+    var
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempRemainder: Record "VAT Amount Line" temporary;
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
+        Sign: Integer;
+    begin
+        for Sign := -1 to 1 do
+            if Sign <> 0 then begin
+                Clear(TempVATAmountLine);
+                Clear(TempRemainder);
+                TempVATAmountLine."Line Amount" := Sign * 0.5;
+                TempVATAmountLine."VAT Base" := Sign * 0.5;
+                TempVATAmountLine."Amount Including VAT" := Sign * 0.6;
+                Assert.AreEqual(Sign * 0.25,
+                    PaymentDiscountAllocation.AllocateVATBase(TempVATAmountLine, Sign * 0.25, Sign * 0.25, 20, 2, 0.01, TempRemainder),
+                    'The first VAT base must retain its rounding remainder.');
+                Assert.AreEqual(Sign * 0.24,
+                    PaymentDiscountAllocation.AllocateVATBase(TempVATAmountLine, Sign * 0.25, Sign * 0.25, 20, 2, 0.01, TempRemainder),
+                    'VAT bases must reconcile to the group base, not independently rounded line bases.');
+                Assert.AreEqual(0, TempRemainder."VAT Base (Lowered)", 'The VAT base remainder must reconcile.');
+                Assert.AreEqual(Sign * 0.01,
+                    PaymentDiscountAllocation.AllocatePaymentDiscount(TempVATAmountLine, Sign * 0.25, 2, false, 0.01, TempRemainder),
+                    'The first conditional discount must retain its rounding remainder.');
+                Assert.AreEqual(0,
+                    PaymentDiscountAllocation.AllocatePaymentDiscount(TempVATAmountLine, Sign * 0.25, 2, false, 0.01, TempRemainder),
+                    'Conditional discounts must reconcile to the group discount.');
+                Assert.AreEqual(0, TempRemainder."Pmt. Discount Amount", 'The payment discount remainder must reconcile.');
+                Assert.AreEqual(Sign * 0.25,
+                    PaymentDiscountAllocation.CalculateCumulativeVATBase(Sign * 0.25, 0, 0, 20, 2, 0.01),
+                    'The first cumulative VAT base must use currency rounding.');
+                Assert.AreEqual(Sign * 0.24,
+                    PaymentDiscountAllocation.CalculateCumulativeVATBase(Sign * 0.25, Sign * 0.25, Sign * 0.25, 20, 2, 0.01),
+                    'Cumulative VAT bases must consume earlier rounding.');
+            end;
+    end;
+
+    [Test]
+    procedure DocumentAllocationKeepsCurrencyAndZeroGroupBoundaries()
+    var
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempRemainder: Record "VAT Amount Line" temporary;
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
+        Remainder: Decimal;
+    begin
+        TempVATAmountLine."Line Amount" := 100;
+        TempVATAmountLine."VAT Base" := 100;
+        TempVATAmountLine."Amount Including VAT" := 120;
+        Assert.AreEqual(2.4,
+            PaymentDiscountAllocation.AllocatePaymentDiscount(TempVATAmountLine, 100, 2, true, 0.01, TempRemainder),
+            'VAT adjustment must use the VAT-inclusive sales/purchase discount base.');
+        Assert.AreEqual(0.05, PaymentDiscountAllocation.AllocatePaymentDiscountAmount(2.5, 1.25, 2.5, 2, 0.05, Remainder),
+            'Document discounts must use currency precision rather than the invoice-line formula precision.');
+        Assert.AreEqual(0, PaymentDiscountAllocation.AllocatePaymentDiscountAmount(2.5, 1.25, 2.5, 2, 0.05, Remainder),
+            'The second allocation must consume the currency rounding remainder.');
+        Assert.AreEqual(0, Remainder, 'Currency rounding must reconcile.');
+        Remainder := 0.003;
+        Assert.AreEqual(0, PaymentDiscountAllocation.AllocatePaymentDiscountAmount(100, 0, 0, 2, 0.01, Remainder),
+            'An empty group must not allocate a discount.');
+        Assert.AreEqual(0.003, Remainder, 'An empty group must not consume a different allocation remainder.');
+        TempVATAmountLine."Line Amount" := 0;
+        TempRemainder."VAT Base (Lowered)" := 0.003;
+        Assert.AreEqual(10, PaymentDiscountAllocation.AllocateVATBase(TempVATAmountLine, 0, 10, 20, 2, 0.01, TempRemainder),
+            'An empty VAT group must use the line amount without dividing by zero.');
+        Assert.AreEqual(10, PaymentDiscountAllocation.AllocateVATBase(TempVATAmountLine, 10, 10, 0, 2, 0.01, TempRemainder),
+            'Zero-rate VAT must not lower the line base.');
+        Assert.AreEqual(0.003, TempRemainder."VAT Base (Lowered)", 'Fallbacks must retain the VAT base remainder.');
+    end;
+
+    [Test]
+    procedure SystemCreatedJournalRetainsDocumentDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        PostCustomerJournalAndCheckDiscount(
+            PaymentDiscountContextMgt.CreateContext(GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" "), 10, true);
+    end;
+
+    [Test]
+    procedure ManualJournalStillCalculatesConditionalDiscount()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        PostCustomerJournalAndCheckDiscount(
+            PaymentDiscountContextMgt.CreateContext(GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" "), 12, false);
+    end;
+
+    [Test]
+    procedure ServiceDocumentAllocationKeepsDiscountConditional()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceLineToPost: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        TempRemainder: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ServAmountsMgt: Codeunit "Serv-Amounts Mgt.";
+        TotalVATBase: Decimal;
+        TotalDiscount: Decimal;
+        LineIndex: Integer;
+        AllocationIndex: Integer;
+        PricesIncludingVAT: Boolean;
+    begin
+        for LineIndex := 0 to 1 do begin
+            PricesIncludingVAT := LineIndex = 1;
+            CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+            GLSetup."Adjust for Payment Disc." := true;
+            PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+            ServiceHeader."Prices Including VAT" := PricesIncludingVAT;
+            ServiceHeader."Payment Discount %" := 2;
+            ServiceHeader."VAT Base Discount %" := 2;
+            ServiceHeader.Modify(true);
+            ServiceLine."VAT %" := 20;
+            ServiceLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type"::"Normal VAT";
+            ServiceLine."Unit Price" := 0.25;
+            if PricesIncludingVAT then
+                ServiceLine."Unit Price" := 0.3;
+            ServiceLine."Line Amount" := ServiceLine."Unit Price";
+            ServiceLine."Line Discount Amount" := 0;
+            ServiceLine."Inv. Discount Amount" := 0;
+            ServiceLine."Pmt. Discount Amount" := 0.1;
+            TempVATAmountLine.DeleteAll();
+            Clear(TempVATAmountLine);
+            TempVATAmountLine."VAT Identifier" := ServiceLine."VAT Identifier";
+            TempVATAmountLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type";
+            TempVATAmountLine."Tax Group Code" := ServiceLine."Tax Group Code";
+            TempVATAmountLine.Positive := true;
+            TempVATAmountLine."VAT %" := 20;
+            TempVATAmountLine."Line Amount" := 2 * ServiceLine."Line Amount";
+            TempVATAmountLine."VAT Base" := 0.5;
+            TempVATAmountLine."VAT Amount" := 0.1;
+            TempVATAmountLine."Amount Including VAT" := 0.6;
+            TempVATAmountLine."Pmt. Discount Amount" := 0.01;
+            TempVATAmountLine."Payment Discount Context ID" := ServiceHeader."Payment Discount Context ID";
+            TempVATAmountLine.Insert();
+            TempRemainder.DeleteAll();
+            TotalVATBase := 0;
+            TotalDiscount := 0;
+            ServAmountsMgt.Initialize('');
+            for AllocationIndex := 1 to 2 do begin
+                ServiceLineToPost := ServiceLine;
+                ServAmountsMgt.DivideAmount(0, 1, ServiceHeader, ServiceLineToPost, TempVATAmountLine, TempRemainder);
+                ServiceLineToPost.TestField(Amount, 0.25);
+                ServiceLineToPost.TestField("Amount Including VAT", 0.3);
+                TotalVATBase += ServiceLineToPost."VAT Base Amount";
+                TotalDiscount += ServiceLineToPost."Pmt. Discount Amount";
+            end;
+            Assert.AreEqual(0.49, TotalVATBase, 'Service posting VAT bases must reconcile to the lowered group base.');
+            Assert.AreEqual(0.01, TotalDiscount, 'Service discounts must retain the VAT-exclusive base even with VAT adjustment.');
+            TempVATAmountLine.DeleteAll();
+            TempVATAmountLine."Line Amount" := 100;
+            ServiceLine."Unit Price" := 100;
+            if PricesIncludingVAT then begin
+                TempVATAmountLine."Line Amount" := 119.6;
+                ServiceLine."Unit Price" := 119.6;
+            end;
+            ServiceLine."Line Amount" := ServiceLine."Unit Price";
+            TempVATAmountLine."VAT Base" := 100;
+            TempVATAmountLine."VAT Amount" := 19.6;
+            TempVATAmountLine."Amount Including VAT" := 119.6;
+            TempVATAmountLine.Insert();
+            TempRemainder.DeleteAll();
+            ServAmountsMgt.DivideAmount(0, 1, ServiceHeader, ServiceLine, TempVATAmountLine, TempRemainder);
+            ServiceLine.TestField(Amount, 100);
+            ServiceLine.TestField("VAT Base Amount", 98);
+            ServiceLine.TestField("Amount Including VAT", 119.6);
+            ServiceLine.TestField("Pmt. Discount Amount", 2);
+            ServAmountsMgt.Finalize();
+        end;
+    end;
+
+    [Test]
+    procedure ServiceVATIncludingPricesCarryLoweredBaseRemainder()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        SecondServiceLine: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        ServiceHeader."Prices Including VAT" := true;
+        ServiceHeader."VAT Base Discount %" := 2;
+        ServiceHeader.Modify(true);
+        ServiceLine.Validate("Unit Price", 0.3);
+        ServiceLine."VAT %" := 20;
+        ServiceLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type"::"Normal VAT";
+        ServiceLine.Modify();
+        LibraryService.CreateServiceLineWithQuantity(
+            SecondServiceLine, ServiceHeader, ServiceLine.Type, ServiceLine."No.", 1);
+        SecondServiceLine.Validate("Unit Price", 0.3);
+        SecondServiceLine."VAT %" := 20;
+        SecondServiceLine."VAT Calculation Type" := SecondServiceLine."VAT Calculation Type"::"Normal VAT";
+        SecondServiceLine.Modify();
+        TempVATAmountLine."VAT Identifier" := ServiceLine."VAT Identifier";
+        TempVATAmountLine."VAT Calculation Type" := ServiceLine."VAT Calculation Type";
+        TempVATAmountLine."Tax Group Code" := ServiceLine."Tax Group Code";
+        TempVATAmountLine.Positive := true;
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := 0.6;
+        TempVATAmountLine."VAT Base" := 0.5;
+        TempVATAmountLine."VAT Amount" := 0.1;
+        TempVATAmountLine."Amount Including VAT" := 0.6;
+        TempVATAmountLine."Payment Discount Context ID" := ServiceHeader."Payment Discount Context ID";
+        TempVATAmountLine.Modified := true;
+        TempVATAmountLine.Insert();
+
+        ServiceLine.UpdateVATOnLines(0, ServiceHeader, ServiceLine, TempVATAmountLine);
+
+        ServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.");
+        SecondServiceLine.Get(SecondServiceLine."Document Type", SecondServiceLine."Document No.", SecondServiceLine."Line No.");
+        Assert.AreEqual(0.49, ServiceLine."VAT Base Amount" + SecondServiceLine."VAT Base Amount",
+            'VAT-inclusive service lines must carry the remainder after rounding, not before setting the line base.');
+    end;
+
+    [Test]
     procedure SharedDiscountFormulasPreserveBothSigns()
     begin
         VerifySharedDiscountFormula("Discount Combination"::"Line + Invoice + Payment", 12, 6);
@@ -577,6 +815,11 @@ codeunit 134936 "ERM Payment Discount Context"
     end;
 
     local procedure PostCustomerJournalAndCheckDiscount(ContextID: Guid; ExpectedDiscount: Decimal)
+    begin
+        PostCustomerJournalAndCheckDiscount(ContextID, ExpectedDiscount, false);
+    end;
+
+    local procedure PostCustomerJournalAndCheckDiscount(ContextID: Guid; ExpectedDiscount: Decimal; SystemCreatedEntry: Boolean)
     var
         GenJournalLine: Record "Gen. Journal Line";
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -592,6 +835,9 @@ codeunit 134936 "ERM Payment Discount Context"
         GenJournalLine."Payment Discount %" := 10;
         GenJournalLine."Pmt. Discount Date" := WorkDate();
         GenJournalLine."Payment Discount Context ID" := ContextID;
+        GenJournalLine."System-Created Entry" := SystemCreatedEntry;
+        GenJournalLine."Orig. Pmt. Disc. Possible" := 10;
+        GenJournalLine."Orig. Pmt. Disc. Possible(LCY)" := 10;
         GenJournalLine.Modify(true);
         DocumentNo := GenJournalLine."Document No.";
 

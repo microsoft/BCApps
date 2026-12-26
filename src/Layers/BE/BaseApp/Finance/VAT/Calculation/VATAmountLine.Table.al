@@ -316,13 +316,6 @@ table 290 "VAT Amount Line"
             Caption = 'Non-Deductible VAT Difference';
             Editable = false;
         }
-        field(11301; "VAT Base (Lowered)"; Decimal)
-        {
-            AutoFormatType = 1;
-            AutoFormatExpression = '';
-            Caption = 'VAT Base (Lowered)';
-            Editable = false;
-        }
         field(10703; "Line Discount Amount"; Decimal)
         {
             AutoFormatExpression = Currency.Code;
@@ -333,6 +326,13 @@ table 290 "VAT Amount Line"
         {
             Caption = 'Payment Discount Context ID';
             DataClassification = SystemMetadata;
+        }
+        field(11301; "VAT Base (Lowered)"; Decimal)
+        {
+            AutoFormatType = 1;
+            AutoFormatExpression = '';
+            Caption = 'VAT Base (Lowered)';
+            Editable = false;
         }
     }
 

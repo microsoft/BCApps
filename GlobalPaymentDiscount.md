@@ -693,10 +693,55 @@ settlement-discount, combination, and grouped-rounding tests remain unchanged.
 
 The author will provision the default-off platform Feature Key in a separate PR.
 This increment does not expose global setup choices or change built-in company
-policy selection. Shared BE allocation/ledger integration, authoritative setup
+policy selection. At this increment, shared BE allocation/ledger integration, authoritative setup
 and compatibility adapters, safe legacy historical correction, and the full
 financial/lifecycle validation matrix remain unfinished. Changes are unstaged;
 no compilation, publishing, or runtime tests are performed by the assistant.
+
+### Shared BE allocation and ledger source increment
+
+The internal `Payment Discount Allocation` codeunit now owns cumulative and
+VAT-group-proportional lowered bases and conditional document discounts. Sales
+and purchase lines and posting routines use these helpers, including partial
+quantities, signed amounts, group remainders, cumulative FCY conversion, reversal,
+invoice-rounding lines, and totals. The existing BE lowered-base field (11301) is
+available in W1 with its original identity. BE reverse-charge and non-deductible
+VAT behavior and its purchase calculation override events are retained.
+
+Selection uses the captured method without consulting current feature enablement.
+For uncaptured sources, an additive BE subscriber retains legacy document
+allocation; W1's legacy default is unchanged. Sales and purchase conditional
+discounts retain the VAT-inclusive base only when VAT adjustment is enabled.
+Service retains its original VAT-base-only discount calculation. Its shared
+posting path no longer treats an existing conditional discount as an immediate
+invoice deduction. Service VAT-base remainders are carried after the line base
+has been rounded, including VAT-inclusive prices, rather than from the former
+BE subscriber's premature VAT-exclusive callback. The former BE subscriber
+object remains as a compatibility shell, preventing duplicate calculations.
+
+Sales prepayment buffers use the existing BE payment-percentage reduction;
+purchase prepayments retain the shared behavior BE already inherited. The shared
+journal posting callback transfers original and remaining document discount
+amounts for system-created entries, including original LCY rounding. Manual
+journals still calculate the possible discount normally. Native application,
+unapplication, and reversal continue consuming the stored ledger discount amounts
+and the previously integrated context provenance; their arithmetic is unchanged.
+
+Seven shared regression sources cover captured-method selection and missing
+contexts, signed group rounding, currency and zero-group boundaries, system-created
+versus manual journal posting, service conditional discounts with VAT adjustment,
+and VAT-inclusive service remainder propagation. The existing BE financial,
+prepayment, FCY, application, and reversal suites remain the runtime regression
+gate. All 61 affected physical country copies are integrated, preserving country
+tax, EC, Full GST, and additional-currency logic.
+
+This is a source integration, not an enablement or financial-validation sign-off.
+Global setup controls and authoritative method selection and safe legacy-history
+adapters remain unfinished. Existing posting setup-compatibility guards remain:
+explicitly constructing a document-method context alone does not enable a new W1
+document posting mode. The platform key and runtime validation remain author-owned.
+Changes are unstaged; no compilation, publishing, or runtime tests are performed
+by the assistant.
 
 ## Goals and boundaries
 

@@ -5189,6 +5189,7 @@ table 5902 "Service Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -5196,6 +5197,7 @@ table 5902 "Service Line"
         VATDifference: Decimal;
         InvDiscAmount: Decimal;
         LineAmountToInvoice: Decimal;
+        PaymentDiscountToDeduct: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -5225,9 +5227,13 @@ table 5902 "Service Line"
             repeat
                 FindVATAmountLine(ServiceLine, VATAmountLine);
                 if VATAmountLine.Modified then begin
+                    PaymentDiscountToDeduct := ServiceLine."Pmt. Discount Amount";
+                    if PaymentDiscountAllocation.UseDocumentAllocation(ServHeader."Payment Discount Context ID") then
+                        PaymentDiscountToDeduct := 0;
                     if not FindVATAmountLine(ServiceLine, TempVATAmountLineRemainder) then begin
                         TempVATAmountLineRemainder := VATAmountLine;
                         TempVATAmountLineRemainder.Init();
+                        TempVATAmountLineRemainder."Payment Discount Context ID" := ServHeader."Payment Discount Context ID";
                         TempVATAmountLineRemainder.Insert();
                     end;
 
@@ -5277,11 +5283,11 @@ table 5902 "Service Line"
                             OnUpdateVATOnLinesOnAfterSetNewVATBaseAmountPriceInclVAT(ServiceLine, ServHeader, VATAmountLine, TempVATAmountLineRemainder, NewAmount, NewVATBaseAmount);
                         end else begin
                             if ServiceLine."VAT Calculation Type" = ServiceLine."VAT Calculation Type"::"Full VAT" then begin
-                                VATAmount := ServiceLine.CalcLineAmount() - ServiceLine."Pmt. Discount Amount";
+                                VATAmount := ServiceLine.CalcLineAmount() - PaymentDiscountToDeduct;
                                 NewAmount := 0;
                                 NewVATBaseAmount := 0;
                             end else begin
-                                NewAmount := ServiceLine.CalcLineAmount() - ServiceLine."Pmt. Discount Amount";
+                                NewAmount := ServiceLine.CalcLineAmount() - PaymentDiscountToDeduct;
                                 NewVATBaseAmount :=
                                   Round(
                                     NewAmount * (1 - GetVatBaseDiscountPct(ServHeader) / 100),
@@ -5309,6 +5315,11 @@ table 5902 "Service Line"
                         ServiceLine.Amount := NewAmount;
                         ServiceLine."Amount Including VAT" := Round(NewAmountIncludingVAT, Currency."Amount Rounding Precision");
                         ServiceLine."VAT Base Amount" := NewVATBaseAmount;
+                        if PaymentDiscountAllocation.UseDocumentAllocation(ServHeader."Payment Discount Context ID") then
+                            if ServiceLine."VAT %" <> 0 then
+                                ServiceLine."VAT Base Amount" := Round(NewVATBaseAmount, Currency."Amount Rounding Precision")
+                            else
+                                ServiceLine."VAT Base Amount" := ServiceLine.Amount;
                         OnUpdateVATOnLinesOnAfterSetVATBaseAmountGeneral(ServiceLine, VATAmountLine, Currency, NewVATBaseAmount);
                     end;
                     ServiceLine.InitOutstanding();
@@ -5318,6 +5329,11 @@ table 5902 "Service Line"
                       NewAmountIncludingVAT - Round(NewAmountIncludingVAT, Currency."Amount Rounding Precision");
                     TempVATAmountLineRemainder."VAT Amount" := VATAmount - NewAmountIncludingVAT + NewAmount;
                     TempVATAmountLineRemainder."VAT Difference" := VATDifference - ServiceLine."VAT Difference";
+                    if PaymentDiscountAllocation.UseDocumentAllocation(ServHeader."Payment Discount Context ID") then
+                        if QtyType = QtyType::General then
+                            TempVATAmountLineRemainder."VAT Base (Lowered)" := NewVATBaseAmount - ServiceLine."VAT Base Amount"
+                        else
+                            TempVATAmountLineRemainder."VAT Base (Lowered)" := NewVATBaseAmount - Round(NewVATBaseAmount, Currency."Amount Rounding Precision");
                     OnUpdateVATOnLinesOnBeforeTempVATAmountLineRemainderModify(TempVATAmountLineRemainder, ServiceLine, NewVATBaseAmount);
                     TempVATAmountLineRemainder.Modify();
                 end;

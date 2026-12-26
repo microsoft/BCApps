@@ -8,6 +8,12 @@ codeunit 11312 "Payment Discount Context BE"
 {
     Access = Internal;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Allocation", 'OnResolveLegacyDocumentAllocation', '', false, false)]
+    local procedure ResolveLegacyDocumentAllocation(var UseAllocation: Boolean)
+    begin
+        UseAllocation := true;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Payment Discount Context Mgt.", 'OnAfterResolveLegacySetup', '', false, false)]
     local procedure ResolveLegacySetup(var Method: Enum "Payment Discount Method"; var Combination: Enum "Discount Combination")
     begin

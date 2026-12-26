@@ -65,6 +65,7 @@ codeunit 442 "Sales-Post Prepayments"
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         SuppressCommit: Boolean;
         PreviewMode: Boolean;
@@ -647,7 +648,9 @@ codeunit 442 "Sales-Post Prepayments"
                     PrepmtInvLineBuf."VAT Base Amount" :=
                       AmountToLCY(SalesHeader, TotalPrepmtInvLineBuf."VAT Base Amount", TotalPrepmtInvLineBufLCY."VAT Base Amount")
                 else
-                    PrepmtInvLineBuf."VAT Base Amount" := PrepmtInvLineBuf.Amount;
+                    PrepmtInvLineBuf."VAT Base Amount" := PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+                        SalesHeader."Payment Discount Context ID", PrepmtInvLineBuf.Amount, SalesHeader."Payment Discount %",
+                        GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code"));
             PrepmtInvLineBuf."Orig. Pmt. Disc. Possible" :=
               AmountToLCY(
                 SalesHeader,
@@ -932,7 +935,9 @@ codeunit 442 "Sales-Post Prepayments"
             PrepmtInvLineBuf."Amount Incl. VAT" := PrepmtInvLineBuf.Amount + PrepmtInvLineBuf."VAT Amount";
             PrepmtInvLineBuf."Prepayment %" := SalesLine."Prepayment %";
         end else begin
-            PrepmtInvLineBuf."VAT Base Amount" := SalesLine."Prepayment Amount";
+            PrepmtInvLineBuf."VAT Base Amount" := PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+                SalesHeader."Payment Discount Context ID", SalesLine."Prepayment Amount", SalesHeader."Payment Discount %",
+                GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code"));
             PrepmtInvLineBuf."VAT Base Amount (ACY)" := SalesLine."Prepayment Amount";
             PrepmtInvLineBuf."Amount Incl. VAT" := SalesLine."Prepmt. Amt. Incl. VAT";
         end;

@@ -191,6 +191,7 @@ codeunit 80 "Sales-Post"
         SalesLineReserve: Codeunit "Sales Line-Reserve";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         WhseJnlPostLine: Codeunit "Whse. Jnl.-Register Line";
         WhsePostRcpt: Codeunit "Whse.-Post Receipt";
@@ -3384,6 +3385,7 @@ codeunit 80 "Sales-Post"
     local procedure DivideAmount(SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; QtyType: Option General,Invoicing,Shipping; SalesLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; IncludePrepayments: Boolean)
     var
         AddCurrency: Record Currency;
+        DiscountGLSetup: Record "General Ledger Setup";
         OriginalDeferralAmount: Decimal;
         DivideFactor: Decimal;
         CurrencyFactor: Decimal;
@@ -3546,6 +3548,13 @@ codeunit 80 "Sales-Post"
                         end;
                     end;
 
+            if PaymentDiscountAllocation.UseDocumentAllocation(SalesHeader."Payment Discount Context ID") then begin
+                DiscountGLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader);
+                SalesLine."Pmt. Discount Amount" := PaymentDiscountAllocation.AllocatePaymentDiscount(
+                    TempVATAmountLine, SalesLine.CalcLineAmount(), SalesHeader."Payment Discount %",
+                    DiscountGLSetup."Adjust for Payment Disc.", Currency."Amount Rounding Precision", TempVATAmountLineRemainder);
+            end;
+
             OnDivideAmountOnBeforeTempVATAmountLineRemainderModify(SalesHeader, SalesLine, TempVATAmountLine, TempVATAmountLineRemainder, Currency);
             TempVATAmountLineRemainder.Modify();
 #pragma warning disable AA0005
@@ -3655,6 +3664,12 @@ codeunit 80 "Sales-Post"
                     Round(SalesLine."VAT Base (ACY)", AddCurrency."Amount Rounding Precision");
                 SalesLine."Amount Including VAT (ACY)" :=
                     Round(SalesLine."Amount Including VAT (ACY)", AddCurrency."Amount Rounding Precision");
+                SalesLine."Pmt. Discount Amount" :=
+                    Round(
+                        CurrExchRate.ExchangeAmtFCYToLCY(
+                            SalesHeader.GetUseDate(), SalesHeader."Currency Code",
+                            TotalSalesLine."Pmt. Discount Amount", SalesHeader."Currency Factor")) -
+                    TotalSalesLineLCY."Pmt. Discount Amount";
             end;
         IsHandled := false;
         OnRoundAmountOnBeforeIncrAmount(SalesHeader, SalesLine, SalesLineQty, TotalSalesLine, TotalSalesLineLCY, xSalesLine, IsHandled);
@@ -3689,6 +3704,7 @@ codeunit 80 "Sales-Post"
         SalesLine."VAT Base (ACY)" := -SalesLine."VAT Base (ACY)";
         SalesLine."VAT Difference (ACY)" := -SalesLine."VAT Difference (ACY)";
         SalesLine."Amount Including VAT (ACY)" := -SalesLine."Amount Including VAT (ACY)";
+        SalesLine."Pmt. Discount Amount" := -SalesLine."Pmt. Discount Amount";
         OnAfterReverseAmount(SalesLine);
     end;
 
@@ -3785,6 +3801,7 @@ codeunit 80 "Sales-Post"
         TotalSalesLine."Prepayment VAT Difference" += SalesLine."Prepayment VAT Difference";
         TotalSalesLine."Prepmt VAT Diff. to Deduct" += SalesLine."Prepmt VAT Diff. to Deduct";
         TotalSalesLine."Prepmt VAT Diff. Deducted" += SalesLine."Prepmt VAT Diff. Deducted";
+        TotalSalesLine."Pmt. Discount Amount" += SalesLine."Pmt. Discount Amount";
 
         OnAfterIncrAmount(TotalSalesLine, SalesLine, SalesHeader);
     end;
@@ -12117,9 +12134,16 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
-        SalesLine."VAT Base Amount" :=
-          Round(
-            SalesLine.Amount * (1 - SalesLine.GetVatBaseDiscountPct(SalesHeader) / 100), Currency."Amount Rounding Precision");
+        if PaymentDiscountAllocation.UseDocumentAllocation(SalesHeader."Payment Discount Context ID") and
+           (SalesLine."VAT %" <> 0) and (TempVATAmountLine.CalcLineAmount() <> 0)
+        then
+            SalesLine."VAT Base Amount" := PaymentDiscountAllocation.AllocateVATBase(
+                TempVATAmountLine, SalesLine.CalcLineAmount(), SalesLine.Amount, SalesLine."VAT %",
+                SalesHeader."VAT Base Discount %", Currency."Amount Rounding Precision", TempVATAmountLineRemainder)
+        else
+            SalesLine."VAT Base Amount" :=
+                Round(
+                    SalesLine.Amount * (1 - SalesLine.GetVatBaseDiscountPct(SalesHeader) / 100), Currency."Amount Rounding Precision");
     end;
 
     local procedure SalesShptLineInsert(var SalesShptLine: Record "Sales Shipment Line"; SalesShptHeader: Record "Sales Shipment Header"; SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header")
