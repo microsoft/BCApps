@@ -798,6 +798,49 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    [HandlerFunctions('DiscountPriorityRequestPageHandler')]
+    procedure SummarizedDueBeforeDiscountForEqualPriorityVendors()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Vendor B's due invoice takes the 100 cap before vendor A's discounted future invoice.
+        Initialize();
+        VerifyDueBeforeDiscountAcrossVendors(1);
+    end;
+
+    [Test]
+    [HandlerFunctions('DiscountPriorityRequestPageHandler')]
+    procedure SummarizedPriorityZeroDueBeforePriorityDiscount()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Even priority-zero vendors' due invoices precede future discounts.
+        Initialize();
+        VerifyDueBeforeDiscountAcrossVendors(0);
+    end;
+
+    [Test]
+    procedure SummarizedDueAndDiscountSharePaymentWithinLimit()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Outstanding 40, credit 20 and a discounted 80 share one BANK1 payment.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 40, '', '');
+        PostVendorEntry(VendorNo, 'CM1', -20, 'BANK1', '');
+        PostDiscountedInvoice(VendorNo, 85);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 100, '', true, 'PAY001');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 100);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyApplication(GenJournalLine, 'INV2');
+        VerifyApplication(GenJournalLine, 'CM1');
+    end;
+
+    [Test]
     [HandlerFunctions('PriorityPaymentsRequestPageHandler,SkipLaterPostingsHandler')]
     procedure SummarizedLaterPostingDoesNotExhaustPriorityBudget()
     var
@@ -1169,6 +1212,40 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         VendorLedgerEntry.Modify();
     end;
 
+    local procedure VerifyDueBeforeDiscountAcrossVendors(DueVendorPriority: Integer)
+    var
+        Vendor: Record Vendor;
+        GenJournalLine: Record "Gen. Journal Line";
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+        DiscountVendorNo: Code[20];
+        DueVendorNo: Code[20];
+    begin
+        Vendor.SetFilter("No.", '%1|%2', CreateVendorWithBankAccounts(), CreateVendorWithBankAccounts());
+        Vendor.FindFirst();
+        DiscountVendorNo := Vendor."No.";
+        Vendor.Validate(Priority, 1);
+        Vendor.Modify(true);
+        Vendor.FindLast();
+        DueVendorNo := Vendor."No.";
+        Vendor.Validate(Priority, DueVendorPriority);
+        Vendor.Modify(true);
+        PostDiscountedInvoice(DiscountVendorNo, 105);
+        PostVendorEntry(DueVendorNo, 'INV1', 100, 'BANK2', '');
+        CreatePaymentJournal(GenJournalLine);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
+        Commit();
+
+        SuggestVendorPayments.RunModal();
+
+        Assert.RecordCount(GenJournalLine, 1);
+        GenJournalLine.FindFirst();
+        GenJournalLine.TestField("Account No.", DueVendorNo);
+        VerifyPayment(GenJournalLine, 'BANK2', 100);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(DiscountVendorNo, 'INV2');
+    end;
+
     local procedure PaymentDate(): Date
     begin
         if WorkDate() < Today() then
@@ -1332,6 +1409,20 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     begin
         SuggestVendorPayments.PostingDate.SetValue(WorkDate());
         SuggestVendorPayments.LastPaymentDate.SetValue(WorkDate());
+        SetPriorityPaymentOptions(SuggestVendorPayments);
+    end;
+
+    [RequestPageHandler]
+    procedure DiscountPriorityRequestPageHandler(var SuggestVendorPayments: TestRequestPage "Suggest Vendor Payments")
+    begin
+        SuggestVendorPayments.PostingDate.SetValue(PaymentDate());
+        SuggestVendorPayments.LastPaymentDate.SetValue(PaymentDate());
+        SuggestVendorPayments.FindPaymentDiscounts.SetValue(true);
+        SetPriorityPaymentOptions(SuggestVendorPayments);
+    end;
+
+    local procedure SetPriorityPaymentOptions(var SuggestVendorPayments: TestRequestPage "Suggest Vendor Payments")
+    begin
         SuggestVendorPayments."Available Amount (LCY)".SetValue(100);
         SuggestVendorPayments.SummarizePerVendor.SetValue(true);
         SuggestVendorPayments.StartingDocumentNo.SetValue('PAY001');

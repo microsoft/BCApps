@@ -109,11 +109,6 @@ report 393 "Suggest Vendor Payments"
                 OnPostDataItemOnBeforeMakeGenJnlLines(GenJnlLine, GenJnlBatch, TempVendorLedgerEntry);
                 Window2.Open(Text008);
 
-                TempPayableVendorLedgerEntry.Reset();
-                TempPayableVendorLedgerEntry.SetFilter(Priority, '>=%1', 1);
-                MakeGenJnlLines();
-                TempPayableVendorLedgerEntry.Reset();
-                TempPayableVendorLedgerEntry.SetRange(Priority, 0);
                 MakeGenJnlLines();
                 TempPayableVendorLedgerEntry.Reset();
                 TempPayableVendorLedgerEntry.DeleteAll();
@@ -824,20 +819,64 @@ report 393 "Suggest Vendor Payments"
 
     local procedure MakeGenJnlLines()
     var
-        GenJnlLine1: Record "Gen. Journal Line";
-        DimBuf: Record "Dimension Buffer";
+        TempPriorityDiscounts: Record "Payable Vendor Ledger Entry" temporary;
+        TempOtherDiscounts: Record "Payable Vendor Ledger Entry" temporary;
         EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]];
-        RemainingAmtAvailable: Decimal;
-        HandledEntry: Boolean;
+        DueFirst: Boolean;
     begin
+        DueFirst := SummarizeByBankAccount() and UsePaymentDisc and (OriginalAmtAvailable > 0);
         TempVendorPaymentBuffer.Reset();
         TempVendorPaymentBuffer.DeleteAll();
 
+        TempPayableVendorLedgerEntry.Reset();
+        TempPayableVendorLedgerEntry.SetFilter(Priority, '>=%1', 1);
+        CollectPayments(EntriesByPayment, DueFirst, TempPriorityDiscounts);
+        if not DueFirst then begin
+            InsertPaymentLines(EntriesByPayment);
+            TempVendorPaymentBuffer.Reset();
+            TempVendorPaymentBuffer.DeleteAll();
+            Clear(EntriesByPayment);
+        end;
+
+        TempPayableVendorLedgerEntry.Reset();
+        TempPayableVendorLedgerEntry.SetRange(Priority, 0);
+        CollectPayments(EntriesByPayment, DueFirst, TempOtherDiscounts);
+
+        if DueFirst then begin
+            // All due invoices, even priority zero, precede discounts. Keep one summary across both passes.
+            TempPayableVendorLedgerEntry.Copy(TempPriorityDiscounts, true);
+            AddPaymentEntries(EntriesByPayment);
+            TempPayableVendorLedgerEntry.Copy(TempOtherDiscounts, true);
+            AddPaymentEntries(EntriesByPayment);
+        end;
+        InsertPaymentLines(EntriesByPayment);
+    end;
+
+    local procedure CollectPayments(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]]; DueFirst: Boolean; var TempDiscounts: Record "Payable Vendor Ledger Entry" temporary)
+    begin
         if BalAccType = BalAccType::"Bank Account" then begin
             CheckCurrencies(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
             SetBankAccCurrencyFilter(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
         end;
 
+        if DueFirst then begin
+            // Share the filtered rows. Adding credits and due invoices removes them, leaving only future invoices.
+            TempDiscounts.Copy(TempPayableVendorLedgerEntry, true);
+            TempPayableVendorLedgerEntry.SetRange(Positive, false);
+            AddPaymentEntries(EntriesByPayment);
+            TempPayableVendorLedgerEntry.Copy(TempDiscounts, true);
+            TempPayableVendorLedgerEntry.SetRange(Future, false);
+        end;
+        AddPaymentEntries(EntriesByPayment);
+    end;
+
+    local procedure AddPaymentEntries(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
+    var
+        GenJnlLine1: Record "Gen. Journal Line";
+        DimBuf: Record "Dimension Buffer";
+        RemainingAmtAvailable: Decimal;
+        HandledEntry: Boolean;
+    begin
         if (OriginalAmtAvailable <> 0) and not SummarizeByBankAccount() then begin
             RemainingAmtAvailable := OriginalAmtAvailable;
             RemovePaymentsAboveLimit(TempPayableVendorLedgerEntry, RemainingAmtAvailable);
@@ -899,7 +938,10 @@ report 393 "Suggest Vendor Payments"
                 TempPayableVendorLedgerEntry.DeleteAll();
                 TempPayableVendorLedgerEntry.SetRange("Vendor No.");
             until not TempPayableVendorLedgerEntry.Find('-');
+    end;
 
+    local procedure InsertPaymentLines(EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
+    begin
         Clear(TempOldVendorPaymentBuffer);
         TempVendorPaymentBuffer.SetCurrentKey("Document No.");
         TempVendorPaymentBuffer.SetFilter(
