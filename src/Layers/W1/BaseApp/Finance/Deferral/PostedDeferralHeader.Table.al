@@ -155,7 +155,7 @@ table 1704 "Posted Deferral Header"
         /// <summary>
         /// Unique entry number for this posted deferral header record.
         /// </summary>
-        field(19; "Entry No."; Integer)
+        field(19; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
         }

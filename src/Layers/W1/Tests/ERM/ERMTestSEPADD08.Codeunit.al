@@ -1167,7 +1167,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         PostDirectDebitCollection: Report "Post Direct Debit Collection";
         LastGLEntryNo: BigInteger;
         i: Integer;
-        CustLedgEntryNo: array[10] of Integer;
+        CustLedgEntryNo: array[10] of BigInteger;
     begin
         Init();
         for i := 1 to 5 do begin
