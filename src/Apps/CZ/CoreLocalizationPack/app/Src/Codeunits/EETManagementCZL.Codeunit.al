@@ -63,6 +63,13 @@ codeunit 31118 "EET Management CZL"
             EETEntryCZL.FieldError("Status");
 
         PrepareEntryToSend(EETEntryCZL);
+        if not EETServiceManagementCZL.CheckEETEntry(EETEntryCZL) then begin
+            EETServiceManagementCZL.CopyErrorMessageToTemp(TempErrorMessage);
+            EETEntryCZL."Correction Allowed" := true;
+            EETEntryCZL.ChangeStatus(EETEntryCZL."Status"::Failure, EETServiceManagementCZL.GetResponseText(), TempErrorMessage);
+            exit;
+        end;
+
         EETEntryCZL.ChangeStatus(EETEntryCZL."Status"::Sent);
         if EETServiceManagementCZL.Send(EETEntryCZL) then begin
             EETEntryCZL."Acknowledgement Code" := EETServiceManagementCZL.GetPOKControlCode();
@@ -74,6 +81,8 @@ codeunit 31118 "EET Management CZL"
         end else begin
             EETEntryCZL."Status" := EETEntryCZL."Status"::Failure;
             EETEntryCZL."Failed Send Attempts" += 1;
+            // Correction permission is based on the latest failed registration attempt.
+            EETEntryCZL."Correction Allowed" := EETServiceManagementCZL.IsCorrectableFailure();
             NewDescription := EETServiceManagementCZL.GetResponseText();
         end;
 
@@ -112,8 +121,14 @@ codeunit 31118 "EET Management CZL"
             EETEntryCZL.FieldError("Status");
 
         PrepareEntryToSend(EETEntryCZL);
-        EETEntryCZL.ChangeStatus(EETEntryCZL."Status"::"Sent to Verification");
+        if not EETServiceManagementCZL.CheckEETEntry(EETEntryCZL) then begin
+            EETServiceManagementCZL.CopyErrorMessageToTemp(TempErrorMessage);
+            EETEntryCZL."Correction Allowed" := true;
+            EETEntryCZL.ChangeStatus(EETEntryCZL."Status"::Failure, EETServiceManagementCZL.GetResponseText(), TempErrorMessage);
+            exit;
+        end;
 
+        EETEntryCZL.ChangeStatus(EETEntryCZL."Status"::"Sent to Verification");
         EETServiceManagementCZL.SetVerificationMode(true);
         if EETServiceManagementCZL.Send(EETEntryCZL) then begin
             EETEntryCZL."Status" := EETEntryCZL."Status"::Verified;

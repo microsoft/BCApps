@@ -12,6 +12,5 @@ permissionset 10504 "GovTalk - Objects Full"
     IncludedPermissionSets = "GovTalk - Objects RM",
                              "GovTalk - Objects X";
     Permissions = tabledata "GovTalk Message" = ID,
-                  tabledata "GovTalk Msg. Parts" = ID,
-                  tabledata "Gov Talk Setup" = ID;
+                  tabledata "GovTalk Msg. Parts" = ID;
 }

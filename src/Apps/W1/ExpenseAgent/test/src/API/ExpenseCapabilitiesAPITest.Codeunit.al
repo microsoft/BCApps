@@ -29,6 +29,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ActivityLogCapabilityNameTok: Label 'activityLog', Locked = true;
         ApprovalConversationCapabilityNameTok: Label 'approvalConversation', Locked = true;
         TravelRequestCapabilityNameTok: Label 'travelRequest', Locked = true;
+        PerDiemTimeZonesCapabilityNameTok: Label 'perDiemTimeZones', Locked = true;
 
     [Test]
     procedure ActivityLogCapabilityEnabledViaAPI()
@@ -96,6 +97,26 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, TravelRequestCapabilityNameTok, true),
             'Response must contain an enabled travelRequest capability row.');
+    end;
+
+    [Test]
+    procedure PerDiemTimeZonesCapabilityEnabledViaAPI()
+    var
+        TargetURL: Text;
+        ResponseText: Text;
+    begin
+        // [SCENARIO] Per diem time zones are advertised when the APIs accept start and end time zones.
+        // [GIVEN] The expense agent setup.
+        Initialize();
+
+        // [WHEN] The expenseCapabilities collection is fetched through the API.
+        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Capabilities API", ServiceNameTok);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+
+        // [THEN] PerDiemTimeZones is present and enabled.
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, PerDiemTimeZonesCapabilityNameTok, true),
+            'Response must contain an enabled perDiemTimeZones capability row.');
     end;
 
     [Test]

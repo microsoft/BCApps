@@ -262,6 +262,7 @@ permissionset 6904 "Expense Management - Objects"
         codeunit "Expense Doc No Visibility" = X,
         codeunit "Expense Doc. Att. Subscribers" = X,
         codeunit "Expense Per Diem Calculation" = X,
+        codeunit "Expense Trip Time Zone" = X,
         codeunit "Expense Preview Post Mgt." = X,
         codeunit "Expense Report Approval Mgmt" = X,
         codeunit "Expense Vendor Matching" = X,

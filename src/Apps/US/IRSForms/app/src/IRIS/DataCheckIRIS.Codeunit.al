@@ -66,6 +66,7 @@ codeunit 10044 "Data Check IRIS"
     end;
 
     [NonDebuggable]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"User Params IRIS", 'R', InherentPermissionsScope::Both)]
     local procedure ValidateUserID()
     var
         IRSFormsSetup: Record "IRS Forms Setup";

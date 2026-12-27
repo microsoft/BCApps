@@ -40,6 +40,238 @@ codeunit 136305 "Job Journal"
         CurrencyDateConfirmTxt: Label 'The currency dates on all planning lines will be updated based on the invoice posting date because there is a difference in currency exchange rates. Recalculations will be based on the Exch. Calculation setup for the Cost and Price values for the project. Do you want to continue?';
         ControlNotFoundErr: Label 'Expected control not found on the page';
         ProjectTotalCostErr: Label 'Project Total Cost(LCY) must be updated.';
+        PlanningLineSpaceErr: Label 'There is not enough space to add planning lines for project %1, task %2.', Comment = '%1 = project number, %2 = project task number';
+        PlanningLineIncrementErr: Label 'The project planning line number increment must be between 1 and 10000.';
+
+    [Test]
+    procedure PostingUsesLastAvailablePlanningLineNumber()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobPlanningLine: Record "Job Planning Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+    begin
+        // [SCENARIO 646955] The default increment fits exactly.
+        Initialize();
+
+        // [GIVEN] The task has room for exactly one more default increment.
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, MaxInt() - 10000, false);
+
+        // [WHEN] A budget journal line is posted.
+        JobJnlPostLine.RunWithCheck(JobJournalLine);
+
+        // [THEN] The budget line uses the highest valid line number.
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", MaxInt());
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Budget);
+    end;
+
+    [Test]
+    procedure PostingRejectsExhaustedPlanningLineNumbers()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+    begin
+        // [SCENARIO 646955] Report the affected project and task instead of an arithmetic overflow.
+        Initialize();
+
+        // [GIVEN] The last line is the largest multiple of 10000 that fits in an Integer.
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, (MaxInt() div 10000) * 10000, false);
+
+        // [WHEN] Posting attempts to add another budget line.
+        asserterror JobJnlPostLine.RunWithCheck(JobJournalLine);
+
+        // [THEN] The error identifies the project and task that ran out of line numbers.
+        Assert.ExpectedError(StrSubstNo(PlanningLineSpaceErr, JobJournalLine."Job No.", JobJournalLine."Job Task No."));
+    end;
+
+    [Test]
+    procedure SplitPlanningLinesUseOneCustomIncrementAndLinkBudget()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobPlanningLine: Record "Job Planning Line";
+        JobUsageLink: Record "Job Usage Link";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+        EntryNo: Integer;
+    begin
+        // [SCENARIO 646955] Both lines fit with the minimum increment, and only the budget line is linked.
+        Initialize();
+
+        // [GIVEN] Two line numbers remain and the subscriber selects an increment of one.
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, MaxInt() - 2, true);
+        LibraryVariableStorage.Enqueue(1);
+        BindSubscription(this);
+
+        // [WHEN] Posting splits the usage into budget and billable lines.
+        EntryNo := JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] Both lines use the same increment and the usage link points to the budget line.
+        LibraryVariableStorage.AssertEmpty();
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", MaxInt() - 1);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Budget);
+        JobPlanningLine.TestField(Quantity, JobJournalLine.Quantity);
+        JobUsageLink.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.", EntryNo);
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", MaxInt());
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Billable);
+        JobPlanningLine.TestField(Quantity, JobJournalLine.Quantity);
+    end;
+
+    [Test]
+    procedure SplitPlanningLinesStartAboveZeroAfterNegativeLastLine()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobPlanningLine: Record "Job Planning Line";
+        JobUsageLink: Record "Job Usage Link";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+        EntryNo: Integer;
+    begin
+        // [SCENARIO 646955] A negative last line must not cause a split to create line zero.
+        Initialize();
+
+        // [GIVEN] The highest line is -5000 and the subscriber selects a 2500 increment.
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, -5000, true);
+        LibraryVariableStorage.Enqueue(2500);
+        BindSubscription(this);
+
+        // [WHEN] Posting splits the usage into budget and billable lines.
+        EntryNo := JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] The original line remains and both new lines have positive numbers.
+        LibraryVariableStorage.AssertEmpty();
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", -5000);
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", 2500);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Budget);
+        JobUsageLink.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.", EntryNo);
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", 5000);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Billable);
+        JobPlanningLine.TestField(Quantity, JobJournalLine.Quantity);
+    end;
+
+    [Test]
+    procedure SplitPlanningLinesRequireSpaceForBothLines()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+        LineNoIncrement: Integer;
+    begin
+        // [SCENARIO 646955] Only the budget line fits at the selected increment.
+        Initialize();
+
+        // [GIVEN] The second increment would exceed the Integer limit by one.
+        LineNoIncrement := 100;
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, MaxInt() - (2 * LineNoIncrement) + 1, true);
+        LibraryVariableStorage.Enqueue(LineNoIncrement);
+        BindSubscription(this);
+
+        // [WHEN] Posting requires both a budget line and a billable line.
+        asserterror JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] Posting reports insufficient space for the pair.
+        Assert.ExpectedError(StrSubstNo(PlanningLineSpaceErr, JobJournalLine."Job No.", JobJournalLine."Job Task No."));
+    end;
+
+    [Test]
+    procedure PlanningLineIncrementCannotExceedDefault()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+    begin
+        // [SCENARIO 646955] A subscriber cannot increase the default spacing.
+        Initialize();
+
+        // [GIVEN] The subscriber requests one more than the maximum increment.
+        CreateJournalLineWithIncrement(JobJournalLine, 10001);
+
+        // [WHEN] The journal line is posted.
+        asserterror JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] Posting rejects the oversized increment.
+        Assert.ExpectedError(PlanningLineIncrementErr);
+    end;
+
+    [Test]
+    procedure PlanningLineIncrementCannotBeZero()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+    begin
+        // [SCENARIO 646955] A zero increment would reuse the last line number.
+        Initialize();
+
+        // [GIVEN] The subscriber requests a zero increment.
+        CreateJournalLineWithIncrement(JobJournalLine, 0);
+
+        // [WHEN] The journal line is posted.
+        asserterror JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] Posting rejects the increment instead of attempting a duplicate insert.
+        Assert.ExpectedError(PlanningLineIncrementErr);
+    end;
+
+    [Test]
+    procedure PlanningLineIncrementCannotBeNegative()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+    begin
+        // [SCENARIO 646955] New planning line numbers must increase.
+        Initialize();
+
+        // [GIVEN] The subscriber requests a negative increment.
+        CreateJournalLineWithIncrement(JobJournalLine, -1);
+
+        // [WHEN] The journal line is posted.
+        asserterror JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] Posting rejects the negative increment.
+        Assert.ExpectedError(PlanningLineIncrementErr);
+    end;
+
+    local procedure MaxInt(): Integer
+    begin
+        exit(2147483647);
+    end;
+
+    local procedure CreateJournalLineWithIncrement(var JobJournalLine: Record "Job Journal Line"; Increment: Integer)
+    begin
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, 10000, false);
+        LibraryVariableStorage.Enqueue(Increment);
+        BindSubscription(this);
+    end;
+
+    local procedure CreateJournalLineWithLastPlanningLine(var JobJournalLine: Record "Job Journal Line"; LastLineNo: Integer; SplitLines: Boolean)
+    var
+        Job: Record Job;
+        JobTask: Record "Job Task";
+        JobPlanningLine: Record "Job Planning Line";
+        LineType: Enum "Job Line Type";
+    begin
+        LibraryJob.CreateJob(Job);
+        Job.Validate("Apply Usage Link", SplitLines);
+        Job.Validate("Allow Schedule/Contract Lines", false);
+        Job.Modify(true);
+        LibraryJob.CreateJobTask(Job, JobTask);
+        if SplitLines then
+            LineType := LineType::Billable
+        else
+            LineType := LineType::Budget;
+        LibraryJob.CreateJobJournalLineForType(LineType, "Job Planning Line Type"::Resource, JobTask, JobJournalLine);
+
+        JobPlanningLine."Job No." := JobTask."Job No.";
+        JobPlanningLine."Job Task No." := JobTask."Job Task No.";
+        JobPlanningLine."Line No." := LastLineNo;
+        JobPlanningLine.Insert();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Post-Line", 'OnAfterSetJobPlanningLineNoIncrement', '', false, false)]
+    local procedure SetJobPlanningLineNoIncrement(var LineNoIncrement: Integer)
+    begin
+        LineNoIncrement := LibraryVariableStorage.DequeueInteger();
+    end;
 
     [Test]
     [Scope('OnPrem')]

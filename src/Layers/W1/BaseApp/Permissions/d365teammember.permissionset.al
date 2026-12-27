@@ -709,7 +709,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "Dimensions Template" = RM,
                   tabledata "Direct Debit Collection" = RM,
                   tabledata "Direct Debit Collection Entry" = RM,
-                  tabledata "Doc. Exch. Service Setup" = RM,
+                  tabledata "Doc. Exch. Service Setup" = Rm,
                   tabledata "Document Attachment" = RIMD,
                   tabledata "Document Entry" = RM,
                   tabledata "Document Search Result" = RM,

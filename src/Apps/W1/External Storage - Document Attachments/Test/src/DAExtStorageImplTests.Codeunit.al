@@ -48,6 +48,26 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
     #region Successful Operations Tests
 
     [Test]
+    [HandlerFunctions('SelectRootFolderHandler')]
+    procedure RootFolderAssistEditSavesSelectedFolder()
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+        ExternalStorageSetup: TestPage "DA External Storage Setup";
+    begin
+        // [SCENARIO] Select a root folder on the first visit to setup.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        Commit();
+
+        ExternalStorageSetup.OpenEdit();
+        ExternalStorageSetup."Root Folder".AssistEdit();
+        ExternalStorageSetup.Close();
+
+        DAExternalStorageSetup.Get();
+        Assert.AreEqual('Test Folder', DAExternalStorageSetup."Root Folder", 'Setup should persist the selected root folder.');
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmYesHandler')]
     procedure UploadSucceedsWithValidSetup()
     var
@@ -2836,6 +2856,14 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
     begin
         DocumentAttachment.SetRange("Stored Externally", false);
         exit(DocumentAttachment.Count());
+    end;
+
+    [ModalPageHandler]
+    procedure SelectRootFolderHandler(var StorageBrowser: TestPage "Storage Browser")
+    begin
+        Assert.IsFalse(StorageBrowser.GoToKey(Enum::"Ext. File Storage File Type"::File, 'Test.pdf'), 'The folder picker should not list files.');
+        Assert.IsTrue(StorageBrowser.GoToKey(Enum::"Ext. File Storage File Type"::Directory, 'Test Folder'), 'The root should contain the test directory.');
+        StorageBrowser.OK().Invoke();
     end;
 
     [ConfirmHandler]

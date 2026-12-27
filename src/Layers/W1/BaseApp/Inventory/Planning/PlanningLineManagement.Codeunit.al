@@ -313,6 +313,7 @@ codeunit 99000809 "Planning Line Management"
         TrackingSpecification: Record "Tracking Specification";
         PlngComponentReserve: Codeunit "Plng. Component-Reserve";
         PlanningLineNo: Integer;
+        NextPlanningLineNo: BigInteger;
         NoOfComponents: Integer;
         ShouldExit: Boolean;
         ThrowLineSpacingError: Boolean;
@@ -330,6 +331,8 @@ codeunit 99000809 "Planning Line Management"
 
         PlanningLineNo := ReqLine2."Line No.";
 
+        PlanningComp.SetRange("Worksheet Template Name", ReqLine2."Worksheet Template Name");
+        PlanningComp.SetRange("Worksheet Batch Name", ReqLine2."Journal Batch Name");
         PlanningComp.SetRange("Worksheet Line No.", ReqLine2."Line No.");
         PlanningComp.SetFilter("Item No.", '<>%1', '');
         PlanningComp.SetFilter("Expected Quantity", '<>0');
@@ -353,7 +356,9 @@ codeunit 99000809 "Planning Line Management"
             repeat
                 ThrowLineSpacingError := LineSpacing[PlanningLevel + 1] = 0;
                 OnCheckMultiLevelStructureOnAfterCalcThrowLineSpacingError(ReqLine2, LineSpacing, PlanningLineNo, ThrowLineSpacingError);
-                if ThrowLineSpacingError then begin
+                NextPlanningLineNo := PlanningLineNo;
+                NextPlanningLineNo += LineSpacing[PlanningLevel + 1];
+                if ThrowLineSpacingError or (NextPlanningLineNo > 2147483647) or (NextPlanningLineNo < -2147483647 - 1) then begin
                     if PlanningResiliency then
                         TempPlanningErrorLog.SetError(Text015, Database::"Requisition Line", ReqLine.GetPosition());
                     Error(Text002);
@@ -362,7 +367,7 @@ codeunit 99000809 "Planning Line Management"
                 ReqLine3.BlockDynamicTracking(Blocked);
                 ReqLine3."Worksheet Template Name" := ReqLine2."Worksheet Template Name";
                 ReqLine3."Journal Batch Name" := ReqLine2."Journal Batch Name";
-                PlanningLineNo := PlanningLineNo + LineSpacing[PlanningLevel + 1];
+                PlanningLineNo := NextPlanningLineNo;
                 ReqLine3."Line No." := PlanningLineNo;
                 ReqLine3."Ref. Order Type" := ReqLine2."Ref. Order Type";
                 ReqLine3."Ref. Order Status" := ReqLine2."Ref. Order Status";
