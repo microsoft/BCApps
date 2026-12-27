@@ -1471,7 +1471,7 @@ codeunit 37201 "PEPPOL30 Impl."
         if not VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group") then
             VATPostingSetup.Init();
         VATAmtLine.Init();
-        VATAmtLine."VAT Identifier" := FORMAT(SalesLine."VAT %");
+        VATAmtLine."VAT Identifier" := GetVATBreakdownIdentifier(SalesLine."VAT %", VATPostingSetup."Tax Category");
         VATAmtLine."VAT Calculation Type" := SalesLine."VAT Calculation Type";
         VATAmtLine."Tax Group Code" := SalesLine."Tax Group Code";
         VATAmtLine."Tax Category" := VATPostingSetup."Tax Category";
@@ -1497,7 +1497,7 @@ codeunit 37201 "PEPPOL30 Impl."
         if not VATPostingSetup.Get(PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group") then
             VATPostingSetup.Init();
         VATAmtLine.Init();
-        VATAmtLine."VAT Identifier" := FORMAT(PurchaseLine."VAT %");
+        VATAmtLine."VAT Identifier" := GetVATBreakdownIdentifier(PurchaseLine."VAT %", VATPostingSetup."Tax Category");
         VATAmtLine."VAT Calculation Type" := PurchaseLine."VAT Calculation Type";
         VATAmtLine."Tax Group Code" := PurchaseLine."Tax Group Code";
         VATAmtLine."Tax Category" := VATPostingSetup."Tax Category";
@@ -2071,6 +2071,13 @@ codeunit 37201 "PEPPOL30 Impl."
 
         StartDate := Format(PurchaseHeader."Requested Receipt Date", 0, 9);
         EndDate := StartDate;
+    end;
+
+    local procedure GetVATBreakdownIdentifier(VATPercent: Decimal; TaxCategory: Code[10]): Code[20]
+    begin
+        // EN 16931 requires one VAT breakdown for each combination of VAT category and VAT rate.
+        // The tax category is not part of the primary key of the VAT Amount Line, so it is added to the VAT identifier.
+        exit(CopyStr(Format(VATPercent) + '|' + TaxCategory, 1, 20));
     end;
 
     local procedure InsertZeroAmountVATAmtLine(var VATAmtLine: Record "VAT Amount Line"; LineAmount: Decimal)
