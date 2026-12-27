@@ -6,6 +6,7 @@ namespace Microsoft.eServices.EDocument.Format;
 
 using Microsoft.Bank.Setup;
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Company;
 using Microsoft.Inventory.Item;
@@ -185,6 +186,38 @@ codeunit 148004 "PINT A-NZ XML"
     end;
 
     [Test]
+    procedure ExportInvoice_CurrencyISOCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        Customer: Record Customer;
+        VATPostingSetup: Record "VAT Posting Setup";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ISOCode: Code[3];
+    begin
+        // [SCENARIO 15843] Export invoice in a currency with a code of 10 characters uses the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] VAT Posting Setup exists
+        CreateVATPostingSetup(VATPostingSetup, LibraryRandom.RandDecInDecimalRange(5, 15, 2), 'S');
+
+        // [GIVEN] Customer in a currency with a code of 10 characters and ISO Code = "XYZ"
+        ISOCode := 'XYZ';
+        CreateCustomer(Customer, 'AU', VATPostingSetup."VAT Bus. Posting Group");
+        Customer.Validate("Currency Code", CreateCurrencyWithISOCode(ISOCode));
+        Customer.Modify(true);
+
+        // [GIVEN] Create invoice for customer
+        CreateAndPostSalesInvoiceWithExtraLines(SalesInvoiceHeader, SalesInvoiceLine, Customer, VATPostingSetup."VAT Prod. Posting Group", 1);
+
+        // [WHEN] Export invoice
+        ExportInvoice(SalesInvoiceHeader, SalesInvoiceLine, TempXMLBuffer);
+
+        // [THEN] The document currency and all currencyID attributes are "XYZ"
+        VerifyDocumentCurrency(TempXMLBuffer, ISOCode, '/Invoice');
+    end;
+
+    [Test]
     procedure ExportInvoice_InvoiceLine()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -312,6 +345,17 @@ codeunit 148004 "PINT A-NZ XML"
     begin
         CreateSalesInvoiceWithExtraLines(SalesHeader, SalesLine, Customer, VATProdPostingGroup, ExtraLines);
         PostSalesInvoice(SalesHeader, SalesInvoiceHeader, SalesInvoiceLine);
+    end;
+
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        exit(Currency.Code);
     end;
 
     local procedure CreateCustomer(var Customer: Record Customer; CountryCode: Code[2]; VATBusPostingGroup: Code[20])
@@ -455,6 +499,23 @@ codeunit 148004 "PINT A-NZ XML"
         // Buyer Reference
         Path := DocumentPrefix + '/cbc:BuyerReference';
         Assert.AreEqual(SalesInvoiceHeader."Your Reference", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(WrongValueForPathErr, Path));
+    end;
+
+    local procedure VerifyDocumentCurrency(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedCurrencyCode: Code[3]; DocumentPrefix: Text)
+    var
+        Path: Text;
+    begin
+        // Document currency
+        Path := DocumentPrefix + '/cbc:DocumentCurrencyCode';
+        Assert.AreEqual(ExpectedCurrencyCode, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(WrongValueForPathErr, Path));
+
+        // Currency of all amounts
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Attribute);
+        TempXMLBuffer.SetRange(Name, 'currencyID');
+        Assert.RecordIsNotEmpty(TempXMLBuffer);
+        TempXMLBuffer.SetFilter(Value, '<>%1', ExpectedCurrencyCode);
+        Assert.RecordIsEmpty(TempXMLBuffer);
     end;
 
     local procedure VerifyInvoiceTotals(var TempXMLBuffer: Record "XML Buffer" temporary; SalesInvoiceHeader: Record "Sales Invoice Header"; DocumentPrefix: Text)

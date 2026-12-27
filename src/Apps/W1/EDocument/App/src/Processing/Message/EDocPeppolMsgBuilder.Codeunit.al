@@ -111,10 +111,21 @@ codeunit 6434 "E-Doc. PEPPOL Msg. Builder" implements IEDocMessageBuilder, IEDoc
 
         // cbc:DocumentCurrencyCode is mandatory; a blank currency in BC is the local currency
         GLSetup.GetRecordOnce();
-        PEPPOLOrderRespBuilder.SetHeader(ResponseId, SalesOrderId, OrderReferenceId, ResponseCode, GLSetup.GetCurrencyCode(CurrencyCode), 0D);
+        PEPPOLOrderRespBuilder.SetHeader(ResponseId, SalesOrderId, OrderReferenceId, ResponseCode, GetCurrencyISOCode(GLSetup.GetCurrencyCode(CurrencyCode)), 0D);
         SetSellerParty(EDocSalesHeader, PEPPOLOrderRespBuilder);
         SetBuyerParty(EDocSalesHeader, SalesHeader, HasSalesOrder, PEPPOLOrderRespBuilder);
         PEPPOLOrderRespBuilder.Build(TempBlob);
+    end;
+
+    local procedure GetCurrencyISOCode(CurrencyCode: Code[10]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        Currency.SetLoadFields("ISO Code");
+        if Currency.Get(CurrencyCode) then
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
+        exit(CurrencyCode);
     end;
 
     local procedure ResponseTypeToCode(ResponseType: Enum "E-Doc. Response Type"): Code[10]
