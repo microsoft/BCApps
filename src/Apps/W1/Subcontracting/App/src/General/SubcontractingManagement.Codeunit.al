@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory;
@@ -1504,6 +1505,45 @@ codeunit 20505 "Subcontracting Management"
                 exit(true);
         until ProdOrderRoutingLine.Next() = 0;
         exit(false);
+    end;
+
+    internal procedure SetPurchaseChangeQuantity(var RequisitionLine: Record "Requisition Line"; PurchaseLine: Record "Purchase Line")
+    var
+        Currency: Record Currency;
+        SubcPriceManagement: Codeunit "Subc. Price Management";
+        UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
+        AdditionalQuantityBase: Decimal;
+        ProductionUnitFactor: Decimal;
+        PurchaseQuantity: Decimal;
+        PurchaseUnitFactor: Decimal;
+        RoundingPrecision: Decimal;
+        PurchaseIncrementErr: Label 'The production demand for item %1 cannot be ordered in increments of %2 %3. Adjust the demand before updating purchase order %4.', Comment = '%1 = item number, %2 = quantity rounding precision, %3 = purchase unit, %4 = purchase order number';
+    begin
+        if RequisitionLine."Unit of Measure Code" <> PurchaseLine."Unit of Measure Code" then begin
+            ProductionUnitFactor := RequisitionLine.GetQuantityForUOM();
+            AdditionalQuantityBase := RequisitionLine.Quantity * ProductionUnitFactor;
+            PurchaseUnitFactor := PurchaseLine.GetQuantityPerUOM();
+            RoundingPrecision := PurchaseLine."Qty. Rounding Precision";
+            if RoundingPrecision = 0 then
+                RoundingPrecision := UnitOfMeasureManagement.QtyRndPrecision();
+
+            // Carry-out changes only Quantity. Reject even a small shortage that would round away in the purchase unit.
+            PurchaseQuantity := Round(PurchaseLine."Outstanding Quantity" + AdditionalQuantityBase / PurchaseUnitFactor, RoundingPrecision);
+            if (PurchaseQuantity - PurchaseLine."Outstanding Quantity") * PurchaseUnitFactor <> AdditionalQuantityBase then
+                Error(PurchaseIncrementErr, PurchaseLine."No.", RoundingPrecision, PurchaseLine."Unit of Measure Code", PurchaseLine."Document No.");
+
+            // Express the fallback cost per purchase unit before validation looks for a matching price.
+            SubcPriceManagement.ConvertPriceToUOM(
+                PurchaseLine."Unit of Measure Code", PurchaseUnitFactor, RequisitionLine."Unit of Measure Code",
+                ProductionUnitFactor, RequisitionLine."Direct Unit Cost", RequisitionLine."Direct Unit Cost");
+            Currency.Initialize(RequisitionLine."Currency Code");
+            RequisitionLine."Direct Unit Cost" := Round(RequisitionLine."Direct Unit Cost", Currency."Unit-Amount Rounding Precision");
+            RequisitionLine.Quantity := PurchaseQuantity;
+            RequisitionLine."Qty. Rounding Precision" := PurchaseLine."Qty. Rounding Precision";
+            RequisitionLine.Validate("Unit of Measure Code", PurchaseLine."Unit of Measure Code");
+        end else
+            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
+        RequisitionLine."Quantity (Base)" := 0;
     end;
 
     internal procedure IsPurchaseWizardOperation(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean

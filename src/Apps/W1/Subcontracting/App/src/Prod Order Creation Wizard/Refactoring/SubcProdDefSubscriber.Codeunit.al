@@ -220,11 +220,36 @@ codeunit 20583 "Subc. Prod. Def. Subscriber"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnBeforeInsertDefaultRoutingOperation', '', false, false)]
     local procedure OnBeforeInsertDefaultRoutingOperation(var TempRoutingLine: Record "Routing Line" temporary)
+    begin
+        GetManufacturingSetup();
+        ApplyPurchaseRoutingDefaults(TempRoutingLine, GetDefaultVendorWorkCenter());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnAfterInitializeNewTemporaryRoutingInformation', '', false, false)]
+    local procedure OnAfterInitializeNewTemporaryRoutingInformation(var TempRoutingHeader: Record "Routing Header" temporary; var TempRoutingLine: Record "Routing Line" temporary)
     var
         WorkCenterNo: Code[20];
     begin
         GetManufacturingSetup();
+        if ManufacturingSetup."Def. Wiz. Work Center No." <> '' then
+            exit;
+        if not TempRoutingLine.IsEmpty() then
+            exit;
         WorkCenterNo := GetDefaultVendorWorkCenter();
+        if WorkCenterNo = '' then
+            exit;
+
+        TempRoutingLine.Init();
+        TempRoutingLine."Routing No." := TempRoutingHeader."No.";
+        TempRoutingLine."Version Code" := '';
+        TempRoutingLine."Operation No." := '10';
+        TempRoutingLine.Type := "Capacity Type Routing"::"Work Center";
+        ApplyPurchaseRoutingDefaults(TempRoutingLine, WorkCenterNo);
+        TempRoutingLine.Insert();
+    end;
+
+    local procedure ApplyPurchaseRoutingDefaults(var TempRoutingLine: Record "Routing Line" temporary; WorkCenterNo: Code[20])
+    begin
         if WorkCenterNo <> '' then begin
             TempRoutingLine.Validate("No.", WorkCenterNo);
             TempRoutingLine.Validate("Work Center No.", WorkCenterNo);
@@ -525,6 +550,7 @@ codeunit 20583 "Subc. Prod. Def. Subscriber"
         if not ManufacturingSetupRead then begin
             ManufacturingSetup.SetLoadFields(
                 "Subc. Rtng. Link Purch Prov",
+                "Def. Wiz. Work Center No.",
                 "Def. Wiz. Comp Item No.",
                 "Def. Wiz. Flushing Method",
                 "Released Order Nos.",

@@ -4,8 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Requisition;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.MachineCenter;
@@ -39,6 +42,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         ChangedLocation: Record Location;
         Assert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryERM: Codeunit "Library - ERM";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -1210,7 +1214,6 @@ codeunit 140003 "Subc. Wiz. General Test"
     procedure WizardKeepsMatchingPurchaseUnitPrice()
     var
         PurchaseLine: Record "Purchase Line";
-        SubcontractorPrice: Record "Subcontractor Price";
         WorkCenter: Record "Work Center";
     begin
         // [FEATURE] [AI test 1.0]
@@ -1219,10 +1222,7 @@ codeunit 140003 "Subc. Wiz. General Test"
 
         // [GIVEN] The vendor offers a price of 37 per box of ten pieces.
         CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
-        SubcontractingMgmtLibrary.CreateSubContractingPrice(
-            SubcontractorPrice, WorkCenter."No.", PurchaseLine."Buy-from Vendor No.", PurchaseLine."No.", '', '', 0D, PurchaseLine."Unit of Measure Code", 0, '');
-        SubcontractorPrice.Validate("Direct Unit Cost", 37);
-        SubcontractorPrice.Modify(true);
+        CreateBoxPrice(PurchaseLine, WorkCenter, 37);
 
         // [WHEN] The wizard creates production for two boxes.
         PurchaseLine.CreateSubcontractingProductionOrder();
@@ -1233,12 +1233,231 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     [Test]
+    procedure WizardConvertsFallbackCostAtPurchaseCurrencyFactor()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Fallback cost uses the purchase currency factor rather than the current exchange rate.
+        Initialize();
+
+        // [GIVEN] Two boxes costing 50 LCY each, with a document factor of 2 and a market rate of 3.
+        CreateForeignCurrencyBoxPurchase(PurchaseLine, WorkCenter);
+
+        // [WHEN] The wizard links the purchase to production.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Each box costs 100 in document currency and 50 in LCY.
+        VerifyBoxDocumentPrice(PurchaseLine, 100, 200, 50);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardKeepsMatchingForeignCurrencyPrice()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A price already in the document currency is not converted again.
+        Initialize();
+
+        // [GIVEN] Vendor V offers 40 per box in the purchase currency.
+        CreateForeignCurrencyBoxPurchase(PurchaseLine, WorkCenter);
+        CreateBoxPrice(PurchaseLine, WorkCenter, 40);
+
+        // [WHEN] The wizard links the purchase to production.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The price remains 40 per box, equivalent to 20 LCY.
+        VerifyBoxDocumentPrice(PurchaseLine, 40, 80, 20);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardIncludesVATInFallbackCost()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] VAT-inclusive purchases include VAT in the fallback price but not in unit cost.
+        Initialize();
+
+        // [GIVEN] Two boxes costing 50 each before 20% VAT.
+        CreateVATInclusiveBoxPurchase(PurchaseLine, WorkCenter);
+
+        // [WHEN] The wizard links the purchase to production.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The gross box price is 60 and the net cost is 50.
+        VerifyBoxDocumentPrice(PurchaseLine, 60, 120, 50);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardIncludesVATInMatchingPrice()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The wizard adds VAT exactly once to a matching subcontractor price.
+        Initialize();
+
+        // [GIVEN] Vendor V offers 40 per box before 20% VAT.
+        CreateVATInclusiveBoxPurchase(PurchaseLine, WorkCenter);
+        CreateBoxPrice(PurchaseLine, WorkCenter, 40);
+
+        // [WHEN] The wizard links the purchase to production.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The gross box price is 48 and the net cost is 40.
+        VerifyBoxDocumentPrice(PurchaseLine, 48, 96, 40);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardRejectsPurchaseUnitChange()
+    var
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+        PurchaseUnit: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The purchase unit cannot change after conversion to a production operation.
+        Initialize();
+
+        // [GIVEN] A purchase for two boxes linked to production of twenty pieces.
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        PurchaseUnit := PurchaseLine."Unit of Measure Code";
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Item.Get(PurchaseLine."No.");
+        Commit();
+
+        // [WHEN] The user tries to switch the purchase to pieces.
+        asserterror PurchaseLine.Validate("Unit of Measure Code", Item."Base Unit of Measure");
+
+        // [THEN] The original purchase unit and quantities remain unchanged.
+        Assert.ExpectedError('You cannot change the purchase unit of measure');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyBoxQuantity(PurchaseLine, PurchaseUnit, 2, 20);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WorksheetChangesWizardPurchaseInBoxes()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Worksheet carry-out adds two pieces as a fifth of a box.
+        Initialize();
+
+        // [GIVEN] Production needs 22 pieces and the purchase permits tenths of a box.
+        CreateAdditionalBoxDemand(PurchaseLine, 0.1);
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+
+        // [WHEN] The worksheet calculates the additional demand.
+        SubcontractingMgmtLibrary.CalculateSubcontracts(RequisitionWkshName, PurchaseLine."Work Center No.");
+        SubcontractingMgmtLibrary.FindRequisitionLineForProdOrder(RequisitionWkshName, PurchaseLine."Prod. Order No.", RequisitionLine);
+
+        // [THEN] The proposed change is for 2.2 boxes on the original line.
+        VerifyBoxSuggestion(RequisitionLine, PurchaseLine);
+
+        // [WHEN] The planner carries out the change.
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+
+        // [THEN] The purchase remains in boxes and does not supply inventory.
+        VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2.2, 22);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WorksheetRejectsFractionalWholeBoxPurchase()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The worksheet cannot silently round demand to whole boxes.
+        Initialize();
+
+        // [GIVEN] Production needs 22 pieces but the purchase requires whole boxes of ten.
+        CreateAdditionalBoxDemand(PurchaseLine, 1);
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+        Commit();
+
+        // [WHEN] The worksheet calculates the additional demand.
+        asserterror SubcontractingMgmtLibrary.CalculateSubcontracts(RequisitionWkshName, PurchaseLine."Work Center No.");
+
+        // [THEN] The error explains the required increment and the order stays at two boxes.
+        Assert.ExpectedError(StrSubstNo('increments of 1 %1', PurchaseLine."Unit of Measure Code"));
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2, 22);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure RoutingChangesWizardPurchaseInBoxes()
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        PurchaseLine: Record "Purchase Line";
+        SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Direct creation from a routing updates the existing order in purchase units.
+        Initialize();
+
+        // [GIVEN] Production needs 22 pieces and the purchase permits tenths of a box.
+        CreateBoxRoutingDemand(PurchaseLine, ProdOrderRoutingLine, 0.1);
+
+        // [WHEN] The user creates the subcontract from the operation.
+        SubcPurchaseOrderCreator.CreateSubcontractingPurchaseOrderFromRoutingLine(ProdOrderRoutingLine);
+
+        // [THEN] The original purchase becomes 2.2 boxes without creating inventory supply.
+        VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2.2, 22);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure RoutingRejectsFractionalWholeBoxPurchase()
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        PurchaseLine: Record "Purchase Line";
+        SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Direct creation cannot silently round demand to whole boxes.
+        Initialize();
+
+        // [GIVEN] Production needs 22 pieces but the purchase requires whole boxes of ten.
+        CreateBoxRoutingDemand(PurchaseLine, ProdOrderRoutingLine, 1);
+        Commit();
+
+        // [WHEN] The user creates the subcontract from the operation.
+        asserterror SubcPurchaseOrderCreator.CreateSubcontractingPurchaseOrderFromRoutingLine(ProdOrderRoutingLine);
+
+        // [THEN] The error explains the required increment and the order stays at two boxes.
+        Assert.ExpectedError(StrSubstNo('increments of 1 %1', PurchaseLine."Unit of Measure Code"));
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2, 22);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('FinishWizardCheckingSubcontractingControls')]
     procedure WizardReplacesCommonDefaultWithVendorCenter()
     var
         ManufacturingSetup: Record "Manufacturing Setup";
         PurchaseLine: Record "Purchase Line";
-        Vendor: Record Vendor;
         WorkCenter: Record "Work Center";
     begin
         // [FEATURE] [AI test 1.0]
@@ -1246,16 +1465,37 @@ codeunit 140003 "Subc. Wiz. General Test"
         Initialize();
 
         // [GIVEN] Vendor V has a different work center from the common default and the item has no routing.
-        PrepareWizardRegression();
-        CreateWizardPurchaseLine(PurchaseLine);
-        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
-        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
-        WorkCenter.Validate("Subcontractor No.", Vendor."No.");
-        WorkCenter.Modify(true);
-        Vendor.Validate("Subc. Work Center No.", WorkCenter."No.");
-        Vendor.Modify(true);
+        CreatePurchaseWithVendorCenter(PurchaseLine, WorkCenter);
         ManufacturingSetup.Get();
         ManufacturingSetup.TestField("Def. Wiz. Work Center No.");
+        Commit();
+
+        // [WHEN] The user finishes without adding an operation.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The purchase links to one generated operation at V's center.
+        VerifySubcontractingControls(true);
+        VerifyVendorDefaultOperation(PurchaseLine, WorkCenter."No.", ManufacturingSetup."Subc. Rtng. Link Purch Prov");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishWizardCheckingSubcontractingControls')]
+    procedure WizardUsesVendorCenterWithoutCommonDefault()
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A vendor work center is sufficient to generate the purchase operation.
+        Initialize();
+
+        // [GIVEN] Vendor V has a work center, but there is no common center or item routing.
+        CreatePurchaseWithVendorCenter(PurchaseLine, WorkCenter);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Def. Wiz. Work Center No.", '');
+        ManufacturingSetup.Modify(true);
         Commit();
 
         // [WHEN] The user finishes without adding an operation.
@@ -1337,7 +1577,36 @@ codeunit 140003 "Subc. Wiz. General Test"
         SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
     end;
 
+    local procedure CreateAdditionalBoxDemand(var PurchaseLine: Record "Purchase Line"; RoundingPrecision: Decimal)
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+        WorkCenter: Record "Work Center";
+    begin
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter, RoundingPrecision);
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderLine.Get(ProdOrderLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.");
+        ProdOrderLine.Validate(Quantity, 22);
+        ProdOrderLine.Modify(true);
+    end;
+
+    local procedure CreateBoxPrice(PurchaseLine: Record "Purchase Line"; WorkCenter: Record "Work Center"; DirectUnitCost: Decimal)
+    var
+        SubcontractorPrice: Record "Subcontractor Price";
+    begin
+        SubcontractingMgmtLibrary.CreateSubContractingPrice(
+            SubcontractorPrice, WorkCenter."No.", PurchaseLine."Buy-from Vendor No.", PurchaseLine."No.", '', '', 0D,
+            PurchaseLine."Unit of Measure Code", 0, PurchaseLine."Currency Code");
+        SubcontractorPrice.Validate("Direct Unit Cost", DirectUnitCost);
+        SubcontractorPrice.Modify(true);
+    end;
+
     local procedure CreateBoxPurchaseLine(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center")
+    begin
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter, 0);
+    end;
+
+    local procedure CreateBoxPurchaseLine(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center"; RoundingPrecision: Decimal)
     var
         ItemUnitOfMeasure: Record "Item Unit of Measure";
     begin
@@ -1346,15 +1615,80 @@ codeunit 140003 "Subc. Wiz. General Test"
         SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
         WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
         WorkCenter.Validate("Specific Unit Cost", false);
+        WorkCenter.Validate("Indirect Cost %", 0);
+        WorkCenter.Validate("Overhead Rate", 0);
         WorkCenter.Validate("Direct Unit Cost", 5);
         WorkCenter.Modify(true);
         CreateSingleOperationPurchaseLine(PurchaseLine, "Capacity Type Routing"::"Work Center", WorkCenter."No.");
         WorkCenter.Validate("Subcontractor No.", PurchaseLine."Buy-from Vendor No.");
         WorkCenter.Modify(true);
         LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, PurchaseLine."No.", 10);
+        ItemUnitOfMeasure.Validate("Qty. Rounding Precision", RoundingPrecision);
+        ItemUnitOfMeasure.Modify(true);
         PurchaseLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
         PurchaseLine.Validate(Quantity, 2);
         PurchaseLine.Validate("Line Discount %", 0);
+        PurchaseLine.Modify(true);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure CreateBoxRoutingDemand(var PurchaseLine: Record "Purchase Line"; var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; RoundingPrecision: Decimal)
+    begin
+        LibraryMfgManagement.CreateSubcontractingReqWkshNameAndUpdateSetup();
+        CreateAdditionalBoxDemand(PurchaseLine, RoundingPrecision);
+        ProdOrderRoutingLine.Get(
+            ProdOrderRoutingLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Routing Reference No.",
+            PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+    end;
+
+    local procedure CreateForeignCurrencyBoxPurchase(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center")
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseHeader."Currency Code" := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 3, 3);
+        PurchaseHeader."Currency Factor" := 2;
+        PurchaseHeader.Modify(true);
+        PurchaseLine."Currency Code" := PurchaseHeader."Currency Code";
+        PurchaseLine.Modify(true);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure CreatePurchaseWithVendorCenter(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center")
+    var
+        Vendor: Record Vendor;
+    begin
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(PurchaseLine);
+        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        WorkCenter.Validate("Subcontractor No.", Vendor."No.");
+        WorkCenter.Modify(true);
+        Vendor.Validate("Subc. Work Center No.", WorkCenter."No.");
+        Vendor.Modify(true);
+    end;
+
+    local procedure CreateVATInclusiveBoxPurchase(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center")
+    var
+        GenProductPostingGroup: Record "Gen. Product Posting Group";
+        PurchaseHeader: Record "Purchase Header";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        LibraryERM.CreateGenProdPostingGroup(GenProductPostingGroup);
+        GenProductPostingGroup.Validate("Def. VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        GenProductPostingGroup.Modify(true);
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", GenProductPostingGroup.Code);
+        WorkCenter.Validate("Gen. Prod. Posting Group", GenProductPostingGroup.Code);
+        WorkCenter.Modify(true);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseHeader."Prices Including VAT" := true;
+        PurchaseHeader."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        PurchaseHeader.Modify(true);
+        PurchaseLine."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        PurchaseLine.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
         PurchaseLine.Modify(true);
         PurchaseLine.Get(PurchaseLine.RecordId());
     end;
@@ -1575,6 +1909,13 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibrarySales.AutoReserveSalesLine(SalesLine);
     end;
 
+    local procedure VerifyBoxDocumentPrice(PurchaseLine: Record "Purchase Line"; ExpectedCost: Decimal; ExpectedAmount: Decimal; ExpectedCostLCY: Decimal)
+    begin
+        VerifyBoxPurchaseCost(PurchaseLine, ExpectedCost, ExpectedAmount);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual(ExpectedCostLCY, PurchaseLine."Unit Cost (LCY)", 'Unit cost must exclude VAT and be in local currency.');
+    end;
+
     local procedure VerifyBoxPurchaseCost(PurchaseLine: Record "Purchase Line"; ExpectedCost: Decimal; ExpectedAmount: Decimal)
     var
         ProductionOrder: Record "Production Order";
@@ -1589,6 +1930,28 @@ codeunit 140003 "Subc. Wiz. General Test"
         Assert.AreEqual(0, PurchaseLine."Quantity (Base)", 'The linked line must not provide item supply.');
         Assert.AreEqual(ExpectedCost, PurchaseLine."Direct Unit Cost", 'The direct cost must be per box.');
         Assert.AreEqual(ExpectedAmount, PurchaseLine."Line Amount", 'The line amount must be for two boxes.');
+    end;
+
+    local procedure VerifyBoxQuantity(PurchaseLine: Record "Purchase Line"; PurchaseUnit: Code[10]; ExpectedBoxes: Decimal; ExpectedPieces: Decimal)
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderLine.Get(ProdOrderLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.");
+        Assert.AreEqual(PurchaseUnit, PurchaseLine."Unit of Measure Code", 'The purchase unit must remain boxes.');
+        Assert.AreEqual(ExpectedBoxes, PurchaseLine.Quantity, 'Incorrect number of boxes on the original purchase line.');
+        Assert.AreEqual(0, PurchaseLine."Quantity (Base)", 'The linked line must not supply inventory.');
+        Assert.AreEqual(ExpectedPieces, ProdOrderLine."Quantity (Base)", 'Production demand must remain in pieces.');
+    end;
+
+    local procedure VerifyBoxSuggestion(RequisitionLine: Record "Requisition Line"; PurchaseLine: Record "Purchase Line")
+    begin
+        Assert.AreEqual(PurchaseLine."Document No.", RequisitionLine."Ref. Order No.", 'The worksheet must change the original purchase.');
+        Assert.AreEqual(PurchaseLine."Line No.", RequisitionLine."Ref. Line No.", 'The worksheet must change the original line.');
+        Assert.AreEqual(PurchaseLine."Unit of Measure Code", RequisitionLine."Unit of Measure Code", 'The suggestion must be in boxes.');
+        Assert.AreEqual(2.2, RequisitionLine.Quantity, 'Two additional pieces require a fifth of a box.');
+        Assert.AreEqual(50, RequisitionLine."Direct Unit Cost", 'The suggested cost must be per box, not per piece.');
+        Assert.AreEqual(0, RequisitionLine."Quantity (Base)", 'The suggestion must not supply inventory.');
     end;
 
     local procedure VerifySalesWizardComponents(SalesLine: Record "Sales Line")
