@@ -4521,7 +4521,7 @@ table 5900 "Service Header"
         ReservEntry.DeleteAll();
     end;
 
-    local procedure CopyReservEntryFromTemp(OldServLine: Record "Service Line"; NewSourceRefNo: Integer)
+    local procedure CopyReservEntryFromTemp(OldServLine: Record "Service Line"; NewSourceRefNo: BigInteger)
     begin
         TempReservEntry.Reset();
         TempReservEntry.SetSourceFilter(

@@ -482,7 +482,7 @@ codeunit 99000874 "Assembly Availability Mgt."
         InventoryPageData."Reserved Receipt" := InventoryEventBuffer."Reserved Quantity (Base)";
     end;
 
-    local procedure TransferAssemblyLine(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer)
+    local procedure TransferAssemblyLine(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         AssemblyLine: Record "Assembly Line";
         RecRef: RecordRef;

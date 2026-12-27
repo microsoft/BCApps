@@ -797,7 +797,7 @@ codeunit 6500 "Item Tracking Management"
         until ItemEntryRelation.Next() = 0;
     end;
 
-    procedure CollectItemEntryRelation(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; TotalQty: Decimal) Result: Boolean
+    procedure CollectItemEntryRelation(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; TotalQty: Decimal) Result: Boolean
     var
         ItemLedgEntry: Record "Item Ledger Entry";
         ItemEntryRelation: Record "Item Entry Relation";
@@ -852,7 +852,7 @@ codeunit 6500 "Item Tracking Management"
         end;
     end;
 
-    procedure DeleteItemEntryRelation(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; DeleteAllDocLines: Boolean)
+    procedure DeleteItemEntryRelation(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; DeleteAllDocLines: Boolean)
     var
         ItemEntryRelation: Record "Item Entry Relation";
     begin
@@ -1162,13 +1162,13 @@ codeunit 6500 "Item Tracking Management"
         end
     end;
 
-    procedure DeleteWhseItemTrkgLines(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10]; RelatedToLine: Boolean)
+    procedure DeleteWhseItemTrkgLines(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; LocationCode: Code[10]; RelatedToLine: Boolean)
     begin
         DeleteWhseItemTrkgLinesWithRunDeleteTrigger(
           SourceType, SourceSubtype, SourceID, SourceBatchName, SourceProdOrderLine, SourceRefNo, LocationCode, RelatedToLine, false);
     end;
 
-    procedure DeleteWhseItemTrkgLinesWithRunDeleteTrigger(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10]; RelatedToLine: Boolean; RunDeleteTrigger: Boolean)
+    procedure DeleteWhseItemTrkgLinesWithRunDeleteTrigger(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; LocationCode: Code[10]; RelatedToLine: Boolean; RunDeleteTrigger: Boolean)
     var
         WhseItemTrkgLine: Record "Whse. Item Tracking Line";
     begin
@@ -3198,7 +3198,7 @@ codeunit 6500 "Item Tracking Management"
         exit(ItemTrackingCode."Strict Expiration Posting");
     end;
 
-    procedure WhseItemTrkgLineExists(SourceId: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"): Boolean
+    procedure WhseItemTrkgLineExists(SourceId: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"): Boolean
     var
         WhseItemTrkgLine: Record "Whse. Item Tracking Line";
     begin
@@ -3210,7 +3210,7 @@ codeunit 6500 "Item Tracking Management"
         exit(not WhseItemTrkgLine.IsEmpty());
     end;
 
-    procedure CalcWhseItemTrkgLineQtyBase(SourceType: Integer; SourceSubtype: Integer; SourceId: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"): Decimal
+    procedure CalcWhseItemTrkgLineQtyBase(SourceType: Integer; SourceSubtype: Integer; SourceId: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"): Decimal
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
     begin
@@ -3222,7 +3222,7 @@ codeunit 6500 "Item Tracking Management"
         exit(WhseItemTrackingLine."Quantity (Base)");
     end;
 
-    procedure InsertProspectReservEntryFromItemEntryRelationAndSourceData(var ItemEntryRelation: Record "Item Entry Relation"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer)
+    procedure InsertProspectReservEntryFromItemEntryRelationAndSourceData(var ItemEntryRelation: Record "Item Entry Relation"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         TrackingSpecification: Record "Tracking Specification";
         QtyBase: Decimal;
@@ -3347,7 +3347,7 @@ codeunit 6500 "Item Tracking Management"
         ReservEntry.Insert();
     end;
 
-    procedure InsertReservEntryFromTrackingSpec(TrackingSpecification: Record "Tracking Specification"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; QtyBase: Decimal)
+    procedure InsertReservEntryFromTrackingSpec(TrackingSpecification: Record "Tracking Specification"; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; QtyBase: Decimal)
     var
         ReservEntry: Record "Reservation Entry";
     begin
@@ -3403,7 +3403,7 @@ codeunit 6500 "Item Tracking Management"
         TrackingSpecification.DeleteAll();
     end;
 
-    procedure DeleteInvoiceSpecFromLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer)
+    procedure DeleteInvoiceSpecFromLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         TrackingSpecification: Record "Tracking Specification";
     begin
@@ -3417,7 +3417,7 @@ codeunit 6500 "Item Tracking Management"
         exit((ReservEntry."Source Type" = Database::"Transfer Line") and (ReservEntry."Source Subtype" = 0));
     end;
 
-    procedure ItemTrackingExistsOnDocumentLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer): Boolean
+    procedure ItemTrackingExistsOnDocumentLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger): Boolean
     var
         TrackingSpecification: Record "Tracking Specification";
         ReservEntry: Record "Reservation Entry";
@@ -3435,7 +3435,7 @@ codeunit 6500 "Item Tracking Management"
         exit(not ReservEntry.IsEmpty());
     end;
 
-    procedure CalcQtyToHandleForTrackedQtyOnDocumentLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer) Result: Decimal
+    procedure CalcQtyToHandleForTrackedQtyOnDocumentLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger) Result: Decimal
     var
         ReservEntry: Record "Reservation Entry";
         IsHandled: Boolean;
@@ -3784,7 +3784,7 @@ codeunit 6500 "Item Tracking Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcQtyToHandleForTrackedQtyOnDocumentLine(var ReservationEntry: Record "Reservation Entry"; var IsHandled: Boolean; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; var Result: Decimal)
+    local procedure OnBeforeCalcQtyToHandleForTrackedQtyOnDocumentLine(var ReservationEntry: Record "Reservation Entry"; var IsHandled: Boolean; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; var Result: Decimal)
     begin
     end;
 
@@ -4099,7 +4099,7 @@ codeunit 6500 "Item Tracking Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCollectItemEntryRelation(var TempItemLedgerEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; TotalQty: Decimal; var Result: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeCollectItemEntryRelation(var TempItemLedgerEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; TotalQty: Decimal; var Result: Boolean; var IsHandled: Boolean)
     begin
     end;
 

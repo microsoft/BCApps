@@ -621,7 +621,7 @@ codeunit 99000875 "Prod. Order Availability Mgt."
     begin
     end;
 
-    local procedure TransferProdForecastEntry(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceRefNo: Integer)
+    local procedure TransferProdForecastEntry(InventoryEventBuffer: Record "Inventory Event Buffer"; var InventoryPageData: Record "Inventory Page Data"; SourceRefNo: BigInteger)
     var
         ProdForecastName: Record "Production Forecast Name";
         ProdForecastEntry: Record "Production Forecast Entry";

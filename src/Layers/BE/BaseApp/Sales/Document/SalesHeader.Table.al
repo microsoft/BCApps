@@ -412,7 +412,8 @@ table 36 "Sales Header"
         {
             Caption = 'Bill-to City';
             ToolTip = 'Specifies the city of the customer on the sales document.';
-            TableRelation = if ("Bill-to Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Bill-to Country/Region Code" = const('')) "Post Code".City
             else
             if ("Bill-to Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Bill-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -582,7 +583,8 @@ table 36 "Sales Header"
         {
             Caption = 'Ship-to City';
             ToolTip = 'Specifies the city of the customer on the sales document.';
-            TableRelation = if ("Ship-to Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Ship-to Country/Region Code" = const('')) "Post Code".City
             else
             if ("Ship-to Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Ship-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -1279,7 +1281,8 @@ table 36 "Sales Header"
         field(55; "Bal. Account No."; Code[20])
         {
             Caption = 'Bal. Account No.';
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const("Bank Account")) "Bank Account";
 
@@ -1680,7 +1683,8 @@ table 36 "Sales Header"
         {
             Caption = 'Sell-to City';
             ToolTip = 'Specifies the city of the customer on the sales document.';
-            TableRelation = if ("Sell-to Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Sell-to Country/Region Code" = const('')) "Post Code".City
             else
             if ("Sell-to Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Sell-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -1813,7 +1817,8 @@ table 36 "Sales Header"
         {
             Caption = 'Sell-to Post Code';
             ToolTip = 'Specifies the postal code of the customer''s main address.';
-            TableRelation = if ("Sell-to Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Sell-to Country/Region Code" = const('')) "Post Code"
             else
             if ("Sell-to Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Sell-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -1886,7 +1891,8 @@ table 36 "Sales Header"
         {
             Caption = 'Ship-to Post Code';
             ToolTip = 'Specifies the postal code of the address that the items are shipped to.';
-            TableRelation = if ("Ship-to Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Ship-to Country/Region Code" = const('')) "Post Code"
             else
             if ("Ship-to Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Ship-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -3201,7 +3207,8 @@ table 36 "Sales Header"
         {
             Caption = 'Opportunity No.';
             ToolTip = 'Specifies the number of the opportunity that the sales quote is assigned to.';
-            TableRelation = if ("Document Type" = filter(<> Order)) Opportunity."No." where("Contact No." = field("Sell-to Contact No."),
+            TableRelation =
+            if ("Document Type" = filter(<> Order)) Opportunity."No." where("Contact No." = field("Sell-to Contact No."),
                                                                                           Closed = const(false))
             else
             if ("Document Type" = const(Order)) Opportunity."No." where("Contact No." = field("Sell-to Contact No."),
@@ -5512,7 +5519,7 @@ table 36 "Sales Header"
     /// If true, the procedure moves the requisition lines to a temporary table,
     /// otherwise it moves the requisition lines back from the temporary table to the main table.
     /// </param>
-    procedure RecreateReqLine(var TempReqLine: Record "Requisition Line" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: Integer; ToTemp: Boolean)
+    procedure RecreateReqLine(var TempReqLine: Record "Requisition Line" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: BigInteger; ToTemp: Boolean)
     var
         ReqLine: Record "Requisition Line";
     begin

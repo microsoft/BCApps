@@ -5505,7 +5505,7 @@ codeunit 137088 "SCM Order Planning - III"
           StrSubstNo(PurchaseLineQuantityBaseErr, PurchaseLine.TableName, PurchaseLine.FieldName("Quantity (Base)"), QtyBase));
     end;
 
-    local procedure VerifyOrderToOrderBindingOnReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; ReservedFromSourceType: Integer)
+    local procedure VerifyOrderToOrderBindingOnReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; ReservedFromSourceType: Integer)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

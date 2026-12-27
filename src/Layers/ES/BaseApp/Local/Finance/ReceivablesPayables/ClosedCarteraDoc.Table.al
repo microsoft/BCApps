@@ -25,7 +25,7 @@ table 7000004 "Closed Cartera Doc."
         {
             Caption = 'Type';
         }
-        field(2; "Entry No."; Integer)
+        field(2; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
         }
@@ -95,14 +95,16 @@ table 7000004 "Closed Cartera Doc."
         field(16; "Bill Gr./Pmt. Order No."; Code[20])
         {
             Caption = 'Bill Gr./Pmt. Order No.';
-            TableRelation = if (Type = const(Receivable)) "Closed Bill Group"."No."
+            TableRelation =
+            if (Type = const(Receivable)) "Closed Bill Group"."No."
             else
             if (Type = const(Payable)) "Closed Payment Order"."No.";
         }
         field(18; "Account No."; Code[20])
         {
             Caption = 'Account No.';
-            TableRelation = if (Type = const(Receivable)) Customer
+            TableRelation =
+            if (Type = const(Receivable)) Customer
             else
             if (Type = const(Payable)) Vendor;
         }
@@ -114,7 +116,8 @@ table 7000004 "Closed Cartera Doc."
         field(20; "Cust./Vendor Bank Acc. Code"; Code[20])
         {
             Caption = 'Cust./Vendor Bank Acc. Code';
-            TableRelation = if (Type = const(Receivable)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            TableRelation =
+            if (Type = const(Receivable)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
             else
             if (Type = const(Payable)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."));
         }

@@ -194,7 +194,7 @@ codeunit 5899 "Calc. Inventory Value-Check"
         exit(false);
     end;
 
-    local procedure AddError(Text: Text; SourceTable: Integer; SourceNo: Code[20]; SourceRefNo: Integer)
+    local procedure AddError(Text: Text; SourceTable: Integer; SourceNo: Code[20]; SourceRefNo: BigInteger)
     begin
         if TestMode then begin
             ErrorCounter := ErrorCounter + 1;

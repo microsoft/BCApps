@@ -5585,7 +5585,7 @@ table 36 "Sales Header"
     /// If true, the procedure moves the requisition lines to a temporary table,
     /// otherwise it moves the requisition lines back from the temporary table to the main table.
     /// </param>
-    procedure RecreateReqLine(var TempReqLine: Record "Requisition Line" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: Integer; ToTemp: Boolean)
+    procedure RecreateReqLine(var TempReqLine: Record "Requisition Line" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: BigInteger; ToTemp: Boolean)
     var
         ReqLine: Record "Requisition Line";
     begin
