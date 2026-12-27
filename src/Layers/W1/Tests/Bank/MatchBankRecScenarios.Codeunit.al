@@ -962,7 +962,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccReconciliation.Insert(true);
     end;
 
-    local procedure CreateBankAccReconLinesWithCheckType(var StatementLineNos: List of [BigInteger]; BankAccReconciliation: Record "Bank Acc. Reconciliation"; LineCount: Integer)
+    local procedure CreateBankAccReconLinesWithCheckType(var StatementLineNos: List of [Integer]; BankAccReconciliation: Record "Bank Acc. Reconciliation"; LineCount: Integer)
     var
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
         i: Integer;
