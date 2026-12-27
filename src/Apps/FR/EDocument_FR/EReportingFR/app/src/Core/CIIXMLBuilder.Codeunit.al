@@ -752,7 +752,9 @@ codeunit 10978 "CII XML Builder"
         CategoryTradeTaxElement := XmlElement.Create('CategoryTradeTax', RamNamespaceTok);
         CategoryTradeTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
         CategoryTradeTaxElement.Add(XmlElement.Create('CategoryCode', RamNamespaceTok, CategoryCode));
-        CategoryTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, RateApplicablePercent));
+        // BR-O-06: No VAT rate for allowances that are not subject to VAT
+        if CategoryCode <> GetTaxCategoryO() then
+            CategoryTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, RateApplicablePercent));
         AllowanceChargeElement.Add(CategoryTradeTaxElement);
 
         SettlementElement.Add(AllowanceChargeElement);
@@ -936,7 +938,9 @@ codeunit 10978 "CII XML Builder"
         LineTaxElement := XmlElement.Create('ApplicableTradeTax', RamNamespaceTok);
         LineTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
         LineTaxElement.Add(XmlElement.Create('CategoryCode', RamNamespaceTok, VATCategoryCode));
-        LineTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, FormatVATRate(VATPercent)));
+        // BR-O-05: No VAT rate for lines that are not subject to VAT
+        if VATCategoryCode <> GetTaxCategoryO() then
+            LineTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, FormatVATRate(VATPercent)));
         LineSettlementElement.Add(LineTaxElement);
 
         // BG-27 Line allowances (line discount)
@@ -1123,6 +1127,11 @@ codeunit 10978 "CII XML Builder"
     local procedure FormatDecimalUnlimited(Value: Decimal): Text
     begin
         exit(Format(Value, 0, 9));
+    end;
+
+    local procedure GetTaxCategoryO(): Text
+    begin
+        exit('O');
     end;
 
     local procedure FormatVATRate(VATPercent: Decimal): Text

@@ -561,7 +561,9 @@ codeunit 37230 "Export Self-Billed PEPPOL30"
 
         this.XMLDOMManagement.AddElement(ItemNode, 'ClassifiedTaxCategory', '', this.CacNamespaceTok, ClassifiedTaxCategoryNode);
         this.XMLDOMManagement.AddElement(ClassifiedTaxCategoryNode, 'ID', ClassifiedTaxCategoryID, this.CbcNamespaceTok, ChildNode);
-        this.XMLDOMManagement.AddElement(ClassifiedTaxCategoryNode, 'Percent', LineTaxPercent, this.CbcNamespaceTok, ChildNode);
+        // BR-O-05: No VAT rate for lines that are not subject to VAT
+        if not this.PEPPOL30.IsOutsideScopeVATCategory(CopyStr(ClassifiedTaxCategoryID, 1, 10)) then
+            this.XMLDOMManagement.AddElement(ClassifiedTaxCategoryNode, 'Percent', LineTaxPercent, this.CbcNamespaceTok, ChildNode);
         this.XMLDOMManagement.AddElement(ClassifiedTaxCategoryNode, 'TaxScheme', '', this.CacNamespaceTok, TaxSchemeNode);
         this.XMLDOMManagement.AddElement(TaxSchemeNode, 'ID', ClassifiedTaxCategorySchemeID, this.CbcNamespaceTok, ChildNode);
 

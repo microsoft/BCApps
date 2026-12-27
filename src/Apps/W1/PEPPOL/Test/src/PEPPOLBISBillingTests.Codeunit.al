@@ -17,6 +17,7 @@ using Microsoft.Foundation.Reporting;
 using Microsoft.Inventory.Item;
 using Microsoft.Peppol;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -410,6 +411,125 @@ codeunit 139236 "PEPPOL BIS BillingTests"
           '//cac:TaxCategory/cbc:TaxExemptionReason', GetExemptReasonPostedSalesInvoice(SalesInvoiceHeader));
         LibraryXPathXMLReader.VerifyNodeAbsence('//cbc:PartyTaxScheme');
         LibraryXPathXMLReader.VerifyNodeAbsence('//cac:ClassifiedTaxCategory/cbc:Percent');
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryO_InvoiceDiscount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15848] The invoice discount of a Sales Invoice with Tax Category 'O' is exported without a VAT rate
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with Tax Category 'O' and an invoice discount
+        SalesInvoiceHeader.Get(
+          CreatePostSalesDocWithTaxCategoryAndInvoiceDiscount(SalesHeader."Document Type"::Invoice, GetTaxCategoryO(), 0));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] The document level allowance has Tax Category 'O' and no <Percent>
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:ID', GetTaxCategoryO());
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:Percent', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryO_InvoiceDiscount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Credit Memo] [Tax Category]
+        // [SCENARIO 15848] The invoice discount of a Sales Credit Memo with Tax Category 'O' is exported without a VAT rate
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with Tax Category 'O' and an invoice discount
+        SalesCrMemoHeader.Get(
+          CreatePostSalesDocWithTaxCategoryAndInvoiceDiscount(SalesHeader."Document Type"::"Credit Memo", GetTaxCategoryO(), 0));
+
+        // [WHEN] Export Sales Credit Memo with PEPPOL BIS3
+        SalesCrMemoHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+
+        // [THEN] The document level allowance has Tax Category 'O' and no <Percent>
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:ID', GetTaxCategoryO());
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:Percent', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryZ_InvoiceDiscount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15848] The invoice discount of a Sales Invoice with Tax Category 'Z' is still exported with the VAT rate 0
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with Tax Category 'Z' and an invoice discount
+        SalesInvoiceHeader.Get(
+          CreatePostSalesDocWithTaxCategoryAndInvoiceDiscount(SalesHeader."Document Type"::Invoice, GetTaxCategoryZ(), 0));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] The document level allowance has <Percent> = 0
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:ID', GetTaxCategoryZ());
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:Percent', Format(0));
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SelfBilledInvoice_TaxCategoryO()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Self-Billing] [Tax Category]
+        // [SCENARIO 15848] The line of a self-billed invoice with Tax Category 'O' is exported without a VAT rate
+        Initialize();
+
+        // [GIVEN] Posted Purchase Invoice with Tax Category 'O', VAT Percent = 0
+        CreatePostPurchaseInvoiceWithTaxCategory(PurchInvHeader, GetTaxCategoryO(), 0);
+
+        // [WHEN] Export Purchase Invoice as self-billed invoice
+        ExportSelfBilledInvoiceToBlob(PurchInvHeader, TempBlob);
+
+        // [THEN] <ClassifiedTaxCategory> has <ID> 'O' and no <Percent>
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:ClassifiedTaxCategory/cbc:ID', GetTaxCategoryO());
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:ClassifiedTaxCategory/cbc:Percent', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SelfBilledInvoice_TaxCategoryZ()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Self-Billing] [Tax Category]
+        // [SCENARIO 15848] The line of a self-billed invoice with Tax Category 'Z' is still exported with the VAT rate 0
+        Initialize();
+
+        // [GIVEN] Posted Purchase Invoice with Tax Category 'Z', VAT Percent = 0
+        CreatePostPurchaseInvoiceWithTaxCategory(PurchInvHeader, GetTaxCategoryZ(), 0);
+
+        // [WHEN] Export Purchase Invoice as self-billed invoice
+        ExportSelfBilledInvoiceToBlob(PurchInvHeader, TempBlob);
+
+        // [THEN] <ClassifiedTaxCategory> has <ID> 'Z' and <Percent> = 0
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:ClassifiedTaxCategory/cbc:ID', GetTaxCategoryZ());
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:ClassifiedTaxCategory/cbc:Percent', Format(0));
     end;
 
     [Test]
@@ -2342,6 +2462,59 @@ codeunit 139236 "PEPPOL BIS BillingTests"
           "VAT Prod. Posting Group", CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory, VATPct));
         SalesLine.Modify(true);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreatePostSalesDocWithTaxCategoryAndInvoiceDiscount(DocumentType: Enum "Sales Document Type"; TaxCategory: Code[10]; VATPct: Decimal): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
+    begin
+        CreateSalesDoc(SalesHeader, SalesLine, CreateCustomerWithAddressAndGLN(), DocumentType, '');
+        SalesLine.Validate(
+          "VAT Prod. Posting Group", CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory, VATPct));
+        SalesLine.Validate("Allow Invoice Disc.", true);
+        SalesLine.Modify(true);
+        UpdateSalesInvDiscAccount(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        SalesCalcDiscountByType.ApplyInvDiscBasedOnAmt(Round(SalesLine."Line Amount" / 10), SalesHeader);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure UpdateSalesInvDiscAccount(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20])
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+    begin
+        GeneralPostingSetup.Get(GenBusPostingGroup, GenProdPostingGroup);
+        GeneralPostingSetup.Validate("Sales Inv. Disc. Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Modify(true);
+    end;
+
+    local procedure CreatePostPurchaseInvoiceWithTaxCategory(var PurchInvHeader: Record "Purch. Inv. Header"; TaxCategory: Code[10]; VATPct: Decimal)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+    begin
+        CreateVendorWithAddressAndGLN(Vendor);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithPurchSetup(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandIntInRange(100, 200));
+        PurchaseLine.Validate(
+          "VAT Prod. Posting Group", CreateVATPostingSetupWithTaxCategory(PurchaseHeader."VAT Bus. Posting Group", TaxCategory, VATPct));
+        PurchaseLine.Modify(true);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+    end;
+
+    local procedure ExportSelfBilledInvoiceToBlob(PurchInvHeader: Record "Purch. Inv. Header"; var TempBlob: Codeunit "Temp Blob")
+    var
+        ExportSelfBilled: Codeunit "Export Self-Billed PEPPOL30";
+        PurchInvHeaderRecRef: RecordRef;
+    begin
+        PurchInvHeaderRecRef.GetTable(PurchInvHeader);
+        ExportSelfBilled.SetFormat(Enum::"PEPPOL 3.0 Purchase"::"PEPPOL 3.0 - Purchase");
+        ExportSelfBilled.GenerateXML(PurchInvHeaderRecRef);
+        ExportSelfBilled.GetXML(TempBlob);
     end;
 
     local procedure CreatePostSalesDocWithTaxCategoryAndFullLineDiscount(CustomerNo: Code[20]; DocumentType: Enum "Sales Document Type"; TaxCategory: Code[10]; VATPct: Decimal): Code[20]
