@@ -648,6 +648,18 @@ codeunit 8351 "MCP Config Implementation"
         Agent.SetFilter("Publisher Type", '%1|%2', Agent."Publisher Type"::User, Agent."Publisher Type"::"Third Party");
     end;
 
+    internal procedure GetAgentDescription(AgentUserSecurityId: Guid): Text
+    var
+        User: Record User;
+        Agent: Codeunit Agent;
+    begin
+        // Like TryGetAgent: check the local User table before calling the Agent service.
+        if not User.Get(AgentUserSecurityId) then
+            exit('');
+
+        exit(Agent.GetDescription(AgentUserSecurityId));
+    end;
+
     local procedure TryGetAgent(AgentUserSecurityId: Guid; var Agent: Record Agent): Boolean
     var
         User: Record User;

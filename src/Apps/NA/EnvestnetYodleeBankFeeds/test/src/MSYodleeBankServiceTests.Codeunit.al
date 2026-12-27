@@ -504,8 +504,10 @@ codeunit 139501 "MS - Yodlee Bank Service Tests"
     [HandlerFunctions('ConfirmHandler,MessageHandler,ConsentConfirmYes,HttpClientHandler')]
     procedure TestSessionTokens();
     var
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+        MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
         MSYodleeServiceMgt: Codeunit "MS - Yodlee Service Mgt.";
+        ConsumerToken: Text;
+        CobrandToken: Text;
     begin
         // Setup
         Initialize();
@@ -517,28 +519,65 @@ codeunit 139501 "MS - Yodlee Bank Service Tests"
         // exercise & verify
         MSYodleeServiceMgt.CheckSetup();
 
-        Assert.IsTrue(MSYodleeBankSession.GetCobrandSessionToken() <> '', '');
-        Assert.IsTrue(MSYodleeBankSession.GeConsumerSessionToken() <> '', '');
+        MSYodleeBankServiceSetup.Get();
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetCobrandSessionToken() <> '', '');
+        ConsumerToken := MSYodleeBankServiceSetup.GetConsumerSessionToken();
+        Assert.IsTrue(ConsumerToken <> '', '');
 
         // exercise & verify
-        MSYodleeBankSession.VALIDATE("Cons. Token Last Date Updated", CURRENTDATETIME() - 1000 * 60 * 26);
-        MSYodleeBankSession.MODIFY(TRUE);
-        Assert.IsTrue(MSYodleeBankSession.GeConsumerSessionToken() = '', '');
+        MSYodleeBankServiceSetup.SetConsumerSessionToken(ConsumerToken, CURRENTDATETIME() - 1000 * 60 * 26);
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() = '', '');
 
         // exercise & verify
         LibraryVariableStorage.Enqueue(SetupSuccessfulTxt);
         MSYodleeServiceMgt.CheckSetup();
 
-        Assert.IsTrue(MSYodleeBankSession.GetCobrandSessionToken() <> '', '');
-        Assert.IsTrue(MSYodleeBankSession.GeConsumerSessionToken() <> '', '');
+        CobrandToken := MSYodleeBankServiceSetup.GetCobrandSessionToken();
+        Assert.IsTrue(CobrandToken <> '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() <> '', '');
 
         // exercise & verify
-        MSYodleeBankSession.GET();
-        MSYodleeBankSession.VALIDATE("Cob. Token Last Date Updated", CURRENTDATETIME() - 1000 * 60 * 96);
-        MSYodleeBankSession.MODIFY(TRUE);
+        MSYodleeBankServiceSetup.SetCobrandSessionToken(CobrandToken, CURRENTDATETIME() - 1000 * 60 * 96);
 
-        Assert.IsTrue(MSYodleeBankSession.GetCobrandSessionToken() = '', '');
-        Assert.IsTrue(MSYodleeBankSession.GeConsumerSessionToken() = '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetCobrandSessionToken() = '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() = '', '');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler,ConsentConfirmYes,HttpClientHandler')]
+    procedure TestSessionTokensAreBoundToSetup();
+    var
+        MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
+        MSYodleeServiceMgt: Codeunit "MS - Yodlee Service Mgt.";
+    begin
+        // [SCENARIO] Session tokens are not stored in a database table and can't be reused once the setup is replaced, for example in a copied company
+        Initialize();
+
+        AppendServiceUrl(LoginOKTxt);
+
+        LibraryVariableStorage.Enqueue(SetupSuccessfulTxt);
+
+        // [WHEN] The service authenticates
+        MSYodleeServiceMgt.CheckSetup();
+
+        // [THEN] The tokens are available to the app, but nothing is written to the obsolete session table
+        MSYodleeBankServiceSetup.Get();
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetCobrandSessionToken() <> '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() <> '', '');
+#if not CLEAN30
+        VerifyBankSessionTableIsEmpty();
+#endif
+
+        // [WHEN] The setup record is replaced without running its triggers, as when a company is copied and cleaned up
+        MSYodleeBankServiceSetup.Delete();
+        Clear(MSYodleeBankServiceSetup);
+        MSYodleeBankServiceSetup.Insert();
+
+        // [THEN] The previous session tokens are not returned
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetCobrandSessionToken() = '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() = '', '');
 
         LibraryVariableStorage.AssertEmpty();
     end;
@@ -548,7 +587,7 @@ codeunit 139501 "MS - Yodlee Bank Service Tests"
     procedure TestResetSessionTokens();
     var
         BankAccount: Record "Bank Account";
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+        MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
         BankAccountList: TestPage "Bank Account List";
     begin
         // Setup
@@ -563,9 +602,21 @@ codeunit 139501 "MS - Yodlee Bank Service Tests"
         BankAccountList.GOTORECORD(BankAccount);
         ASSERTERROR BankAccountList.UpdateBankAccountLinking.INVOKE();
         Assert.ExpectedError(StaleErr);
-        Assert.IsTrue(MSYodleeBankSession.GetCobrandSessionToken() = '', '');
-        Assert.IsTrue(MSYodleeBankSession.GeConsumerSessionToken() = '', '');
+        MSYodleeBankServiceSetup.Get();
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetCobrandSessionToken() = '', '');
+        Assert.IsTrue(MSYodleeBankServiceSetup.GetConsumerSessionToken() = '', '');
     end;
+#if not CLEAN30
+
+    local procedure VerifyBankSessionTableIsEmpty()
+    var
+#pragma warning disable AL0432
+        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+#pragma warning restore AL0432
+    begin
+        Assert.RecordIsEmpty(MSYodleeBankSession);
+    end;
+#endif
 
     [Test]
     [HandlerFunctions('ConfirmHandler,ConsentConfirmYes,HttpClientHandler')]

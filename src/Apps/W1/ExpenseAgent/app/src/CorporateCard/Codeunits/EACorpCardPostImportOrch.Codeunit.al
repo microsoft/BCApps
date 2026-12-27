@@ -121,6 +121,10 @@ codeunit 7423 "EA Corp Card Post Import Orch"
             exit;
         CorpCardTrans.TestField("Expense No.", '');
 
+        CorpCard.Get(CorpCardTrans."Card Id");
+        if not CorpCardValidateMgt.CheckCardValidity(CorpCard, CorpCardTrans."Trans Date", ValidationReason) then
+            Error(ValidationReason);
+
         if not ExpenseAgentSetup.Get() then
             ExpenseAgentSetup.Init();
 

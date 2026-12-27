@@ -63,7 +63,7 @@
     "applyToDevExtension": true
   },
   "resourceFolders": [
-    "Resources/Files"
+    "Resources/EarlyAccessPreview/Catalog"
   ],
   "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/"
 }

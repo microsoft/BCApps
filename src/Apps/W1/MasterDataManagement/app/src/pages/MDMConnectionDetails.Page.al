@@ -1,5 +1,6 @@
 namespace Microsoft.Integration.MDM;
 
+using System.Security.Encryption;
 using System.Telemetry;
 using System.Text;
 
@@ -7,8 +8,10 @@ using System.Text;
 /// Guided setup for reading master data from another Business Central ENVIRONMENT (same tenant). Mirrors the
 /// Intercompany cross-environment partner wizard: consent, then the source environment/company and the
 /// Microsoft Entra client-credentials application, then an optional connection test. The application authenticates
-/// with either a client secret or a certificate (.pfx/.p12 with its private key). Credentials are write-only and stored
-/// in module-scoped Isolated Storage; they are never read back to the page.
+/// with either a client secret or a certificate. The certificate is either a password-protected .pfx/.p12 file with its
+/// private key, or one that Business Central creates, so the private key never leaves the system and only the public part
+/// is downloaded for the app registration. In production, entering a client secret prompts to create a certificate
+/// instead. Credentials are write-only and stored in module-scoped Isolated Storage; they are never read back to the page.
 /// </summary>
 page 7232 "MDM Connection Details"
 {
@@ -130,7 +133,7 @@ page 7232 "MDM Connection Details"
                             ApplicationArea = Suite;
                             Editable = false;
                             ShowMandatory = not CertificateAlreadyStored;
-                            ToolTip = 'Specifies the certificate of the Microsoft Entra authentication application. Choose the AssistEdit button to upload the .pfx or .p12 file that includes the private key. The certificate is stored securely and cannot be downloaded again.';
+                            ToolTip = 'Specifies the certificate of the Microsoft Entra authentication application. Choose the AssistEdit button to upload the password-protected .pfx or .p12 file that includes the private key, or let Business Central create a certificate for you. The private key is stored securely and cannot be downloaded again.';
 
                             trigger OnAssistEdit()
                             begin
@@ -138,19 +141,39 @@ page 7232 "MDM Connection Details"
                                 SetControls();
                             end;
                         }
-                        field(CertificatePassword; CertificatePassword)
+                        field(CreateCertificate; CreateCertificateTxt)
                         {
-                            Caption = 'Certificate Password';
                             ApplicationArea = Suite;
-                            ExtendedDatatype = Masked;
-                            ShowMandatory = CertificatePasswordRequired;
-                            ToolTip = 'Specifies the password that protects the certificate file. Leave it blank if the file is not password protected. The password is stored securely and is not shown again after you enter it.';
+                            ShowCaption = false;
+                            Editable = false;
+                            ToolTip = 'Specifies that Business Central creates a certificate and stores its private key, so the key never leaves Business Central. The public part of the certificate is downloaded so you can upload it to the Microsoft Entra application.';
 
-                            trigger OnValidate()
+                            trigger OnDrillDown()
                             begin
-                                VerifyUploadedCertificate(true);
+                                CreateAndDownloadCertificate(true);
                                 SetControls();
                             end;
+                        }
+                        // A certificate that Business Central creates has a random password that is never shown.
+                        group(CertificatePasswordDetails)
+                        {
+                            ShowCaption = false;
+                            Visible = not CertificateGenerated;
+
+                            field(CertificatePassword; CertificatePassword)
+                            {
+                                Caption = 'Certificate Password';
+                                ApplicationArea = Suite;
+                                ExtendedDatatype = Masked;
+                                ShowMandatory = CertificatePasswordRequired;
+                                ToolTip = 'Specifies the password that protects the certificate file. The certificate file must be password protected. The password is stored securely and is not shown again after you enter it.';
+
+                                trigger OnValidate()
+                                begin
+                                    VerifyUploadedCertificate(true);
+                                    SetControls();
+                                end;
+                            }
                         }
                         // Shown only once a certificate is read, so the step needs no scrolling while uploading.
                         group(CertificateInformation)
@@ -171,6 +194,24 @@ page 7232 "MDM Connection Details"
                                 ApplicationArea = Suite;
                                 Editable = false;
                                 ToolTip = 'Specifies when the certificate expires. Upload a new certificate before this date to keep synchronization running.';
+                            }
+                            group(PublicCertificateDetails)
+                            {
+                                ShowCaption = false;
+                                Visible = PublicCertificateBase64 <> '';
+
+                                field(DownloadPublicCertificate; DownloadPublicCertificateTxt)
+                                {
+                                    ApplicationArea = Suite;
+                                    ShowCaption = false;
+                                    Editable = false;
+                                    ToolTip = 'Specifies that the public part of the certificate is downloaded as a .cer file, which you upload to the Microsoft Entra application under Certificates & secrets. The file does not contain the private key.';
+
+                                    trigger OnDrillDown()
+                                    begin
+                                        DownloadShownPublicCertificate();
+                                    end;
+                                }
                             }
                         }
                     }
@@ -295,6 +336,7 @@ page 7232 "MDM Connection Details"
         CertificateAlreadyStored: Boolean;
         CertificateVerified: Boolean;
         CertificatePasswordRequired: Boolean;
+        CertificateGenerated: Boolean;
         SourceEnvironmentName: Text[100];
         SourceCompanyName: Text[100];
         OAuth2ClientId: Text[100];
@@ -304,9 +346,11 @@ page 7232 "MDM Connection Details"
         CertificateBase64: Text;
         [NonDebuggable]
         CertificatePassword: Text;
+        GeneratedCertificatePassword: SecretText;
         CertificateFileName: Text;
         CertificateThumbprint: Text;
         CertificateExpirationDate: DateTime;
+        PublicCertificateBase64: Text;
         ConnectionOkMsg: Label 'Successfully connected to the source environment (contract version %1).', Comment = '%1 = wire contract version';
         ConnectionFailedErr: Label 'Could not connect to the source environment. Check the source environment, company, and credentials, then try again.';
         ConnectionNotVerifiedQst: Label 'The connection to the source environment could not be verified:\\%1\\Do you want to finish anyway? Choose No to go back and correct the connection details.', Comment = '%1 = the reason the connection failed';
@@ -315,6 +359,12 @@ page 7232 "MDM Connection Details"
         CertificateFileFilterTxt: Label 'Certificate Files (*.pfx, *.p12)|*.pfx;*.p12', Locked = true;
         StoredCertificateTxt: Label 'Stored certificate';
         UploadCertificateFirstErr: Label 'Upload the certificate file before you enter its password.';
+        CreateCertificateTxt: Label 'Let Business Central create a certificate';
+        DownloadPublicCertificateTxt: Label 'Download public certificate';
+        CreatedCertificateTxt: Label 'Created by Business Central';
+        UseCertificateInProductionQst: Label 'Microsoft recommends using a certificate in production environments. Do you want Business Central to create a certificate for you, so you can upload it to the app registration?\\Choose No to use the client secret.';
+        ReplaceStoredCredentialQst: Label 'When you save, the new certificate replaces the credential that is stored for this connection, and synchronization fails until you upload the new certificate to the app registration. Do you want to continue?';
+        CertificateCreatedMsg: Label 'Business Central created a certificate and downloaded its public part as a .cer file. Upload the file to the Microsoft Entra application under Certificates & secrets, and check that the thumbprint matches. The private key stays in Business Central.\\It can take a few minutes before Microsoft Entra accepts a new certificate.';
 
     local procedure LoadConfiguration()
     var
@@ -332,6 +382,7 @@ page 7232 "MDM Connection Details"
             CertificateFileName := StoredCertificateTxt;
             CertificateThumbprint := MasterDataManagementSetup."Source Cert. Thumbprint";
             CertificateExpirationDate := MasterDataManagementSetup."Source Cert. Expiration Date";
+            PublicCertificateBase64 := MasterDataManagementSetup.GetSourcePublicCertificate();
         end;
     end;
 
@@ -360,10 +411,12 @@ page 7232 "MDM Connection Details"
                 end;
             AuthenticationType::Certificate:
                 if CertificateBase64 <> '' then begin
-                    MasterDataManagementSetup.SetSourceClientCertificate(CertificateBase64, CertificatePassword);
+                    MasterDataManagementSetup.SetSourceClientCertificate(CertificateBase64, PendingCertificatePassword());
                     // The certificate and its password are now in Isolated Storage, so drop the wizard copies.
                     Clear(CertificateBase64);
                     Clear(CertificatePassword);
+                    Clear(GeneratedCertificatePassword);
+                    CertificateGenerated := false;
                     // Readiness now comes from the stored certificate, not from the upload that was just saved.
                     CertificateVerified := false;
                     CertificateAlreadyStored := true;
@@ -378,24 +431,75 @@ page 7232 "MDM Connection Details"
     begin
         Clear(CertificateBase64);
         Clear(CertificatePassword);
+        Clear(GeneratedCertificatePassword);
+        CertificateGenerated := false;
         CertificateAlreadyStored := false;
         CertificateVerified := false;
         CertificateFileName := '';
         CertificateThumbprint := '';
         CertificateExpirationDate := 0DT;
+        PublicCertificateBase64 := '';
+    end;
+
+    [NonDebuggable]
+    local procedure PendingCertificatePassword(): SecretText
+    begin
+        if CertificateGenerated then
+            exit(GeneratedCertificatePassword);
+        exit(CertificatePassword);
+    end;
+
+    // The certificate is kept in the wizard like an uploaded file and stored on Test connection or Finish. Only its public
+    // part is downloaded right away, so the admin can upload it to the app registration before the connection is tested.
+    [NonDebuggable]
+    local procedure CreateAndDownloadCertificate(ConfirmReplace: Boolean)
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        Thumbprint: Text;
+        ExpirationDate: DateTime;
+    begin
+        if ConfirmReplace and (SecretAlreadyStored or CertificateAlreadyStored) then
+            if not Confirm(ReplaceStoredCredentialQst, false) then
+                exit;
+        MasterDataManagementSetup.CreateSourceClientCertificate(CertificateBase64, GeneratedCertificatePassword, PublicCertificateBase64, Thumbprint, ExpirationDate);
+        Clear(CertificatePassword);
+        // The certificate replaces a client secret that was entered but not saved yet.
+        Clear(OAuth2ClientSecret);
+        AuthenticationType := AuthenticationType::Certificate;
+        CertificateGenerated := true;
+        CertificateVerified := true;
+        CertificateFileName := CreatedCertificateTxt;
+        CertificateThumbprint := Thumbprint;
+        CertificateExpirationDate := ExpirationDate;
+        MasterDataManagementSetup.DownloadPublicCertificate(PublicCertificateBase64, Thumbprint);
+        Message(CertificateCreatedMsg);
+    end;
+
+    local procedure DownloadShownPublicCertificate()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+    begin
+        MasterDataManagementSetup.DownloadPublicCertificate(PublicCertificateBase64, CertificateThumbprint);
     end;
 
     [NonDebuggable]
     local procedure UploadCertificate()
     var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
         Base64Convert: Codeunit "Base64 Convert";
         CertificateInStream: InStream;
         UploadedFileName: Text;
+        UploadedCertificateBase64: Text;
     begin
         if not UploadIntoStream(SelectCertificateTxt, '', CertificateFileFilterTxt, UploadedFileName, CertificateInStream) then
             exit;
-        CertificateBase64 := Base64Convert.ToBase64(CertificateInStream);
+        UploadedCertificateBase64 := Base64Convert.ToBase64(CertificateInStream);
+        // Report a file without a password right away, instead of asking for a password that would not protect it.
+        MasterDataManagementSetup.CheckCertificateIsPasswordProtected(UploadedCertificateBase64);
+        CertificateBase64 := UploadedCertificateBase64;
         CertificateFileName := UploadedFileName;
+        CertificateGenerated := false;
+        Clear(GeneratedCertificatePassword);
         VerifyUploadedCertificate(false);
     end;
 
@@ -407,6 +511,7 @@ page 7232 "MDM Connection Details"
     local procedure VerifyUploadedCertificate(FailOnError: Boolean)
     var
         MasterDataManagementSetup: Record "Master Data Management Setup";
+        X509Certificate2: Codeunit X509Certificate2;
         Thumbprint: Text;
         ExpirationDate: DateTime;
     begin
@@ -423,6 +528,7 @@ page 7232 "MDM Connection Details"
                 CertificateVerified := false;
                 CertificateThumbprint := '';
                 CertificateExpirationDate := 0DT;
+                PublicCertificateBase64 := '';
                 if CertificatePassword <> '' then
                     Message(GetLastErrorText());
                 exit;
@@ -431,6 +537,7 @@ page 7232 "MDM Connection Details"
         CertificateVerified := true;
         CertificateThumbprint := Thumbprint;
         CertificateExpirationDate := ExpirationDate;
+        PublicCertificateBase64 := X509Certificate2.GetRawCertDataAsBase64String(CertificateBase64, CertificatePassword);
     end;
 
     [TryFunction]
@@ -514,8 +621,27 @@ page 7232 "MDM Connection Details"
         // Leaving the Welcome step requires the durable platform privacy-notice approval; show it once if needed.
         if (Step = Step::Welcome) and not (MDMPrivacyNotice.IsApproved() or MDMPrivacyNotice.ConfirmApproval()) then
             exit;
+        // When the admin accepts a certificate instead of the client secret, stay on the step to show the new certificate.
+        if (Step = Step::Connection) and CertificateRecommendationAccepted() then
+            exit;
         Step += 1;
         SetControls();
+    end;
+
+    // A new client secret is saved only later, on Test connection or Finish, so choosing a certificate here simply replaces it.
+    local procedure CertificateRecommendationAccepted(): Boolean
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+    begin
+        if (AuthenticationType <> AuthenticationType::"Client Secret") or (OAuth2ClientSecret = '') then
+            exit(false);
+        if not MasterDataManagementSetup.ShouldRecommendCertificate() then
+            exit(false);
+        if not Confirm(UseCertificateInProductionQst, false) then
+            exit(false);
+        CreateAndDownloadCertificate(false);
+        SetControls();
+        exit(true);
     end;
 
     local procedure PreviousStep()

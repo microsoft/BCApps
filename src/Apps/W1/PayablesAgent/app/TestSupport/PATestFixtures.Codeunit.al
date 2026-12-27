@@ -42,6 +42,18 @@ codeunit 3326 "PA Test Fixtures"
         exit(WorkItemIntake.ReceivePdf(FileName, PdfInStream, WorkItem));
     end;
 
+    internal procedure EnsureActivatedAndAdmitPdf(FileName: Text; PdfInStream: InStream; RequestReview: Boolean; var WorkItem: Codeunit "PA Work Item"): Boolean
+    var
+        WorkItemIntake: Codeunit "PA Work Item Intake";
+        AlreadyActivated: Boolean;
+    begin
+        PASetupUpdate.EnsureActivated(AlreadyActivated);
+        Clear(WorkItem);
+        if not WorkItem.CreateFromPdf(FileName, PdfInStream) then
+            exit(false);
+        exit(WorkItemIntake.AdmitUploadedPdf(WorkItem, RequestReview));
+    end;
+
     internal procedure SelectVendor(AgentTaskId: BigInteger; VendorName: Text; var ErrorText: Text): Boolean
     var
         PurchaseHeader: Record "Purchase Header";
@@ -163,7 +175,7 @@ codeunit 3326 "PA Test Fixtures"
         DiscoveredSources: JsonArray;
         Source: JsonToken;
         Descriptor: JsonObject;
-        TableId, SystemId: JsonToken;
+        TableId, SystemId : JsonToken;
         SourceKey: Text;
         SeenSources: List of [Text];
         WorkItemNotFoundErr: Label 'Payables Agent work item %1 does not exist.', Locked = true;

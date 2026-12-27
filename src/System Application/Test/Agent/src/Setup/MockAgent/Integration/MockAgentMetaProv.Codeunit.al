@@ -36,6 +36,17 @@ codeunit 133952 "Mock Agent Meta. Prov." implements IAgentMetadata, IAgentFactor
         exit('MOCK');
     end;
 
+    procedure GetDescription(AgentUserId: Guid): Text
+    var
+        MockAgentSetupRecord: Record "Mock Agent Setup";
+    begin
+        MockAgentSetupRecord.SetLoadFields(Description);
+        if not MockAgentSetupRecord.Get(AgentUserId) then
+            exit('');
+
+        exit(MockAgentSetupRecord.Description);
+    end;
+
     procedure GetFirstTimeSetupPageId(): Integer
     begin
         exit(0); // No setup page for mock agent

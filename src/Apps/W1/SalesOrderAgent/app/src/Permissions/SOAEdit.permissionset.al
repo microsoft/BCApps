@@ -53,6 +53,7 @@ permissionset 4405 "SOA - Edit"
                   tabledata "Assembly Line" = IMD,
                   tabledata "Aggregate Permission Set" = imd,
                   tabledata "All Profile Page Metadata" = imd,
+                  tabledata "Application Area Setup" = M,
                   tabledata "Change Log Entry" = i,
                   tabledata "Dimension Set Entry" = im,
                   tabledata "Dimension Set Tree Node" = im,

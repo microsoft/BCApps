@@ -45,7 +45,6 @@ Backlog to resolve in dedicated efforts. Currently acknowledged gaps:
 
 - Email sourcing: V1s sourcing of tasks is done via the E-Document framework. The plan is to bring the monitoring to this app for v2, inline with what SOA does (with the behavior that we have in v1). The `KnownSenders` capability should also apply in v2.
 - Purchase credit memos: Recently added functionality for V1. We need to add AI E2E tests (different repository) that measure these scenarios, to have a baseline to compare against with V2. Instructions for creating Purchase Credit Memos will then be required.
-- OCV Customer feedback: V1 showed the button for supplying feedback in the draft page, we need to decide a new place for it that doesn't interfere with regular operations.
 - Billing: V1 billing is based on the draft lines extracted. We still need to define the billing model impact for v2.
 - V1 scenario coverage and making V2 match accuracy: We need to ensure that our current E2E AI test suite maps out all the guaranteed behavior of V1, measure for baseline against more robust datasets, and make the changes required for V2 to match it.
 - V1/V2 transition: The story of the coexistence and transition between both versions needs to be spelled out. It is currently available only to internal tenants and for local development.
@@ -102,7 +101,7 @@ When defining flows, we use these patterns:
 
 ### Capabilities
 
-- Customer feedback: Collects data that users may provide as part of input for next iterations of the Payables Agent.
+- Customer feedback: Collects data that users may provide as part of input for next iterations of the Payables Agent, from the agent task and from the purchase documents the agent created.
 - KPI: Collects rough metrics to display the work done by the agent. 
 - Trial: Free-tier invoices the users have to try out the Payables Agent. 
 - Known senders: Keeps track of the senders of tasks received that were previously accepted, to reduce the amount of times that the user is asked for authorization to process.
@@ -150,7 +149,7 @@ Entities/
     Trial/                              Trial state and lifecycle
 
 Capabilities/
-    Feedback/
+    Feedback/                           Task feedback and the feedback action on the purchase documents the agent created
     KnownSenders/                       Sender policy and review decisions
     KPI/                                KPI page and purchase-invoice event subscriber
     Trial/                              Trial guide page

@@ -392,6 +392,31 @@ codeunit 3341 "PA Work Item"
             exit(DraftBasedWorkItem.IsStoredRecord(Candidate));
         exit(false);
     end;
+
+    internal procedure IsRegisteredOutcome(Candidate: RecordId): Boolean
+    var
+        StoredWorkItem: Record "Payables Agent Work Item";
+    begin
+        if Candidate.TableNo = 0 then
+            exit(false);
+        StoredWorkItem.ReadIsolation := IsolationLevel::ReadUncommitted;
+        StoredWorkItem.SetRange(Outcome, Candidate);
+        exit(not StoredWorkItem.IsEmpty());
+    end;
+
+    internal procedure LoadByOutcome(Outcome: RecordId): Boolean
+    var
+        StoredWorkItem: Record "Payables Agent Work Item";
+    begin
+        ClearLoaded();
+        if Outcome.TableNo = 0 then
+            exit(false);
+        StoredWorkItem.SetRange(Outcome, Outcome);
+        StoredWorkItem.SetLoadFields(SystemId);
+        if not StoredWorkItem.FindLast() then
+            exit(false);
+        exit(Load(StoredWorkItem.SystemId));
+    end;
     #endregion
 
     #region Persisted commands

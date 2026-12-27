@@ -294,6 +294,9 @@ report 31182 "Reminder CZL"
                     column(AmountInclVAT; AmountInclVAT)
                     {
                     }
+                    column(ReminderInterestAmount; ReminderInterestAmount)
+                    {
+                    }
                     column(Formatted_AmountInclVAT; format(AmountInclVAT, 0, AutoFormat.ResolveAutoFormat(Enum::"Auto Format"::AmountFormat, "Issued Reminder Header"."Currency Code")))
                     {
                     }
@@ -307,13 +310,11 @@ report 31182 "Reminder CZL"
                     trigger OnAfterGetRecord()
                     var
                         RemainingAmount: Decimal;
-                        ReminderInterestAmount: Decimal;
                     begin
                         LineAmountText := '';
                         ReminderInterestAmount := 0;
                         RemainingAmount := "Remaining Amount";
                         AmountInclVAT := Amount + "VAT Amount";
-
                         case Type of
                             Type::"G/L Account":
                                 RemainingAmount := AmountInclVAT;
@@ -325,7 +326,6 @@ report 31182 "Reminder CZL"
 
                         LineAmount := ReminderInterestAmount + RemainingAmount;
                         TotalLineAmount += LineAmount;
-
                         if LineAmount = 0 then
                             LineAmountText := ''
                         else
@@ -482,14 +482,11 @@ report 31182 "Reminder CZL"
 
                 FormatAddressFields("Issued Reminder Header");
                 DocFooterText := FormatDocumentMgtCZL.GetDocumentFooterText("Language Code");
-
                 if LogInteraction and not IsReportInPreviewMode() then
                     SegManagement.LogDocument(
                                             8, "No.", 0, 0, Database::Customer, "Customer No.", '', '', GetLogInteractionDescription(), '');
-
                 if "Currency Code" = '' then
                     "Currency Code" := "General Ledger Setup"."LCY Code";
-
                 if Format("Due Date") <> '' then
                     AmtDueTxt := StrSubstNo(AmtDueLbl, "Due Date");
             end;
@@ -597,6 +594,7 @@ report 31182 "Reminder CZL"
         DescriptionTxt: Text;
         LineAmountText: Text;
         AmountInclVAT: Decimal;
+        ReminderInterestAmount: Decimal;
         LineAmount: Decimal;
         TotalLineAmount: Decimal;
 

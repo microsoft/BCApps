@@ -3180,7 +3180,10 @@ codeunit 90 "Purch.-Post"
                             CheckDefaultNoSeries(PurchSetup."Posted Credit Memo Nos.");
                     PurchHeader.TestField("Posting No. Series");
                     NoSeries.Get(PurchHeader."Posting No. Series");
-                    NoSeries.TestField("Date Order");
+                    IsHandled := false;
+                    OnUpdatePostingNosOnBeforeTestPostingNoSeriesDateOrder(PurchHeader, NoSeries, IsHandled);
+                    if not IsHandled then
+                        NoSeries.TestField("Date Order");
                 end;
                 if (PurchHeader."No. Series" <> PurchHeader."Posting No. Series") or
                    (PurchHeader."Document Type" in [PurchHeader."Document Type"::Order, PurchHeader."Document Type"::"Return Order"])
@@ -11233,6 +11236,11 @@ codeunit 90 "Purch.-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnUpdatePostingNosOnBeforeUpdatePostingNo(PurchHeader: Record "Purchase Header"; PreviewMode: Boolean; var ModifyHeader: Boolean; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdatePostingNosOnBeforeTestPostingNoSeriesDateOrder(var PurchaseHeader: Record "Purchase Header"; NoSeries: Record "No. Series"; var IsHandled: Boolean)
     begin
     end;
 

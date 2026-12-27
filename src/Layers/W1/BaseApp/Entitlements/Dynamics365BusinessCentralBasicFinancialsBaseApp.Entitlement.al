@@ -14,6 +14,7 @@ entitlement "Dynamics 365 Business Central Basic Financials BaseApp"
                          "D365 DIM CORRECTION",
                          "D365 DIM CHANGE GLO",
                          "D365 MONITOR FIELDS",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Reten. Pol. Setup - BaseApp",
                          "Security - Baseapp";

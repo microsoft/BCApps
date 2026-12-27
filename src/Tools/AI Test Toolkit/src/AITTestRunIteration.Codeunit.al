@@ -257,8 +257,10 @@ codeunit 149042 "AIT Test Run Iteration"
         AITEvalLimitProvider := GlobalAITTestSuite."Test Type";
 
         // If credit limit was already reached, this test was skipped by the platform - don't log it
-        if AITEvalLimitProvider.IsLimitReached() then
+        if AITEvalLimitProvider.IsLimitReached() then begin
+            AITContextCU.ClearEvalScores();
             exit;
+        end;
 
         GlobalTestMethodLine := CurrentTestMethodLine;
 
@@ -279,6 +281,7 @@ codeunit 149042 "AIT Test Run Iteration"
             GlobalTestAccuracy := GlobalNumberOfTurnsPassedForLastTestMethodLine / GlobalNumberOfTurnsForLastTestMethodLine;
 
         AITContextCU.EndRunProcedureScenario(CurrentTestMethodLine, IsSuccess);
+        AITContextCU.ClearEvalScores();
         Commit();
     end;
 }

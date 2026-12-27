@@ -15,6 +15,7 @@ entitlement "Delegated Helpdesk agent - Partner BaseApp"
                          "D365 FULL ACCESS",
                          "D365 MONITOR FIELDS",
                          "D365 RAPIDSTART",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Security - Baseapp";
 }

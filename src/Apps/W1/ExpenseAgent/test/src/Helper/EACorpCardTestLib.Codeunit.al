@@ -10,6 +10,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
+using System.Environment;
 using System.IO;
 using System.Utilities;
 
@@ -62,6 +63,15 @@ codeunit 148357 EACorpCardTestLib
         InitializeCorpCards();
         EnsureCurrencyExchangeRate('USD');
         EnsureCurrencyExchangeRate('EUR');
+    end;
+
+    internal procedure SetEvaluationCompany(IsEvaluationCompany: Boolean)
+    var
+        Company: Record Company;
+    begin
+        Company.Get(CompanyName());
+        Company."Evaluation Company" := IsEvaluationCompany;
+        Company.Modify();
     end;
 
     internal procedure SetProviderCardNoSeries(ProviderCode: Code[20]; StartingNo: Code[20]; EndingNo: Code[20]): Code[20]
