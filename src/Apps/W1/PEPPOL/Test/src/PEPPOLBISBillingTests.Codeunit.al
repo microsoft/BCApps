@@ -1787,6 +1787,58 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoiceXmlAttachmentIsSkipped()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Document Attachment]
+        // [SCENARIO 15841] An XML attachment is not exported, because its MIME code is not allowed in PEPPOL BIS 3.0
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with one XML attachment
+        CreatePostedSalesInvoiceForAttachments(SalesInvoiceHeader);
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'Test.xml', '<Test/>');
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] The XML contains no additional document reference
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AdditionalDocumentReference', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoiceOnlyAllowedAttachmentsAreExported()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        EmbeddedDocumentXPathTok: Label '//cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject[@mimeCode="%1"]', Comment = '%1 - MIME code', Locked = true;
+    begin
+        // [FEATURE] [Invoice] [Document Attachment]
+        // [SCENARIO 15841] An XML attachment between allowed attachments is skipped and the allowed attachments are exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a PDF, an XML and a TXT attachment
+        CreatePostedSalesInvoiceForAttachments(SalesInvoiceHeader);
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'First.pdf', 'PdfContent');
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'Second.xml', '<Test/>');
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'Third.txt', 'TxtContent');
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] Only the PDF and the TXT attachment are exported, each with its own content
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AdditionalDocumentReference', 2);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(StrSubstNo(EmbeddedDocumentXPathTok, 'application/pdf'), Base64Convert.ToBase64('PdfContent'));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(StrSubstNo(EmbeddedDocumentXPathTok, 'text/csv'), Base64Convert.ToBase64('TxtContent'));
+    end;
+
+    [Test]
     procedure ExportXml_PEPPOL_BIS3_SalesInvoice_CheckTaxTotalWhenUnitPriceZero()
     var
         Customer: Record Customer;
@@ -2440,6 +2492,30 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ServiceLine.Modify(true);
         LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
         exit(ServiceHeader."No.");
+    end;
+
+    local procedure CreatePostedSalesInvoiceForAttachments(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        SalesInvoiceHeader.Get(
+          CreatePostSalesDocWithTaxCategory(
+            CreateCustomerWithAddressAndGLN(), SalesHeader."Document Type"::Invoice, GetTaxCategoryS(), LibraryRandom.RandIntInRange(10, 20)));
+    end;
+
+    local procedure AttachFileToSalesInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text; FileContent: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        TempBlob: Codeunit "Temp Blob";
+        RecordRef: RecordRef;
+        InStream: InStream;
+        OutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(OutStream);
+        OutStream.WriteText(FileContent);
+        TempBlob.CreateInStream(InStream);
+        RecordRef.GetTable(SalesInvoiceHeader);
+        DocumentAttachment.SaveAttachmentFromStream(InStream, RecordRef, FileName);
     end;
 
     local procedure CreateCustomerWithAddressAndGLN(): Code[20]

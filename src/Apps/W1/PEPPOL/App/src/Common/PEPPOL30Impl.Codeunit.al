@@ -193,8 +193,6 @@ codeunit 37201 "PEPPOL30 Impl."
             AdditionalDocumentReferenceID := DocumentAttachments."No.";
             EmbeddedDocumentBinaryObject := Base64Convert.ToBase64(InStream);
             case DocumentAttachments."File Type" of
-                "Document Attachment File Type"::"XML":
-                    MimeCode := 'application/xml';
                 "Document Attachment File Type"::Image:
                     if DocumentAttachments."File Extension".ToLower() = 'png' then
                         MimeCode := 'image/png'
@@ -210,7 +208,7 @@ codeunit 37201 "PEPPOL30 Impl."
                         MimeCode := 'text/csv';
             end;
 
-            // If no correct mime code can be set, we skip the attachment
+            // Only the MIME codes of the PEPPOL BIS Billing 3.0 code list (BR-CL-24) are allowed. Attachments of any other type, such as XML, are skipped
             if MimeCode = '' then
                 AdditionalDocumentReferenceID := '';
         end;
