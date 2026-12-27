@@ -4,9 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Payables;
 
+using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Vendor;
 
@@ -169,6 +171,43 @@ table 475 "Vendor Payment Buffer"
 
         OnCopyFieldsFromVendorLedgerEntry(VendorLedgerEntry, Rec);
         OnAfterCopyFieldsFromVendorLedgerEntry(VendorLedgerEntry, Rec);
+    end;
+
+    internal procedure AddEntryToPayment(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]]; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        AmountsToApply: Dictionary of [BigInteger, Decimal];
+    begin
+        if not EntriesByPayment.Get(RecordId(), AmountsToApply) then
+            EntriesByPayment.Add(RecordId(), AmountsToApply);
+        AmountsToApply.Add(VendorLedgerEntry."Entry No.", VendorLedgerEntry."Remaining Amount");
+    end;
+
+    internal procedure PrepareEntryToApply(var EntryToApply: Record "Vendor Ledger Entry"; EntryNo: BigInteger; RemainingAmount: Decimal; BankPaymentType: Enum "Bank Payment Type")
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        SourceEntry: Record "Vendor Ledger Entry";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        AccountChangedErr: Label 'The recipient bank account for vendor ledger entry %1 has changed. Create the payment again.', Comment = '%1 = vendor ledger entry number';
+    begin
+        // Match Vend. Entry-Edit's lock order: posted invoice before ledger entry.
+        SourceEntry.SetLoadFields("Document Type", "Document No.");
+        SourceEntry.ReadIsolation(IsolationLevel::ReadCommitted);
+        SourceEntry.Get(EntryNo);
+        if SourceEntry."Document Type" = SourceEntry."Document Type"::Invoice then begin
+            PurchInvHeader.ReadIsolation(IsolationLevel::UpdLock);
+            if PurchInvHeader.Get(SourceEntry."Document No.") then;
+        end;
+
+        EntryToApply.ReadIsolation(IsolationLevel::UpdLock);
+        EntryToApply.Get(EntryNo);
+        EntryToApply.TestField(Open);
+        EntryToApply.TestField("Applies-to ID", '');
+        EntryToApply.TestField("Applying Entry", false);
+        EntryToApply.CalcFields("Remaining Amount");
+        EntryToApply.TestField("Remaining Amount", RemainingAmount);
+        if VendorBankAccountMgt.GetPaymentBankAccount(EntryToApply, BankPaymentType) <> "Recipient Bank Account" then
+            Error(AccountChangedErr, EntryNo);
+        EntryToApply."Applies-to ID" := "Document No.";
     end;
 
     procedure CopyFieldsToGenJournalLine(var GenJournalLine: Record "Gen. Journal Line")

@@ -20,6 +20,7 @@ using Microsoft.Purchases.Reports;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
+using System.TestLibraries.Utilities;
 
 codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 {
@@ -32,6 +33,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
 #if not CLEAN30
         LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
 
@@ -1062,6 +1064,66 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         VerifyRemittanceLine(LibraryReportDataset, GenJournalLine."Document No.", 500);
     end;
 
+    [Test]
+    [HandlerFunctions('CreatePaymentHandler')]
+    procedure CreatePaymentSplitsPerAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+        FirstDocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Create Payment keeps two payees and their applications separate.
+        Initialize();
+
+        // [GIVEN] V has an invoice for BANK2 and an invoice without an explicit account.
+        VendorNo := PostSplitInvoices('');
+
+        // [WHEN] Create an electronic payment for both entries.
+        CreatePaymentForVendor(GenJournalLine, VendorNo);
+
+        // [THEN] Each invoice is applied to its own payment document.
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        FirstDocumentNo := GenJournalLine."Document No.";
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+        VerifyApplication(GenJournalLine, 'INV2');
+        Assert.AreNotEqual(FirstDocumentNo, GenJournalLine."Document No.", GenJournalLine.FieldCaption("Document No."));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreatePaymentHandler')]
+    procedure CreatePaymentNetsOnlyPositiveAccountGroups()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Credits net against the same payee, and a zero group remains unapplied.
+        Initialize();
+
+        // [GIVEN] V has a credit before an invoice on BANK2 and a fully offset preferred-account invoice.
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'CM1', -200, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV1', 700, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV2', 300, '', '');
+        PostVendorEntry(VendorNo, 'CM2', -300, 'BANK1', '');
+
+        // [WHEN] Create Payment processes all four entries.
+        CreatePaymentForVendor(GenJournalLine, VendorNo);
+
+        // [THEN] Only the two BANK2 entries are applied.
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 500);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyApplication(GenJournalLine, 'CM1');
+        VerifyUnapplied(VendorNo, 'INV2');
+        VerifyUnapplied(VendorNo, 'CM2');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -1264,6 +1326,21 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         GenJournalLine.SetRange("Journal Batch Name", GenJournalBatch.Name);
     end;
 
+    local procedure CreatePaymentForVendor(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CreatePayment: Page "Create Payment";
+    begin
+        CreatePaymentJournal(GenJournalLine);
+        LibraryVariableStorage.Enqueue(GenJournalLine."Journal Template Name");
+        LibraryVariableStorage.Enqueue(GenJournalLine."Journal Batch Name");
+        LibraryVariableStorage.Enqueue(LibraryERM.CreateBankAccountNo());
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.SetRange(Open, true);
+        Assert.IsTrue(CreatePayment.RunModal() = Action::OK, 'Create Payment was cancelled.');
+        CreatePayment.MakeGenJnlLines(VendorLedgerEntry);
+    end;
+
     local procedure SuggestPayments(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20]; Summarize: Boolean; BankPaymentType: Enum "Bank Payment Type"; AvailableAmount: Decimal; BankAccountNo: Code[20]; FindPaymentDiscounts: Boolean; StartingDocumentNo: Code[20])
     var
         Vendor: Record Vendor;
@@ -1429,6 +1506,17 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         SuggestVendorPayments.BalAccountType.SetValue("Gen. Journal Account Type"::"Bank Account".AsInteger());
         SuggestVendorPayments.BankPaymentType.SetValue("Bank Payment Type"::"Electronic Payment".AsInteger());
         SuggestVendorPayments.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CreatePaymentHandler(var CreatePayment: TestPage "Create Payment")
+    begin
+        CreatePayment."Template Name".SetValue(LibraryVariableStorage.DequeueText());
+        CreatePayment."Batch Name".SetValue(LibraryVariableStorage.DequeueText());
+        CreatePayment."Bank Account".SetValue(LibraryVariableStorage.DequeueText());
+        CreatePayment."Starting Document No.".SetValue('PAY001');
+        CreatePayment."Payment Type".SetValue("Bank Payment Type"::"Electronic Payment".AsInteger());
+        CreatePayment.OK().Invoke();
     end;
 
     [ConfirmHandler]

@@ -961,7 +961,6 @@ report 393 "Suggest Vendor Payments"
 
     local procedure UpdatePaymentSummary(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
     var
-        AmountsToApply: Dictionary of [BigInteger, Decimal];
         ExistingPayment: Boolean;
         NewAmount: Decimal;
         AdditionalAmountLCY: Decimal;
@@ -999,42 +998,22 @@ report 393 "Suggest Vendor Payments"
             TempVendorPaymentBuffer.Insert();
         end;
 
-        if UsePaymentBankAccount then begin
-            // Only apply entries once the final group has a payment line.
-            if not EntriesByPayment.Get(TempVendorPaymentBuffer.RecordId(), AmountsToApply) then
-                EntriesByPayment.Add(TempVendorPaymentBuffer.RecordId(), AmountsToApply);
-            AmountsToApply.Add(VendLedgEntry."Entry No.", VendLedgEntry."Remaining Amount");
-        end else
+        if UsePaymentBankAccount then
+            TempVendorPaymentBuffer.AddEntryToPayment(EntriesByPayment, VendLedgEntry)
+        else
             VendLedgEntry."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
     end;
 
     local procedure ApplyPaymentSummary(EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
     var
-        PurchInvHeader: Record "Purch. Inv. Header";
-        SourceEntry: Record "Vendor Ledger Entry";
         EntryToApply: Record "Vendor Ledger Entry";
         AmountsToApply: Dictionary of [BigInteger, Decimal];
         EntryNo: BigInteger;
     begin
         AmountsToApply := EntriesByPayment.Get(TempVendorPaymentBuffer.RecordId());
 
-        // Match Vend. Entry-Edit's lock order: posted invoice before ledger entry.
-        SourceEntry.SetLoadFields("Document Type", "Document No.");
-        SourceEntry.ReadIsolation(IsolationLevel::ReadCommitted);
-        PurchInvHeader.ReadIsolation(IsolationLevel::UpdLock);
-        EntryToApply.ReadIsolation(IsolationLevel::UpdLock);
         foreach EntryNo in AmountsToApply.Keys() do begin
-            SourceEntry.Get(EntryNo);
-            if SourceEntry."Document Type" = SourceEntry."Document Type"::Invoice then
-                if PurchInvHeader.Get(SourceEntry."Document No.") then;
-
-            EntryToApply.Get(EntryNo);
-            EntryToApply.TestField(Open);
-            EntryToApply.TestField("Applies-to ID", '');
-            EntryToApply.TestField("Applying Entry", false);
-            EntryToApply.CalcFields("Remaining Amount");
-            EntryToApply.TestField("Remaining Amount", AmountsToApply.Get(EntryNo));
-            EntryToApply."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
+            TempVendorPaymentBuffer.PrepareEntryToApply(EntryToApply, EntryNo, AmountsToApply.Get(EntryNo), BankPmtType);
             ApplyVendorLedgerEntry(EntryToApply);
         end;
     end;

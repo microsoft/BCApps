@@ -10,11 +10,13 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 
 page 1190 "Create Payment"
 {
     Caption = 'Create Payment';
+    Permissions = TableData "Purch. Inv. Header" = r;
     PageType = StandardDialog;
     SaveValues = true;
 
@@ -216,6 +218,9 @@ page 1190 "Create Payment"
         GenJnlLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
         TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]];
+        UsePaymentBankAccount: Boolean;
         DocumentsToApply: List of [Text];
         PaymentAmt: Decimal;
         VendorLedgerEntryView: Text;
@@ -226,6 +231,7 @@ page 1190 "Create Payment"
         TempVendorPaymentBuffer.Reset();
         TempVendorPaymentBuffer.DeleteAll();
 
+        UsePaymentBankAccount := VendorBankAccountMgt.UsePaymentBankAccount(BankPaymentType);
         VendorLedgerEntryView := VendorLedgerEntry.GetView(false);
         VendorLedgerEntry.SetCurrentKey("Entry No.");
         if VendorLedgerEntry.Find('-') then
@@ -247,6 +253,8 @@ page 1190 "Create Payment"
                         TempVendorPaymentBuffer."Payment Method Code" := VendorLedgerEntry."Payment Method Code";
 
                     TempVendorPaymentBuffer.CopyFieldsFromVendorLedgerEntry(VendorLedgerEntry);
+                    if UsePaymentBankAccount then
+                        TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccountMgt.GetPaymentBankAccount(VendorLedgerEntry, BankPaymentType);
                     OnUpdateVendorPaymentBufferFromVendorLedgerEntry(TempVendorPaymentBuffer, VendorLedgerEntry);
                     TempVendorPaymentBuffer."Dimension Entry No." := 0;
                     TempVendorPaymentBuffer."Global Dimension 1 Code" := '';
@@ -262,34 +270,68 @@ page 1190 "Create Payment"
 
                     TempVendorPaymentBuffer.Reset();
                     TempVendorPaymentBuffer.SetRange("Vendor No.", VendorLedgerEntry."Vendor No.");
-                    TempVendorPaymentBuffer.SetRange("Vendor Ledg. Entry Doc. Type", TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type");
+                    if UsePaymentBankAccount then begin
+                        TempVendorPaymentBuffer.SetRange("Currency Code", VendorLedgerEntry."Currency Code");
+                        TempVendorPaymentBuffer.SetRange("Recipient Bank Account", TempVendorPaymentBuffer."Recipient Bank Account");
+                        TempVendorPaymentBuffer.SetRange("Remit-to Code", TempVendorPaymentBuffer."Remit-to Code");
+                    end else
+                        TempVendorPaymentBuffer.SetRange("Vendor Ledg. Entry Doc. Type", TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type");
                     OnMakeGenJnlLinesOnAfterSetFilterTempVendorPymBuffer(TempVendorPaymentBuffer, VendorLedgerEntry, Vendor);
                     if TempVendorPaymentBuffer.Find('-') then begin
                         TempVendorPaymentBuffer.Amount += PaymentAmt;
                         TempVendorPaymentBuffer."Payment Reference" := '';
+                        if UsePaymentBankAccount and (PaymentAmt > 0) then
+                            TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type" := VendorLedgerEntry."Document Type";
                         TempVendorPaymentBuffer.Modify();
-                        if not DocumentsToApply.Contains(StrSubstNo(DocToApplyLbl, TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type", VendorLedgerEntry."Vendor No.")) then
-                            DocumentsToApply.Add(StrSubstNo(DocToApplyLbl, TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type", VendorLedgerEntry."Vendor No."));
+                        if not UsePaymentBankAccount then
+                            if not DocumentsToApply.Contains(StrSubstNo(DocToApplyLbl, TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type", VendorLedgerEntry."Vendor No.")) then
+                                DocumentsToApply.Add(StrSubstNo(DocToApplyLbl, TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type", VendorLedgerEntry."Vendor No."));
                     end else begin
-                        TempVendorPaymentBuffer."Document No." := NextDocNo;
-                        NextDocNo := IncStr(NextDocNo);
+                        if not UsePaymentBankAccount then begin
+                            TempVendorPaymentBuffer."Document No." := NextDocNo;
+                            NextDocNo := IncStr(NextDocNo);
+                        end;
                         TempVendorPaymentBuffer.Amount := PaymentAmt;
                         TempVendorPaymentBuffer.Insert();
                     end;
-                    VendorLedgerEntry."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
-
-                    VendorLedgerEntry."Amount to Apply" := VendorLedgerEntry."Remaining Amount";
-                    CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendorLedgerEntry);
+                    if UsePaymentBankAccount then
+                        TempVendorPaymentBuffer.AddEntryToPayment(EntriesByPayment, VendorLedgerEntry)
+                    else begin
+                        VendorLedgerEntry."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
+                        VendorLedgerEntry."Amount to Apply" := VendorLedgerEntry."Remaining Amount";
+                        CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendorLedgerEntry);
+                    end;
                 end else
                     Error(PaymentApplicationInProcessErr, VendorLedgerEntry."Applies-to ID", VendorLedgerEntry."Entry No.")
             until VendorLedgerEntry.Next() = 0;
         if TempVendorPaymentBuffer.IsEmpty() then
             Error(ThereAreNoPaymentsToProccesErr);
-        CopyTempPaymentBufferToGenJournalLines(TempVendorPaymentBuffer, GenJnlLine, DocumentsToApply);
+        CopyTempPaymentBufferToGenJournalLines(TempVendorPaymentBuffer, GenJnlLine, DocumentsToApply, EntriesByPayment);
         VendorLedgerEntry.SetView(VendorLedgerEntryView);
     end;
 
-    local procedure CopyTempPaymentBufferToGenJournalLines(var TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; var GenJnlLine: Record "Gen. Journal Line"; DocumentsToApply: List of [Text])
+    local procedure ApplyPaymentGroup(var TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; AmountsToApply: Dictionary of [BigInteger, Decimal]; var DocumentsToApply: List of [Text])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        EntryNo: BigInteger;
+    begin
+        // Assign a number and claim the entries only for a group that will be paid.
+        if NextDocNo = '' then
+            Error(StartingDocumentNoErr);
+        TempVendorPaymentBuffer."Document No." := NextDocNo;
+        NextDocNo := IncStr(NextDocNo);
+        Clear(DocumentsToApply);
+        if AmountsToApply.Count() > 1 then
+            DocumentsToApply.Add(StrSubstNo(DocToApplyLbl, TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type", TempVendorPaymentBuffer."Vendor No."));
+
+        foreach EntryNo in AmountsToApply.Keys() do begin
+            TempVendorPaymentBuffer.PrepareEntryToApply(VendorLedgerEntry, EntryNo, AmountsToApply.Get(EntryNo), BankPaymentType);
+            VendorLedgerEntry."Amount to Apply" := VendorLedgerEntry."Remaining Amount";
+            Codeunit.Run(Codeunit::"Vend. Entry-Edit", VendorLedgerEntry);
+        end;
+    end;
+
+    local procedure CopyTempPaymentBufferToGenJournalLines(var TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; var GenJnlLine: Record "Gen. Journal Line"; DocumentsToApply: List of [Text]; EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
     var
         Vendor: Record Vendor;
         GenJournalTemplate: Record "Gen. Journal Template";
@@ -307,12 +349,17 @@ page 1190 "Create Payment"
         end;
 
         TempVendorPaymentBuffer.Reset();
-        TempVendorPaymentBuffer.SetCurrentKey("Document No.");
+        if EntriesByPayment.Count() > 0 then
+            TempVendorPaymentBuffer.SetFilter(Amount, '>0')
+        else
+            TempVendorPaymentBuffer.SetCurrentKey("Document No.");
         TempVendorPaymentBuffer.SetFilter(
           "Vendor Ledg. Entry Doc. Type", '<>%1&<>%2', TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type"::Refund,
           TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type"::Payment);
         if TempVendorPaymentBuffer.Find('-') then
             repeat
+                if EntriesByPayment.Count() > 0 then
+                    ApplyPaymentGroup(TempVendorPaymentBuffer, EntriesByPayment.Get(TempVendorPaymentBuffer.RecordId()), DocumentsToApply);
                 GenJnlLine.Init();
                 GenJnlLine.Validate("Journal Template Name", JournalTemplateName);
                 GenJnlLine.Validate("Journal Batch Name", JournalBatchName);
