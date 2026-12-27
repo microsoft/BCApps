@@ -1152,7 +1152,7 @@ table 254 "VAT Entry"
         ConfirmManagement: Codeunit "Confirm Management";
         Window: Dialog;
         EntryNosByGLAccountNo: Dictionary of [Code[20], List of [BigInteger]];
-        EntryNos: List of [BigInteger]er];
+        EntryNos: List of [BigInteger];
         GLAccountNoToSet: Code[20];
         NoOfRecords: Integer;
         Index: Integer;

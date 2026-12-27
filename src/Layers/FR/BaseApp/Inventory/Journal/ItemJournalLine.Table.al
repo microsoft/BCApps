@@ -2465,7 +2465,7 @@ table 83 "Item Journal Line"
         SourceCode: Code[10];
         IsHandled: Boolean;
         OldDimSetID: Integer;
-        TableIds: List of [BigInteger];
+        TableIds: List of [Integer];
         TableId: Integer;
         DimSource: Dictionary of [Integer, Code[20]];
     begin
