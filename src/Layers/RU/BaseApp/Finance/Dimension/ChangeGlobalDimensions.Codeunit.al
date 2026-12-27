@@ -147,7 +147,7 @@ codeunit 483 "Change Global Dimensions"
         ChangeGlobalDimHeader: Record "Change Global Dim. Header";
         GeneralLedgerSetup: Record "General Ledger Setup";
         ChangeGlobalDimLogMgt: Codeunit "Change Global Dim. Log Mgt.";
-        DepRecNo: Dictionary of [Integer, List of [Integer]]; // [TableId, [RecRefIndex, StartFromRecNo, CurrRecNo]]
+        DepRecNo: Dictionary of [Integer, List of [BigInteger]]; // [TableId, [RecRefIndex, StartFromRecNo, CurrRecNo]]
         Window: Dialog;
         CloseActiveSessionsMsg: Label 'Close all other active sessions.';
         CloseSessionNotificationTok: Label 'A2C57B69-B056-4B3B-8D0F-C0D997145EE7', Locked = true;

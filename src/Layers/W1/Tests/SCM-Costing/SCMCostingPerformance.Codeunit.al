@@ -273,7 +273,7 @@ codeunit 133504 "SCM Costing Performance"
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
-        ReceiptEntryNos: List of [Integer];
+        ReceiptEntryNos: List of [BigInteger];
         ProcessingCounts: array[3] of Integer;
         BufferedCount: Integer;
         RunNo: Integer;
@@ -311,7 +311,7 @@ codeunit 133504 "SCM Costing Performance"
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
-        ReceiptEntryNos: List of [Integer];
+        ReceiptEntryNos: List of [BigInteger];
         BatchSizes: array[3] of Integer;
         ProcessingCounts: array[3] of Integer;
         BufferedCount: Integer;
@@ -355,7 +355,7 @@ codeunit 133504 "SCM Costing Performance"
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
-        ReceiptEntryNos: List of [Integer];
+        ReceiptEntryNos: List of [BigInteger];
         ProcessingCount: Integer;
         BufferedCount: Integer;
         RunNo: Integer;
@@ -444,7 +444,7 @@ codeunit 133504 "SCM Costing Performance"
         LibraryInventory.CreateItemSimple(Item, Item."Costing Method"::FIFO, 10);
     end;
 
-    local procedure PostReceiptAndShipmentBatch(Item: Record Item; EntryCount: Integer; var SalesHeader: Record "Sales Header"; var ReceiptEntryNos: List of [Integer])
+    local procedure PostReceiptAndShipmentBatch(Item: Record Item; EntryCount: Integer; var SalesHeader: Record "Sales Header"; var ReceiptEntryNos: List of [BigInteger])
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -491,7 +491,7 @@ codeunit 133504 "SCM Costing Performance"
         Item.TestField("Cost is Adjusted", false);
     end;
 
-    local procedure RunObservedReceiptAdjustment(ItemNo: Code[20]; ReceiptEntryNos: List of [Integer]; var ProcessingCount: Integer; var BufferedCount: Integer)
+    local procedure RunObservedReceiptAdjustment(ItemNo: Code[20]; ReceiptEntryNos: List of [BigInteger]; var ProcessingCount: Integer; var BufferedCount: Integer)
     var
         Item: Record Item;
         EntryNo: BigInteger;
@@ -516,7 +516,7 @@ codeunit 133504 "SCM Costing Performance"
         Clear(ObservedItemNo);
     end;
 
-    local procedure VerifyEveryReceiptVisited(ReceiptEntryNos: List of [Integer])
+    local procedure VerifyEveryReceiptVisited(ReceiptEntryNos: List of [BigInteger])
     var
         EntryNo: BigInteger;
     begin
@@ -524,7 +524,7 @@ codeunit 133504 "SCM Costing Performance"
             Assert.IsTrue(ReceiptVisits.Get(EntryNo) > 0, StrSubstNo(ReceiptNotRevisitedErr, EntryNo));
     end;
 
-    local procedure VerifyReceiptBacklog(ItemNo: Code[20]; ReceiptEntryNos: List of [Integer]; Pending: Boolean)
+    local procedure VerifyReceiptBacklog(ItemNo: Code[20]; ReceiptEntryNos: List of [BigInteger]; Pending: Boolean)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
         EntryNo: BigInteger;

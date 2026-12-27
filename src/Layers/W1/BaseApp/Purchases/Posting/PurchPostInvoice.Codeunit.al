@@ -524,7 +524,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PurchHeader: Record "Purchase Header";
         TempJobSourcePurchLine: Record "Purchase Line" temporary;
         JobLineViews: Dictionary of [Integer, List of [Text]];
-        JobLineGLEntryNos: Dictionary of [Integer, List of [BigInteger]];
+        JobLineGLEntryNos: Dictionary of [BigInteger, List of [BigInteger]];
         GLEntryNo: BigInteger;
         LineCount: Integer;
     begin
@@ -1351,7 +1351,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         end;
     end;
 
-    local procedure PostJobLine(InvoicePostingBuffer: Record "Invoice Posting Buffer"; GLEntryNo: BigInteger; var JobPurchLine: Record "Purchase Line"; var TempJobSourcePurchLine: Record "Purchase Line" temporary; var JobLineViews: Dictionary of [Integer, List of [Text]]; var JobLineGLEntryNos: Dictionary of [Integer, List of [BigInteger]])
+    local procedure PostJobLine(InvoicePostingBuffer: Record "Invoice Posting Buffer"; GLEntryNo: BigInteger; var JobPurchLine: Record "Purchase Line"; var TempJobSourcePurchLine: Record "Purchase Line" temporary; var JobLineViews: Dictionary of [Integer, List of [Text]]; var JobLineGLEntryNos: Dictionary of [BigInteger, List of [BigInteger]])
     var
         Views: List of [Text];
         GLEntryNos: List of [BigInteger];
@@ -1381,7 +1381,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         JobLineGLEntryNos.Set(SourceLineNo, GLEntryNos);
     end;
 
-    local procedure PostDeferredJobLines(var TempJobSourcePurchLine: Record "Purchase Line" temporary; JobLineViews: Dictionary of [Integer, List of [Text]]; JobLineGLEntryNos: Dictionary of [Integer, List of [BigInteger]])
+    local procedure PostDeferredJobLines(var TempJobSourcePurchLine: Record "Purchase Line" temporary; JobLineViews: Dictionary of [Integer, List of [Text]]; JobLineGLEntryNos: Dictionary of [BigInteger, List of [BigInteger]])
     var
         Views: List of [Text];
         GLEntryNos: List of [BigInteger];

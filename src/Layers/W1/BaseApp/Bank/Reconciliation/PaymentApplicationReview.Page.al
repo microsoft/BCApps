@@ -526,7 +526,7 @@ page 1287 "Payment Application Review"
         AppliedPmtEntry: Record "Applied Payment Entry";
         BankPmtApplRule: Record "Bank Pmt. Appl. Rule";
         DataExchField: Record "Data Exch. Field";
-        VisitedKeys: List of [Integer];
+        VisitedKeys: List of [BigInteger];
         HasPaymentFile: Boolean;
         LineNotAppliedVisible: Boolean;
         DifferenceVisible: Boolean;

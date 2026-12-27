@@ -139,7 +139,7 @@ codeunit 10202 "Entry Application Management"
         VendLedgEntry: Record "Vendor Ledger Entry";
         TempInteger: Record "Integer" temporary;
         AmountToApply: Decimal;
-        PaymentDiscountEntries: List of [Integer];
+        PaymentDiscountEntries: List of [BigInteger];
     begin
         TempAppliedVendLedgEntry.Reset();
         TempAppliedVendLedgEntry.DeleteAll();

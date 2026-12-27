@@ -4643,7 +4643,7 @@ codeunit 137088 "SCM Order Planning - III"
     var
         RequisitionLine: Record "Requisition Line";
         ReservationEntry: Record "Reservation Entry";
-        ReservEntryNos: List of [Integer];
+        ReservEntryNos: List of [BigInteger];
         ReservEntryNo: BigInteger;
     begin
         Clear(VerifyOnGlobal);

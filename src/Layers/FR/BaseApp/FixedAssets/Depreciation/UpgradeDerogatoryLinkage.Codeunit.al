@@ -244,11 +244,11 @@ codeunit 5871 "Upgrade Derogatory Linkage"
         SourceFALedgerEntry: Record "FA Ledger Entry";
         CandidateFALedgerEntry: Record "FA Ledger Entry";
         DerogatoryPostingMgt: Codeunit "Derogatory Posting Mgt.";
-        SourceToCandidates: Dictionary of [Integer, List of [Integer]];
+        SourceToCandidates: Dictionary of [Integer, List of [BigInteger]];
         CandidateToSourceCount: Dictionary of [Integer, Integer];
         SourceEntryNo: Integer;
-        CandidateEntryNos: List of [Integer];
-        SourceEntryNos: List of [Integer];
+        CandidateEntryNos: List of [BigInteger];
+        SourceEntryNos: List of [BigInteger];
         DerogatoryDepreciationBookCode: Code[10];
         MutuallyUnique: Boolean;
     begin
@@ -341,7 +341,7 @@ codeunit 5871 "Upgrade Derogatory Linkage"
         exit(ResolveFANo(FALedgerEntry) = FANo);
     end;
 
-    local procedure CollectFAMatchingEntryNos(ReferenceFALedgerEntry: Record "FA Ledger Entry"; MatchingDepreciationBookCode: Code[10]; FindSources: Boolean) MatchingEntryNos: List of [Integer]
+    local procedure CollectFAMatchingEntryNos(ReferenceFALedgerEntry: Record "FA Ledger Entry"; MatchingDepreciationBookCode: Code[10]; FindSources: Boolean) MatchingEntryNos: List of [BigInteger]
     var
         MatchingFALedgerEntry: Record "FA Ledger Entry";
         FANo: Code[20];
@@ -363,7 +363,7 @@ codeunit 5871 "Upgrade Derogatory Linkage"
         AddFAMatchingEntryNos(MatchingFALedgerEntry, ReferenceFALedgerEntry, FindSources, MatchingEntryNos);
     end;
 
-    local procedure AddFAMatchingEntryNos(var MatchingFALedgerEntry: Record "FA Ledger Entry"; ReferenceFALedgerEntry: Record "FA Ledger Entry"; FindSources: Boolean; var MatchingEntryNos: List of [Integer])
+    local procedure AddFAMatchingEntryNos(var MatchingFALedgerEntry: Record "FA Ledger Entry"; ReferenceFALedgerEntry: Record "FA Ledger Entry"; FindSources: Boolean; var MatchingEntryNos: List of [BigInteger])
     var
         Matches: Boolean;
     begin
@@ -528,11 +528,11 @@ codeunit 5871 "Upgrade Derogatory Linkage"
         SourceMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
         CandidateMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
         DerogatoryPostingMgt: Codeunit "Derogatory Posting Mgt.";
-        SourceToCandidates: Dictionary of [Integer, List of [Integer]];
+        SourceToCandidates: Dictionary of [Integer, List of [BigInteger]];
         CandidateToSourceCount: Dictionary of [Integer, Integer];
         SourceEntryNo: Integer;
-        CandidateEntryNos: List of [Integer];
-        SourceEntryNos: List of [Integer];
+        CandidateEntryNos: List of [BigInteger];
+        SourceEntryNos: List of [BigInteger];
         DerogatoryDepreciationBookCode: Code[10];
         MutuallyUnique: Boolean;
     begin
@@ -585,7 +585,7 @@ codeunit 5871 "Upgrade Derogatory Linkage"
         exit(ExistingLinkMaintenanceLedgerEntry.IsEmpty());
     end;
 
-    local procedure CollectMaintenanceMatchingEntryNos(ReferenceMaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; MatchingDepreciationBookCode: Code[10]; FindSources: Boolean) MatchingEntryNos: List of [Integer]
+    local procedure CollectMaintenanceMatchingEntryNos(ReferenceMaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; MatchingDepreciationBookCode: Code[10]; FindSources: Boolean) MatchingEntryNos: List of [BigInteger]
     var
         MatchingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
         Matches: Boolean;

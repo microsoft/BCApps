@@ -12,8 +12,8 @@ codeunit 134899 "Test Sequence No. Mgt."
         GLEntry: Record "G/L Entry";
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
         SequenceName: Text;
-        NextNo: Integer;
-        CurrentNo: Integer;
+        NextNo: BigInteger;
+        CurrentNo: BigInteger;
     begin
         // First time we use GetNextSequenceNo the sequence should be created automatically
         SequenceName := SequenceNoMgt.GetTableSequenceName(Database::"G/L Entry");
@@ -33,8 +33,8 @@ codeunit 134899 "Test Sequence No. Mgt."
     var
         InteractionLogEntry: Record "Interaction Log Entry";
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
-        NextNo: Integer;
-        LastNo: Integer;
+        NextNo: BigInteger;
+        LastNo: BigInteger;
     begin
         // For resiliency, some tables will have a special InsertRec function that handles out-of-sync sequences
         if InteractionLogEntry.FindLast() then;
@@ -54,11 +54,11 @@ codeunit 134899 "Test Sequence No. Mgt."
     procedure VerifyRanges()
     var
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
-        ExpectedNo: Integer;
-        FirstNo: Integer;
+        ExpectedNo: BigInteger;
+        FirstNo: BigInteger;
         EntryNo: BigInteger;
-        ManualEntryNo1: Integer;
-        ManualEntryNo2: Integer;
+        ManualEntryNo1: BigInteger;
+        ManualEntryNo2: BigInteger;
         i: Integer;
     begin
         Clear(SequenceNoMgt);

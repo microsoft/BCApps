@@ -155,7 +155,7 @@ table 2151 "Upd Analysis View Entry Buffer"
         /// Entry number from source transactions for traceability and audit purposes.
         /// Links back to the original G/L or Cash Flow entry that generated this buffer record.
         /// </summary>
-        field(16; EntryNo; Integer)
+        field(16; EntryNo; BigInteger)
         {
             DataClassification = CustomerContent;
         }

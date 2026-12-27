@@ -915,7 +915,7 @@ codeunit 1252 "Match Bank Rec. Lines"
         BankAccEntrySetReconNo: Codeunit "Bank Acc. Entry Set Recon.-No.";
         LineNoFilterTxt: Text;
         LineCount: Integer;
-        AppliedEntryNumbers: List of [Integer];
+        AppliedEntryNumbers: List of [BigInteger];
     begin
         TempBankStatementMatchingBuffer.Reset();
         if TempBankStatementMatchingBuffer.FindSet() then

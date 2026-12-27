@@ -1102,7 +1102,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
         OnBeforeDecreaseQtyForMaxQty(SupplyInvtProfile, TempSKU, ReduceQty, IsHandled);
         if IsHandled then
             exit;
-        
+
         if ReduceQty > 0 then begin
             SupplyInvtProfile."Remaining Quantity (Base)" -= ReduceQty;
             SupplyInvtProfile."Quantity (Base)" -= ReduceQty;
@@ -2393,7 +2393,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
         PrevTempEntryNo: BigInteger;
         PrevInsertedEntryNo: BigInteger;
         IsHandled: Boolean;
-        InsertedEntryNos: List of [Integer];
+        InsertedEntryNos: List of [BigInteger];
     begin
         IsHandled := false;
         OnBeforeCommitTracking(TempTrkgReservEntry, IsHandled);
@@ -2430,7 +2430,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
         OnAfterCommitTracking(TempItemTrkgEntry);
     end;
 
-    local procedure UpdateOrSkipDuplicateSurplusEntry(var NewReservEntry: Record "Reservation Entry"; InsertedEntryNos: List of [Integer]): Boolean
+    local procedure UpdateOrSkipDuplicateSurplusEntry(var NewReservEntry: Record "Reservation Entry"; InsertedEntryNos: List of [BigInteger]): Boolean
     var
         ExistingReservEntry: Record "Reservation Entry";
     begin

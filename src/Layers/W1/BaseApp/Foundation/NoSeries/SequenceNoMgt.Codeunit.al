@@ -13,7 +13,7 @@ codeunit 9500 "Sequence No. Mgt."
     var
         GlobalPreviewMode: Boolean;
         GlobalPreviewModeID: Integer;
-        LastSeqNoChecked: List of [Integer];
+        LastSeqNoChecked: List of [BigInteger];
         SeqNoBufferFrom: Dictionary of [Integer, BigInteger];
         SeqNoBufferTo: Dictionary of [Integer, BigInteger];
         PendingAllocation: Dictionary of [Integer, BigInteger];
