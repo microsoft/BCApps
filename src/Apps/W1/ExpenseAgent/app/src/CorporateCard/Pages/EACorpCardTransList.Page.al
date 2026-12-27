@@ -39,7 +39,7 @@ page 7433 "EA Corp Card Trans List"
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;
-                    ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not a card number supplied by the provider.';
+                    ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not the card identification digits supplied by the provider.';
                 }
                 field("Expense User Full Name"; ExpenseUserFullName)
                 {
@@ -62,7 +62,7 @@ page 7433 "EA Corp Card Trans List"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Card Identification Digits';
-                    ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
+                    ToolTip = 'Specifies the card identification digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
                 }
                 field("Provider Trans Id"; Rec."Provider Trans Id")
                 {
@@ -192,10 +192,10 @@ page 7433 "EA Corp Card Trans List"
             }
             action(OpenLevel3Details)
             {
-                Caption = 'Level 3 Details';
+                Caption = 'Transaction Details';
                 ApplicationArea = Basic, Suite;
                 Image = ViewDetails;
-                ToolTip = 'Shows imported Level 3 tax detail lines for the selected transaction.';
+                ToolTip = 'View merchant-provided line items, quantities, prices, and tax amounts for the selected corporate card transaction.';
 
                 trigger OnAction()
                 var

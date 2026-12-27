@@ -225,6 +225,14 @@ page 6913 "Posted Exp. Report Lines API"
                 {
                     Caption = 'Ending Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 field(startingPoint; Rec."Starting Point")
                 {
                     Caption = 'Starting Point';

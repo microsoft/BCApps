@@ -52,7 +52,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
 
       - name: Read settings
-        uses: microsoft/AL-Go/Actions/ReadSettings@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/ReadSettings@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           project: ''
@@ -61,7 +61,7 @@ jobs:
 
       - name: Resolve review context
         id: context
-        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/ReviewAgent@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           phase: context
@@ -98,21 +98,21 @@ jobs:
           node-version: 24
 
       - name: Setup Copilot CLI
-        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/ReviewAgent@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           phase: prepare
 
       - name: Setup BCQuality
         id: setup
-        uses: microsoft/AL-Go/Actions/SetupBCQuality@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/SetupBCQuality@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           bcqualitySettingsJson: ${{ needs.prepare.outputs.bcqualitySettingsJson }}
           token: ${{ secrets.BCQUALITY_TOKEN }}
 
       - name: Run Copilot PR review
-        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/ReviewAgent@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           phase: generate
@@ -176,7 +176,7 @@ jobs:
           path: ${{ github.workspace }}/review-output
 
       - name: Publish Copilot PR review
-        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
+        uses: microsoft/AL-Go/Actions/ReviewAgent@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
           shell: pwsh
           phase: post

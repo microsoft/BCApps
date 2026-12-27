@@ -134,6 +134,9 @@ codeunit 10675 "SAF-T Export Mgt."
     procedure RestartTaskOnExportLine(var SAFTExportLine: Record "SAF-T Export Line")
     var
         SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportCheck: Codeunit "SAF-T Export Check";
+        ErrorMessageHandler: Codeunit "Error Message Handler";
+        ErrorMessageManagement: Codeunit "Error Message Management";
         DummyNoOfJobs: Integer;
         NotBefore: DateTime;
     begin
@@ -141,8 +144,17 @@ codeunit 10675 "SAF-T Export Mgt."
             exit;
         if not SAFTExportLine.FindSet() then
             exit;
+        ErrorMessageManagement.Activate(ErrorMessageHandler);
+        SAFTExportCheck.VerifyCurrenciesHaveISOCodes();
+        if ErrorMessageManagement.GetLastErrorID() <> 0 then begin
+            ErrorMessageHandler.ShowErrors();
+            exit;
+        end;
         repeat
             SAFTExportLine.SetRange(ID, SAFTExportLine.ID);
+            SAFTExportHeader.Get(SAFTExportLine.ID);
+            if SAFTExportHeader.Version = SAFTExportHeader.Version::"1.40" then
+                SAFTExportCheck.VerifyLCYCodeFor140();
             repeat
                 CancelTask(SAFTExportLine);
                 SAFTExportHeader.Get(SAFTExportLine.ID);
@@ -773,11 +785,11 @@ codeunit 10675 "SAF-T Export Mgt."
         GeneralLedgerSetup: Record "General Ledger Setup";
         Currency: Record Currency;
     begin
-        if CurrencyCode = '' then begin
-            GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Get();
+        if CurrencyCode in ['', GeneralLedgerSetup."LCY Code"] then
             exit(GeneralLedgerSetup."LCY Code");
-        end;
         Currency.Get(CurrencyCode);
+        Currency.TestField("ISO Code");
         exit(Currency."ISO Code");
     end;
 

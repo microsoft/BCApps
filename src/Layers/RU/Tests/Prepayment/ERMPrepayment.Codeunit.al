@@ -47,7 +47,6 @@
         CannotChangePrepmtAccErr: Label 'You cannot change %2 while %1 is pending prepayment.', Comment = '%2- field caption, %1 - "sales order 1001".';
         CannotChangeSetupOnPrepmtAccErr: Label 'You cannot change %2 on account %3 while %1 is pending prepayment.', Comment = '%2 - field caption, %3 - account number, %1 - "sales order 1001".';
         SalesOrderNotCreatedWorksheetLineMsg: Label 'The Sales Order entry not created in Cash Flow Worksheet.';
-        PrepaymentCreditMemoLineNotFoundErr: Label 'Prepayment credit memo line not found.';
         CustomerNo: Code[20];
 
     [Test]
@@ -4673,15 +4672,17 @@
         LineGLAccount: Record "G/L Account";
         GenPostingSetup: Record "General Posting Setup";
         GenProdPostingGroup: Record "Gen. Product Posting Group";
+        GLEntry: Record "G/L Entry";
         PrepmtGLAccount: Record "G/L Account";
         SalesHeader: Record "Sales Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         SalesLine: Record "Sales Line";
         FinalInvNo: Code[20];
         PrepmtAccountNo: Code[20];
+        PrepmtGenProdPostingGroup: Code[20];
         PrepmtInvNo: Code[20];
     begin
-        // [SCENARIO 657966] Prepayment deduction line uses the prepayment account Gen. Prod. Posting Group
+        // [SCENARIO 657966] Prepayment deduction line uses the same Gen. Prod. Posting Group as the prepayment invoice line
         Initialize();
 
         // [GIVEN] A prepayment account with a different Gen. Prod. Posting Group
@@ -4705,20 +4706,27 @@
         LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
         FinalInvNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
 
-        // [THEN] The prepayment invoice line uses the prepayment account Gen. Prod. Posting Group
+        // [THEN] The prepayment invoice line and its G/L entry have the same Gen. Prod. Posting Group
         SalesInvoiceLine.SetRange("Document No.", PrepmtInvNo);
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
         SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
         SalesInvoiceLine.FindFirst();
-        SalesInvoiceLine.TestField("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
+        PrepmtGenProdPostingGroup := SalesInvoiceLine."Gen. Prod. Posting Group";
+        GLEntry.SetRange("Document No.", PrepmtInvNo);
+        GLEntry.SetRange("G/L Account No.", PrepmtAccountNo);
+        GLEntry.FindFirst();
+        GLEntry.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
 
-        // [THEN] The prepayment deduction line retains the same Gen. Prod. Posting Group
+        // [THEN] The prepayment deduction line and its G/L entry retain the same Gen. Prod. Posting Group
         SalesInvoiceLine.Reset();
         SalesInvoiceLine.SetRange("Document No.", FinalInvNo);
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
         SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
         SalesInvoiceLine.FindFirst();
-        SalesInvoiceLine.TestField("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
+        SalesInvoiceLine.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
+        GLEntry.SetRange("Document No.", FinalInvNo);
+        GLEntry.FindFirst();
+        GLEntry.TestField("Gen. Prod. Posting Group", PrepmtGenProdPostingGroup);
 
         TearDownVATPostingSetup(SalesHeader."VAT Bus. Posting Group");
     end;
@@ -4735,10 +4743,12 @@
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
         SalesLine: Record "Sales Line";
         CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        ExtendedText: Text;
+        DeductionGenProdPostingGroup: Code[20];
         PrepmtAccountNo: Code[20];
-        PrepmtLineFound: Boolean;
     begin
         // [SCENARIO 657966] Cancelling the final invoice reverses the prepayment deduction to the prepayment account posted on the invoice
         Initialize();
@@ -4751,6 +4761,9 @@
         GenProdPostingGroup.Modify();
         PrepmtGLAccount.Validate("Gen. Prod. Posting Group", GenProdPostingGroup.Code);
         PrepmtGLAccount.Modify(true);
+
+        // [GIVEN] "P" has extended text
+        ExtendedText := CreateGLAccountExtendedText(PrepmtAccountNo);
 
         // [GIVEN] General Posting Setup for "IP" has the accounts needed to cancel the invoice
         GenPostingSetup.Get(LineGLAccount."Gen. Bus. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
@@ -4769,6 +4782,11 @@
         // [GIVEN] Posted final invoice with a prepayment deduction line on "P" with group "GP"
         LibraryERM.CreateGeneralPostingSetup(GenPostingSetup, SalesHeader."Gen. Bus. Posting Group", GenProdPostingGroup.Code);
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"G/L Account");
+        SalesInvoiceLine.SetRange("No.", PrepmtAccountNo);
+        SalesInvoiceLine.FindFirst();
+        DeductionGenProdPostingGroup := SalesInvoiceLine."Gen. Prod. Posting Group";
 
         // [GIVEN] General Posting Setups for "GP" and "IP" now have a different Sales Prepayments Account "X"
         GenPostingSetup."Sales Prepayments Account" := LineGLAccount."No.";
@@ -4781,18 +4799,22 @@
         // [WHEN] Cancel the posted final invoice
         CorrectPostedSalesInvoice.CancelPostedInvoice(SalesInvoiceHeader);
 
-        // [THEN] The credit memo prepayment line uses "P"
+        // [THEN] The credit memo has one prepayment line on "P" with the Gen. Prod. Posting Group of the posted deduction line
         SalesCrMemoHeader.SetRange("Sell-to Customer No.", CustomerNo);
         SalesCrMemoHeader.FindFirst();
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
-        SalesCrMemoLine.FindSet();
-        repeat
-            if SalesCrMemoLine."Prepayment Line" then
-                PrepmtLineFound := true;
-        until (SalesCrMemoLine.Next() = 0) or PrepmtLineFound;
-        Assert.IsTrue(PrepmtLineFound, PrepaymentCreditMemoLineNotFoundErr);
-        SalesCrMemoLine.TestField(Type, SalesCrMemoLine.Type::"G/L Account");
-        SalesCrMemoLine.TestField("No.", PrepmtAccountNo);
+        SalesCrMemoLine.SetRange("Prepayment Line", true);
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::"G/L Account");
+        SalesCrMemoLine.SetRange("No.", PrepmtAccountNo);
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group", DeductionGenProdPostingGroup);
+        Assert.RecordCount(SalesCrMemoLine, 1);
+
+        // [THEN] The credit memo has one prepayment extended text line
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::" ");
+        SalesCrMemoLine.SetRange("No.", '');
+        SalesCrMemoLine.SetRange("Gen. Prod. Posting Group");
+        SalesCrMemoLine.SetRange(Description, ExtendedText);
+        Assert.RecordCount(SalesCrMemoLine, 1);
 
         // [THEN] The credit memo posts nothing to "X"
         GLEntry.SetRange("Document No.", SalesCrMemoHeader."No.");

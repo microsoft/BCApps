@@ -35,7 +35,7 @@ codeunit 1018 "Purchase Doc. From Job"
         PurchOrderFromSalesOrder.SetJobNo(Job."No.");
         PurchOrderFromSalesOrder.SetJobTaskFilter(ContractEntryNoFilter);
         if PurchOrderFromSalesOrder.RunModal() <> ACTION::LookupOK then begin
-            OrderPlanningMgt.PrepareRequisitionRecord(RequisitionLine);
+            OrderPlanningMgt.DeleteOrderPlanningLines(RequisitionLine);
             exit;
         end;
 

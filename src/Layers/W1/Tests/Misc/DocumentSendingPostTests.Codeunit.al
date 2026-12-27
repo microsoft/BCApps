@@ -1057,6 +1057,7 @@ codeunit 139197 DocumentSendingPostTests
         // [WHEN] Annie sends the purchase order
         PurchaseHeader.SetRecFilter();
         PurchaseHeader.SendRecords();
+        RestorePeppolEmailFormat(DocumentSendingProfile);
 
         // [THEN] no Email Editor dialog appears (an unhandled modal page would fail the test) and the e-mail with the electronic document attached is sent
         VerifyEmailWithAttachmentSent(PurchaseHeader);
@@ -1099,7 +1100,7 @@ codeunit 139197 DocumentSendingPostTests
         // [THEN] the Email Editor dialog opens; verification is in EmailDialogHandlerNo
         PurchaseHeader.SetRecFilter();
         PurchaseHeader.SendRecords();
-
+        RestorePeppolEmailFormat(DocumentSendingProfile);
         UnbindSubscription(DocumentSendingPostTests);
     end;
 
@@ -1174,7 +1175,6 @@ codeunit 139197 DocumentSendingPostTests
     procedure TestDiskInvoice()
     var
         DocumentSendingProfile: Record "Document Sending Profile";
-        ElectronicDocumentFormat: Record "Electronic Document Format";
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -1189,8 +1189,7 @@ codeunit 139197 DocumentSendingPostTests
         // create disk with pdf & electronic document sending profile default rule
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile.Disk := DocumentSendingProfile.Disk::"PDF & Electronic Document";
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile."Disk Format" := ElectronicDocumentFormat.Code;
+        DocumentSendingProfile."Disk Format" := PeppolFormatNameTxt;
         DocumentSendingProfile.Insert(true);
 
         // create a sales invoice
@@ -1217,7 +1216,6 @@ codeunit 139197 DocumentSendingPostTests
     procedure TestElectronicServiceInvoice()
     var
         DocumentSendingProfile: Record "Document Sending Profile";
-        ElectronicDocumentFormat: Record "Electronic Document Format";
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -1233,8 +1231,7 @@ codeunit 139197 DocumentSendingPostTests
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile."Electronic Document" :=
           DocumentSendingProfile."Electronic Document"::"Through Document Exchange Service";
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile."Electronic Format" := ElectronicDocumentFormat.Code;
+        DocumentSendingProfile."Electronic Format" := PeppolFormatNameTxt;
         DocumentSendingProfile.Insert(true);
 
         // create a sales invoice
@@ -1285,8 +1282,7 @@ codeunit 139197 DocumentSendingPostTests
     begin
         // [WHEN] Annie tries to Send on multiple posted sales credit memos and chooses to send them electronically
         Initialize();
-        ElectronicDocumentFormat.SetRange(Usage, ElectronicDocumentFormat.Usage::"Sales Credit Memo");
-        ElectronicDocumentFormat.FindFirst();
+        ElectronicDocumentFormat.Get(PeppolFormatNameTxt, ElectronicDocumentFormat.Usage::"Sales Credit Memo");
 
         // create two sales credit memos and post them
         CreateElectronicDocumentCustomer(Customer);
@@ -1320,8 +1316,7 @@ codeunit 139197 DocumentSendingPostTests
     begin
         // [WHEN] Annie tries to Send on multiple posted sales invoices and chooses to send them electronically
         Initialize();
-        ElectronicDocumentFormat.SetRange(Usage, ElectronicDocumentFormat.Usage::"Sales Invoice");
-        ElectronicDocumentFormat.FindFirst();
+        ElectronicDocumentFormat.Get(PeppolFormatNameTxt, ElectronicDocumentFormat.Usage::"Sales Invoice");
 
         // create two sales invoices and post them
         CreateElectronicDocumentCustomer(Customer1);
@@ -1480,8 +1475,7 @@ codeunit 139197 DocumentSendingPostTests
         // for SelectDefaultSendingOptionHandler, insert a default rule with print and email
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile.Disk := DocumentSendingProfile.Disk::"Electronic Document";
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile."Disk Format" := ElectronicDocumentFormat.Code;
+        DocumentSendingProfile."Disk Format" := PeppolFormatNameTxt;
         DocumentSendingProfile.Insert(true);
 
         // create a sales invoice
@@ -1494,13 +1488,17 @@ codeunit 139197 DocumentSendingPostTests
         // Invoke Post & Send action. verification is in the handler method
         SalesInvoice.OpenEdit();
         SalesInvoice.GotoRecord(SalesHeader);
-        ElectronicDocumentFormat.FindFirst();
+        ElectronicDocumentFormat.Get(DocumentSendingProfile."Disk Format", ElectronicDocumentFormat.Usage::"Sales Invoice");
         ElectronicDocumentFormat.Delete();
         ErrorMessagesPage.Trap();
         SalesInvoice.PostAndSend.Invoke();
 
         ErrorMessagesPage.Description.AssertEquals(ElectronicDocFormatNotFoundErr);
         ErrorMessagesPage.Context.AssertEquals(Format(SalesHeader.RecordId));
+
+        ElectronicDocumentFormat.SetRecFilter();
+        if ElectronicDocumentFormat.IsEmpty() then
+            ElectronicDocumentFormat.Insert();
     end;
 
     [Test]
@@ -1866,7 +1864,6 @@ codeunit 139197 DocumentSendingPostTests
     var
         DocumentSendingProfile: Record "Document Sending Profile";
         Customer: Record Customer;
-        ElectronicDocumentFormat: Record "Electronic Document Format";
         ServiceHeader: Record "Service Header";
         ServiceLine: Record "Service Line";
         Item: Record Item;
@@ -1880,8 +1877,7 @@ codeunit 139197 DocumentSendingPostTests
         // create disk with pdf & electronic document sending profile default rule
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile.Disk := DocumentSendingProfile.Disk::"PDF & Electronic Document";
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile."Disk Format" := ElectronicDocumentFormat.Code;
+        DocumentSendingProfile."Disk Format" := PeppolFormatNameTxt;
         DocumentSendingProfile.Insert(true);
 
         // create a Service invoice
@@ -2267,7 +2263,6 @@ codeunit 139197 DocumentSendingPostTests
     procedure TestDiskServiceCrMemo()
     var
         DocumentSendingProfile: Record "Document Sending Profile";
-        ElectronicDocumentFormat: Record "Electronic Document Format";
         Customer: Record Customer;
         ServiceHeader: Record "Service Header";
         ServiceLine: Record "Service Line";
@@ -2282,8 +2277,7 @@ codeunit 139197 DocumentSendingPostTests
         // create disk with pdf & electronic document sending profile default rule
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile.Disk := DocumentSendingProfile.Disk::"PDF & Electronic Document";
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile."Disk Format" := ElectronicDocumentFormat.Code;
+        DocumentSendingProfile."Disk Format" := PeppolFormatNameTxt;
         DocumentSendingProfile.Insert(true);
 
         // create a service credit memo
@@ -4563,22 +4557,18 @@ codeunit 139197 DocumentSendingPostTests
     end;
 
     local procedure InitializeDocumentSendingProfile(var DocumentSendingProfile: Record "Document Sending Profile"; EmailAttachmentType: Enum "Document Sending Profile Attachment Type"; Printer: Option; Email: Option)
-    var
-        ElectronicDocumentFormat: Record "Electronic Document Format";
     begin
         DeleteDefaultDocumentSendingProfile(DocumentSendingProfile);
         DocumentSendingProfile.Validate(Printer, Printer);
         DocumentSendingProfile.Validate("E-Mail", Email);
         DocumentSendingProfile.Validate("E-Mail Attachment", EmailAttachmentType);
-        ElectronicDocumentFormat.FindFirst();
-        DocumentSendingProfile.Validate("E-Mail Format", ElectronicDocumentFormat.Code);
+        DocumentSendingProfile.Validate("E-Mail Format", PeppolFormatNameTxt);
         DocumentSendingProfile.Insert(true);
     end;
 
     local procedure InitializeTwoDocumentSendingProfilesForCustomer(var CustomerSpecificDocumentSendingProfile: Record "Document Sending Profile")
     var
         DefaultDocumentSendingProfile: Record "Document Sending Profile";
-        ElectronicDocumentFormat: Record "Electronic Document Format";
     begin
         InitializeDocumentSendingProfile(DefaultDocumentSendingProfile, DefaultDocumentSendingProfile."E-Mail Attachment"::PDF,
           DefaultDocumentSendingProfile.Printer::"Yes (Prompt for Settings)",
@@ -4590,8 +4580,7 @@ codeunit 139197 DocumentSendingPostTests
         CustomerSpecificDocumentSendingProfile."E-Mail" := CustomerSpecificDocumentSendingProfile."E-Mail"::"Yes (Prompt for Settings)";
         CustomerSpecificDocumentSendingProfile."E-Mail Attachment" :=
           CustomerSpecificDocumentSendingProfile."E-Mail Attachment"::"Electronic Document";
-        ElectronicDocumentFormat.FindFirst();
-        CustomerSpecificDocumentSendingProfile."E-Mail Format" := ElectronicDocumentFormat.Code;
+        CustomerSpecificDocumentSendingProfile."E-Mail Format" := PeppolFormatNameTxt;
         CustomerSpecificDocumentSendingProfile.Default := false;
         CustomerSpecificDocumentSendingProfile.Insert(true);
     end;
@@ -4613,8 +4602,6 @@ codeunit 139197 DocumentSendingPostTests
     end;
 
     local procedure CreateTwoDocumentSendingProfiles(var DefaultDocumentSendingProfile: Record "Document Sending Profile"; var NonDefaultDocumentSendingProfile: Record "Document Sending Profile")
-    var
-        ElectronicDocumentFormat: Record "Electronic Document Format";
     begin
         DefaultDocumentSendingProfile.DeleteAll();
         DefaultDocumentSendingProfile.Init();
@@ -4628,10 +4615,9 @@ codeunit 139197 DocumentSendingPostTests
         NonDefaultDocumentSendingProfile.Init();
         NonDefaultDocumentSendingProfile.Code := LibraryUtility.GenerateGUID();
         NonDefaultDocumentSendingProfile.Default := false;
-        ElectronicDocumentFormat.FindLast();
         NonDefaultDocumentSendingProfile.Validate(
           "Electronic Document", NonDefaultDocumentSendingProfile."Electronic Document"::"Through Document Exchange Service");
-        NonDefaultDocumentSendingProfile.Validate("Electronic Format", ElectronicDocumentFormat.Code);
+        NonDefaultDocumentSendingProfile.Validate("Electronic Format", PeppolFormatNameTxt);
         NonDefaultDocumentSendingProfile.Validate(Disk, NonDefaultDocumentSendingProfile.Disk::PDF);
         NonDefaultDocumentSendingProfile.Insert(true);
     end;
@@ -4720,6 +4706,16 @@ codeunit 139197 DocumentSendingPostTests
         ElectronicDocumentFormat.InsertElectronicFormat(
           FormatCode, FormatCode, Codeunit::Microsoft.Test.Foundation.Reporting."Dummy Electronic Doc. Export", 0,
           ElectronicDocumentFormat.Usage::"Sales Invoice".AsInteger());
+    end;
+
+    local procedure RestorePeppolEmailFormat(DocumentSendingProfile: Record "Document Sending Profile")
+    var
+        ElectronicDocumentFormat: Record "Electronic Document Format";
+    begin
+        ElectronicDocumentFormat.Get(DocumentSendingProfile."E-Mail Format", ElectronicDocumentFormat.Usage::"Sales Invoice");
+        DocumentSendingProfile.Validate("E-Mail Format", PeppolFormatNameTxt);
+        DocumentSendingProfile.Modify(true);
+        ElectronicDocumentFormat.Delete();
     end;
 
     local procedure CreateCustomerWithEmailWithCustomNo(var Customer: Record Customer; CustomerNo: Code[20])
@@ -5432,6 +5428,7 @@ codeunit 139197 DocumentSendingPostTests
         SelectSendingOption.Printer.SetValue(DocumentSendingProfile.Printer::No);
         SelectSendingOption."E-Mail".SetValue(DocumentSendingProfile."E-Mail"::No);
         SelectSendingOption.Disk.SetValue(DocumentSendingProfile.Disk::"Electronic Document");
+        SelectSendingOption."Disk Format".SetValue(PeppolFormatNameTxt);
         SelectSendingOption."Electronic Document".SetValue(DocumentSendingProfile."Electronic Document"::No);
         SelectSendingOption.OK().Invoke();
     end;

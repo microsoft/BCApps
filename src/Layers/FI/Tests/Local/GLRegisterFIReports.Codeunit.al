@@ -1,6 +1,11 @@
+#if not CLEAN30
+#pragma warning disable AL0432
 codeunit 144019 "G/L Register FI Reports"
 {
     Subtype = Test;
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to FI Core app.';
     TestPermissions = Disabled;
 
     trigger OnRun()
@@ -95,4 +100,6 @@ codeunit 144019 "G/L Register FI Reports"
         GLRegisterReport.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName())
     end;
 }
+#pragma warning restore AL0432
+#endif
 

@@ -163,6 +163,7 @@ codeunit 148099 "SAF-T Test Helper"
         SAFTMappingRange: Record "SAF-T Mapping Range";
         SAFTExportHeader: Record "SAF-T Export Header";
         SAFTExportLine: Record "SAF-T Export Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
         GLAccount: Record "G/L Account";
         GLEntry: Record "G/L Entry";
         Customer: Record Customer;
@@ -179,6 +180,11 @@ codeunit 148099 "SAF-T Test Helper"
     begin
         // [GIVEN] A foreign-currency invoice for 1,000 FCY = 8,000 LCY, with the BC factor stored as 0.125.
         SetupSAFT(SAFTMappingRange, "SAF-T Mapping Type"::"Four Digit Standard Account", 1);
+        if Version = Version::"1.40" then begin
+            GeneralLedgerSetup.Get();
+            GeneralLedgerSetup."LCY Code" := 'NOK';
+            GeneralLedgerSetup.Modify();
+        end;
         MatchGLAccountsFourDigit(SAFTMappingRange.Code);
         IncludesNoSourceCodeToTheFirstSAFTSourceCode();
         CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Version);
@@ -186,6 +192,8 @@ codeunit 148099 "SAF-T Test Helper"
         SAFTExportHeader.Validate("Split By Month", false);
         SAFTExportHeader.Modify(true);
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
         if IsCustomer then begin
             Customer.FindFirst();
             SourceNo := Customer."No.";
@@ -237,14 +245,14 @@ codeunit 148099 "SAF-T Test Helper"
                 '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:DebitAmount'),
             'The debit amount was not exported.');
         Assert.RecordCount(TempAmountXMLBuffer, 1);
-        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency.Code);
+        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency."ISO Code");
         Assert.IsTrue(
             TempXMLBuffer.FindNodesByXPath(
                 TempAmountXMLBuffer,
                 '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:CreditAmount'),
             'The credit amount was not exported.');
         Assert.RecordCount(TempAmountXMLBuffer, 1);
-        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency.Code);
+        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency."ISO Code");
     end;
 
     local procedure VerifyTransactionCurrencyAmount(var TempAmountXMLBuffer: Record "XML Buffer" temporary; var TempChildXMLBuffer: Record "XML Buffer" temporary; CurrencyCode: Code[10])

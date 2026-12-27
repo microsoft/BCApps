@@ -246,6 +246,10 @@ codeunit 1100 "Cost Account Mgt"
 
         if not ShouldNotUpdate then
             ShouldNotUpdate :=
+                CostAccSetup."Align G/L Account" = CostAccSetup."Align G/L Account"::"No Alignment";
+
+        if not ShouldNotUpdate then
+            ShouldNotUpdate :=
                 (CostType.Get(GLAcc."No.") and (GLAcc."Cost Type No." = '')) or
                 (not CheckAlignment(GLAcc, CallingTrigger));
 

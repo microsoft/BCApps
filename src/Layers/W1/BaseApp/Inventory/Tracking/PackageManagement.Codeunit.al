@@ -1,4 +1,4 @@
-// ------------------------------------------------------------------------------------------------
+﻿// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -2043,13 +2043,9 @@ codeunit 6516 "Package Management"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnAfterTestFirstApplyItemLedgerEntryTracking', '', false, false)]
-    local procedure ItemJnlPostLineOnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code")
-    var
-        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    local procedure ItemJnlPostLineOnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code"; SkipTrackingValidation: Boolean)
     begin
-        if ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
-             ItemLedgEntry, OldItemLedgEntry, OldItemLedgEntry."Entry No.")
-        then
+        if SkipTrackingValidation then
             exit;
 
         if ItemTrackingCode."Package Specific Tracking" then

@@ -48,6 +48,12 @@
       "version": "30.0.0.0"
     },
     {
+      "id": "40860557-a18d-42ad-aecb-22b7dd80dc80",
+      "name": "Permissions Mock",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
       "id": "5c2cb86b-321c-421b-8a76-f9ff768492d6",
       "name": "User Permission Test Library",
       "publisher": "Microsoft",
@@ -65,7 +71,7 @@
   "idRanges": [
     {
       "from": 132683,
-      "to": 132691
+      "to": 132693
     }
   ],
   "target": "OnPrem"

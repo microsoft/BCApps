@@ -6,6 +6,7 @@ using Microsoft.Bank.Setup;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Foundation.NoSeries;
+using System.Environment;
 using System.IO;
 using System.Utilities;
 
@@ -58,10 +59,19 @@ codeunit 7442 "EA Create Corp Card Setup"
                 EnsureSampleCardNoSeries(CorpCardProvider);
             until CorpCardProvider.Next() = 0;
 
-        EnsureDefaultCorpCardLinks(CorpCardCsvProviderCodeTok, SampleCardIds);
+        if IsSampleCreationAllowed() then
+            EnsureDefaultCorpCardLinks(CorpCardCsvProviderCodeTok, SampleCardIds);
         EnsureCorpCardSetup(CorpCardCsvProviderCodeTok);
         CorpCardMCCMgt.InitializeDefaultMCCMappings();
         EnsureCorpCardExpenseCategoryPostingGroups();
+    end;
+
+    internal procedure IsSampleCreationAllowed(): Boolean
+    var
+        Company: Record Company;
+    begin
+        Company.Get(CompanyName());
+        exit(Company."Evaluation Company");
     end;
 
     local procedure EnsureCorpCardExpenseCategoryPostingGroups()
@@ -129,6 +139,9 @@ codeunit 7442 "EA Create Corp Card Setup"
         PeriodStartDate: Date;
         IsXml: Boolean;
     begin
+        if not IsSampleCreationAllowed() then
+            Error(SamplesRequireEvaluationCompanyErr);
+
         CorpCardProvider.Get(ProviderCode);
         CorpCardProvider.TestField(Enabled, true);
         if not CorpCardProvider.IsFileBasedImport() then
@@ -1408,6 +1421,7 @@ codeunit 7442 "EA Create Corp Card Setup"
         SepaCamtImportFormatTok: Label 'SEPA CAMT', Locked = true;
         SampleImportCountErr: Label 'The sample import must create %1 transactions, but it created %2.', Comment = '%1 = expected transaction count, %2 = actual transaction count';
         SampleScenarioAlreadyExistsErr: Label 'The sample corporate card scenario for provider %1 has already been imported.', Comment = '%1 = provider code';
+        SamplesRequireEvaluationCompanyErr: Label 'Corporate card samples can only be created in an evaluation company.';
         SampleFeedTypeNotSupportedErr: Label 'Sample transactions are not available for feed type %1.', Comment = '%1 = feed type';
         SampleExchangeRateMissingErr: Label 'No %1 exchange rate exists on or before %2. Define an exchange rate before creating the sample scenario.', Comment = '%1 = currency code, %2 = work date';
         SampleStatementNoTransactionsErr: Label 'Sample statement entry %1 has no transactions.', Comment = '%1 = statement entry number';
