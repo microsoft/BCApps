@@ -10,7 +10,7 @@ using Microsoft.HumanResources.Employee;
 using System.TestLibraries.Environment;
 using System.Utilities;
 
-codeunit 148377 "Expense API Pages Test"
+codeunit 148389 "Expense API Pages Test"
 {
     Subtype = Test;
     TestHttpRequestPolicy = AllowAllOutboundRequests;
