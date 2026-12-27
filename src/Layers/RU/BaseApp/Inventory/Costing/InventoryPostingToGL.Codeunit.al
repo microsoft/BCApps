@@ -153,7 +153,7 @@ codeunit 5802 "Inventory Posting To G/L"
         OnAfterSetRunOnlyCheck(CalledFromItemPosting, RunOnlyCheck, CalledFromTestReport);
     end;
 
-    procedure GetGLRegister(var GLRegister: Record "G/L Register"; var NextVATEntryNo: BigInteger; var NextTransactionNo: Integer)
+    procedure GetGLRegister(var GLRegister: Record "G/L Register"; var NextVATEntryNo: BigInteger; var NextTransactionNo: BigInteger)
     begin
         GenJnlPostLine.GetGLReg(GLRegister);
         NextVATEntryNo := GenJnlPostLine.GetNextVATEntryNo();
@@ -1401,7 +1401,7 @@ codeunit 5802 "Inventory Posting To G/L"
     end;
 
     [Scope('OnPrem')]
-    procedure TaxRegisterPostGrps(var ItemLedgerEntryNo: Integer; var SalesPurchAccountNo: Code[20]; var InvtAccountNo: Code[20]; var DirectCostAccountNo: Code[20]; var SalesPurchPostCode: Code[20]; var LocationCode: Code[10]; var InvtPostingGroupCode: Code[20]; var GenBusPostGroup: Code[20]; var GenProdPostGroup: Code[20])
+    procedure TaxRegisterPostGrps(var ItemLedgerEntryNo: BigInteger; var SalesPurchAccountNo: Code[20]; var InvtAccountNo: Code[20]; var DirectCostAccountNo: Code[20]; var SalesPurchPostCode: Code[20]; var LocationCode: Code[10]; var InvtPostingGroupCode: Code[20]; var GenBusPostGroup: Code[20]; var GenProdPostGroup: Code[20])
     var
         ItemLedgEntry0: Record "Item Ledger Entry";
         ValueEntry0: Record "Value Entry";

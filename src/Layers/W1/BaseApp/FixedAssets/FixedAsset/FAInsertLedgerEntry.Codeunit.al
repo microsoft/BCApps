@@ -478,7 +478,7 @@ codeunit 5600 "FA Insert Ledger Entry"
         FAInsertGLAcc.CorrectEntries();
     end;
 
-    procedure InsertReverseEntry(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: Integer)
+    procedure InsertReverseEntry(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: BigInteger)
     var
         OriginalFALedgerEntry: Record "FA Ledger Entry";
         OriginalMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
@@ -501,7 +501,7 @@ codeunit 5600 "FA Insert Ledger Entry"
             NewGLEntryNo, FAEntryType, FAEntryNo, NewFAEntryNo, TransactionNo, DerogatorySourceEntryNo, true);
     end;
 
-    local procedure InsertReverseEntryWithLink(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: Integer; DerogatorySourceEntryNo: BigInteger; ReverseAutomaticSalvage: Boolean)
+    local procedure InsertReverseEntryWithLink(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: BigInteger; DerogatorySourceEntryNo: BigInteger; ReverseAutomaticSalvage: Boolean)
     var
         SourceCodeSetup: Record "Source Code Setup";
         FALedgEntry3: Record "FA Ledger Entry";
@@ -746,7 +746,7 @@ codeunit 5600 "FA Insert Ledger Entry"
             LastEntryNo := FALedgEntry.GetLastEntryNo();
     end;
 
-    local procedure ReverseAutomaticSalvageEntries(FAEntryType: Option " ","Fixed Asset",Maintenance; OriginalFALedgerEntry: Record "FA Ledger Entry"; TransactionNo: Integer)
+    local procedure ReverseAutomaticSalvageEntries(FAEntryType: Option " ","Fixed Asset",Maintenance; OriginalFALedgerEntry: Record "FA Ledger Entry"; TransactionNo: BigInteger)
     var
         AutomaticSalvageFALedgerEntry: Record "FA Ledger Entry";
         OriginalAcquisitionFALedgerEntry: Record "FA Ledger Entry";

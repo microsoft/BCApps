@@ -43,12 +43,12 @@ codeunit 18746 "TDS Pay"
     end;
 
     [EventSubscriber(ObjectType::Table, database::"Reversal Entry", 'OnBeforeReverseEntries', '', false, false)]
-    local procedure OnBeforeReverseEntries(Number: Integer; RevType: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeReverseEntries(Number: BigInteger; RevType: Integer; var IsHandled: Boolean)
     var
         TDSEntry: Record "TDS Entry";
         GLRegister: Record "G/L Register";
         GLEntry: Record "G/L Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         ClosedErr: Label 'You cannot reverse %1 No. %2 because the entry is closed.', Comment = '%1= Table Caption, %2= Entry No.';
         AlreadyReversedErr: Label 'You cannot reverse %1 No. %2 because the entry has already been involved in a reversal.', Comment = '%1 = TDS Entry Table Caption, %2 = Entry No.';
     begin
@@ -81,7 +81,7 @@ codeunit 18746 "TDS Pay"
     [EventSubscriber(ObjectType::Table, database::"Reversal Entry", 'OnAfterInsertReversalEntry', '', false, false)]
     local procedure InsertFromTDSEntry(
         var TempRevertTransactionNo: Record Integer;
-        Number: Integer;
+        Number: BigInteger;
         RevType: Option Transaction,Register;
         var NextLineNo: Integer;
         var TempReversalEntry: Record "Reversal Entry")
@@ -90,7 +90,7 @@ codeunit 18746 "TDS Pay"
         GLRegister: Record "G/L Register";
         GLEntry: Record "G/L Entry";
         ProvEntReversalMgt: Codeunit "Provisional Entry Reversal Mgt";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         TempRevertTransactionNo.FindSet();
         repeat
@@ -209,7 +209,7 @@ codeunit 18746 "TDS Pay"
         end;
     end;
 
-    local procedure CheckPostingDate(PostingDate: Date; Caption: Text; EntryNo: Integer)
+    local procedure CheckPostingDate(PostingDate: Date; Caption: Text; EntryNo: BigInteger)
     var
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         PostingDateErr: Label 'You cannot reverse %1 No. %2 because the posting date is not within the allowed posting period.', Comment = '%1= Table Caption, %2= Entry No.';
