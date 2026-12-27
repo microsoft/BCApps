@@ -34,6 +34,7 @@ codeunit 148338 "Expense Permissions Test"
         AutomationPermissionSetTok: Label 'Exp. Auto Test', Locked = true;
         D365BasicPermissionSetTok: Label 'D365 BASIC', Locked = true;
         ExpenseAgentPermissionSetTok: Label 'Expense Agent', Locked = true;
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         ExpenseAgentAppIdTok: Label '66efe10c-8033-403b-a86d-77c0887178ba', Locked = true;
         ExpenseMgmtAdminPermissionSetTok: Label 'Expense Mgmt. Admin', Locked = true;
         SecurityPermissionSetTok: Label 'SECURITY', Locked = true;
@@ -89,6 +90,28 @@ codeunit 148338 "Expense Permissions Test"
         // [THEN] Both validations succeed, and the agent retains inherited read access to both corporate card tables.
         Assert.IsTrue(CorpCardCanRead, 'The agent must retain inherited corporate card read permission.');
         Assert.IsTrue(CorpCardTransCanRead, 'The agent must retain inherited corporate card transaction read permission.');
+    end;
+
+    [Test]
+    procedure ExpenseAgentAndEditRoleConvertTripTimeZones()
+    var
+        TripDateTime: DateTime;
+        AgentLocalDate: Date;
+        EditRoleLocalDate: Date;
+    begin
+        // [SCENARIO] The Expense Agent and the Expense Management edit role can validate a trip time zone and convert trip date-times to local dates.
+        Initialize();
+
+        // [GIVEN] A trip date-time of 1 March 2025 23:30 UTC and the Tokyo time zone.
+        Evaluate(TripDateTime, '2025-03-01T23:30:00Z', 9);
+
+        // [WHEN] The time zone is validated and the trip date-time is converted to the local date, once with each permission set.
+        AgentLocalDate := ConvertTripTimeZoneWithPermissionSet(ExpenseAgentPermissionSetTok, TripDateTime, TokyoTimeZoneTxt);
+        EditRoleLocalDate := ConvertTripTimeZoneWithPermissionSet('Expense Mgmt. Edit', TripDateTime, TokyoTimeZoneTxt);
+
+        // [THEN] Both get the local date in Tokyo, 2 March.
+        Assert.AreEqual(20250302D, AgentLocalDate, 'The Expense Agent must get the local date in Tokyo.');
+        Assert.AreEqual(20250302D, EditRoleLocalDate, 'The Expense Management edit role must get the local date in Tokyo.');
     end;
 
     [Test]
@@ -842,6 +865,16 @@ codeunit 148338 "Expense Permissions Test"
     begin
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
         Assert.IsFalse(ExpenseUser.ReadPermission(), 'The caller must not have direct access to Expense User.');
+    end;
+
+    local procedure ConvertTripTimeZoneWithPermissionSet(PermissionSetName: Code[20]; TripDateTime: DateTime; TimeZoneId: Text[180]) LocalDate: Date
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+    begin
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetName);
+        ExpenseTripTimeZone.ValidateTimeZone(TimeZoneId);
+        LocalDate := ExpenseTripTimeZone.GetLocalDate(TripDateTime, TimeZoneId);
+        RestoreFullPermissions();
     end;
 
     local procedure RestoreFullPermissions()

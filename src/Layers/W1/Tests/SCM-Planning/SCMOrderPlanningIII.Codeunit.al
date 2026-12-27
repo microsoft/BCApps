@@ -50,6 +50,9 @@ codeunit 137088 "SCM Order Planning - III"
         RelesedProdOrderComponentExpQtyRoundingErr: Label 'Relesed Production Order Item Component Expected Quantity %1 Not Match With Expected Result %2';
         RequisitionLineQuantityMismatchErr: Label 'Mismatch in Requisition Line Quantity';
         RequisitionLinesShouldBeEmptyErr: Label 'Requisition lines should be empty.';
+        SharedOrderPlanningBatchErr: Label 'Order planning must not use another user''s batch.';
+        OrderPlanningLineNoErr: Label 'There is not enough space to insert another order planning line';
+        MakeToOrderLineSpaceErr: Label 'There is not enough space to insert lower level Make-to-Order lines.';
         NotAllItemsWerePlannedMsg: Label 'Not all items were planned. A total of %1 items were not planned.', Comment = '%1 = Number of items not planned';
         ProdBOMMustBeCertifiedErr: Label '%1 %2 %3 is not certified.', Comment = '%1 = Table caption, %2 = No. field caption, %3 = Production BOM number';
         PlanningParametersTakenFromItemCardTxt: Label 'Attention: No stockkeeping unit exists for Item %1 at Location %2. The item was planned using planning parameters from the Item Card, as configured by Missing SKU Planning Policy.', Comment = '%1: Item No., %2: Location Code';
@@ -1633,15 +1636,14 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning for the first time.
         Initialize();
 
+        // [GIVEN] There are no requisition lines.
         RequisitionLine.DeleteAll();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] All planning lines belong to one nonblank batch owned by the user.
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1654,20 +1656,18 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning when earlier created planning lines with blank batch name exist.
         Initialize();
 
+        // [GIVEN] A legacy planning line has a blank batch name.
         RequisitionLine.DeleteAll();
 
         RequisitionLine.Init();
         RequisitionLine."Line No." := LibraryUtility.GetNewRecNo(RequisitionLine, RequisitionLine.FieldNo("Line No."));
         RequisitionLine.Insert();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] The new plan uses one nonblank batch owned by the user.
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1675,24 +1675,23 @@ codeunit 137088 "SCM Order Planning - III"
     procedure NewBatchNoOnOrderPlanningHavingOtherUserLines()
     var
         RequisitionLine: Record "Requisition Line";
+        OtherBatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] New batch name on Order Planning when planning lines created by another user exist.
         Initialize();
 
+        // [GIVEN] Another user owns the batch from the first sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        OtherBatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.ModifyAll("User ID", LibraryUtility.GenerateGUID());
 
+        // [WHEN] The current user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '1');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '1');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] The current user's plan uses a different batch.
+        Assert.AreNotEqual(OtherBatchName, VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
     end;
 
     [Test]
@@ -1700,24 +1699,476 @@ codeunit 137088 "SCM Order Planning - III"
     procedure RunningOrderPlanningTwiceForDifferentSources()
     var
         RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] Find batch name on Order Planning when planning lines created for another source exist.
         Initialize();
 
+        // [GIVEN] A line filter preserves the user's existing sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        BatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.FindLast();
-
         RequisitionLine.SetFilter("Line No.", '>%1', RequisitionLine."Line No.");
+
+        // [WHEN] The same user plans production demand.
         LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
+        // [THEN] Both sources use the original batch.
+        Assert.AreEqual(BatchName, VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+    end;
 
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
+    [Test]
+    procedure OrderPlanningSkipsOccupiedBatchAtDigitBoundary()
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        // [SCENARIO 659694] Incrementing the last batch in text order must not select an occupied batch.
+        Initialize();
+
+        // [GIVEN] Batch 99 sorts after 100, and another user's batch 100 is nearly full.
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('99', 10000, 0, LibraryUtility.GenerateGUID());
+        InsertOrderPlanningLine('100', 2147480000, 0, LibraryUtility.GenerateGUID());
+
+        // [WHEN] The current user calculates a sales plan.
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        // [THEN] The new batch starts at 10000 and both existing lines remain.
+        BatchName := VerifySingleOrderPlanningBatch();
+        Assert.AreNotEqual('100', BatchName, SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', BatchName, 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', '100', 2147480000);
+        RequisitionLine.Get('', '99', 10000);
+    end;
+
+    [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWithHighBatchWithoutCollision()
+    begin
+        // [SCENARIO 659694] A high line number in another user's batch alone does not block purchasing.
+        VerifyPurchaseFromSalesWithRetainedBatch(false, 2147480000);
+    end;
+
+    [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWhenOccupiedBatchCannotFitHeader()
+    begin
+        // [SCENARIO 659694] Incrementing batch 99 would select batch 100, which cannot fit another header.
+        VerifyPurchaseFromSalesWithRetainedBatch(true, 2147480000);
+    end;
+
+    [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWhenOccupiedBatchCannotFitDetail()
+    begin
+        // [SCENARIO 659694] Batch 100 has room for a header but not the first detail.
+        VerifyPurchaseFromSalesWithRetainedBatch(true, 2147470000);
+    end;
+
+    local procedure VerifyPurchaseFromSalesWithRetainedBatch(IncludeBatch99: Boolean; LastLineNo: Integer)
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionLine: Record "Requisition Line";
+        SalesOrder: TestPage "Sales Order";
+        PurchaseOrder: TestPage "Purchase Order";
+        OtherUser: Code[50];
+    begin
+        Initialize();
+
+        // [GIVEN] One purchase item is short, and another planner has retained lines.
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        Item.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 3, 0);
+        OtherUser := LibraryUtility.GenerateGUID();
+        if IncludeBatch99 then
+            InsertOrderPlanningLine('99', 10000, 0, OtherUser);
+        InsertOrderPlanningLine('100', LastLineNo, 0, OtherUser);
+
+        // [WHEN] The user chooses Create Purchase Orders on the sales order and accepts the proposal.
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
+        LibraryVariableStorage.Enqueue(Item."No.");
+        PurchaseOrder.Trap();
+        SalesOrder.OpenEdit();
+        SalesOrder.FILTER.SetFilter("No.", SalesHeader."No.");
+        SalesOrder.CreatePurchaseOrder.Invoke();
+
+        // [THEN] The entire shortage is ordered from the expected vendor.
+        FindPurchaseDocumentByItemNo(PurchaseHeader, PurchaseLine, Item."No.");
+        PurchaseHeader.TestField("Document Type", PurchaseHeader."Document Type"::Order);
+        PurchaseHeader.TestField("Buy-from Vendor No.", Item."Vendor No.");
+        PurchaseOrder."No.".AssertEquals(PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 1);
+        PurchaseLine.TestField(Quantity, 3);
+        PurchaseOrder.Close();
+        SalesOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
+
+        // [THEN] Cleanup removes the current user's plan, not the retained lines.
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        Assert.RecordIsEmpty(RequisitionLine);
+        RequisitionLine.Get('', '100', LastLineNo);
+        RequisitionLine.TestField("User ID", OtherUser);
+        if IncludeBatch99 then begin
+            RequisitionLine.Get('', '99', 10000);
+            RequisitionLine.TestField("User ID", OtherUser);
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure VerifyIsolatedPurchasePlan(var PurchOrderFromSalesOrder: TestPage "Purch. Order From Sales Order")
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        // Inspect the persisted proposal while the modal is open, before Make Supply Orders deletes it.
+        BatchName := VerifySingleOrderPlanningBatch();
+        RequisitionLine.Get('', BatchName, 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Demand Order No.", LibraryVariableStorage.DequeueText());
+        RequisitionLine.Get('', BatchName, 20000);
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("No.", LibraryVariableStorage.DequeueText());
+        RequisitionLine.TestField(Quantity, 3);
+        PurchOrderFromSalesOrder.OK().Invoke();
+    end;
+
+    [Test]
+    procedure SalesOrderPlanningReusesExclusiveBatch()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        // [SCENARIO 659694] Reuse an exclusive batch without carrying over its last line number.
+        Initialize();
+
+        // [GIVEN] The current user owns BATCH01 and its last line is close to the Integer limit.
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', 2147480000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+
+        // [WHEN] The user plans a single sales order.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+
+        // [THEN] The header and detail restart at 10000 and 20000 in BATCH01.
+        Assert.AreEqual('BATCH01', VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.Get('', 'BATCH01', 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', 'BATCH01', 20000);
+        RequisitionLine.TestField("No.", Item."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningLeavesOtherUsersSharedBatchLinesIntact()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OtherUser: Code[50];
+    begin
+        // [SCENARIO 659694] Recalculating a shared batch must preserve another user's details.
+        Initialize();
+
+        // [GIVEN] Another user's detail immediately follows the current user's header in batch 100.
+        RequisitionLine.DeleteAll();
+        OtherUser := LibraryUtility.GenerateGUID();
+        InsertOrderPlanningLine('100', 10000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        InsertOrderPlanningLine('100', 20000, 1, OtherUser);
+
+        // [WHEN] The current user recalculates the sales plan.
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        // [THEN] Only the header is removed from batch 100 and the new plan uses a different batch.
+        Assert.AreNotEqual('100', VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', '100', 20000);
+        RequisitionLine.TestField("User ID", OtherUser);
+        Assert.IsFalse(RequisitionLine.Get('', '100', 10000), RequisitionLinesShouldBeEmptyErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningRollsOverBeforeHeaderWhenOnlyHeaderFits()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        NewBatchName: Code[10];
+    begin
+        // [SCENARIO 659694] Move the entire order to a new batch when only the header fits.
+        Initialize();
+
+        // [GIVEN] A retained line leaves room for just one more increment in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463648);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines start in a new batch and the retained line stays in BATCH01.
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        NewBatchName := RequisitionLine."Journal Batch Name";
+        Assert.AreNotEqual('BATCH01', NewBatchName, RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Line No.", 10000);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", NewBatchName);
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("Line No.", 20000);
+        RequisitionLine.Get('', 'BATCH01', 2147463648);
+        RequisitionLine.TestField("User ID", UserId());
+    end;
+
+    [Test]
+    procedure OrderPlanningDeductsRetainedTransferAfterRollover()
+    var
+        Item: Record Item;
+        SupplyLocation: Record Location;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        RetainedLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        AvailableQty: Decimal;
+    begin
+        // [SCENARIO 659694] Rollover can reuse a line number from a retained transfer.
+        Initialize();
+
+        // [GIVEN] Five of the ten units at the supply location are promised on the old batch's line 20000.
+        LibraryInventory.CreateItem(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SupplyLocation);
+        LibraryInventory.PostPositiveAdjustment(Item, SupplyLocation.Code, '', '', 10, WorkDate(), 1);
+        CreateSalesOrder(SalesHeader, Item."No.", LocationBlue.Code, 3, 0);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll();
+        RetainedLine."Journal Batch Name" := LibraryUtility.GenerateGUID();
+        RetainedLine."Line No." := 20000;
+        RetainedLine."User ID" := CopyStr(UserId(), 1, MaxStrLen(RetainedLine."User ID"));
+        RetainedLine.Type := RetainedLine.Type::Item;
+        RetainedLine."No." := Item."No.";
+        RetainedLine."Replenishment System" := RetainedLine."Replenishment System"::Transfer;
+        RetainedLine."Supply From" := SupplyLocation.Code;
+        RetainedLine."Quantity (Base)" := 5;
+        RetainedLine.Insert();
+
+        // [GIVEN] The retained batch cannot fit another header and detail.
+        InsertOrderPlanningLine(RetainedLine."Journal Batch Name", 2147463648, 0, RetainedLine."User ID");
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463648);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Line No.", RetainedLine."Line No.");
+        Assert.AreNotEqual(RetainedLine."Journal Batch Name", RequisitionLine."Journal Batch Name", RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine."Replenishment System" := RequisitionLine."Replenishment System"::Transfer;
+        RequisitionLine."Supply From" := SupplyLocation.Code;
+        RequisitionLine.Modify();
+
+        // [GIVEN] A different line in the new batch promises two more units.
+        RetainedLine."Journal Batch Name" := RequisitionLine."Journal Batch Name";
+        RetainedLine."Line No." := 30000;
+        RetainedLine."Quantity (Base)" := 2;
+        RetainedLine.Insert();
+
+        // [WHEN] Availability is calculated for the new batch's transfer.
+        AvailableQty := OrderPlanningMgt.AvailQtyOnOtherLocations(RequisitionLine);
+
+        // [THEN] Deduct both other promises, excluding only the current line's three units.
+        Assert.AreEqual(10 - 5 - 2, AvailableQty, QuantityError);
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsMakeToOrderComponentsInTheirBatchAfterRollover()
+    var
+        RetainedParent: Record "Requisition Line";
+        NewParent: Record "Requisition Line";
+        ChildLine: Record "Requisition Line";
+        RetainedComponent: Record "Planning Component";
+        NewComponent: Record "Planning Component";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        RetainedChildNo: Code[20];
+        NewChildNo: Code[20];
+        RetainedSupplyLineNo: Integer;
+    begin
+        // [SCENARIO 659694] Two batches with parent line 20000 must not share make-to-order components.
+        Initialize();
+
+        // [GIVEN] The first order has a linked child and its batch has no room for another order.
+        RetainedParent.SetRange("Worksheet Template Name", '');
+        RetainedParent.SetRange("User ID", UserId());
+        RetainedParent.DeleteAll(true);
+        SalesOrderNo := CreateMakeToOrderSalesOrder(RetainedChildNo);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RetainedParent, SalesOrderNo);
+        RetainedParent.SetRange("Line No.", 20000);
+        RetainedParent.FindFirst();
+        FindPlanningComponent(RetainedComponent, RetainedParent);
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Item No.", RetainedChildNo);
+        RetainedComponent.TestField("Supplied-by Line No.");
+        RetainedSupplyLineNo := RetainedComponent."Supplied-by Line No.";
+        InsertOrderPlanningLine(RetainedParent."Journal Batch Name", 2147463648, 0, RetainedParent."User ID");
+
+        // [WHEN] A filtered calculation rolls a different BOM into a new batch.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(NewChildNo);
+        NewParent.SetFilter("Line No.", '>%1', 2147463648);
+        Clear(OrderPlanningMgt);
+        OrderPlanningMgt.PlanSpecificSalesOrder(NewParent, SalesOrderNo);
+
+        // [THEN] Only the new BOM's child supplies the new parent at the same line number.
+        NewParent.SetRange("Line No.", RetainedParent."Line No.");
+        NewParent.FindFirst();
+        Assert.AreNotEqual(RetainedParent."Journal Batch Name", NewParent."Journal Batch Name", NewParent.FieldCaption("Journal Batch Name"));
+        FindPlanningComponent(NewComponent, NewParent);
+        NewComponent.FindFirst();
+        NewComponent.TestField("Item No.", NewChildNo);
+        ChildLine.SetRange("Worksheet Template Name", NewParent."Worksheet Template Name");
+        ChildLine.SetRange("Journal Batch Name", NewParent."Journal Batch Name");
+        ChildLine.SetFilter("Line No.", '>%1', NewParent."Line No.");
+        Assert.RecordCount(ChildLine, 1);
+        ChildLine.FindFirst();
+        ChildLine.TestField("Related to Planning Line", NewParent."Line No.");
+        ChildLine.TestField("No.", NewChildNo);
+        NewComponent.TestField("Supplied-by Line No.", ChildLine."Line No.");
+
+        // [THEN] The retained component still points to its original supply.
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Supplied-by Line No.", RetainedSupplyLineNo);
+        ChildLine.Get(RetainedParent."Worksheet Template Name", RetainedParent."Journal Batch Name", RetainedSupplyLineNo);
+        ChildLine.TestField("No.", RetainedChildNo);
+    end;
+
+    [Test]
+    procedure OrderPlanningReportsNoSpaceForMakeToOrderChild()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        ChildItemNo: Code[20];
+    begin
+        // [SCENARIO 659694] A header and parent fit exactly, but a make-to-order child needs another line.
+        Initialize();
+
+        // [GIVEN] The parent will use the last representable line number.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(ChildItemNo);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll(true);
+        InsertOrderPlanningLine(LibraryUtility.GenerateGUID(), 2147463647, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463647);
+
+        // [WHEN] Planning expands the parent's BOM.
+        asserterror OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] The standard make-to-order capacity error replaces the arithmetic overflow.
+        Assert.ExpectedError(MakeToOrderLineSpaceErr);
+    end;
+
+    local procedure CreateMakeToOrderSalesOrder(var ChildItemNo: Code[20]): Code[20]
+    var
+        ParentItem: Record Item;
+        ChildItem: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        CreateItem(ChildItem, ChildItem."Replenishment System"::"Prod. Order", '', '');
+        ChildItem.Validate("Manufacturing Policy", ChildItem."Manufacturing Policy"::"Make-to-Order");
+        ChildItem.Modify(true);
+        ChildItemNo := ChildItem."No.";
+        CreateItemWithProductionBOM(ParentItem, ChildItem, '', 1);
+        ParentItem.Validate("Manufacturing Policy", ParentItem."Manufacturing Policy"::"Make-to-Order");
+        ParentItem.Modify(true);
+        CreateSalesOrder(SalesHeader, ParentItem."No.", '', 1, 0);
+        exit(SalesHeader."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsBatchWhenDemandFitsExactly()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+    begin
+        // [SCENARIO 659694] Keep the batch when the last detail fits exactly.
+        Initialize();
+
+        // [GIVEN] A retained line leaves room for exactly two more increments in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463647);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines stay in BATCH01 and the detail uses the maximum Integer value.
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147473647);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147483647);
+    end;
+
+    local procedure CreateSalesOrderWithRetainedLine(var RequisitionLine: Record "Requisition Line"; LastLineNo: Integer): Code[20]
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', LastLineNo, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', LastLineNo);
+        exit(SalesHeader."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningDetailRejectsExhaustedLineNumbers()
+    var
+        RequisitionLine: Record "Requisition Line";
+        TempUnplannedDemand: Record "Unplanned Demand" temporary;
+    begin
+        // [SCENARIO 659694] Reject the first unsafe increment before validating the demand.
+        Initialize();
+
+        // [GIVEN] Adding 10000 to the current line number would exceed the Integer limit by one.
+        RequisitionLine."Line No." := 2147473648;
+
+        // [WHEN] The user transfers demand to a planning detail line.
+        asserterror RequisitionLine.TransferFromUnplannedDemand(TempUnplannedDemand);
+
+        // [THEN] Planning reports insufficient space instead of an arithmetic overflow.
+        Assert.ExpectedError(OrderPlanningLineNoErr);
+    end;
+
+    local procedure InsertOrderPlanningLine(BatchName: Code[10]; LineNo: Integer; LineLevel: Integer; PlanningUser: Code[50])
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine."Journal Batch Name" := BatchName;
+        RequisitionLine."Line No." := LineNo;
+        RequisitionLine.Level := LineLevel;
+        RequisitionLine."User ID" := PlanningUser;
+        RequisitionLine.Insert();
+    end;
+
+    local procedure VerifySingleOrderPlanningBatch() BatchName: Code[10]
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        BatchName := RequisitionLine."Journal Batch Name";
+        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', BatchName);
+        Assert.RecordIsEmpty(RequisitionLine);
+        RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        RequisitionLine.SetFilter("User ID", '<>%1', UserId());
         Assert.RecordIsEmpty(RequisitionLine);
     end;
 

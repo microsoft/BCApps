@@ -181,6 +181,7 @@ permissionset 6952 "Expense Agent - Objects"
                   codeunit "Expense Manual Reopen" = X,
                   codeunit "Expense OAuth Client" = X,
                   codeunit "Expense Per Diem Calculation" = X,
+                  codeunit "Expense Trip Time Zone" = X,
                   codeunit "Expense Report-Post" = X,
                   codeunit "Expense Preview Post Instance" = X,
                   codeunit "Expense Preview Post Mgt." = X,
