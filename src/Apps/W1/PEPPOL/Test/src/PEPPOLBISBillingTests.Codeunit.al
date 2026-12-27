@@ -2494,6 +2494,35 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         exit(ServiceHeader."No.");
     end;
 
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoiceCsvAndOdsAttachmentsAreExported()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        EmbeddedDocumentXPathTok: Label '//cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject[@mimeCode="%1"]', Comment = '%1 - MIME code', Locked = true;
+    begin
+        // [FEATURE] [Invoice] [Document Attachment]
+        // [SCENARIO 15841] CSV and ODS attachments are exported, because their MIME codes are allowed in PEPPOL BIS 3.0
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a CSV, an ODS and a ZIP attachment
+        CreatePostedSalesInvoiceForAttachments(SalesInvoiceHeader);
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'First.csv', 'CsvContent');
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'Second.ods', 'OdsContent');
+        AttachFileToSalesInvoice(SalesInvoiceHeader, 'Third.zip', 'ZipContent');
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] Only the CSV and the ODS attachment are exported, each with its own content
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AdditionalDocumentReference', 2);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(StrSubstNo(EmbeddedDocumentXPathTok, 'text/csv'), Base64Convert.ToBase64('CsvContent'));
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(StrSubstNo(EmbeddedDocumentXPathTok, 'application/vnd.oasis.opendocument.spreadsheet'), Base64Convert.ToBase64('OdsContent'));
+    end;
+
     local procedure CreatePostedSalesInvoiceForAttachments(var SalesInvoiceHeader: Record "Sales Invoice Header")
     var
         SalesHeader: Record "Sales Header";

@@ -204,8 +204,12 @@ codeunit 37201 "PEPPOL30 Impl."
                 "Document Attachment File Type"::Excel:
                     MimeCode := 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
                 "Document Attachment File Type"::Other:
-                    if DocumentAttachments."File Extension".ToLower() = 'txt' then
-                        MimeCode := 'text/csv';
+                    case DocumentAttachments."File Extension".ToLower() of
+                        'csv', 'txt':
+                            MimeCode := 'text/csv';
+                        'ods':
+                            MimeCode := 'application/vnd.oasis.opendocument.spreadsheet';
+                    end;
             end;
 
             // Only the MIME codes of the PEPPOL BIS Billing 3.0 code list (BR-CL-24) are allowed. Attachments of any other type, such as XML, are skipped
