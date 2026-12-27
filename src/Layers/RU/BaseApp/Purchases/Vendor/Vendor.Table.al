@@ -2699,7 +2699,7 @@ table 23 Vendor
     local procedure GetMatchedOrderAmountLCYForBatch(var PurchaseLineOrder: Record "Purchase Line"; var PurchaseLineInvoice: Record "Purchase Line" temporary; var MatchedOrderLine: Record "Matched Order Line" temporary; var InvoiceRemainingQuantities: Dictionary of [Guid, Decimal]) MatchedOrderAmountLCY: Decimal
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
-        MatchedReceiptLine: Record "Matched Order Line" temporary;
+        TempMatchedReceiptLine: Record "Matched Order Line" temporary;
         [SecurityFiltering(SecurityFilter::Filtered)]
         PurchaseReceiptLine: Record "Purch. Rcpt. Line";
         ReceiptRemainingQuantities: Dictionary of [Guid, Decimal];
@@ -2714,7 +2714,7 @@ table 23 Vendor
     begin
         PurchaseLineInvoice.Reset();
         MatchedOrderLine.Reset();
-        MatchedReceiptLine.Copy(MatchedOrderLine, true);
+        TempMatchedReceiptLine.Copy(MatchedOrderLine, true);
         MatchedOrderLine.SetCurrentKey("Matched Order Line SystemId");
         MatchedOrderLine.SetRange("Matched Rcpt./Shpt. Line SysId", EmptyGuid);
         if PurchaseLineOrder.FindSet() then begin
@@ -2761,18 +2761,18 @@ table 23 Vendor
                                 HasReceiptMatches := false;
                                 if not MatchedOrderLine."Receipt on Invoice" then begin
                                     // Receipt matches carry the current allocation; the order-level match also exists.
-                                    MatchedReceiptLine.SetRange("Document Line SystemId", MatchedOrderLine."Document Line SystemId");
-                                    MatchedReceiptLine.SetRange("Matched Order Line SystemId", PurchaseLineOrder.SystemId);
-                                    MatchedReceiptLine.SetFilter("Matched Rcpt./Shpt. Line SysId", '<>%1', EmptyGuid);
-                                    if MatchedReceiptLine.FindSet() then begin
+                                    TempMatchedReceiptLine.SetRange("Document Line SystemId", MatchedOrderLine."Document Line SystemId");
+                                    TempMatchedReceiptLine.SetRange("Matched Order Line SystemId", PurchaseLineOrder.SystemId);
+                                    TempMatchedReceiptLine.SetFilter("Matched Rcpt./Shpt. Line SysId", '<>%1', EmptyGuid);
+                                    if TempMatchedReceiptLine.FindSet() then begin
                                         HasReceiptMatches := true;
                                         QuantityBase := 0;
                                         repeat
                                             QuantityBase += GetReceiptMatchedQuantityBase(
                                                 InvoiceRemainingQuantities, ReceiptRemainingQuantities, PurchaseLineInvoice,
-                                                MatchedReceiptLine."Matched Rcpt./Shpt. Line SysId", MatchedReceiptLine."Qty. to Invoice (Base)",
+                                                TempMatchedReceiptLine."Matched Rcpt./Shpt. Line SysId", TempMatchedReceiptLine."Qty. to Invoice (Base)",
                                                 PurchaseLineOrder."Qty. Rcd. Not Invoiced (Base)" - MatchedReceiptQuantityBase - QuantityBase);
-                                        until MatchedReceiptLine.Next() = 0;
+                                        until TempMatchedReceiptLine.Next() = 0;
                                     end;
                                 end;
                                 if HasReceiptMatches then
