@@ -456,16 +456,16 @@ codeunit 144103 "Test SEPA CT v09"
     end;
 
     [Test]
-    [HandlerFunctions('ProposalLineConfirmHandler,ProposalProcessedMsgHandler,SEPAExportReqPageHandler')]
     [Scope('OnPrem')]
     procedure SepaCreditTransferKeepsBlankCompanyAddressStreetName()
     var
-        BankAccount: Record "Bank Account";
         CompanyInformation: Record "Company Information";
-        Vendor: Record Vendor;
+        PaymentHistory: Record "Payment History";
+        PaymentHistoryLine: Record "Payment History Line";
+        TransactionMode: Record "Transaction Mode";
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
+        LibraryNLLocalization: Codeunit "Library - NL Localization";
         TempBlob: Codeunit "Temp Blob";
-        ExportProtocolCode: Code[20];
         ExportStream: InStream;
         ExportDocument: XmlDocument;
         NamespaceManager: XmlNamespaceManager;
@@ -476,10 +476,13 @@ codeunit 144103 "Test SEPA CT v09"
         Initialize();
 
         // [GIVEN] A vendor payment and a company with both address lines blank.
-        ExportProtocolCode := FindStandardEuroSEPAExportProtocol();
-        SetUpTransactionMode(CreateSEPABankAccount(BankAccount, ''), ExportProtocolCode);
-        CreateVendorWithBankAccount(Vendor, BankAccount, '');
-        CreateAndPostPurchInvoice(Vendor."No.", true);
+        CreatePaymentHistory(PaymentHistory, Report::"SEPA ISO20022 Pain 01.01.09");
+        LibraryNLLocalization.CreateTransactionMode(TransactionMode, TransactionMode."Account Type"::Vendor);
+        MockPaymentHistoryLine(PaymentHistoryLine, PaymentHistory, PaymentHistoryLine.Status::New, 100);
+        PaymentHistoryLine."Account Type" := TransactionMode."Account Type";
+        PaymentHistoryLine."Transaction Mode" := TransactionMode.Code;
+        PaymentHistoryLine.Date := WorkDate();
+        PaymentHistoryLine.Modify();
         CompanyInformation.Get();
         CompanyInformation.Address := '';
         CompanyInformation."Address 2" := '';
@@ -488,7 +491,8 @@ codeunit 144103 "Test SEPA CT v09"
         // [WHEN] Capture the v09 download stream.
         LibraryFileMgtHandler.SetBeforeDownloadFromStreamHandlerActivated(true);
         BindSubscription(LibraryFileMgtHandler);
-        GetEntriesAndExportSEPAReport(BankAccount."No.", ExportProtocolCode);
+        PaymentHistory.SetRecFilter();
+        Report.RunModal(Report::"SEPA ISO20022 Pain 01.01.09", false, false, PaymentHistory);
         UnbindSubscription(LibraryFileMgtHandler);
 
         // [THEN] The exported debtor street is neither missing nor empty.
