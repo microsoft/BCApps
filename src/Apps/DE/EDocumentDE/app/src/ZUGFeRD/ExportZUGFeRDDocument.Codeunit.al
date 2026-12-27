@@ -2306,6 +2306,8 @@ codeunit 13917 "Export ZUGFeRD Document"
             Currency.Get(DocumentCurrencyCode);
             Currency.TestField("Amount Rounding Precision");
             Currency.TestField("Unit-Amount Rounding Precision");
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
             exit(DocumentCurrencyCode);
         end;
     end;

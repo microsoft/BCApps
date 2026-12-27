@@ -1973,6 +1973,61 @@ codeunit 139624 "E-Doc E2E Test"
     end;
 
     [Test]
+    procedure CheckReminderWithCurrencyISOCode()
+    var
+        ReminderHeader: Record "Reminder Header";
+        SourceDocumentHeader: RecordRef;
+        EDocumentInterface: Interface "E-Document";
+    begin
+        // [FEATURE] [E-Document] [Reminder] [Currency]
+        // [SCENARIO 15843] A reminder in a currency with a code of 10 characters and an ISO Code passes the PEPPOL check
+        IsInitialized := false;
+        this.Initialize(Enum::"Service Integration"::Mock);
+        this.LibraryEDoc.SetupReminderNoSeries();
+
+        // [GIVEN] Reminder in a currency with a code of 10 characters and ISO Code = "XYZ"
+        this.LibraryEDoc.CreateReminderWithLine(this.Customer, ReminderHeader);
+        ReminderHeader."Currency Code" := this.CreateCurrencyWithISOCode('XYZ');
+        ReminderHeader.Modify(false);
+        SourceDocumentHeader.GetTable(ReminderHeader);
+        EDocumentInterface := Enum::"E-Document Format"::"PEPPOL BIS 3.0";
+
+        // [WHEN] The reminder is checked for PEPPOL
+        EDocumentInterface.Check(SourceDocumentHeader, this.EDocumentService, Enum::"E-Document Processing Phase"::Post);
+
+        // [THEN] No error is raised
+    end;
+
+    [Test]
+    procedure CheckReminderWithBlankCurrencyISOCode()
+    var
+        Currency: Record Currency;
+        ReminderHeader: Record "Reminder Header";
+        SourceDocumentHeader: RecordRef;
+        EDocumentInterface: Interface "E-Document";
+    begin
+        // [FEATURE] [E-Document] [Reminder] [Currency]
+        // [SCENARIO 15843] A reminder in a currency with a code of 10 characters and a blank ISO Code does not pass the PEPPOL check
+        IsInitialized := false;
+        this.Initialize(Enum::"Service Integration"::Mock);
+        this.LibraryEDoc.SetupReminderNoSeries();
+
+        // [GIVEN] Reminder in a currency with a code of 10 characters and a blank ISO Code
+        this.LibraryEDoc.CreateReminderWithLine(this.Customer, ReminderHeader);
+        ReminderHeader."Currency Code" := this.CreateCurrencyWithISOCode('');
+        ReminderHeader.Modify(false);
+        SourceDocumentHeader.GetTable(ReminderHeader);
+        EDocumentInterface := Enum::"E-Document Format"::"PEPPOL BIS 3.0";
+
+        // [WHEN] The reminder is checked for PEPPOL
+        asserterror EDocumentInterface.Check(SourceDocumentHeader, this.EDocumentService, Enum::"E-Document Processing Phase"::Post);
+
+        // [THEN] The error names the field Code
+        this.Assert.ExpectedErrorCode('TableErrorStr');
+        this.Assert.ExpectedError(Currency.FieldCaption(Code));
+    end;
+
+    [Test]
     procedure CreateEDocumentReminderSuccessful()
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -2414,6 +2469,17 @@ codeunit 139624 "E-Doc E2E Test"
     begin
         EDocument.SetRange("Entry No", EDocNo);
         this.Assert.RecordIsEmpty(EDocument);
+    end;
+
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        exit(Currency.Code);
     end;
 
     local procedure CheckXmlCreated(EDocument: Record "E-Document")

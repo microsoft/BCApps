@@ -2449,6 +2449,8 @@ codeunit 13916 "Export XRechnung Document"
             Currency.Get(DocumentCurrencyCode);
             Currency.TestField("Amount Rounding Precision");
             Currency.TestField("Unit-Amount Rounding Precision");
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
             exit(DocumentCurrencyCode);
         end;
     end;

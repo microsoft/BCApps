@@ -306,7 +306,12 @@ codeunit 6172 "E-Doc. PEPPOL Validation"
             GLSetup.Get();
             GLSetup.TestField("LCY Code");
             CurrencyCode := GLSetup."LCY Code";
-        end;
+        end else
+            if Currency.Get(CurrencyCode) and (Currency."ISO Code" <> '') then begin
+                if StrLen(Currency."ISO Code") <> MaxCurrencyCodeLength then
+                    Currency.FieldError("ISO Code", StrSubstNo(WrongLengthErr, MaxCurrencyCodeLength));
+                exit;
+            end;
 
         if not Currency.Get(CurrencyCode) then begin
             if StrLen(CurrencyCode) <> MaxCurrencyCodeLength then

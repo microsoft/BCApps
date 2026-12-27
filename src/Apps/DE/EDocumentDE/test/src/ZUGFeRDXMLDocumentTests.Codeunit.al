@@ -811,6 +811,44 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithCurrencyISOCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 15843] Export posted sales invoice in a currency with a code of 10 characters exports the ISO Code of the currency in ZUGFeRD format
+        Initialize();
+
+        // [GIVEN] Posted sales invoice in a currency with a code of 10 characters and ISO Code = "USD"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithCurrency("Sales Document Type"::Invoice, CreateCurrencyWithISOCode('USD')));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The document currency code and all currencyID attributes are "USD"
+        VerifyDocumentCurrency('/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceCurrencyCode', 'USD', TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatWithCurrencyISOCode()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 15843] Export posted sales credit memo in a currency with a code of 10 characters exports the ISO Code of the currency in ZUGFeRD format
+        Initialize();
+
+        // [GIVEN] Posted sales credit memo in a currency with a code of 10 characters and ISO Code = "USD"
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithCurrency("Sales Document Type"::"Credit Memo", CreateCurrencyWithISOCode('USD')));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The document currency code and all currencyID attributes are "USD"
+        VerifyDocumentCurrency('/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceCurrencyCode', 'USD', TempXMLBuffer);
+    end;
+
+    [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyHeaderData();
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -6600,6 +6638,28 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreateAndPostSalesDocumentWithCurrency(DocumentType: Enum "Sales Document Type"; CurrencyCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        CreateSalesHeader(SalesHeader, DocumentType);
+        SalesHeader.Validate("Currency Code", CurrencyCode);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        exit(Currency.Code);
+    end;
+
     local procedure CreateAndPostSalesDocumentWithTwoLines(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -8340,6 +8400,18 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         EDocumentService."Buyer Reference Mandatory" := true;
         EDocumentService.Modify();
+    end;
+
+    local procedure VerifyDocumentCurrency(Path: Text; ExpectedCurrencyCode: Code[10]; var TempXMLBuffer: Record "XML Buffer" temporary)
+    begin
+        Assert.AreEqual(ExpectedCurrencyCode, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Attribute);
+        TempXMLBuffer.SetRange(Name, 'currencyID');
+        Assert.RecordIsNotEmpty(TempXMLBuffer);
+        TempXMLBuffer.SetFilter(Value, '<>%1', ExpectedCurrencyCode);
+        Assert.RecordIsEmpty(TempXMLBuffer);
     end;
 
     local procedure GetNodeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text

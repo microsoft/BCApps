@@ -1855,6 +1855,39 @@ codeunit 139235 "PEPPOL30 Management Tests"
     end;
 
     [Test]
+    procedure CheckCurrencyCode_LongCodeWithISOCode()
+    var
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
+    begin
+        // [FEATURE] [Currency] [UT]
+        // [SCENARIO 15843] A currency with a code of 10 characters and an ISO Code is valid
+        Initialize();
+
+        // [WHEN] Check a currency with a code of 10 characters and ISO Code = "XYZ"
+        PEPPOL30SalesValidation.CheckCurrencyCode(CreateCurrencyWithISOCode('XYZ'));
+
+        // [THEN] No error is raised
+    end;
+
+    [Test]
+    procedure CheckCurrencyCode_LongCodeWithBlankISOCode()
+    var
+        Currency: Record Currency;
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
+    begin
+        // [FEATURE] [Currency] [UT]
+        // [SCENARIO 15843] A currency with a code of 10 characters and a blank ISO Code is still not valid
+        Initialize();
+
+        // [WHEN] Check a currency with a code of 10 characters and a blank ISO Code
+        asserterror PEPPOL30SalesValidation.CheckCurrencyCode(CreateCurrencyWithISOCode(''));
+
+        // [THEN] The error names the field Code
+        Assert.ExpectedErrorCode('TableErrorStr');
+        Assert.ExpectedError(Currency.FieldCaption(Code));
+    end;
+
+    [Test]
     procedure GetTotals_DiffVATGroups()
     var
         Item: Record Item;
@@ -4707,6 +4740,17 @@ codeunit 139235 "PEPPOL30 Management Tests"
         Cust.Validate(GLN, '1234567891231');
         Cust.Validate("Use GLN in Electronic Document", true);
         Cust.Modify(true);
+    end;
+
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        exit(Currency.Code);
     end;
 
     local procedure CreateCurrencyCode(): Code[10]
