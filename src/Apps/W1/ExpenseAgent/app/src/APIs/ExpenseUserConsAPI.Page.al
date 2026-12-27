@@ -69,6 +69,10 @@ page 6968 "Expense User Cons. API"
         InvalidJsonConsumptionRequestErr: Label 'AI Consumption Request must be a valid JSON containing all required fields.';
         ActionsSummaryErr: Label 'Actions Summary must be provided.';
         EmptyConsumptionOperationErr: Label 'Operation must be provided.';
+        ConsumptionIdErr: Label 'Consumption ID must be provided.';
+        ConsumptionUsagePayloadErr: Label 'Consumption Usage Payload must be a valid JSON object.';
+        ConsumptionPrincipalErr: Label 'Consumption Entra Principal ID and Display Name must both be provided or both be empty.';
+        ConsumptionEntraPrincipalIdErr: Label 'Consumption Entra Principal ID must be provided.';
 
 #if not CLEAN30
     var
@@ -145,10 +149,7 @@ page 6968 "Expense User Cons. API"
             Error(ExpenseEmployeeCodeErr);
         if ConsumptionSourceOperationName = '' then
             Error(EmptyConsumptionOperationErr);
-        if not IsNullGuid(Rec."Entra Id") then
-            if Rec."Entra Id" <> ExpenseUserEntraId then
-                Session.LogMessage('0000W40', MismatchingEntraIdsTelemetryErr, Verbosity::Warning, DataClassification::SystemMetadata,
-                    TelemetryScope::ExtensionPublisher, 'Category', ExpenseAuditSubscribers.TelemetryCategory());
+        LogMismatchingEntraId(ExpenseUserEntraId);
 
         ModelJson := AiConsumptionRequestJson.GetObject('model');
         TelemetryDimensions.Add('Category', ExpenseAuditSubscribers.TelemetryCategory());
@@ -166,10 +167,69 @@ page 6968 "Expense User Cons. API"
     end;
 
     [ServiceEnabled]
+    procedure LogEntraUserAIConsumption(
+        ConsumptionId: Guid;
+        ConsumptionSessionId: Guid;
+        InteractionId: Guid;
+        CorrelationId: Guid;
+        ConsumptionUsagePayload: Text;
+        ConsumptionEntraPrincipalId: Guid;
+        ConsumptionEntraPrincipalDisplayName: Text;
+        Metadata: Text;
+        Description: Text;
+        ConsumptionSourceType: Enum "Expense Agent Cons. Source";
+        ConsumptionSourceSystemId: Guid;
+        ConsumptionSourceOperationName: Code[50]): Guid
+    var
+        ConsumptionUsageJson: JsonObject;
+    begin
+        ExpenseAgentAPIValidation.VerifyAgentAccess();
+        if IsNullGuid(ConsumptionId) then
+            Error(ConsumptionIdErr);
+        if IsNullGuid(ConsumptionSessionId) or IsNullGuid(InteractionId) then
+            Error(AgentConversationSessionIdOrTurnInteractionIdErr);
+        if (ConsumptionUsagePayload = '') or not ConsumptionUsageJson.ReadFrom(ConsumptionUsagePayload) then
+            Error(ConsumptionUsagePayloadErr);
+        if IsNullGuid(ConsumptionEntraPrincipalId) <> (ConsumptionEntraPrincipalDisplayName = '') then
+            Error(ConsumptionPrincipalErr);
+        if ConsumptionSourceType = ConsumptionSourceType::Invalid then
+            Error(ConsumptionSourceTypeErr);
+        if Rec."No." = '' then
+            Error(ExpenseEmployeeCodeErr);
+        if ConsumptionSourceOperationName = '' then
+            Error(EmptyConsumptionOperationErr);
+        LogMismatchingEntraId(ConsumptionEntraPrincipalId);
+
+        exit(ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId, ConsumptionEntraPrincipalDisplayName, Metadata, Description,
+            ConsumptionSourceType, ConsumptionSourceSystemId, ConsumptionSourceOperationName, Rec."No."));
+    end;
+
+    [ServiceEnabled]
     procedure CanConsume(): Boolean
     begin
         ExpenseAgentAPIValidation.VerifyAgentAccess();
         exit(ExpenseConsumptionHandler.CanConsume());
+    end;
+
+    [ServiceEnabled]
+    procedure CanConsumeForEntraUser(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        ExpenseAgentAPIValidation.VerifyAgentAccess();
+        if IsNullGuid(ConsumptionEntraPrincipalId) then
+            Error(ConsumptionEntraPrincipalIdErr);
+
+        LogMismatchingEntraId(ConsumptionEntraPrincipalId);
+        exit(ExpenseConsumptionHandler.CanConsume(ConsumptionEntraPrincipalId));
+    end;
+
+    local procedure LogMismatchingEntraId(ConsumptionEntraPrincipalId: Guid)
+    begin
+        if not IsNullGuid(Rec."Entra Id") and not IsNullGuid(ConsumptionEntraPrincipalId) then
+            if Rec."Entra Id" <> ConsumptionEntraPrincipalId then
+                Session.LogMessage('0000W40', MismatchingEntraIdsTelemetryErr, Verbosity::Warning, DataClassification::SystemMetadata,
+                    TelemetryScope::ExtensionPublisher, 'Category', ExpenseAuditSubscribers.TelemetryCategory());
     end;
 
     local procedure GetModelTelemetryValue(ModelJson: JsonObject; FieldName: Text): Text

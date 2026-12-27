@@ -86,6 +86,22 @@ codeunit 3350 "PA Agent Access"
         exit(Agent."Can Current User Use Agent");
     end;
 
+    internal procedure IsAgentActive(): Boolean
+    var
+        Agent: Record Agent;
+        PASetup: Codeunit "PA Setup";
+        AgentUtilities: Codeunit "Agent Utilities";
+        CopilotCapability: Codeunit "Copilot Capability";
+    begin
+        if not AgentUtilities.IsAgentsFeatureEnabled() then
+            exit(false);
+        if not CopilotCapability.IsCapabilityActive("Copilot Capability"::"Payables Agent") then
+            exit(false);
+        if not PASetup.TryGetStoredAgent(Agent) then
+            exit(false);
+        exit(Agent.State = Agent.State::Enabled);
+    end;
+
     internal procedure AllowCreateNewAgent(): Boolean
     var
         Agent: Record Agent;

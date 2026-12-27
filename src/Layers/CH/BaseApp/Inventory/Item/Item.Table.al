@@ -1885,8 +1885,6 @@ table 27 Item
                         if not Confirm(ItemTrackingCodeChangeQst, false) then
                             Error('');
                     ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2);
-                    if not IsTemporary() then
-                        ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
                 end else
                     ValidateItemTrackingCodeChangeBasic(ItemTrackingCode, ItemTrackingCode2);
 

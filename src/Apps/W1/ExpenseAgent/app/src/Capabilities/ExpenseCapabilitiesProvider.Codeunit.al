@@ -52,7 +52,8 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::ApprovalsWithOutcome,
             Capability::CardReceiptReplace,
             Capability::ItemizationForPolicies,
-            Capability::PerDiemTimeZones:
+            Capability::PerDiemTimeZones,
+            Capability::ConsumptionV2:
                 exit(true);
         end;
         exit(false);
