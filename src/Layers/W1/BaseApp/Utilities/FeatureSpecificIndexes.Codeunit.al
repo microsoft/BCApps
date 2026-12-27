@@ -160,9 +160,9 @@ codeunit 446 "Feature-Specific Indexes"
         GLEntry: Record "G/L Entry";
         Customer: Record Customer;
         Vendor: Record Vendor;
-        GLEntryKeyFieldNos: List of [BigInteger];
-        CustomerKeyFieldNos: List of [BigInteger];
-        VendorKeyFieldNos: List of [BigInteger];
+        GLEntryKeyFieldNos: List of [Integer];
+        CustomerKeyFieldNos: List of [Integer];
+        VendorKeyFieldNos: List of [Integer];
     begin
         GLEntryKeyFieldNos.Add(GLEntry.FieldNo("IC Partner Code"));
         SetIndexes(Database::"G/L Entry", GLEntryKeyFieldNos, IndexCompanyName, Enable);
@@ -177,7 +177,7 @@ codeunit 446 "Feature-Specific Indexes"
     local procedure SetProjectIndexes(IndexCompanyName: Text; Enable: Boolean)
     var
         GLEntry: Record "G/L Entry";
-        KeyFieldNos: List of [BigInteger];
+        KeyFieldNos: List of [Integer];
     begin
         KeyFieldNos.AddRange(GLEntry.FieldNo("G/L Account No."), GLEntry.FieldNo("Job No."), GLEntry.FieldNo("Posting Date"));
         SetIndexes(Database::"G/L Entry", KeyFieldNos, IndexCompanyName, Enable);
