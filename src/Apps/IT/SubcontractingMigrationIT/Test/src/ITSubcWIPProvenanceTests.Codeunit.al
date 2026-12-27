@@ -1,6 +1,9 @@
 #if not CLEAN28
 namespace Microsoft.Manufacturing.Subcontracting.Migration.Test;
 
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
@@ -22,6 +25,7 @@ using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
+using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
 using Microsoft.Warehouse.Document;
@@ -2912,6 +2916,113 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
+    procedure FinalInvoiceDeductsPrepaymentAfterAssessment()
+    var
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A generated deduction has no physical purchase line to certify.
+        Initialize();
+
+        // [GIVEN] Ordinary order P has a posted 50 percent prepayment.
+        CompleteCaptureEmpty();
+        LibraryPurchase.CreatePrepaymentVATSetup(GLAccount, "Tax Calculation Type"::"Normal VAT");
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prepayment %", 50);
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Prepayment Due Date", PurchaseHeader."Posting Date");
+        PurchaseHeader."Prepayment No. Series" := LibraryERM.CreateNoSeriesPurchaseCode();
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        VATPostingSetup.Get(PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group");
+        LibraryPurchase.SetCheckTotalOnPurchaseDocument(PurchaseHeader, true, false, true);
+        LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        PurchaseHeader.Find();
+        LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] P is received and invoiced in full.
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] I contains the actual deduction without a WIP parent.
+        VerifyPrepaymentDeduction(InvoiceNo, PurchaseLine."Line No.", VATPostingSetup."Purch. Prepayments Account");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure InvoiceRoundingPostsAfterAssessment()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VendorPostingGroup: Record "Vendor Posting Group";
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An invoice rounding line is generated during posting, not read from a purchase order.
+        Initialize();
+
+        // [GIVEN] Invoice I requires rounding to the nearest ten.
+        CompleteCaptureEmpty();
+        LibrarySetupStorage.Save(Database::"General Ledger Setup");
+        LibrarySetupStorage.Save(Database::"Purchases & Payables Setup");
+        LibraryERM.SetInvRoundingPrecisionLCY(10);
+        LibraryPurchase.SetInvoiceRounding(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '');
+        VendorPostingGroup.Get(PurchaseHeader."Vendor Posting Group");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 101);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] I is posted after the assessment.
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The generated rounding line posts without a WIP parent.
+        VerifyGeneratedInvoiceLine(InvoiceNo, PurchaseLine."Line No.", VendorPostingGroup."Invoice Rounding Account", false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure PurchaseDocumentCopyChecksSourceOnce()
+    var
+        SourceHeader: Record "Purchase Header";
+        TargetHeader: Record "Purchase Header";
+        TargetLine: Record "Purchase Line";
+        CopyDocument: Codeunit "Copy Document Mgt.";
+        Observer: Codeunit "IT Subc. WIP Provenance Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Copying one document must not ask subscribers to inspect the selection twice.
+        Initialize();
+
+        // [GIVEN] Order P has a single line to copy to invoice I.
+        CompleteCaptureEmpty();
+        LibraryPurchase.CreatePurchaseOrder(SourceHeader);
+        LibraryPurchase.CreatePurchHeader(TargetHeader, TargetHeader."Document Type"::Invoice, SourceHeader."Buy-from Vendor No.");
+        CopyDocument.SetProperties(false, true, false, false, true, false, false);
+        BindSubscription(Observer);
+
+        // [WHEN] The full document copy runs.
+        CopyDocument.CopyPurchDoc("Purchase Document Type From"::Order, SourceHeader."No.", TargetHeader);
+        UnbindSubscription(Observer);
+
+        // [THEN] One preflight protected the actual copy.
+        Observer.VerifySinglePreflight(SourceHeader."No.");
+        TargetLine.SetRange("Document Type", TargetHeader."Document Type");
+        TargetLine.SetRange("Document No.", TargetHeader."No.");
+        TargetLine.SetRange(Type, TargetLine.Type::Item);
+        Assert.RecordCount(TargetLine, 1);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure IncludeHeaderRejectsUnprovenBeforeTargetDeletion()
     var
         SourceHeader: Record "Purchase Header";
@@ -5040,6 +5151,43 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         ProductionOrder := ObservedProductionOrder;
     end;
 
+    local procedure VerifyPrepaymentDeduction(InvoiceNo: Code[20]; SourceLineNo: Integer; AccountNo: Code[20])
+    var
+        InvoiceLine: Record "Purch. Inv. Line";
+    begin
+        InvoiceLine := VerifyGeneratedInvoiceLine(InvoiceNo, SourceLineNo, AccountNo, true);
+        Assert.AreEqual(-50, InvoiceLine.Amount, 'The invoice must deduct the posted advance.');
+    end;
+
+    local procedure VerifyGeneratedInvoiceLine(InvoiceNo: Code[20]; SourceLineNo: Integer; AccountNo: Code[20]; Prepayment: Boolean) InvoiceLine: Record "Purch. Inv. Line"
+    var
+        Certificate: Record "Subc. WIP Record Provenance";
+    begin
+        InvoiceLine.SetRange("Document No.", InvoiceNo);
+        InvoiceLine.SetFilter("Line No.", '<>%1', SourceLineNo);
+        InvoiceLine.SetRange(Type, InvoiceLine.Type::"G/L Account");
+        InvoiceLine.SetRange("No.", AccountNo);
+        Assert.RecordCount(InvoiceLine, 1);
+        InvoiceLine.FindFirst();
+        Assert.IsTrue(InvoiceLine."System-Created Entry", 'Posting must generate the financial line.');
+        Assert.AreEqual(Prepayment, InvoiceLine."Prepayment Line", 'The posted line must have the expected purpose.');
+        Assert.AreNotEqual(0, InvoiceLine.Amount, 'The generated line must affect the invoice amount.');
+        Assert.IsFalse(Certificate.Get(Database::"Purch. Inv. Line", InvoiceLine.SystemId), 'Generated financial lines must not acquire WIP ancestry.');
+    end;
+
+    internal procedure VerifySinglePreflight(SourceNo: Code[20])
+    begin
+        Assert.AreEqual(SourceNo, ObservedCopySourceNo, 'Preflight must inspect the requested document.');
+        Assert.AreEqual(1, CopyPreflightCount, 'Each copy must preflight its selection once.');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnBeforePurchCopySourcePreflight, '', false, false)]
+    local procedure ObservePurchasePreflight(FromDocumentNo: Code[20])
+    begin
+        ObservedCopySourceNo := FromDocumentNo;
+        CopyPreflightCount += 1;
+    end;
+
     local procedure CreateCopyTarget(var Header: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
     begin
         LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Invoice, '');
@@ -6103,6 +6251,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         NestedProductionOrder: Record "Production Order";
         Manager: Codeunit "Subc. WIP Provenance Mgt.";
         Assert: Codeunit Assert;
+        LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryUtility: Codeunit "Library - Utility";
@@ -6111,6 +6260,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        ObservedCopySourceNo: Code[20];
+        CopyPreflightCount: Integer;
         ObservedTransferNo: Code[20];
         ReentrySourceID: Guid;
         DiscardSourceID: Guid;

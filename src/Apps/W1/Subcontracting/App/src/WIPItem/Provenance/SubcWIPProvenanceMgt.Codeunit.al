@@ -1757,6 +1757,24 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         State.Insert(false);
     end;
 
+    internal procedure RegisterPostedPurchaseDocumentLine(PurchaseLine: Record "Purchase Line"; TargetTableID: Integer; TargetSystemId: Guid)
+    var
+        Identity: Record "Subc. WIP Record Provenance";
+    begin
+        // Posting creates prepayment deductions, their text and invoice rounding in the posting buffer only.
+        if PurchaseLine."System-Created Entry" and
+           ((PurchaseLine.Type = PurchaseLine.Type::"G/L Account") or
+            ((PurchaseLine.Type = PurchaseLine.Type::" ") and PurchaseLine."Prepayment Line"))
+        then begin
+            if not IsAssessmentComplete() then
+                exit;
+            DescribePurchaseLine(PurchaseLine, Identity);
+            if not IsConsumerCandidate(Identity, PurchaseLine."Transfer WIP Item") then
+                exit;
+        end;
+        RegisterPostedDescendant(Database::"Purchase Line", PurchaseLine.SystemId, TargetTableID, TargetSystemId);
+    end;
+
     internal procedure RegisterPostedDescendant(SourceTableID: Integer; SourceSystemId: Guid; TargetTableID: Integer; TargetSystemId: Guid)
     var
         TempIdentity: Record "Subc. WIP Record Provenance" temporary;

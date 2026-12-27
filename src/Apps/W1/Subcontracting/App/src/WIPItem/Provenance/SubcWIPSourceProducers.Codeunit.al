@@ -26,15 +26,13 @@ codeunit 20583 "Subc. WIP Source Producers"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterPurchInvLineInsert, '', false, false)]
     local procedure PurchaseInvoiceInserted(var PurchInvLine: Record "Purch. Inv. Line"; PurchLine: Record "Purchase Line")
     begin
-        Manager.RegisterPostedDescendant(Database::"Purchase Line", PurchLine.SystemId,
-            Database::"Purch. Inv. Line", PurchInvLine.SystemId);
+        Manager.RegisterPostedPurchaseDocumentLine(PurchLine, Database::"Purch. Inv. Line", PurchInvLine.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterPurchCrMemoLineInsert, '', false, false)]
     local procedure PurchaseCreditInserted(var PurchCrMemoLine: Record "Purch. Cr. Memo Line"; var PurchLine: Record "Purchase Line")
     begin
-        Manager.RegisterPostedDescendant(Database::"Purchase Line", PurchLine.SystemId,
-            Database::"Purch. Cr. Memo Line", PurchCrMemoLine.SystemId);
+        Manager.RegisterPostedPurchaseDocumentLine(PurchLine, Database::"Purch. Cr. Memo Line", PurchCrMemoLine.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterReturnShptLineInsert, '', false, false)]

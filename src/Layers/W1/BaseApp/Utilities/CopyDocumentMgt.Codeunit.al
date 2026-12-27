@@ -954,8 +954,6 @@ codeunit 6620 "Copy Document Mgt."
         if IsHandled then
             exit;
 
-        OnBeforePurchCopySourcePreflight(FromDocType, FromDocNo, FromDocOccurrenceNo, FromDocVersionNo,
-            ToPurchHeader, IncludeHeader, RecalculateLines, MoveNegLines, CreateToHeader);
         TransferOldExtLines.ClearLineNumbers();
 
         if not InitAndCheckPurchaseDocuments(

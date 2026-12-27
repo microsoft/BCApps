@@ -4684,6 +4684,35 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     [Test]
     [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
     [TransactionModel(TransactionModel::AutoCommit)]
+    procedure RoutingCostOrderRetainsSubcontractingBeforeFirstReceipt()
+    var
+        Worksheet: Record "Requisition Line";
+        Source: Record "Purchase Line";
+        PostingSubscribers: Codeunit "IT Subc. History Migr. Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A single unit priced from the routing is still a legacy order before any receipt or transfer.
+        Initialize();
+
+        // [GIVEN] P comes from legacy worksheet W with no price list or WIP.
+        CreateActualReceiptWorksheet(Worksheet);
+        PostingSubscribers.ConfigureReceiptFixtureTransaction(Worksheet."Worksheet Template Name", Worksheet."Journal Batch Name");
+        BindSubscription(PostingSubscribers);
+        CreateActualLegacyOrder(Worksheet, Source, 1);
+        UnbindSubscription(PostingSubscribers);
+        VerifyRoutingCostInputs(Source);
+
+        // [WHEN] Legacy subcontracting is disabled before the first posting.
+        InvokePublicDisable();
+
+        // [THEN] P is recognized as subcontracting and its original line can be posted.
+        VerifyRoutingCostOrder(Source);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualManufacturingReceiptUndoMatchesNativeWithoutOrphans()
     var
         Worksheet: Record "Requisition Line";
@@ -4980,7 +5009,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         WorkCenter: Record "Work Center";
     begin
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
-        CreateActualReceiptProduction('', Location.Code, ProductionLine, Routing);
+        CreateActualReceiptProduction('', Location.Code, ProductionLine, Routing, 3);
         Routing.Validate("Flushing Method", Routing."Flushing Method"::Manual);
         Routing.Modify(true);
         Production.Get(ProductionLine.Status, ProductionLine."Prod. Order No.");
@@ -5225,7 +5254,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Setup.Modify(true);
     end;
 
-    local procedure CreateActualReceiptProduction(VendorNo: Code[20]; LocationCode: Code[10]; var ProductionLine: Record "Prod. Order Line"; var Routing: Record "Prod. Order Routing Line")
+    local procedure CreateActualReceiptProduction(VendorNo: Code[20]; LocationCode: Code[10]; var ProductionLine: Record "Prod. Order Line"; var Routing: Record "Prod. Order Routing Line"; ProductionQuantity: Decimal)
     var
         WorkCenter: Record "Work Center";
         Item: Record Item;
@@ -5246,7 +5275,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
         Item.Validate("Routing No.", RoutingHeader."No.");
         Item.Modify(true);
-        LibraryManufacturing.CreateProductionOrder(Production, Production.Status::Released, Production."Source Type"::Item, Item."No.", 3);
+        LibraryManufacturing.CreateProductionOrder(Production, Production.Status::Released, Production."Source Type"::Item, Item."No.", ProductionQuantity);
         Production.Validate("Location Code", LocationCode);
         Production.Validate("Due Date", WorkDate());
         Production.Modify(true);
@@ -5261,7 +5290,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
             ProductionLine."Routing No.", RoutingLine."Operation No.");
     end;
 
-    local procedure CreateActualLegacyManufacturingReceipt(Worksheet: Record "Requisition Line"; var Source: Record "Purchase Line"; var Receipt: Record "Purch. Rcpt. Line"; var Output: Record "Item Ledger Entry")
+    local procedure CreateActualLegacyOrder(Worksheet: Record "Requisition Line"; var Source: Record "Purchase Line"; ProductionQuantity: Decimal)
     var
         Vendor: Record Vendor;
         Location: Record Location;
@@ -5277,7 +5306,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Vendor.Validate("Subcontracting Location Code", Location.Code);
         Vendor.Validate("Subcontractor Procurement", true);
         Vendor.Modify(true);
-        CreateActualReceiptProduction(Vendor."No.", Location.Code, ProductionLine, Routing);
+        CreateActualReceiptProduction(Vendor."No.", Location.Code, ProductionLine, Routing, ProductionQuantity);
         WorkCenter.Get(Routing."No.");
         WorkCenter.SetRecFilter();
         CalculateSubcontracts.SetWkShLine(Worksheet);
@@ -5299,6 +5328,39 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CarryOutSubcontracts.UseRequestPage(false);
         CarryOutSubcontracts.RunModal();
         FindActualReceiptPurchase(ProductionLine, Routing, Source);
+    end;
+
+    local procedure VerifyRoutingCostInputs(Source: Record "Purchase Line")
+    begin
+        Assert.AreEqual(1, Source.Quantity, 'One unit must be ordered.');
+        Assert.IsFalse(Source."WIP Item", 'The operation must not use legacy WIP.');
+        Assert.AreEqual(10, Source."Direct Unit Cost", 'The routing supplies the cost.');
+        Assert.AreEqual(0, Source."Pricelist Cost", 'No price list applies.');
+        Assert.AreEqual('', Source."UoM for Pricelist", 'No price list unit applies.');
+        Assert.AreEqual(1, Source."Base UM Qty/Pricelist UM Qty", 'The base ratio must be neutral.');
+        Assert.AreEqual(1, Source."Pricelist UM Qty/Base UM Qty", 'The price list ratio must be neutral.');
+        Assert.AreEqual(0, Source."Quantity Received", 'No receipt may establish ownership.');
+    end;
+
+    local procedure VerifyRoutingCostOrder(Source: Record "Purchase Line")
+    var
+        Header: Record "Purchase Header";
+        Certificate: Record "Subc. WIP Record Provenance";
+        Manager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        Source.GetBySystemId(Source.SystemId);
+        Header.Get(Source."Document Type", Source."Document No.");
+        Header.CalcFields("Subc. Order");
+        Assert.IsTrue(Header."Subc. Order", 'The original order must remain a subcontracting order.');
+        Assert.AreEqual(Source."Subc. Purchase Line Type"::LastOperation, Source."Subc. Purchase Line Type", 'The last operation must be classified.');
+        Certificate.Get(Database::"Purchase Line", Source.SystemId);
+        Assert.AreEqual(Certificate."Evidence State"::LegacyNonWIP, Certificate."Evidence State", 'The order is proven non-WIP.');
+        Manager.AssertPurchaseCanOperate(Source, 'post purchase');
+    end;
+
+    local procedure CreateActualLegacyManufacturingReceipt(Worksheet: Record "Requisition Line"; var Source: Record "Purchase Line"; var Receipt: Record "Purch. Rcpt. Line"; var Output: Record "Item Ledger Entry")
+    begin
+        CreateActualLegacyOrder(Worksheet, Source, 3);
         // This is an original unposted legacy price input, not a rewrite of posted evidence.
         Source.Validate("Pricelist Cost", 10);
         Source.Modify(true);
@@ -5319,7 +5381,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
         Vendor.Validate("Subc. Location Code", Location.Code);
         Vendor.Modify(true);
-        CreateActualReceiptProduction(Vendor."No.", Location.Code, ProductionLine, Routing);
+        CreateActualReceiptProduction(Vendor."No.", Location.Code, ProductionLine, Routing, 3);
         Assert.AreEqual(1, Creator.CreateSubcontractingPurchaseOrderFromRoutingLine(Routing), 'The native producer must create exactly one subcontract order.');
         FindActualReceiptPurchase(ProductionLine, Routing, Source);
         PostActualManufacturingReceipt(Source, Receipt, Output);

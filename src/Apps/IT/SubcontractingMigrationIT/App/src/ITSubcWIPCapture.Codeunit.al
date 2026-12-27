@@ -922,7 +922,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             exit('RCPT-ARCHIVE-CONFLICT');
         if HasWIPOwnershipConflict(TempSource) then
             exit('RCPT-LEGACY-FLAG-CONFLICT');
-        if not HasLegacyPurchaseEvidence(TempSource) then
+        if not HasLegacyLineOrMovementEvidence(TempSource, TempOriginalInventory, TempOriginalShipments, TempOriginalTransfers) then
             exit('RCPT-NO-LEGACY-PROOF');
         if HasCompetingReceipt(Receipt) then
             exit('RCPT-OUTPUT-OWNERSHIP');
@@ -1071,10 +1071,51 @@ codeunit 149952 "IT Subc. WIP Capture"
         Source."UoM for Pricelist" := Archive."UoM for Pricelist";
         Source."Base UM Qty/Pricelist UM Qty" := Archive."Base UM Qty/Pricelist UM Qty";
         Source."Pricelist UM Qty/Base UM Qty" := Archive."Pricelist UM Qty/Base UM Qty";
-        exit(HasLegacyPurchaseEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource));
+        exit(HasLegacyLineOrMovementEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource));
     end;
 
     internal procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
+    begin
+        if HasLegacyLineOrMovementEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource) then
+            exit(true);
+        exit(IsUnpostedLegacyOperation(Source));
+    end;
+
+    local procedure IsUnpostedLegacyOperation(Source: Record "Purchase Line"): Boolean
+    var
+        Header: Record "Purchase Header";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // Routing-cost orders can have neutral price ratios. Never use a live header to claim an archive or posted history.
+        if (Source."Document Type" <> Source."Document Type"::Order) or (Source.Type <> Source.Type::Item) or
+           (Source."Quantity Received" <> 0) or (Source."Outstanding Quantity" = 0) or
+           (Source."Subc. Purchase Line Type" <> Source."Subc. Purchase Line Type"::None) or Source."Transfer WIP Item"
+        then
+            exit(false);
+        if not Header.Get(Source."Document Type", Source."Document No.") then
+            exit(false);
+        if Header."Subcontracting Location Code" = '' then
+            exit(false);
+
+        if not ProductionLine.Get(ProductionLine.Status::Released, Source."Prod. Order No.", Source."Prod. Order Line No.") then
+            Error(ClassificationErr, Source.RecordId);
+        if not Routing.Get(ProductionLine.Status, Source."Prod. Order No.", Source."Routing Reference No.", Source."Routing No.", Source."Operation No.") then
+            Error(ClassificationErr, Source.RecordId);
+        if not WorkCenter.Get(Source."Work Center No.") then
+            Error(ClassificationErr, Source.RecordId);
+        if (ProductionLine."Item No." <> Source."No.") or (ProductionLine."Variant Code" <> Source."Variant Code") or
+           (ProductionLine."Routing No." <> Source."Routing No.") or (ProductionLine."Routing Reference No." <> Source."Routing Reference No.") or
+           (Routing.Type <> Routing.Type::"Work Center") or (Routing."No." <> WorkCenter."No.") or Routing."WIP Item" or
+           (WorkCenter."Subcontractor No." = '') or (WorkCenter."Subcontractor No." <> Source."Buy-from Vendor No.") or
+           (Header."Buy-from Vendor No." <> Source."Buy-from Vendor No.")
+        then
+            Error(ClassificationErr, Source.RecordId);
+        exit(true);
+    end;
+
+    local procedure HasLegacyLineOrMovementEvidence(Source: Record "Purchase Line"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
     var
         TempInventory: Record "Item Ledger Entry" temporary;
         TempShipment: Record "Transfer Shipment Line" temporary;
