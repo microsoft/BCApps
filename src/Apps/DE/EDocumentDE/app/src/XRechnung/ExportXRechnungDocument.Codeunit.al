@@ -2102,6 +2102,9 @@ codeunit 13916 "Export XRechnung Document"
             filename,
             mimeCode,
             EmbeddedDocumentBinaryObject);
+        if (EmbeddedDocumentBinaryObject = '') or (mimeCode = '') then
+            exit;
+
         AttachmentElement := XmlElement.Create('AdditionalDocumentReference', XmlNamespaceCAC);
         AttachmentElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, filename));
         AttachmentObjectElement := XmlElement.Create('Attachment', XmlNamespaceCAC);
