@@ -142,7 +142,7 @@ report 31077 "Suggest VIES Declaration CZL"
         ProcessTxt: Label 'Quarter/Month #1## Year #2#### Suggesting lines @3@@@@@@@@@@@@@', Comment = '%1 = Period no., %2 = Year, %3 = Progress';
         OnlyOneErr: Label 'You can process one declaration only.';
 
-    procedure AddBuffer(var VIESDeclarationLineCZL: Record "VIES Declaration Line CZL"; TransactionNo: Integer)
+    procedure AddBuffer(var VIESDeclarationLineCZL: Record "VIES Declaration Line CZL"; TransactionNo: BigInteger)
     begin
         TempVIESDeclarationLineCZL.SetCurrentKey("Trade Type");
         TempVIESDeclarationLineCZL.SetRange("Trade Type", VIESDeclarationLineCZL."Trade Type");
@@ -188,7 +188,7 @@ report 31077 "Suggest VIES Declaration CZL"
             until TempVIESDeclarationLineCZL.Next() = 0;
     end;
 
-    procedure UpdateNumberOfSupplies(var VIESDeclarationLineCZL: Record "VIES Declaration Line CZL"; TransactionNo: Integer)
+    procedure UpdateNumberOfSupplies(var VIESDeclarationLineCZL: Record "VIES Declaration Line CZL"; TransactionNo: BigInteger)
     begin
         if VIESDeclarationLineCZL."EU Service" then
             TransactionNo := -TransactionNo;
