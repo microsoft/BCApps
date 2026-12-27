@@ -297,7 +297,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         StatementLineNo: Integer;
         EntryNo: BigInteger;
         BankAccLedgerEntryNos: List of [BigInteger];
-        BankAccReconStmtLineNos: List of [BigInteger];
+        BankAccReconStmtLineNos: List of [Integer];
         UnappliedBankAccLedgerEntries: List of [BigInteger];
         UnappliedCheckLedgerEntryNos: List of [BigInteger];
         CheckLedgerEntryNos: List of [BigInteger];
@@ -348,7 +348,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
         BankAccLedgerEntryNos: List of [BigInteger];
-        BankAccReconStmtLineNos: List of [BigInteger];
+        BankAccReconStmtLineNos: List of [Integer];
         UnappliedCheckLedgerEntryNos: List of [BigInteger];
         CheckLedgerEntryNos: List of [BigInteger];
     begin
