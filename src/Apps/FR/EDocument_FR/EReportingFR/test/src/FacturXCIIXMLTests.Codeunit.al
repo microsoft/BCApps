@@ -424,6 +424,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         TempBlob: Codeunit "Temp Blob";
         LineTaxXPath: Text;
         AllowanceTaxXPath: Text;
+        BreakdownXPath: Text;
     begin
         // [SCENARIO 15848] The line and the invoice discount of a Factur-X invoice with Tax Category 'O' are exported without a VAT rate
         Initialize();
@@ -443,6 +444,10 @@ codeunit 148148 "Factur-X CII XML Tests"
         AllowanceTaxXPath := '//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax';
         Assert.AreEqual('O', GetCIINodeValue(TempBlob, AllowanceTaxXPath + '/ram:CategoryCode'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
         Assert.AreEqual(0, GetCIINodeCount(TempBlob, AllowanceTaxXPath + '/ram:RateApplicablePercent'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
+
+        // [THEN] The VAT breakdown has the exemption reason code for 'not subject to VAT'
+        BreakdownXPath := '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode="O"]/ram:ExemptionReasonCode';
+        Assert.AreEqual('VATEX-EU-O', GetCIINodeValue(TempBlob, BreakdownXPath), StrSubstNo(IncorrectValueErr, BreakdownXPath));
     end;
 
     [Test]

@@ -782,6 +782,10 @@ codeunit 10978 "CII XML Builder"
     var
         TradeTaxElement: XmlElement;
     begin
+        // BR-O-10: The VAT breakdown that is not subject to VAT must have an exemption reason
+        if (VATEXCode = '') and (CategoryCode = GetTaxCategoryO()) then
+            VATEXCode := VATEXNotSubjectToVATTok;
+
         TradeTaxElement := XmlElement.Create('ApplicableTradeTax', RamNamespaceTok);
         TradeTaxElement.Add(XmlElement.Create('CalculatedAmount', RamNamespaceTok, CalculatedAmount));
         TradeTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
@@ -1237,4 +1241,5 @@ codeunit 10978 "CII XML Builder"
         LatePaymentPenaltyNoteTok: Label 'Taux des pénalités de retard : taux directeur (BCE) majoré de 10 points', Locked = true;
         EarlyPaymentDiscountNoteTok: Label 'Pas d''escompte pour paiement anticipé', Locked = true;
         VATExemptionReasonLbl: Label 'Exonéré de TVA', Locked = true;
+        VATEXNotSubjectToVATTok: Label 'VATEX-EU-O', Locked = true;
 }

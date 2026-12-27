@@ -439,6 +439,39 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryO_PaymentDiscount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15848] The payment discount of a Sales Invoice with Tax Category 'O' is exported without a VAT rate, and the VAT breakdown has an exemption reason
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with Tax Category 'O' and a payment discount on the line
+        SalesInvoiceHeader.Get(
+          CreatePostSalesDocWithTaxCategory(CreateCustomerWithAddressAndGLN(), SalesHeader."Document Type"::Invoice, GetTaxCategoryO(), 0));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine."Pmt. Discount Amount" := 1; // filled by the posting only in some localizations
+        SalesInvoiceLine.Modify();
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] The document level allowance has Tax Category 'O' and no <Percent>
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:ID', GetTaxCategoryO());
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AllowanceCharge/cac:TaxCategory/cbc:Percent', 0);
+
+        // [THEN] The VAT breakdown has an exemption reason
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:TaxSubtotal/cac:TaxCategory[cbc:TaxExemptionReason!=""]', 1);
+    end;
+
+    [Test]
     procedure ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryO_InvoiceDiscount()
     var
         SalesHeader: Record "Sales Header";
