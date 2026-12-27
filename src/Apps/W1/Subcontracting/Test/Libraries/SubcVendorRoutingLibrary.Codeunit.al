@@ -40,6 +40,11 @@ codeunit 140007 "Subc. Vendor Routing Library"
         SubcontractingMgmtLibrary.Initialize();
         LibraryMfgManagement.Initialize();
 
+        InitializeSuite();
+    end;
+
+    procedure InitializeSuite()
+    begin
         if IsInitialized then
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(TestCodeunitId);
@@ -1774,6 +1779,60 @@ codeunit 140007 "Subc. Vendor Routing Library"
                     '|' + Line."Prev. Operation No." + '|' + Format(Line."Derived From Line No.");
             until Line.Next() = 0;
         exit(Result + VendorRoutingComponentState());
+    end;
+
+    procedure VerifyVendorRoutingNoCreation(BeforeState: Text; EvidenceOperation: Code[10]; EvidenceLocation: Code[10]; EvidenceDocument: Code[20])
+    begin
+        Assert.ExpectedErrorCode('Dialog');
+        if EvidenceOperation <> '' then begin
+            Assert.ExpectedError(EvidenceOperation);
+            Assert.ExpectedError(EvidenceLocation);
+            if EvidenceDocument <> '' then
+                Assert.ExpectedError(EvidenceDocument);
+        end else
+            Assert.ExpectedError('covered');
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState(), 'Failure/covered demand must leave zero new or changed transfer, posted, ledger or component artifacts.');
+    end;
+
+    procedure SetVendorRoutingWIPReceipt(Header: Record "Transfer Header"; QtyToReceive: Decimal)
+    var
+        Line: Record "Transfer Line";
+    begin
+        Header.TestField("Direct Transfer", false);
+        Header.TestField("In-Transit Code");
+        Line.SetRange("Document No.", Header."No.");
+        Line.SetRange("Derived From Line No.", 0);
+#pragma warning disable AA0210 // Only originals in this fixture's transfer document are inspected.
+        Line.SetRange("Transfer WIP Item", true);
+#pragma warning restore AA0210
+        Line.FindSet();
+        repeat
+            Assert.IsTrue(Line."Qty. in Transit" >= QtyToReceive, 'Native shipment must establish sufficient transit before partial receipt validation.');
+            Line.Validate("Qty. to Receive", QtyToReceive);
+            Line.Modify(true);
+        until Line.Next() = 0;
+    end;
+
+    procedure VerifyVendorRoutingTuple(Purchase: Record "Purchase Header"; PreviousOperation: Code[10]; FromLocation: Code[10]; ExpectedQuantity: Decimal)
+    var
+        Line: Record "Transfer Line";
+    begin
+        Line.SetRange("Subc. Purch. Order No.", Purchase."No.");
+        Line.SetRange("Subc. Prod. Order No.", VRProdOrder."No.");
+        Line.SetRange("Subc. Prod. Order Line No.", VendorRoutingProductionLineNo(VRRouting[4]));
+        Line.SetRange("Subc. Routing No.", VRRouting[4]."Routing No.");
+        Line.SetRange("Subc. Routing Reference No.", VRRouting[4]."Routing Reference No.");
+        Line.SetRange("Subc. Operation No.", VRRouting[4]."Operation No.");
+        Line.SetRange("Prev. Operation No.", PreviousOperation);
+        Line.SetRange("Transfer-from Code", FromLocation);
+        Line.SetRange("Transfer-to Code", Purchase."Subc. Location Code");
+        Line.SetRange("Transfer WIP Item", true);
+        Line.SetRange("Derived From Line No.", 0);
+        Line.SetRange("Subc. Return Order", false);
+        Line.SetRange("Item No.", VRItem."No.");
+        Line.SetRange("Variant Code", '');
+        Line.CalcSums(Quantity);
+        Assert.AreEqual(ExpectedQuantity, Line.Quantity, 'Each complete predecessor/location tuple must retain its own exact demand.');
     end;
 
     procedure SetVendorRoutingWIPShipment(Header: Record "Transfer Header"; Quantity: Decimal; QtyToShip: Decimal)

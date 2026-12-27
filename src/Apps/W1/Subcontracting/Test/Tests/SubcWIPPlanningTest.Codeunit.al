@@ -6,7 +6,6 @@ namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
-using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Subcontracting;
@@ -45,7 +44,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Fixture.CreateVendorRoutingForward(Precursor);
         Fixture.FindVendorRoutingTransfer(Precursor, Fixture.GetMainLocation().Code, false, Forward);
         LibraryWarehouse.PostTransferOrder(Forward, true, false);
-        SetVendorRoutingWIPReceipt(Forward, 4);
+        Fixture.SetVendorRoutingWIPReceipt(Forward, 4);
         LibraryWarehouse.PostTransferOrder(Forward, false, true);
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), Precursor."Subc. Location Code", false, 4);
         Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(4), Successor, SuccessorLine);
@@ -58,7 +57,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Original.Validate("Transfer WIP Item", true);
         Original.Validate(Quantity, 2);
         Original.Modify(true);
-        SetVendorRoutingWIPReceipt(Forward, 4);
+        Fixture.SetVendorRoutingWIPReceipt(Forward, 4);
         LibraryWarehouse.PostTransferOrder(Forward, false, true);
         Assert.AreEqual(12, SuccessorLine.Quantity, 'The native successor demand must remain twelve, not be resized to fit stock.');
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), Precursor."Subc. Location Code", false, 8);
@@ -238,62 +237,6 @@ codeunit 149929 "Subc. WIP Planning Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure PhysicalPredecessorSourceBoundariesFlow()
-    var
-        Variant: Integer;
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor] [WIP]
-        // [SCENARIO 654802] Dependent native posting flows distinguish physical stock, planned fallback, exhaustion and missing-debit evidence.
-        Initialize();
-        // [GIVEN] Fresh serial predecessor/successor fixtures; no ledger or posted-document rows are fabricated.
-        // [WHEN] Actual posting, lawful vendor-location changes and the successor purchase action discover sources.
-        for Variant := 1 to 8 do
-            RunVendorRoutingPhysicalBoundary(Variant);
-        // [THEN] Each flow checks its exact source/previous-operation/quantity or contextual evidence error and zero artifacts.
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure WIPNativeCoverageBoundaryFlow()
-    var
-        Variant: Integer;
-        Moved: Integer;
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor] [WIP]
-        // [SCENARIO 654802] Dependent coverage rounds retain native destination-net plus full-original-quantity policy.
-        Initialize();
-        // [GIVEN] Native precursor 24 and successor demand 12, with baseline-compatible and moved physical sources.
-        // [WHEN] Originals are open, in transit, received, partially received or returned before another actual report request.
-        for Moved := 0 to 1 do begin
-            for Variant := 1 to 3 do
-                RunVendorRoutingCoverageBoundary(Variant, Moved = 1);
-            RunVendorRoutingCoverageBoundary(6, Moved = 1);
-        end;
-        RunVendorRoutingCoverageBoundary(4, true);
-        RunVendorRoutingCoverageBoundary(5, true);
-        // [THEN] K/R is 4/8, 16/0, 12/0 or 0/12 as appropriate, never a lifetime or outstanding-only substitute.
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure PhysicalSplitAndParallelBoundaries()
-    var
-        Variant: Integer;
-    begin
-        // [FEATURE] [Subcontracting] [Worksheet Vendor] [WIP]
-        // [SCENARIO 654802] Split and expanded parallel discovery preserve exact tuple identity and reject ambiguous allocations before any artifacts.
-        Initialize();
-        // [GIVEN] Native split receipts and genuine subcontracting Work Centers at all true-WIP parallel predecessors.
-        // [WHEN] The selected purchase action plans a split or parallel residual on a fresh fixture for each boundary.
-        RunVendorRoutingSplitBoundary(4, 8, false);
-        RunVendorRoutingSplitBoundary(8, 8, true);
-        for Variant := 1 to 9 do
-            RunVendorRoutingParallelBoundary(Variant);
-        // [THEN] Helpers assert 4+8, guarded 8+8, native D policy, expanded 8/12, exact mixed remainder and evidence guards.
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure CompatibleSourceCountsOwnAndOtherUnshipped()
     var
         Purchase: Record "Purchase Header";
@@ -352,7 +295,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         RetainVendorRoutingOverlapClaim(OtherLine, Source20, Source30, 4, 4);
         Fixture.FindVendorRoutingTransfer(Purchase, Source20, false, Transfer);
         LibraryWarehouse.PostTransferOrder(Transfer, true, false);
-        SetVendorRoutingWIPReceipt(Transfer, 2);
+        Fixture.SetVendorRoutingWIPReceipt(Transfer, 2);
         LibraryWarehouse.PostTransferOrder(Transfer, false, true);
         VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 6, 4);
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), Source20, false, 12);
@@ -695,7 +638,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Fixture.CreateVendorRoutingForward(SuccessorPurchase);
 
         // [THEN] The shipped four is already debited; only the outstanding four is subtracted once more.
-        VerifyVendorRoutingTuple(SuccessorPurchase, '10', ReturnLine."Transfer-from Code", 4);
+        Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '10', ReturnLine."Transfer-from Code", 4);
         VerifyVendorRoutingReturnClaim(ReturnLine, 8, 4);
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), ReturnLine."Transfer-from Code", false, 8);
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 0);
@@ -723,7 +666,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Fixture.CreateVendorRoutingForward(SuccessorPurchase);
 
         // [THEN] Neither the original's shipped quantity nor its derived transit line is a second physical claim.
-        VerifyVendorRoutingTuple(SuccessorPurchase, '10', ReturnLine."Transfer-from Code", 8);
+        Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '10', ReturnLine."Transfer-from Code", 8);
         VerifyVendorRoutingReturnClaim(ReturnLine, 4, 4);
         Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), ReturnLine."Transfer-from Code", false, 8);
         Fixture.Finish();
@@ -898,7 +841,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Original.Modify(true);
         Transfer.Get(Original."Document No.");
         LibraryWarehouse.PostTransferOrder(Transfer, true, false);
-        SetVendorRoutingWIPReceipt(Transfer, 1);
+        Fixture.SetVendorRoutingWIPReceipt(Transfer, 1);
         LibraryWarehouse.PostTransferOrder(Transfer, false, true);
         Fixture.VerifyNativeForwardUOM(PurchaseLine, '10', PrecursorPurchase."Subc. Location Code", OriginalUOM.Code, 2, 4, 2);
 
@@ -1248,405 +1191,7 @@ codeunit 149929 "Subc. WIP Planning Test"
         Commit();
         BeforeState := Fixture.VendorRoutingArtifactState();
         asserterror Fixture.CreateVendorRoutingForward(Purchase);
-        Assert.ExpectedErrorCode('Dialog');
-        if EvidenceOperation <> '' then begin
-            Assert.ExpectedError(EvidenceOperation);
-            Assert.ExpectedError(EvidenceLocation);
-            if EvidenceDocument <> '' then
-                Assert.ExpectedError(EvidenceDocument);
-        end else
-            Assert.ExpectedError('covered');
-        Assert.AreEqual(BeforeState, Fixture.VendorRoutingArtifactState(), 'Failure/covered demand must leave zero new or changed transfer, posted, ledger or component artifacts.');
-    end;
-
-    local procedure SetVendorRoutingWIPReceipt(Header: Record "Transfer Header"; QtyToReceive: Decimal)
-    var
-        Line: Record "Transfer Line";
-    begin
-        Header.TestField("Direct Transfer", false);
-        Header.TestField("In-Transit Code");
-        Line.SetRange("Document No.", Header."No.");
-        Line.SetRange("Derived From Line No.", 0);
-#pragma warning disable AA0210 // Only originals in this fixture's transfer document are inspected.
-        Line.SetRange("Transfer WIP Item", true);
-#pragma warning restore AA0210
-        Line.FindSet();
-        repeat
-            Assert.IsTrue(Line."Qty. in Transit" >= QtyToReceive, 'Native shipment must establish sufficient transit before partial receipt validation.');
-            Line.Validate("Qty. to Receive", QtyToReceive);
-            Line.Modify(true);
-        until Line.Next() = 0;
-    end;
-
-    local procedure VerifyVendorRoutingTuple(Purchase: Record "Purchase Header"; PreviousOperation: Code[10]; FromLocation: Code[10]; ExpectedQuantity: Decimal)
-    var
-        Line: Record "Transfer Line";
-    begin
-        Line.SetRange("Subc. Purch. Order No.", Purchase."No.");
-        Line.SetRange("Subc. Prod. Order No.", Fixture.GetProductionOrder()."No.");
-        Line.SetRange("Subc. Prod. Order Line No.", Fixture.VendorRoutingProductionLineNo(Fixture.GetRouting(4)));
-        Line.SetRange("Subc. Routing No.", Fixture.GetRouting(4)."Routing No.");
-        Line.SetRange("Subc. Routing Reference No.", Fixture.GetRouting(4)."Routing Reference No.");
-        Line.SetRange("Subc. Operation No.", Fixture.GetRouting(4)."Operation No.");
-        Line.SetRange("Prev. Operation No.", PreviousOperation);
-        Line.SetRange("Transfer-from Code", FromLocation);
-        Line.SetRange("Transfer-to Code", Purchase."Subc. Location Code");
-        Line.SetRange("Transfer WIP Item", true);
-        Line.SetRange("Derived From Line No.", 0);
-        Line.SetRange("Subc. Return Order", false);
-        Line.SetRange("Item No.", Fixture.GetItem()."No.");
-        Line.SetRange("Variant Code", '');
-        Line.CalcSums(Quantity);
-        Assert.AreEqual(ExpectedQuantity, Line.Quantity, 'Each complete predecessor/location tuple must retain its own exact demand.');
-    end;
-
-    local procedure RunVendorRoutingPhysicalBoundary(Variant: Integer)
-    var
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        TransferHeader: Record "Transfer Header";
-        SuccessorTransfer: Record "Transfer Header";
-        SourceLocation: Code[10];
-        PostedDocument: Code[20];
-    begin
-        Fixture.CreateWithOtherOrder(1, 12);
-        SourceLocation := Fixture.GetVendor(1)."Subc. Location Code";
-        if Variant = 1 then begin
-            Fixture.ChangeWorksheetVendor(Fixture.GetVendor(2)."No.", false, true);
-            Fixture.SelectSuggestion();
-            Fixture.CarryOutSuggestion();
-            Fixture.FindVendorRoutingPurchase(Fixture.GetRouting(1), PrecursorPurchase, PurchaseLine);
-            SourceLocation := Fixture.GetVendor(2)."Subc. Location Code";
-        end else
-            if Variant <> 4 then
-                Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(1), PrecursorPurchase, PurchaseLine);
-        if Variant <> 4 then begin
-            Fixture.CreateVendorRoutingForward(PrecursorPurchase);
-            Fixture.FindVendorRoutingTransfer(PrecursorPurchase, Fixture.GetMainLocation().Code, false, TransferHeader);
-            if Variant = 7 then
-                Fixture.SetVendorRoutingWIPShipment(TransferHeader, 8, 8);
-            if Variant = 3 then
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, false)
-            else
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-        end;
-        Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(4), SuccessorPurchase, PurchaseLine);
-        if Variant in [3, 4] then
-            Fixture.EnsureVendorRoutingRoute(SourceLocation, SuccessorPurchase."Subc. Location Code");
-        if Variant in [5, 6, 7, 8] then
-            Fixture.MoveVendorRoutingLocation(1, Fixture.GetVendor(3)."Subc. Location Code");
-        if Variant = 3 then begin
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, Fixture.GetRouting(1)."Operation No.", SourceLocation, '');
-            Fixture.Finish();
-            exit;
-        end;
-        Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-        if Variant = 7 then
-            VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, 8)
-        else
-            VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, 12);
-        Fixture.FindVendorRoutingTransfer(SuccessorPurchase, SourceLocation, false, SuccessorTransfer);
-        if Variant in [2, 5, 6, 7, 8] then begin
-            case Variant of
-                6:
-                    Fixture.SetVendorRoutingWIPShipment(SuccessorTransfer, 4, 4);
-                7:
-                    Fixture.SetVendorRoutingWIPShipment(SuccessorTransfer, 4, 2);
-            end;
-            case Variant of
-                8:
-                    Fixture.PostVendorRoutingDirect(SuccessorTransfer, false);
-                7:
-                    begin
-                        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, false);
-                        SetVendorRoutingWIPReceipt(SuccessorTransfer, 2);
-                        LibraryWarehouse.PostTransferOrder(SuccessorTransfer, false, true);
-                    end;
-                else
-                    LibraryWarehouse.PostTransferOrder(SuccessorTransfer, true, true);
-            end;
-            if Variant >= 5 then
-                if Variant = 7 then
-                    Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), SourceLocation, false, 8)
-                else
-                    Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), SourceLocation, false, 12);
-            case Variant of
-                2:
-                    begin
-                        Fixture.CreateVendorRoutingReturn(SuccessorPurchase);
-                        Fixture.FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, TransferHeader);
-                        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-                        ExpectVendorRoutingNoCreation(SuccessorPurchase, '10', SourceLocation, '');
-                    end;
-                6:
-                    begin
-                        PostedDocument := Fixture.FindVendorRoutingPostedShipment(SuccessorTransfer."No.");
-                        ExpectVendorRoutingNoCreation(SuccessorPurchase, '10', SourceLocation, PostedDocument);
-                    end;
-                7:
-                    begin
-                        Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, 8);
-                    end;
-                else
-                    ExpectVendorRoutingNoCreation(SuccessorPurchase, '', '', '');
-            end;
-        end;
-        Fixture.VerifySelectedVendor(Fixture.GetVendor(1)."No.");
-        Fixture.VerifyVendorRoutingMasters();
-        Fixture.Finish();
-    end;
-
-    local procedure RunVendorRoutingCoverageBoundary(Variant: Integer; MovePhysicalSource: Boolean)
-    var
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PrecursorTransfer: Record "Transfer Header";
-        TransferHeader: Record "Transfer Header";
-        ReturnHeader: Record "Transfer Header";
-        SourceLocation: Code[10];
-        ExpectedOpen: Decimal;
-    begin
-        Fixture.PrepareVendorRoutingSerial(24, 24, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
-        SourceLocation := PrecursorPurchase."Subc. Location Code";
-        Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-        Fixture.FindVendorRoutingTransfer(SuccessorPurchase, SourceLocation, false, TransferHeader);
-        if Variant <= 3 then
-            Fixture.SetVendorRoutingWIPShipment(TransferHeader, 4, 4);
-        case Variant of
-            2:
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
-            3:
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-            4:
-                begin
-                    Fixture.SetVendorRoutingWIPShipment(TransferHeader, 12, 12);
-                    LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
-                    SetVendorRoutingWIPReceipt(TransferHeader, 4);
-                    LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
-                    VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, 12);
-                    Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), TransferHeader."In-Transit Code", true, 8);
-                end;
-            5, 6:
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-        end;
-        if Variant = 6 then begin
-            Fixture.CreateVendorRoutingReturn(SuccessorPurchase);
-            Fixture.FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, ReturnHeader);
-            LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
-        end;
-        // A covered request leaves the originals intact for the same check after relocation.
-        if Variant in [4, 5] then
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, '', '', '');
-        if MovePhysicalSource then begin
-            Fixture.MoveVendorRoutingLocation(2, SourceLocation);
-            Fixture.MoveVendorRoutingLocation(1, Fixture.GetVendor(3)."Subc. Location Code");
-        end;
-        if Variant in [4, 5] then
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, '', '', '')
-        else begin
-            Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-            ExpectedOpen := 12;
-            if Variant = 3 then
-                ExpectedOpen := 8;
-            VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, ExpectedOpen);
-        end;
-        case Variant of
-            3, 4:
-                Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 4);
-            5:
-                Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 12);
-            6:
-                begin
-                    Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 0);
-                    Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), SourceLocation, false, 12);
-                end;
-        end;
-        Fixture.Finish();
-    end;
-
-    local procedure RunVendorRoutingSplitBoundary(FirstQuantity: Decimal; SecondQuantity: Decimal; Ambiguous: Boolean)
-    var
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        FirstTransfer: Record "Transfer Header";
-        SecondTransfer: Record "Transfer Header";
-        SecondLocation: Record Location;
-        FirstLocation: Code[10];
-    begin
-        Fixture.CreateProduction(1, FirstQuantity + SecondQuantity);
-        FirstLocation := Fixture.GetVendor(1)."Subc. Location Code";
-        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SecondLocation);
-        Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(1), PrecursorPurchase, PurchaseLine);
-        Fixture.CreateVendorRoutingForward(PrecursorPurchase);
-        Fixture.FindVendorRoutingTransfer(PrecursorPurchase, Fixture.GetMainLocation().Code, false, FirstTransfer);
-        Fixture.SetVendorRoutingWIPShipment(FirstTransfer, FirstQuantity, FirstQuantity);
-        LibraryWarehouse.PostTransferOrder(FirstTransfer, true, true);
-        // Residual is created while the vendor still points at L1. Only this unposted residual is redirected.
-        Fixture.CreateVendorRoutingForward(PrecursorPurchase);
-        Fixture.FindVendorRoutingTransfer(PrecursorPurchase, Fixture.GetMainLocation().Code, false, SecondTransfer);
-        Fixture.SetVendorRoutingWIPShipment(SecondTransfer, SecondQuantity, SecondQuantity);
-        Fixture.EnsureVendorRoutingRoute(Fixture.GetMainLocation().Code, SecondLocation.Code);
-        SecondTransfer.SetHideValidationDialog(true);
-        SecondTransfer.Validate("Transfer-to Code", SecondLocation.Code);
-        SecondTransfer.Modify(true);
-        Fixture.MoveVendorRoutingLocation(1, SecondLocation.Code);
-        LibraryWarehouse.PostTransferOrder(SecondTransfer, true, true);
-        Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), FirstLocation, false, FirstQuantity);
-        Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), SecondLocation.Code, false, SecondQuantity);
-        Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(4), SuccessorPurchase, PurchaseLine);
-        if PurchaseLine.Quantity <> 12 then begin
-            PurchaseLine.Validate(Quantity, 12);
-            PurchaseLine.Modify(true);
-        end;
-        if Ambiguous then
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, '10', FirstLocation, '')
-        else begin
-            Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-            VerifyVendorRoutingTuple(SuccessorPurchase, '10', FirstLocation, 4);
-            VerifyVendorRoutingTuple(SuccessorPurchase, '10', SecondLocation.Code, 8);
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, '', '', '');
-        end;
-        Fixture.Finish();
-    end;
-
-    local procedure RunVendorRoutingParallelBoundary(Variant: Integer)
-    var
-        PrecursorPurchase: Record "Purchase Header";
-        SuccessorPurchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        TransferHeader: Record "Transfer Header";
-        Line: Record "Transfer Line";
-        Predecessor: Record "Prod. Order Routing Line";
-        Source20: Code[10];
-        Source30: Code[10];
-        Company20: Boolean;
-        i: Integer;
-        BeforeState: Text;
-    begin
-        Fixture.CreateProduction(2, 12);
-        Company20 := Variant in [1, 6, 7, 9];
-        Source20 := Fixture.GetVendor(1)."Subc. Location Code";
-        Source30 := Fixture.GetVendor(5)."Subc. Location Code";
-        if Variant = 4 then begin
-            Fixture.MoveVendorRoutingLocation(5, Source20);
-            Source30 := Source20;
-        end;
-        // All strict component/supply/refresh and selected purchase creation occur before any supported blank location.
-        Fixture.CreateVendorRoutingPurchase(Fixture.GetRouting(4), SuccessorPurchase, PurchaseLine);
-        for i := 1 to 2 do begin
-            if i = 1 then
-                Predecessor := Fixture.GetRouting(1)
-            else
-                Predecessor := Fixture.GetRouting(3);
-            if not ((i = 1) and Company20) and (Variant <> 9) then begin
-                Fixture.CreateVendorRoutingPurchase(Predecessor, PrecursorPurchase, PurchaseLine);
-                Fixture.CreateVendorRoutingForward(PrecursorPurchase);
-                Fixture.FindVendorRoutingTransfer(PrecursorPurchase, Fixture.GetMainLocation().Code, false, TransferHeader);
-                LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-            end;
-        end;
-        if Company20 then begin
-            Fixture.MoveVendorRoutingLocation(1, '');
-            Source20 := Fixture.GetMainLocation().Code;
-        end;
-        if Variant = 9 then begin
-            Fixture.MoveVendorRoutingLocation(5, '');
-            Source30 := Fixture.GetMainLocation().Code;
-        end;
-        Fixture.EnableParallelWIPTransfer();
-        Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-        if Variant = 1 then begin
-            VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 12);
-            VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 12);
-            Fixture.Finish();
-            exit;
-        end;
-        Line.SetRange("Subc. Purch. Order No.", SuccessorPurchase."No.");
-#pragma warning disable AA0210 // This fixture's selected purchase bounds the WIP originals.
-        Line.SetRange("Transfer WIP Item", true);
-#pragma warning restore AA0210
-        Line.SetRange("Derived From Line No.", 0);
-        Line.FindSet();
-        repeat
-            if Line."Prev. Operation No." = '20' then begin
-                Line.Validate(Quantity, 4);
-                Line.Modify(true);
-            end else
-                if Variant in [5, 7] then begin
-                    Line.Validate(Quantity, 12);
-                    Line.Modify(true);
-                end else
-                    if Variant = 8 then begin
-                        Line.Validate(Quantity, 4);
-                        Line.Modify(true);
-                    end else
-                        Line.Delete(true);
-        until Line.Next() = 0;
-        if Variant in [3, 4, 5, 6, 7] then begin
-            // Real registrations keep physical P30 (and P20 when applicable) debit-backed after divergence.
-            Fixture.MoveVendorRoutingLocation(2, Source30);
-            if not Company20 then
-                Fixture.MoveVendorRoutingLocation(3, Source20);
-            if not Company20 then
-                Fixture.MoveVendorRoutingLocation(1, Fixture.GetEastCode());
-            Fixture.MoveVendorRoutingLocation(5, Fixture.GetWestCode());
-        end;
-        if Variant = 8 then begin
-            Fixture.MoveVendorRoutingLocation(1, Fixture.GetEastCode());
-            Fixture.MoveVendorRoutingLocation(5, Fixture.GetWestCode());
-        end;
-        if Variant in [5, 7, 8, 9] then begin
-            TransferHeader.Reset();
-            TransferHeader.SetRange("Subcontr. Purch. Order No.", SuccessorPurchase."No.");
-            TransferHeader.SetRange("Subc. Return Order", false);
-            TransferHeader.FindSet();
-            repeat
-                Line.Reset();
-                Line.SetRange("Document No.", TransferHeader."No.");
-                if not Line.IsEmpty() then begin
-#pragma warning disable AA0210 // The transfer document bounds this WIP check.
-                    Line.SetRange("Transfer WIP Item", true);
-#pragma warning restore AA0210
-                    if (Variant = 5) and not Line.IsEmpty() then
-                        Fixture.PostVendorRoutingDirect(TransferHeader, true)
-                    else
-                        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
-                end;
-            until TransferHeader.Next() = 0;
-        end;
-        if Variant = 8 then begin
-            BeforeState := Fixture.VendorRoutingArtifactState();
-            ExpectVendorRoutingNoCreation(SuccessorPurchase, '40', Source20, '');
-            Assert.AreEqual(BeforeState, Fixture.VendorRoutingArtifactState(), 'Two unknown expanded histories must not be allocated heuristically.');
-        end else begin
-            Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-            case Variant of
-                2:
-                    begin
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 16);
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 12);
-                    end;
-                3, 4, 6:
-                    begin
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 12);
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 12);
-                    end;
-                5, 7:
-                    begin
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 8);
-                        VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 0);
-                        Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 16);
-                        if Company20 then
-                            Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), Fixture.GetMainLocation().Code, false, 0);
-                    end;
-                9:
-                    VerifyVendorRoutingTuple(SuccessorPurchase, '20', Fixture.GetMainLocation().Code, 8);
-            end;
-        end;
-        Fixture.Finish();
+        Fixture.VerifyVendorRoutingNoCreation(BeforeState, EvidenceOperation, EvidenceLocation, EvidenceDocument);
     end;
 
     [ConfirmHandler]
