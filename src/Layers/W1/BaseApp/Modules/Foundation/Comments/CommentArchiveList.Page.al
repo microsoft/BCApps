@@ -11,7 +11,7 @@ page 5184 "Comment Archive List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment Archive List';
+    AboutTitle = 'About Archived Comments';
     AboutText = 'View comments archived together with archived project versions, including the comment date and code.';
     SourceTable = "Comment Line Archive";
 
