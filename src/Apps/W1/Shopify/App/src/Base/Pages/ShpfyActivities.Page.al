@@ -51,6 +51,20 @@ page 30100 "Shpfy Activities"
                     DrillDownPageId = "Shpfy Orders";
                     ToolTip = 'Specifies the number of imported orders that aren''t processed.';
                 }
+                field("Refunds on Hold"; Rec."Refunds on Hold")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the number of unprocessed Shopify refunds on hold. Choose the number to review them.';
+
+                    trigger OnDrillDown()
+                    var
+                        RefundHeader: Record "Shpfy Refund Header";
+                    begin
+                        RefundHeader.SetRange("On Hold", true);
+                        RefundHeader.SetRange("Is Processed", false);
+                        Page.Run(Page::"Shpfy Refunds", RefundHeader);
+                    end;
+                }
                 field(UnprocessedShipment; Rec."Unprocessed Shipments")
                 {
                     ApplicationArea = All;
@@ -173,6 +187,24 @@ page 30100 "Shpfy Activities"
             APIErrorsStyleTxt := 'Favorable';
     end;
 
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        Cue: Record "Shpfy Cue";
+        Shop: Record "Shpfy Shop";
+    begin
+        if Shop.IsEmpty() then
+            exit(false);
+
+        if not Cue.Get() then
+            if Cue.WritePermission then begin
+                Cue.Init();
+                Cue.Insert();
+                Commit();
+            end;
+
+        exit(Rec.Find(Which));
+    end;
+
     trigger OnOpenPage()
     var
         Shop: Record "Shpfy Shop";
@@ -181,13 +213,6 @@ page 30100 "Shpfy Activities"
         ApiVersionExpiryDateTime: DateTime;
     begin
         Rec.Reset();
-        if not Rec.Get() then
-            if Rec.WritePermission then begin
-                Rec.Init();
-                Rec.Insert();
-                Commit();
-            end;
-
         Shop.SetRange(Enabled, true);
         if Shop.FindFirst() then begin
             ApiVersion := CommunicationMgt.GetApiVersion();
