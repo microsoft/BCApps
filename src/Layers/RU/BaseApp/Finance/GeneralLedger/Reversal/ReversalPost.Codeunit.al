@@ -28,7 +28,7 @@ codeunit 179 "Reversal-Post"
         GenJnlPostReverse: Codeunit "Gen. Jnl.-Post Reverse";
         Txt: Text[1024];
         WarningText: Text[250];
-        Number: Integer;
+        Number: BigInteger;
         Handled: Boolean;
         VATAllocOnCost: Boolean;
     begin
@@ -133,8 +133,8 @@ codeunit 179 "Reversal-Post"
     var
         ReversalEntry: Record "Reversal Entry";
         TempGLReg: Record "G/L Register" temporary;
-        FromRegNo: Integer;
-        ToRegNo: Integer;
+        FromRegNo: BigInteger;
+        ToRegNo: BigInteger;
         PrintRegister: Boolean;
         HideDialog: Boolean;
 
@@ -206,7 +206,7 @@ codeunit 179 "Reversal-Post"
     /// <param name="ReversalEntry">Reversal entry record being deleted</param>
     /// <param name="Number">Transaction or register number being reversed</param>
     [IntegrationEvent(false, false)]
-    local procedure OnRunOnBeforeDeleteAll(var ReversalEntry: Record "Reversal Entry"; Number: Integer)
+    local procedure OnRunOnBeforeDeleteAll(var ReversalEntry: Record "Reversal Entry"; Number: BigInteger)
     begin
     end;
 
