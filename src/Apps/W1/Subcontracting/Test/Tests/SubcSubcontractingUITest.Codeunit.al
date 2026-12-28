@@ -7679,10 +7679,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ItemNoOriginPurchLine: Code[20];
         PurchOrder: TestPage "Purchase Order";
     begin
-        // [SCENARIO] Create Production Order from Purchase Order from scratch and test Quantity synchronization
+        // [SCENARIO] Changing quantity in the original purchase unit synchronizes production in base units.
         Initialize();
 
-        // [GIVEN] Create Item for Production include Routing and Prod. BOM
+        // [GIVEN] A purchase order for two units of three pieces each.
         SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
         UpdateDefaultCommonWorkCenter(WorkCenter."No.");
         LibraryManufacturing.CreateRoutingLink(RoutingLink);
@@ -7694,18 +7694,19 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Vendor."Subc. Location Code" := Location2.Code;
         Vendor.Modify();
         LibraryPurchase.CreatePurchaseOrderWithLocation(PurchaseHeader, Vendor."No.", Location.Code);
-        LibraryPurchase.CreatePurchaseLine(PurchLine, PurchaseHeader, "Purchase Line Type"::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandInt(100));
+        LibraryPurchase.CreatePurchaseLine(PurchLine, PurchaseHeader, "Purchase Line Type"::Item, LibraryInventory.CreateItemNo(), 2);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUOM, PurchLine."No.", 3);
+        PurchLine.Validate("Unit of Measure Code", ItemUOM.Code);
         PurchLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(1, 100, 2));
         ItemNoOriginPurchLine := PurchLine."No.";
         PurchLine.Modify(true);
 
-        // [WHEN] Create Prod Order from scratch
+        // [GIVEN] The wizard has linked the purchase line to a production order.
         Commit();
         PurchOrder.OpenEdit();
         PurchOrder.GoToRecord(PurchaseHeader);
         PurchOrder.PurchLines."Subc. CreateProdOrder".Invoke();
 
-        // [THEN]
         PurchLine.Reset();
         PurchLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchLine.SetRange("Document No.", PurchaseHeader."No.");
@@ -7715,20 +7716,19 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         PurchLine.FindFirst();
         PurchLine.TestField("Prod. Order No.");
 
+        // [WHEN] The purchase quantity increases to four in the original unit.
         PurchLine2.Get(PurchLine."Document Type", PurchLine."Document No.", PurchLine."Line No.");
-
-        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUOM, PurchLine."No.", 3);
-        PurchLine2.Validate("Unit of Measure Code", ItemUOM.Code);
+        PurchLine2.Validate(Quantity, 4);
         PurchLine2.Modify();
         SynchMgmt.SynchronizeQuantity(PurchLine2, PurchLine);
 
+        // [THEN] The purchase unit is unchanged and production requires twelve pieces.
+        PurchLine.FindFirst();
+        Assert.AreEqual(ItemUOM.Code, PurchLine."Unit of Measure Code", 'The original purchase unit must be retained.');
         ProdOrder.Get("Production Order Status"::Released, PurchLine."Prod. Order No.");
-        Assert.AreEqual(PurchLine.Quantity * 3, ProdOrder.Quantity, 'Quantity of Prod. Order must be equal to Quantity of Purchase Line');
+        Assert.AreEqual(12, ProdOrder.Quantity, 'Production quantity must be expressed in base units.');
 
         // [TEARDOWN]
-        PurchLine.SetRange("No.", ItemNoOriginPurchLine);
-        PurchLine.FindFirst();
-        ProdOrder.Get("Production Order Status"::Released, PurchLine."Prod. Order No.");
         PurchLine."Prod. Order No." := '';
         PurchLine.Modify();
         ProdOrder.Delete(true);

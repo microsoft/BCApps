@@ -1648,9 +1648,12 @@ codeunit 140003 "Subc. Wiz. General Test"
     begin
         CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-        PurchaseHeader."Currency Code" := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 3, 3);
+        PurchaseHeader."Posting Date" := WorkDate();
+        PurchaseHeader."Currency Code" := LibraryERM.CreateCurrencyWithExchangeRate(PurchaseHeader."Posting Date", 3, 3);
         PurchaseHeader."Currency Factor" := 2;
         PurchaseHeader.Modify(true);
+        // The first exchange rate is available on the posting date, not on the order date.
+        PurchaseLine."Order Date" := PurchaseHeader."Posting Date" - 1;
         PurchaseLine."Currency Code" := PurchaseHeader."Currency Code";
         PurchaseLine.Modify(true);
         PurchaseLine.Get(PurchaseLine.RecordId());
