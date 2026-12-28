@@ -184,17 +184,19 @@ codeunit 20583 "Subc. Prod. Def. Subscriber"
     local procedure OnBeforeModifyProdOrderRoutingLineFromTemp(var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary)
     var
         SubcPriceManagement: Codeunit "Subc. Price Management";
+        IsPurchaseOperation: Boolean;
     begin
         // The purchase vendor prices the routing but supplies only the operation linked to this purchase.
         ProdOrderRoutingLine."Vendor No. Subc. Price" := SubcontractingPurchaseLine."Buy-from Vendor No.";
-        if ProdOrderRoutingLine."Operation No." = PurchaseOperationNo then
+        IsPurchaseOperation := ProdOrderRoutingLine."Operation No." = PurchaseOperationNo;
+        if IsPurchaseOperation then
             ProdOrderRoutingLine."Subc. Subcontractor No." := SubcontractingPurchaseLine."Buy-from Vendor No.";
         ProdOrderRoutingLine."Standard Task Code" := TempProdOrderRoutingLine."Standard Task Code";
         ProdOrderRoutingLine."Transfer WIP Item" := TempProdOrderRoutingLine."Transfer WIP Item";
         ProdOrderRoutingLine."Transfer Description" := TempProdOrderRoutingLine."Transfer Description";
         ProdOrderRoutingLine."Transfer Description 2" := TempProdOrderRoutingLine."Transfer Description 2";
         if ProdOrderRoutingLine.GetEffectiveSubcontractorNo() <> '' then
-            SubcPriceManagement.GetSubcPriceList(ProdOrderRoutingLine);
+            SubcPriceManagement.GetSubcPriceList(ProdOrderRoutingLine, IsPurchaseOperation);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Temp Prod. Order Comp. List", 'OnBeforeRestoreTransferLocation', '', false, false)]
