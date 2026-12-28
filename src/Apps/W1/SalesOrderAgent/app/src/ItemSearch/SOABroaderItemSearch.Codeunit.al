@@ -55,7 +55,7 @@ codeunit 4596 "SOA Broader Item Search"
         BroaderItemSearchFailedErr: Label 'Broader item search failed. Status code: %1.', Comment = '%1 = status code of the AI operation.';
     begin
         // Generate OpenAI Completion
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT6ChatLatest());
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"Sales Order Agent");
 
         AOAIChatCompletionParams.SetMaxTokens(MaxTokens());
