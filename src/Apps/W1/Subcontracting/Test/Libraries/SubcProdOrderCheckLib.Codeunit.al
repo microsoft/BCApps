@@ -363,7 +363,6 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         ProductionBOMLine: Record "Production BOM Line";
         LineNo: Integer;
     begin
-        // Create temporary Production Order Components based on BOM Version lines
         TempProdOrderComponent.Reset();
         if TempProdOrderComponent.FindLast() then
             LineNo := TempProdOrderComponent."Line No."

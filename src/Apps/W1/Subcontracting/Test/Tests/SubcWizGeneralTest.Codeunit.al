@@ -59,6 +59,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibraryWarehouse: Codeunit "Library - Warehouse";
         IsInitialized: Boolean;
         WizardFinishedSuccessfully: Boolean;
+        WholeBoxIncrementErr: Label 'increments of 1 %1', Comment = '%1 = purchase unit of measure code';
 
     [Test]
     [HandlerFunctions('HandleProductionDefinitionWizard')]
@@ -1349,7 +1350,7 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     [Test]
-    procedure WorksheetChangesWizardPurchaseInBoxes()
+    procedure WorksheetCalculateAndCarryOutWizardPurchaseInBoxesFlow()
     var
         PurchaseLine: Record "Purchase Line";
         ReqWkshTemplate: Record "Req. Wksh. Template";
@@ -1357,7 +1358,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         RequisitionWkshName: Record "Requisition Wksh. Name";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Worksheet carry-out adds two pieces as a fifth of a box.
+        // [SCENARIO] Worksheet calculation and carry-out both express the additional two pieces as a fifth of a box.
         Initialize();
 
         // [GIVEN] Production needs 22 pieces and the purchase permits tenths of a box.
@@ -1399,7 +1400,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         asserterror SubcontractingMgmtLibrary.CalculateSubcontracts(RequisitionWkshName, PurchaseLine."Work Center No.");
 
         // [THEN] The error explains the required increment and the order stays at two boxes.
-        Assert.ExpectedError(StrSubstNo('increments of 1 %1', PurchaseLine."Unit of Measure Code"));
+        Assert.ExpectedError(StrSubstNo(WholeBoxIncrementErr, PurchaseLine."Unit of Measure Code"));
         Assert.ExpectedErrorCode('Dialog');
         VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2, 22);
         LibraryVariableStorage.AssertEmpty();
@@ -1446,7 +1447,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         asserterror SubcPurchaseOrderCreator.CreateSubcontractingPurchaseOrderFromRoutingLine(ProdOrderRoutingLine);
 
         // [THEN] The error explains the required increment and the order stays at two boxes.
-        Assert.ExpectedError(StrSubstNo('increments of 1 %1', PurchaseLine."Unit of Measure Code"));
+        Assert.ExpectedError(StrSubstNo(WholeBoxIncrementErr, PurchaseLine."Unit of Measure Code"));
         Assert.ExpectedErrorCode('Dialog');
         VerifyBoxQuantity(PurchaseLine, PurchaseLine."Unit of Measure Code", 2, 22);
         LibraryVariableStorage.AssertEmpty();
