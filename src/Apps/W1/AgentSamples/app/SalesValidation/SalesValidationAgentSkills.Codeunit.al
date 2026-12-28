@@ -85,9 +85,13 @@ codeunit 4451 "Sales Validation Agent Skills"
     local procedure EnsureSkill(SkillCode: Code[100]; Title: Text[250]; Description: Text[2048]; ResourcePath: Text; Active: Boolean): Code[100]
     var
         CustomAgentSampleSkill: Codeunit "Custom Agent Sample Skill";
+        ContentVersion: Text[50];
     begin
+        ContentVersion := SkillVersionTok;
+        if SkillCode = HighValueSkillIdTok then
+            ContentVersion := HighValueSkillVersionTok;
         if not CustomAgentSampleSkill.SkillExists(SkillCode) then
-            CustomAgentSampleSkill.EnsureSkill(SkillCode, Title, Description, GetSkillContent(ResourcePath), SkillVersionTok, Active);
+            CustomAgentSampleSkill.EnsureSkill(SkillCode, Title, Description, GetSkillContent(ResourcePath), ContentVersion, Active);
         exit(SkillCode);
     end;
 
@@ -116,6 +120,7 @@ codeunit 4451 "Sales Validation Agent Skills"
     var
         BusinessSkillsInstructionsResourceTok: Label 'SalesValidation/BusinessSkillsInstructions.md', Locked = true;
         SkillVersionTok: Label 'v1', Locked = true;
+        HighValueSkillVersionTok: Label 'v2', Locked = true;
         WorkflowSkillIdTok: Label 'SVAL-WORKFLOW', Locked = true;
         NoPartialSkillIdTok: Label 'SVAL-NOPARTIAL', Locked = true;
         RequiredReferenceSkillIdTok: Label 'SVAL-REFERENCE', Locked = true;

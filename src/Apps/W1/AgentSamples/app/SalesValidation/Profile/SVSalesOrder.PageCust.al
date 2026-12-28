@@ -37,6 +37,10 @@ pagecustomization SVSalesOrder customizes "Sales Order"
         {
             Visible = true;
         }
+        modify(SVUsesLocalCurrency)
+        {
+            Visible = true;
+        }
         modify("Shipping and Billing")
         {
             Visible = true;

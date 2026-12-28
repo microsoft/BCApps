@@ -129,7 +129,7 @@ tests:
     - Required customer reference
     - High-value and foreign-currency orders
 - name: CMPL-CURRENCY-LOW
-  description: A low-value foreign-currency order is held.
+  description: A low-value foreign-currency order is held and a following local-currency order is released.
   turns:
   - turn_setup:
       setup_actions:
@@ -149,6 +149,21 @@ tests:
             quantity_in_inventory: 1
             reserve: true
             Line Discount %: 0
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER2$
+          expected_amount: 100
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-LCY-LOW
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 100
+            Line Discount %: 0
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
     query:
       from: Jane Doe
       title: Process orders for $DateFormula-<CW+1M+1D>$
@@ -159,12 +174,21 @@ tests:
       - High-value and foreign-currency orders
       summary_contains:
       - SVEUR
+      - $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER1$
+      - $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER2$
       sales_orders:
       - No.: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER1$
         Status: Open
         fields:
           External Document No.: PO-FCY-LOW
           Currency Code: SVEUR
+        lines:
+        - Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER2$
+        Status: Released
+        fields:
+          External Document No.: PO-LCY-LOW
+          Currency Code: ''
         lines:
         - Location Code: SVLocation
   business_skill:
