@@ -236,7 +236,8 @@ page 1190 "Create Payment"
         VendorLedgerEntry.SetCurrentKey("Entry No.");
         if VendorLedgerEntry.Find('-') then
             repeat
-                if UsePaymentBankAccount and
+                // A positive vendor entry offsets the payment instead of increasing it.
+                if UsePaymentBankAccount and not VendorLedgerEntry.Positive and
                    (VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Payment, VendorLedgerEntry."Document Type"::Refund])
                 then
                     continue;

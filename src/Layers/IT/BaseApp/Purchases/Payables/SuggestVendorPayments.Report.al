@@ -652,7 +652,8 @@ report 393 "Suggest Vendor Payments"
         if SkipExportedPayments then
             VendLedgEntry.SetRange("Exported to Payment File", false);
         VendLedgEntry.SetRange("On Hold", '');
-        if SummarizeByBankAccount() then
+        // Keep unapplied payments as offsets, but never generate a payment for a refund.
+        if SummarizeByBankAccount() and not Positive then
             VendLedgEntry.SetFilter("Document Type", '<>%1&<>%2', VendLedgEntry."Document Type"::Payment, VendLedgEntry."Document Type"::Refund);
         SetVendorFilters(VendLedgEntry, Vendor);
         OnGetVendLedgEntriesOnAfterVendLedgEntrySetFilters(VendLedgEntry, Vendor, PostingDate, LastDueDateToPayReq, Positive, Future);

@@ -1097,12 +1097,30 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [SCENARIO 665597] An open refund cannot consume the 100 available for an invoice on the same account.
         Initialize();
         VendorNo := CreateVendorWithBankAccounts();
-        PostVendorRefund(VendorNo);
+        PostUnappliedPaymentOrRefund(VendorNo, "Gen. Journal Document Type"::Refund, 'REF1', -20);
         PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
 
         SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 100, '');
 
         VerifyOnlyInvoiceIsPaid(GenJournalLine, VendorNo);
+    end;
+
+    [Test]
+    procedure SummarizedUnappliedPaymentOffsetsInvoice()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An earlier payment of 80 to the same account leaves only 20 to pay.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostUnappliedPaymentOrRefund(VendorNo, "Gen. Journal Document Type"::Payment, 'PMT1', 80);
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        VerifyPaymentOffset(GenJournalLine);
     end;
 
     [Test]
@@ -1285,11 +1303,31 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Initialize();
         VendorNo := CreateVendorWithBankAccounts();
         PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
-        PostVendorRefund(VendorNo);
+        PostUnappliedPaymentOrRefund(VendorNo, "Gen. Journal Document Type"::Refund, 'REF1', -20);
 
         CreatePaymentForVendor(GenJournalLine, VendorNo);
 
         VerifyOnlyInvoiceIsPaid(GenJournalLine, VendorNo);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreatePaymentHandler')]
+    procedure CreatePaymentNetsSelectedPaymentAgainstInvoice()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A payment selected after an invoice also reduces the amount to pay.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+        PostUnappliedPaymentOrRefund(VendorNo, "Gen. Journal Document Type"::Payment, 'PMT1', 80);
+
+        CreatePaymentForVendor(GenJournalLine, VendorNo);
+
+        VerifyPaymentOffset(GenJournalLine);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1930,16 +1968,26 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         PostVendorEntry(VendorNo, 'INV2', 500, '', CurrencyCode);
     end;
 
-    local procedure PostVendorRefund(VendorNo: Code[20])
+    local procedure PostUnappliedPaymentOrRefund(VendorNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; ExternalDocumentNo: Code[35]; Amount: Decimal)
     var
         GenJournalLine: Record "Gen. Journal Line";
         LibraryJournals: Codeunit "Library - Journals";
     begin
-        LibraryJournals.CreateGenJournalLineWithBatch(GenJournalLine, GenJournalLine."Document Type"::Refund, GenJournalLine."Account Type"::Vendor, VendorNo, -20);
-        GenJournalLine.Validate("External Document No.", 'REF1');
+        LibraryJournals.CreateGenJournalLineWithBatch(GenJournalLine, DocumentType, GenJournalLine."Account Type"::Vendor, VendorNo, Amount);
+        GenJournalLine.Validate("External Document No.", ExternalDocumentNo);
         GenJournalLine.Validate("Recipient Bank Account", 'BANK2');
         GenJournalLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure VerifyPaymentOffset(var GenJournalLine: Record "Gen. Journal Line")
+    begin
+        Assert.RecordCount(GenJournalLine, 1);
+        GenJournalLine.FindFirst();
+        GenJournalLine.TestField(Amount, 20);
+        GenJournalLine.TestField("Recipient Bank Account", 'BANK2');
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyApplication(GenJournalLine, 'PMT1');
     end;
 
     local procedure VerifyOnlyInvoiceIsPaid(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20])
