@@ -5,6 +5,9 @@
 namespace Microsoft.Purchases.Payables;
 
 using Microsoft.Purchases.History;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 using Microsoft.Sales.Receivables;
 
 codeunit 113 "Vend. Entry-Edit"
@@ -23,6 +26,7 @@ codeunit 113 "Vend. Entry-Edit"
         LedgEntryTrackChanges: Codeunit "Ledg. Entry-Track Changes";
         IsHandled: Boolean;
         PurchInvHeaderFound: Boolean;
+        OldRecipientBankAccount: Code[20];
     begin
         IsHandled := false;
         OnBeforeOnRun(Rec, VendLedgEntry, DtldVendLedgEntry, IsHandled);
@@ -35,6 +39,7 @@ codeunit 113 "Vend. Entry-Edit"
         VendLedgEntry := Rec;
         VendLedgEntry.LockTable();
         VendLedgEntry.Find();
+        OldRecipientBankAccount := VendLedgEntry."Recipient Bank Account";
         VendLedgEntry."On Hold" := Rec."On Hold";
         if LogFieldChanged(VendLedgEntry, Rec) then
             BindSubscription(LedgEntryTrackChanges);
@@ -75,7 +80,7 @@ codeunit 113 "Vend. Entry-Edit"
         OnRunOnAfterVendLedgEntryMofidy(VendLedgEntry);
 #endif
         if PurchInvHeaderFound then
-            UpdatePurchInvHeader(PurchInvHeader, VendLedgEntry);
+            UpdatePurchInvHeader(PurchInvHeader, VendLedgEntry, OldRecipientBankAccount);
         Rec := VendLedgEntry;
     end;
 
@@ -96,8 +101,11 @@ codeunit 113 "Vend. Entry-Edit"
         exit(PurchInvHeader."Vendor Ledger Entry No." = VendorLedgerEntry."Entry No.");
     end;
 
-    local procedure UpdatePurchInvHeader(var PurchInvHeader: Record "Purch. Inv. Header"; UpdatePurchaseInvoiceVendLedgEntry: Record "Vendor Ledger Entry")
+    local procedure UpdatePurchInvHeader(var PurchInvHeader: Record "Purch. Inv. Header"; UpdatePurchaseInvoiceVendLedgEntry: Record "Vendor Ledger Entry"; OldRecipientBankAccount: Code[20])
     var
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -107,6 +115,11 @@ codeunit 113 "Vend. Entry-Edit"
 
         PurchInvHeader."Payment Reference" := UpdatePurchaseInvoiceVendLedgEntry."Payment Reference";
         PurchInvHeader."Payment Method Code" := UpdatePurchaseInvoiceVendLedgEntry."Payment Method Code";
+        if OldRecipientBankAccount <> UpdatePurchaseInvoiceVendLedgEntry."Recipient Bank Account" then
+#if not CLEAN30
+            if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                PurchInvHeader."Vendor Bank Account Code" := UpdatePurchaseInvoiceVendLedgEntry."Recipient Bank Account";
         PurchInvHeader."Creditor No." := UpdatePurchaseInvoiceVendLedgEntry."Creditor No.";
         PurchInvHeader."Posting Description" := UpdatePurchaseInvoiceVendLedgEntry.Description;
         PurchInvHeader."Dispute Status" := UpdatePurchaseInvoiceVendLedgEntry."Dispute Status";

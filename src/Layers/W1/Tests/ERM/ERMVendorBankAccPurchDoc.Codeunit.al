@@ -1251,6 +1251,124 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 #endif
 
+    [Test]
+    [HandlerFunctions('UpdatePostedInvoiceAccountHandler')]
+    procedure PostedInvoiceUpdateSyncsVLE()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PostedPurchaseInvoice: TestPage "Posted Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Updating only the bank account on a posted invoice also changes its open entry.
+        Initialize();
+
+        // [GIVEN] A posted invoice for BANK1.
+        PostInvoiceWithBankAccount(PurchInvHeader, 'BANK1');
+        PostedPurchaseInvoice.OpenView();
+        PostedPurchaseInvoice.GoToRecord(PurchInvHeader);
+
+        // [WHEN] Choose BANK2 in Update Document.
+        PostedPurchaseInvoice."Update Document".Invoke();
+        PostedPurchaseInvoice.Close();
+
+        // [THEN] Both records identify BANK2.
+        VerifyPostedInvoiceAccount(PurchInvHeader, 'BANK2');
+    end;
+
+    [Test]
+    procedure VendEntryEditSyncsPostedInvoice()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Changing the recipient on a ledger entry updates its posted invoice.
+        Initialize();
+
+        // [GIVEN] The invoice and its open ledger entry use BANK1.
+        PostInvoiceWithBankAccount(PurchInvHeader, 'BANK1');
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+
+        // [WHEN] Change the entry to BANK2.
+        VendorLedgerEntry.Validate("Recipient Bank Account", 'BANK2');
+        Codeunit.Run(Codeunit::"Vend. Entry-Edit", VendorLedgerEntry);
+
+        // [THEN] The posted invoice reflects the ledger change.
+        VerifyPostedInvoiceAccount(PurchInvHeader, 'BANK2');
+    end;
+
+    [Test]
+    procedure UnrelatedPostedEditKeepsEntryAccount()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An unrelated edit must not replace a pre-existing payment destination.
+        Initialize();
+
+        // [GIVEN] An invoice without a selected account whose entry already has BANK2.
+        PostInvoiceWithBankAccount(PurchInvHeader, '');
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        VendorLedgerEntry.Validate("Recipient Bank Account", 'BANK2');
+        VendorLedgerEntry.Modify();
+
+        // [WHEN] Change only the posting description.
+        PurchInvHeader."Posting Description" := 'Updated';
+        Codeunit.Run(Codeunit::"Purch. Inv. Header - Edit", PurchInvHeader);
+
+        // [THEN] The entry retains its recipient.
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.FieldCaption("Recipient Bank Account"));
+    end;
+
+    [Test]
+    procedure DeleteBankAccountUsedOnOpenDocFails()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A selected bank account cannot be deleted while a purchase document uses it.
+        Initialize();
+
+        // [GIVEN] V's BANK2 is selected on an unposted invoice.
+        CreateInvoiceWithSelectedAccount(PurchaseHeader);
+        VendorBankAccount.Get(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+
+        // [WHEN] Try deleting that account.
+        asserterror VendorBankAccount.Delete(true);
+
+        // [THEN] The open document prevents deletion.
+        Assert.ExpectedError('You cannot delete this bank account because it is used on one or more purchase documents.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+#if not CLEAN30
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure DeleteBankAccountKeyOffAllowed()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The hidden W1 account does not block deletion when the feature is disabled.
+        Initialize();
+
+        // [GIVEN] An unposted invoice with the W1 field populated but ignored.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+        CreateInvoiceWithSelectedAccount(PurchaseHeader);
+        VendorBankAccount.Get(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+
+        // [WHEN] Delete BANK2.
+        VendorBankAccount.Delete(true);
+
+        // [THEN] The account is gone.
+        Assert.IsFalse(VendorBankAccount.Get(PurchaseHeader."Pay-to Vendor No.", 'BANK2'), 'The account was not deleted.');
+    end;
+#endif
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -1267,6 +1385,25 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     begin
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
         SelectBankAccount(PurchaseHeader, 'BANK2');
+    end;
+
+    local procedure PostInvoiceWithBankAccount(var PurchInvHeader: Record "Purch. Inv. Header"; AccountCode: Code[20])
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, CreateVendorWithBankAccounts());
+        SelectBankAccount(PurchaseHeader, AccountCode);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+    end;
+
+    local procedure VerifyPostedInvoiceAccount(PurchInvHeader: Record "Purch. Inv. Header"; ExpectedAccount: Code[20])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        PurchInvHeader.Get(PurchInvHeader."No.");
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual(ExpectedAccount, PurchInvHeader."Vendor Bank Account Code", PurchInvHeader.TableCaption());
+        Assert.AreEqual(ExpectedAccount, VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.TableCaption());
     end;
 
     local procedure CreatePrepaymentOrder(var PurchaseHeader: Record "Purchase Header")
@@ -1677,6 +1814,13 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         SuggestVendorPayments.BalAccountType.SetValue("Gen. Journal Account Type"::"Bank Account".AsInteger());
         SuggestVendorPayments.BankPaymentType.SetValue("Bank Payment Type"::"Electronic Payment".AsInteger());
         SuggestVendorPayments.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure UpdatePostedInvoiceAccountHandler(var PostedPurchInvoiceUpdate: TestPage "Posted Purch. Invoice - Update")
+    begin
+        PostedPurchInvoiceUpdate."Vendor Bank Account Code".SetValue('BANK2');
+        PostedPurchInvoiceUpdate.OK().Invoke();
     end;
 
     [SendNotificationHandler]

@@ -8,6 +8,7 @@ using Microsoft.Bank.Setup;
 using Microsoft.Finance.Currency;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using System.Automation;
 using System.Email;
@@ -340,6 +341,10 @@ table 288 "Vendor Bank Account"
 
     trigger OnDelete()
     var
+        PurchaseHeader: Record "Purchase Header";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         ApprovalsMgmt.OnCancelVendorBankAccountApprovalRequest(Rec);
@@ -350,6 +355,16 @@ table 288 "Vendor Bank Account"
         OnDeleteOnAfterSetFilters(Rec, VendorLedgerEntry);
         if not VendorLedgerEntry.IsEmpty() then
             Error(BankAccDeleteErr);
+#if not CLEAN30
+        if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then begin
+#endif
+            PurchaseHeader.SetRange("Pay-to Vendor No.", "Vendor No.");
+            PurchaseHeader.SetRange("Vendor Bank Account Code", Code);
+            if not PurchaseHeader.IsEmpty() then
+                Error(BankAccUsedOnPurchDocErr);
+#if not CLEAN30
+        end;
+#endif
         if Vendor.Get("Vendor No.") and (Vendor."Preferred Bank Account Code" = Code) then begin
             Vendor."Preferred Bank Account Code" := '';
             Vendor.Modify();
@@ -379,6 +394,7 @@ table 288 "Vendor Bank Account"
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         BankAccIdentifierIsEmptyErr: Label 'You must specify either a Bank Account No. or an IBAN.';
         BankAccDeleteErr: Label 'You cannot delete this bank account because it is associated with one or more open ledger entries.';
+        BankAccUsedOnPurchDocErr: Label 'You cannot delete this bank account because it is used on one or more purchase documents.';
 
     [Scope('OnPrem')]
     procedure BuildCCC()

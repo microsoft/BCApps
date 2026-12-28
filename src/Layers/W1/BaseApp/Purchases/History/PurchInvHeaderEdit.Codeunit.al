@@ -5,6 +5,9 @@
 namespace Microsoft.Purchases.History;
 
 using Microsoft.Purchases.Payables;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 
 codeunit 1405 "Purch. Inv. Header - Edit"
 {
@@ -14,12 +17,23 @@ codeunit 1405 "Purch. Inv. Header - Edit"
     trigger OnRun()
     var
         PurchInvHeader: Record "Purch. Inv. Header";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
+        BankAccountChanged: Boolean;
     begin
         PurchInvHeader.Copy(Rec);
         PurchInvHeader.ReadIsolation(IsolationLevel::UpdLock);
         PurchInvHeader.Find();
         PurchInvHeader."Payment Reference" := Rec."Payment Reference";
         PurchInvHeader."Payment Method Code" := Rec."Payment Method Code";
+        BankAccountChanged := PurchInvHeader."Vendor Bank Account Code" <> Rec."Vendor Bank Account Code";
+#if not CLEAN30
+        if BankAccountChanged then
+            BankAccountChanged := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
+        if BankAccountChanged then
+            PurchInvHeader.Validate("Vendor Bank Account Code", Rec."Vendor Bank Account Code");
         PurchInvHeader."Creditor No." := Rec."Creditor No.";
         PurchInvHeader."Ship-to Code" := Rec."Ship-to Code";
         PurchInvHeader."Posting Description" := Rec."Posting Description";
@@ -29,12 +43,12 @@ codeunit 1405 "Purch. Inv. Header - Edit"
         PurchInvHeader.Modify();
         Rec.Copy(PurchInvHeader);
 
-        UpdateVendorLedgerEntry(Rec);
+        UpdateVendorLedgerEntry(Rec, BankAccountChanged);
 
         OnRunOnAfterPurchInvHeaderEdit(Rec);
     end;
 
-    local procedure UpdateVendorLedgerEntry(PurchInvHeader: Record "Purch. Inv. Header")
+    local procedure UpdateVendorLedgerEntry(PurchInvHeader: Record "Purch. Inv. Header"; BankAccountChanged: Boolean)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         VendEntryEdit: Codeunit "Vend. Entry-Edit";
@@ -42,6 +56,8 @@ codeunit 1405 "Purch. Inv. Header - Edit"
         if not GetVendorLedgerEntry(VendorLedgerEntry, PurchInvHeader) then
             exit;
         VendorLedgerEntry."Payment Method Code" := PurchInvHeader."Payment Method Code";
+        if BankAccountChanged and VendorLedgerEntry.Open then
+            VendorLedgerEntry."Recipient Bank Account" := PurchInvHeader."Vendor Bank Account Code";
         VendorLedgerEntry."Payment Reference" := PurchInvHeader."Payment Reference";
         VendorLedgerEntry."Creditor No." := PurchInvHeader."Creditor No.";
         VendorLedgerEntry.Description := PurchInvHeader."Posting Description";
