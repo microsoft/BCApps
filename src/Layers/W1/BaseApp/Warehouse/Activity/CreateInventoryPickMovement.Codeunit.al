@@ -660,6 +660,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
         NewWarehouseActivityLine: Record "Warehouse Activity Line";
         PickItem: Record Item;
         RemQtyToPickBase: Decimal;
+        ContinueProcessing: Boolean;
     begin
         Job := JobVar;
 
@@ -704,6 +705,12 @@ codeunit 7322 "Create Inventory Pick/Movement"
                             RemQtyToPickBase := JobPlanningLine."Remaining Qty. (Base)";
                             OnBeforeNewWhseActivLineInsertFromJobPlanning(NewWarehouseActivityLine, JobPlanningLine, CurrWarehouseActivityHeader, RemQtyToPickBase);
                             CreatePickOrMoveLine(NewWarehouseActivityLine, RemQtyToPickBase, JobPlanningLine."Remaining Qty. (Base)", JobPlanningLine."Reserved Quantity" <> 0);
+                            ContinueProcessing := true;
+                            OnCreatePickOrMoveFromJobPlanningOnAfterCreatePickOrMoveLine(
+                                NewWarehouseActivityLine, Job, JobPlanningLine, CurrWarehouseActivityHeader, ShowError, AutoCreation,
+                                CompleteShipment, RemQtyToPickBase, LineCreated, ContinueProcessing);
+                            if not ContinueProcessing then
+                                exit;
                         end;
             end;
         until JobPlanningLine.Next() = 0;
@@ -2711,6 +2718,11 @@ codeunit 7322 "Create Inventory Pick/Movement"
 
     [IntegrationEvent(false, false)]
     local procedure OnCreatePickOrMoveFromSalesOnAfterCreatePickOrMoveLine(var WarehouseActivityLine: Record "Warehouse Activity Line"; var SalesLine: Record "Sales Line"; var WarehouseActivityHeader: Record "Warehouse Activity Header"; ShowError: Boolean; AutoCreation: Boolean; var LineCreated: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePickOrMoveFromJobPlanningOnAfterCreatePickOrMoveLine(var WarehouseActivityLine: Record "Warehouse Activity Line"; Job: Record Job; JobPlanningLine: Record "Job Planning Line"; var WarehouseActivityHeader: Record "Warehouse Activity Header"; ShowError: Boolean; AutoCreation: Boolean; CompleteShipment: Boolean; RemainingQtyToPickBase: Decimal; var LineCreated: Boolean; var ContinueProcessing: Boolean)
     begin
     end;
 

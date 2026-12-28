@@ -171,6 +171,14 @@ page 6927 "Expenses API"
                 {
                     Caption = 'Ending Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 field(nonRefundableAmount; Rec."Non-Refundable Amount")
                 {
                     Caption = 'Non-Refundable Amount';
