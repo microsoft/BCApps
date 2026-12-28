@@ -46,7 +46,7 @@ page 30145 "Shpfy Refund"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer No.';
                 }
-                field("Sell-to Customer Name"; Rec."Sell-to Customer Name")
+                field("Sell-to Customer Name"; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer Name';
@@ -56,7 +56,7 @@ page 30145 "Shpfy Refund"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer No.';
                 }
-                field("Bill-to Customer Name"; Rec."Bill-to Customer Name")
+                field("Bill-to Customer Name"; Rec."Bill-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer Name.';

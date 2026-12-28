@@ -118,7 +118,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader.Insert(true);
 
                 SalesHeader.Validate("Sell-to Customer No.", OrderHeader."Sell-to Customer No.");
-                SalesHeader."Sell-to Customer Name" := CopyStr(OrderHeader."Sell-to Customer Name", 1, MaxStrLen(SalesHeader."Sell-to Customer Name"));
+                SalesHeader."Sell-to Customer Name" := CopyStr(OrderHeader."Sell-to Customer Full Name", 1, MaxStrLen(SalesHeader."Sell-to Customer Name"));
                 SalesHeader."Sell-to Customer Name 2" := CopyStr(OrderHeader."Sell-to Customer Name 2", 1, MaxStrLen(SalesHeader."Sell-to Customer Name 2"));
                 SalesHeader."Sell-to Address" := CopyStr(OrderHeader."Sell-to Address", 1, MaxStrLen(SalesHeader."Sell-to Address"));
                 SalesHeader."Sell-to Address 2" := CopyStr(OrderHeader."Sell-to Address 2", 1, MaxStrLen(SalesHeader."Sell-to Address 2"));
@@ -130,7 +130,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader."Sell-to E-Mail" := CopyStr(OrderHeader.Email, 1, MaxStrLen(SalesHeader."Sell-to E-Mail"));
                 SalesHeader.Validate("Sell-to Contact No.", OrderHeader."Sell-to Contact No.");
                 SalesHeader.Validate("Bill-to Customer No.", OrderHeader."Bill-to Customer No.");
-                SalesHeader."Bill-to Name" := CopyStr(OrderHeader."Bill-to Name", 1, MaxStrLen(SalesHeader."Bill-to Name"));
+                SalesHeader."Bill-to Name" := CopyStr(OrderHeader."Bill-to Full Name", 1, MaxStrLen(SalesHeader."Bill-to Name"));
                 SalesHeader."Bill-to Name 2" := CopyStr(OrderHeader."Bill-to Name 2", 1, MaxStrLen(SalesHeader."Bill-to Name 2"));
                 SalesHeader."Bill-to Address" := CopyStr(OrderHeader."Bill-to Address", 1, MaxStrLen(SalesHeader."Bill-to Address"));
                 SalesHeader."Bill-to Address 2" := CopyStr(OrderHeader."Bill-to Address 2", 1, MaxStrLen(SalesHeader."Bill-to Address 2"));
@@ -140,7 +140,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader."Bill-to County" := CopyStr(OrderHeader."Bill-to County", 1, MaxStrLen(SalesHeader."Bill-to County"));
                 SalesHeader.Validate("Bill-to Contact No.", OrderHeader."Bill-to Contact No.");
                 SalesHeader.Validate("Ship-to Code", '');
-                SalesHeader."Ship-to Name" := CopyStr(OrderHeader."Ship-to Name", 1, MaxStrLen(SalesHeader."Ship-to Name"));
+                SalesHeader."Ship-to Name" := CopyStr(OrderHeader."Ship-to Full Name", 1, MaxStrLen(SalesHeader."Ship-to Name"));
                 SalesHeader."Ship-to Name 2" := CopyStr(OrderHeader."Ship-to Name 2", 1, MaxStrLen(SalesHeader."Ship-to Name 2"));
                 SalesHeader."Ship-to Address" := CopyStr(OrderHeader."Ship-to Address", 1, MaxStrLen(SalesHeader."Ship-to Address"));
                 SalesHeader."Ship-to Address 2" := CopyStr(OrderHeader."Ship-to Address 2", 1, MaxStrLen(SalesHeader."Ship-to Address 2"));

@@ -68,12 +68,12 @@ codeunit 30188 "Shpfy Update Item"
     /// <returns>Return value of type Boolean.</returns>
     local procedure DoUpdateItem(var ShopifyProduct: Record "Shpfy Product"; var ShopifyVariant: Record "Shpfy Variant"; var Item: Record Item): Boolean
     var
-        ItemCategory: Record "Item Category";
         Vendor: Record Vendor;
         CreateItem: Codeunit "Shpfy Create Item";
         ProcessOrder: Codeunit "Shpfy Process Order";
         IsModified: Boolean;
         IsModifiedByEvent: Boolean;
+        ItemCategoryCode: Code[20];
         TariffNo: Code[20];
         CountryRegionCode: Code[10];
     begin
@@ -81,13 +81,12 @@ codeunit 30188 "Shpfy Update Item"
             IsModified := true;
             Item.Description := ShopifyProduct.Title;
         end;
-        if ShopifyProduct."Product Type" <> '' then begin
-            ItemCategory.SetFilter(Description, '@' + ShopifyProduct."Product Type");
-            if ItemCategory.FindFirst() then
-                if Item."Item Category Code" <> ItemCategory.Code then begin
-                    IsModified := true;
-                    Item."Item Category Code" := ItemCategory.Code;
-                end;
+        if ShopifyProduct."Full Product Type" <> '' then begin
+            ItemCategoryCode := CreateItem.GetItemCategoryCode(ShopifyProduct."Full Product Type");
+            if (ItemCategoryCode <> '') and (Item."Item Category Code" <> ItemCategoryCode) then begin
+                IsModified := true;
+                Item."Item Category Code" := ItemCategoryCode;
+            end;
         end;
         if ShopifyProduct.Vendor <> '' then begin
             Vendor.SetFilter(Name, '@' + ShopifyProduct.Vendor);
