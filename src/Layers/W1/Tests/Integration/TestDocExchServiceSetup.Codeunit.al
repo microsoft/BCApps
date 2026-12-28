@@ -27,7 +27,7 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
         ValidUrlTxt: Label 'https://microsoft.com', Locked = true;
         InvalidUrlTxt: Label 'http://this is an invalid url', Locked = true;
         OAuthLandingTxt: Label '/OAuthLanding.htm', Locked = true;
-        EmptyAccessTokenTxt: Label 'The access token is empty.';
+        NotEnabledErr: Label 'The document exchange service is not enabled.';
 
     [Test]
     [Scope('OnPrem')]
@@ -455,17 +455,190 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
         DocExchServiceSetup: Record "Doc. Exch. Service Setup";
         DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
     begin
+        // [SCENARIO] Test Connection is not available while the service is disabled
         // Init
         DocExchServiceSetup.DeleteAll(true);
         Assert.IsTrue(DocExchServiceSetup.IsEmpty(), '');
 
         // Execute
         DocExchServiceSetupCard.OpenEdit();
-        asserterror DocExchServiceSetupCard.TestConnection.Invoke();
+
+        // Verify
+        Assert.IsFalse(DocExchServiceSetupCard.TestConnection.Enabled(), 'Test Connection must be disabled when the service is not enabled.');
+        DocExchServiceSetupCard.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupPageOpensForTeamMember()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] A read-only user can open the setup page without the redirect URL being repaired
+        // Init
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        DocExchServiceSetup.DeleteAll(true);
+        DocExchServiceSetup.Init();
+        DocExchServiceSetup.SetURLsToDefault(false);
+        DocExchServiceSetup."Redirect URL" := '';
+        DocExchServiceSetup.Insert(true);
+        LibraryLowerPermissions.SetTeamMember();
+
+        // Execute
+        DocExchServiceSetupCard.OpenView();
         DocExchServiceSetupCard.Close();
 
         // Verify
-        Assert.ExpectedError(EmptyAccessTokenTxt);
+        DocExchServiceSetup.Get();
+        Assert.AreEqual('', DocExchServiceSetup."Redirect URL", 'Redirect URL must not be modified for a read-only user.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceMgtCheckConnectionWhenDisabled()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        DocExchServiceMgt: Codeunit "Doc. Exch. Service Mgt.";
+    begin
+        // [SCENARIO] Check connection does not send the stored token while the service is disabled
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        asserterror DocExchServiceMgt.CheckConnection();
+
+        // Verify
+        Assert.ExpectedError(NotEnabledErr);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupChangeServiceUrlClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Changing the Service URL removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.Validate("Service URL", ValidUrlTxt);
+
+        // Verify
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupChangeAuthUrlClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Changing the Auth URL removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.Validate("Auth URL", ValidUrlTxt);
+
+        // Verify
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupChangeTokenUrlClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Changing the Token URL removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.Validate("Token URL", ValidUrlTxt);
+
+        // Verify
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupRevalidateSameUrlKeepsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Validating an unchanged Service URL keeps the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.Validate("Service URL", DocExchServiceSetup."Service URL");
+
+        // Verify
+        Assert.IsFalse(DocExchServiceSetup.GetAccessTokenAsSecretText().IsEmpty(), 'Access token must be kept.');
+        Assert.IsFalse(DocExchServiceSetup.GetRefreshTokenAsSecretText().IsEmpty(), 'Refresh token must be kept.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupDisableClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Disabling the service removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+        DocExchServiceSetup.Enabled := true;
+        DocExchServiceSetup.Modify();
+        DocExchServiceSetup.Get();
+
+        // Execute
+        DocExchServiceSetup.Validate(Enabled, false);
+        DocExchServiceSetup.Modify(true);
+
+        // Verify
+        DocExchServiceSetup.Get();
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupSwitchDefaultUrlsClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Switching the default URLs from production to sandbox removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.SetURLsToDefault(true);
+
+        // Verify
+        Assert.AreEqual(ServiceUrlSandboxTxt, DocExchServiceSetup."Service URL", 'Service URL');
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupUnchangedDefaultUrlsKeepTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Resetting to the default URLs that are already set keeps the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.SetURLsToDefault(false);
+
+        // Verify
+        Assert.IsFalse(DocExchServiceSetup.GetAccessTokenAsSecretText().IsEmpty(), 'Access token must be kept.');
+        Assert.IsFalse(DocExchServiceSetup.GetRefreshTokenAsSecretText().IsEmpty(), 'Refresh token must be kept.');
     end;
 
     [Test]
@@ -583,6 +756,32 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
 
         // Verify
         Assert.ExpectedError('You must configure the connection to the document exchange service on the Document Exchange Service Setup page.');
+    end;
+
+    local procedure CreateDisabledSetupWithTokens(var DocExchServiceSetup: Record "Doc. Exch. Service Setup")
+    begin
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        DocExchServiceSetup.DeleteAll(true);
+        DocExchServiceSetup.Init();
+        DocExchServiceSetup.SetURLsToDefault(false);
+        DocExchServiceSetup."User Agent" := 'UserAgentTest';
+        DocExchServiceSetup.Insert(true);
+        DocExchServiceSetup.SetAccessToken(Format(CreateGuid()));
+        DocExchServiceSetup.SetRefreshToken(Format(CreateGuid()));
+        DocExchServiceSetup."Token Subject" := 'TokenSubject';
+        DocExchServiceSetup."Token Issued At" := CurrentDateTime();
+        DocExchServiceSetup.Modify();
+        DocExchServiceSetup.Get();
+        Assert.IsFalse(DocExchServiceSetup.GetAccessTokenAsSecretText().IsEmpty(), 'Access token must be set.');
+        Assert.IsFalse(DocExchServiceSetup.GetRefreshTokenAsSecretText().IsEmpty(), 'Refresh token must be set.');
+    end;
+
+    local procedure AssertTokensCleared(var DocExchServiceSetup: Record "Doc. Exch. Service Setup")
+    begin
+        Assert.IsTrue(DocExchServiceSetup.GetAccessTokenAsSecretText().IsEmpty(), 'Access token must be cleared.');
+        Assert.IsTrue(DocExchServiceSetup.GetRefreshTokenAsSecretText().IsEmpty(), 'Refresh token must be cleared.');
+        Assert.AreEqual('', DocExchServiceSetup."Token Subject", 'Token Subject must be cleared.');
+        Assert.AreEqual(0DT, DocExchServiceSetup."Token Issued At", 'Token Issued At must be cleared.');
     end;
 
     local procedure setSecretsInAKV()

@@ -2,11 +2,13 @@
   {
     "codeunitId": 10505,
     "codeunitName": "Intrastat Report Test GB",
-    "method": "E2EIntrastatReportGBFileCreationRcpt"
+    "method": "E2EIntrastatReportGBFileCreationRcpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 10505,
     "codeunitName": "Intrastat Report Test GB",
-    "method": "E2EIntrastatReportGBFileCreationShpt"
+    "method": "E2EIntrastatReportGBFileCreationShpt",
+    "scope": "BCApps"
   }
 ]

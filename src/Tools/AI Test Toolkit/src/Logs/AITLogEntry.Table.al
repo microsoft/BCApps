@@ -181,6 +181,11 @@ table 149034 "AIT Log Entry"
             Caption = 'Total Tokens Consumed';
             ToolTip = 'Specifies the aggregated number of tokens consumed by the eval. This is applicable only when using Microsoft AI Module. Tokens consumed by agent sessions are not included in this number.';
         }
+        field(60; "Evaluation Scores"; Blob)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Evaluation Scores';
+        }
     }
 
     keys
@@ -212,6 +217,49 @@ table 149034 "AIT Log Entry"
             "Duration (ms)" := "End Time" - "Start Time";
     end;
 
+    /// <summary>
+    /// Stores the scores, metrics, tags and other values the eval reported, as JSON.
+    /// </summary>
+    /// <param name="EvaluationScores">The evaluation scores JSON.</param>
+    internal procedure SetEvaluationScores(EvaluationScores: JsonObject)
+    var
+        OutStream: OutStream;
+        EvaluationScoresText: Text;
+    begin
+        EvaluationScores.WriteTo(EvaluationScoresText);
+        Clear("Evaluation Scores");
+        "Evaluation Scores".CreateOutStream(OutStream, GetDefaultTextEncoding());
+        OutStream.Write(EvaluationScoresText);
+    end;
+
+    /// <summary>
+    /// Gets the scores, metrics, tags and other values the eval reported, as JSON text with the groups scores, coreScore, metrics, tags and any custom groups.
+    /// </summary>
+    /// <returns>The evaluation scores, or an empty text if the eval reported nothing.</returns>
+    internal procedure GetEvaluationScoresText(): Text
+    var
+        InStream: InStream;
+    begin
+        CalcFields("Evaluation Scores");
+        "Evaluation Scores".CreateInStream(InStream, GetDefaultTextEncoding());
+        exit(ReadStreamToEnd(InStream));
+    end;
+
+    /// <summary>
+    /// Gets the scores, metrics, tags and other values the eval reported.
+    /// </summary>
+    /// <returns>The evaluation scores, or an empty JSON object if the eval reported nothing.</returns>
+    internal procedure GetEvaluationScores() EvaluationScores: JsonObject
+    var
+        EvaluationScoresText: Text;
+    begin
+        EvaluationScoresText := GetEvaluationScoresText();
+        if EvaluationScoresText = '' then
+            exit;
+        if not EvaluationScores.ReadFrom(EvaluationScoresText) then
+            Clear(EvaluationScores);
+    end;
+
     procedure SetInputBlob(NewInput: Text)
     var
         OutStream: OutStream;
@@ -224,12 +272,10 @@ table 149034 "AIT Log Entry"
     procedure GetInputBlob(): Text
     var
         InStream: InStream;
-        InputContent: Text;
     begin
         CalcFields("Input Data");
         "Input Data".CreateInStream(InStream, GetDefaultTextEncoding());
-        InStream.Read(InputContent);
-        exit(InputContent);
+        exit(ReadStreamToEnd(InStream));
     end;
 
     procedure SetOutputBlob(NewOutput: Text)
@@ -244,12 +290,10 @@ table 149034 "AIT Log Entry"
     procedure GetOutputBlob(): Text
     var
         InStream: InStream;
-        OutputContent: Text;
     begin
         CalcFields("Output Data");
         "Output Data".CreateInStream(InStream, GetDefaultTextEncoding());
-        InStream.Read(OutputContent);
-        exit(OutputContent);
+        exit(ReadStreamToEnd(InStream));
     end;
 
     procedure SetMessage(NewMessageText: Text)
@@ -264,12 +308,10 @@ table 149034 "AIT Log Entry"
     procedure GetMessage(): Text
     var
         MessageInStream: InStream;
-        MessageText: Text;
     begin
         CalcFields("Message Text");
         "Message Text".CreateInStream(MessageInStream, GetDefaultTextEncoding());
-        MessageInStream.ReadText(MessageText);
-        exit(MessageText);
+        exit(ReadStreamToEnd(MessageInStream));
     end;
 
     procedure SetErrorCallStack(ErrorCallStack: Text)
@@ -284,12 +326,31 @@ table 149034 "AIT Log Entry"
     procedure GetErrorCallStack(): Text
     var
         ErrorCallStackInStream: InStream;
-        ErrorCallStackText: Text;
     begin
         CalcFields("Error Call Stack");
         "Error Call Stack".CreateInStream(ErrorCallStackInStream, GetDefaultTextEncoding());
-        ErrorCallStackInStream.ReadText(ErrorCallStackText);
-        exit(ErrorCallStackText);
+        exit(ReadStreamToEnd(ErrorCallStackInStream));
+    end;
+
+    local procedure ReadStreamToEnd(var Source: InStream): Text
+    var
+        Content: TextBuilder;
+        ContentLine: Text;
+        FirstLine: Boolean;
+    begin
+        if Source.Length() = 0 then
+            exit('');
+
+        FirstLine := true;
+        while not Source.EOS() do begin
+            Source.ReadText(ContentLine);
+            if FirstLine then
+                FirstLine := false
+            else
+                Content.AppendLine('');
+            Content.Append(ContentLine);
+        end;
+        exit(Content.ToText());
     end;
 
     local procedure GetDefaultTextEncoding(): TextEncoding

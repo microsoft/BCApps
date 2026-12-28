@@ -51,6 +51,7 @@ codeunit 10049 "IRS 1099 Printing Impl." implements "IRS 1099 Printing"
         RecRef: RecordRef;
         DocumentIDFilter: Text;
     begin
+        IRS1099FormDocHeader.SetLoadFields(Status);
         if IRS1099FormDocHeader.FindSet() then
             repeat
                 if not (IRS1099FormDocHeader.Status in ["IRS 1099 Form Doc. Status"::Released, "IRS 1099 Form Doc. Status"::Submitted, "IRS 1099 Form Doc. Status"::"In Progress"]) then

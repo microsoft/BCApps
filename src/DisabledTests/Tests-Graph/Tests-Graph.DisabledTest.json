@@ -2,56 +2,67 @@
   {
     "codeunitId": 134634,
     "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocIDErrorSync"
+    "method": "TestAppliesToDocIDErrorSync",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134634,
     "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocNoAndIDCorrectSync"
+    "method": "TestAppliesToDocNoAndIDCorrectSync",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134634,
     "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocNoSpecificSync"
+    "method": "TestAppliesToDocNoSpecificSync",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134634,
     "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestEmptyAppliesToDocNoBlanksIdToo"
+    "method": "TestEmptyAppliesToDocNoBlanksIdToo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanCreateWorkflowWebhookSubscriptionWithWorkflow"
+    "method": "CanCreateWorkflowWebhookSubscriptionWithWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanDeleteWorkflowWebhookSubscriptionHavingWorkflowWithActiveWorkflowSteps"
+    "method": "CanDeleteWorkflowWebhookSubscriptionHavingWorkflowWithActiveWorkflowSteps",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanGetWorkflowWebhookSubscriptionNoWorkflow"
+    "method": "CanGetWorkflowWebhookSubscriptionNoWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_DeleteThenPost"
+    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_DeleteThenPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_PostThenDelete"
+    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_PostThenDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_PostWithoutDelete"
+    "method": "CanUpdateWorkflowWebhookSubscriptionWithWorkflow_PostWithoutDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139319,
     "codeunitName": "O365 Integration Record UT",
-    "method": "EntityTablesAreNotEmpty"
+    "method": "EntityTablesAreNotEmpty",
+    "scope": "BCApps"
   }
 ]

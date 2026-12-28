@@ -84,6 +84,24 @@ table 30147 "Shpfy Return Header"
             AutoFormatType = 1;
             AutoFormatExpression = OrderPresentmentCurrencyCode();
         }
+        field(14; "Return Shipping Fee Amount"; Decimal)
+        {
+            Caption = 'Return Shipping Fee Amount';
+            ToolTip = 'Specifies the total return shipping fee imported from Shopify in shop currency.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            AutoFormatType = 1;
+            AutoFormatExpression = OrderCurrencyCode();
+        }
+        field(15; "Pres. Return Shipping Fee Amt."; Decimal)
+        {
+            Caption = 'Presentment Return Shipping Fee Amount';
+            ToolTip = 'Specifies the total return shipping fee imported from Shopify in presentment currency.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            AutoFormatType = 1;
+            AutoFormatExpression = OrderPresentmentCurrencyCode();
+        }
         field(101; "Sell-to Customer No."; Code[20])
         {
             Caption = 'Sell-to Customer No.';

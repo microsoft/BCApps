@@ -524,11 +524,16 @@ page 42 "Sales Order"
                 {
                     ApplicationArea = BasicEU;
                 }
+                #if not CLEAN30
                 field("VAT Paid on Debits"; Rec."VAT Paid on Debits")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies if the VAT was paid on debits for this document.';
+                    ObsoleteReason = 'Moved to Sales FR app.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+                #endif
                 group(Control76)
                 {
                     ShowCaption = false;
@@ -1911,7 +1916,7 @@ page 42 "Sales Order"
                         SalesPlanForm: Page "Sales Order Planning";
                     begin
                         SalesPlanForm.SetSalesOrder(Rec."No.");
-                        SalesPlanForm.RunModal();
+                        SalesPlanForm.Run();
                     end;
                 }
             }

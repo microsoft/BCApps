@@ -2,86 +2,103 @@
   {
     "codeunitId": 139642,
     "codeunitName": "IS Electronic Invoices - Tests",
-    "method": "SalesQuote_ElectronicInvoicing"
+    "method": "SalesQuote_ElectronicInvoicing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139643,
     "codeunitName": "IS IRS - Tests",
-    "method": "PurchInvoice_IRSDetails"
+    "method": "PurchInvoice_IRSDetails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139643,
     "codeunitName": "IS IRS - Tests",
-    "method": "PurchInvoice_TrialBalanceIRSNumber"
+    "method": "PurchInvoice_TrialBalanceIRSNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139643,
     "codeunitName": "IS IRS - Tests",
-    "method": "SalesInvoice_IRSDetails"
+    "method": "SalesInvoice_IRSDetails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139643,
     "codeunitName": "IS IRS - Tests",
-    "method": "SalesInvoice_TrialBalanceIRSNumber"
+    "method": "SalesInvoice_TrialBalanceIRSNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139644,
     "codeunitName": "IS VAT Reporting - Tests",
-    "method": "PurchVATBalancingReport"
+    "method": "PurchVATBalancingReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139644,
     "codeunitName": "IS VAT Reporting - Tests",
-    "method": "PurchVATReconciliationA"
+    "method": "PurchVATReconciliationA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139644,
     "codeunitName": "IS VAT Reporting - Tests",
-    "method": "SalesVATBalancingReport"
+    "method": "SalesVATBalancingReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139644,
     "codeunitName": "IS VAT Reporting - Tests",
-    "method": "SalesVATReconciliationA"
+    "method": "SalesVATReconciliationA",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedPurchaseCrMemoPostingDateOlderThanDefinedByLaw"
+    "method": "DeletePostedPurchaseCrMemoPostingDateOlderThanDefinedByLaw",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedPurchaseCrMemoWithPostingDateAfterDateDefinedByLawFailed"
+    "method": "DeletePostedPurchaseCrMemoWithPostingDateAfterDateDefinedByLawFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedPurchaseInvPostingDateOlderThanDefinedByLaw"
+    "method": "DeletePostedPurchaseInvPostingDateOlderThanDefinedByLaw",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedPurchaseInvWithPostingDateAfterDateDefinedByLawFailed"
+    "method": "DeletePostedPurchaseInvWithPostingDateAfterDateDefinedByLawFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedSalesCrMemoPostingDateOlderThanDefinedByLaw"
+    "method": "DeletePostedSalesCrMemoPostingDateOlderThanDefinedByLaw",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedSalesCrMemoWithPostingDateAfterDateDefinedByLawFailed"
+    "method": "DeletePostedSalesCrMemoWithPostingDateAfterDateDefinedByLawFailed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedSalesInvPostingDateOlderThanDefinedByLaw"
+    "method": "DeletePostedSalesInvPostingDateOlderThanDefinedByLaw",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148136,
     "codeunitName": "IS Allow Doc. Deletion Tests",
-    "method": "DeletePostedSalesInvWithPostingDateAfterDateDefinedByLawFailed"
+    "method": "DeletePostedSalesInvWithPostingDateAfterDateDefinedByLawFailed",
+    "scope": "BCApps"
   }
 ]

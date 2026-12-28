@@ -71,6 +71,7 @@ codeunit 6104 "Import E-Document Process"
         EDocumentDataStorage: Record "E-Doc. Data Storage";
         FileManagement: Codeunit "File Management";
         EDocErrorHelper: Codeunit "E-Document Error Helper";
+        EDocImport: Codeunit "E-Doc. Import";
         IStructuredDataType: Interface IStructuredDataType;
         IStructureReceivedEDocument: Interface IStructureReceivedEDocument;
         IFileFormat: Interface IEDocFileFormat;
@@ -81,9 +82,10 @@ codeunit 6104 "Import E-Document Process"
         EDocumentDataStorage.Get(Edocument."Unstructured Data Entry No.");
         IFileFormat := EDocumentDataStorage."File Format";
 
-        // If previous parts of the process have not specified how to structure the data, we take the preferred one for the file format.
+        // If previous parts of the process have not specified how to structure the data, we take the preferred one for the file format,
+        // unless an extension chooses another one based on the received file.
         if EDocument."Structure Data Impl." = "Structure Received E-Doc."::Unspecified then
-            EDocument."Structure Data Impl." := IFileFormat.PreferredStructureDataImplementation();
+            EDocument."Structure Data Impl." := EDocImport.GetStructureDataImplementation(EDocument, EDocumentDataStorage, IFileFormat.PreferredStructureDataImplementation());
 
         IStructureReceivedEDocument := EDocument."Structure Data Impl.";
         IStructuredDataType := IStructureReceivedEDocument.StructureReceivedEDocument(EDocumentDataStorage);
@@ -121,10 +123,8 @@ codeunit 6104 "Import E-Document Process"
         EDocumentDataStorage: Record "E-Doc. Data Storage";
         EDocMessageMgt: Codeunit "E-Doc. Message Mgt.";
         FromBlob: Codeunit "Temp Blob";
-        ResponseBlob: Codeunit "Temp Blob";
         IStructuredFormatReader: Interface IStructuredFormatReader;
         IResponseProvider: Interface IEDocResponseProvider;
-        IMessageBuilder: Interface IEDocMessageBuilder;
         MessageType: Enum "E-Document Message Type";
     begin
         if EDocumentDataStorage.Get(EDocument."Structured Data Entry No.") then
@@ -140,11 +140,8 @@ codeunit 6104 "Import E-Document Process"
 
         IResponseProvider := EDocument.GetEDocumentService()."Document Format";
         MessageType := IResponseProvider.GetResponseMessageType(EDocument);
-        if MessageType <> "E-Document Message Type"::Unknown then begin
-            IMessageBuilder := MessageType;
-            IMessageBuilder.BuildMessage(EDocument, "E-Doc. Response Type"::Acknowledged, ResponseBlob);
-            EDocMessageMgt.CreateMessage(EDocument, MessageType, "E-Document Direction"::Outgoing, "E-Doc. Response Type"::Acknowledged, ResponseBlob);
-        end;
+        if MessageType <> "E-Document Message Type"::Unknown then
+            EDocMessageMgt.CreateResponseMessage(EDocument, MessageType, "E-Doc. Response Type"::Acknowledged);
     end;
 
     local procedure PrepareDraft(EDocument: Record "E-Document"; EDocImportParameters: Record "E-Doc. Import Parameters")

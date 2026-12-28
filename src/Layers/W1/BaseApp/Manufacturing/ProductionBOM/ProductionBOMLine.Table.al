@@ -118,6 +118,7 @@ table 99000772 "Production BOM Line"
         {
             AutoFormatType = 0;
             Caption = 'Quantity';
+            ToolTip = 'Specifies the component quantity calculated from Quantity per and the selected calculation formula.';
             DecimalPlaces = 0 : 5;
             Editable = false;
         }

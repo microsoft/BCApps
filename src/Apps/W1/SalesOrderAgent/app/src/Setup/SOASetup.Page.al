@@ -11,6 +11,7 @@ namespace Microsoft.Agent.SalesOrderAgent;
 using Microsoft.Inventory.Availability;
 using System.Agents;
 using System.AI;
+using System.AI.BusinessSkills;
 using System.Email;
 using System.Security.AccessControl;
 using System.Telemetry;
@@ -265,6 +266,36 @@ page 4400 "SOA Setup"
                             end;
                         }
                     }
+                }
+            }
+            group(BusinessIQCard)
+            {
+                Caption = 'Business Skills (preview)';
+                InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
+
+                field(UseBusinessIQ; Rec."Use Business IQ")
+                {
+                    ApplicationArea = All;
+                    Caption = 'Use business skills';
+
+                    trigger OnValidate()
+                    begin
+                        ConfigUpdated();
+                    end;
+                }
+                field(ViewBusinessSkills; ViewBusinessSkillsLbl)
+                {
+                    ApplicationArea = All;
+                    ShowCaption = false;
+                    Editable = false;
+                    Style = StandardAccent;
+                    StyleExpr = true;
+                    ToolTip = 'View the business skills available to the agent.';
+
+                    trigger OnDrillDown()
+                    begin
+                        Page.Run(Page::"Business Skills");
+                    end;
                 }
             }
             group(SOASalesDocConfigCard)
@@ -528,7 +559,8 @@ page 4400 "SOA Setup"
         if AgentIsArchived then begin
             CurrPage.Editable(false);
             NotifyAgentArchived();
-        end;
+        end else
+            NotifyAgentAutoDeactivated();
 
         FeatureTelemetry.LogUptake('0000QIK', SOASetupCU.GetFeatureName(), Enum::"Feature Uptake Status"::Discovered);
     end;
@@ -565,9 +597,13 @@ page 4400 "SOA Setup"
             exit(true);
         end;
 
-        if EnabledAgentFirstConfig() then
+        if EnabledAgentFirstConfig() then begin
             if Confirm(ReadyToActivateLbl) then
-                Rec.State := Rec.State::Enabled;
+                ActivateAgent();
+        end else
+            if ShouldOfferActivation(CreateTrialTask) then
+                if Confirm(ActivateInactiveAgentQst) then
+                    ActivateAgent();
 
         UpdateAgentSetupBuffer();
         if (TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Enabled) and (MailboxChanged or StateChanged()) then begin
@@ -621,6 +657,29 @@ page 4400 "SOA Setup"
         exit((TempAgentSetupBuffer.State <> InitialState) or IsFirstConfig());
     end;
 
+    local procedure ShouldOfferActivation(CreateTrialTask: Boolean): Boolean
+    begin
+        if CreateTrialTask then
+            exit(false);
+
+        UpdateAgentSetupBuffer();
+        IsConfigUpdated := IsConfigUpdated or AgentSetup.GetChangesMade(TempAgentSetupBuffer);
+
+        exit(IsConfigUpdated and
+             (not TempAgentSetupBuffer."State Updated") and
+             (InitialState = TempAgentSetupBuffer.State::Disabled) and
+             (TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Disabled));
+    end;
+
+    local procedure ActivateAgent()
+    begin
+        UpdateAgentSetupBuffer();
+        TempAgentSetupBuffer.Validate(State, TempAgentSetupBuffer.State::Enabled);
+        TempAgentSetupBuffer.Modify();
+        CurrPage.AgentSetupPart.Page.SetAgentSetupBuffer(TempAgentSetupBuffer);
+        CurrPage.AgentSetupPart.Page.Update()
+    end;
+
     local procedure ShouldScheduleTask(): Boolean
     begin
         exit((TempAgentSetupBuffer.State = TempAgentSetupBuffer.State::Enabled) and (StateChanged() or MailboxChanged));
@@ -647,6 +706,23 @@ page 4400 "SOA Setup"
         ArchivedNotification.Message(AgentArchivedNotificationMsg);
         ArchivedNotification.Scope(NotificationScope::LocalScope);
         ArchivedNotification.Send();
+    end;
+
+    local procedure NotifyAgentAutoDeactivated()
+    var
+        SOASetupCU: Codeunit "SOA Setup";
+        AutoDeactivatedNotification: Notification;
+    begin
+        if TempAgentSetupBuffer.State <> TempAgentSetupBuffer.State::Disabled then
+            exit;
+
+        // "Activated At" is also updated when a user changes the state, so a later manual change hides this notification.
+        if (Rec."Auto-Deactivated At" = 0DT) or (Rec."Auto-Deactivated At" < Rec."Activated At") then
+            exit;
+
+        AutoDeactivatedNotification.Message(StrSubstNo(AgentAutoDeactivatedNotificationMsg, Format(Rec."Auto-Deactivated At"), SOASetupCU.GetUnattendedPeriodDays()));
+        AutoDeactivatedNotification.Scope(NotificationScope::LocalScope);
+        AutoDeactivatedNotification.Send();
     end;
 
     local procedure UpdateControls()
@@ -874,6 +950,7 @@ page 4400 "SOA Setup"
         DailyEmailLimit: Integer;
         NoFolderInboxWarningThreshold: Integer;
         LearnMoreTxt: Label 'Learn more';
+        ViewBusinessSkillsLbl: Label 'View available business skills';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         DailyEmailLimitErr: Label 'The daily email limit must be greater than zero.';
         EmailSignatureModifyLbl: Label 'Edit signature';
@@ -882,10 +959,12 @@ page 4400 "SOA Setup"
         ConfiguredBy: Text[80];
         SOACreateTaskLbl: Label 'Create task for the agent';
         EnableAgentForTaskQst: Label 'Trying out the agent will activate it with the current settings.\\Do you want to continue?';
+        ActivateInactiveAgentQst: Label 'The agent is configured but not active, so it won''t process emails or tasks.\\Do you want to activate it now?';
         IsConfigUpdated: Boolean;
         InboxFolderNameTok: Label 'Inbox', Locked = true;
         InboxFolderIdTok: Label 'inbox', Locked = true;
         NoFolderSelectedInboxWarningQst: Label 'There is no mail folder selected, so the agent will process emails from the inbox (%1 emails since %2). Do you want to continue?', Comment = '%1=email count, %2=start date';
         AgentArchivedNotificationMsg: Label 'This agent is archived, so its settings are read-only. Its tasks and logs remain available for auditing.';
+        AgentAutoDeactivatedNotificationMsg: Label 'The agent was automatically deactivated on %1 to avoid unnecessary costs, because no one signed in to this company for %2 days, or the agent didn''t check item availability and its settings weren''t changed for %2 days. To continue processing emails, activate the agent.', Comment = '%1 = date and time of deactivation, %2 = number of days';
         OrderPromisingSetupMissingQst: Label '%1 is not fully configured and is required to include capable-to-promise items.\\Do you want to set it up now?', Comment = '%1 = Order Promising Setup caption';
 }

@@ -12,6 +12,7 @@ using Microsoft.HumanResources.Employee;
 codeunit 148343 "Expense Activity Log API Test"
 {
     Subtype = Test;
+    TestHttpRequestPolicy = AllowAllOutboundRequests;
     TestType = IntegrationTest;
     RequiredTestIsolation = Disabled;
     TestPermissions = Disabled;
@@ -22,7 +23,6 @@ codeunit 148343 "Expense Activity Log API Test"
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        APITestAuthHelper: Codeunit "Expense API Test Auth Helper";
         IsInitialized: Boolean;
         ServiceNameTok: Label 'expenseActivityLogEntries', Locked = true;
         ExpenseReportsServiceNameTok: Label 'expenseReports', Locked = true;
@@ -299,6 +299,27 @@ codeunit 148343 "Expense Activity Log API Test"
     end;
 
     [Test]
+    procedure PagedSubmitterHistoryReturnsSameEntriesAsUnpagedRead()
+    var
+        ExpenseUser: array[2] of Record "Expense User";
+        ExpenseReportHeader: array[2] of Record "Expense Report Header";
+        TargetURL: Text;
+    begin
+        // [SCENARIO] Following @odata.nextLink on user-scoped submitter history returns every entry of the unpaged read.
+        // [GIVEN] A submitter with four history entries across two reports.
+        Initialize();
+        CreatePagingActivity(ExpenseUser, ExpenseReportHeader);
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(ExpenseUser[1].SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ServiceNameTok);
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$filter=historyActorRole eq ''Submitter''');
+
+        // [WHEN] Submitter history is read unpaged and with a page size of one.
+        // [THEN] The paged read spans several pages and returns exactly the unpaged entries.
+        VerifyPagedReadMatchesUnpagedRead(TargetURL, 4);
+        CompleteTest();
+    end;
+
+    [Test]
     procedure ApproverHistoryReturnsCompleteTimelinesForActedOnReports()
     var
         ExpenseUser: array[3] of Record "Expense User";
@@ -476,11 +497,14 @@ codeunit 148343 "Expense Activity Log API Test"
         RequestBody.WriteTo(RequestText);
         ReportURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(SubmitterExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ExpenseReportsServiceNameTok);
-        ReportURL += '(' + LibraryGraphMgt.StripBrackets(Format(ExpenseReportHeader.SystemId)) + ')';
+        ReportURL := LibraryGraphMgt.AppendPathToTargetURL(
+            ReportURL, '(' + LibraryGraphMgt.StripBrackets(Format(ExpenseReportHeader.SystemId)) + ')');
         Commit();
 
         // [WHEN] The standard submission action is requested through the submitting user.
-        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(ReportURL + '/' + SubmitWithCommentActionTok, RequestText, ResponseText, 200);
+        Clear(ResponseText);
+        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(
+            LibraryGraphMgt.AppendPathToTargetURL(ReportURL, '/' + SubmitWithCommentActionTok), RequestText, ResponseText, 200);
 
         // [THEN] Exactly one structured snapshot is visible without a new callback or capability.
         ExpenseActivityLogEntry.SetRange("Subject System ID", ExpenseReportHeader.SystemId);
@@ -488,7 +512,8 @@ codeunit 148343 "Expense Activity Log API Test"
         Assert.RecordCount(ExpenseActivityLogEntry, 1);
         ExpenseActivityLogEntry.FindFirst();
         Clear(ResponseText);
-        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, ReportURL + '/' + ServiceNameTok, 200);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
+            ResponseText, LibraryGraphMgt.AppendPathToTargetURL(ReportURL, '/' + ServiceNameTok), 200);
         VerifyPolicyCategoryCode(ResponseText, ExpenseCategory.Code);
         ResponseText := LowerCase(ResponseText);
         Assert.AreNotEqual(0, StrPos(ResponseText, '"eventtype":"policyevaluated"'), 'The event type must identify the policy snapshot.');
@@ -502,7 +527,8 @@ codeunit 148343 "Expense Activity Log API Test"
         HistoryURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(SubmitterExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ServiceNameTok);
         Clear(ResponseText);
-        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, HistoryURL + '?$filter=historyActorRole eq ''Submitter''', 200);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
+            ResponseText, LibraryGraphMgt.AppendQueryParameterToTargetURL(HistoryURL, '$filter=historyActorRole eq ''Submitter'''), 200);
 
         // [THEN] The real submitter sees the agent snapshot in the complete timeline.
         Assert.AreNotEqual(0, StrPos(LowerCase(ResponseText), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseActivityLogEntry.SystemId)))), 'The submitter timeline must contain the snapshot.');
@@ -511,7 +537,8 @@ codeunit 148343 "Expense Activity Log API Test"
         HistoryURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(ApproverExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ServiceNameTok);
         Clear(ResponseText);
-        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, HistoryURL + '?$filter=historyActorRole eq ''Approver''', 200);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(
+            ResponseText, LibraryGraphMgt.AppendQueryParameterToTargetURL(HistoryURL, '$filter=historyActorRole eq ''Approver'''), 200);
 
         // [THEN] The agent event must not grant approver participation.
         Assert.AreEqual(0, StrPos(LowerCase(ResponseText), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseReportHeader.SystemId)))), 'The agent snapshot must not grant approver history access.');
@@ -593,6 +620,90 @@ codeunit 148343 "Expense Activity Log API Test"
     begin
         Assert.IsTrue(Entry.AsObject().Get(PropertyName, Value), 'The response must contain ' + PropertyName + '.');
         exit(Value.AsValue().AsDecimal());
+    end;
+
+    local procedure CreatePagingActivity(var ExpenseUser: array[2] of Record "Expense User"; var ExpenseReportHeader: array[2] of Record "Expense Report Header")
+    var
+        ExpenseActivityLogMgt: Codeunit "Expense Activity Log Mgt.";
+    begin
+        CreateTestExpenseUser(ExpenseUser[1]);
+        CreateTestExpenseUser(ExpenseUser[2]);
+        CreateTestExpenseReport(ExpenseReportHeader[1], ExpenseUser[1]."No.");
+        CreateTestExpenseReport(ExpenseReportHeader[2], ExpenseUser[1]."No.");
+        ExpenseActivityLogMgt.LogExpenseReportEvent(
+            ExpenseReportHeader[1], Enum::"Expense Activity Event Type"::Created,
+            Enum::"Expense Activity Initiator"::User, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser[1]."No.", '');
+        ExpenseActivityLogMgt.LogExpenseReportEvent(
+            ExpenseReportHeader[1], Enum::"Expense Activity Event Type"::Submitted,
+            Enum::"Expense Activity Initiator"::User, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser[1]."No.", '');
+        ExpenseActivityLogMgt.LogExpenseReportEvent(
+            ExpenseReportHeader[1], Enum::"Expense Activity Event Type"::Approved,
+            Enum::"Expense Activity Initiator"::User, Enum::"Expense Activity Actor Role"::Approver, ExpenseUser[2]."No.", '');
+        ExpenseActivityLogMgt.LogExpenseReportEvent(
+            ExpenseReportHeader[2], Enum::"Expense Activity Event Type"::Submitted,
+            Enum::"Expense Activity Initiator"::User, Enum::"Expense Activity Actor Role"::Submitter, ExpenseUser[1]."No.", '');
+        Commit();
+    end;
+
+    local procedure VerifyPagedReadMatchesUnpagedRead(TargetURL: Text; ExpectedCount: Integer)
+    var
+        UnpagedIds: List of [Text];
+        PagedIds: List of [Text];
+        DistinctPagedIds: List of [Text];
+        EntryId: Text;
+        NextLink: Text;
+        PageCount: Integer;
+    begin
+        NextLink := ReadActivityPage(TargetURL, 0, UnpagedIds);
+        Assert.AreEqual('', NextLink, 'The unpaged read must not return a nextLink.');
+        Assert.AreEqual(ExpectedCount, UnpagedIds.Count(), 'The unpaged read must return every scoped entry.');
+
+        NextLink := TargetURL;
+        repeat
+            PageCount += 1;
+            Assert.IsTrue(PageCount <= ExpectedCount + 1, 'The paged read must terminate.');
+            NextLink := ReadActivityPage(NextLink, 1, PagedIds);
+        until NextLink = '';
+
+        Assert.IsTrue(PageCount > 1, 'The server must honor the page size so that the read spans several pages.');
+        foreach EntryId in PagedIds do begin
+            Assert.IsFalse(DistinctPagedIds.Contains(EntryId), 'The paged read returned entry ' + EntryId + ' more than once.');
+            DistinctPagedIds.Add(EntryId);
+        end;
+        Assert.AreEqual(UnpagedIds.Count(), PagedIds.Count(), 'The paged read must return as many entries as the unpaged read.');
+        foreach EntryId in UnpagedIds do
+            Assert.IsTrue(PagedIds.Contains(EntryId), 'The paged read is missing entry ' + EntryId + '.');
+    end;
+
+    local procedure ReadActivityPage(TargetURL: Text; MaxPageSize: Integer; var EntryIds: List of [Text]) NextLink: Text
+    var
+        HttpClient: HttpClient;
+        HttpRequestMessage: HttpRequestMessage;
+        HttpResponseMessage: HttpResponseMessage;
+        RequestHeaders: HttpHeaders;
+        Response: JsonObject;
+        Token: JsonToken;
+        EntryToken: JsonToken;
+        ResponseText: Text;
+    begin
+        // Library - Graph Mgt. cannot send the Prefer header, so the request is sent directly with the same authentication.
+        LibraryGraphMgt.InitializeWebRequestWithURL(HttpRequestMessage, TargetURL);
+        HttpRequestMessage.GetHeaders(RequestHeaders);
+        RequestHeaders.Add('Accept', 'application/json');
+        if MaxPageSize > 0 then
+            RequestHeaders.Add('Prefer', 'odata.maxpagesize=' + Format(MaxPageSize));
+        if not (RequestHeaders.Contains('Authorization') or RequestHeaders.ContainsSecret('Authorization')) then
+            HttpClient.UseDefaultNetworkWindowsAuthentication();
+        Assert.IsTrue(HttpClient.Send(HttpRequestMessage, HttpResponseMessage), GetLastErrorText());
+        HttpResponseMessage.Content.ReadAs(ResponseText);
+        Assert.AreEqual(200, HttpResponseMessage.HttpStatusCode(), 'Unexpected response: ' + ResponseText);
+
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The API response must be valid JSON.');
+        Response.Get('value', Token);
+        foreach EntryToken in Token.AsArray() do
+            EntryIds.Add(GetJsonText(EntryToken, 'id'));
+        if Response.Get('@odata.nextLink', Token) then
+            NextLink := Token.AsValue().AsText();
     end;
 
     local procedure VerifyPolicyCategoryCode(ResponseText: Text; ExpectedCategoryCode: Code[20])
@@ -803,7 +914,6 @@ codeunit 148343 "Expense Activity Log API Test"
         if IsInitialized then
             exit;
 
-        BindSubscription(APITestAuthHelper);
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Expense Activity Log API Test");
         LibraryERMCountryData.UpdateGeneralLedgerSetup();
         if not ExpenseAgentSetup.Get() then begin

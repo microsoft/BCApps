@@ -2,66 +2,79 @@
   {
     "codeunitId": 137451,
     "codeunitName": "Phys. Invt. Order PAG UT",
-    "method": "DimensionPostedPhysInvtOrderSubform"
+    "method": "DimensionPostedPhysInvtOrderSubform",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137451,
     "codeunitName": "Phys. Invt. Order PAG UT",
-    "method": "FindRecordsPhysInvtLedgEntryOnNavigate"
+    "method": "FindRecordsPhysInvtLedgEntryOnNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137451,
     "codeunitName": "Phys. Invt. Order PAG UT",
-    "method": "ShowRecordsPhysInvtLedgEntryOnNavigate"
+    "method": "ShowRecordsPhysInvtLedgEntryOnNavigate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137452,
     "codeunitName": "Phys. Invt. Order Line TAB UT",
-    "method": "ShowPhysInvtLedgerEntriesPhysInvtOrderLine"
+    "method": "ShowPhysInvtLedgerEntriesPhysInvtOrderLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137453,
     "codeunitName": "Phys. Invt. Order-Test UT REP",
-    "method": "OnAfterGetRecordLineDimLoop"
+    "method": "OnAfterGetRecordLineDimLoop",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137453,
     "codeunitName": "Phys. Invt. Order-Test UT REP",
-    "method": "OnAfterGetRecordLineDimLoopWithOldDimSetID"
+    "method": "OnAfterGetRecordLineDimLoopWithOldDimSetID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137454,
     "codeunitName": "Phys. Invt. Order Diff. UT REP",
-    "method": "LineDimensionLoopOnAfterGetRecordMultipleDimensions"
+    "method": "LineDimensionLoopOnAfterGetRecordMultipleDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137454,
     "codeunitName": "Phys. Invt. Order Diff. UT REP",
-    "method": "LineDimensionLoopOnAfterGetRecordSingleDimension"
+    "method": "LineDimensionLoopOnAfterGetRecordSingleDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137456,
     "codeunitName": "Phys. Invt. Recording UT REP",
-    "method": "PhysInvtRecordingNotThrowAnyErrorWhenImportingTxtFile"
+    "method": "PhysInvtRecordingNotThrowAnyErrorWhenImportingTxtFile",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137457,
     "codeunitName": "PostedPhyInvtOrderDiff UT REP",
-    "method": "LineDimensionLoopOnAfterGetRecordMultipleDimensions"
+    "method": "LineDimensionLoopOnAfterGetRecordMultipleDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137457,
     "codeunitName": "PostedPhyInvtOrderDiff UT REP",
-    "method": "LineDimensionLoopOnAfterGetRecordSingleDimension"
+    "method": "LineDimensionLoopOnAfterGetRecordSingleDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137460,
     "codeunitName": "Phys. Invt. Item Tracking",
-    "method": "CalcPhysInvtOrderLinesFilterServiceAndNonInventoryItems"
+    "method": "CalcPhysInvtOrderLinesFilterServiceAndNonInventoryItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137462,
     "codeunitName": "Phys. Invt. Order Subform UT",
-    "method": "ShowDimensionPhysInventoryOrderSubform"
+    "method": "ShowDimensionPhysInventoryOrderSubform",
+    "scope": "BCApps"
   }
 ]

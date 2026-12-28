@@ -1,4 +1,5 @@
 #if not CLEAN30
+#pragma warning disable AA0217 // Obsolete legacy codeunit, kept unchanged until it is removed.
 namespace System.Integration;
 
 using System;
