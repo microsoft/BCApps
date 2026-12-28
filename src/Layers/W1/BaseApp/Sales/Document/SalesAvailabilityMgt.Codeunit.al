@@ -43,6 +43,42 @@ codeunit 99000872 "Sales Availability Mgt."
     begin
     end;
 
+    /// <summary>
+    /// Removes ineligible sales quote items without changing the order of ranked search results.
+    /// </summary>
+    /// <param name="ItemFilter">Item system IDs in rank order, separated by |.</param>
+    /// <returns>The eligible system IDs in the same format, or an empty string if none qualify.</returns>
+    procedure GetEligibleSalesQuoteItemFilter(ItemFilter: Text): Text
+    var
+        Item: Record Item;
+        EligibleIds: Dictionary of [Guid, Boolean];
+        EligibleFilter: TextBuilder;
+        CandidateId: Text;
+        ItemSystemId: Guid;
+    begin
+        if ItemFilter = '' then
+            exit('');
+
+        SetSalesQuoteItemFilters(Item);
+        Item.SetLoadFields(SystemId);
+        Item.SetFilter(SystemId, ItemFilter);
+        if not Item.FindSet() then
+            exit('');
+        repeat
+            EligibleIds.Add(Item.SystemId, true);
+        until Item.Next() = 0;
+
+        foreach CandidateId in ItemFilter.Split('|') do begin
+            Evaluate(ItemSystemId, CandidateId);
+            if EligibleIds.ContainsKey(ItemSystemId) then begin
+                if EligibleFilter.Length() > 0 then
+                    EligibleFilter.Append('|');
+                EligibleFilter.Append(CandidateId);
+            end;
+        end;
+        exit(EligibleFilter.ToText());
+    end;
+
     // Codeunit AvailabilityManagement
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::AvailabilityManagement, 'OnSetSourceRecord', '', false, false)]

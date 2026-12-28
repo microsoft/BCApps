@@ -274,10 +274,17 @@ codeunit 4591 "SOA Item Search"
         if not GetItemFilters(ItemFilter, SearchKeyWordsTrimmed, SearchType) then //Search for the items using the entity search
             Error(ItemSearchUnavailableErr);
 
+        if CheckAvailability then
+            ItemFilter := SalesAvailabilityMgt.GetEligibleSalesQuoteItemFilter(ItemFilter);
+
         if (ItemFilter = '') and (SplitSearchKeywords <> '') then begin
             ClearLastError();
             if not BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray) then
                 HandleItemSearchFailure(ItemFilter, 'SOABroaderItemSearchFailed');
+            if CheckAvailability then begin
+                ItemFilter := SalesAvailabilityMgt.GetEligibleSalesQuoteItemFilter(ItemFilter);
+                FilterQuoteCandidates(CandidateArray, ItemFilter);
+            end;
             MatchingItem := false;
             SearchType := 'broader_item_search';
         end;
@@ -364,7 +371,7 @@ codeunit 4591 "SOA Item Search"
 
         // Prepare Custom Dimensions for Telemetry
         TelemetryCustomDimension.Add('SearchType', SearchType);
-        TelemetryCustomDimension.Add('ResultCount', Format(ItemFilter.Split('|').Count()));
+        TelemetryCustomDimension.Add('ResultCount', Format(CountFilterItems(ItemFilter)));
         if SearchType = 'broader_item_search' then
             TelemetryCustomDimension.Add('BroaderSearchCandidateCount', Format(CountBeforeAvailabilityCheck))
         else
@@ -372,6 +379,21 @@ codeunit 4591 "SOA Item Search"
 
         IsHandled := true;
         OnAfterFindRecordItem(ItemFilter, Which, CrossColumnSearchFilter, Found, RequiredQuantity, InUOMCode);
+    end;
+
+    local procedure FilterQuoteCandidates(var CandidateArray: JsonArray; ItemFilter: Text)
+    var
+        EligibleIds: List of [Text];
+        EligibleCandidates: JsonArray;
+        Candidate: JsonToken;
+        SystemIdToken: JsonToken;
+    begin
+        EligibleIds := ItemFilter.Split('|');
+        foreach Candidate in CandidateArray do
+            if Candidate.AsObject().Get('system_id', SystemIdToken) then
+                if EligibleIds.Contains(SystemIdToken.AsValue().AsText()) then
+                    EligibleCandidates.Add(Candidate);
+        CandidateArray := EligibleCandidates;
     end;
 
     local procedure ShouldUseItemSelector(SearchType: Text; ItemFilter: Text; CandidateCount: Integer): Boolean

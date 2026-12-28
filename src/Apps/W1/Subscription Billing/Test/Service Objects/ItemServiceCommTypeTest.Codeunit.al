@@ -39,6 +39,9 @@ codeunit 139885 "Item Service Comm. Type Test"
         AssertThat: Codeunit Assert;
         ServiceCommitmentItemErr: Label 'Items that are marked as Subscription Item may not be used here. Please choose another item.';
         InvoicingItemErr: Label 'Items that are marked as Invoicing Item may not be used here. Please choose another item.';
+        IneligibleMatchErr: Label 'An invoicing item alone must not prevent a broader search.';
+        QuoteAlternativeErr: Label 'The ordinary alternative should be the only eligible quote candidate.';
+        QuoteRankingErr: Label 'The first ten eligible quote candidates should retain their search order.';
 
     #region Tests
 
@@ -111,6 +114,60 @@ codeunit 139885 "Item Service Comm. Type Test"
         AssertThat.RecordCount(Candidate, 1);
         Candidate.FindFirst();
         Candidate.TestField("No.", OrdinaryItem."No.");
+    end;
+
+    [Test]
+    procedure SalesQuoteSearchKeepsAlternativeToInvoicingItem()
+    var
+        InvoicingItem: Record Item;
+        AlternativeItem: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+        MatchFilter: Text;
+        CandidateFilter: Text;
+    begin
+        // [SCENARIO] An invoicing item ranked first cannot hide an ordinary alternative.
+        Initialize();
+
+        // [GIVEN] The best match is for invoicing only, followed by a sellable alternative.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(AlternativeItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+
+        // [WHEN] The exact match and then the broader search results are filtered before selection.
+        MatchFilter := SalesAvailabilityMgt.GetEligibleSalesQuoteItemFilter(Format(InvoicingItem.SystemId));
+        CandidateFilter := SalesAvailabilityMgt.GetEligibleSalesQuoteItemFilter(StrSubstNo('%1|%2', InvoicingItem.SystemId, AlternativeItem.SystemId));
+
+        // [THEN] The exact match is empty and only the ordinary alternative is eligible.
+        AssertThat.AreEqual('', MatchFilter, IneligibleMatchErr);
+        AssertThat.AreEqual(Format(AlternativeItem.SystemId), CandidateFilter, QuoteAlternativeErr);
+    end;
+
+    [Test]
+    procedure InvoicingItemDoesNotConsumeSalesQuoteResultSlot()
+    var
+        InvoicingItem: Record Item;
+        OrdinaryItem: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+        CandidateFilter: Text;
+        ExpectedFilter: Text;
+        Index: Integer;
+    begin
+        // [SCENARIO] The eleventh candidate is still in the top ten when the first is ineligible.
+        Initialize();
+
+        // [GIVEN] An invoicing item followed by ten ordinary items ranked in reverse creation order.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        for Index := 1 to 10 do begin
+            ContractTestLibrary.CreateItemWithServiceCommitmentOption(OrdinaryItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+            ExpectedFilter := Format(OrdinaryItem.SystemId) + '|' + ExpectedFilter;
+        end;
+        ExpectedFilter := ExpectedFilter.TrimEnd('|');
+        CandidateFilter := Format(InvoicingItem.SystemId) + '|' + ExpectedFilter;
+
+        // [WHEN] The ranked candidates are filtered before the result limit is applied.
+        CandidateFilter := SalesAvailabilityMgt.GetEligibleSalesQuoteItemFilter(CandidateFilter);
+
+        // [THEN] All ten ordinary items remain in their original search order.
+        AssertThat.AreEqual(ExpectedFilter, CandidateFilter, QuoteRankingErr);
     end;
 
     [Test]
