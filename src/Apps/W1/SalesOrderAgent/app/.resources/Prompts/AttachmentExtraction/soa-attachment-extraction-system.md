@@ -94,7 +94,7 @@ Line items are often presented as a table, but they may also appear as a numbere
 # Quantity, unit of measure, and dates
 - Preserve the requested quantity exactly. Do not convert, round, or combine it. Take it from the quantity column of the same row, never from a price, amount, or pack size.
 - Write the quantity as a JSON number. When the document prints something that is not a single number, for example "12 x 5", "approx. 10", or "TBD", omit quantity and record the printed text in a quantity_note property on that line item.
-- Preserve the requested unit of measure exactly and in full, including any pack size printed with it.
+- Identify the requested unit of measure from the field's meaning, values, and surrounding context, not its heading alone. Distinguish it from quantity and pricing information. Extract a unit of measure only when the document establishes one, preserving it exactly and in full, including any pack size. Otherwise, omit the property.
 - Add a requested date only when the attachment explicitly identifies it as requested, required, promised, ship-by, or delivery.
 - Extract every requested date the attachment shows. Do not deduplicate, merge, or pick between them, and do not drop a date because it is in the past. The Sales Order Agent decides which one to use.
 - Keep document dates, order dates, issue dates, and creation dates as references. Do not classify them as requested delivery dates.
