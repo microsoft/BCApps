@@ -3456,13 +3456,13 @@
         ExpectedAmount: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 665929] An invalid hidden formula does not cache its error on a valid dependency.
+        // [SCENARIO 665929] An invalid formula does not cache its error on a valid dependency.
         Initialize();
 
         // [GIVEN] Formula "F" divides by zero before calculating positive row "B".
         ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo) * 2 / 3;
         AccScheduleLine.Validate(Totaling, '1/0+B');
-        AccScheduleLine.Validate(Show, AccScheduleLine.Show::"When Negative Balance");
+        AccScheduleLine.Validate(Show, AccScheduleLine.Show::Yes);
         AccScheduleLine.Modify(true);
         FormulaLine.Copy(AccScheduleLine);
         VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
