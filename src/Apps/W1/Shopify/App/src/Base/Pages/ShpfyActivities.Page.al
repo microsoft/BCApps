@@ -51,6 +51,20 @@ page 30100 "Shpfy Activities"
                     DrillDownPageId = "Shpfy Orders";
                     ToolTip = 'Specifies the number of imported orders that aren''t processed.';
                 }
+                field("Refunds on Hold"; Rec."Refunds on Hold")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the number of unprocessed Shopify refunds on hold. Choose the number to review them.';
+
+                    trigger OnDrillDown()
+                    var
+                        RefundHeader: Record "Shpfy Refund Header";
+                    begin
+                        RefundHeader.SetRange("On Hold", true);
+                        RefundHeader.SetRange("Is Processed", false);
+                        Page.Run(Page::"Shpfy Refunds", RefundHeader);
+                    end;
+                }
                 field(UnprocessedShipment; Rec."Unprocessed Shipments")
                 {
                     ApplicationArea = All;
