@@ -16,6 +16,8 @@ page 424 "Customer Bank Account List"
     DataCaptionFields = "Customer No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Customer Bank Account List';
+    AboutText = 'View the bank accounts set up for customers, including bank account number, IBAN, SWIFT code, currency, and contact details, and access direct debit mandates.';
     SourceTable = "Customer Bank Account";
 
     layout

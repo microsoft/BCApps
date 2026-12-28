@@ -16,6 +16,8 @@ page 1002 "Job Task Lines"
     Caption = 'Project Task Lines';
     DataCaptionFields = "Job No.";
     PageType = List;
+    AboutTitle = 'About Project Task Lines';
+    AboutText = 'Manage the project tasks that structure a project, including task types, totaling, WIP methods, dates, and budgeted and actual costs and prices, and open planning lines, WIP, and invoices for each task.';
     SaveValues = true;
     SourceTable = "Job Task";
 
