@@ -416,7 +416,6 @@ page 4302 "Agent AI Consumption"
             EndDate := Today();
             StartDate := CalcDate(StartDateTok, Today());
             UpdateDateRange(StartDate, EndDate);
-            DateRangeTxt := Format(StartDate) + ' - ' + Format(EndDate);
         end;
     end;
 
@@ -433,6 +432,7 @@ page 4302 "Agent AI Consumption"
         EndDate := NewEndDate;
 
         Rec.SetRange("Consumption Timestamp", CreateDateTime(StartDate, 0T), CreateDateTime(EndDate, 235959.999T));
+        DateRangeTxt := Format(StartDate) + ' - ' + Format(EndDate);
     end;
 
     local procedure DrillDownToAgentTask()
