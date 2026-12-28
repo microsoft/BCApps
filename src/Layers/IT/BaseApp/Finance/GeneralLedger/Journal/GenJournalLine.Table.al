@@ -4159,6 +4159,16 @@ table 81 "Gen. Journal Line"
         field(12171; "Applies-to Occurrence No."; Integer)
         {
             Caption = 'Applies-to Occurrence No.';
+
+            trigger OnValidate()
+            var
+                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+            begin
+                if ("Applies-to Occurrence No." <> xRec."Applies-to Occurrence No.") and
+                   ("Applies-to Doc. No." <> '') and ("Applies-to ID" = '')
+                then
+                    VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
+            end;
         }
         field(12172; "Bank Receipt"; Boolean)
         {

@@ -202,6 +202,8 @@ codeunit 1384 "Vendor Bank Account Mgt."
         else begin
             VendorLedgerEntry.SetRange("Document Type", GenJournalLine."Applies-to Doc. Type");
             VendorLedgerEntry.SetRange("Document No.", GenJournalLine."Applies-to Doc. No.");
+            if GenJournalLine."Applies-to Occurrence No." <> 0 then
+                VendorLedgerEntry.SetRange("Document Occurrence", GenJournalLine."Applies-to Occurrence No.");
         end;
     end;
 

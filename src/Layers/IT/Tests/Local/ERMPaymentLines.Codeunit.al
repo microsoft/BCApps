@@ -1527,6 +1527,49 @@ codeunit 144164 "ERM Payment Lines"
     end;
 
     [Test]
+    procedure PaymentUsesSelectedPurchaseInvoiceOccurrenceBankAccount()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorBankAccount: array[2] of Record "Vendor Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        GenJournalLine: Record "Gen. Journal Line";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A payment for the second installment uses its bank account, not the first installment's.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] A posted invoice has two installments with different recipient accounts.
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', CreatePaymentTerms(), '');
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount[1], PurchaseHeader."Pay-to Vendor No.");
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount[2], PurchaseHeader."Pay-to Vendor No.");
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccount[1].Code);
+        PurchaseHeader.Modify(true);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+        GetVendorLedgerEntry(VendorLedgerEntry, PurchInvHeader."No.", 1);
+        VendorLedgerEntry.TestField("Recipient Bank Account", VendorBankAccount[1].Code);
+        GetVendorLedgerEntry(VendorLedgerEntry, PurchInvHeader."No.", 2);
+        VendorLedgerEntry.Validate("Recipient Bank Account", VendorBankAccount[2].Code);
+        Codeunit.Run(Codeunit::"Vend. Entry-Edit", VendorLedgerEntry);
+        VendorLedgerEntry.CalcFields("Remaining Amount");
+
+        // [WHEN] Apply a payment to the second installment.
+        CreateGenJournalLineWithAppliesToOccurrence(
+            GenJournalLine, GenJournalLine."Account Type"::Vendor, PurchInvHeader."Pay-to Vendor No.", -VendorLedgerEntry."Remaining Amount",
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Applies-to Doc. Type"::Invoice, PurchInvHeader."No.", 2);
+
+        // [THEN] The recipient matches the selected installment.
+        GenJournalLine.TestField("Recipient Bank Account", VendorBankAccount[2].Code);
+    end;
+
+    [Test]
     procedure AppliesToDocNoAppliesPaymentSecondOccurrenceInvoiceWhenSecondOccurrence()
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
