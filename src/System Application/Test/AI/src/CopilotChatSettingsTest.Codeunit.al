@@ -44,6 +44,40 @@ codeunit 132694 "Copilot Chat Settings Test"
         DeleteBlocked: Integer;
 
     [Test]
+    procedure AuditIncludesActorTargetsAndPreviousAndNewSettings()
+    var
+        Dimensions: Dictionary of [Text, Text];
+        PreviousSettings: JsonObject;
+        NewSettings: JsonObject;
+        Value: JsonToken;
+        PreviousTarget: Guid;
+        Target: Guid;
+    begin
+        PreviousTarget := CreateGuid();
+        Target := CreateGuid();
+
+        Dimensions := CopilotSettingsTestLibrary.GetCopilotChatAuditDimensions(PreviousTarget, Target, true, false, false, true, 0, 2);
+
+        LibraryAssert.AreEqual(Format(UserSecurityId(), 0, 9), Dimensions.Get('actorUserSecurityId'), 'Audit must identify the actor.');
+        LibraryAssert.AreEqual(Format(PreviousTarget, 0, 9), Dimensions.Get('previousTarget'), 'Audit must preserve the previous override owner.');
+        LibraryAssert.AreEqual(Format(Target, 0, 9), Dimensions.Get('target'), 'Audit must identify the new override owner.');
+        PreviousSettings.ReadFrom(Dimensions.Get('previousSettings'));
+        NewSettings.ReadFrom(Dimensions.Get('newSettings'));
+        PreviousSettings.Get('edit', Value);
+        LibraryAssert.IsTrue(Value.AsValue().AsBoolean(), 'Audit must preserve the previous Edit value.');
+        NewSettings.Get('edit', Value);
+        LibraryAssert.IsFalse(Value.AsValue().AsBoolean(), 'Audit must include the new Edit value.');
+        PreviousSettings.Get('businessSkills', Value);
+        LibraryAssert.IsFalse(Value.AsValue().AsBoolean(), 'Audit must preserve the previous Business Skills value.');
+        NewSettings.Get('businessSkills', Value);
+        LibraryAssert.IsTrue(Value.AsValue().AsBoolean(), 'Audit must include the new Business Skills value.');
+        PreviousSettings.Get('deleteRecords', Value);
+        LibraryAssert.AreEqual(0, Value.AsValue().AsInteger(), 'Audit must preserve the previous Delete behavior.');
+        NewSettings.Get('deleteRecords', Value);
+        LibraryAssert.AreEqual(2, Value.AsValue().AsInteger(), 'Audit must include the new Delete behavior.');
+    end;
+
+    [Test]
     procedure NoUserSettingResolvesToEnvironmentDefault()
     var
         Settings: JsonObject;

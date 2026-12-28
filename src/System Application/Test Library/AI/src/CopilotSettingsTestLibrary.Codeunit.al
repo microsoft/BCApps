@@ -115,6 +115,16 @@ codeunit 132934 "Copilot Settings Test Library"
         CopilotChatUserSetting.DeleteAll();
     end;
 
+    procedure GetCopilotChatAuditDimensions(PreviousTarget: Guid; Target: Guid; PreviousEdit: Boolean; Edit: Boolean; PreviousSkills: Boolean; Skills: Boolean; PreviousDelete: Integer; DeleteRecords: Integer): Dictionary of [Text, Text]
+    var
+        CopilotChatSettingsAudit: Codeunit "Copilot Chat Settings Audit";
+    begin
+        exit(CopilotChatSettingsAudit.BuildAuditDimensions('Modified', 'User',
+            Format(PreviousTarget, 0, 9), Format(Target, 0, 9),
+            CopilotChatSettingsAudit.SettingsSnapshot(PreviousEdit, PreviousSkills, Enum::"Copilot Chat Pause Behavior".FromInteger(PreviousDelete)),
+            CopilotChatSettingsAudit.SettingsSnapshot(Edit, Skills, Enum::"Copilot Chat Pause Behavior".FromInteger(DeleteRecords))));
+    end;
+
     procedure SetCopilotChatEnvironmentDefaults(Edit: Boolean; BusinessSkills: Boolean)
     var
         CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
