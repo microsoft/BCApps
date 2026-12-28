@@ -164,6 +164,13 @@ table 20560 "Subcontractor WIP Ledger Entry"
             DataClassification = CustomerContent;
             ToolTip = 'Specifies whether the WIP quantity is currently in transit.';
         }
+        field(22; "Prev. Operation No."; Code[10])
+        {
+            Caption = 'Previous Operation No.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the previous production operation on the transfer line when the WIP was received.';
+        }
     }
     keys
     {

@@ -129,6 +129,12 @@ page 149038 "AIT Log Entry API"
                 {
                     Caption = 'Error Call Stack';
                 }
+                field(evaluationScores; EvaluationScoresText)
+                {
+                    Caption = 'Evaluation Scores';
+                    ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
+                    Editable = false;
+                }
                 field(lastModifiedDateTime; Rec.SystemModifiedAt)
                 {
                     Caption = 'Last Modified Date Time';
@@ -149,6 +155,12 @@ page 149038 "AIT Log Entry API"
         TestMethodLineDescription := Rec.GetTestMethodLineDescription();
         CopilotCredits := AgentTestContextImpl.GetCopilotCreditsForLogEntry(Rec."Entry No.");
         AgentTaskIDs := AgentTestContextImpl.GetAgentTaskIDsForLogEntry(Rec."Entry No.");
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
     end;
 
     var
@@ -156,6 +168,7 @@ page 149038 "AIT Log Entry API"
         OutputText: Text;
         MessageTxt: Text;
         ErrorCallStackText: Text;
+        EvaluationScoresText: Text;
         SuiteDescription: Text[250];
         TestMethodLineDescription: Text[250];
         CopilotCredits: Decimal;
