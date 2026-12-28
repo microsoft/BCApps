@@ -17,7 +17,7 @@ page 548 "Dimension List"
     Caption = 'Dimension List';
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Dimension List';
+    AboutTitle = 'About Dimensions';
     AboutText = 'View the dimensions defined in Business Central by code and name, for example to select a dimension used to analyze transactions, budgets, and reports.';
     SourceTable = Dimension;
 

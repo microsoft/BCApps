@@ -9,7 +9,7 @@ page 1114 "Cost Allocation Target List"
     Caption = 'Cost Allocation Target List';
     CardPageID = "Cost Allocation Target Card";
     PageType = List;
-    AboutTitle = 'About Cost Allocation Target List';
+    AboutTitle = 'About Cost Allocation Targets';
     AboutText = 'Define the cost centers and cost objects that receive costs from a cost allocation source, including the cost type, allocation shares, percentages, and static or dynamic allocation bases.';
     SourceTable = "Cost Allocation Target";
 

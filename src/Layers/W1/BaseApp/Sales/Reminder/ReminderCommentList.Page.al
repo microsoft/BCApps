@@ -16,7 +16,7 @@ page 443 "Reminder Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Reminder Comments';
     AboutText = 'View comments entered on reminders and issued reminders, including the document number, comment date, and comment text.';
     SourceTable = "Reminder Comment Line";
 

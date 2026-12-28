@@ -16,7 +16,7 @@ page 455 "Fin. Charge Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Finance Charge Comments';
     AboutText = 'View comments entered on finance charge memos and issued finance charge memos, including the document number, comment date, and comment text.';
     SourceTable = "Fin. Charge Comment Line";
 
