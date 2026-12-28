@@ -17,6 +17,8 @@ page 1208 "Direct Debit Collect. Entries"
     Caption = 'Direct Debit Collect. Entries';
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Direct Debit Collect. Entries';
+    AboutText = 'Review and manage the customer payments in a direct debit collection, including mandate, transfer amount, and status, and export the SEPA direct debit file, reject entries, or post payment receipts.';
     SourceTable = "Direct Debit Collection Entry";
 
     layout

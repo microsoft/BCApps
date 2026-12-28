@@ -10,6 +10,8 @@ namespace Microsoft.Sales.Reminder;
 page 6759 "Reminder Aut. Error Overview"
 {
     PageType = List;
+    AboutTitle = 'About Reminder Aut. Error Overview';
+    AboutText = 'Review errors that occurred during reminder automation runs, see the full error message, and dismiss errors after you have resolved them.';
     SourceTable = "Reminder Automation Error";
     SourceTableView = sorting(Id) order(descending);
     Editable = false;

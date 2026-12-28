@@ -11,6 +11,8 @@ page 478 "Currencies for Reminder Level"
 {
     Caption = 'Currencies for Reminder Level';
     PageType = List;
+    AboutTitle = 'About Currencies for Reminder Level';
+    AboutText = 'Set up additional fee and additional fee per line amounts in foreign currencies for a reminder level, so reminders in each currency use the correct fees.';
     SourceTable = "Currency for Reminder Level";
 
     layout

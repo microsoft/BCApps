@@ -14,6 +14,8 @@ page 855 "Cash Flow Account List"
     CardPageID = "Cash Flow Account Card";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Cash Flow Account List';
+    AboutText = 'View the cash flow accounts in the chart of cash flow accounts, including account type, source type, G/L integration, and amounts, and open entries and comments for an account.';
     SourceTable = "Cash Flow Account";
 
     layout

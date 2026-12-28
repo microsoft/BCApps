@@ -18,6 +18,8 @@ page 479 "Dimension Set Entries"
     Caption = 'Dimension Set Entries';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Dimension Set Entries';
+    AboutText = 'View the dimension codes and dimension values that make up a dimension set, such as the dimensions assigned to a posted entry or document line.';
     SourceTable = "Dimension Set Entry";
 
     layout

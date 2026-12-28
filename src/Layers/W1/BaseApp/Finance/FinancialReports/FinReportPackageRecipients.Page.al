@@ -11,6 +11,8 @@ page 8374 "Fin. Report Package Recipients"
     Caption = 'Financial Report Package Recipients';
     DataCaptionFields = "Package Code", "Schedule Code";
     PageType = List;
+    AboutTitle = 'About Financial Report Package Recipients';
+    AboutText = 'Specify the users who receive a financial report package by email when it is sent according to a package schedule.';
     SourceTable = "Fin. Report Package Recipient";
     UsageCategory = None;
 

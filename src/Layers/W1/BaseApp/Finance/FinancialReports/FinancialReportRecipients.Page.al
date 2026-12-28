@@ -10,6 +10,8 @@ page 8361 "Financial Report Recipients"
     Caption = 'Financial Report Recipients';
     DataCaptionFields = "Financial Report Name", "Financial Report Schedule Code";
     PageType = List;
+    AboutTitle = 'About Financial Report Recipients';
+    AboutText = 'Specify the users who receive a financial report by email when it is sent according to a financial report schedule.';
     SourceTable = "Financial Report Recipient";
 
     layout
