@@ -53,6 +53,100 @@ codeunit 134131 "ERM Reverse GL Entries"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure ReverseUnrelatedTransactionWithSameDocumentNoKeepsDeferral()
+    begin
+        // [SCENARIO 660527] Reversing an unrelated transaction with the same document number keeps the posted deferral.
+        VerifyReverseUnrelatedEntryKeepsDeferral(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure ReverseUnrelatedRegisterWithSameDocumentNoKeepsDeferral()
+    begin
+        // [SCENARIO 660527] Reversing an unrelated register with the same document number keeps the posted deferral.
+        VerifyReverseUnrelatedEntryKeepsDeferral(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure ReverseDeferralTransactionReversesDeferralGLEntries()
+    var
+        DeferralTemplate: Record "Deferral Template";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        ReversedGLEntry: Record "G/L Entry";
+        PostedDeferralHeader: Record "Posted Deferral Header";
+        PostedDeferralLine: Record "Posted Deferral Line";
+        ReversalEntry: Record "Reversal Entry";
+        DeferralGLAccountNo: Code[20];
+        BankAccountNo: Code[20];
+        DocumentNo: Code[20];
+        OriginalDeferralGLEntryNo: BigInteger;
+        TransactionNo: Integer;
+        EntryNotReversedErr: Label 'Original deferral-account G/L Entry %1 must be marked reversed.', Comment = '%1 = G/L entry number';
+        ReversingEntryMissingErr: Label 'Original deferral-account G/L Entry %1 must link to its reversing entry.', Comment = '%1 = G/L entry number';
+    begin
+        // [SCENARIO 660527] Reversing the original deferral transaction reverses its G/L entry and removes its posted schedule.
+        Initialize();
+        // [GIVEN] A posted general journal line with a deferral schedule and a deferral-account G/L entry.
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateDeferralTemplate(
+          DeferralTemplate, DeferralTemplate."Calc. Method"::"Straight-Line",
+          DeferralTemplate."Start Date"::"Beginning of Period", 12);
+        DeferralGLAccountNo := LibraryERM.CreateGLAccountWithSalesSetup();
+        BankAccountNo := CreateBankAccount('');
+        DocumentNo := 'DEF-REV-TEST';
+
+        CreateDeferralJournalLine(
+          GenJournalLine, GenJournalBatch, DeferralGLAccountNo, BankAccountNo, DocumentNo,
+          DeferralTemplate."Deferral Code", 1200);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", DeferralGLAccountNo);
+        GLEntry.FindFirst();
+        TransactionNo := GLEntry."Transaction No.";
+        GLEntry.Reset();
+        GLEntry.SetRange("Transaction No.", TransactionNo);
+        GLEntry.SetRange("G/L Account No.", DeferralTemplate."Deferral Account");
+        Assert.IsTrue(GLEntry.FindFirst(), 'The deferral posting must create G/L entries on the deferral account.');
+                OriginalDeferralGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] The deferral transaction is reversed.
+        ReversalEntry.SetHideDialog(true);
+        ReversalEntry.ReverseTransaction(TransactionNo);
+
+        // [THEN] The original deferral-account entry has an equal and opposite linked reversal.
+                GLEntry.Get(OriginalDeferralGLEntryNo);
+                Assert.IsTrue(
+                    GLEntry.Reversed,
+                    StrSubstNo(EntryNotReversedErr, OriginalDeferralGLEntryNo));
+                Assert.IsTrue(
+                    GLEntry."Reversed by Entry No." <> 0,
+                    StrSubstNo(ReversingEntryMissingErr, OriginalDeferralGLEntryNo));
+                ReversedGLEntry.Get(GLEntry."Reversed by Entry No.");
+                Assert.AreEqual(GLEntry."Entry No.", ReversedGLEntry."Reversed Entry No.", 'The reversing G/L entry must reference the original entry.');
+                Assert.AreEqual(-GLEntry.Amount, ReversedGLEntry.Amount, 'The reversing G/L entry must offset the original amount.');
+
+        // [THEN] The posted deferral header and lines are removed.
+        PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::"G/L");
+        PostedDeferralHeader.SetRange("Gen. Jnl. Document No.", DocumentNo);
+        PostedDeferralHeader.SetRange("Account No.", DeferralGLAccountNo);
+        Assert.IsTrue(PostedDeferralHeader.IsEmpty(), 'Reversing the deferral transaction must remove its posted header.');
+
+        PostedDeferralLine.SetRange("Deferral Doc. Type", PostedDeferralLine."Deferral Doc. Type"::"G/L");
+        PostedDeferralLine.SetRange("Gen. Jnl. Document No.", DocumentNo);
+        PostedDeferralLine.SetRange("Account No.", DeferralGLAccountNo);
+        Assert.IsTrue(PostedDeferralLine.IsEmpty(), 'Reversing the deferral transaction must remove its posted lines.');
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandler')]
     [Scope('OnPrem')]
     procedure ReverseForceDocBalanceNo()
@@ -897,6 +991,84 @@ codeunit 134131 "ERM Reverse GL Entries"
         IsInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Reverse GL Entries");
+    end;
+
+    local procedure VerifyReverseUnrelatedEntryKeepsDeferral(ReverseRegister: Boolean)
+    var
+        DeferralTemplate: Record "Deferral Template";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        PostedDeferralHeader: Record "Posted Deferral Header";
+        PostedDeferralLine: Record "Posted Deferral Line";
+        ReversalEntry: Record "Reversal Entry";
+        GLRegister: Record "G/L Register";
+        DeferralGLAccountNo: Code[20];
+        UnrelatedGLAccountNo: Code[20];
+        BankAccountNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        Initialize();
+        // [GIVEN] A posted deferral and an unrelated journal transaction with the same document number.
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateDeferralTemplate(
+          DeferralTemplate, DeferralTemplate."Calc. Method"::"Straight-Line",
+          DeferralTemplate."Start Date"::"Beginning of Period", 12);
+        DeferralGLAccountNo := LibraryERM.CreateGLAccountWithSalesSetup();
+        UnrelatedGLAccountNo := LibraryERM.CreateGLAccountWithSalesSetup();
+        BankAccountNo := CreateBankAccount('');
+        DocumentNo := 'REPRO-593';
+
+        CreateDeferralJournalLine(
+          GenJournalLine, GenJournalBatch, DeferralGLAccountNo, BankAccountNo, DocumentNo,
+          DeferralTemplate."Deferral Code", 1200);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        CreateDeferralJournalLine(
+          GenJournalLine, GenJournalBatch, UnrelatedGLAccountNo, BankAccountNo, DocumentNo, '', 100);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", UnrelatedGLAccountNo);
+        GLEntry.FindFirst();
+        // [WHEN] The unrelated transaction or its register is reversed.
+        ReversalEntry.SetHideDialog(true);
+        if ReverseRegister then begin
+            GLRegister.Get(GLEntry."G/L Register No.");
+            ReversalEntry.ReverseRegister(GLRegister."No.");
+        end else
+            ReversalEntry.ReverseTransaction(GLEntry."Transaction No.");
+
+        // [THEN] The original posted deferral header and lines remain.
+        PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::"G/L");
+        PostedDeferralHeader.SetRange("Gen. Jnl. Document No.", DocumentNo);
+        PostedDeferralHeader.SetRange("Account No.", DeferralGLAccountNo);
+        Assert.IsFalse(PostedDeferralHeader.IsEmpty(), 'The original posted deferral header must remain.');
+
+        PostedDeferralLine.SetRange("Deferral Doc. Type", PostedDeferralLine."Deferral Doc. Type"::"G/L");
+        PostedDeferralLine.SetRange("Gen. Jnl. Document No.", DocumentNo);
+        PostedDeferralLine.SetRange("Account No.", DeferralGLAccountNo);
+        Assert.IsFalse(PostedDeferralLine.IsEmpty(), 'The original posted deferral lines must remain.');
+    end;
+
+    local procedure CreateDeferralJournalLine(
+        var GenJournalLine: Record "Gen. Journal Line";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GLAccountNo: Code[20];
+        BankAccountNo: Code[20];
+        DocumentNo: Code[20];
+        DeferralCode: Code[10];
+        Amount: Decimal)
+    begin
+        LibraryERM.CreateGeneralJnlLine(
+          GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+          GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account", GLAccountNo, Amount);
+        GenJournalLine.Validate("Document No.", DocumentNo);
+        GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"Bank Account");
+        GenJournalLine.Validate("Bal. Account No.", BankAccountNo);
+        GenJournalLine.Validate("Deferral Code", DeferralCode);
+        GenJournalLine.Modify(true);
     end;
 
     local procedure ApplyingAndPostApplicationForCustomerLedgerEntry(GenJournalLine: Record "Gen. Journal Line"; DocumentNo: Code[20])

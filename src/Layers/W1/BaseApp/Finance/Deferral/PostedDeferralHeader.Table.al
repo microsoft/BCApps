@@ -238,6 +238,14 @@ table 1704 "Posted Deferral Header"
         DeleteAll(true);
     end;
 
+    procedure DeleteForGLEntry(GLEntryNo: BigInteger)
+    begin
+        Reset();
+        SetRange("Deferral Doc. Type", "Deferral Doc. Type"::"G/L");
+        SetRange("Entry No.", GLEntryNo);
+        DeleteAll(true);
+    end;
+
     /// <summary>
     /// Initializes a posted deferral header from a deferral header record during posting.
     /// Transfers data and sets up posting-specific fields.
