@@ -517,26 +517,52 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestAgentListShowsUnresolvedAgentWithoutDescription()
+    procedure TestSavedAgentSelectionFollowsAvailability()
     var
         MCPConfiguration: Record "MCP Configuration";
+        MCPConfigurationAgent: Record "MCP Configuration Agent";
         MCPConfigCard: TestPage "MCP Config Card";
+        MCPConfigList: TestPage "MCP Config List";
+        AgentId: Guid;
         ConfigId: Guid;
+        AgentToolsAvailable: Boolean;
     begin
-        // [GIVEN] A configuration with Agent Tools enabled and an agent that cannot be resolved
+        // [GIVEN] A saved Agent Tools opt-in with one agent that can no longer be resolved
         ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
         MCPConfig.EnableAgents(ConfigId, true);
-        InsertConfigurationAgent(ConfigId, CreateGuid(), 'Configured agent');
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
         MCPConfiguration.GetBySystemId(ConfigId);
+        AgentToolsAvailable := MCPConfigTestLibrary.AreAgentToolsAvailable();
 
-        // [WHEN] The configuration card is opened
+        // [WHEN] The saved configuration is viewed in the list and on the card
+        MCPConfigList.OpenView();
+        MCPConfigList.GoToRecord(MCPConfiguration);
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigList.AgentTools.Visible(), 'Agent Tools column should follow platform availability');
+        if AgentToolsAvailable then
+            Assert.IsTrue(MCPConfigList.AgentTools.AsBoolean(), 'Agent Tools column should show the saved opt-in');
+        MCPConfigList.Close();
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
 
-        // [THEN] The agent is listed without a description
-        Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
-        Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
-        Assert.AreEqual('', MCPConfigCard.AgentList.Description.Value, 'An unresolved agent should have no description');
+        // [THEN] Only effectively active agent tools are shown
+        Assert.AreEqual(AgentToolsAvailable, MCPConfigCard.AgentList.Visible(), 'Available Agents should follow effective activation');
+        if AgentToolsAvailable then begin
+            Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
+            Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
+            Assert.AreEqual('', MCPConfigCard.AgentList.Description.Value, 'An unresolved agent should have no description');
+            AssertAgentSystemTools(MCPConfigCard);
+        end else
+            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Unavailable agent tools must not appear in Active System Tools');
+
+        // [THEN] Availability never clears the opt-in or changes the saved selection
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'The saved Agent Tools opt-in was cleared');
+        AssertConfigurationAgentCount(ConfigId, 1);
+        MCPConfigurationAgent.Get(ConfigId, AgentId);
+        MCPConfigurationAgent.TestField("Agent Name", 'Configured agent');
     end;
 
     #endregion
@@ -1926,7 +1952,7 @@ codeunit 130130 "MCP Config Test"
     #region Server Features
 
     [Test]
-    procedure TestServerFeaturesListShowsAllFeatures()
+    procedure TestServerFeaturesListShowsAvailableFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigCard: TestPage "MCP Config Card";
@@ -1940,15 +1966,17 @@ codeunit 130130 "MCP Config Test"
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
 
-        // [THEN] The Server Features list shows all four features in enum order
+        // [THEN] The Server Features list shows only available features in enum order
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
         Assert.AreEqual('API Tools', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected first feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
         Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
         Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
-        Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
+            Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        end;
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -1976,8 +2004,8 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be enabled for Dynamic Tool Mode');
         MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Data Query Tools');
-        MCPConfigCard.ServerFeatureList.Next(); // Agent Tools
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
+        if MCPConfigCard.ServerFeatureList.Next() then // Agent Tools, when available
+            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
     end;
 
     [Test]
@@ -2043,14 +2071,26 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfigCard.OpenEdit();
         MCPConfigCard.GoToRecord(MCPConfiguration);
-        GoToAgentToolsFeature(MCPConfigCard);
+        Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
+        if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Commit();
+            // Invoke the same feature action that an already-open row would dispatch.
+            asserterror MCPConfigTestLibrary.ActivateAgentToolsFeature(ConfigId);
+            Assert.ExpectedError('Agent tools are no longer available in this environment. Reopen the configuration');
+            MCPConfiguration.GetBySystemId(ConfigId);
+            Assert.IsFalse(MCPConfiguration.EnableAgents, 'Rejected activation must not opt in the configuration');
+            exit;
+        end;
 
+        GoToAgentToolsFeature(MCPConfigCard);
         MCPConfigCard.ServerFeatureList.Activate.Invoke();
 
         Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Agent Tools row is not Active');
         Assert.IsTrue(MCPConfigCard.AgentList.Visible(), 'Available Agents should be visible');
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not set');
+        AssertConfigurationAgentCount(ConfigId, 0);
         AssertAgentSystemTools(MCPConfigCard);
     end;
 

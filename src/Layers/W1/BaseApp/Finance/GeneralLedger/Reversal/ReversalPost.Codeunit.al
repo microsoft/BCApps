@@ -23,12 +23,14 @@ codeunit 179 "Reversal-Post"
     trigger OnRun()
     var
         GLReg: Record "G/L Register";
+        GLEntry: Record "G/L Entry";
         GenJnlTemplate: Record "Gen. Journal Template";
         PostedDeferralHeader: Record "Posted Deferral Header";
         GenJnlPostReverse: Codeunit "Gen. Jnl.-Post Reverse";
         Txt: Text[1024];
         WarningText: Text[250];
         Number: Integer;
+        IsTransactionReversal: Boolean;
         Handled: Boolean;
     begin
         OnBeforeOnRun(Rec);
@@ -68,6 +70,7 @@ codeunit 179 "Reversal-Post"
             Number := Rec."G/L Register No."
         else
             Number := Rec."Transaction No.";
+        IsTransactionReversal := Rec."Reversal Type" = Rec."Reversal Type"::Transaction;
         if not ReversalEntry.VerifyReversalEntries(Rec, Number, Rec."Reversal Type") then
             Error(Text008);
         GenJnlPostReverse.Reverse(ReversalEntry, Rec);
@@ -83,7 +86,18 @@ codeunit 179 "Reversal-Post"
         end;
         OnRunOnBeforeDeleteAll(Rec, Number);
         Rec.DeleteAll();
-        PostedDeferralHeader.DeleteForDoc("Deferral Document Type"::"G/L".AsInteger(), ReversalEntry."Document No.", '', 0, '');
+        if IsTransactionReversal then begin
+            GLEntry.SetCurrentKey("Transaction No.");
+            GLEntry.SetRange("Transaction No.", Number);
+        end else begin
+            GLReg.Get(Number);
+            GLEntry.SetRange("Entry No.", GLReg."From Entry No.", GLReg."To Entry No.");
+            GLEntry.SetFilter("G/L Register No.", '0|%1', GLReg."No.");
+        end;
+        if GLEntry.FindSet() then
+            repeat
+                PostedDeferralHeader.DeleteForGLEntry(GLEntry."Entry No.");
+            until GLEntry.Next() = 0;
         if not HideDialog then
             Message(Text003);
     end;

@@ -46,7 +46,7 @@ page 30145 "Shpfy Refund"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer No.';
                 }
-                field("Sell-to Customer Name"; Rec."Sell-to Customer Name")
+                field("Sell-to Customer Name"; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer Name';
@@ -56,7 +56,7 @@ page 30145 "Shpfy Refund"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer No.';
                 }
-                field("Bill-to Customer Name"; Rec."Bill-to Customer Name")
+                field("Bill-to Customer Name"; Rec."Bill-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer Name.';
@@ -75,6 +75,20 @@ page 30145 "Shpfy Refund"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies if this refunds already is processed into a Business Central document.';
+                }
+                field("On Hold"; Rec."On Hold")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CanCreateDocument := Rec.CheckCanCreateDocument();
+                        CurrPage.Update(true);
+                    end;
+                }
+                field("Failed Attempts"; Rec."Failed Attempts")
+                {
+                    ApplicationArea = All;
                 }
                 field(CurrencyCode; Rec."Currency Code")
                 {
@@ -184,6 +198,7 @@ page 30145 "Shpfy Refund"
                         IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, Rec."Refund Id")
                     else
                         Error(ErrorInfo);
+                    CurrPage.Update(false);
                 end;
             }
             action(RetrievedShopifyData)
