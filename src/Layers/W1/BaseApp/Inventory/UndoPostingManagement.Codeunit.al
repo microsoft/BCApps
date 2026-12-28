@@ -374,7 +374,7 @@ codeunit 5817 "Undo Posting Management"
             Error(ShipmentLinesCreatedErr, UndoLineNo);
     end;
 
-    local procedure TestPostedWhseShipmentLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigIntegergerger)
+    local procedure TestPostedWhseShipmentLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         PostedWhseShipmentLine: Record "Posted Whse. Shipment Line";
         WhseManagement: Codeunit "Whse. Management";
@@ -406,7 +406,7 @@ codeunit 5817 "Undo Posting Management"
             Error(WorksheetLinesExistErr, UndoLineNo);
     end;
 
-    local procedure TestPostedInvtPutAwayLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigIntegergerger)
+    local procedure TestPostedInvtPutAwayLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         PostedInvtPutAwayLine: Record "Posted Invt. Put-away Line";
         IsHandled: Boolean;
@@ -421,7 +421,7 @@ codeunit 5817 "Undo Posting Management"
             Error(PutAwayLinesPostedErr, UndoLineNo);
     end;
 
-    local procedure TestPostedInvtPickLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigIntegerger)
+    local procedure TestPostedInvtPickLine(UndoType: Integer; UndoID: Code[20]; UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         PostedInvtPickLine: Record "Posted Invt. Pick Line";
         IsHandled: Boolean;
@@ -1472,7 +1472,7 @@ codeunit 5817 "Undo Posting Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeTestRgstrdWhseActivityLine(UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigIntegerger; var IsHandled: Boolean)
+    local procedure OnBeforeTestRgstrdWhseActivityLine(UndoLineNo: Integer; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 
