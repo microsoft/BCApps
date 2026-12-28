@@ -502,8 +502,7 @@ codeunit 311 "Item-Check Avail."
         if IsHandled then
             exit(IsWarning);
 
-        AvailableToPromise.SetAssemblyLineWarning(true);
-        IsWarning :=
+        exit(
           ShowWarning(
             AssemblyLine."No.",
             AssemblyLine."Variant Code",
@@ -513,8 +512,7 @@ codeunit 311 "Item-Check Avail."
             -AssemblyLine."Remaining Quantity",
             OldItemNetChange,
             AssemblyLine."Due Date",
-            OldAssemblyLine."Due Date");
-        AvailableToPromise.SetAssemblyLineWarning(false);
+            OldAssemblyLine."Due Date"));
     end;
 
     procedure AsmOrderCalculate(AssemblyHeader: Record "Assembly Header"; var InventoryQty2: Decimal; var GrossReq2: Decimal; var ReservedReq2: Decimal; var SchedRcpt2: Decimal; var ReservedRcpt2: Decimal)
