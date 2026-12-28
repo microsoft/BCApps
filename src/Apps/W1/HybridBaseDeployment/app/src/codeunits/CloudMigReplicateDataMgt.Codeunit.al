@@ -69,9 +69,11 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
     internal procedure CheckCanChangeAllIntelligentCloudStatus()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        TableEligibility: Dictionary of [Integer, Boolean];
+        CanBeChanged: Boolean;
         IsObsoleted: Boolean;
         TablesThatCannotBeChanged: Text;
-        TableCount: Integer;
+        ReportFirstError: Boolean;
         MaxTablesForBatchCheck: Integer;
     begin
         // Only check tables that have replication enabled
@@ -80,20 +82,18 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
             exit;
 
         MaxTablesForBatchCheck := 200000;
-        TableCount := IntelligentCloudStatus.Count();
+        ReportFirstError := IntelligentCloudStatus.Count() > MaxTablesForBatchCheck;
 
-        // If too many tables, check one by one and throw on first error
-        if TableCount > MaxTablesForBatchCheck then begin
-            repeat
-                if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted) then
-                    Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
-            until IntelligentCloudStatus.Next() = 0;
-            exit;
-        end;
-
-        // If reasonable number of tables, collect all errors
         repeat
-            if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted) then begin
+            if not TableEligibility.Get(IntelligentCloudStatus."Table Id", CanBeChanged) then begin
+                CanBeChanged := CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted);
+                TableEligibility.Add(IntelligentCloudStatus."Table Id", CanBeChanged);
+            end;
+
+            if not CanBeChanged then begin
+                if ReportFirstError then
+                    Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
+
                 if TablesThatCannotBeChanged <> '' then
                     TablesThatCannotBeChanged += ', ';
                 TablesThatCannotBeChanged += IntelligentCloudStatus."Table Name";

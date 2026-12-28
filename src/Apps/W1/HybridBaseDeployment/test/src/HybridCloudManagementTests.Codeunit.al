@@ -745,6 +745,42 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         Commit();
     end;
 
+    [Test]
+    procedure TestValidationReportsEachProtectedStatusWithSameTableId()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
+        FirstTableName: Text[250];
+        SecondTableName: Text[250];
+    begin
+        // [SCENARIO] Reusing a table's eligibility result still reports every enabled protected status row.
+        InitializeReplicationValidation();
+        FirstTableName := Format(CreateGuid());
+        SecondTableName := Format(CreateGuid());
+
+        // [GIVEN] Two enabled protected status rows share the same table ID.
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := FirstTableName;
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := SecondTableName;
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
+
+        // [WHEN] All enabled migration status rows are validated.
+        asserterror CloudMigReplicateDataMgt.CheckCanChangeAllIntelligentCloudStatus();
+
+        // [THEN] Both rows are included in the error even though their eligibility result is shared.
+        Assert.ExpectedError(FirstTableName);
+        Assert.ExpectedError(SecondTableName);
+
+        IntelligentCloudStatus.Get(FirstTableName, '');
+        IntelligentCloudStatus.Delete();
+        IntelligentCloudStatus.Get(SecondTableName, '');
+        IntelligentCloudStatus.Delete();
+        Commit();
+    end;
+
     local procedure InitializeReplicationValidation()
     var
         IntelligentCloudSetup: Record "Intelligent Cloud Setup";
