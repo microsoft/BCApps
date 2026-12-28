@@ -129,7 +129,7 @@ page 6928 "Expense Reports API"
                 }
                 field(antiCorruptionDescription; Rec."Anti-corruption description")
                 {
-                    Caption = 'Anti-Corruption Description';
+                    Caption = 'Attestation Statement';
                 }
                 field(corrected; Rec.Corrected)
                 {
@@ -288,6 +288,14 @@ page 6928 "Expense Reports API"
                     Caption = 'Activity Log Entries';
                     EntityName = 'expenseActivityLogEntry';
                     EntitySetName = 'expenseActivityLogEntries';
+                    SubPageLink = "Source Table ID" = const(Database::"Expense Report Header"),
+                                  "Source Record System ID" = field(SystemId);
+                }
+                part(changeLogEntries; "Exp. Report Change Log API")
+                {
+                    Caption = 'Change Log Entries';
+                    EntityName = 'expenseReportChangeLogEntry';
+                    EntitySetName = 'expenseReportChangeLogEntries';
                     SubPageLink = "Source Table ID" = const(Database::"Expense Report Header"),
                                   "Source Record System ID" = field(SystemId);
                 }

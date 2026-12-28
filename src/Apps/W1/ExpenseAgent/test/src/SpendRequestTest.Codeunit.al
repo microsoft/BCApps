@@ -99,6 +99,7 @@ codeunit 148339 "Spend Request Test"
         NoPerDiemRuleForLocationErr: Label 'There is no per diem rule for expense location %1.', Comment = '%1 = Expense Location', Locked = true;
         NoPerDiemRuleOnTripStartErr: Label 'No per diem rule for expense location %1 is in effect on %2, the trip start date.', Comment = '%1 = Expense Location, %2 = Trip start date', Locked = true;
         PerDiemLineDescriptionTxt: Label 'Per diem for travel request %1, created on approval', Comment = '%1 = Travel Request No.', Locked = true;
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         MerchantNameMandatoryFilterTok: Label 'Merchant Name is mandatory*', Locked = true;
         ReceiptNoMandatoryFilterTok: Label 'Receipt No. is mandatory*', Locked = true;
         DuplicateExpenseReportFilterTok: Label 'An expense report already exists*', Locked = true;
@@ -1789,6 +1790,54 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
+    procedure ApproveTravelRequestWithTimeZoneUsesLocalTripDates()
+    var
+        SpendRequest: Record "Spend Request";
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseLocation: Record "Expense Location";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportLinePerDiem: Record "Expense Report Line Per Diem";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        DailyRate: Decimal;
+    begin
+        // [SCENARIO] The per diem line from a travel request uses the local dates of the trip time zones and keeps the time zones.
+        Initialize();
+        SetFullRatePerDiemCalculation();
+
+        // [GIVEN] A travel request with per diem for a trip in Tokyo from the day after the work date at 08:30 to two days after the work date at 18:00 local time.
+        // [GIVEN] In UTC the trip starts on the work date at 23:30, so it spans three UTC dates but only two local dates.
+        CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+        CreatePerDiemLocation(ExpenseLocation);
+        CreatePerDiemCategory(ExpenseCategory);
+        DailyRate := LibraryRandom.RandIntInRange(10, 100);
+        CreatePerDiemRule(ExpenseCategory.Code, ExpenseLocation."No.", 0D, DailyRate);
+        SpendRequest.Validate("Per Diem Included", true);
+        SpendRequest.Validate("Expense Location", ExpenseLocation."No.");
+        SpendRequest.Validate("Actual Start Date and Time", ExpenseTripTimeZone.CreateUtcDateTime(WorkDate(), 233000T, ''));
+        SpendRequest.Validate("Actual End Date and Time", ExpenseTripTimeZone.CreateUtcDateTime(WorkDate() + 2, 090000T, ''));
+        SpendRequest.Validate("Start Time Zone", TokyoTimeZoneTxt);
+        SpendRequest.Modify(true);
+
+        // [WHEN] The travel request is released and approved automatically.
+        ReleaseAndApproveTravelRequest(SpendRequest);
+
+        // [THEN] The per diem line starts on the local start date, keeps the time zones and has one daily row for each local trip date.
+        ExpenseReportLine.SetRange("Document No.", GetTravelerExpenseReport(SpendRequest, ExpenseUser)."No.");
+        ExpenseReportLine.FindFirst();
+        Assert.AreEqual(WorkDate() + 1, ExpenseReportLine."Expense Date", 'The expense date must be the local trip start date.');
+        Assert.AreEqual(TokyoTimeZoneTxt, ExpenseReportLine."Start Time Zone", 'The per diem line must use the travel request start time zone.');
+        Assert.AreEqual('', ExpenseReportLine."End Time Zone", 'The per diem line must use the travel request end time zone.');
+        Assert.AreEqual(2 * DailyRate, ExpenseReportLine.Amount, 'The per diem line must pay the daily rate for each local trip date.');
+
+        ExpenseReportLinePerDiem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
+        Assert.RecordCount(ExpenseReportLinePerDiem, 2);
+        ExpenseReportLinePerDiem.SetRange(Date, WorkDate() + 1, WorkDate() + 2);
+        Assert.RecordCount(ExpenseReportLinePerDiem, 2);
+    end;
+
+    [Test]
     procedure PerDiemLineFromTravelRequestRequiresNoMerchantOrReceipt()
     var
         SpendRequest: Record "Spend Request";
@@ -2102,7 +2151,7 @@ codeunit 148339 "Spend Request Test"
 
         // [THEN] Approval fails, the travel request stays released, and no expense report is created.
         Assert.ExpectedError(
-            StrSubstNo(NoPerDiemRuleForTravelRequestErr, SpendRequest."No.", SpendRequest."Expense Location", DT2Date(SpendRequest."Actual Start Date and Time")));
+            StrSubstNo(NoPerDiemRuleForTravelRequestErr, SpendRequest."No.", SpendRequest."Expense Location", LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time")));
         VerifyTravelRequestStillReleasedWithoutReport(SpendRequest);
     end;
 
@@ -4187,6 +4236,40 @@ codeunit 148339 "Spend Request Test"
     end;
 
     [Test]
+    procedure TravelRequestCardDefaultsTimeZonesFromUserSettings()
+    var
+        SpendRequest: Record "Spend Request";
+        ExpenseUser: Record "Expense User";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TravelRequestCard: TestPage "Travel Request Card";
+    begin
+        // [SCENARIO] The actual start and end of a travel request entered on the card default to the time zone from the user's settings, shown by display name.
+        Initialize();
+
+        // [GIVEN] The user's settings have the time zone Tokyo Standard Time.
+        LibraryExpense.SetCurrentUserTimeZone(TokyoTimeZoneTxt);
+
+        // [GIVEN] An open travel request without actual dates and time zones.
+        CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
+
+        // [WHEN] The actual start and end date and time are entered on the card.
+        TravelRequestCard.OpenEdit();
+        TravelRequestCard.GoToRecord(SpendRequest);
+        TravelRequestCard."Actual Start Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
+        TravelRequestCard."Actual End Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate() + 1, 180000T));
+
+        // [THEN] The start and end time zones are the user's time zone, shown by display name.
+        TravelRequestCard."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        TravelRequestCard."End Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        TravelRequestCard.Close();
+
+        // [THEN] The travel request stores the time zone ID.
+        SpendRequest.Get(SpendRequest."No.");
+        SpendRequest.TestField("Start Time Zone", TokyoTimeZoneTxt);
+        SpendRequest.TestField("End Time Zone", TokyoTimeZoneTxt);
+    end;
+
+    [Test]
     procedure ReleaseRejectedTravelRequestFromCardClearsPreviousDecision()
     var
         SpendRequest: Record "Spend Request";
@@ -4312,6 +4395,7 @@ codeunit 148339 "Spend Request Test"
 
         LibraryExpense.UpdateEnableAgentInAgentSetup(false);
         SetExpenseAgentUser();
+        LibraryExpense.SetCurrentUserTimeZone('');
 
         if IsInitialized then
             exit;
@@ -4421,8 +4505,8 @@ codeunit 148339 "Spend Request Test"
     begin
         SpendRequest.Validate("Per Diem Included", true);
         SpendRequest.Validate("Expense Location", ExpenseLocationCode);
-        SpendRequest.Validate("Actual Start Date and Time", CreateDateTime(SpendRequest."Expected Start Date", 080000T));
-        SpendRequest.Validate("Actual End Date and Time", CreateDateTime(SpendRequest."Expected End Date", 180000T));
+        SpendRequest.Validate("Actual Start Date and Time", LibraryExpense.CreateTripDateTime(SpendRequest."Expected Start Date", 080000T));
+        SpendRequest.Validate("Actual End Date and Time", LibraryExpense.CreateTripDateTime(SpendRequest."Expected End Date", 180000T));
         SpendRequest.Modify(true);
     end;
 
@@ -4507,7 +4591,7 @@ codeunit 148339 "Spend Request Test"
 
     local procedure GetTripDays(SpendRequest: Record "Spend Request"): Integer
     begin
-        exit(DT2Date(SpendRequest."Actual End Date and Time") - DT2Date(SpendRequest."Actual Start Date and Time") + 1);
+        exit(LibraryExpense.GetTripDate(SpendRequest."Actual End Date and Time") - LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time") + 1);
     end;
 
     local procedure VerifyPerDiemLine(ExpenseReportHeader: Record "Expense Report Header"; SpendRequest: Record "Spend Request"; ExpenseCategoryCode: Code[20]; ExpectedAmount: Decimal)
@@ -4521,7 +4605,7 @@ codeunit 148339 "Spend Request Test"
         Assert.AreEqual(ExpenseCategoryCode, ExpenseReportLine."Expense Category", 'The per diem line must use the per diem category.');
         Assert.AreEqual(
             ExpenseReportLine."Expense Detail Required"::"Per Diem", ExpenseReportLine."Expense Detail Required", 'The line must be a per diem line.');
-        Assert.AreEqual(DT2Date(SpendRequest."Actual Start Date and Time"), ExpenseReportLine."Expense Date", 'The expense date must be the trip start date.');
+        Assert.AreEqual(LibraryExpense.GetTripDate(SpendRequest."Actual Start Date and Time"), ExpenseReportLine."Expense Date", 'The expense date must be the trip start date.');
         Assert.AreEqual(SpendRequest."Expense Location", ExpenseReportLine."Expense Location", 'The per diem line must use the travel request location.');
         Assert.AreEqual(SpendRequest."Actual Start Date and Time", ExpenseReportLine."Starting Date and Time", 'The per diem line must start with the trip.');
         Assert.AreEqual(SpendRequest."Actual End Date and Time", ExpenseReportLine."Ending Date and Time", 'The per diem line must end with the trip.');

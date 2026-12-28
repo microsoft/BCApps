@@ -78,6 +78,7 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -121,7 +122,7 @@ page 6999 "Expense Report SubPage"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits. Expenses copied to a report retain the card selected on the expense.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits. Expenses copied to a report retain the card selected on the expense.';
                     Editable = CardFieldsEditable and (Rec."Expense No." = '');
                     ShowMandatory = CorporateCardMandatory;
 
@@ -229,6 +230,7 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -239,7 +241,36 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
+                    end;
+                }
+                field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Start Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel starts. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupStartTimeZone() then
+                                CurrPage.Update();
+                    end;
+                }
+                field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'End Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel ends. If blank, the start time zone is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupEndTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("Starting Point"; Rec."Starting Point")
@@ -522,6 +553,21 @@ page 6999 "Expense Report SubPage"
                         CurrPage.Update(true);
                     end;
                 }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to the line that were made after the expense report was submitted, including who made each change.';
+                    Visible = (Rec."Document No." <> '') and (Rec."Line No." <> 0);
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
+                    end;
+                }
                 action("Participants")
                 {
                     Image = PersonInCharge;
@@ -652,6 +698,7 @@ page 6999 "Expense Report SubPage"
         ExpenseAutoPopulation: Codeunit "Expense Auto Population";
         ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         CardDisplays: Dictionary of [Code[50], Text[150]];
         CardDisplayDocumentNo: Code[20];
         CorporateCardDisplay: Text[150];

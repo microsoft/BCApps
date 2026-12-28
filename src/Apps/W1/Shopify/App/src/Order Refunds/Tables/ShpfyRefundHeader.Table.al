@@ -181,6 +181,9 @@ table 30142 "Shpfy Refund Header"
         key(Key1; "Created At")
         {
         }
+        key(ReturnId; "Return Id")
+        {
+        }
     }
 
     trigger OnDelete()

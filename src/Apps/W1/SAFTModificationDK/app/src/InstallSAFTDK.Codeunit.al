@@ -34,6 +34,9 @@ codeunit 13688 "Install SAF-T DK"
     begin
         if not AuditFileExportSetup.Get() then
             AuditFileExportSetup.InitSetup(Enum::"Audit File Export Format"::SAFT);
+        // Keep the SAF-T version selected by the user
+        if AuditFileExportSetup."SAF-T Modification" = Enum::"SAF-T Modification"::"DK 2.1" then
+            exit;
         AuditFileExportSetup.Validate("SAF-T Modification", Enum::"SAF-T Modification"::DK);
         AuditFileExportSetup.Modify(true);
     end;

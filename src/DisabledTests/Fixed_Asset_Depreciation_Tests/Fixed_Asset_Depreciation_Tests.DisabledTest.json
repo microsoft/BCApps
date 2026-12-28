@@ -2,86 +2,103 @@
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalance"
+    "method": "VerifyDepreciationDecliningBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceAddlDep"
+    "method": "VerifyDepreciationDecliningBalanceAddlDep",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceAddlDepFirstYearHalfUtilize"
+    "method": "VerifyDepreciationDecliningBalanceAddlDepFirstYearHalfUtilize",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceAfterRevaluation"
+    "method": "VerifyDepreciationDecliningBalanceAfterRevaluation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceBlockAllAssetSoldAboveWDV"
+    "method": "VerifyDepreciationDecliningBalanceBlockAllAssetSoldAboveWDV",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceBlockAllAssetSoldBelowWDV"
+    "method": "VerifyDepreciationDecliningBalanceBlockAllAssetSoldBelowWDV",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceBlockOneAssetSoldAboveWDV"
+    "method": "VerifyDepreciationDecliningBalanceBlockOneAssetSoldAboveWDV",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceBlockOneAssetSoldBelowWDV"
+    "method": "VerifyDepreciationDecliningBalanceBlockOneAssetSoldBelowWDV",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceNormalDepFirstYearHalfUtilize"
+    "method": "VerifyDepreciationDecliningBalanceNormalDepFirstYearHalfUtilize",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationDecliningBalanceWithCompanyDepBook"
+    "method": "VerifyDepreciationDecliningBalanceWithCompanyDepBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationStraightLine"
+    "method": "VerifyDepreciationStraightLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationStraightLineNonSeasonalWithCompanyDepBook"
+    "method": "VerifyDepreciationStraightLineNonSeasonalWithCompanyDepBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationStraightLineSeasonalWithCompanyDepBook"
+    "method": "VerifyDepreciationStraightLineSeasonalWithCompanyDepBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyDepreciationStraightLineWithResidualWithCompanyDepBook"
+    "method": "VerifyDepreciationStraightLineWithResidualWithCompanyDepBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyFAStockUponNewFAPurchaseStraightLine"
+    "method": "VerifyFAStockUponNewFAPurchaseStraightLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyFAStockUponNewFAPurchaseWithCompanyDepBook"
+    "method": "VerifyFAStockUponNewFAPurchaseWithCompanyDepBook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18649,
     "codeunitName": "FA Depreciation",
-    "method": "VerifyNumberofDaysCalculationForLeapYear"
+    "method": "VerifyNumberofDaysCalculationForLeapYear",
+    "scope": "BCApps"
   }
 ]

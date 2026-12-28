@@ -25,6 +25,8 @@ codeunit 31116 "EET Service Management CZL"
         ResponseContentErrorCode: Text;
         VerificationMode: Boolean;
         CommunicationFailed: Boolean;
+        SubmissionStarted: Boolean;
+        ResponseHeaderValid: Boolean;
         EETNamespaceTxt: Label 'http://fs.gov.cz/eet/schema/v4', Locked = true;
         SoapActionTxt: Label 'http://fs.gov.cz/eet/OdeslaniTrzby', Locked = true;
         SoapNamespaceTxt: Label 'http://schemas.xmlsoap.org/soap/envelope/', Locked = true;
@@ -58,8 +60,6 @@ codeunit 31116 "EET Service Management CZL"
         Initialize();
 
         FindValidCertificate(EETEntryCZL.GetTaxpayerCertificateCode(), IsolatedCertificate);
-        if not CheckEETEntry(EETEntryCZL, IsolatedCertificate) then
-            Error('');
 
         CreateXmlDocument(EETEntryCZL, RequestXmlDocument);
         CreateSoapRequest(RequestXmlDocument, IsolatedCertificate, SoapXmlDocument);
@@ -78,8 +78,9 @@ codeunit 31116 "EET Service Management CZL"
             Error('');
     end;
 
-    local procedure CheckEETEntry(EETEntryCZL: Record "EET Entry CZL"; IsolatedCertificate: Record "Isolated Certificate"): Boolean
+    internal procedure CheckEETEntry(EETEntryCZL: Record "EET Entry CZL"): Boolean
     var
+        IsolatedCertificate: Record "Isolated Certificate";
         CertificateManagement: Codeunit "Certificate Management";
         CertificateSimpleName: Text;
         CertificateIssueErrorTxt: Label 'The certificate was issued to %1 but the Taxpayer ID of the EET entry is %2.', Comment = '%1=Taxpayer ID the certificate was issued to, %2=Taxpayer ID of EET Entry';
@@ -89,6 +90,7 @@ codeunit 31116 "EET Service Management CZL"
         EmptyReceiptSerialNoTxt: Label 'Receipt Serial No. must not be empty.';
         ReceiptSerialNoTooLongErr: Label 'Receipt Serial No. must not be longer than %1 characters. The EET service does not accept longer values.', Comment = '%1 = maximum number of characters';
     begin
+        FindValidCertificate(EETEntryCZL.GetTaxpayerCertificateCode(), IsolatedCertificate);
         CertificateSimpleName := CertificateManagement.GetCertSimpleName(IsolatedCertificate);
         if EETEntryCZL."Taxpayer ID" <> CertificateSimpleName then
             LogMessage(TempErrorMessage."Message Type"::Error, '',
@@ -293,6 +295,8 @@ codeunit 31116 "EET Service Management CZL"
             Error(IncorrectUrlErr);
         SOAPWSRequestManagementCZL.SetAction(SoapActionTxt);
         SOAPWSRequestManagementCZL.SetTimeout(EETServiceSetupCZL."Limit Response Time");
+        // Once communication starts, a failure does not prove that the sale was not registered.
+        SubmissionStarted := true;
         IsOk := SOAPWSRequestManagementCZL.SendRequestToWebService(EETServiceSetupCZL."Service URL", RequestContentXmlDocument);
         GlobalHttpRequestMessage := SOAPWSRequestManagementCZL.GetHttpRequestMessage();
         GlobalHttpResponseMessage := SOAPWSRequestManagementCZL.GetHttpResponseMessage();
@@ -333,7 +337,7 @@ codeunit 31116 "EET Service Management CZL"
 
         ResponseContentError := ErrorXmlNode.AsXmlElement().InnerXml();
         ResponseContentErrorCode := XMLDOMManagement.GetAttributeValue(ErrorXmlNode, 'kod');
-        if VerificationMode and (ResponseContentErrorCode = '0') then
+        if IsVerificationModeOK() then
             exit;
 
         LogMessage(TempErrorMessage."Message Type"::Error, ResponseContentErrorCode, ResponseContentError);
@@ -386,13 +390,17 @@ codeunit 31116 "EET Service Management CZL"
     begin
         if not XMLDOMManagement.FindNodeWithNamespace(
              ResponseContentXmlDocument.AsXmlNode(), HeaderPathTxt, EETNamespacePrefixTxt, EETNamespaceTxt, HeaderXmlNode)
-        then
+        then begin
+            // Error responses may omit the original message UUID and header.
+            ResponseHeaderValid := ResponseContentErrorCode <> '';
             exit;
+        end;
 
         MessageUUID := XMLDOMManagement.GetAttributeValue(HeaderXmlNode, 'uuid_zpravy');
         LogError := ResponseContentErrorCode = '' ?
             (MessageUUID <> EETEntryCZL."Message UUID") :
             (MessageUUID <> EETEntryCZL."Message UUID") and (MessageUUID <> '');
+        ResponseHeaderValid := not LogError;
         if LogError then
             LogMessage(TempErrorMessage."Message Type"::Error, '', MessageUUIDNotMatchErr);
     end;
@@ -404,7 +412,8 @@ codeunit 31116 "EET Service Management CZL"
         EETCertificateNotValidErr: Label 'Certificate of EET service is not valid.';
         MissingResponseSignatureErr: Label 'The response from the EET service is not signed.';
     begin
-        if VerificationMode then
+        // Documented error responses are unsigned; only acknowledgements require a certificate.
+        if VerificationMode or (ResponseContentErrorCode <> '') then
             exit;
         CertBase64Value := GetResponseCertificateAsBase64(ResponseXmlDocument);
         if CertBase64Value = '' then begin
@@ -548,6 +557,8 @@ codeunit 31116 "EET Service Management CZL"
         ResponseContentError := '';
         ResponseContentErrorCode := '';
         CommunicationFailed := false;
+        SubmissionStarted := false;
+        ResponseHeaderValid := false;
         Clear(GlobalHttpRequestMessage);
         Clear(GlobalHttpResponseMessage);
 
@@ -579,7 +590,7 @@ codeunit 31116 "EET Service Management CZL"
 
     local procedure IsVerificationModeOK(): Boolean
     begin
-        exit(VerificationMode and (ResponseContentErrorCode = '0'));
+        exit(VerificationMode and (GetResponseServiceError() = Enum::"EET Service Error CZL"::"Verification Succeeded"));
     end;
 
     local procedure LogMessage(MessageType: Option; MessageCode: Text; MessageText: Text)
@@ -629,13 +640,38 @@ codeunit 31116 "EET Service Management CZL"
         exit(CopyStr(POKControlCode, 1, 39));
     end;
 
+    procedure IsCorrectableFailure(): Boolean
+    var
+        ServiceError: Enum "EET Service Error CZL";
+    begin
+        // Call only after Send has returned false. This describes the last attempt, not the entry's complete history.
+        // Correctable means that the error allows editing selected entry data, not that the error can generally be resolved.
+        // Verification never registers a sale, and local failures before submission are safe to correct.
+        if VerificationMode or not SubmissionStarted then
+            exit(true);
+
+        ServiceError := GetResponseServiceError();
+        // Do not use IsRetryableFailure: subscribers may disable automatic retries without
+        // making changes to a potentially registered sale safe.
+        if CommunicationFailed or (ServiceError in [ServiceError::"Temporary Technical Error", ServiceError::"Technical or Data Error"]) then
+            exit(false);
+
+        // Only documented critical rejections with a matching (or legitimately omitted) UUID
+        // establish that this attempt did not register the sale. Unknown codes remain uncertain.
+        exit(ResponseHeaderValid and
+            (ServiceError in [ServiceError::"Invalid XML Encoding", ServiceError::"XML Schema Validation Failed",
+            ServiceError::"Invalid SOAP Signature", ServiceError::"Invalid Taxpayer ID Structure", ServiceError::"Message Too Large"]));
+    end;
+
     procedure IsRetryableFailure() RetryableFailure: Boolean
     var
         EETManagement: Codeunit "EET Management CZL";
+        ServiceError: Enum "EET Service Error CZL";
     begin
         // The EET service recommends sending the message again only after the error codes -1 (temporary error) and 8.
         // A failed communication is also temporary. Other errors, for example incorrect data or a missing certificate, are not solved by sending again.
-        RetryableFailure := CommunicationFailed or (ResponseContentErrorCode in [TemporaryTechnicalErrorCode(), TechnicalErrorCode()]);
+        ServiceError := GetResponseServiceError();
+        RetryableFailure := CommunicationFailed or (ServiceError in [ServiceError::"Temporary Technical Error", ServiceError::"Technical or Data Error"]);
         EETManagement.OnIsRetryableFailure(CommunicationFailed, ResponseContentErrorCode, GlobalHttpResponseMessage, RetryableFailure);
     end;
 
@@ -690,14 +726,29 @@ codeunit 31116 "EET Service Management CZL"
         exit(12288);
     end;
 
-    local procedure TemporaryTechnicalErrorCode(): Text
+    local procedure GetResponseServiceError(): Enum "EET Service Error CZL"
     begin
-        exit('-1'); // Temporary technical error in processing - please re-send the data message later
-    end;
-
-    local procedure TechnicalErrorCode(): Text
-    begin
-        exit('8'); // The data message was not processed because of a technical error or a data error
+        // Keep the wire codes at the conversion boundary; preserve the original text for logging and events.
+        case ResponseContentErrorCode of
+            '-1':
+                exit(Enum::"EET Service Error CZL"::"Temporary Technical Error");
+            '0':
+                exit(Enum::"EET Service Error CZL"::"Verification Succeeded");
+            '2':
+                exit(Enum::"EET Service Error CZL"::"Invalid XML Encoding");
+            '3':
+                exit(Enum::"EET Service Error CZL"::"XML Schema Validation Failed");
+            '4':
+                exit(Enum::"EET Service Error CZL"::"Invalid SOAP Signature");
+            '6':
+                exit(Enum::"EET Service Error CZL"::"Invalid Taxpayer ID Structure");
+            '7':
+                exit(Enum::"EET Service Error CZL"::"Message Too Large");
+            '8':
+                exit(Enum::"EET Service Error CZL"::"Technical or Data Error");
+            else
+                exit(Enum::"EET Service Error CZL"::Unknown);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Service Connection", OnRegisterServiceConnection, '', false, false)]

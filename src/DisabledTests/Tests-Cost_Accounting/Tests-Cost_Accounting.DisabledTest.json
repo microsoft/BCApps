@@ -2,207 +2,248 @@
   {
     "codeunitId": 134392,
     "codeunitName": "ERM Cost Accounting Rep - Test",
-    "method": "CostAcctgBalanceBudgetRep"
+    "method": "CostAcctgBalanceBudgetRep",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134392,
     "codeunitName": "ERM Cost Accounting Rep - Test",
-    "method": "CostAcctgStmtBudgetReportBlankCC"
+    "method": "CostAcctgStmtBudgetReportBlankCC",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134392,
     "codeunitName": "ERM Cost Accounting Rep - Test",
-    "method": "CostAcctgStmtBudgetReportBlankCO"
+    "method": "CostAcctgStmtBudgetReportBlankCO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
-    "method": "GLTransferWithCCAndCODimension"
+    "method": "GLTransferWithCCAndCODimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
-    "method": "GLTransferWithCCDimension"
+    "method": "GLTransferWithCCDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
-    "method": "GLTransferWithCODimension"
+    "method": "GLTransferWithCODimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
-    "method": "TransferMultipleGLEntries"
+    "method": "TransferMultipleGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "AllocSrcFromCostCenToCostCen"
+    "method": "AllocSrcFromCostCenToCostCen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "AllocSrcFromCostCenToCostObj"
+    "method": "AllocSrcFromCostCenToCostObj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "AllocSrcUseAsStaticAllocTarget"
+    "method": "AllocSrcUseAsStaticAllocTarget",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "CalcAllocKeysUpdateDynShare"
+    "method": "CalcAllocKeysUpdateDynShare",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "CostAllocationWithMultipleLevel"
+    "method": "CostAllocationWithMultipleLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "CostAllocationWithSingleLevel"
+    "method": "CostAllocationWithSingleLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "CreateAllocSourceAutoGenID"
+    "method": "CreateAllocSourceAutoGenID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "CreateAllocSourceCustomID"
+    "method": "CreateAllocSourceCustomID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocatedCostBudgetEntries"
+    "method": "DeleteAllocatedCostBudgetEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocatedCostBudgetEntriesWhenDeleteCostBugdetRegister"
+    "method": "DeleteAllocatedCostBudgetEntriesWhenDeleteCostBugdetRegister",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocatedCostEntries"
+    "method": "DeleteAllocatedCostEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocSrcNoAllocTargets"
+    "method": "DeleteAllocSrcNoAllocTargets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocSrcWithAllocTargets"
+    "method": "DeleteAllocSrcWithAllocTargets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DeleteAllocTargetOfAllocSource"
+    "method": "DeleteAllocTargetOfAllocSource",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocNumOfEmployeesFiltered"
+    "method": "DynAllocNumOfEmployeesFiltered",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocNumOfEmployeesNoFilter"
+    "method": "DynAllocNumOfEmployeesNoFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseCostBudgetEntries"
+    "method": "DynAllocTargetBaseCostBudgetEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseCostTypeEntries"
+    "method": "DynAllocTargetBaseCostTypeEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseGLBudgetEntries"
+    "method": "DynAllocTargetBaseGLBudgetEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseGLEntries"
+    "method": "DynAllocTargetBaseGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseItemsPurchAmount"
+    "method": "DynAllocTargetBaseItemsPurchAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseItemsPurchQty"
+    "method": "DynAllocTargetBaseItemsPurchQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseItemsSoldAmount"
+    "method": "DynAllocTargetBaseItemsSoldAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetBaseItemsSoldQty"
+    "method": "DynAllocTargetBaseItemsSoldQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetDateFilterLastMonth"
+    "method": "DynAllocTargetDateFilterLastMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetDateFilterLastPeriod"
+    "method": "DynAllocTargetDateFilterLastPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetDateFilterPeriod"
+    "method": "DynAllocTargetDateFilterPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetDateFilterWeek"
+    "method": "DynAllocTargetDateFilterWeek",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "DynAllocTargetDateFilterYear"
+    "method": "DynAllocTargetDateFilterYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "ErrorIfAllocSourceHasCCAndCO"
+    "method": "ErrorIfAllocSourceHasCCAndCO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "ErrorIfAllocTargetHasCCAndCO"
+    "method": "ErrorIfAllocTargetHasCCAndCO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "RunAllocateCostsForBudget"
+    "method": "RunAllocateCostsForBudget",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "RunAllocateCostsForDateRange"
+    "method": "RunAllocateCostsForDateRange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "RunAllocateCostsForLevels"
+    "method": "RunAllocateCostsForLevels",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
@@ -212,52 +253,62 @@
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "StaticAllocTargetAmountPercent"
+    "method": "StaticAllocTargetAmountPercent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "StaticAllocTargetBaseAndWeight"
+    "method": "StaticAllocTargetBaseAndWeight",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "StaticAllocTargetPercentValue"
+    "method": "StaticAllocTargetPercentValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134813,
     "codeunitName": "ERM Cost Acc. Allocations",
-    "method": "StaticAllocTargetSharePercent"
+    "method": "StaticAllocTargetSharePercent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CompressBudgetEntries"
+    "method": "CompressBudgetEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetAmtRatio"
+    "method": "CopyCABudgetAmtRatio",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetDateFormulaMonth"
+    "method": "CopyCABudgetDateFormulaMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetDateFormulaMonthNoOfCopiesMoreThanOne"
+    "method": "CopyCABudgetDateFormulaMonthNoOfCopiesMoreThanOne",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetDateFormulaYear"
+    "method": "CopyCABudgetDateFormulaYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyCABudgetDefault"
+    "method": "CopyCABudgetDefault",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
@@ -282,173 +333,207 @@
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyGLBudgetGlobalDim"
+    "method": "CopyGLBudgetGlobalDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyGLBudgetGlobalDimWithDate"
+    "method": "CopyGLBudgetGlobalDimWithDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "CopyGLBudgetNoCostTypeLinkAcc"
+    "method": "CopyGLBudgetNoCostTypeLinkAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "DeleteCostBudgetName"
+    "method": "DeleteCostBudgetName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "InsertCostBudgetEntryManually"
+    "method": "InsertCostBudgetEntryManually",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134814,
     "codeunitName": "ERM CA Budget",
-    "method": "InsertFirstCostBudgetEntryMan"
+    "method": "InsertFirstCostBudgetEntryMan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134818,
     "codeunitName": "ERM CA G/L Autotransfer",
-    "method": "TestAutotransferFromGLOn"
+    "method": "TestAutotransferFromGLOn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "CostAccSetupValidateAutotransferFromGLConfirmYes"
+    "method": "CostAccSetupValidateAutotransferFromGLConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "CostAccSetupValidateStartingDateAfterFirstGLTransfer"
+    "method": "CostAccSetupValidateStartingDateAfterFirstGLTransfer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "CostAccSetupValidateStartingDateConfirmNo"
+    "method": "CostAccSetupValidateStartingDateConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "CostAccSetupValidateStartingDateConfirmYes"
+    "method": "CostAccSetupValidateStartingDateConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "TestCostBudgetEntryGetFirstDateHiddenDate"
+    "method": "TestCostBudgetEntryGetFirstDateHiddenDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "TestCostBudgetEntryGetFirstDatePeriodDate"
+    "method": "TestCostBudgetEntryGetFirstDatePeriodDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134819,
     "codeunitName": "ERM Cost Accounting - Tables",
-    "method": "TransferGLEntriesToCAWithCombinedCostCenterAndCostObjectDimensions"
+    "method": "TransferGLEntriesToCAWithCombinedCostCenterAndCostObjectDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCAJnlPostMultipleLines"
+    "method": "TestCAJnlPostMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCAJnlPostPrintConfirmYes"
+    "method": "TestCAJnlPostPrintConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCAJnlPostSingleLine"
+    "method": "TestCAJnlPostSingleLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCalcAllocationKeyBothAllocTargets"
+    "method": "TestCalcAllocationKeyBothAllocTargets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCalcAllocationKeyDynamicAllocTarget"
+    "method": "TestCalcAllocationKeyDynamicAllocTarget",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCalcAllocationKeyForDifferentCostCenterFilter"
+    "method": "TestCalcAllocationKeyForDifferentCostCenterFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCalcAllocationKeysBothAllocTargets"
+    "method": "TestCalcAllocationKeysBothAllocTargets",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestCalcAllocationKeysDynamicAllocTarget"
+    "method": "TestCalcAllocationKeysDynamicAllocTarget",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestTransferGLEntriesToCACheckCAEntriesByCostCenter"
+    "method": "TestTransferGLEntriesToCACheckCAEntriesByCostCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestTransferGLEntriesToCACheckCAEntriesByCostObject"
+    "method": "TestTransferGLEntriesToCACheckCAEntriesByCostObject",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestTransferGLEntriesToCALinkCostTypesToGLAccountsConfirmYes"
+    "method": "TestTransferGLEntriesToCALinkCostTypesToGLAccountsConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "TestTransferGLEntriesToCALinkCostTypesToGLAccountsConfirmYNo"
+    "method": "TestTransferGLEntriesToCALinkCostTypesToGLAccountsConfirmYNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134820,
     "codeunitName": "ERM Cost Accounting - Codeunit",
-    "method": "VerifyCostEntryAllocatedWithRegisterNo"
+    "method": "VerifyCostEntryAllocatedWithRegisterNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134821,
     "codeunitName": "ERM Cost Accounting - Pages",
-    "method": "TestCostBudgetByCostCenterAmountTypeNetChangeForPeriodMonth"
+    "method": "TestCostBudgetByCostCenterAmountTypeNetChangeForPeriodMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134821,
     "codeunitName": "ERM Cost Accounting - Pages",
-    "method": "TestCostTypeBalanceBudgetCalcBudgetPctForBudgetAmountNonZero"
+    "method": "TestCostTypeBalanceBudgetCalcBudgetPctForBudgetAmountNonZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134821,
     "codeunitName": "ERM Cost Accounting - Pages",
-    "method": "TestCostTypeBalanceRoundingFactor"
+    "method": "TestCostTypeBalanceRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "method": "GLTransferWithNoCostTypeLink",
     "codeunitId": 134812,
-    "codeunitName": "ERM CA GL Transfer"
+    "codeunitName": "ERM CA GL Transfer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
-    "method": "GLTransferWithNoDimensions"
+    "method": "GLTransferWithNoDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
     "method": "GLTransferWithClosingDate",
-    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement)."
+    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement).",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134812,
     "codeunitName": "ERM CA GL Transfer",
     "method": "*",
-    "bug": "RU: ERM CA GL Transfer negative Cost-Register tests fail under RU with inter-test state coupling (failure hops between GLTransferWithClosingDate/GLTransferWithAmountZero as siblings are disabled). Disabling whole codeunit to stop whack-a-mole. Shared W1 test, global disable."
+    "bug": "RU: ERM CA GL Transfer negative Cost-Register tests fail under RU with inter-test state coupling (failure hops between GLTransferWithClosingDate/GLTransferWithAmountZero as siblings are disabled). Disabling whole codeunit to stop whack-a-mole. Shared W1 test, global disable.",
+    "scope": "BCApps"
   }
 ]

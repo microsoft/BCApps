@@ -154,7 +154,7 @@ page 6993 "Posted Expense Report SubP."
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits selected for this expense.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits selected for this expense.';
                     Editable = false;
                 }
                 field(Mileage; Rec.Mileage)
@@ -335,6 +335,21 @@ page 6993 "Posted Expense Report SubP."
                         PostedExpenseReportLine.Get(Rec."Document No.", Rec."Line No.");
                         Commit();
                         Page.RunModal(Page::"Posted Expense Billing Info.", PostedExpenseReportLine);
+                    end;
+                }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to the line that were made after the expense report was submitted, including who made each change.';
+                    Visible = (Rec."Document No." <> '') and (Rec."Line No." <> 0);
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
                     end;
                 }
                 action("Participants")

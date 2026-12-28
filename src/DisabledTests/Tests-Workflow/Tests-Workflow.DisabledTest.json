@@ -2,537 +2,644 @@
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CannotPostSalesInvoice"
+    "method": "CannotPostSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CannotPostSalesInvoiceWhileSalesInvoiceCreditLimitApprovalWorkflowIsInProgress"
+    "method": "CannotPostSalesInvoiceWhileSalesInvoiceCreditLimitApprovalWorkflowIsInProgress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CannotReleaseSalesInvoice"
+    "method": "CannotReleaseSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CannotReleaseSalesInvoiceApprovalIsPending"
+    "method": "CannotReleaseSalesInvoiceApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CannotReopenSalesInvoiceApprovalIsPending"
+    "method": "CannotReopenSalesInvoiceApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "CheckSalesInvoiceDiscountFieldDisableifSalesInvoiceWorkflowIsEnabled"
+    "method": "CheckSalesInvoiceDiscountFieldDisableifSalesInvoiceWorkflowIsEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "PostSalesInvoiceAfterSalesInvoiceCreditLimitWorkflowIsCompleted"
+    "method": "PostSalesInvoiceAfterSalesInvoiceCreditLimitWorkflowIsCompleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalActionsVisibilityOnCardTest"
+    "method": "SalesInvoiceApprovalActionsVisibilityOnCardTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalActionsVisibilityOnListTest"
+    "method": "SalesInvoiceApprovalActionsVisibilityOnListTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowApprovePathAddComments"
+    "method": "SalesInvoiceApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnApprovePath"
+    "method": "SalesInvoiceApprovalWorkflowOnApprovePath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnCancellationPath"
+    "method": "SalesInvoiceApprovalWorkflowOnCancellationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnDelegationPath"
+    "method": "SalesInvoiceApprovalWorkflowOnDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnRejectionPath"
+    "method": "SalesInvoiceApprovalWorkflowOnRejectionPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceApprovalWorkflowTestUserCanCancel"
+    "method": "SalesInvoiceApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceCannotBePostedWhenDocIsPendingApproval"
+    "method": "SalesInvoiceCannotBePostedWhenDocIsPendingApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134170,
     "codeunitName": "WF Demo Sales Inv. Approvals",
-    "method": "SalesInvoiceWithoutLinesCannotBeSentForAproval"
+    "method": "SalesInvoiceWithoutLinesCannotBeSentForAproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "CannotPostSalesCreditMemo"
+    "method": "CannotPostSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "CannotReleaseSalesCreditMemo"
+    "method": "CannotReleaseSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "CannotReleaseSalesCreditMemoApprovalIsPending"
+    "method": "CannotReleaseSalesCreditMemoApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "CannotReopenSalesCreditMemoApprovalIsPending"
+    "method": "CannotReopenSalesCreditMemoApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalActionsVisibilityOnCardTest"
+    "method": "SalesCreditMemoApprovalActionsVisibilityOnCardTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalActionsVisibilityOnListTest"
+    "method": "SalesCreditMemoApprovalActionsVisibilityOnListTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowApprovePathAddComments"
+    "method": "SalesCreditMemoApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowOnApprovePath"
+    "method": "SalesCreditMemoApprovalWorkflowOnApprovePath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowOnCancellationPath"
+    "method": "SalesCreditMemoApprovalWorkflowOnCancellationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowOnDelegationPath"
+    "method": "SalesCreditMemoApprovalWorkflowOnDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowOnRejectionPath"
+    "method": "SalesCreditMemoApprovalWorkflowOnRejectionPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134171,
     "codeunitName": "WF Demo Sales CrMemo Approvals",
-    "method": "SalesCreditMemoApprovalWorkflowTestUserCanCancel"
+    "method": "SalesCreditMemoApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotMakeInvoiceOfSalesQuotePendingApproval"
+    "method": "CannotMakeInvoiceOfSalesQuotePendingApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotMakeOrderOfSalesQuote"
+    "method": "CannotMakeOrderOfSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotMakeOrderOfSalesQuotePendingApproval"
+    "method": "CannotMakeOrderOfSalesQuotePendingApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotReleaseSalesQuote"
+    "method": "CannotReleaseSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotReleaseSalesQuoteApprovalIsPending"
+    "method": "CannotReleaseSalesQuoteApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "CannotReopenSalesQuoteApprovalIsPending"
+    "method": "CannotReopenSalesQuoteApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalActionsVisibilityOnCardTest"
+    "method": "SalesQuoteApprovalActionsVisibilityOnCardTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQUoteApprovalActionsVisibilityOnListTest"
+    "method": "SalesQUoteApprovalActionsVisibilityOnListTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowApprovePathAddComments"
+    "method": "SalesQuoteApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowOnApprovePath"
+    "method": "SalesQuoteApprovalWorkflowOnApprovePath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowOnCancellationPath"
+    "method": "SalesQuoteApprovalWorkflowOnCancellationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowOnDelegationPath"
+    "method": "SalesQuoteApprovalWorkflowOnDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowOnRejectionPath"
+    "method": "SalesQuoteApprovalWorkflowOnRejectionPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134172,
     "codeunitName": "WF Demo Sales Quote Approvals",
-    "method": "SalesQuoteApprovalWorkflowTestUserCanCancel"
+    "method": "SalesQuoteApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "CannotPostSalesReturnOrder"
+    "method": "CannotPostSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "CannotReleaseSalesReturnOrder"
+    "method": "CannotReleaseSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "CannotReleaseSalesReturnOrderApprovalIsPending"
+    "method": "CannotReleaseSalesReturnOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "CannotReopenSalesReturnOrderApprovalIsPending"
+    "method": "CannotReopenSalesReturnOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalActionsVisibilityOnCardTest"
+    "method": "SalesReturnOrderApprovalActionsVisibilityOnCardTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalActionsVisibilityOnListTest"
+    "method": "SalesReturnOrderApprovalActionsVisibilityOnListTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowApprovePathAddComments"
+    "method": "SalesReturnOrderApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowOnApprovePath"
+    "method": "SalesReturnOrderApprovalWorkflowOnApprovePath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowOnCancellationPath"
+    "method": "SalesReturnOrderApprovalWorkflowOnCancellationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowOnDelegationPath"
+    "method": "SalesReturnOrderApprovalWorkflowOnDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowOnRejectionPath"
+    "method": "SalesReturnOrderApprovalWorkflowOnRejectionPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134173,
     "codeunitName": "WF Demo Sales RtOrder Approval",
-    "method": "SalesReturnOrderApprovalWorkflowTestUserCanCancel"
+    "method": "SalesReturnOrderApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "BlanketSalesOrderApprovalActionsVisibilityOnCardTest"
+    "method": "BlanketSalesOrderApprovalActionsVisibilityOnCardTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "BlanketSalesOrderApprovalActionsVisibilityOnListTest"
+    "method": "BlanketSalesOrderApprovalActionsVisibilityOnListTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "BlanketSalesOrderApprovalWorkflowApprovePathAddComments"
+    "method": "BlanketSalesOrderApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "BlanketSalesOrderApprovalWorkflowTestUserCanCancel"
+    "method": "BlanketSalesOrderApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "CannotReleaseSalesBlanketOrder"
+    "method": "CannotReleaseSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "CannotReleaseSalesBlanketOrderApprovalIsPending"
+    "method": "CannotReleaseSalesBlanketOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "CannotReopenSalesBlanketOrderApprovalIsPending"
+    "method": "CannotReopenSalesBlanketOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "TestBlanketSalesOrderApprovalWorkflow"
+    "method": "TestBlanketSalesOrderApprovalWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "TestBlanketSalesOrderApprovalWorkflowCancelationPath"
+    "method": "TestBlanketSalesOrderApprovalWorkflowCancelationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "TestBlanketSalesOrderApprovalWorkflowDelegationPath"
+    "method": "TestBlanketSalesOrderApprovalWorkflowDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "TestBlanketSalesOrderApprovalWorkflowRejectionPathFirstApprover"
+    "method": "TestBlanketSalesOrderApprovalWorkflowRejectionPathFirstApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134174,
     "codeunitName": "WF Demo Sales BOrder Approvals",
-    "method": "TestBlanketSalesOrderApprovalWorkflowRejectionPathLastApprover"
+    "method": "TestBlanketSalesOrderApprovalWorkflowRejectionPathLastApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CannotPostSalesOrder"
+    "method": "CannotPostSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CannotReleaseSalesOrder"
+    "method": "CannotReleaseSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CannotReleaseSalesOrderApprovalIsPending"
+    "method": "CannotReleaseSalesOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CannotReleaseSalesOrderForFixedAssetFilteringForApprovalsOnFixedAsset"
+    "method": "CannotReleaseSalesOrderForFixedAssetFilteringForApprovalsOnFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CannotReopenSalesOrderApprovalIsPending"
+    "method": "CannotReopenSalesOrderApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CheckSalesInvoiceDiscountFieldDisableifOrderStatusPendingApproval"
+    "method": "CheckSalesInvoiceDiscountFieldDisableifOrderStatusPendingApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "CheckSalesOrderApprovalWorkflowApproveCalcDiscount"
+    "method": "CheckSalesOrderApprovalWorkflowApproveCalcDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "ReleaseSalesOrderForItemFilteringForApprovalsOnFixedAsset"
+    "method": "ReleaseSalesOrderForItemFilteringForApprovalsOnFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "SalesOrderApprovalWorkflowApprovePathAddComments"
+    "method": "SalesOrderApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "SalesOrderApprovalWorkflowTestUserCanCancel"
+    "method": "SalesOrderApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalActionsVisibilityOnCard"
+    "method": "TestSalesOrderApprovalActionsVisibilityOnCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalActionsVisibilityOnList"
+    "method": "TestSalesOrderApprovalActionsVisibilityOnList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalWorkflow"
+    "method": "TestSalesOrderApprovalWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalWorkflowCancelation"
+    "method": "TestSalesOrderApprovalWorkflowCancelation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalWorkflowDelegationPath"
+    "method": "TestSalesOrderApprovalWorkflowDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalWorkflowRejectionPathFirstApprover"
+    "method": "TestSalesOrderApprovalWorkflowRejectionPathFirstApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134175,
     "codeunitName": "WF Demo Sales Order Approvals",
-    "method": "TestSalesOrderApprovalWorkflowRejectionPathLastApprover"
+    "method": "TestSalesOrderApprovalWorkflowRejectionPathLastApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "CannotPostSalesInvoice"
+    "method": "CannotPostSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "CannotReleaseSalesInvoice"
+    "method": "CannotReleaseSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowApprovePathAddComments"
+    "method": "SalesInvoiceApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnApprovePath"
+    "method": "SalesInvoiceApprovalWorkflowOnApprovePath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnAutoApprovalPath"
+    "method": "SalesInvoiceApprovalWorkflowOnAutoApprovalPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnCancellationPath"
+    "method": "SalesInvoiceApprovalWorkflowOnCancellationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnDelegationPath"
+    "method": "SalesInvoiceApprovalWorkflowOnDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowOnRejectionPath"
+    "method": "SalesInvoiceApprovalWorkflowOnRejectionPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "SalesInvoiceApprovalWorkflowTestUserCanCancel"
+    "method": "SalesInvoiceApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "TestSalesInvoiceApprovalActionsVisibilityOnCard"
+    "method": "TestSalesInvoiceApprovalActionsVisibilityOnCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134176,
     "codeunitName": "WF Demo SalesInv CL Approvals",
-    "method": "TestSalesInvoiceApprovalActionsVisibilityOnList"
+    "method": "TestSalesInvoiceApprovalActionsVisibilityOnList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "CannotPostSalesOrder"
+    "method": "CannotPostSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "CannotReleaseSalesOrder"
+    "method": "CannotReleaseSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "SalesOrderApprovalWorkflowApprovePathAddComments"
+    "method": "SalesOrderApprovalWorkflowApprovePathAddComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "SalesOrderApprovalWorkflowTestUserCanCancel"
+    "method": "SalesOrderApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalActionsVisibilityOnCard"
+    "method": "TestSalesOrderApprovalActionsVisibilityOnCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalActionsVisibilityOnList"
+    "method": "TestSalesOrderApprovalActionsVisibilityOnList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalWorkflow"
+    "method": "TestSalesOrderApprovalWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalWorkflowCancelation"
+    "method": "TestSalesOrderApprovalWorkflowCancelation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalWorkflowDelegationPath"
+    "method": "TestSalesOrderApprovalWorkflowDelegationPath",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalWorkflowRejectionPathFirstApprover"
+    "method": "TestSalesOrderApprovalWorkflowRejectionPathFirstApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderApprovalWorkflowRejectionPathLastApprover"
+    "method": "TestSalesOrderApprovalWorkflowRejectionPathLastApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134177,
     "codeunitName": "WF Demo SalesOrder CL Approval",
-    "method": "TestSalesOrderAutoApprovalWorkflow"
+    "method": "TestSalesOrderAutoApprovalWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134178,
@@ -542,612 +649,734 @@
   {
     "codeunitId": 134179,
     "codeunitName": "WF Demo Purch. Inv. Approvals",
-    "method": "PurchaseInvoiceApprovalWorkflowTestUserCanCancel"
+    "method": "PurchaseInvoiceApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134179,
     "codeunitName": "WF Demo Purch. Inv. Approvals",
-    "method": "PurchInvoiceFullBusinessProcess"
+    "method": "PurchInvoiceFullBusinessProcess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134181,
     "codeunitName": "WF Demo Purch CrMemo Approvals",
-    "method": "PurchaseCreditMemoApprovalWorkflowTestUserCanCancel"
+    "method": "PurchaseCreditMemoApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134182,
     "codeunitName": "WF Demo Purch Rtrn Order Appr.",
-    "method": "PurchaseReturnOrderApprovalWorkflowTestUserCanCancel"
+    "method": "PurchaseReturnOrderApprovalWorkflowTestUserCanCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134185,
     "codeunitName": "WF Demo Purch. Invoice",
-    "method": "EnablePurchInvWhenUserIDIsMandatoryWithNotifySender"
+    "method": "EnablePurchInvWhenUserIDIsMandatoryWithNotifySender",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134185,
     "codeunitName": "WF Demo Purch. Invoice",
-    "method": "EnablePurchInvWhenUserIDIsMandatoryWithoutUserID"
+    "method": "EnablePurchInvWhenUserIDIsMandatoryWithoutUserID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134185,
     "codeunitName": "WF Demo Purch. Invoice",
-    "method": "EnablePurchInvWhenUserIDIsMandatoryWithUserID"
+    "method": "EnablePurchInvWhenUserIDIsMandatoryWithUserID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134185,
     "codeunitName": "WF Demo Purch. Invoice",
-    "method": "TestPurchaseInvoiceWorkflow"
+    "method": "TestPurchaseInvoiceWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134185,
     "codeunitName": "WF Demo Purch. Invoice",
-    "method": "TestPurchaseInvoiceWorkflowIsNotRunWithPreviewPosting"
+    "method": "TestPurchaseInvoiceWorkflowIsNotRunWithPreviewPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134186,
     "codeunitName": "WF Demo Overdue Notifications",
-    "method": "SendOverdueNotificationsTest"
+    "method": "SendOverdueNotificationsTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134190,
     "codeunitName": "WF Demo Cust Cred Lmt Approval",
-    "method": "TestPaymentTermsApprovalRemainsCreatedAfterCreditLimitApproval"
+    "method": "TestPaymentTermsApprovalRemainsCreatedAfterCreditLimitApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134205,
     "codeunitName": "WF Demo Customer Approval",
-    "method": "ApproveCustomerApprovalAllowsUsageTest"
+    "method": "ApproveCustomerApprovalAllowsUsageTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134205,
     "codeunitName": "WF Demo Customer Approval",
-    "method": "CancelCustomerApprovalAllowsUsageTest"
+    "method": "CancelCustomerApprovalAllowsUsageTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134205,
     "codeunitName": "WF Demo Customer Approval",
-    "method": "SendCustomerForApprovalRestrictsUsageTest"
+    "method": "SendCustomerForApprovalRestrictsUsageTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesBlanketOrderWorkflowsFactbox"
+    "method": "TestSalesBlanketOrderWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesCreditMemoWorkflowsFactbox"
+    "method": "TestSalesCreditMemoWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesInvoiceWorkflowsFactbox"
+    "method": "TestSalesInvoiceWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesOrderWorkflowsFactbox"
+    "method": "TestSalesOrderWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesQuoteWorkflowsFactbox"
+    "method": "TestSalesQuoteWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134209,
     "codeunitName": "Workflow Overview Tests",
-    "method": "TestSalesReturnOrderWorkflowsFactbox"
+    "method": "TestSalesReturnOrderWorkflowsFactbox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingApprovalSalesCreditMemoCard"
+    "method": "ButtonStatusForPendingApprovalSalesCreditMemoCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingApprovalSalesInvoiceCard"
+    "method": "ButtonStatusForPendingApprovalSalesInvoiceCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingApprovalSalesOrderCard"
+    "method": "ButtonStatusForPendingApprovalSalesOrderCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingApprovalSalesQuoteCard"
+    "method": "ButtonStatusForPendingApprovalSalesQuoteCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingFlowApprovalSalesCreditMemoList"
+    "method": "ButtonStatusForPendingFlowApprovalSalesCreditMemoList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingFlowApprovalSalesInvoiceList"
+    "method": "ButtonStatusForPendingFlowApprovalSalesInvoiceList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingFlowApprovalSalesOrderList"
+    "method": "ButtonStatusForPendingFlowApprovalSalesOrderList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "ButtonStatusForPendingFlowApprovalSalesQuoteList"
+    "method": "ButtonStatusForPendingFlowApprovalSalesQuoteList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesCreditMemoCard"
+    "method": "CancelButtonWorksOnFlowApprovalSalesCreditMemoCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesCreditMemoList"
+    "method": "CancelButtonWorksOnFlowApprovalSalesCreditMemoList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesInvoiceCard"
+    "method": "CancelButtonWorksOnFlowApprovalSalesInvoiceCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesInvoiceList"
+    "method": "CancelButtonWorksOnFlowApprovalSalesInvoiceList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesOrderCard"
+    "method": "CancelButtonWorksOnFlowApprovalSalesOrderCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesOrderList"
+    "method": "CancelButtonWorksOnFlowApprovalSalesOrderList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesQuoteCard"
+    "method": "CancelButtonWorksOnFlowApprovalSalesQuoteCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CancelButtonWorksOnFlowApprovalSalesQuoteList"
+    "method": "CancelButtonWorksOnFlowApprovalSalesQuoteList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CannotPostOpenSalesOrder"
+    "method": "CannotPostOpenSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CannotReleaseOpenSalesOrder"
+    "method": "CannotReleaseOpenSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CannotReleaseOpenSalesOrderIfApprovalIsPending"
+    "method": "CannotReleaseOpenSalesOrderIfApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "CannotReopenOpenSalesOrderIfApprovalIsPending"
+    "method": "CannotReopenOpenSalesOrderIfApprovalIsPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenCancelled"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenCancelled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenContinued"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenContinued",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenRejected"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenRejected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenSalesOrderIsDeleted"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWhenSalesOrderIsDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedCancellation"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedCancellation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedContinuation"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedContinuation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134216,
     "codeunitName": "WFWH Sales Document Approval",
-    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedRejection"
+    "method": "EnsureOpenSalesOrderApprovalWorkflowFunctionsCorrectlyWithUnauthorizedRejection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134218,
     "codeunitName": "WFWH Entries Test",
-    "method": "WhenResubmittedSuccessfully_ResubmitActionMustBeDisabled"
+    "method": "WhenResubmittedSuccessfully_ResubmitActionMustBeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134218,
     "codeunitName": "WFWH Entries Test",
-    "method": "WhenSwitchingRows_ResubmitActionMustChange"
+    "method": "WhenSwitchingRows_ResubmitActionMustChange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134221,
     "codeunitName": "WFWH Customer Approval",
-    "method": "CannotPostSalesDocumentUsingCustomerWithApprovalRequestPending"
+    "method": "CannotPostSalesDocumentUsingCustomerWithApprovalRequestPending",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134221,
     "codeunitName": "WFWH Customer Approval",
-    "method": "CanPostSalesDocumentUsingCustomerWithApprovalRequestApproved"
+    "method": "CanPostSalesDocumentUsingCustomerWithApprovalRequestApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134221,
     "codeunitName": "WFWH Customer Approval",
-    "method": "CanPostSalesDocumentUsingCustomerWithApprovalRequestCanceled"
+    "method": "CanPostSalesDocumentUsingCustomerWithApprovalRequestCanceled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134278,
     "codeunitName": "Workflow Single Server Test",
-    "method": "GetDirectApproverForRequestor"
+    "method": "GetDirectApproverForRequestor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134278,
     "codeunitName": "Workflow Single Server Test",
-    "method": "GetDirectApproverWrongEmailRequestor"
+    "method": "GetDirectApproverWrongEmailRequestor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "OnOpenNotificationSetupPageFilterAndUser"
+    "method": "OnOpenNotificationSetupPageFilterAndUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "OnOpenNotificationSetupPageNoFilterUser"
+    "method": "OnOpenNotificationSetupPageNoFilterUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "SendNotificationDoesNotFailWhenUserSetupIsNotFound"
+    "method": "SendNotificationDoesNotFailWhenUserSetupIsNotFound",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "TestOverdueApprovalsGenerateNotificationEntry"
+    "method": "TestOverdueApprovalsGenerateNotificationEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "TestSenderNotificationOnReject_ApproverChain"
+    "method": "TestSenderNotificationOnReject_ApproverChain",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "TestSenderNotificationOnReject_DirectApprover"
+    "method": "TestSenderNotificationOnReject_DirectApprover",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "TestSenderNotificationOnReject_WorkflowUserGroup"
+    "method": "TestSenderNotificationOnReject_WorkflowUserGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "TestSenderNotificationOnReject_WorkflowUserGroupLastSeq"
+    "method": "TestSenderNotificationOnReject_WorkflowUserGroupLastSeq",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134301,
     "codeunitName": "Workflow Notification Test",
-    "method": "UT_GetNotificationSetupForUser_SetupExistsForRecipient"
+    "method": "UT_GetNotificationSetupForUser_SetupExistsForRecipient",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "DeleteAllEventsPostPurchaseDocument"
+    "method": "DeleteAllEventsPostPurchaseDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestAutomaticPostingOfPurchaseHeader"
+    "method": "TestAutomaticPostingOfPurchaseHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestCreatePaymentLine"
+    "method": "TestCreatePaymentLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestNotificationCreatedForPaymentLine"
+    "method": "TestNotificationCreatedForPaymentLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestWorkflowPostingCreatesNotification"
+    "method": "TestWorkflowPostingCreatesNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestWorkflowThatDoesNothingUsingDoNothing"
+    "method": "TestWorkflowThatDoesNothingUsingDoNothing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134303,
     "codeunitName": "Workflow Event Response Tests",
-    "method": "TestWorkflowWithMultipleResponses"
+    "method": "TestWorkflowWithMultipleResponses",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "CancellingApprovalRequestOnOpenSalesInvExistsSilently"
+    "method": "CancellingApprovalRequestOnOpenSalesInvExistsSilently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "CancellingApprovalRequestOnReleasedSalesInvExistsSilently"
+    "method": "CancellingApprovalRequestOnReleasedSalesInvExistsSilently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "CancellingApprovalRequestTriggersOnApprovalRequestCancelledEventSalesDoc"
+    "method": "CancellingApprovalRequestTriggersOnApprovalRequestCancelledEventSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "OnCreditLimitExceededTest"
+    "method": "OnCreditLimitExceededTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "OnCreditLimitNotExceededTest"
+    "method": "OnCreditLimitNotExceededTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "OnPurchaseInvoicePostedTest"
+    "method": "OnPurchaseInvoicePostedTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "OnSalesDocumentReleasedTest"
+    "method": "OnSalesDocumentReleasedTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "SendSalesForApprovalTriggersOnPurchaseInvoiceSentForApprovalEvent"
+    "method": "SendSalesForApprovalTriggersOnPurchaseInvoiceSentForApprovalEvent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "SendSalesForApprovalWithNoWorkflowExistsSilently"
+    "method": "SendSalesForApprovalWithNoWorkflowExistsSilently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134309,
     "codeunitName": "Workflow Trigger/Event Tests",
-    "method": "SendSalesForApprovalWithReleasedStatusExistsSilently"
+    "method": "SendSalesForApprovalWithReleasedStatusExistsSilently",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "AllowCustomerUsageForDocsRespTest"
+    "method": "AllowCustomerUsageForDocsRespTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CancelAllSalesApprovalRequestsTestWithNotification"
+    "method": "CancelAllSalesApprovalRequestsTestWithNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "ChangeSalesDocStatusToPendingApprovalTest"
+    "method": "ChangeSalesDocStatusToPendingApprovalTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CheckCreditLimitTest"
+    "method": "CheckCreditLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreatePmtLineAsyncRespTest"
+    "method": "CreatePmtLineAsyncRespTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreatePmtLineRespTest"
+    "method": "CreatePmtLineRespTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithApproverTypeAndAllApprovalLimitTest"
+    "method": "CreateSalesApprReqRespWithApproverTypeAndAllApprovalLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithApproverTypeAndLastApprovalLimitTest"
+    "method": "CreateSalesApprReqRespWithApproverTypeAndLastApprovalLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithApproverTypeAndNoLimitTest"
+    "method": "CreateSalesApprReqRespWithApproverTypeAndNoLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithSalespersonTypeAndAllApprovalLimitTest"
+    "method": "CreateSalesApprReqRespWithSalespersonTypeAndAllApprovalLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithSalespersonTypeAndLastApprovalLimitTest"
+    "method": "CreateSalesApprReqRespWithSalespersonTypeAndLastApprovalLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithSalespersonTypeAndNoLimitTest"
+    "method": "CreateSalesApprReqRespWithSalespersonTypeAndNoLimitTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithSalespersonTypeAndNoSalesPersonCodeThrowsErrorTest"
+    "method": "CreateSalesApprReqRespWithSalespersonTypeAndNoSalesPersonCodeThrowsErrorTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithSalespersonTypeAndSpecificApproverTest"
+    "method": "CreateSalesApprReqRespWithSalespersonTypeAndSpecificApproverTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "CreateSalesApprReqRespWithTypeWorkflowUserGroupTest"
+    "method": "CreateSalesApprReqRespWithTypeWorkflowUserGroupTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "GetApprovalCommentRespOnSalesDocTest"
+    "method": "GetApprovalCommentRespOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "OpenDocumentRespOnApprovalEntryToSalesDocTest"
+    "method": "OpenDocumentRespOnApprovalEntryToSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "OpenDocumentRespOnSalesDocTest"
+    "method": "OpenDocumentRespOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "PostDocumentAsyncRespOnSalesDocTest"
+    "method": "PostDocumentAsyncRespOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "PostDocumentRespOnPurchaseDocTest"
+    "method": "PostDocumentRespOnPurchaseDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "PostDocumentRespOnSalesDocTest"
+    "method": "PostDocumentRespOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "RejectAllSalesApprovalRequestsTestWithNotification"
+    "method": "RejectAllSalesApprovalRequestsTestWithNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "ReleaseDocumentRespOnApprovalEntryToSalesDocTest"
+    "method": "ReleaseDocumentRespOnApprovalEntryToSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "ReleaseDocumentRespOnSalesDocTest"
+    "method": "ReleaseDocumentRespOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "ReleaseDocumentRespOnUnApprovedSalesDocThrowsErrorTest"
+    "method": "ReleaseDocumentRespOnUnApprovedSalesDocThrowsErrorTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "RestrictCustomerUsageForDocsRespTest"
+    "method": "RestrictCustomerUsageForDocsRespTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134310,
     "codeunitName": "Workflow Respo. Lib. Tests",
-    "method": "SendSalesForApprovalTestWithNotification"
+    "method": "SendSalesForApprovalTestWithNotification",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134315,
     "codeunitName": "Workflow Queuing Tests",
-    "method": "TestEventQueuingWithIncDocWorkflow"
+    "method": "TestEventQueuingWithIncDocWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "CustomerCardNameFieldRevertedByWorkflow"
+    "method": "CustomerCardNameFieldRevertedByWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "SendOverdueNotificationsTestForFilter"
+    "method": "SendOverdueNotificationsTestForFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestApproveSalesDocWhileCustomerIsAlsoAwaitingApproval"
+    "method": "TestApproveSalesDocWhileCustomerIsAlsoAwaitingApproval",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterBlanketOrderIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterBlanketOrderIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterCreditMemoIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterCreditMemoIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterInvoiceIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterInvoiceIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterOrderIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterOrderIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterQuoteIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterQuoteIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestChangeSalespersonCodeAfterReturnOrderIsApprovedAndReopened"
+    "method": "TestChangeSalespersonCodeAfterReturnOrderIsApprovedAndReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "TestOnceStartedWorkflowCanContinueEvenIfWorkflowIsDisabled"
+    "method": "TestOnceStartedWorkflowCanContinueEvenIfWorkflowIsDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134317,
     "codeunitName": "Workflow Additional Scenarios",
-    "method": "VendorCardNameFieldRevertedByWorkflow"
+    "method": "VendorCardNameFieldRevertedByWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134318,
     "codeunitName": "WF Credit Limit Exceeded Tests",
-    "method": "TestCreditLimitExceededWhenAddingNewSalesLine"
+    "method": "TestCreditLimitExceededWhenAddingNewSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134318,
     "codeunitName": "WF Credit Limit Exceeded Tests",
-    "method": "TestCreditLimitNotExceededWhenAddingNewSalesLine"
+    "method": "TestCreditLimitNotExceededWhenAddingNewSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134318,
     "codeunitName": "WF Credit Limit Exceeded Tests",
-    "method": "TestCreditLimitNotExceededWhenAddingNewSalesLineAndCustomerCreditLimitIsZero"
+    "method": "TestCreditLimitNotExceededWhenAddingNewSalesLineAndCustomerCreditLimitIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139027,

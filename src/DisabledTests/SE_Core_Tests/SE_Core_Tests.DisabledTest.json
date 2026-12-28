@@ -1,5 +1,8 @@
-{
-  "codeunitId": 148161,
-  "codeunitName": "SE Registered Office On Report",
-  "method": "RegisteredOfficeOnSalesQuoteReport"
-}
+[
+  {
+    "codeunitId": 148161,
+    "codeunitName": "SE Registered Office On Report",
+    "method": "RegisteredOfficeOnSalesQuoteReport",
+    "scope": "BCApps"
+  }
+]

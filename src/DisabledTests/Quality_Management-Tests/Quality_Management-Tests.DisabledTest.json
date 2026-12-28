@@ -3,101 +3,120 @@
     "bug": "617432",
     "codeunitId": 139958,
     "codeunitName": "Qlty. Tests - Receiving Integ.",
-    "method": "AttemptCreateInspectionWithPurchaseLineAndTracking_LotTracked"
+    "method": "AttemptCreateInspectionWithPurchaseLineAndTracking_LotTracked",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139958,
     "codeunitName": "Qlty. Tests - Receiving Integ.",
-    "method": "AttemptCreateInspectionWithPurchaseLineAndTracking_OnPurchPost"
+    "method": "AttemptCreateInspectionWithPurchaseLineAndTracking_OnPurchPost",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139958,
     "codeunitName": "Qlty. Tests - Receiving Integ.",
-    "method": "AttemptCreateInspectionOnSalesReturnPost_LotTracked"
+    "method": "AttemptCreateInspectionOnSalesReturnPost_LotTracked",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139958,
     "codeunitName": "Qlty. Tests - Receiving Integ.",
-    "method": "AttemptCreateInspectionOnSalesReturnPost"
+    "method": "AttemptCreateInspectionOnSalesReturnPost",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139960,
     "codeunitName": "Qlty. Tests - Dispositions",
-    "method": "PostItemJournalForNegativeAdjustmentCreatedFromTest"
+    "method": "PostItemJournalForNegativeAdjustmentCreatedFromTest",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139971,
     "codeunitName": "Qlty. Tests - Item Tracking",
-    "method": "ItemTrackingDetailsAreNotPopulatedOnTestForNonTrackingItem"
+    "method": "ItemTrackingDetailsAreNotPopulatedOnTestForNonTrackingItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139960,
     "codeunitName": "Qlty. Tests - Dispositions",
-    "method": "PurchaseReturnFullPackageAdvLocation"
+    "method": "PurchaseReturnFullPackageAdvLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139960,
     "codeunitName": "Qlty. Tests - Dispositions",
-    "method": "PurchaseReturnPackageTrackedAdvLocation"
+    "method": "PurchaseReturnPackageTrackedAdvLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139960,
     "codeunitName": "Qlty. Tests - Dispositions",
-    "method": "PurchaseReturnUntrackedBasicLocation"
+    "method": "PurchaseReturnUntrackedBasicLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_BasicExpressions_Replacement_Decimal"
+    "method": "EvaluateResult_BasicExpressions_Replacement_Decimal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_Boolean"
+    "method": "EvaluateResult_WithOptionalInspectionLine_Boolean",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_Date"
+    "method": "EvaluateResult_WithOptionalInspectionLine_Date",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_Integer"
+    "method": "EvaluateResult_WithOptionalInspectionLine_Integer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_Label"
+    "method": "EvaluateResult_WithOptionalInspectionLine_Label",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_OnRun"
+    "method": "EvaluateResult_WithOptionalInspectionLine_OnRun",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "EvaluateResult_WithOptionalInspectionLine_Text"
+    "method": "EvaluateResult_WithOptionalInspectionLine_Text",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "GetTestLineConfigFilters"
+    "method": "GetTestLineConfigFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "ValidateAllowableValuesOnField_WithInspectionContext"
+    "method": "ValidateAllowableValuesOnField_WithInspectionContext",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139963,
     "codeunitName": "Qlty. Tests - Result Eval.",
-    "method": "ValidateInspectionLine"
+    "method": "ValidateInspectionLine",
+    "scope": "BCApps"
   }
 ]

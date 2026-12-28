@@ -47,8 +47,8 @@ table 7420 "EA Card Expense Match Buffer"
         }
         field(14; "Card Last 4"; Text[30])
         {
-            Caption = 'Card Last 4';
-            ToolTip = 'Specifies the last four digits of the card on the receipt. When set, only expenses paid with the expense user''s cards ending in these digits match. Values that are not exactly four digits are ignored.';
+            Caption = 'Card Identification Digits';
+            ToolTip = 'Specifies the last digits of the card on the receipt, using the length configured on its provider. Valid digits restrict matches to the expense user''s cards ending in those digits. Values invalid for all of the user''s card providers are ignored.';
         }
         field(20; "Expense SystemId"; Guid)
         {

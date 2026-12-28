@@ -23,6 +23,9 @@ table 10037 "IRS 1099 Calc. Params"
         field(10; Replace; Boolean)
         {
         }
+        field(11; "Collect Details"; Boolean)
+        {
+        }
     }
 
     keys

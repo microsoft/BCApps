@@ -25,7 +25,7 @@ report 4408 "EXR Trial Bal by Period Excel"
         dataitem(TrialBalanceByPeriod; "G/L Account")
         {
             DataItemTableView = sorting("No.");
-            RequestFilterFields = "No.", "Account Type", "Date Filter";
+            RequestFilterFields = "No.", "Account Type", "Date Filter", "Global Dimension 1 Filter", "Global Dimension 2 Filter";
             column(AccountNumber; "No.") { IncludeCaption = true; }
             column(AccountName; Name) { IncludeCaption = true; }
             column(IncomeBalance; "Income/Balance") { IncludeCaption = true; }
@@ -54,6 +54,10 @@ report 4408 "EXR Trial Bal by Period Excel"
                 IndentedAccountName := PadStr('', TrialBalanceByPeriod.Indentation * 2, ' ') + TrialBalanceByPeriod.Name;
 
                 BuildDataset(TrialBalanceByPeriod);
+
+                if HideLinesWithZeroValues and EXRTrialBalanceBuffer.IsEmpty() then
+                    if not EndTotalOfBeginTotalHasLines(TrialBalanceByPeriod) then
+                        CurrReport.Skip();
             end;
         }
         dataitem(Dimension1; "Dimension Value")
@@ -62,6 +66,12 @@ report 4408 "EXR Trial Bal by Period Excel"
 
             column(Dim1Code; Dimension1."Code") { IncludeCaption = true; }
             column(Dim1Name; Dimension1.Name) { IncludeCaption = true; }
+
+            trigger OnPreDataItem()
+            begin
+                if Dimension1Filter <> '' then
+                    Dimension1.SetFilter(Code, Dimension1Filter);
+            end;
         }
         dataitem(Dimension2; "Dimension Value")
         {
@@ -69,6 +79,12 @@ report 4408 "EXR Trial Bal by Period Excel"
 
             column(Dim2Code; Dimension2."Code") { IncludeCaption = true; }
             column(Dim2Name; Dimension2.Name) { IncludeCaption = true; }
+
+            trigger OnPreDataItem()
+            begin
+                if Dimension2Filter <> '' then
+                    Dimension2.SetFilter(Code, Dimension2Filter);
+            end;
         }
     }
 
@@ -95,7 +111,7 @@ report 4408 "EXR Trial Bal by Period Excel"
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Hide Lines with Zero Values';
-                        ToolTip = 'Specifies whether to exclude lines where all calculated amounts are zero.';
+                        ToolTip = 'Specifies whether to exclude lines where the net change is zero, and G/L accounts that have no other lines to show. A Begin-Total account is shown when its End-Total account is shown.';
                     }
                     // Used to set the date filter on the report header across multiple languages
                     field(RequestDateFilter; DateFilter)
@@ -149,6 +165,7 @@ report 4408 "EXR Trial Bal by Period Excel"
     }
     trigger OnPreReport()
     var
+        TrialBalance: Codeunit "Trial Balance";
         ThisReportingStartDate: Date;
     begin
         TrialBalanceByPeriod.SecurityFiltering(SecurityFilter::Filtered);
@@ -164,18 +181,28 @@ report 4408 "EXR Trial Bal by Period Excel"
         until ThisReportingStartDate >= TrialBalanceByPeriod.GetRangeMax("Date Filter");
         ReportingPeriodEndDate.Add(CalcDate('<-1D>', ThisReportingStartDate));
 
-        LoadGlobalDimensionValueCodes(1, Dimension1Codes, Dimension1CodeLookup);
-        LoadGlobalDimensionValueCodes(2, Dimension2Codes, Dimension2CodeLookup);
+        Dimension1Filter := TrialBalanceByPeriod.GetFilter("Global Dimension 1 Filter");
+        Dimension2Filter := TrialBalanceByPeriod.GetFilter("Global Dimension 2 Filter");
+        LoadGlobalDimensionValueCodes(1, Dimension1Filter, Dimension1Codes, Dimension1CodeLookup);
+        LoadGlobalDimensionValueCodes(2, Dimension2Filter, Dimension2Codes, Dimension2CodeLookup);
+
+        if HideLinesWithZeroValues then
+            TrialBalance.GetEndTotalsOfBeginTotals(EndTotalOfBeginTotal);
     end;
 
     var
+        TempEndTotalLines: Record "EXR Trial Balance Buffer" temporary;
         ExcelReportsTelemetry: Codeunit "Excel Reports Telemetry";
         DateFilter: Text;
+        Dimension1Filter: Text;
+        Dimension2Filter: Text;
         HideLinesWithZeroValues: Boolean;
         Dimension1Codes: List of [Code[20]];
         Dimension2Codes: List of [Code[20]];
         Dimension1CodeLookup: Dictionary of [Code[20], Boolean];
         Dimension2CodeLookup: Dictionary of [Code[20], Boolean];
+        EndTotalOfBeginTotal: Dictionary of [Code[20], Code[20]];
+        PrecalculatedEndTotals: Dictionary of [Code[20], Boolean];
 
     protected var
         CompanyInformation: Record "Company Information";
@@ -184,12 +211,14 @@ report 4408 "EXR Trial Bal by Period Excel"
         ReportingPeriodEndDate: List of [Date];
         ReportingPeriodStartDate: List of [Date];
 
-    local procedure LoadGlobalDimensionValueCodes(GlobalDimensionNo: Integer; var DimensionCodes: List of [Code[20]]; var DimensionCodeLookup: Dictionary of [Code[20], Boolean])
+    local procedure LoadGlobalDimensionValueCodes(GlobalDimensionNo: Integer; DimensionFilter: Text; var DimensionCodes: List of [Code[20]]; var DimensionCodeLookup: Dictionary of [Code[20], Boolean])
     var
         DimensionValue: Record "Dimension Value";
     begin
         DimensionValue.SetLoadFields(Code);
         DimensionValue.SetRange("Global Dimension No.", GlobalDimensionNo);
+        if DimensionFilter <> '' then
+            DimensionValue.SetFilter(Code, DimensionFilter);
         if DimensionValue.FindSet() then
             repeat
                 if not DimensionCodeLookup.ContainsKey(DimensionValue.Code) then begin
@@ -199,28 +228,71 @@ report 4408 "EXR Trial Bal by Period Excel"
             until DimensionValue.Next() = 0;
     end;
 
+    local procedure EndTotalOfBeginTotalHasLines(var BeginTotalGLAccount: Record "G/L Account") HasLines: Boolean
+    var
+        ReportGLAccount: Record "G/L Account";
+        EndTotalNo: Code[20];
+    begin
+        // A Begin-Total has no lines of its own, so it is shown together with the End-Total that closes its block.
+        if not EndTotalOfBeginTotal.Get(BeginTotalGLAccount."No.", EndTotalNo) then
+            exit(false);
+        if not PrecalculatedEndTotals.ContainsKey(EndTotalNo) then begin
+            // The End-Total must be part of the report, and is calculated with the report's filters.
+            ReportGLAccount.CopyFilters(TrialBalanceByPeriod);
+            ReportGLAccount.FilterGroup(2);
+            ReportGLAccount.SetRange("No.", EndTotalNo);
+            ReportGLAccount.FilterGroup(0);
+            if not ReportGLAccount.FindFirst() then
+                exit(false);
+            // Its lines are kept, so they are not calculated again when the End-Total itself is reported.
+            BuildDatasetLines(ReportGLAccount, TempEndTotalLines);
+            PrecalculatedEndTotals.Add(EndTotalNo, true);
+        end;
+        TempEndTotalLines.SetRange("G/L Account No.", EndTotalNo);
+        HasLines := not TempEndTotalLines.IsEmpty();
+        TempEndTotalLines.SetRange("G/L Account No.");
+    end;
+
     local procedure BuildDataset(var GLAccount: Record "G/L Account")
+    begin
+        if not PrecalculatedEndTotals.ContainsKey(GLAccount."No.") then begin
+            BuildDatasetLines(GLAccount, EXRTrialBalanceBuffer);
+            exit;
+        end;
+        // The End-Total's lines were already calculated for the Begin-Total opening its block.
+        TempEndTotalLines.SetRange("G/L Account No.", GLAccount."No.");
+        if TempEndTotalLines.FindSet() then
+            repeat
+                EXRTrialBalanceBuffer := TempEndTotalLines;
+                EXRTrialBalanceBuffer.Insert();
+            until TempEndTotalLines.Next() = 0;
+        TempEndTotalLines.DeleteAll();
+        TempEndTotalLines.SetRange("G/L Account No.");
+    end;
+
+    local procedure BuildDatasetLines(var GLAccount: Record "G/L Account"; var DatasetLines: Record "EXR Trial Balance Buffer" temporary)
     var
         TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary;
         ThisReportingEndDate: Date;
         ThisReportingStartDate: Date;
         i: Integer;
     begin
-        // Each G/L account is read once per period with two grouped queries (net change and balance) instead of
-        // calculating flowfields for every dimension combination, which scales with the number of dimension values.
+        // Each G/L account is read once per period with a grouped query instead of calculating flowfields for every
+        // dimension combination, which scales with the number of dimension values.
         for i := 1 to ReportingPeriodStartDate.Count() do begin
             ThisReportingStartDate := ReportingPeriodStartDate.Get(i);
             ThisReportingEndDate := ReportingPeriodEndDate.Get(i);
 
             TempPeriodTotals.Reset();
             TempPeriodTotals.DeleteAll();
-            AddEntriesToPeriodTotals(GLAccount, ThisReportingStartDate, ThisReportingEndDate, false, TempPeriodTotals);
-            AddEntriesToPeriodTotals(GLAccount, ThisReportingStartDate, ThisReportingEndDate, true, TempPeriodTotals);
-            InsertPeriodTotalsIntoDataset(GLAccount."No.", ThisReportingStartDate, ThisReportingEndDate, TempPeriodTotals);
+            // The last reporting period starts the day after it ends (see OnPreReport), so it has no net change.
+            if ThisReportingStartDate <= ThisReportingEndDate then
+                AddEntriesToPeriodTotals(GLAccount, ThisReportingStartDate, ThisReportingEndDate, TempPeriodTotals);
+            InsertPeriodTotalsIntoDataset(GLAccount."No.", ThisReportingStartDate, ThisReportingEndDate, TempPeriodTotals, DatasetLines);
         end;
     end;
 
-    local procedure AddEntriesToPeriodTotals(var GLAccount: Record "G/L Account"; PeriodStartDate: Date; PeriodEndDate: Date; IsBalance: Boolean; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary)
+    local procedure AddEntriesToPeriodTotals(var GLAccount: Record "G/L Account"; PeriodStartDate: Date; PeriodEndDate: Date; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary)
     var
         EXRTrialBalByPeriod: Query "EXR Trial Bal by Period";
         Dimension1Code: Code[20];
@@ -228,25 +300,20 @@ report 4408 "EXR Trial Bal by Period Excel"
         IsKnownDimension1Code: Boolean;
         IsKnownDimension2Code: Boolean;
     begin
-        // The last reporting period starts the day after it ends (see OnPreReport), so it has no net change.
-        if not IsBalance and (PeriodStartDate > PeriodEndDate) then
-            exit;
-        // Mirror the filters of the G/L Account flowfields: Totaling replaces the account number for total accounts.
+        // Mirror the filters of the "Net Change" flowfield: Totaling replaces the account number for total accounts.
         if GLAccount.Totaling <> '' then
             EXRTrialBalByPeriod.SetFilter(GLAccountNo, GLAccount.Totaling)
         else
             EXRTrialBalByPeriod.SetRange(GLAccountNo, GLAccount."No.");
-        if IsBalance then
-            EXRTrialBalByPeriod.SetFilter(PostingDate, '..%1', PeriodEndDate)
-        else
-            EXRTrialBalByPeriod.SetRange(PostingDate, PeriodStartDate, PeriodEndDate);
+        EXRTrialBalByPeriod.SetRange(PostingDate, PeriodStartDate, PeriodEndDate);
+        if Dimension1Filter <> '' then
+            EXRTrialBalByPeriod.SetFilter(DimensionValue1Code, Dimension1Filter);
+        if Dimension2Filter <> '' then
+            EXRTrialBalByPeriod.SetFilter(DimensionValue2Code, Dimension2Filter);
         if GLAccount.GetFilter("Business Unit Filter") <> '' then
             EXRTrialBalByPeriod.SetFilter(BusinessUnitCode, GLAccount.GetFilter("Business Unit Filter"));
         if GLAccount.GetFilter("VAT Reporting Date Filter") <> '' then
-            if IsBalance then
-                SetVATReportingDateUpperLimitFilter(EXRTrialBalByPeriod, GLAccount)
-            else
-                EXRTrialBalByPeriod.SetFilter(VATReportingDate, GLAccount.GetFilter("VAT Reporting Date Filter"));
+            EXRTrialBalByPeriod.SetFilter(VATReportingDate, GLAccount.GetFilter("VAT Reporting Date Filter"));
         if GLAccount.GetFilter("Dimension Set ID Filter") <> '' then
             EXRTrialBalByPeriod.SetFilter(DimensionSetID, GLAccount.GetFilter("Dimension Set ID Filter"));
         EXRTrialBalByPeriod.Open();
@@ -256,46 +323,20 @@ report 4408 "EXR Trial Bal by Period Excel"
             IsKnownDimension1Code := Dimension1CodeLookup.ContainsKey(Dimension1Code);
             IsKnownDimension2Code := Dimension2CodeLookup.ContainsKey(Dimension2Code);
 
-            // A blank dimension code in the dataset means "not filtered on that dimension", so every entry
+            // A blank dimension code in the dataset means "not broken down by that dimension", so every entry
             // contributes to the account total and to the lines of each global dimension value it carries.
-            AddToPeriodTotals(TempPeriodTotals, '', '', IsBalance, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
+            AddToPeriodTotals(TempPeriodTotals, '', '', EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
             if IsKnownDimension1Code then
-                AddToPeriodTotals(TempPeriodTotals, Dimension1Code, '', IsBalance, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
+                AddToPeriodTotals(TempPeriodTotals, Dimension1Code, '', EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
             if IsKnownDimension1Code and IsKnownDimension2Code then
-                AddToPeriodTotals(TempPeriodTotals, Dimension1Code, Dimension2Code, IsBalance, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
+                AddToPeriodTotals(TempPeriodTotals, Dimension1Code, Dimension2Code, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
             if IsKnownDimension2Code then
-                AddToPeriodTotals(TempPeriodTotals, '', Dimension2Code, IsBalance, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
+                AddToPeriodTotals(TempPeriodTotals, '', Dimension2Code, EXRTrialBalByPeriod.Amount, EXRTrialBalByPeriod.DebitAmount, EXRTrialBalByPeriod.CreditAmount);
         end;
         EXRTrialBalByPeriod.Close();
     end;
 
-    local procedure SetVATReportingDateUpperLimitFilter(var EXRTrialBalByPeriod: Query "EXR Trial Bal by Period"; var GLAccount: Record "G/L Account")
-    var
-        VATReportingDateFilter: Text;
-        UpperLimit: Date;
-    begin
-        // "Balance at Date" applies only the upper limit of the VAT Reporting Date Filter.
-        VATReportingDateFilter := GLAccount.GetFilter("VAT Reporting Date Filter");
-        if not TryGetVATReportingDateUpperLimit(GLAccount, UpperLimit) then begin
-            // GetRangeMax fails for filters that are not a single range, so such filters are applied as entered.
-            EXRTrialBalByPeriod.SetFilter(VATReportingDate, VATReportingDateFilter);
-            exit;
-        end;
-        if UpperLimit <> 0D then
-            EXRTrialBalByPeriod.SetFilter(VATReportingDate, '..%1', UpperLimit)
-        else
-            // An open-ended range has no upper limit.
-            if not VATReportingDateFilter.EndsWith('..') then
-                EXRTrialBalByPeriod.SetFilter(VATReportingDate, VATReportingDateFilter);
-    end;
-
-    [TryFunction]
-    local procedure TryGetVATReportingDateUpperLimit(var GLAccount: Record "G/L Account"; var UpperLimit: Date)
-    begin
-        UpperLimit := GLAccount.GetRangeMax("VAT Reporting Date Filter");
-    end;
-
-    local procedure AddToPeriodTotals(var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary; Dimension1Code: Code[20]; Dimension2Code: Code[20]; IsBalance: Boolean; Amount: Decimal; DebitAmount: Decimal; CreditAmount: Decimal)
+    local procedure AddToPeriodTotals(var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary; Dimension1Code: Code[20]; Dimension2Code: Code[20]; Amount: Decimal; DebitAmount: Decimal; CreditAmount: Decimal)
     begin
         if not TempPeriodTotals.Get('', Dimension1Code, Dimension2Code, '', 0D) then begin
             TempPeriodTotals.Init();
@@ -303,65 +344,57 @@ report 4408 "EXR Trial Bal by Period Excel"
             TempPeriodTotals."Dimension 2 Code" := Dimension2Code;
             TempPeriodTotals.Insert();
         end;
-        if IsBalance then begin
-            TempPeriodTotals.Balance += Amount;
-            TempPeriodTotals."Balance (Debit)" += DebitAmount;
-            TempPeriodTotals."Balance (Credit)" += CreditAmount;
-        end else begin
-            TempPeriodTotals."Net Change" += Amount;
-            TempPeriodTotals."Net Change (Debit)" += DebitAmount;
-            TempPeriodTotals."Net Change (Credit)" += CreditAmount;
-        end;
+        TempPeriodTotals."Net Change" += Amount;
+        TempPeriodTotals."Net Change (Debit)" += DebitAmount;
+        TempPeriodTotals."Net Change (Credit)" += CreditAmount;
         TempPeriodTotals.Modify();
     end;
 
-    local procedure InsertPeriodTotalsIntoDataset(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary)
+    local procedure InsertPeriodTotalsIntoDataset(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary; var DatasetLines: Record "EXR Trial Balance Buffer" temporary)
     var
         Dimension1Code: Code[20];
         Dimension2Code: Code[20];
     begin
         if HideLinesWithZeroValues then begin
-            // Combinations without entries are all zero, so only the accumulated ones can produce lines.
+            // Combinations without entries in the period have no net change, so only the accumulated ones can produce lines.
             if TempPeriodTotals.FindSet() then
                 repeat
-                    InsertDatasetLine(GLAccountNo, PeriodStartDate, PeriodEndDate, TempPeriodTotals."Dimension 1 Code", TempPeriodTotals."Dimension 2 Code", TempPeriodTotals);
+                    InsertDatasetLine(GLAccountNo, PeriodStartDate, PeriodEndDate, TempPeriodTotals."Dimension 1 Code", TempPeriodTotals."Dimension 2 Code", TempPeriodTotals, DatasetLines);
                 until TempPeriodTotals.Next() = 0;
             exit;
         end;
 
-        InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, '', '', TempPeriodTotals);
+        InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, '', '', TempPeriodTotals, DatasetLines);
         foreach Dimension1Code in Dimension1Codes do begin
-            InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, '', TempPeriodTotals);
+            InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, '', TempPeriodTotals, DatasetLines);
             foreach Dimension2Code in Dimension2Codes do
-                InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, Dimension2Code, TempPeriodTotals);
+                InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, Dimension2Code, TempPeriodTotals, DatasetLines);
         end;
         foreach Dimension2Code in Dimension2Codes do
-            InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, '', Dimension2Code, TempPeriodTotals);
+            InsertDatasetLineForCombination(GLAccountNo, PeriodStartDate, PeriodEndDate, '', Dimension2Code, TempPeriodTotals, DatasetLines);
     end;
 
-    local procedure InsertDatasetLineForCombination(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; Dimension1Code: Code[20]; Dimension2Code: Code[20]; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary)
+    local procedure InsertDatasetLineForCombination(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; Dimension1Code: Code[20]; Dimension2Code: Code[20]; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary; var DatasetLines: Record "EXR Trial Balance Buffer" temporary)
     begin
         if not TempPeriodTotals.Get('', Dimension1Code, Dimension2Code, '', 0D) then
             TempPeriodTotals.Init();
-        InsertDatasetLine(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, Dimension2Code, TempPeriodTotals);
+        InsertDatasetLine(GLAccountNo, PeriodStartDate, PeriodEndDate, Dimension1Code, Dimension2Code, TempPeriodTotals, DatasetLines);
     end;
 
-    local procedure InsertDatasetLine(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; Dimension1Code: Code[20]; Dimension2Code: Code[20]; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary)
+    local procedure InsertDatasetLine(GLAccountNo: Code[20]; PeriodStartDate: Date; PeriodEndDate: Date; Dimension1Code: Code[20]; Dimension2Code: Code[20]; var TempPeriodTotals: Record "EXR Trial Balance Buffer" temporary; var DatasetLines: Record "EXR Trial Balance Buffer" temporary)
     begin
-        Clear(EXRTrialBalanceBuffer);
-        EXRTrialBalanceBuffer."G/L Account No." := GLAccountNo;
-        EXRTrialBalanceBuffer."Period Start" := PeriodStartDate;
-        EXRTrialBalanceBuffer."Period End" := PeriodEndDate;
-        EXRTrialBalanceBuffer."Dimension 1 Code" := Dimension1Code;
-        EXRTrialBalanceBuffer."Dimension 2 Code" := Dimension2Code;
-        EXRTrialBalanceBuffer."Net Change" := TempPeriodTotals."Net Change";
-        EXRTrialBalanceBuffer."Net Change (Debit)" := TempPeriodTotals."Net Change (Debit)";
-        EXRTrialBalanceBuffer."Net Change (Credit)" := TempPeriodTotals."Net Change (Credit)";
-        EXRTrialBalanceBuffer.Balance := TempPeriodTotals.Balance;
-        EXRTrialBalanceBuffer."Balance (Debit)" := TempPeriodTotals."Balance (Debit)";
-        EXRTrialBalanceBuffer."Balance (Credit)" := TempPeriodTotals."Balance (Credit)";
-        EXRTrialBalanceBuffer.CheckAllZero();
-        if not HideLinesWithZeroValues or not EXRTrialBalanceBuffer."All Zero" then
-            EXRTrialBalanceBuffer.Insert(true);
+        DatasetLines.Init();
+        DatasetLines."G/L Account No." := GLAccountNo;
+        DatasetLines."Dimension 1 Code" := Dimension1Code;
+        DatasetLines."Dimension 2 Code" := Dimension2Code;
+        DatasetLines."Business Unit Code" := '';
+        DatasetLines."Period Start" := PeriodStartDate;
+        DatasetLines."Period End" := PeriodEndDate;
+        DatasetLines."Net Change" := TempPeriodTotals."Net Change";
+        DatasetLines."Net Change (Debit)" := TempPeriodTotals."Net Change (Debit)";
+        DatasetLines."Net Change (Credit)" := TempPeriodTotals."Net Change (Credit)";
+        // Net change is the only amount the report shows, so it decides whether a line is hidden.
+        if not HideLinesWithZeroValues or (DatasetLines."Net Change" <> 0) then
+            DatasetLines.Insert(true);
     end;
 }

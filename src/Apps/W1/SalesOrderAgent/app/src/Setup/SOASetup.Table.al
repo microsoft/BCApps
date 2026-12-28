@@ -25,7 +25,7 @@ table 4325 "SOA Setup"
             DataClassification = SystemMetadata;
             AutoIncrement = true;
         }
-#if not CLEANSCHEMA28
+#if not CLEANSCHEMA31
         field(2; "Agent User Security ID"; Guid)
         {
             DataClassification = SystemMetadata;
@@ -37,8 +37,8 @@ table 4325 "SOA Setup"
             ObsoleteState = Removed;
             ObsoleteTag = '31.0';
 #endif
-#endif
         }
+#endif
         field(3; "Email Account ID"; Guid)
         {
             DataClassification = SystemMetadata;
@@ -227,6 +227,18 @@ table 4325 "SOA Setup"
         {
             Caption = 'Use Business Skills';
             ToolTip = 'Specifies whether the agent uses Business Skills instead of the standard Sales Order Agent instructions.';
+            DataClassification = SystemMetadata;
+        }
+        field(37; "Auto-Deactivated At"; DateTime)
+        {
+            Caption = 'Auto-Deactivated At';
+            ToolTip = 'Specifies the date and time the agent was automatically deactivated because the company was unattended.';
+            DataClassification = SystemMetadata;
+        }
+        field(38; "Last Unattended Check At"; DateTime)
+        {
+            Caption = 'Last Unattended Check At';
+            ToolTip = 'Specifies the date and time the agent last checked whether the company was unattended.';
             DataClassification = SystemMetadata;
         }
         field(50; "User Security ID"; Guid)

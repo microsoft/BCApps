@@ -6,10 +6,13 @@
 namespace Microsoft.Integration.Shopify.Test;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Integration.Shopify;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
+using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Setup;
 using Microsoft.Utilities;
@@ -23,13 +26,19 @@ codeunit 139611 "Shpfy Order Refund Test"
     Subtype = Test;
     TestType = Uncategorized;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
+        HttpShop: Record "Shpfy Shop";
         InitializeTest: Codeunit "Shpfy Initialize Test";
         LibraryAssert: Codeunit "Library Assert";
         Any: Codeunit Any;
+        HttpResponses: Codeunit "Library - Variable Storage";
         ShopifyIds: Dictionary of [Text, List of [BigInteger]];
         IsInitialized: Boolean;
+        ReturnsResponseTok: Label '{"nodes":[{"id":"gid://shopify/Return/%1"}],"pageInfo":{"hasNextPage":false}}', Locked = true, Comment = '%1 = Return Id';
+        ReturnHeaderResponseTok: Label '{"data":{"return":{"order":{"legacyResourceId":%1},"name":"#R1","status":"CLOSED","totalQuantity":2,"returnShippingFees":%2}}}', Locked = true, Comment = '%1 = Order Id, %2 = Return shipping fees';
+        ReturnLineResponseTok: Label '{"data":{"return":{"returnLineItems":{"nodes":[{"id":"gid://shopify/ReturnLineItem/%1","__typename":"ReturnLineItem","quantity":1,"refundableQuantity":0,"refundedQuantity":1,"fulfillmentLineItem":{"id":"gid://shopify/FulfillmentLineItem/%1","lineItem":{"id":"gid://shopify/LineItem/%2"}},"restockingFee":%3}],"pageInfo":{"hasNextPage":%4,"endCursor":"cursor"}}}}}', Locked = true, Comment = '%1 = Return line Id, %2 = Order line Id, %3 = Restocking fee, %4 = Has next page';
 
     trigger OnRun()
     begin
@@ -210,6 +219,103 @@ codeunit 139611 "Shpfy Order Refund Test"
 
         // Tear down
         ResetProcessOnRefund(RefundId);
+    end;
+
+    [Test]
+    procedure PreCaptureReturnKeepsMerchandiseCredit()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+
+        VerifyReturnCreditMemo(RefundHeader, 20, 0);
+    end;
+
+    [Test]
+    procedure PreCaptureReturnKeepsPresentmentCurrencyCredit()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Presentment Currency");
+
+        VerifyReturnCreditMemo(RefundHeader, 30, 0);
+    end;
+
+    [Test]
+    procedure AuthorizationOnlyReturnKeepsMerchandiseCredit()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderTransaction: Record "Shpfy Order Transaction";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+        OrderTransaction.SetRange("Shopify Order Id", RefundHeader."Order Id");
+        OrderTransaction.SetRange(Type, "Shpfy Transaction Type"::Capture);
+        OrderTransaction.DeleteAll();
+
+        VerifyReturnCreditMemo(RefundHeader, 20, 0);
+    end;
+
+    [Test]
+    procedure ZeroCashReturnAfterCaptureKeepsBalancing()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+        RefundHeader."Created At" += 2000;
+        RefundHeader.Modify();
+
+        VerifyReturnCreditMemo(RefundHeader, 0, -20);
+    end;
+
+    [Test]
+    procedure ZeroCashReturnAtSaleKeepsBalancing()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderTransaction: Record "Shpfy Order Transaction";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+        OrderTransaction.SetRange("Shopify Order Id", RefundHeader."Order Id");
+        OrderTransaction.SetRange(Type, "Shpfy Transaction Type"::Capture);
+        OrderTransaction.FindFirst();
+        OrderTransaction.Type := "Shpfy Transaction Type"::Sale;
+        OrderTransaction."Created At" := RefundHeader."Created At";
+        OrderTransaction.Modify();
+
+        VerifyReturnCreditMemo(RefundHeader, 0, -20);
+    end;
+
+    [Test]
+    procedure ZeroCashReturnWithoutAuthorizationKeepsBalancing()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderTransaction: Record "Shpfy Order Transaction";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+        OrderTransaction.SetRange("Shopify Order Id", RefundHeader."Order Id");
+        OrderTransaction.SetRange(Type, "Shpfy Transaction Type"::Authorization);
+        OrderTransaction.DeleteAll();
+
+        VerifyReturnCreditMemo(RefundHeader, 0, -20);
+    end;
+
+    [Test]
+    procedure ZeroCashReturnWithRefundTransactionKeepsBalancing()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+    begin
+        Initialize();
+        RefundHeader := CreatePreCaptureReturn("Shpfy Currency Handling"::"Shop Currency");
+        OrderRefundsHelper.CreateRefundTransaction(
+            RefundHeader."Order Id", RefundHeader."Refund Id", 20, "Shpfy Transaction Status"::Failure);
+
+        VerifyReturnCreditMemo(RefundHeader, 0, -20);
     end;
 
     [Test]
@@ -553,6 +659,18 @@ codeunit 139611 "Shpfy Order Refund Test"
         ResetProcessOnRefund(RefundId);
         Shop."Refund Account" := RefundAccount;
         Shop.Modify(false);
+    end;
+
+    [Test]
+    procedure UnitTestMissingShopDoesNotBlockCrMemo()
+    begin
+        VerifyMissingShopDoesNotBlockRefund("Sales Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure UnitTestMissingShopDoesNotBlockReturnOrder()
+    begin
+        VerifyMissingShopDoesNotBlockRefund("Sales Document Type"::"Return Order");
     end;
 
     [Test]
@@ -1709,6 +1827,668 @@ codeunit 139611 "Shpfy Order Refund Test"
         LibraryAssert.ExpectedError('This refund cannot be used to create a credit memo or return order yet because it has one or more pending transactions. The refunded amount is only final once the related transactions succeed. Retry after the transactions are no longer pending.');
     end;
 
+    [Test]
+    [HandlerFunctions('ReturnFeesHttpHandler')]
+    procedure ImportReturnFeesRetainsBothCurrenciesAndRefreshesAmounts()
+    var
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        CommunicationMgt: Codeunit "Shpfy Communication Mgt.";
+        ReturnsAPI: Codeunit "Shpfy Returns API";
+        JReturns: JsonObject;
+        AccessToken: SecretText;
+        ReturnId: BigInteger;
+        ReturnLineId: BigInteger;
+        OrderId: BigInteger;
+        ExpectedShippingFee: Decimal;
+        ExpectedRestockingFee: Decimal;
+        ImportNo: Integer;
+    begin
+        // [SCENARIO] Both return-line pages retain actual fee money; refreshes replace rather than accumulate fees.
+        Initialize();
+        HttpShop := InitializeTest.CreateShop();
+        AccessToken := Any.AlphabeticText(20);
+        InitializeTest.RegisterAccessTokenForShop(HttpShop.GetStoreName(), AccessToken);
+        CommunicationMgt.SetShop(HttpShop);
+        OrderId := ShopifyIds.Get('Order').Get(1);
+        ReturnId := Any.IntegerInRange(10000000, 99999999);
+        ReturnLineId := Any.IntegerInRange(10000000, 99999998);
+        JReturns.ReadFrom(StrSubstNo(ReturnsResponseTok, ReturnId));
+
+        for ImportNo := 1 to 3 do begin
+            QueueReturnFeeResponses(OrderId, ReturnLineId, ShopifyIds.Get('OrderLine').Get(1), ImportNo < 3);
+            Clear(ReturnsAPI);
+            ReturnsAPI.GetReturns(OrderId, JReturns);
+            HttpResponses.AssertEmpty();
+
+            ExpectedShippingFee := 0;
+            ExpectedRestockingFee := 0;
+            if ImportNo < 3 then begin
+                ExpectedShippingFee := 15;
+                ExpectedRestockingFee := 29.73;
+            end;
+            ReturnHeader.Get(ReturnId);
+            ReturnHeader.TestField("Return Shipping Fee Amount", ExpectedShippingFee);
+            ReturnHeader.TestField("Pres. Return Shipping Fee Amt.", ExpectedShippingFee * 1.5);
+            ReturnLine.SetRange("Return Id", ReturnId);
+            LibraryAssert.RecordCount(ReturnLine, 2);
+            ReturnLine.FindSet();
+            repeat
+                ReturnLine.TestField("Restocking Fee Amount", ExpectedRestockingFee);
+                ReturnLine.TestField("Pres. Restocking Fee Amount", Round(ExpectedRestockingFee * 1.5, 0.01));
+                ReturnLine.TestField(Quantity, 1);
+            until ReturnLine.Next() = 0;
+        end;
+    end;
+
+    [Test]
+    procedure ExchangeCreditMemoDeductsReturnFees()
+    begin
+        VerifyReturnFeeDocument("Sales Document Type"::"Credit Memo", true);
+    end;
+
+    [Test]
+    procedure ExchangeReturnOrderDeductsReturnFees()
+    begin
+        VerifyReturnFeeDocument("Sales Document Type"::"Return Order", true);
+    end;
+
+    [Test]
+    procedure OrdinaryRefundDeductsReturnFeesWithoutExtraBalancing()
+    begin
+        VerifyReturnFeeDocument("Sales Document Type"::"Credit Memo", false);
+    end;
+
+    [Test]
+    procedure MissingReturnHeaderBlocksDocumentAndCanRetry()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        // [SCENARIO] An incomplete return cannot create an exchange credit memo without its fees.
+        Initialize();
+
+        // [GIVEN] A refund whose linked return header is missing.
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, true);
+        ReturnHeader.Get(RefundHeader."Return Id");
+        ReturnHeader.Delete(false);
+
+        // [WHEN] The refund is processed.
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+
+        // [THEN] No document is linked and the missing return is reported.
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'A missing return header must prevent document creation.');
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", true);
+        LibraryAssert.IsTrue(
+            RefundHeader.GetLastErrorDescription().Contains(ReturnHeader.TableCaption()),
+            'The processing error must identify the missing return header.');
+        LibraryAssert.IsTrue(RefundHeader.CheckCanCreateDocument(), 'The failed refund must remain unprocessed.');
+
+        // [WHEN] The return header is restored and the refund is retried.
+        ReturnHeader.Insert(false);
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+
+        // [THEN] Both fees are included and the processing error is cleared.
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+        VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 304.74);
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", false);
+    end;
+
+    [Test]
+    procedure ProcessedRefundSkipsMissingReturnHeader()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        DocLink: Record "Shpfy Doc. Link To Doc.";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        // [SCENARIO] An already processed refund remains a no-op if its return header is removed.
+        Initialize();
+
+        // [GIVEN] A processed refund whose linked return header is now missing.
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, false);
+        CreateReturnFeeDocument(RefundHeader."Refund Id");
+        ReturnHeader.Get(RefundHeader."Return Id");
+        ReturnHeader.Delete(false);
+
+        // [WHEN] The refund is processed again.
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+
+        // [THEN] No additional document or processing error is created.
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'An already processed refund must not create another document.');
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Has Processing Error", false);
+        DocLink.SetRange("Shopify Document Type", "Shpfy Shop Document Type"::"Shopify Shop Refund");
+        DocLink.SetRange("Shopify Document Id", RefundHeader."Refund Id");
+        LibraryAssert.RecordCount(DocLink, 1);
+    end;
+
+    [Test]
+    procedure ReturnFeesUseProcessedShopCurrency()
+    begin
+        VerifyReturnFeeCurrency("Shpfy Currency Handling"::"Shop Currency");
+    end;
+
+    [Test]
+    procedure ReturnFeesUseProcessedPresentmentCurrency()
+    begin
+        VerifyReturnFeeCurrency("Shpfy Currency Handling"::"Presentment Currency");
+    end;
+
+    [Test]
+    procedure ReturnFeesRespectTaxInclusivePrices()
+    begin
+        VerifyReturnFeeTaxBasis(true);
+    end;
+
+    [Test]
+    procedure ReturnFeesRespectTaxExclusivePrices()
+    begin
+        VerifyReturnFeeTaxBasis(false);
+    end;
+
+    [Test]
+    procedure ReturnFeesAreDeductedUpfrontOnlyOnApplicableRefunds()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        SecondRefundHeader: Record "Shpfy Refund Header";
+        ReturnLine: Record "Shpfy Return Line";
+        OtherReturnLine: Record "Shpfy Return Line";
+        OrderLine: Record "Shpfy Order Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        OtherOrderLineId: BigInteger;
+    begin
+        // [SCENARIO] Charge a partial item's full fee upfront, but not another item's fee or the same fee twice.
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, false);
+        ReturnLine.Quantity := 2;
+        ReturnLine."Refunded Quantity" := 2;
+        ReturnLine."Discounted Total Amount" := 1981.58;
+        ReturnLine."Presentment Disc. Total Amt." := 2972.38;
+        ReturnLine."Restocking Fee Amount" := 59.45;
+        ReturnLine."Pres. Restocking Fee Amount" := 89.18;
+        ReturnLine.Modify();
+        OrderLine.Get(RefundHeader."Order Id", ReturnLine."Order Line Id");
+        OrderLine.Quantity := 2;
+        OrderLine.Modify();
+        RefundHeader."Total Refunded Amount" := 916.34;
+        RefundHeader.Modify();
+
+        OtherOrderLineId := OrderRefundsHelper.CreateOrderLineWithUnitPrice(
+            RefundHeader."Order Id", 20000, Any.IntegerInRange(100000, 999999), Any.IntegerInRange(100000, 999999), 100);
+        OtherReturnLine.Get(OrderRefundsHelper.CreateReturnLine(ReturnLine."Return Id", OtherOrderLineId, 'DEFECTIVE'));
+        OtherReturnLine."Discounted Total Amount" := 100;
+        OtherReturnLine."Presentment Disc. Total Amt." := 150;
+        OtherReturnLine."Restocking Fee Amount" := 10;
+        OtherReturnLine."Pres. Restocking Fee Amount" := 15;
+        OtherReturnLine.Modify();
+
+        SecondRefundHeader := RefundHeader;
+        SecondRefundHeader."Refund Id" := Any.IntegerInRange(10000000, 99999999);
+        SecondRefundHeader."Total Refunded Amount" := 1080.79;
+        SecondRefundHeader.Insert();
+        OrderRefundsHelper.CreateRefundLineForReturnedItem(SecondRefundHeader."Refund Id", ReturnLine."Order Line Id", 1, 990.79);
+        OrderRefundsHelper.CreateRefundLineForReturnedItem(SecondRefundHeader."Refund Id", OtherOrderLineId, 1, 100);
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -59.45);
+        VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 916.34);
+
+        SalesHeader := CreateReturnFeeDocument(SecondRefundHeader."Refund Id");
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -10);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        LibraryAssert.RecordCount(SalesLine, 1);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 1080.79);
+    end;
+
+    [Test]
+    procedure FeeFreeReturnCreatesNoFeeLines()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, true);
+        ReturnHeader.Get(ReturnLine."Return Id");
+        ReturnHeader."Return Shipping Fee Amount" := 0;
+        ReturnHeader."Pres. Return Shipping Fee Amt." := 0;
+        ReturnHeader.Modify();
+        ReturnLine."Restocking Fee Amount" := 0;
+        ReturnLine."Pres. Restocking Fee Amount" := 0;
+        ReturnLine.Modify();
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        LibraryAssert.RecordIsEmpty(SalesLine);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 349.47);
+    end;
+
+    [Test]
+    procedure ReturnLineFallbackIncludesReturnFees()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        RefundLine: Record "Shpfy Refund Line";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+    begin
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, false);
+        RefundLine.SetRange("Refund Id", RefundHeader."Refund Id");
+        RefundLine.DeleteAll(true);
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+        VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", 946.06);
+    end;
+
+    [HttpClientHandler]
+    internal procedure ReturnFeesHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        LibraryAssert.IsTrue(InitializeTest.VerifyRequestUrl(Request.Path, HttpShop."Shopify URL"), 'Unexpected Shopify request URL.');
+        Response.Content.WriteFrom(HttpResponses.DequeueText());
+        exit(false);
+    end;
+
+    local procedure QueueReturnFeeResponses(OrderId: BigInteger; ReturnLineId: BigInteger; OrderLineId: BigInteger; WithFees: Boolean)
+    var
+        ShippingFees: Text;
+        RestockingFee: Text;
+    begin
+        ShippingFees := '[]';
+        RestockingFee := 'null';
+        if WithFees then begin
+            ShippingFees := '[{"amountSet":{"shopMoney":{"amount":"10.00"},"presentmentMoney":{"amount":"15.00"}}},{"amountSet":{"shopMoney":{"amount":"5.00"},"presentmentMoney":{"amount":"7.50"}}}]';
+            RestockingFee := '{"amountSet":{"shopMoney":{"amount":"29.73"},"presentmentMoney":{"amount":"44.60"}}}';
+        end;
+        HttpResponses.Enqueue(StrSubstNo(ReturnHeaderResponseTok, OrderId, ShippingFees));
+        HttpResponses.Enqueue('{"data":{"return":{"reverseFulfillmentOrders":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}');
+        HttpResponses.Enqueue(StrSubstNo(ReturnLineResponseTok, ReturnLineId, OrderLineId, RestockingFee, 'true'));
+        HttpResponses.Enqueue(StrSubstNo(ReturnLineResponseTok, ReturnLineId + 1, OrderLineId, RestockingFee, 'false'));
+    end;
+
+    local procedure CreatePreCaptureReturn(CurrencyHandling: Enum "Shpfy Currency Handling") RefundHeader: Record "Shpfy Refund Header"
+    var
+        Shop: Record "Shpfy Shop";
+        OrderHeader: Record "Shpfy Order Header";
+        OrderLine: Record "Shpfy Order Line";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReturnLine: Record "Shpfy Return Line";
+        RefundLine: Record "Shpfy Refund Line";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        LibraryERM: Codeunit "Library - ERM";
+        OrderLineId: BigInteger;
+    begin
+        Shop := InitializeTest.CreateShop();
+        Shop."Process Returns As" := "Sales Document Type"::"Credit Memo";
+        Shop."Currency Handling" := CurrencyHandling;
+        Shop.Modify();
+        SetReturnFeeVATRate(Shop, 0);
+
+        OrderHeader.Get(OrderRefundsHelper.CreateShopifyOrder());
+        OrderHeader."Shop Code" := Shop.Code;
+        OrderHeader.Processed := true;
+        OrderHeader."Processed Currency Handling" := CurrencyHandling;
+        OrderHeader."VAT Included" := false;
+        OrderHeader."Total Amount" := 30;
+        OrderHeader."Subtotal Amount" := 30;
+        OrderHeader."VAT Amount" := 0;
+        OrderHeader."Shipping Charges Amount" := 0;
+        OrderHeader."Presentment Currency Code" := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 1.5, 1.5);
+        OrderHeader."Presentment Total Amount" := 45;
+        OrderHeader."Presentment Subtotal Amount" := 45;
+        OrderHeader."Presentment VAT Amount" := 0;
+        OrderHeader.Modify();
+        OrderLineId := OrderRefundsHelper.CreateOrderLineWithUnitPrice(
+            OrderHeader."Shopify Order Id", 10000, Any.IntegerInRange(100000, 999999), Any.IntegerInRange(100000, 999999), 10);
+        OrderLine.Get(OrderHeader."Shopify Order Id", OrderLineId);
+        OrderLine.Quantity := 3;
+        OrderLine."Presentment Unit Price" := 15;
+        OrderLine.Modify();
+        OrderRefundsHelper.ProcessShopifyOrder(OrderHeader."Shopify Order Id");
+
+        ReturnHeader.Get(OrderRefundsHelper.CreateReturn(OrderHeader."Shopify Order Id"));
+        ReturnHeader."Shop Code" := Shop.Code;
+        ReturnHeader."Total Quantity" := 2;
+        ReturnHeader.Modify();
+        ReturnLine.Get(OrderRefundsHelper.CreateReturnLine(ReturnHeader."Return Id", OrderLineId, 'DEFECTIVE'));
+        ReturnLine.Quantity := 2;
+        ReturnLine."Refunded Quantity" := 2;
+        ReturnLine."Discounted Total Amount" := 20;
+        ReturnLine."Presentment Disc. Total Amt." := 30;
+        ReturnLine.Modify();
+
+        RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(OrderHeader."Shopify Order Id", ReturnHeader."Return Id", 0, Shop.Code));
+        RefundHeader."Created At" := CreateDateTime(WorkDate(), 120000T);
+        RefundHeader."Presentment Currency Code" := OrderHeader."Presentment Currency Code";
+        RefundHeader.Modify();
+        RefundLine.Get(RefundHeader."Refund Id", OrderRefundsHelper.CreateRefundLineForReturnedItem(RefundHeader."Refund Id", OrderLineId, 2, 10));
+        RefundLine."Presentment Amount" := 15;
+        RefundLine."Presentment Subtotal Amount" := 30;
+        RefundLine.Modify();
+
+        CreateReturnOrderTransaction(RefundHeader, "Shpfy Transaction Type"::Authorization, 30, RefundHeader."Created At" - 1000);
+        CreateReturnOrderTransaction(RefundHeader, "Shpfy Transaction Type"::Capture, 10, RefundHeader."Created At" + 1000);
+    end;
+
+    local procedure CreateReturnOrderTransaction(RefundHeader: Record "Shpfy Refund Header"; TransactionType: Enum "Shpfy Transaction Type"; Amount: Decimal; CreatedAt: DateTime)
+    var
+        OrderTransaction: Record "Shpfy Order Transaction";
+    begin
+        OrderTransaction."Shopify Transaction Id" := Any.IntegerInRange(100000, 9999999);
+        OrderTransaction."Shopify Order Id" := RefundHeader."Order Id";
+        OrderTransaction.Shop := RefundHeader."Shop Code";
+        OrderTransaction.Type := TransactionType;
+        OrderTransaction.Status := "Shpfy Transaction Status"::Success;
+        OrderTransaction.Amount := Amount;
+        OrderTransaction."Presentment Amount" := Amount * 1.5;
+        OrderTransaction."Presentment Currency" := RefundHeader."Presentment Currency Code";
+        OrderTransaction."Created At" := CreatedAt;
+        OrderTransaction.Insert();
+    end;
+
+    local procedure VerifyReturnCreditMemo(RefundHeader: Record "Shpfy Refund Header"; ExpectedAmount: Decimal; ExpectedBalancingAmount: Decimal)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Shop: Record "Shpfy Shop";
+        OrderHeader: Record "Shpfy Order Header";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+        RefundHeader.Get(RefundHeader."Refund Id");
+        LibraryAssert.AreNotEqual('', SalesHeader."No.", RefundHeader.GetLastErrorDescription());
+        SalesHeader.TestField("Document Type", "Sales Document Type"::"Credit Memo");
+        SalesHeader.CalcFields("Amount Including VAT");
+        LibraryAssert.AreEqual(ExpectedAmount, SalesHeader."Amount Including VAT", 'Incorrect credit for the returned merchandise.');
+        Shop.Get(RefundHeader."Shop Code");
+        OrderHeader.Get(RefundHeader."Order Id");
+        if OrderHeader."Processed Currency Handling" = "Shpfy Currency Handling"::"Presentment Currency" then
+            SalesHeader.TestField("Currency Code", RefundHeader."Presentment Currency Code")
+        else
+            SalesHeader.TestField("Currency Code", Shop."Currency Code");
+
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        LibraryAssert.RecordCount(SalesLine, 1);
+        SalesLine.FindFirst();
+        SalesLine.TestField(Quantity, 2);
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        SalesLine.SetRange("No.", Shop."Refund Account");
+        if ExpectedBalancingAmount = 0 then
+            LibraryAssert.RecordIsEmpty(SalesLine)
+        else begin
+            LibraryAssert.RecordCount(SalesLine, 1);
+            SalesLine.FindFirst();
+            SalesLine.TestField("Unit Price", ExpectedBalancingAmount);
+        end;
+    end;
+
+    local procedure CreateRefundWithReturnFees(var RefundHeader: Record "Shpfy Refund Header"; var ReturnLine: Record "Shpfy Return Line"; WithExchange: Boolean)
+    var
+        Shop: Record "Shpfy Shop";
+        OrderHeader: Record "Shpfy Order Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        RefundLine: Record "Shpfy Refund Line";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        OrderLineId: BigInteger;
+        ExchangeOrderLineId: BigInteger;
+    begin
+        Shop := InitializeTest.CreateShop();
+        Shop."Process Returns As" := "Sales Document Type"::"Credit Memo";
+        Shop."Currency Handling" := "Shpfy Currency Handling"::"Shop Currency";
+        Shop."Move Negative Lines To" := "Shpfy Move Negative Lines To"::"Do Not Move";
+        Shop."Auto Release Sales Orders" := true;
+        Shop.Modify();
+        SetReturnFeeVATRate(Shop, 0);
+
+        OrderHeader.Get(OrderRefundsHelper.CreateShopifyOrder());
+        OrderHeader."Shop Code" := Shop.Code;
+        OrderHeader.Processed := true;
+        OrderHeader."Processed Currency Handling" := "Shpfy Currency Handling"::"Shop Currency";
+        OrderHeader."VAT Included" := true;
+        OrderHeader."Total Amount" := 990.79;
+        OrderHeader."Subtotal Amount" := 990.79;
+        OrderHeader."VAT Amount" := 0;
+        OrderHeader."Presentment Total Amount" := 1486.19;
+        OrderHeader."Presentment Subtotal Amount" := 1486.19;
+        OrderHeader."Shipping Charges Amount" := 0;
+        OrderHeader.Modify();
+        OrderLineId := OrderRefundsHelper.CreateOrderLineWithUnitPrice(
+            OrderHeader."Shopify Order Id", 10000, Any.IntegerInRange(100000, 999999), Any.IntegerInRange(100000, 999999), 990.79);
+        OrderRefundsHelper.ProcessShopifyOrder(OrderHeader."Shopify Order Id");
+
+        ReturnHeader.Get(OrderRefundsHelper.CreateReturn(OrderHeader."Shopify Order Id"));
+        ReturnHeader."Shop Code" := Shop.Code;
+        ReturnHeader."Return Shipping Fee Amount" := 15;
+        ReturnHeader."Pres. Return Shipping Fee Amt." := 22.50;
+        ReturnHeader.Modify();
+        ReturnLine.Get(OrderRefundsHelper.CreateReturnLine(ReturnHeader."Return Id", OrderLineId, 'DEFECTIVE'));
+        ReturnLine."Discounted Total Amount" := 990.79;
+        ReturnLine."Presentment Disc. Total Amt." := 1486.19;
+        ReturnLine."Restocking Fee Amount" := 29.73;
+        ReturnLine."Pres. Restocking Fee Amount" := 44.60;
+        ReturnLine.Modify();
+
+        RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(OrderHeader."Shopify Order Id", ReturnHeader."Return Id", 946.06, Shop.Code));
+        RefundHeader."Pres. Tot. Refunded Amount" := 1419.09;
+        RefundLine.Get(RefundHeader."Refund Id", OrderRefundsHelper.CreateRefundLineForReturnedItem(RefundHeader."Refund Id", OrderLineId, 1, 990.79));
+        RefundLine."Presentment Amount" := 1486.19;
+        RefundLine."Presentment Subtotal Amount" := 1486.19;
+        RefundLine.Modify();
+        if WithExchange then begin
+            ExchangeOrderLineId := OrderRefundsHelper.CreateOrderLineWithUnitPrice(
+                OrderHeader."Shopify Order Id", 20000, Any.IntegerInRange(100000, 999999), Any.IntegerInRange(100000, 999999), 641.32);
+            OrderRefundsHelper.MarkOrderLineAsExchangeItem(OrderHeader."Shopify Order Id", ExchangeOrderLineId);
+            RefundLine.Get(RefundHeader."Refund Id", OrderRefundsHelper.CreateExchangeRefundLine(RefundHeader."Refund Id", ExchangeOrderLineId, 1, 641.32));
+            RefundLine."Presentment Amount" := 961.98;
+            RefundLine."Presentment Subtotal Amount" := -961.98;
+            RefundLine.Modify();
+            RefundHeader."Total Refunded Amount" := 304.74;
+            RefundHeader."Pres. Tot. Refunded Amount" := 457.11;
+        end;
+        RefundHeader.Modify();
+    end;
+
+    local procedure CreateReturnFeeDocument(ShopifyRefundId: BigInteger) SalesHeader: Record "Sales Header"
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, ShopifyRefundId);
+        RefundHeader.Get(ShopifyRefundId);
+        LibraryAssert.AreNotEqual('', SalesHeader."No.", RefundHeader.GetLastErrorDescription());
+    end;
+
+    local procedure VerifyReturnFeeDocument(SalesDocumentType: Enum "Sales Document Type"; WithExchange: Boolean)
+    var
+        Shop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        DocLink: Record "Shpfy Doc. Link To Doc.";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+    begin
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, WithExchange);
+        Shop.Get(RefundHeader."Shop Code");
+        Shop."Process Returns As" := SalesDocumentType;
+        Shop.Modify();
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        SalesHeader.TestField("Document Type", SalesDocumentType);
+        SalesHeader.CalcFields("Amount Including VAT");
+        SalesHeader.TestField("Amount Including VAT", RefundHeader."Total Refunded Amount");
+        VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+        VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        LibraryAssert.RecordCount(SalesLine, 2);
+        SalesLine.SetRange(Type, SalesLine.Type::Item);
+        SalesLine.SetRange(Quantity, 1);
+        LibraryAssert.RecordCount(SalesLine, 1);
+        SalesLine.SetRange(Quantity, -1);
+        if WithExchange then
+            LibraryAssert.RecordCount(SalesLine, 1)
+        else
+            LibraryAssert.RecordIsEmpty(SalesLine);
+        ReturnLine.Get(ReturnLine."Return Line Id");
+        ReturnLine.TestField(Quantity, 1);
+        ReturnLine.TestField("Discounted Total Amount", 990.79);
+
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+        DocLink.SetRange("Shopify Document Type", "Shpfy Shop Document Type"::"Shopify Shop Refund");
+        DocLink.SetRange("Shopify Document Id", RefundHeader."Refund Id");
+        LibraryAssert.RecordCount(DocLink, 1);
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        SalesLine.SetRange(Quantity);
+        LibraryAssert.RecordCount(SalesLine, 2);
+    end;
+
+    local procedure VerifyReturnFeeLine(SalesHeader: Record "Sales Header"; FeeDescription: Text[100]; ExpectedUnitPrice: Decimal) SalesLine: Record "Sales Line"
+    var
+        Shop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
+    begin
+        RefundHeader.Get(SalesHeader."Shpfy Refund Id");
+        Shop.Get(RefundHeader."Shop Code");
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetRange(Description, FeeDescription);
+        LibraryAssert.RecordCount(SalesLine, 1);
+        SalesLine.FindFirst();
+        SalesLine.TestField(Type, SalesLine.Type::"G/L Account");
+        SalesLine.TestField("No.", Shop."Refund Account");
+        SalesLine.TestField(Quantity, 1);
+        SalesLine.TestField("Unit Price", ExpectedUnitPrice);
+        SalesLine.TestField("Shpfy Refund Id", RefundHeader."Refund Id");
+        SalesLine.TestField("Allow Invoice Disc.", false);
+    end;
+
+    local procedure VerifyReturnFeeCurrency(CurrencyHandling: Enum "Shpfy Currency Handling")
+    var
+        Shop: Record "Shpfy Shop";
+        OrderHeader: Record "Shpfy Order Header";
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, true);
+        Shop.Get(RefundHeader."Shop Code");
+        if CurrencyHandling = CurrencyHandling::"Shop Currency" then
+            Shop."Currency Handling" := "Shpfy Currency Handling"::"Presentment Currency";
+        Shop.Modify();
+        OrderHeader.Get(RefundHeader."Order Id");
+        OrderHeader."Processed Currency Handling" := CurrencyHandling;
+        OrderHeader."Presentment Currency Code" := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 1.5, 1.5);
+        OrderHeader.Modify();
+        RefundHeader."Presentment Currency Code" := OrderHeader."Presentment Currency Code";
+        RefundHeader.Modify();
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        SalesHeader.CalcFields("Amount Including VAT");
+        case CurrencyHandling of
+            "Shpfy Currency Handling"::"Shop Currency":
+                begin
+                    VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+                    VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+                    SalesHeader.TestField("Currency Code", Shop."Currency Code");
+                    SalesHeader.TestField("Amount Including VAT", 304.74);
+                end;
+            "Shpfy Currency Handling"::"Presentment Currency":
+                begin
+                    VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -44.60);
+                    VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -22.50);
+                    SalesHeader.TestField("Currency Code", RefundHeader."Presentment Currency Code");
+                    SalesHeader.TestField("Amount Including VAT", 457.11);
+                end;
+        end;
+    end;
+
+    local procedure VerifyReturnFeeTaxBasis(PricesIncludingVAT: Boolean)
+    var
+        Shop: Record "Shpfy Shop";
+        OrderHeader: Record "Shpfy Order Header";
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnLine: Record "Shpfy Return Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        Initialize();
+        CreateRefundWithReturnFees(RefundHeader, ReturnLine, true);
+        Shop.Get(RefundHeader."Shop Code");
+        SetReturnFeeVATRate(Shop, 10);
+        OrderHeader.Get(RefundHeader."Order Id");
+        OrderHeader."VAT Included" := PricesIncludingVAT;
+        OrderHeader.Modify();
+
+        SalesHeader := CreateReturnFeeDocument(RefundHeader."Refund Id");
+        SalesHeader.TestField("Prices Including VAT", PricesIncludingVAT);
+        SalesLine := VerifyReturnFeeLine(SalesHeader, 'Restocking Fee', -29.73);
+        SalesLine.TestField("VAT %", 10);
+        if PricesIncludingVAT then
+            LibraryAssert.AreNearlyEqual(-29.73, SalesLine."Amount Including VAT", 0.01, 'The fee amount already includes VAT.')
+        else
+            SalesLine.TestField(Amount, -29.73);
+        SalesLine := VerifyReturnFeeLine(SalesHeader, 'Return Shipping Fee', -15);
+        SalesLine.TestField("VAT %", 10);
+        if PricesIncludingVAT then
+            LibraryAssert.AreNearlyEqual(-15, SalesLine."Amount Including VAT", 0.01, 'The fee amount already includes VAT.')
+        else
+            SalesLine.TestField(Amount, -15);
+    end;
+
+    local procedure SetReturnFeeVATRate(Shop: Record "Shpfy Shop"; VATRate: Decimal)
+    var
+        Customer: Record Customer;
+        Item: Record Item;
+        GLAccount: Record "G/L Account";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        Customer := InitializeTest.GetDummyCustomer();
+        Item := InitializeTest.GetDummyItem();
+        VATPostingSetup.Get(Customer."VAT Bus. Posting Group", Item."VAT Prod. Posting Group");
+        VATPostingSetup."VAT %" := VATRate;
+        VATPostingSetup.Modify();
+        GLAccount.Get(Shop."Refund Account");
+        VATPostingSetup.Get(Customer."VAT Bus. Posting Group", GLAccount."VAT Prod. Posting Group");
+        VATPostingSetup."VAT %" := VATRate;
+        VATPostingSetup.Modify();
+    end;
+
     local procedure VerifyShippingRefundUnitPrice(CurrencyHandling: Enum "Shpfy Currency Handling"; PricesIncludingVAT: Boolean; ExpectedUnitPrice: Decimal)
     var
         Shop: Record "Shpfy Shop";
@@ -2005,11 +2785,67 @@ codeunit 139611 "Shpfy Order Refund Test"
         OrderRefundsHelper.CreateExchangeRefundLine(RefundId, ExchangeOrderLineId, 1, 29);
     end;
 
+    local procedure VerifyMissingShopDoesNotBlockRefund(DocumentType: Enum "Sales Document Type")
+    var
+        Shop: Record "Shpfy Shop";
+        MissingShop: Record "Shpfy Shop";
+        MissingRefundHeader: Record "Shpfy Refund Header";
+        ValidRefundHeader: Record "Shpfy Refund Header";
+        FailedSalesHeader: Record "Sales Header";
+        SalesHeader: Record "Sales Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        IReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+        OriginalDocumentType: Enum "Sales Document Type";
+        MissingShopCode: Code[20];
+        ProcessingError: Boolean;
+        WasProcessed: Boolean;
+        ErrorDescription: Text;
+        ErrorCallStack: Text;
+    begin
+        // [SCENARIO] A refund with a missing shop reports an error without blocking the next refund.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        OriginalDocumentType := Shop."Process Returns As";
+        Shop."Process Returns As" := DocumentType;
+        Shop.Modify(false);
+        MissingShopCode := CopyStr(Any.AlphabeticText(MaxStrLen(Shop.Code)), 1, MaxStrLen(Shop.Code));
+        LibraryAssert.IsFalse(MissingShop.Get(MissingShopCode), 'The missing shop must not exist.');
+        ValidRefundHeader.Get(ShopifyIds.Get('Refund').Get(2));
+        MissingRefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(
+            ValidRefundHeader."Order Id", 0, ValidRefundHeader."Total Refunded Amount", MissingShopCode));
+
+        IReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+        FailedSalesHeader := IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, MissingRefundHeader."Refund Id");
+        MissingRefundHeader.Get(MissingRefundHeader."Refund Id");
+        ProcessingError := MissingRefundHeader."Has Processing Error";
+        ErrorDescription := MissingRefundHeader.GetLastErrorDescription();
+        ErrorCallStack := MissingRefundHeader.GetLastErrorCallStack();
+        MissingRefundHeader.CalcFields("Is Processed");
+        WasProcessed := MissingRefundHeader."Is Processed";
+        SalesHeader := IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, ValidRefundHeader."Refund Id");
+
+        MissingRefundHeader.Delete(true);
+        Shop.Get(Shop.Code);
+        Shop."Process Returns As" := OriginalDocumentType;
+        Shop.Modify(false);
+        ResetProcessOnRefund(ValidRefundHeader."Refund Id");
+        Commit();
+
+        LibraryAssert.AreEqual('', FailedSalesHeader."No.", 'The failed refund must not return a sales document.');
+        LibraryAssert.IsTrue(ProcessingError, 'The refund must expose the missing-shop error.');
+        LibraryAssert.IsTrue(ErrorDescription.Contains(MissingShopCode), 'The error must identify the missing shop.');
+        LibraryAssert.AreNotEqual('', ErrorCallStack, 'The refund must preserve the error call stack.');
+        LibraryAssert.IsFalse(WasProcessed, 'The failed refund must remain unprocessed.');
+        LibraryAssert.AreNotEqual('', SalesHeader."No.", 'The next valid refund must create a sales document.');
+        LibraryAssert.AreEqual(DocumentType, SalesHeader."Document Type", 'The sales document type must match the shop setting.');
+    end;
+
     local procedure Initialize()
     var
         OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
     begin
         Any.SetDefaultSeed();
+        HttpResponses.Clear();
 
         if IsInitialized then
             exit;

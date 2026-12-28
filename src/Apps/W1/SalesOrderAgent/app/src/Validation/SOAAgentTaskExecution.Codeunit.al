@@ -14,6 +14,13 @@ codeunit 4309 "SOA Agent Task Execution" implements IAgentTaskExecution
     InherentPermissions = X;
     Access = Internal;
 
+    procedure IsBusinessSkillsEnabledForAgent(AgentId: Guid): Boolean
+    var
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
+    begin
+        exit(AgentFeatureMgt.IsBusinessIQEnabled(AgentId));
+    end;
+
     procedure AnalyzeAgentTaskMessage(AgentTaskMessage: Record "Agent Task Message"; var Annotations: Record "Agent Annotation")
     begin
         if AgentTaskMessage.Type = AgentTaskMessage.Type::Input then

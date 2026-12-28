@@ -2,151 +2,181 @@
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "CheckFindPage"
+    "method": "CheckFindPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "CreateMissingCodesWithCompositeKey"
+    "method": "CreateMissingCodesWithCompositeKey",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_OverwritePackage_NoAssignmentsForExisting"
+    "method": "ExportImport_OverwritePackage_NoAssignmentsForExisting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_OverwritePackage_OnlyOneNewWshtLineAdded"
+    "method": "ExportImport_OverwritePackage_OnlyOneNewWshtLineAdded",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_OverwritePackageWithoutWshtLine_WshtPackageCodeClear"
+    "method": "ExportImport_OverwritePackageWithoutWshtLine_WshtPackageCodeClear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithoutWorksheetLine_NoWorksheetLines"
+    "method": "ExportImport_PackageWithoutWorksheetLine_NoWorksheetLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithoutWshtLineToExistingWshtLine_NoAssignments"
+    "method": "ExportImport_PackageWithoutWshtLineToExistingWshtLine_NoAssignments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithWorksheetLine_WorksheetLineCreated"
+    "method": "ExportImport_PackageWithWorksheetLine_WorksheetLineCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithWorksheetLineWithoutPackageAssignment_NoWorksheetLines"
+    "method": "ExportImport_PackageWithWorksheetLineWithoutPackageAssignment_NoWorksheetLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithWshtLineToExistingWshtLine_NoAssignmentsForExisting"
+    "method": "ExportImport_PackageWithWshtLineToExistingWshtLine_NoAssignmentsForExisting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ExportImport_PackageWithWshtLineToExistingWshtLine_OnlyOneNewWshtLineAdded"
+    "method": "ExportImport_PackageWithWshtLineToExistingWshtLine_OnlyOneNewWshtLineAdded",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "OpenPageConfigPackageFieldWithoutFilters"
+    "method": "OpenPageConfigPackageFieldWithoutFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "ReassignPackage"
+    "method": "ReassignPackage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "UserCanChangeRelatedTableForFieldInConfigPackageWhenAddingTable"
+    "method": "UserCanChangeRelatedTableForFieldInConfigPackageWhenAddingTable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "VerifyImportExportDisabledWithoutWriteAccessOnConfigPackageCard"
+    "method": "VerifyImportExportDisabledWithoutWriteAccessOnConfigPackageCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "VerifyImportExportDisabledWithoutWriteAccessOnConfigPackages"
+    "method": "VerifyImportExportDisabledWithoutWriteAccessOnConfigPackages",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "VerifyImportPackage"
+    "method": "VerifyImportPackage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "VerifyWorksheetLineDeletionSkipsRelatedTables"
+    "method": "VerifyWorksheetLineDeletionSkipsRelatedTables",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136611,
     "codeunitName": "ERM RS Dimensions as Columns",
-    "method": "ApplyPackageWithDimAsColumnsWithoutSettingDimSetIDField"
+    "method": "ApplyPackageWithDimAsColumnsWithoutSettingDimSetIDField",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136611,
     "codeunitName": "ERM RS Dimensions as Columns",
-    "method": "DimensionSet_DimAsColumnsDimTablesAdded"
+    "method": "DimensionSet_DimAsColumnsDimTablesAdded",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "CustomProcCodShouldBeRanForReleasePurchDoc"
+    "method": "CustomProcCodShouldBeRanForReleasePurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "CustomProcCodShouldBeRanForReleaseSalesDoc"
+    "method": "CustomProcCodShouldBeRanForReleaseSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "InvoicePurchaseOrder"
+    "method": "InvoicePurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "InvoiceSalesOrder"
+    "method": "InvoiceSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "PostGenJournalLine"
+    "method": "PostGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "PostGenJournalLineFiltered"
+    "method": "PostGenJournalLineFiltered",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "ReceivePurchaseOrder"
+    "method": "ReceivePurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "RulesOrderDefinesExecutionOrder"
+    "method": "RulesOrderDefinesExecutionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136612,
     "codeunitName": "ERM RS Process Data",
-    "method": "ShipSalesOrder"
+    "method": "ShipSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 138401,
     "codeunitName": "RS Pack Evaluation Api Setup",
-    "method": "EntityTablesAreNotEmpty"
+    "method": "EntityTablesAreNotEmpty",
+    "scope": "BCApps"
   }
 ]
