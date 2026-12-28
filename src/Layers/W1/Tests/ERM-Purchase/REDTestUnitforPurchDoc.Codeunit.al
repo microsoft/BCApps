@@ -1296,6 +1296,10 @@ codeunit 134804 "RED Test Unit for Purch Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoWhenSchedulingBatch()
     begin
+        // [SCENARIO] Replace invoice posting dates without recalculating deferrals.
+        // [GIVEN] Two purchase invoices with deferrals.
+        // [WHEN] Schedule and execute a shared batch job with replacement posting date and decline deferral recalculation.
+        // [THEN] Prepared and posted invoices use the replacement date and retain the original deferral schedules.
         VerifyReplacementDateWithUnchangedDeferrals(true, false);
     end;
 
@@ -1304,6 +1308,10 @@ codeunit 134804 "RED Test Unit for Purch Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoInBatchJob()
     begin
+        // [SCENARIO] Replace invoice posting dates without recalculating deferrals.
+        // [GIVEN] Two purchase invoices with deferrals.
+        // [WHEN] Schedule and execute a shared batch job with replacement posting date and decline deferral recalculation.
+        // [THEN] Posted invoices use the replacement date and retain the original deferral schedules.
         VerifyReplacementDateWithUnchangedDeferrals(false, false);
     end;
 
@@ -1312,6 +1320,10 @@ codeunit 134804 "RED Test Unit for Purch Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoAndCurrencyInBatchJob()
     begin
+        // [SCENARIO] Replace invoice posting dates without recalculating deferrals.
+        // [GIVEN] Two foreign-currency purchase invoices with deferrals.
+        // [WHEN] Schedule and execute a shared batch job with replacement posting date and decline deferral recalculation.
+        // [THEN] Posted invoices use the replacement date and retain the original deferral schedules, with the correct currency factor.
         VerifyReplacementDateWithUnchangedDeferrals(false, true);
     end;
 
