@@ -70,7 +70,7 @@ codeunit 30159 "Shpfy Draft Orders API"
         CommunicationMgt.SetShop(Shop);
     end;
 
-    local procedure CreateDraftOrderGQLRequest(
+    internal procedure CreateDraftOrderGQLRequest(
         var TempOrderHeader: Record "Shpfy Order Header" temporary;
         var TempOrderLine: Record "Shpfy Order Line" temporary;
         var OrderTaxLines: Dictionary of [Text, Decimal]
@@ -254,7 +254,8 @@ codeunit 30159 "Shpfy Draft Orders API"
         DueAtDateTime: DateTime;
         IssuedAtDateTime: DateTime;
     begin
-        if not ShopifyPaymentTermsExists(ShopifyPaymentTerms, TempOrderHeader, SalesInvoiceHeader) then
+        SalesInvoiceHeader.Get(TempOrderHeader."Sales Invoice No.");
+        if not ShopifyPaymentTerms.FindMapping(Shop.Code, SalesInvoiceHeader."Payment Terms Code", true) then
             exit;
 
         GraphQuery.Append(', paymentTerms: {');
@@ -278,27 +279,6 @@ codeunit 30159 "Shpfy Draft Orders API"
             end;
 
         GraphQuery.Append('}}');
-    end;
-
-    local procedure ShopifyPaymentTermsExists(
-        var ShopifyPaymentTerms: Record "Shpfy Payment Terms";
-        var TempOrderHeader: Record "Shpfy Order Header" temporary;
-        var SalesInvoiceHeader: Record "Sales Invoice Header"
-    ): Boolean
-    begin
-        SalesInvoiceHeader.Get(TempOrderHeader."Sales Invoice No.");
-        ShopifyPaymentTerms.SetRange("Payment Terms Code", SalesInvoiceHeader."Payment Terms Code");
-        ShopifyPaymentTerms.SetRange("Shop Code", Shop.Code);
-
-        if not ShopifyPaymentTerms.FindFirst() then begin
-            ShopifyPaymentTerms.SetRange("Payment Terms Code");
-            ShopifyPaymentTerms.SetRange("Is Primary", true);
-
-            if not ShopifyPaymentTerms.FindFirst() then
-                exit(false);
-        end;
-
-        exit(true);
     end;
 
     local procedure GetISOCode(CurrencyCode: Code[10]): Code[3]
