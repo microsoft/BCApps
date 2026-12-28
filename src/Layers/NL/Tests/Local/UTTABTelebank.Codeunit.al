@@ -785,6 +785,65 @@ codeunit 144055 "UT TAB Telebank"
           PaymentHistory.FieldName("File on Disk"));
     end;
 
+#if not CLEAN30
+    [Test]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure MigrationCopiesLocalAccountNL()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Dutch open and posted documents keep the local account at activation.
+        Initialize();
+
+        // [GIVEN] All three records contain BANK2 only in the Dutch field.
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader."Vendor Bank Account Code" := '';
+#pragma warning disable AL0432
+        PurchaseHeader.Validate("Bank Account Code", 'BANK2');
+#pragma warning restore AL0432
+        PurchaseHeader.Modify();
+        PurchInvHeader.TransferFields(PurchaseHeader);
+        PurchInvHeader."No." := LibraryUtility.GenerateGUID();
+        PurchInvHeader.Insert();
+        PurchCrMemoHdr.TransferFields(PurchaseHeader);
+        PurchCrMemoHdr."No." := LibraryUtility.GenerateGUID();
+        PurchCrMemoHdr.Insert();
+
+        // [WHEN] Update the company.
+        VendorBankAccUpgrade.UpdateData();
+
+        // [THEN] BANK2 is preserved and new documents default to the preferred account.
+        PurchaseHeader.Find();
+        PurchInvHeader.Find();
+        PurchCrMemoHdr.Find();
+        PurchasesPayablesSetup.Get();
+        Assert.AreEqual('BANK2', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchInvHeader."Vendor Bank Account Code", PurchInvHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchCrMemoHdr."Vendor Bank Account Code", PurchCrMemoHdr.TableCaption());
+        Assert.AreEqual("Default Vendor Bank Account"::"Preferred Account", PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+    end;
+#endif
+
+    local procedure CreateInvoiceBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
+    var
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        VendorBankAccount.Validate("Vendor No.", VendorNo);
+        VendorBankAccount.Validate(Code, AccountCode);
+        VendorBankAccount.Insert(true);
+    end;
+
     local procedure Initialize()
     var
         GenJournalLine: Record "Gen. Journal Line";

@@ -51,6 +51,7 @@ using Microsoft.Projects.Resources.Ledger;
 using Microsoft.Projects.Resources.Setup;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 #if not CLEAN29
 using Microsoft.Sales.Peppol;
 #endif
@@ -313,6 +314,7 @@ codeunit 2 "Company-Initialize"
         TrialBalanceSetup: Record "Trial Balance Setup";
         ICSetup: Record "IC Setup";
         VATSetup: Record "VAT Setup";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
     begin
         if not GLSetup.FindFirst() then begin
             GLSetup.Init();
@@ -336,6 +338,7 @@ codeunit 2 "Company-Initialize"
 
         if not PurchSetup.FindFirst() then begin
             PurchSetup.Init();
+            PurchSetup."Default Vendor Bank Account" := VendorBankAccountMgt.GetCountryDefaultVendorBankAccount();
             PurchSetup.Insert();
         end;
 

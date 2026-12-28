@@ -50,6 +50,11 @@ codeunit 1384 "Vendor Bank Account Mgt."
     end;
 #endif
 
+    procedure GetCountryDefaultVendorBankAccount(): Enum "Default Vendor Bank Account"
+    begin
+        exit("Default Vendor Bank Account"::Blank);
+    end;
+
     procedure GetDefaultVendorBankAccount(PurchaseHeader: Record "Purchase Header"): Code[20]
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";

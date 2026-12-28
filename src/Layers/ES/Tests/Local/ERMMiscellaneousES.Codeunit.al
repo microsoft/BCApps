@@ -1960,6 +1960,107 @@ codeunit 144072 "ERM Miscellaneous ES"
         LibraryReportDataset.AssertElementWithValueExists('VATEntry2_NonDeductibleVATAmt', PurchInvLine."Non-Deductible VAT Amount");
     end;
 
+#if not CLEAN30
+    [Test]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure MigrationCopiesLocalAccountES()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Spanish open and posted documents retain their bank accounts at activation.
+        Initialize();
+
+        // [GIVEN] Each Spanish document has only the old account populated.
+        CreateLegacyBankAccountInvoice(PurchaseHeader);
+        PurchRcptHeader.TransferFields(PurchaseHeader);
+        PurchRcptHeader."No." := LibraryUtility.GenerateGUID();
+        PurchRcptHeader.Insert();
+        PurchInvHeader.TransferFields(PurchaseHeader);
+        PurchInvHeader."No." := LibraryUtility.GenerateGUID();
+        PurchInvHeader.Insert();
+        PurchCrMemoHdr.TransferFields(PurchaseHeader);
+        PurchCrMemoHdr."No." := LibraryUtility.GenerateGUID();
+        PurchCrMemoHdr.Insert();
+
+        // [WHEN] Update the company.
+        VendorBankAccUpgrade.UpdateData();
+
+        // [THEN] All four records now use BANK2 and new documents default to the preferred account.
+        PurchaseHeader.Find();
+        PurchRcptHeader.Find();
+        PurchInvHeader.Find();
+        PurchCrMemoHdr.Find();
+        PurchasesPayablesSetup.Get();
+        Assert.AreEqual('BANK2', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchRcptHeader."Vendor Bank Account Code", PurchRcptHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchInvHeader."Vendor Bank Account Code", PurchInvHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchCrMemoHdr."Vendor Bank Account Code", PurchCrMemoHdr.TableCaption());
+        Assert.AreEqual("Default Vendor Bank Account"::"Preferred Account", PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+    end;
+
+    [Test]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure MigrationThenPostKeepsAccountES()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting a Spanish invoice created before activation uses its migrated account.
+        Initialize();
+
+        // [GIVEN] An invoice created before activation selected BANK2.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+        BindSubscription(LibraryVendorBankAccFeat);
+        CreateLegacyBankAccountInvoice(PurchaseHeader);
+
+        // [WHEN] Activate and post the existing invoice.
+        VendorBankAccUpgrade.UpdateData();
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        PurchaseHeader.Find();
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+
+        // [THEN] The new field supplies the original recipient.
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.TableCaption());
+    end;
+
+    local procedure CreateLegacyBankAccountInvoice(var PurchaseHeader: Record "Purchase Header")
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, LibraryPurchase.CreateVendorNo());
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader."Vendor Bank Account Code" := '';
+#pragma warning disable AL0432
+        PurchaseHeader.Validate("Vendor Bank Acc. Code", 'BANK2');
+#pragma warning restore AL0432
+        PurchaseHeader.Modify();
+    end;
+#endif
+
+    local procedure CreateInvoiceBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
+    var
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        VendorBankAccount.Validate("Vendor No.", VendorNo);
+        VendorBankAccount.Validate(Code, AccountCode);
+        VendorBankAccount.Insert(true);
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();

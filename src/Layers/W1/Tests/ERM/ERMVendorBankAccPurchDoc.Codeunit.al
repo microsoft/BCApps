@@ -19,8 +19,11 @@ using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Reports;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Upgrade;
 using Microsoft.Utilities;
+using System.TestLibraries.Upgrade;
 using System.TestLibraries.Utilities;
+using System.Upgrade;
 
 codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 {
@@ -1457,6 +1460,63 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [THEN] The pay-to vendor relation rejects the code.
         Assert.ExpectedError('ONLYW');
         Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
+    [Test]
+    procedure UpgradeUpdateDataSetsTagNoData()
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] W1 has no local fields to copy but completes the data update.
+        Initialize();
+
+        // [GIVEN] The company has not run this update.
+        RemoveVendorBankAccountUpgradeTag();
+
+        // [WHEN] Run the data update.
+        VendorBankAccUpgrade.UpdateData();
+
+        // [THEN] The company is tagged and W1 leaves the document account blank by default.
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()), 'Missing company upgrade tag.');
+        PurchasesPayablesSetup.Get();
+        Assert.AreEqual("Default Vendor Bank Account"::Blank, PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+    end;
+
+    [Test]
+    procedure UpgradeUpdateDataIsIdempotent()
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Running the update again does not reset a company's later choice.
+        Initialize();
+
+        // [GIVEN] Setup has been changed after the first run.
+        RemoveVendorBankAccountUpgradeTag();
+        VendorBankAccUpgrade.UpdateData();
+        SetDefaultVendorBankAccount("Default Vendor Bank Account"::"Preferred Account");
+
+        // [WHEN] The version upgrade calls the same routine.
+        VendorBankAccUpgrade.UpdateData();
+
+        // [THEN] The company's choice is preserved.
+        PurchasesPayablesSetup.Get();
+        Assert.AreEqual("Default Vendor Bank Account"::"Preferred Account", PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+    end;
+
+    local procedure RemoveVendorBankAccountUpgradeTag()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
     end;
 
     local procedure Initialize()
