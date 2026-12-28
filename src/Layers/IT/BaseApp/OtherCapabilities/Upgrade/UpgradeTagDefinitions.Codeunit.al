@@ -5,9 +5,6 @@
 namespace Microsoft.Upgrade;
 
 using Microsoft.API.Upgrade;
-#if not CLEAN30
-using Microsoft.Purchases.Vendor;
-#endif
 using System.Upgrade;
 
 codeunit 9998 "Upgrade Tag Definitions"
@@ -21,10 +18,6 @@ codeunit 9998 "Upgrade Tag Definitions"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
-#if not CLEAN30
-    var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
-#endif
     begin
         PerCompanyUpgradeTags.Add(GetTimeRegistrationUpgradeTag());
         PerCompanyUpgradeTags.Add(GetJobQueueEntryMergeErrorMessageFieldsUpgradeTag());
@@ -196,11 +189,10 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProdDefinitionDisplaySetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetQtyReadyToStartUpgradeTag());
-#if not CLEAN30
-        // Companies created before activation can still accumulate local account values.
-        if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+#if CLEAN30
+        // While activation is optional, only the target company's data update can set this tag.
+        PerCompanyUpgradeTags.Add(GetInvoiceSpecificVendorBankAccountUpgradeTag());
 #endif
-            PerCompanyUpgradeTags.Add(GetInvoiceSpecificVendorBankAccountUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]

@@ -21,19 +21,24 @@ codeunit 1405 "Purch. Inv. Header - Edit"
         VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
 #endif
         BankAccountChanged: Boolean;
+        BankAccountChangedErr: Label 'The vendor bank account has changed since you opened this invoice. Reopen the invoice and try again.';
     begin
         PurchInvHeader.Copy(Rec);
         PurchInvHeader.ReadIsolation(IsolationLevel::UpdLock);
         PurchInvHeader.Find();
         PurchInvHeader."Payment Reference" := Rec."Payment Reference";
         PurchInvHeader."Payment Method Code" := Rec."Payment Method Code";
-        BankAccountChanged := PurchInvHeader."Vendor Bank Account Code" <> Rec."Vendor Bank Account Code";
+        BankAccountChanged := (PurchInvHeader."Vendor Bank Account Code" <> Rec."Vendor Bank Account Code") and
+                              (not HasOriginalVendorBankAccount or (OriginalVendorBankAccount <> Rec."Vendor Bank Account Code"));
 #if not CLEAN30
         if BankAccountChanged then
             BankAccountChanged := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
-        if BankAccountChanged then
+        if BankAccountChanged then begin
+            if HasOriginalVendorBankAccount and (OriginalVendorBankAccount <> PurchInvHeader."Vendor Bank Account Code") then
+                Error(BankAccountChangedErr);
             PurchInvHeader.Validate("Vendor Bank Account Code", Rec."Vendor Bank Account Code");
+        end;
         PurchInvHeader."Creditor No." := Rec."Creditor No.";
         PurchInvHeader."Ship-to Code" := Rec."Ship-to Code";
         PurchInvHeader."Posting Description" := Rec."Posting Description";
@@ -46,6 +51,16 @@ codeunit 1405 "Purch. Inv. Header - Edit"
         UpdateVendorLedgerEntry(Rec, BankAccountChanged);
 
         OnRunOnAfterPurchInvHeaderEdit(Rec);
+    end;
+
+    var
+        OriginalVendorBankAccount: Code[20];
+        HasOriginalVendorBankAccount: Boolean;
+
+    internal procedure SetOriginalVendorBankAccount(AccountCode: Code[20])
+    begin
+        OriginalVendorBankAccount := AccountCode;
+        HasOriginalVendorBankAccount := true;
     end;
 
     local procedure UpdateVendorLedgerEntry(PurchInvHeader: Record "Purch. Inv. Header"; BankAccountChanged: Boolean)

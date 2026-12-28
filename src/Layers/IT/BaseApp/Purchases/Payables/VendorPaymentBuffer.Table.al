@@ -182,6 +182,23 @@ table 475 "Vendor Payment Buffer"
         AmountsToApply.Add(VendorLedgerEntry."Entry No.", VendorLedgerEntry."Remaining Amount");
     end;
 
+    internal procedure CheckPaymentApplicationId()
+    var
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        ApplicationIdInUseErr: Label 'Applies-to ID %1 is already in use for vendor %2. Choose a different starting document number.', Comment = '%1 = proposed payment document number, %2 = vendor number';
+    begin
+        TestField("Document No.");
+        // Posting identifies an application by vendor and ID, even across journal batches.
+        Vendor.ReadIsolation(IsolationLevel::UpdLock);
+        Vendor.Get("Vendor No.");
+        VendorLedgerEntry.SetRange("Vendor No.", "Vendor No.");
+        VendorLedgerEntry.SetRange("Applies-to ID", "Document No.");
+        VendorLedgerEntry.SetRange(Open, true);
+        if not VendorLedgerEntry.IsEmpty() then
+            Error(ApplicationIdInUseErr, "Document No.", "Vendor No.");
+    end;
+
     internal procedure PrepareEntryToApply(var EntryToApply: Record "Vendor Ledger Entry"; EntryNo: BigInteger; RemainingAmount: Decimal; BankPaymentType: Enum "Bank Payment Type")
     var
         PurchInvHeader: Record "Purch. Inv. Header";

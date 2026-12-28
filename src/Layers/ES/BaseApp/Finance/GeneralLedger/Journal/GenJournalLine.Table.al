@@ -6796,7 +6796,10 @@ table 81 "Gen. Journal Line"
         then
             SetApplnRecipientBankAccount(AccType, AccNo, "Applies-to Doc. No.", RecBankAccount);
 
-        if AccType = AccType::Vendor then
+        if (AccType = AccType::Vendor) and
+           (("Applies-to Doc. No." <> '') or ("Applies-to ID" <> '') or
+            (xRec."Applies-to Doc. No." <> '') or (xRec."Applies-to ID" <> ''))
+        then
             VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;

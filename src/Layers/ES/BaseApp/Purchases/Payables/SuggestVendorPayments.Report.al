@@ -141,6 +141,9 @@ report 393 "Suggest Vendor Payments"
 
                 BankPmtType := GenJnlLine2."Bank Payment Type";
                 UsePaymentBankAccount := VendorBankAccountMgt.UsePaymentBankAccount(BankPmtType);
+                if SummarizeByBankAccount() and (AmountAvailable < 0) then
+                    Error(NegativeAvailableAmountErr);
+                Clear(SelectedRemainingAmounts);
                 BalAccType := GenJnlLine2."Bal. Account Type";
                 BalAccNo := GenJnlLine2."Bal. Account No.";
                 GenJnlLineInserted := false;
@@ -542,6 +545,7 @@ report 393 "Suggest Vendor Payments"
         Window2: Dialog;
         OriginalAmtAvailable: Decimal;
         UsePaymentBankAccount: Boolean;
+        SelectedRemainingAmounts: Dictionary of [BigInteger, Decimal];
         SummarizePerDim: Boolean;
         LastLineNo: Integer;
         NextEntryNo: BigInteger;
@@ -592,6 +596,7 @@ report 393 "Suggest Vendor Payments"
         PmtDiscUnavailableErr: Label 'You cannot use Summarize per Vendor together with Calculate Posting Date from Applies-to-Doc. Due Date, because the resulting posting date might not match the due date.';
         MessageToRecipientMsg: Label 'Payment of %1 %2 ', Comment = '%1 document type, %2 Document No.';
         StartingDocumentNoErr: Label 'The value in the Starting Document No. field must have a number so that we can assign the next number in the series.';
+        NegativeAvailableAmountErr: Label 'Available Amount (LCY) cannot be negative.';
         ReviewNotSuggestedLinesQst: Label 'There are payments in other journal batches that are not suggested here. This helps avoid duplicate payments. To add them to this batch, remove the payment from the other batch, and then suggest payments again.\\Do you want to review the payments from the other journal batches now?';
 #pragma warning disable AA0470
         NotSuggestedPaymentInfoTxt: Label 'There are payments in %1 %2, %3 %4, %5 %6', Comment = 'There are payments in Journal Template Name PAYMENT, Journal Batch Name GENERAL, Applies-to Doc. No. 101321';
@@ -658,6 +663,8 @@ report 393 "Suggest Vendor Payments"
         if SkipExportedPayments then
             VendLedgEntry.SetRange("Exported to Payment File", false);
         VendLedgEntry.SetRange("On Hold", '');
+        if SummarizeByBankAccount() then
+            VendLedgEntry.SetFilter("Document Type", '<>%1&<>%2', VendLedgEntry."Document Type"::Payment, VendLedgEntry."Document Type"::Refund);
         SetVendorFilters(VendLedgEntry, Vendor);
         OnGetVendLedgEntriesOnAfterVendLedgEntrySetFilters(VendLedgEntry, Vendor, PostingDate, LastDueDateToPayReq, Positive, Future);
 
@@ -682,7 +689,7 @@ report 393 "Suggest Vendor Payments"
     begin
         Result := VendorBalance > 0;
         if not Result and SummarizeByBankAccount() then
-            Result := HasDifferentPaymentAccounts(Vendor);
+            Result := HasOpenPayableEntry(Vendor);
 
         OnAfterIncludeVendor(Vendor, VendorBalance, Result);
     end;
@@ -692,26 +699,15 @@ report 393 "Suggest Vendor Payments"
         exit(SummarizePerVend and UsePaymentBankAccount);
     end;
 
-    local procedure HasDifferentPaymentAccounts(Vendor: Record Vendor): Boolean
+    local procedure HasOpenPayableEntry(Vendor: Record Vendor): Boolean
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        BankAccountCode: Code[20];
     begin
-        // A credit for another account can hide a payable invoice in the vendor balance.
-        VendorLedgerEntry.SetLoadFields("Vendor No.", "Recipient Bank Account");
+        // Only the final groups can net credits by account, currency, remit-to and selected dimensions.
         VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
         VendorLedgerEntry.SetRange(Open, true);
         VendorLedgerEntry.SetRange(Positive, false);
         SetVendorFilters(VendorLedgerEntry, Vendor);
-        if not VendorLedgerEntry.FindFirst() then
-            exit(false);
-
-        BankAccountCode := VendorBankAccountMgt.GetPaymentBankAccount(VendorLedgerEntry, BankPmtType);
-        VendorLedgerEntry.SetRange(Positive);
-        if BankAccountCode = Vendor."Preferred Bank Account Code" then
-            VendorLedgerEntry.SetFilter("Recipient Bank Account", '<>%1&<>%2', '', BankAccountCode)
-        else
-            VendorLedgerEntry.SetFilter("Recipient Bank Account", '<>%1', BankAccountCode);
         exit(not VendorLedgerEntry.IsEmpty());
     end;
 
@@ -745,6 +741,8 @@ report 393 "Suggest Vendor Payments"
         GenJnlLine.Validate("Currency Code", VendLedgEntry."Currency Code");
         GenJnlLine.Validate("Payment Terms Code");
         VendLedgEntry.CalcFields("Remaining Amount");
+        if SummarizeByBankAccount() then
+            SelectedRemainingAmounts.Set(VendLedgEntry."Entry No.", VendLedgEntry."Remaining Amount");
         if PaymentToleranceMgt.CheckCalcPmtDiscGenJnlVend(GenJnlLine, VendLedgEntry, 0, false) then
             GenJnlLine.Amount := -(VendLedgEntry."Remaining Amount" - VendLedgEntry.GetRemainingPmtDiscPossible(GenJnlLine."Posting Date"))
         else
@@ -1036,11 +1034,19 @@ report 393 "Suggest Vendor Payments"
         EntryToApply: Record "Vendor Ledger Entry";
         AmountsToApply: Dictionary of [BigInteger, Decimal];
         EntryNo: BigInteger;
+        RemainingAmount: Decimal;
     begin
+        TempVendorPaymentBuffer.CheckPaymentApplicationId();
         AmountsToApply := EntriesByPayment.Get(TempVendorPaymentBuffer.RecordId());
 
         foreach EntryNo in AmountsToApply.Keys() do begin
-            TempVendorPaymentBuffer.PrepareEntryToApply(EntryToApply, EntryNo, AmountsToApply.Get(EntryNo), BankPmtType);
+            // Entries supplied by extensions can bypass SaveAmount.
+            if not SelectedRemainingAmounts.Get(EntryNo, RemainingAmount) then
+                RemainingAmount := AmountsToApply.Get(EntryNo);
+            TempVendorPaymentBuffer.PrepareEntryToApply(EntryToApply, EntryNo, RemainingAmount, BankPmtType);
+            EntryToApply.TestField("On Hold", '');
+            if SkipExportedPayments then
+                EntryToApply.TestField("Exported to Payment File", false);
             ApplyVendorLedgerEntry(EntryToApply);
         end;
     end;

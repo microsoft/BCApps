@@ -164,10 +164,14 @@ page 1351 "Posted Purch. Invoice - Update"
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        PurchInvHeaderEdit: Codeunit "Purch. Inv. Header - Edit";
     begin
         if CloseAction = ACTION::LookupOK then
-            if RecordChanged() then
-                CODEUNIT.Run(CODEUNIT::"Purch. Inv. Header - Edit", Rec);
+            if RecordChanged() then begin
+                PurchInvHeaderEdit.SetOriginalVendorBankAccount(xPurchInvHeader."Vendor Bank Account Code");
+                PurchInvHeaderEdit.Run(Rec);
+            end;
     end;
 
     var

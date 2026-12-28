@@ -236,6 +236,10 @@ page 1190 "Create Payment"
         VendorLedgerEntry.SetCurrentKey("Entry No.");
         if VendorLedgerEntry.Find('-') then
             repeat
+                if UsePaymentBankAccount and
+                   (VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Payment, VendorLedgerEntry."Document Type"::Refund])
+                then
+                    continue;
                 if Vendor.Get(VendorLedgerEntry."Vendor No.") then
                     Vendor.CheckBlockedVendOnJnls(Vendor, GenJournalDocType::Payment, true);
                 if PostingDate < VendorLedgerEntry."Posting Date" then
@@ -319,6 +323,7 @@ page 1190 "Create Payment"
         if NextDocNo = '' then
             Error(StartingDocumentNoErr);
         TempVendorPaymentBuffer."Document No." := NextDocNo;
+        TempVendorPaymentBuffer.CheckPaymentApplicationId();
         NextDocNo := IncStr(NextDocNo);
         Clear(DocumentsToApply);
         if AmountsToApply.Count() > 1 then

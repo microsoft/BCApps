@@ -22,6 +22,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Upgrade;
 using Microsoft.Utilities;
 using System.Environment;
+using System.Environment.Configuration;
 using System.TestLibraries.Upgrade;
 using System.TestLibraries.Utilities;
 using System.Upgrade;
@@ -61,6 +62,23 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [THEN] The feature is disabled.
         Assert.IsFalse(VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled(), '');
         UnbindSubscription(LibraryVendorBankAccFeat);
+    end;
+
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure NewCompanyDoesNotInheritSourceCompanyMigration()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        CompanyTags: List of [Code[250]];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An enabled company must not mark a new company's data update complete.
+        Initialize();
+
+        UpgradeTag.GetPerCompanyUpgradeTags(CompanyTags);
+
+        Assert.IsFalse(CompanyTags.Contains(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()), 'The new company still needs its own migration.');
     end;
 
     [Test]
@@ -451,11 +469,12 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [SCENARIO 665597] Copying a posted invoice keeps the selected account after vendor validation.
         Initialize();
 
-        // [GIVEN] The posted invoice uses BANK2 and the new invoice defaults to BANK1.
+        // [GIVEN] The posted invoice uses BANK2 and the target has no vendor yet.
         SetDefaultVendorBankAccount("Default Vendor Bank Account"::"Preferred Account");
         LibraryPurchase.CreatePurchaseInvoiceForVendorNo(SourceInvoice, CreateVendorWithBankAccounts());
         SelectBankAccount(SourceInvoice, 'BANK2');
-        LibraryPurchase.CreatePurchHeader(TargetInvoice, TargetInvoice."Document Type"::Invoice, SourceInvoice."Buy-from Vendor No.");
+        TargetInvoice.Validate("Document Type", TargetInvoice."Document Type"::Invoice);
+        TargetInvoice.Insert(true);
         PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(SourceInvoice, false, true);
 
         // [WHEN] Copy the posted invoice including its header.
@@ -463,6 +482,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 
         // [THEN] The saved copy uses BANK2.
         TargetInvoice.Find();
+        TargetInvoice.TestField("Pay-to Vendor No.", SourceInvoice."Pay-to Vendor No.");
         Assert.AreEqual('BANK2', TargetInvoice."Vendor Bank Account Code", TargetInvoice.FieldCaption("Vendor Bank Account Code"));
     end;
 
@@ -962,6 +982,130 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    procedure SummarizedRejectsPartialSettlementAfterSelection()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PartialSettlement: Codeunit "ERM Vendor Bank Acc Purch Doc";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The selected amount is stale if another payment settles part of the invoice before grouping.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'PARTIAL', 100, 'BANK2', '');
+        Commit();
+        BindSubscription(PartialSettlement);
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        UnbindSubscription(PartialSettlement);
+        Assert.ExpectedError('Remaining Amount');
+        VerifyUnapplied(VendorNo, 'PARTIAL');
+    end;
+
+    [Test]
+    procedure SummarizedRejectsNewlyHeldEntry()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        PutOnHold: Codeunit "ERM Vendor Bank Acc Purch Doc";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An invoice put on hold during suggestion must not be paid.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'HOLD', 100, 'BANK2', '');
+        Commit();
+        BindSubscription(PutOnHold);
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        UnbindSubscription(PutOnHold);
+        Assert.ExpectedError('On Hold');
+        VerifyUnapplied(VendorNo, 'HOLD');
+    end;
+
+    [Test]
+    procedure SummarizedRejectsOccupiedApplicationId()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] PAY001 is already claimed by a payment for the same vendor's other account.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, 'INV1');
+        VendorLedgerEntry."Applies-to ID" := 'PAY001';
+        VendorLedgerEntry.Modify();
+        Commit();
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.ExpectedError('PAY001');
+        VerifyUnapplied(VendorNo, 'INV2');
+    end;
+
+    [Test]
+    procedure SummarizedRejectsNegativeAvailableAmount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A negative budget must not be interpreted as unlimited funds.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        Commit();
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", -1, '');
+
+        Assert.ExpectedError('Available Amount (LCY)');
+        VerifyUnapplied(VendorNo, 'INV1');
+        VerifyUnapplied(VendorNo, 'INV2');
+    end;
+
+    [Test]
+    procedure SummarizedCreditInOtherCurrencyDoesNotHideInvoice()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A larger credit to the same bank account in another currency does not cancel a due invoice.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', LibraryERM.GetCurrencyCode('EUR'));
+        PostVendorEntry(VendorNo, 'CM1', -10000, 'BANK2', LibraryERM.GetCurrencyCode('USD'));
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 100);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'CM1');
+    end;
+
+    [Test]
+    procedure SummarizedRefundDoesNotConsumeInvoiceBudget()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An open refund cannot consume the 100 available for an invoice on the same account.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorRefund(VendorNo);
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 100, '');
+
+        VerifyOnlyInvoiceIsPaid(GenJournalLine, VendorNo);
+    end;
+
+    [Test]
     procedure SummarizedComputerCheckNoSplit()
     begin
         // [FEATURE] [AI test 1.0]
@@ -1130,6 +1274,43 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    [HandlerFunctions('CreatePaymentHandler')]
+    procedure CreatePaymentDoesNotPayOpenRefund()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A refund selected after an invoice must not suppress or increase the payment.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+        PostVendorRefund(VendorNo);
+
+        CreatePaymentForVendor(GenJournalLine, VendorNo);
+
+        VerifyOnlyInvoiceIsPaid(GenJournalLine, VendorNo);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure EmptyApplicationKeepsManualRecipient()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Selecting a document type without applying an entry is not a cleared application.
+        Initialize();
+        CreatePaymentLine(GenJournalLine, CreateVendorWithBankAccounts());
+        GenJournalLine.Validate("Recipient Bank Account", 'BANK2');
+        GenJournalLine.Modify(true);
+
+        GenJournalLine.Validate("Applies-to Doc. Type", GenJournalLine."Applies-to Doc. Type"::Invoice);
+
+        GenJournalLine.TestField("Recipient Bank Account", 'BANK2');
+    end;
+
+    [Test]
     procedure AppliesToDocNoTakesEntryAccount()
     var
         GenJournalLine: Record "Gen. Journal Line";
@@ -1236,6 +1417,29 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         VerifyAccountNotification(GenJournalLine, 'BANK1', '92d1ff3d-7f9e-460b-8745-73fbdf21308b', 'BANK2');
     end;
 
+    [Test]
+    procedure MutingMixedAccountWarningKeepsFirstAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        MyNotifications: Record "My Notifications";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        AccountNotification: Notification;
+        WasEnabled: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Don't show again suppresses the warning without changing account selection.
+        Initialize();
+        AccountNotification.Id := '0f2a12c0-53c4-4e78-9520-31d0643947e6';
+        WasEnabled := MyNotifications.IsEnabled(AccountNotification.Id);
+        VendorBankAccountMgt.DisableAccountNotification(AccountNotification);
+
+        ApplyPaymentById(GenJournalLine, 'BANK2', 'BANK3');
+
+        GenJournalLine.TestField("Recipient Bank Account", 'BANK2');
+        Assert.IsFalse(MyNotifications.IsEnabled(AccountNotification.Id), 'The warning is still enabled.');
+        MyNotifications.SetStatus(AccountNotification.Id, WasEnabled);
+    end;
+
 #if not CLEAN30
     [Test]
     [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
@@ -1329,6 +1533,49 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [THEN] The entry retains its recipient.
         VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
         Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.FieldCaption("Recipient Bank Account"));
+    end;
+
+    [Test]
+    [HandlerFunctions('EditStalePostedInvoiceHandler')]
+    procedure StaleDescriptionEditKeepsNewerRecipient()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PostedPurchaseInvoice: TestPage "Posted Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Saving a description must not undo a ledger edit made while the update page was open.
+        Initialize();
+        PostInvoiceWithBankAccount(PurchInvHeader, 'BANK1');
+        PostedPurchaseInvoice.OpenView();
+        PostedPurchaseInvoice.GoToRecord(PurchInvHeader);
+
+        PostedPurchaseInvoice."Update Document".Invoke();
+        PostedPurchaseInvoice.Close();
+
+        VerifyPostedInvoiceAccount(PurchInvHeader, 'BANK2');
+        PurchInvHeader.Find();
+        PurchInvHeader.TestField("Posting Description", 'Updated');
+    end;
+
+    [Test]
+    procedure StaleRecipientEditRejectsConflict()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvHeaderEdit: Codeunit "Purch. Inv. Header - Edit";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Clearing an account from an outdated copy must not silently replace a new choice.
+        Initialize();
+        PostInvoiceWithBankAccount(PurchInvHeader, 'BANK1');
+        PurchInvHeaderEdit.SetOriginalVendorBankAccount(PurchInvHeader."Vendor Bank Account Code");
+        ChangePostedEntryAccount(PurchInvHeader);
+        Commit();
+
+        PurchInvHeader.Validate("Vendor Bank Account Code", '');
+        asserterror PurchInvHeaderEdit.Run(PurchInvHeader);
+
+        Assert.ExpectedError('vendor bank account has changed');
+        VerifyPostedInvoiceAccount(PurchInvHeader, 'BANK2');
     end;
 
     [Test]
@@ -1683,6 +1930,26 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         PostVendorEntry(VendorNo, 'INV2', 500, '', CurrencyCode);
     end;
 
+    local procedure PostVendorRefund(VendorNo: Code[20])
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        LibraryJournals: Codeunit "Library - Journals";
+    begin
+        LibraryJournals.CreateGenJournalLineWithBatch(GenJournalLine, GenJournalLine."Document Type"::Refund, GenJournalLine."Account Type"::Vendor, VendorNo, -20);
+        GenJournalLine.Validate("External Document No.", 'REF1');
+        GenJournalLine.Validate("Recipient Bank Account", 'BANK2');
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure VerifyOnlyInvoiceIsPaid(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20])
+    begin
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 100);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'REF1');
+    end;
+
     local procedure PostVendorEntry(VendorNo: Code[20]; ExternalDocumentNo: Code[35]; PaymentAmount: Decimal; AccountCode: Code[20]; CurrencyCode: Code[10])
     var
         GenJournalLine: Record "Gen. Journal Line";
@@ -1967,9 +2234,30 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryReportDataset.AssertElementWithValueExists('Amt_GenJournalLine', Amount);
     end;
 
+    [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnAfterSaveAmount', '', false, false)]
+    local procedure PartiallySettleSelectedInvoice(VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
+    begin
+        if VendorLedgerEntry."External Document No." <> 'PARTIAL' then
+            exit;
+        DetailedVendorLedgEntry."Entry No." := DetailedVendorLedgEntry.GetNextEntryNo();
+        DetailedVendorLedgEntry."Vendor Ledger Entry No." := VendorLedgerEntry."Entry No.";
+        DetailedVendorLedgEntry."Vendor No." := VendorLedgerEntry."Vendor No.";
+        DetailedVendorLedgEntry."Entry Type" := DetailedVendorLedgEntry."Entry Type"::Application;
+        DetailedVendorLedgEntry."Posting Date" := WorkDate();
+        DetailedVendorLedgEntry.Amount := 40;
+        DetailedVendorLedgEntry."Amount (LCY)" := 40;
+        DetailedVendorLedgEntry.Insert(true);
+    end;
+
     [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnUpdateVendorPaymentBufferFromVendorLedgerEntry', '', false, false)]
     local procedure ApplySecondInvoiceDuringSuggestion(VendorLedgerEntry: Record "Vendor Ledger Entry")
     begin
+        if VendorLedgerEntry."External Document No." = 'HOLD' then begin
+            VendorLedgerEntry."On Hold" := 'X';
+            VendorLedgerEntry.Modify();
+        end;
         if VendorLedgerEntry."External Document No." = 'INV2' then begin
             VendorLedgerEntry."Applies-to ID" := 'OTHER';
             VendorLedgerEntry.Modify();
@@ -2007,6 +2295,26 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure UpdatePostedInvoiceAccountHandler(var PostedPurchInvoiceUpdate: TestPage "Posted Purch. Invoice - Update")
     begin
         PostedPurchInvoiceUpdate."Vendor Bank Account Code".SetValue('BANK2');
+        PostedPurchInvoiceUpdate.OK().Invoke();
+    end;
+
+    local procedure ChangePostedEntryAccount(PurchInvHeader: Record "Purch. Inv. Header")
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        VendorLedgerEntry.Validate("Recipient Bank Account", 'BANK2');
+        Codeunit.Run(Codeunit::"Vend. Entry-Edit", VendorLedgerEntry);
+    end;
+
+    [ModalPageHandler]
+    procedure EditStalePostedInvoiceHandler(var PostedPurchInvoiceUpdate: TestPage "Posted Purch. Invoice - Update")
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+    begin
+        PurchInvHeader.Get(PostedPurchInvoiceUpdate."No.".Value());
+        ChangePostedEntryAccount(PurchInvHeader);
+        PostedPurchInvoiceUpdate."Posting Description".SetValue('Updated');
         PostedPurchInvoiceUpdate.OK().Invoke();
     end;
 
