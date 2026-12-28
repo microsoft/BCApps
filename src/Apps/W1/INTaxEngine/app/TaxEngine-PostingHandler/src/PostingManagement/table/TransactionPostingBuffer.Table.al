@@ -88,7 +88,7 @@ table 20336 "Transaction Posting Buffer"
             DataClassification = EndUserIdentifiableInformation;
             Caption = 'Skip Posting';
         }
-        field(16; "G/L Entry No"; Integer)
+        field(16; "G/L Entry No"; BigInteger)
         {
             DataClassification = EndUserIdentifiableInformation;
             Caption = 'G/L Entry No.';
@@ -123,7 +123,7 @@ table 20336 "Transaction Posting Buffer"
             DataClassification = EndUserIdentifiableInformation;
             Caption = 'Reverse Charge G/L Account';
         }
-        field(23; "G/L Entry Transaction No."; Integer)
+        field(23; "G/L Entry Transaction No."; BigInteger)
         {
             DataClassification = EndUserIdentifiableInformation;
             Caption = 'G/L Entry Transaction No.';

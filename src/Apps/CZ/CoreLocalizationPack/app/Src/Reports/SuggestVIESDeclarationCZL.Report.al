@@ -128,7 +128,7 @@ report 31077 "Suggest VIES Declaration CZL"
     }
     var
         TempVIESDeclarationLineCZL: Record "VIES Declaration Line CZL" temporary;
-        VIESTransactionBuffer: List of [Integer];
+        VIESTransactionBuffer: List of [BigInteger];
         WindowDialog: Dialog;
         NoOfRecords: Integer;
         RecordNo: Integer;

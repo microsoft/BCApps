@@ -199,7 +199,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         EntryProfitLcy: Decimal;
         EntrySalesPurchLCY: Decimal;
         Iterations: Integer;
-        NextCustVendEntry: Integer;
+        NextCustVendEntry: BigInteger;
         NoOfPayments: Integer;
         RemainingAmount: Decimal;
         RemainingAmountLCY: Decimal;
