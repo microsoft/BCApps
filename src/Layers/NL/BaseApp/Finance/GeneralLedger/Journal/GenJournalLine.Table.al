@@ -2717,6 +2717,14 @@ table 81 "Gen. Journal Line"
             if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
             else
             if ("Bal. Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Bal. Account No."));
+
+            trigger OnValidate()
+            var
+                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+            begin
+                if "Recipient Bank Account" <> xRec."Recipient Bank Account" then
+                    VendorBankAccountMgt.CheckRecipientBankAccountMismatch(Rec);
+            end;
         }
         /// <summary>
         /// Message text to be included with electronic payments for recipient identification and reference.
@@ -6585,6 +6593,7 @@ table 81 "Gen. Journal Line"
 
     procedure SetJournalLineFieldsFromApplication()
     var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
         AccType: Enum "Gen. Journal Account Type";
         AccNo: Code[20];
     begin
@@ -6611,7 +6620,10 @@ table 81 "Gen. Journal Line"
                         OnSetJournalLineFieldsFromApplicationOnAfterFindFirstVendLedgEntryWithAppliesToID(Rec, VendLedgEntry);
                         VendLedgEntry.SetRange("Exported to Payment File", true);
                         "Exported to Payment File" := VendLedgEntry.FindFirst();
-                        SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
+#if not CLEAN30
+                        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                            SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
+#endif
                     end
                 end else
                     if "Applies-to Doc. No." <> '' then
@@ -6619,7 +6631,10 @@ table 81 "Gen. Journal Line"
                             OnSetJournalLineFieldsFromApplicationOnAfterFindFirstVendLedgEntryWithAppliesToDocNo(Rec, VendLedgEntry);
                             "Exported to Payment File" := VendLedgEntry."Exported to Payment File";
                             "Applies-to Ext. Doc. No." := VendLedgEntry."External Document No.";
-                            SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
+#if not CLEAN30
+                            if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                                SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
+#endif
                         end;
             AccType::Employee:
                 if "Applies-to ID" <> '' then begin
@@ -6636,6 +6651,8 @@ table 81 "Gen. Journal Line"
                         end;
         end;
 
+        if AccType = AccType::Vendor then
+            VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;
 
@@ -8565,6 +8582,7 @@ table 81 "Gen. Journal Line"
             ApprovalsMgmt.PreventModifyRecIfOpenApprovalEntryExistForCurrentUser(GenJournalBatch);
     end;
 
+#if not CLEAN30
     local procedure SetRecipientBankAccount(RecipientBankAccount: Code[20])
     var
     begin
@@ -8573,6 +8591,7 @@ table 81 "Gen. Journal Line"
 
         Validate("Recipient Bank Account", RecipientBankAccount);
     end;
+#endif
 
     local procedure GetAccCurrencyCode() CurrencyCode: Code[10]
     var

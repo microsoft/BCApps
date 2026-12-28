@@ -1124,6 +1124,133 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    procedure AppliesToDocNoTakesEntryAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A payment uses the applied invoice's account instead of the preferred account.
+        Initialize();
+
+        // [WHEN] Apply a payment for V to the invoice with BANK2.
+        ApplyPaymentToInvoice(GenJournalLine);
+
+        // [THEN] The payment goes to BANK2.
+        Assert.AreEqual('BANK2', GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+    end;
+
+    [Test]
+    procedure AppliesToIdTakesFirstEntryAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Two invoices with the same account need no warning.
+        Initialize();
+
+        // [WHEN] Apply a payment to two BANK2 invoices.
+        ApplyPaymentById(GenJournalLine, 'BANK2', 'BANK2');
+
+        // [THEN] BANK2 is selected without sending a notification.
+        Assert.AreEqual('BANK2', GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountNotificationHandler')]
+    procedure AppliesToIdMixedSendsNotification()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The first entry determines the payment account even when a later entry disagrees.
+        Initialize();
+
+        // [WHEN] Apply the payment to invoices for BANK2 and BANK3 in entry order.
+        ApplyPaymentById(GenJournalLine, 'BANK2', 'BANK3');
+
+        // [THEN] The warning identifies the selected account.
+        VerifyAccountNotification(GenJournalLine, 'BANK2', '0f2a12c0-53c4-4e78-9520-31d0643947e6', 'BANK2');
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountNotificationHandler')]
+    procedure AppliesToIdFirstEntryBlankKeepsLineAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A blank first entry does not let a later account override the line.
+        Initialize();
+
+        // [WHEN] Apply a payment to a blank-account invoice followed by a BANK2 invoice.
+        ApplyPaymentById(GenJournalLine, '', 'BANK2');
+
+        // [THEN] Keep BANK1 and warn about the mismatch.
+        VerifyAccountNotification(GenJournalLine, 'BANK1', '0f2a12c0-53c4-4e78-9520-31d0643947e6', 'BANK1');
+    end;
+
+    [Test]
+    procedure ClearApplicationRestoresPreferred()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Clearing an application restores the vendor's preferred account.
+        Initialize();
+
+        // [GIVEN] A payment for V applied to an invoice with BANK2.
+        ApplyPaymentToInvoice(GenJournalLine);
+        GenJournalLine.Modify(true);
+
+        // [WHEN] Remove the invoice from the payment.
+        GenJournalLine.Validate("Applies-to Doc. No.", '');
+
+        // [THEN] V's preferred account is restored.
+        Assert.AreEqual('BANK1', GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountNotificationHandler')]
+    procedure ChangeAccountOnAppliedLineNotifies()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A different recipient is allowed but the payment warns about the invoice's account.
+        Initialize();
+
+        // [GIVEN] A payment applied to the BANK2 invoice.
+        ApplyPaymentToInvoice(GenJournalLine);
+        GenJournalLine.Modify(true);
+
+        // [WHEN] Choose BANK1 instead.
+        GenJournalLine.Validate("Recipient Bank Account", 'BANK1');
+
+        // [THEN] BANK1 is kept and the notification names BANK2.
+        VerifyAccountNotification(GenJournalLine, 'BANK1', '92d1ff3d-7f9e-460b-8745-73fbdf21308b', 'BANK2');
+    end;
+
+#if not CLEAN30
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure KeyOffApplicationUnchanged()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] With the feature off, W1 manual application leaves the preferred account unchanged.
+        Initialize();
+        LibraryVendorBankAccFeat.SetEnabled(false);
+
+        // [WHEN] Apply the payment to an invoice with BANK2.
+        ApplyPaymentToInvoice(GenJournalLine);
+
+        // [THEN] BANK1 remains on the line.
+        Assert.AreEqual('BANK1', GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+    end;
+#endif
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -1341,6 +1468,50 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         CreatePayment.MakeGenJnlLines(VendorLedgerEntry);
     end;
 
+    local procedure CreatePaymentLine(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20])
+    begin
+        CreatePaymentJournal(GenJournalLine);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name",
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, VendorNo, 0);
+    end;
+
+    local procedure ApplyPaymentToInvoice(var GenJournalLine: Record "Gen. Journal Line")
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+    begin
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, 'INV1');
+        CreatePaymentLine(GenJournalLine, VendorNo);
+        GenJournalLine.Validate("Applies-to Doc. Type", VendorLedgerEntry."Document Type");
+        GenJournalLine.Validate("Applies-to Doc. No.", VendorLedgerEntry."Document No.");
+    end;
+
+    local procedure ApplyPaymentById(var GenJournalLine: Record "Gen. Journal Line"; FirstAccount: Code[20]; SecondAccount: Code[20])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+    begin
+        VendorNo := CreateVendorWithBankAccounts();
+        CreateVendorBankAccount(VendorNo, 'BANK3');
+        PostVendorEntry(VendorNo, 'INV1', 100, FirstAccount, '');
+        PostVendorEntry(VendorNo, 'INV2', 200, SecondAccount, '');
+        CreatePaymentLine(GenJournalLine, VendorNo);
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.ModifyAll("Applies-to ID", GenJournalLine."Document No.");
+        GenJournalLine.Validate("Applies-to ID", GenJournalLine."Document No.");
+    end;
+
+    local procedure VerifyAccountNotification(GenJournalLine: Record "Gen. Journal Line"; ExpectedAccount: Code[20]; NotificationId: Guid; AccountInMessage: Code[20])
+    begin
+        Assert.AreEqual(ExpectedAccount, GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+        Assert.AreEqual(Format(NotificationId), LibraryVariableStorage.DequeueText(), 'Incorrect notification.');
+        Assert.IsTrue(StrPos(LibraryVariableStorage.DequeueText(), AccountInMessage) > 0, 'The notification must identify the bank account.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure SuggestPayments(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20]; Summarize: Boolean; BankPaymentType: Enum "Bank Payment Type"; AvailableAmount: Decimal; BankAccountNo: Code[20]; FindPaymentDiscounts: Boolean; StartingDocumentNo: Code[20])
     var
         Vendor: Record Vendor;
@@ -1506,6 +1677,14 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         SuggestVendorPayments.BalAccountType.SetValue("Gen. Journal Account Type"::"Bank Account".AsInteger());
         SuggestVendorPayments.BankPaymentType.SetValue("Bank Payment Type"::"Electronic Payment".AsInteger());
         SuggestVendorPayments.OK().Invoke();
+    end;
+
+    [SendNotificationHandler]
+    procedure AccountNotificationHandler(var TheNotification: Notification): Boolean
+    begin
+        LibraryVariableStorage.Enqueue(Format(TheNotification.Id));
+        LibraryVariableStorage.Enqueue(TheNotification.Message);
+        exit(true);
     end;
 
     [ModalPageHandler]

@@ -2771,6 +2771,14 @@ table 81 "Gen. Journal Line"
             if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
             else
             if ("Bal. Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Bal. Account No."));
+
+            trigger OnValidate()
+            var
+                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+            begin
+                if "Recipient Bank Account" <> xRec."Recipient Bank Account" then
+                    VendorBankAccountMgt.CheckRecipientBankAccountMismatch(Rec);
+            end;
         }
         /// <summary>
         /// Message text to be included with electronic payments for recipient identification and reference.
@@ -7209,6 +7217,7 @@ table 81 "Gen. Journal Line"
 
     procedure SetJournalLineFieldsFromApplication()
     var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
         AccType: Enum "Gen. Journal Account Type";
         AccNo: Code[20];
     begin
@@ -7258,6 +7267,8 @@ table 81 "Gen. Journal Line"
                         end;
         end;
 
+        if AccType = AccType::Vendor then
+            VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;
 
