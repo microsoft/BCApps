@@ -75,6 +75,30 @@ codeunit 1384 "Vendor Bank Account Mgt."
         exit('');
     end;
 
+    /// <summary>
+    /// Validates and saves an account belonging to the pay-to vendor on an open purchase document.
+    /// </summary>
+    procedure SetVendorBankAccount(var PurchaseHeader: Record "Purchase Header"; VendorBankAccountCode: Code[20])
+#if not CLEAN30
+    var
+        FeatureDisabledErrorInfo: ErrorInfo;
+        FeatureDisabledErr: Label 'Turn on the feature update "Invoice-specific vendor bank accounts" on the Feature Management page to store a vendor bank account on purchase documents.';
+        OpenFeatureManagementLbl: Label 'Open Feature Management';
+#endif
+    begin
+#if not CLEAN30
+        if not IsInvoiceSpecificVendorBankAccountEnabled() then begin
+            FeatureDisabledErrorInfo := ErrorInfo.Create(FeatureDisabledErr, false);
+            FeatureDisabledErrorInfo.PageNo := Page::"Feature Management";
+            FeatureDisabledErrorInfo.AddNavigationAction(OpenFeatureManagementLbl);
+            Error(FeatureDisabledErrorInfo);
+        end;
+#endif
+        PurchaseHeader.TestField(Status, PurchaseHeader.Status::Open);
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccountCode);
+        PurchaseHeader.Modify(true);
+    end;
+
     procedure GetRecipientBankAccount(PurchaseHeader: Record "Purchase Header"): Code[20]
     begin
 #if not CLEAN30

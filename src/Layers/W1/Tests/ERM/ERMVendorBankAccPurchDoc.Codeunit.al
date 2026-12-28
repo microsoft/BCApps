@@ -1369,6 +1369,96 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 #endif
 
+    [Test]
+    procedure SetVendorBankAccountSetsField()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A caller can select the pay-to vendor's non-preferred account on an open invoice.
+        Initialize();
+
+        // [GIVEN] V has a second bank account BANK2.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
+
+        // [WHEN] Set the invoice account programmatically.
+        VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+
+        // [THEN] The account is saved without a separate Modify call.
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual('BANK2', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.FieldCaption("Vendor Bank Account Code"));
+    end;
+
+#if not CLEAN30
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure SetVendorBankAccountKeyOffFails()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A caller cannot silently set an account that posting will ignore.
+        Initialize();
+
+        // [GIVEN] The feature is disabled.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
+
+        // [WHEN] Try to select BANK2.
+        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+
+        // [THEN] The caller is directed to Feature Management.
+        Assert.ExpectedError('Turn on the feature update "Invoice-specific vendor bank accounts" on the Feature Management page to store a vendor bank account on purchase documents.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+#endif
+
+    [Test]
+    procedure SetVendorBankAccountReleasedFails()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The public setter requires an open document.
+        Initialize();
+
+        // [GIVEN] V's invoice is released.
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, CreateVendorWithBankAccounts());
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+
+        // [WHEN] Try to select BANK2.
+        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+
+        // [THEN] The document status prevents the change.
+        Assert.ExpectedError(PurchaseHeader.FieldCaption(Status));
+        Assert.ExpectedErrorCode('TestField');
+    end;
+
+    [Test]
+    procedure SetVendorBankAccountOtherVendorsAccountFails()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The bank account must belong to the pay-to vendor.
+        Initialize();
+
+        // [GIVEN] The invoice belongs to V, but ONLYW is registered for W.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
+        CreateVendorBankAccount(LibraryPurchase.CreateVendorNo(), 'ONLYW');
+
+        // [WHEN] Try to select W's account.
+        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'ONLYW');
+
+        // [THEN] The pay-to vendor relation rejects the code.
+        Assert.ExpectedError('ONLYW');
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
