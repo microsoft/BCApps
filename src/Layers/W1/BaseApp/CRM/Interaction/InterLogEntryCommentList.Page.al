@@ -10,6 +10,8 @@ page 5188 "Inter. Log Entry Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Inter. Log Entry Comment List';
+    AboutText = 'View comments on interaction log entries for contacts.';
     SourceTable = "Inter. Log Entry Comment Line";
 
     layout

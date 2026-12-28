@@ -9,6 +9,8 @@ page 5081 "Contact Job Responsibilities"
     Caption = 'Contact Job Responsibilities';
     DataCaptionFields = "Contact No.";
     PageType = List;
+    AboutTitle = 'About Contact Job Responsibilities';
+    AboutText = 'Manage the job responsibilities assigned to a contact person to record their roles and areas of responsibility.';
     SourceTable = "Contact Job Responsibility";
 
     layout

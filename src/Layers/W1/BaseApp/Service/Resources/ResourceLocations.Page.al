@@ -10,6 +10,8 @@ page 6015 "Resource Locations"
     DataCaptionFields = "Location Code", "Location Name";
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Resource Locations';
+    AboutText = 'View the locations where resources are based, starting from a given date.';
     PopulateAllFields = true;
     SourceTable = "Resource Location";
 

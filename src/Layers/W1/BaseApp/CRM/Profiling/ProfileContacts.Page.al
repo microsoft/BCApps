@@ -8,6 +8,8 @@ page 5115 "Profile Contacts"
 {
     Caption = 'Profile Contacts';
     PageType = List;
+    AboutTitle = 'About Profile Contacts';
+    AboutText = 'View the contacts that have a specific answer in a profile questionnaire, including their names and company names.';
     SourceTable = "Contact Profile Answer";
 
     layout

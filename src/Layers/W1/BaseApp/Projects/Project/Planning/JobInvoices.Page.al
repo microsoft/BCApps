@@ -14,6 +14,8 @@ page 1029 "Job Invoices"
     InsertAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Project Invoices';
+    AboutText = 'View the sales invoices and credit memos created from project planning lines, including transferred quantities, invoiced amounts and costs, and the related project ledger entries.';
     RefreshOnActivate = true;
     SourceTable = "Job Planning Line Invoice";
     SourceTableTemporary = true;

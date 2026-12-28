@@ -9,6 +9,8 @@ page 5882 "Phys. Invt. Recording Lines"
     Caption = 'Phys. Invt. Recording Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Phys. Invt. Recording Lines';
+    AboutText = 'View physical inventory recording lines across recordings, including items, locations, counted quantities, and serial and lot numbers, and open the related recording.';
     SourceTable = "Phys. Invt. Record Line";
 
     layout

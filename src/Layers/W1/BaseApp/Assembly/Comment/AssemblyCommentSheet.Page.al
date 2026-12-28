@@ -13,6 +13,8 @@ page 907 "Assembly Comment Sheet"
     LinksAllowed = false;
     MultipleNewLines = true;
     PageType = List;
+    AboutTitle = 'About Assembly Comment Sheet';
+    AboutText = 'Add and view comments for assembly quotes, orders, blanket orders, and posted assembly orders.';
     SourceTable = "Assembly Comment Line";
 
     layout

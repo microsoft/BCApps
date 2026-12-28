@@ -12,6 +12,8 @@ page 5180 "Sales Archive Comment Sheet"
     Caption = 'Comment Sheet';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Comment Sheet';
+    AboutText = 'View comments on archived versions of sales documents.';
     SourceTable = "Sales Comment Line Archive";
 
     layout

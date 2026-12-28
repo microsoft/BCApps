@@ -9,6 +9,8 @@ page 5179 "Purch. Archive Comment Sheet"
     Caption = 'Comment Sheet';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Comment Sheet';
+    AboutText = 'View comments on archived versions of purchase documents.';
     SourceTable = "Purch. Comment Line Archive";
 
     layout

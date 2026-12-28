@@ -13,6 +13,8 @@ page 5204 "Alternative Address List"
     DataCaptionFields = "Employee No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Alternate Address List';
+    AboutText = 'View alternate addresses recorded for an employee, including contact details such as phone number and email.';
     SourceTable = "Alternative Address";
 
     layout

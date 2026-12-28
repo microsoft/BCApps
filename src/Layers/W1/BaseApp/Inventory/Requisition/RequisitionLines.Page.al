@@ -14,6 +14,8 @@ page 517 "Requisition Lines"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Requisition Lines';
+    AboutText = 'View requisition worksheet and planning lines across worksheets, including items, quantities, vendors, locations, and reserved quantities, and open the related worksheet, reservation entries, or item tracking lines.';
     SourceTable = "Requisition Line";
 
     layout

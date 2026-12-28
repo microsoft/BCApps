@@ -11,6 +11,8 @@ page 5952 "Posted Service Cr. Memo Lines"
     Caption = 'Posted Service Cr. Memo Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Posted Service Cr. Memo Lines';
+    AboutText = 'View lines on posted service credit memos, including items, quantities, prices, and dimensions, and open the related credit memo or item tracking entries.';
     SourceTable = "Service Cr.Memo Line";
 
     layout

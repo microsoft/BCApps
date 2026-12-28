@@ -9,6 +9,8 @@ page 5067 "Contact Industry Groups"
     Caption = 'Contact Industry Groups';
     DataCaptionFields = "Contact No.";
     PageType = List;
+    AboutTitle = 'About Contact Industry Groups';
+    AboutText = 'Manage the industry groups assigned to a contact to classify contacts by the industry they work in.';
     SourceTable = "Contact Industry Group";
 
     layout

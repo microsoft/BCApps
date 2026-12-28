@@ -8,6 +8,8 @@ page 5846 "Inventory Report Entry"
 {
     Caption = 'Inventory Report Entry';
     PageType = List;
+    AboutTitle = 'About Inventory Report Entry';
+    AboutText = 'View inventory to G/L reconciliation amounts by item or G/L account, such as inventory, WIP inventory, cost of goods sold, variances, and adjustments.';
     SourceTable = "Inventory Report Entry";
 
     layout

@@ -10,6 +10,8 @@ page 5143 "Segment Criteria"
     DataCaptionFields = "Segment No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Segment Criteria';
+    AboutText = 'View the actions and filters that were applied to a segment to add or remove contacts, and save them as segment criteria for reuse.';
     SourceTable = "Segment Criteria Line";
 
     layout

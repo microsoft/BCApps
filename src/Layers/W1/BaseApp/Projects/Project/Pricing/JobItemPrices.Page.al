@@ -10,6 +10,8 @@ page 1012 "Job Item Prices"
 {
     Caption = 'Project Item Prices';
     PageType = List;
+    AboutTitle = 'About Project Item Prices';
+    AboutText = 'Set up special unit prices, cost factors, and line discounts for items and item variants on a project or project task.';
     SourceTable = "Job Item Price";
 
     layout

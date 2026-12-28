@@ -9,6 +9,8 @@ using Microsoft.Inventory.Ledger;
 page 5813 "Post Value Entries to G/L"
 {
     PageType = List;
+    AboutTitle = 'About Value Entries to Post to G/L';
+    AboutText = 'View value entries for inventory that are waiting to be posted to the general ledger, compare actual and expected cost amounts with the amounts already posted, and post inventory cost to G/L.';
     ApplicationArea = Basic, Suite;
     SourceTable = "Post Value Entry to G/L";
     Caption = 'Value Entries to Post to G/L';

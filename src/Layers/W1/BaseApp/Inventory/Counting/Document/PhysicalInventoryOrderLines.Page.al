@@ -9,6 +9,8 @@ page 5878 "Physical Inventory Order Lines"
     Caption = 'Physical Inventory Order Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Physical Inventory Order Lines';
+    AboutText = 'View physical inventory order lines across orders, including items, locations, and expected and recorded quantities, and open the related physical inventory order.';
     SourceTable = "Phys. Invt. Order Line";
 
     layout

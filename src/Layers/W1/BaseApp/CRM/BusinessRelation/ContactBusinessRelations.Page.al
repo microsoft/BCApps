@@ -12,6 +12,8 @@ page 5061 "Contact Business Relations"
     DataCaptionFields = "Contact No.";
     DataCaptionExpression = CaptionExpr;
     PageType = List;
+    AboutTitle = 'About Contact Business Relations';
+    AboutText = 'Manage the business relations assigned to a contact, such as customer, vendor, bank account, or employee, and open the card of the linked record.';
     SourceTable = "Contact Business Relation";
 
     layout

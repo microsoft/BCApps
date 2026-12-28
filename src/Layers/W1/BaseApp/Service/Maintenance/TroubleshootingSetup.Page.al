@@ -10,6 +10,8 @@ page 5993 "Troubleshooting Setup"
     DataCaptionFields = "No.";
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Troubleshooting Setup';
+    AboutText = 'Set up which troubleshooting guidelines apply to service item groups, items, and service items.';
     SourceTable = "Troubleshooting Setup";
 
     layout

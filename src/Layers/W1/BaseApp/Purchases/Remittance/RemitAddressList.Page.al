@@ -11,6 +11,8 @@ page 2369 "Remit Address List"
     DataCaptionFields = "Code";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Remit Address List';
+    AboutText = 'View the remit-to addresses for a vendor, which specify where to send payments, including contact details and which address is the default.';
     SourceTable = "Remit Address";
     RefreshOnActivate = true;
 

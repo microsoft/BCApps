@@ -8,6 +8,8 @@ page 1044 "Job Assigned Resources"
 {
     Caption = 'Project Assigned Resources';
     PageType = List;
+    AboutTitle = 'About Project Assigned Resources';
+    AboutText = 'Specify which resources are assigned to a project task.';
     ApplicationArea = Jobs;
     SourceTable = "Job Assigned Resource";
     DelayedInsert = true;

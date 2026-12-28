@@ -13,6 +13,8 @@ page 99000817 "Prod. Order Routing"
     Caption = 'Prod. Order Routing';
     DataCaptionExpression = Rec.Caption();
     PageType = List;
+    AboutTitle = 'About Prod. Order Routing';
+    AboutText = 'Manage the routing operations for a production order, including work centers or machine centers, starting and ending dates and times, setup and run times, and flushing methods.';
     SourceTable = "Prod. Order Routing Line";
 
     layout

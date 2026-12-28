@@ -9,6 +9,8 @@ page 5070 "Contact Web Sources"
     Caption = 'Contact Web Sources';
     DataCaptionFields = "Contact No.";
     PageType = List;
+    AboutTitle = 'About Contact Web Sources';
+    AboutText = 'Manage the web sources linked to a contact, including search words, and launch a web search to find information about the contact.';
     SourceTable = "Contact Web Source";
 
     layout

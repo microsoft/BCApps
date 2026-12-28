@@ -8,6 +8,8 @@ page 5942 "Repair Status"
 {
     Caption = 'Repair Status';
     PageType = List;
+    AboutTitle = 'About Repair Status';
+    AboutText = 'Set up repair status codes that describe the progress of repairing service items and determine the status of service orders.';
     SourceTable = "Repair Status";
 
     layout

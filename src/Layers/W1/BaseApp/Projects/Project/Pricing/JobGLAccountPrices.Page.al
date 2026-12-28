@@ -10,6 +10,8 @@ page 1013 "Job G/L Account Prices"
 {
     Caption = 'Project G/L Account Prices';
     PageType = List;
+    AboutTitle = 'About Project G/L Account Prices';
+    AboutText = 'Set up special unit prices, unit costs, and line discounts for G/L accounts on a project or project task.';
     SourceTable = "Job G/L Account Price";
 
     layout

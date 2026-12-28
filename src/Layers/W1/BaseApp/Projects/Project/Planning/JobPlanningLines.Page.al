@@ -25,6 +25,8 @@ page 1007 "Job Planning Lines"
     Caption = 'Project Planning Lines';
     DataCaptionExpression = Rec.Caption();
     PageType = List;
+    AboutTitle = 'About Project Planning Lines';
+    AboutText = 'Plan and manage the budget and billable lines for project tasks, including resources, items, and G/L accounts, and create project journal lines, sales invoices, purchase orders, and item reservations.';
     SourceTable = "Job Planning Line";
 
     layout

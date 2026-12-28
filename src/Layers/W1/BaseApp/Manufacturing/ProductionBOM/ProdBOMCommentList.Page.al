@@ -12,6 +12,8 @@ page 99000797 "Prod. BOM Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Comment List';
+    AboutText = 'View comments for production BOM lines and components.';
     SourceTable = "Production BOM Comment Line";
 
     layout

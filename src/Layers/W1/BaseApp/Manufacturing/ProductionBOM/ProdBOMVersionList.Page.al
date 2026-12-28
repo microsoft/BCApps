@@ -11,6 +11,8 @@ page 99000800 "Prod. BOM Version List"
     DataCaptionFields = "Production BOM No.", "Version Code", Description;
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Prod. BOM Version List';
+    AboutText = 'View the versions of a production BOM, including their status, unit of measure, and starting dates.';
     SourceTable = "Production BOM Version";
 
     layout

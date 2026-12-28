@@ -10,6 +10,8 @@ page 5430 "Planning Error Log"
     DataCaptionExpression = Rec.Caption();
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Planning Error Log';
+    AboutText = 'Review errors that occurred for items when calculating a plan in the planning or requisition worksheet, so you can correct the item setup and plan again.';
     SourceTable = "Planning Error Log";
 
     layout

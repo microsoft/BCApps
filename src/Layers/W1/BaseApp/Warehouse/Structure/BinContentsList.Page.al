@@ -10,6 +10,8 @@ page 7305 "Bin Contents List"
     DataCaptionExpression = Rec.GetCaption();
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Bin Contents List';
+    AboutText = 'View bin contents across locations, including items and variants stored in each bin and zone, quantities, bin types, and whether bins are fixed, default, or dedicated.';
     SourceTable = "Bin Content";
 
     layout

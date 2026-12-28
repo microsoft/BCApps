@@ -10,6 +10,8 @@ page 6075 "Serv. Contr. List (Serv. Item)"
     DataCaptionFields = "Service Item No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service Contract List';
+    AboutText = 'View the service contracts and contract quotes that a service item is included in, including contract status, response time, and line amounts and profit.';
     SourceTable = "Service Contract Line";
 
     layout

@@ -15,6 +15,8 @@ page 5161 "Sales List Archive"
     Caption = 'Sales List Archive';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Sales List Archive';
+    AboutText = 'View archived versions of sales documents, such as quotes and orders, including version number, archiving date and user, and customer details.';
     SourceTable = "Sales Header Archive";
 
     layout

@@ -13,6 +13,8 @@ page 99000785 "Manufacturing Comment List"
     LinksAllowed = false;
     MultipleNewLines = true;
     PageType = List;
+    AboutTitle = 'About Comment List';
+    AboutText = 'View comments for work centers, machine centers, routings, and production BOMs.';
     SourceTable = "Manufacturing Comment Line";
 
     layout

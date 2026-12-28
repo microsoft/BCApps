@@ -10,6 +10,8 @@ page 5892 "Phys. Inventory Comment List"
     DataCaptionFields = "Document Type", "Order No.", "Recording No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Phys. Inventory Comment List';
+    AboutText = 'View comments for physical inventory orders and recordings, including posted orders and recordings.';
     SourceTable = "Phys. Invt. Comment Line";
 
     layout

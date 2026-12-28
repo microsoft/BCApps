@@ -9,6 +9,8 @@ page 5890 "Posted Phys. Invt. Rec. Lines"
     Caption = 'Posted Phys. Invt. Rec. Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Posted Phys. Invt. Rec. Lines';
+    AboutText = 'View posted physical inventory recording lines, including items, locations, counted quantities, and serial and lot numbers, and open the related posted recording.';
     SourceTable = "Pstd. Phys. Invt. Record Line";
 
     layout

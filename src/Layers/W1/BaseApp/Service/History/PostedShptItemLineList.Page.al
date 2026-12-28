@@ -12,6 +12,8 @@ page 5950 "Posted Shpt. Item Line List"
     InsertAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Posted Service Shpt. Item Line List';
+    AboutText = 'View service item lines on posted service shipments, including service items, serial numbers, loaners, warranty dates for parts and labor, and contracts.';
     SourceTable = "Service Shipment Item Line";
 
     layout

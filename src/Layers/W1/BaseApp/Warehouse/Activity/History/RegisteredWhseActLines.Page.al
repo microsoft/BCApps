@@ -9,6 +9,8 @@ page 7364 "Registered Whse. Act.-Lines"
     Caption = 'Registered Whse. Act.-Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Registered Whse. Act.-Lines';
+    AboutText = 'View registered warehouse activity lines for completed picks, put-aways, and movements, including source documents, locations, zones, bins, and quantities handled.';
     SourceTable = "Registered Whse. Activity Line";
 
     layout

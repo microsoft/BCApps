@@ -10,6 +10,8 @@ page 7154 "Item Analy. View Budg. Entries"
     DataCaptionFields = "Analysis View Code";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Analysis View Budget Entries';
+    AboutText = 'View the item analysis view budget entries that summarize item budget entries by budget, item, location, dimension values, and date, including sales amounts, cost amounts, and quantities.';
     SourceTable = "Item Analysis View Budg. Entry";
 
     layout

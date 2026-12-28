@@ -11,6 +11,8 @@ page 7341 "Whse. Shipment Lines"
     Caption = 'Whse. Shipment Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Whse. Shipment Lines';
+    AboutText = 'View warehouse shipment lines across shipments, including source documents, destinations, locations, bins, and quantities to ship, picked, and shipped, and open the related shipment or source document line.';
     SourceTable = "Warehouse Shipment Line";
 
     layout

@@ -11,6 +11,8 @@ page 271 "Res. Journal Template List"
     Caption = 'Res. Journal Template List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Res. Journal Template List';
+    AboutText = 'View resource journal templates that define the journal page, source code, reason code, and test and posting reports used for resource journals, including recurring journals.';
     RefreshOnActivate = true;
     SourceTable = "Res. Journal Template";
 

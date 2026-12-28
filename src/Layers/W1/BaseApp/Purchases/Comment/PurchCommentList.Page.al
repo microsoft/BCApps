@@ -11,6 +11,8 @@ page 68 "Purch. Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Comment List';
+    AboutText = 'View comments on purchase documents, such as quotes, orders, invoices, credit memos, receipts, and posted purchase documents, including the date and text of each comment.';
     SourceTable = "Purch. Comment Line";
 
     layout

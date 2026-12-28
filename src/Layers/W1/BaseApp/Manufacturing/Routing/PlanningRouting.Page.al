@@ -14,6 +14,8 @@ page 99000863 "Planning Routing"
     DataCaptionExpression = Rec.Caption();
     DataCaptionFields = "Worksheet Batch Name", "Worksheet Line No.";
     PageType = List;
+    AboutTitle = 'About Planning Routing';
+    AboutText = 'Manage the routing operations for a planning line, including work centers or machine centers, starting and ending dates and times, and setup and run times, and view allocated capacity and order tracking.';
     SourceTable = "Planning Routing Line";
 
     layout

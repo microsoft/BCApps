@@ -8,6 +8,8 @@ page 7006 "Price Calculation Setup"
 {
     Caption = 'Price Calculation Implementations';
     PageType = List;
+    AboutTitle = 'About Price Calculation Implementations';
+    AboutText = 'View the price calculation implementations available for each calculation method and price type, see which are enabled, and set up exceptions that use a different implementation.';
     SourceTable = "Price Calculation Setup";
     DeleteAllowed = false;
     InsertAllowed = false;

@@ -9,6 +9,8 @@ page 5111 "Profile Questionnaire List"
     Caption = 'Profile Questionnaire List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Profile Questionnaire List';
+    AboutText = 'View profile questionnaires used to collect and classify information about contacts, including the contact type and business relation they apply to.';
     SourceTable = "Profile Questionnaire Header";
 
     layout

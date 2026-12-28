@@ -9,6 +9,8 @@ page 99000922 "Demand Forecast Entries"
     Caption = 'Demand Forecast Entries';
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Demand Forecast Entries';
+    AboutText = 'Manage demand forecast entries, including items, variants, locations, forecast dates, and forecast quantities, for each demand forecast.';
     SourceTable = "Production Forecast Entry";
 
     layout

@@ -11,6 +11,8 @@ page 6774 "Invt. Document Lines"
     Caption = 'Invt. Document Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Invt. Document Lines';
+    AboutText = 'View inventory receipt and shipment lines across documents, including items, locations, quantities, and dimensions, and open the related document, reservation entries, or item tracking lines.';
     SourceTable = "Invt. Document Line";
 
     layout

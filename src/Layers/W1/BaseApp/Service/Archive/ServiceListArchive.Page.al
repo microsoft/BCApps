@@ -12,6 +12,8 @@ page 6274 "Service List Archive"
     Caption = 'Service List Archive';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service List Archive';
+    AboutText = 'View archived versions of service documents, such as service orders and quotes, including version number, archiving date and user, and customer details.';
     SourceTable = "Service Header Archive";
 
     layout
