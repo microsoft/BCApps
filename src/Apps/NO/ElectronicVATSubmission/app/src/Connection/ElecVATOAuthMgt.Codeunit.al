@@ -242,10 +242,14 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         RequestJson: Text;
         HttpError: Text;
         OldServiceUrL: Text[250];
+        MaskContent: Boolean;
     begin
         GetOAuthSetup(OAuth20Setup);
         JObject.Add('Method', Method);
         JObject.Add('Content-Type', ContentType);
+        MaskContent := RequestPath = ElecVATSetup."Exchange ID-Porten Token Url";
+        if MaskContent then
+            JObject.Add('MaskContent', true);
         if Request <> '' then
             if JObject2.ReadFrom(Request) then
                 JObject.Add('Content', JObject2)
@@ -258,7 +262,7 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         OAuth20Setup."Service URL" := CopyStr(RequestPath, 1, MaxStrLen(OAuth20Setup."Service URL"));
         Result := InvokeRequest(OAuth20Setup, RequestJson, ResponseJson, HttpError, true);
         if not Result then
-            TryParseErrors(HttpError, HttpLogError, ResponseJson);
+            TryParseErrors(HttpError, HttpLogError, ResponseJson, MaskContent);
 
         LogActivity(OAuth20Setup, ActivityLogContext, HttpLogError);
         OAuth20Setup.Get(OAuth20Setup.Code);
@@ -278,7 +282,7 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         exit('application/json');
     end;
 
-    local procedure TryParseErrors(var HttpError: Text; var HttpLogError: Text; ResponseJson: Text): Boolean
+    local procedure TryParseErrors(var HttpError: Text; var HttpLogError: Text; ResponseJson: Text; MaskContent: Boolean): Boolean
     var
         JObject: JsonObject;
         JToken: JsonToken;
@@ -292,6 +296,11 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         if not OAuth20Mgt.GetHttpStatusFromJsonResponse(ResponseJson, StatusCode, StatusReason, StatusDetails) then begin
             Session.LogMessage('0000G8G', NoHttpStatusErr, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', NOVATReturnSubmissionTok);
             exit(false);
+        end;
+
+        if MaskContent then begin
+            Session.LogMessage('0000G8M', HttpLogError, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', NOVATReturnSubmissionTok);
+            exit(true);
         end;
 
         if not JObject.ReadFrom(ResponseJson) then begin
