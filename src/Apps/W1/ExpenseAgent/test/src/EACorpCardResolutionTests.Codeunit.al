@@ -264,6 +264,162 @@ codeunit 148362 EACorpCardResolutionTests
     end;
 
     [Test]
+    procedure SuffixResolutionIgnoresCardsOutsideTransactionValidityDates()
+    var
+        CorpCard: Record "EA Corp Card";
+        UnavailableCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        // [SCENARIO] Expired and future cards sharing the suffix do not make a valid same-day card ambiguous.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate();
+        CorpCard.Modify(true);
+        UnavailableCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, CorpCard."Masked Card No."));
+        UnavailableCard."Valid From" := 0D;
+        UnavailableCard."Valid To" := WorkDate() - 1;
+        UnavailableCard.Modify(true);
+        UnavailableCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, CorpCard."Masked Card No."));
+        UnavailableCard."Valid From" := WorkDate() + 1;
+        UnavailableCard."Valid To" := 0D;
+        UnavailableCard.Modify(true);
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'DATE-VALID-SUFFIX';
+        CorpCardTrans."Trans Date" := WorkDate();
+        CorpCardTrans."Card Last 4" := '0001';
+
+        Assert.IsTrue(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), ValidationReason);
+
+        CorpCardTrans.TestField("Card Id", CorpCard."Card Id");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure ExpiredCardDoesNotAbortOtherCsvRows()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardStatement: Record "EA Corp Card Statement";
+    begin
+        // [SCENARIO] An expired card produces a row exception while valid statement rows still import.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid To" := WorkDate() - 1;
+        CorpCard.Modify(true);
+        SetCsvPayload('0001', true);
+
+        RunImport(CsvProviderCodeTok, CorpCardStatement);
+
+        AssertMixedImport(CorpCardStatement, 'is not valid on transaction date');
+    end;
+
+    [Test]
+    procedure PreselectedCardRequiresTransactionWithinValidityDates()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        // [SCENARIO] An already resolved card accepts both boundary dates but not dates outside its validity period.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate() + 1;
+        CorpCard.Modify(true);
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'PRESELECTED-DATES';
+        CorpCardTrans."Card Id" := CorpCard."Card Id";
+
+        CorpCardTrans."Trans Date" := CorpCard."Valid From";
+        Assert.IsTrue(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), ValidationReason);
+        CorpCardTrans."Trans Date" := CorpCard."Valid To";
+        Assert.IsTrue(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), ValidationReason);
+        CorpCardTrans."Trans Date" := CorpCard."Valid From" - 1;
+        Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'A card must not match before its first valid day.');
+        Assert.IsTrue(StrPos(ValidationReason, 'is not valid on transaction date') > 0, ValidationReason);
+        CorpCardTrans."Trans Date" := CorpCard."Valid To" + 1;
+        Assert.IsFalse(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), 'A card must not match after its last valid day.');
+        Assert.IsTrue(StrPos(ValidationReason, 'is not valid on transaction date') > 0, ValidationReason);
+    end;
+
+    [Test]
+    procedure ExpenseFallbackIgnoresBlockedExpiredAndFutureCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        UnavailableCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        Expense: Record Expense;
+        CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt";
+        ValidationReason: Text[250];
+    begin
+        // [SCENARIO] Only available cards count toward ambiguity when resolving a transaction through an existing expense.
+        Initialize();
+        CreateMatchingExpense(Expense);
+        CorpCard.Get('CORPCARD-0001');
+        UnavailableCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, '1111'));
+        UnavailableCard.Blocked := true;
+        UnavailableCard.Modify(true);
+        UnavailableCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, '2222'));
+        UnavailableCard."Valid To" := WorkDate() - 1;
+        UnavailableCard.Modify(true);
+        UnavailableCard.Get(CorpCardTestLib.CreateAdditionalCard(CorpCard, '3333'));
+        UnavailableCard."Valid From" := WorkDate() + 1;
+        UnavailableCard.Modify(true);
+        CorpCardTrans."Provider Code" := CsvProviderCodeTok;
+        CorpCardTrans."Provider Trans Id" := 'EXPENSE-VALID-CARD';
+        CorpCardTrans."Trans Date" := WorkDate();
+        CorpCardTrans.Amount := Expense.Amount;
+        CorpCardTrans."Currency Code" := Expense."Currency Code";
+
+        Assert.IsTrue(CorpCardValidateMgt.ValidateTrans(CorpCardTrans, ValidationReason), ValidationReason);
+
+        CorpCardTrans.TestField("Card Id", CorpCard."Card Id");
+        CorpCardTrans.TestField("Expense Match No.", Expense."No.");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure ExpiredCardAfterStagingDoesNotCreateDraft()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        Expense: Record Expense;
+        CorpCardDataExchProv: Codeunit "EA Corp Card Data Exch Prov";
+        CorpCardExpenseWriter: Codeunit "EA Corp Card Expense Writer";
+        CorpCardPostImportOrch: Codeunit "EA Corp Card Post Import Orch";
+    begin
+        // [SCENARIO] A card that expires after staging becomes an exception before expense matching or draft creation.
+        Initialize();
+        SetCsvPayload('0001', false);
+        CorpCardProvider.Get(CsvProviderCodeTok);
+        CorpCardTestLib.CreateStatement(CorpCardStatement, CsvProviderCodeTok, 'EXPIRED-AFTER-STAGING', 19.63, CorpCardStatement.Status::Importing);
+        BindSubscription(CorpCardTestLib);
+        CorpCardDataExchProv.Download(CorpCardStatement);
+        UnbindSubscription(CorpCardTestLib);
+        CorpCardDataExchProv.ParseToStaging(CorpCardStatement."Statement Entry No.");
+        CorpCardStatement.Get(CorpCardStatement."Statement Entry No.");
+        CorpCardStatement.Status := CorpCardStatement.Status::Imported;
+        CorpCardStatement.Modify(true);
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid To" := WorkDate() - 1;
+        CorpCard.Modify(true);
+        Commit();
+
+        CorpCardPostImportOrch.ProcessStatementPostImport(CorpCardStatement."Statement Entry No.", CorpCardExpenseWriter);
+
+        CorpCardTestLib.FindTransInStatementByProviderTransId(CorpCardStatement."Statement Entry No.", CsvProviderCodeTok, 'RESOLVE-1', CorpCardTrans);
+        CorpCardTrans.TestField(Status, CorpCardTrans.Status::Exception);
+        CorpCardTrans.TestField("Expense No.", '');
+        Assert.IsTrue(StrPos(CorpCardTrans."Reject Reason", 'is not valid on transaction date') > 0, CorpCardTrans."Reject Reason");
+        Assert.IsTrue(Expense.IsEmpty(), 'An invalid card must not create an expense draft.');
+    end;
+
+    [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure AmbiguousSuffixNeverSelectsFirstCard()
     var

@@ -159,6 +159,7 @@ page 7434 "EA Corp Card Providers"
                     ApplicationArea = Basic, Suite;
                     Image = Import;
                     Enabled = Rec.Enabled;
+                    Visible = SampleCreationVisible;
                     ToolTip = 'Import 60 sample transactions for the selected provider, post their expense reports, and post two settlements using the provider bank accounts. Also enables Require Corporate Card for the whole company.';
 
                     trigger OnAction()
@@ -274,6 +275,13 @@ page 7434 "EA Corp Card Providers"
         }
     }
 
+    trigger OnOpenPage()
+    var
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+    begin
+        SampleCreationVisible := CreateCorpCardSetup.IsSampleCreationAllowed();
+    end;
+
     trigger OnAfterGetCurrRecord()
     begin
         CanScheduleImport := not Rec.IsFileBasedImport();
@@ -281,6 +289,7 @@ page 7434 "EA Corp Card Providers"
 
     var
         CanScheduleImport: Boolean;
+        SampleCreationVisible: Boolean;
         ImportTriggeredMsg: Label 'Import was triggered for provider %1.', Comment = '%1 = Provider code';
         ProviderScheduledMsg: Label 'Provider %1 scheduled for daily import.', Comment = '%1 = Provider code';
         UnscheduleProviderQst: Label 'Are you sure you want to unschedule imports for provider %1?', Comment = '%1 = Provider code';

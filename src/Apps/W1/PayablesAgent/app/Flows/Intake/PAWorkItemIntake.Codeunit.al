@@ -51,6 +51,18 @@ codeunit 3345 "PA Work Item Intake"
     end;
 
     internal procedure Admit(var WorkItem: Codeunit "PA Work Item"): Boolean
+    begin
+        exit(Admit(WorkItem, false, false));
+    end;
+
+    internal procedure AdmitUploadedPdf(var WorkItem: Codeunit "PA Work Item"; RequestReview: Boolean): Boolean
+    begin
+        if WorkItem.GetSourceType() <> "PA Source Type"::Upload then
+            exit(false);
+        exit(Admit(WorkItem, true, RequestReview));
+    end;
+
+    local procedure Admit(var WorkItem: Codeunit "PA Work Item"; OverrideReview: Boolean; RequestReview: Boolean): Boolean
     var
         Agent: Record Agent;
         AgentTask: Record "Agent Task";
@@ -99,7 +111,10 @@ codeunit 3345 "PA Work Item Intake"
                 end;
 
         Instructions.EnsureAgentInstructionsMatchConfiguration(Agent."User Security ID");
-        RequiresReview := KnownSenders.ShouldRequestReview(WorkItem);
+        if OverrideReview then
+            RequiresReview := RequestReview
+        else
+            RequiresReview := KnownSenders.ShouldRequestReview(WorkItem);
         ExcludeBilling := false;
         if Trial.CheckActiveAndEndIfExhausted() then begin
             Trial.IncrementTrialInvoiceCount();

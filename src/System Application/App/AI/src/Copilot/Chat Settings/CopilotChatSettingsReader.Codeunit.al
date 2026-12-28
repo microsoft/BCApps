@@ -8,10 +8,10 @@ namespace System.AI;
 /// Provides the effective Copilot Chat settings of a user to the Business Central platform.
 /// </summary>
 /// <remarks>
-/// PLATFORM CONTRACT: the platform invokes this codeunit by its fixed ID (7790) and verifies the owning app.
+/// PLATFORM CONTRACT: the platform invokes this codeunit by its fixed ID (7793) and verifies the owning app.
 /// Do not change the object ID, the procedure name or its signature, or the JSON shape returned.
 /// </remarks>
-codeunit 7790 "Copilot Chat Settings Reader"
+codeunit 7793 "Copilot Chat Settings Reader"
 {
     Access = Public;
     InherentEntitlements = X;

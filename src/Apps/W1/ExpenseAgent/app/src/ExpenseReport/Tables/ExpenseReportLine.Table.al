@@ -175,8 +175,6 @@ table 6907 "Expense Report Line"
             var
                 ExpenseBillingInformation: Page "Expense Billing Information";
             begin
-                TestStatusOpen();
-
                 if Rec."VAT Liable" then begin
                     Rec.TestField("Non-Refundable Amount", 0);
                     Rec.TestField(Refundable, true);
@@ -295,10 +293,9 @@ table 6907 "Expense Report Line"
             trigger OnValidate()
             begin
                 if xRec."Merchant Name" <> Rec."Merchant Name" then begin
-                    TestStatusOpen();
                     CheckCorporateCardSourceFields();
                     MarkNoReceiptDeclarationOutdated();
-                    ApplyRule(false, true);
+                    ValidateAgainstRule();
                 end;
             end;
         }
@@ -339,8 +336,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 if Rec."Account Type" <> xRec."Account Type" then
                     if Rec."Account No." <> '' then
                         Rec.Validate("Account No.", '');
@@ -368,8 +363,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 GetExpenseReportHeader();
                 InitHeaderDefaults(ExpenseReportHeader);
 
@@ -401,8 +394,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 ValidateShortcutDimCode(1, "Shortcut Dimension 1 Code");
             end;
         }
@@ -415,8 +406,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 ValidateShortcutDimCode(2, "Shortcut Dimension 2 Code");
             end;
         }
@@ -475,8 +464,6 @@ table 6907 "Expense Report Line"
                     Rec.Validate("Vendor No.", '');
                     Rec.Validate("Posted Purch. Invoice No.", '');
                 end;
-
-                TestStatusOpen();
             end;
         }
         field(27; "Posted Purch. Invoice No."; Code[20])
@@ -490,8 +477,6 @@ table 6907 "Expense Report Line"
                     Rec.TestField("Vendor No.");
                     Rec.TestField("Purchase Invoice", true);
                 end;
-
-                TestStatusOpen();
             end;
         }
         field(28; "Vendor No."; Code[20])
@@ -501,8 +486,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 if Rec."Vendor No." = '' then
                     Rec.TestField("VAT Liable", false);
             end;
@@ -524,8 +507,6 @@ table 6907 "Expense Report Line"
             begin
                 if xRec.Billable <> Rec.Billable then
                     Rec.Validate("Billable to Customer", '');
-
-                TestStatusOpen();
             end;
         }
         field(31; "Billable to Customer"; Code[20])
@@ -535,8 +516,6 @@ table 6907 "Expense Report Line"
             ToolTip = 'Specifies the customer to bill for this expense when it is billable.';
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 if (Rec."Billable to Customer" <> '') and (Rec."Job No." <> '') then
                     Error(BillableCustomerAndProjectErr, Rec.FieldCaption("Billable to Customer"), Rec.FieldCaption("Job No."));
 
@@ -888,6 +867,7 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 CheckCorporateCardSourceFields();
+                SyncCardFieldsToSourceExpense();
                 CorpCardSelectionMgt.ValidateReportLine(Rec, false);
             end;
 
@@ -938,7 +918,6 @@ table 6907 "Expense Report Line"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
                 GetExpenseReportHeader();
 
                 if (Rec."Job No." <> '') and (Rec."Billable to Customer" <> '') then
@@ -954,11 +933,6 @@ table 6907 "Expense Report Line"
         {
             Caption = 'Project Task No.';
             TableRelation = "Job Task"."Job Task No." where("Job No." = field("Job No."));
-
-            trigger OnValidate()
-            begin
-                TestStatusOpen();
-            end;
         }
         field(58; "VAT %"; Decimal)
         {
@@ -1062,10 +1036,8 @@ table 6907 "Expense Report Line"
             Caption = 'Merchant VAT Registration No.';
             trigger OnValidate()
             begin
-                if xRec."Merchant VAT Registration No." <> Rec."Merchant VAT Registration No." then begin
-                    TestStatusOpen();
-                    ApplyRule(false, true);
-                end;
+                if xRec."Merchant VAT Registration No." <> Rec."Merchant VAT Registration No." then
+                    ValidateAgainstRule();
             end;
         }
         field(90; "Created By Exp. User Id"; Guid)
@@ -1159,14 +1131,12 @@ table 6907 "Expense Report Line"
         }
         field(200; "No Receipt Type"; Enum "Expense No Receipt Type")
         {
-            Access = Internal;
             Caption = 'No Receipt Type';
             ToolTip = 'Specifies whether the original receipt was replaced by a "no receipt" declaration.';
             Editable = false;
         }
         field(201; "No Receipt Reason"; Text[250])
         {
-            Access = Internal;
             Caption = 'Reason Receipt Is Unavailable';
             ToolTip = 'Specifies why the original receipt was not available.';
             DataClassification = CustomerContent;
@@ -1174,7 +1144,6 @@ table 6907 "Expense Report Line"
         }
         field(202; "No Receipt Declaration ID"; Guid)
         {
-            Access = Internal;
             Caption = 'Lost Receipt Declaration ID';
             ToolTip = 'Specifies the system ID of the Document Attachment record that holds the declaration.';
             DataClassification = SystemMetadata;
@@ -1182,24 +1151,59 @@ table 6907 "Expense Report Line"
         }
         field(204; "Compliance Status"; Enum "Expense Compliance Status")
         {
-            Access = Internal;
             Caption = 'Compliance Status';
             Editable = false;
             ToolTip = 'Specifies the compliance status assigned to the expense.';
         }
         field(206; "No Receipt Generated At"; DateTime)
         {
-            Access = Internal;
             Caption = 'Lost Receipt Generated At';
             DataClassification = SystemMetadata;
             Editable = false;
         }
         field(207; "No Receipt Generated By"; Code[50])
         {
-            Access = Internal;
             Caption = 'Lost Receipt Generated By';
             DataClassification = EndUserIdentifiableInformation;
             Editable = false;
+        }
+        field(208; "Start Time Zone"; Text[180])
+        {
+            Caption = 'Start Time Zone';
+            ToolTip = 'Specifies the time zone where the travel starts, as a Windows time zone ID. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+            trigger OnValidate()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."Start Time Zone");
+                if (Rec."Start Time Zone" <> xRec."Start Time Zone") and (Rec."Starting Date and Time" <> 0DT) then
+                    ApplyRule();
+            end;
+
+            trigger OnLookup()
+            begin
+                LookupStartTimeZone();
+            end;
+        }
+        field(209; "End Time Zone"; Text[180])
+        {
+            Caption = 'End Time Zone';
+            ToolTip = 'Specifies the time zone where the travel ends, as a Windows time zone ID. If blank, the start time zone is used.';
+            trigger OnValidate()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."End Time Zone");
+                if (Rec."End Time Zone" <> xRec."End Time Zone") and (Rec."Ending Date and Time" <> 0DT) then
+                    ApplyRule();
+            end;
+
+            trigger OnLookup()
+            begin
+                LookupEndTimeZone();
+            end;
         }
     }
     keys
@@ -1239,6 +1243,7 @@ table 6907 "Expense Report Line"
     var
         StoredExpenseReportLine: Record "Expense Report Line";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
         RelevantFieldChanged: Boolean;
     begin
         StoredExpenseReportLine := xRec;
@@ -1246,6 +1251,11 @@ table 6907 "Expense Report Line"
         if not Rec.IsTemporary() then
             StoredExpenseReportLine.Get("Document No.", "Line No.");
         CheckCorporateCardSourceFields(StoredExpenseReportLine);
+        if ("Payment Method Code" <> StoredExpenseReportLine."Payment Method Code") or
+           ("Reimbursement Type" <> StoredExpenseReportLine."Reimbursement Type") or
+           ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id")
+        then
+            SyncCardFieldsToSourceExpense();
         if ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id") or
            ("Expense User No." <> StoredExpenseReportLine."Expense User No.") or
            ("Expense Date" <> StoredExpenseReportLine."Expense Date") or
@@ -1259,6 +1269,7 @@ table 6907 "Expense Report Line"
             "Policy Eval Version" := StoredExpenseReportLine."Policy Eval Version";
             "Evaluated Policy Version" := StoredExpenseReportLine."Evaluated Policy Version";
             "Policies Evaluated At" := StoredExpenseReportLine."Policies Evaluated At";
+            ExpReportChangeLogMgt.LogLineChanges(StoredExpenseReportLine, Rec);
         end;
         if RelevantFieldChanged or PolicyInvalidationPending then
             "Policy Eval Version" += 1;
@@ -1271,11 +1282,14 @@ table 6907 "Expense Report Line"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         ExpensePolicyEvaluation: Record "Expense Policy Evaluation";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
     begin
         CorpCardSelectionMgt.CheckReportLineCanBeDeleted(Rec);
         DeleteAssociatedRecords();
 
         RemoveExpenseReportNoInExpense();
+
+        ExpReportChangeLogMgt.DeleteEntriesForLine(Rec);
 
         ExpensePolicyEvaluation.SetRange("Subject System Id", Rec.SystemId);
         ExpensePolicyEvaluation.SetRange("Subject Type", ExpensePolicyEvaluation."Subject Type"::"Expense Report Line");
@@ -1366,6 +1380,32 @@ table 6907 "Expense Report Line"
     internal procedure IsLinkedToCardTransaction(): Boolean
     begin
         exit(Rec."Credit Card Feed No." <> 0);
+    end;
+
+    local procedure SyncCardFieldsToSourceExpense()
+    var
+        Expense: Record Expense;
+    begin
+        if Rec.IsTemporary() or (Rec."Expense No." = '') or Rec.IsLinkedToCardTransaction() then
+            exit;
+        Expense.Get(Rec."Expense No.");
+        // A matched expense stays locked; ValidateReportLine reports the mismatch.
+        if Expense."Credit Card Feed No." <> 0 then
+            exit;
+        if (Expense."Payment Method Code" = Rec."Payment Method Code") and
+           (Expense."Reimbursement Type" = Rec."Reimbursement Type") and
+           (Expense."Corporate Card Id" = Rec."Corporate Card Id")
+        then
+            exit;
+        // The source expense follows its report line; this changes provenance only, like card matching.
+        Expense."Payment Method Code" := Rec."Payment Method Code";
+        Expense."Corporate Card Id" := Rec."Corporate Card Id";
+        if Expense."Reimbursement Type" <> Rec."Reimbursement Type" then begin
+            Expense."Reimbursement Type" := Rec."Reimbursement Type";
+            // The expense is released, so recalculate its amounts without validating the field.
+            Expense.UpdateAmount();
+        end;
+        Expense.Modify(false);
     end;
 
     internal procedure CopyFromVATPostingSetup(var VATPostingSetupFrom: Record "VAT Posting Setup")
@@ -1663,6 +1703,14 @@ table 6907 "Expense Report Line"
                 exit(true);
         end;
         exit(false);
+    end;
+
+    local procedure ValidateAgainstRule()
+    var
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // Only re-check the rule, without auto-populating the line, so the field can also be corrected after submission.
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(Rec);
     end;
 
     local procedure ConfirmAndDeleteAssociatedRecords(FieldCaption: Text)
@@ -2069,10 +2117,13 @@ table 6907 "Expense Report Line"
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
         NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+        UpdateNoReceiptType();
     end;
 
     // Mirrors Expense.UpdateNoReceiptType. Only a card line, which can be declared lost again, drops its lost-receipt
-    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed.
+    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed. A current
+    // declaration is kept under the limit. The ID, not the document, is checked: when an expense is added to a report or a
+    // line is moved, the amounts are updated before the declaration document is copied, and the copied ID is already set.
     internal procedure UpdateNoReceiptType()
     var
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
@@ -2084,8 +2135,11 @@ table 6907 "Expense Report Line"
             exit;
 
         if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
-            if IsLostReceipt then
+            if IsLostReceipt then begin
+                if not IsNullGuid(Rec."No Receipt Declaration ID") then
+                    exit;
                 NoReceiptDeclarationMgt.ClearDeclaration(Rec);
+            end;
             Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
             exit;
         end;
@@ -2409,6 +2463,54 @@ table 6907 "Expense Report Line"
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(Rec);
 
         Rec.SetSkipRuleApplication(false);
+    end;
+
+    /// <summary>
+    /// Lets the user select the start time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupStartTimeZone(): Boolean
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."Start Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("Start Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Lets the user select the end time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupEndTimeZone(): Boolean
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."End Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("End Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Fills in the user's time zone for a trip start or end that a user has just entered and that has no time zone.
+    /// </summary>
+    internal procedure SetDefaultTimeZones(PreviousStartingDateTime: DateTime; PreviousEndingDateTime: DateTime)
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        DefaultTimeZone: Text[180];
+    begin
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousStartingDateTime, Rec."Starting Date and Time", Rec."Start Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("Start Time Zone", DefaultTimeZone);
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousEndingDateTime, Rec."Ending Date and Time", Rec."End Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("End Time Zone", DefaultTimeZone);
     end;
 
     local procedure GetReimbursementCurrencyDate(): Date

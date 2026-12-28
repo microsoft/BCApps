@@ -15,14 +15,11 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
     procedure ListFiles(AccountId: Guid; Path: Text; FilePaginationData: Codeunit "File Pagination Data"; var TempFileAccountContent: Record "File Account Content" temporary);
     begin
         TempFileAccountContent.Init();
-        TempFileAccountContent.Type := TempFileAccountContent.Type::Directory;
-        TempFileAccountContent.Name := 'Test Folder';
-        TempFileAccountContent.Insert();
-
-        TempFileAccountContent.Init();
         TempFileAccountContent.Type := TempFileAccountContent.Type::File;
         TempFileAccountContent.Name := 'Test.pdf';
+        TempFileAccountContent."Parent Directory" := CopyStr(Path, 1, MaxStrLen(TempFileAccountContent."Parent Directory"));
         TempFileAccountContent.Insert();
+        FilePaginationData.SetEndOfListing(true);
     end;
 
     procedure GetFile(AccountId: Guid; Path: Text; Stream: InStream);
@@ -128,6 +125,7 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
     begin
         Clear(LastCreatedDirectoryPath);
         Clear(LastDirectoryExistsPath);
+        Clear(DirectoryListCallCount);
     end;
 
     internal procedure GetLastCreatedDirectoryPath(): Text
@@ -142,6 +140,19 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
 
     procedure ListDirectories(AccountId: Guid; Path: Text; FilePaginationData: Codeunit "File Pagination Data"; var TempFileAccountContent: Record "File Account Content" temporary);
     begin
+        DirectoryListCallCount += 1;
+        TempFileAccountContent.Init();
+        TempFileAccountContent.Type := TempFileAccountContent.Type::Directory;
+        TempFileAccountContent.Name := 'Test Folder';
+        TempFileAccountContent."Parent Directory" := CopyStr(Path, 1, MaxStrLen(TempFileAccountContent."Parent Directory"));
+        TempFileAccountContent.Insert();
+        FilePaginationData.SetEndOfListing(true);
+    end;
+
+    /// <summary>Returns the number of directory listings since the mock was initialized.</summary>
+    procedure GetDirectoryListCallCount(): Integer
+    begin
+        exit(DirectoryListCallCount);
     end;
 
     procedure CreateDirectory(AccountId: Guid; Path: Text);
@@ -208,6 +219,7 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
         FailOnGetFile: Boolean;
         StoreFileContent: Boolean;
         FileExistsCallCount: Integer;
+        DirectoryListCallCount: Integer;
         LastDeletedFilePath: Text;
         LastCreatedDirectoryPath: Text;
         LastDirectoryExistsPath: Text;

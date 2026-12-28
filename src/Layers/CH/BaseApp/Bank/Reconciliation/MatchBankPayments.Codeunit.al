@@ -317,9 +317,21 @@ codeunit 1255 "Match Bank Payments"
     /// <param name="BankAccReconciliationLine">Bank reconciliation line record set to process for payment matching.</param>
     /// <param name="Overwrite">True to overwrite existing matches including manual and accepted; false to preserve them.</param>
     procedure "Code"(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; Overwrite: Boolean)
+    var
+        BankAccReconciliation: Record "Bank Acc. Reconciliation";
+        FirstBankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
     begin
         if BankAccReconciliationLine.IsEmpty() then
             exit;
+
+        if ApplyEntries then begin
+            FirstBankAccReconciliationLine.CopyFilters(BankAccReconciliationLine);
+            FirstBankAccReconciliationLine.FindFirst();
+            BankAccReconciliation.Get(
+              FirstBankAccReconciliationLine."Statement Type", FirstBankAccReconciliationLine."Bank Account No.",
+              FirstBankAccReconciliationLine."Statement No.");
+            DeleteAppliedPaymentEntries(BankAccReconciliation, Overwrite);
+        end;
 
         MapLedgerEntriesToStatementLines(BankAccReconciliationLine, Overwrite, ApplyEntries);
 
@@ -534,7 +546,6 @@ codeunit 1255 "Match Bank Payments"
           BankAccReconciliationLine."Statement Type", BankAccReconciliationLine."Bank Account No.",
           BankAccReconciliationLine."Statement No.");
 
-        DeleteAppliedPaymentEntries(BankAccReconciliation, Overwrite);
         DeletePaymentMatchDetails(BankAccReconciliation);
 
         CreateAppliedEntries(BankAccReconciliation);

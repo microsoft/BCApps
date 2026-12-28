@@ -84,7 +84,8 @@ page 99000833 "Check Prod. Order Status"
         if SalesLine."Drop Shipment" then
             exit(false);
 
-        MfgSetup.Get();
+        if not MfgSetup.Get() then
+            exit(false);
         if not MfgSetup."Planning Warning" then
             exit(false);
 

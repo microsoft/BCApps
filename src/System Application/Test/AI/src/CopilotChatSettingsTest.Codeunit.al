@@ -11,7 +11,7 @@ using System.TestLibraries.AI;
 using System.TestLibraries.Environment;
 using System.TestLibraries.Utilities;
 
-codeunit 132692 "Copilot Chat Settings Test"
+codeunit 132694 "Copilot Chat Settings Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
