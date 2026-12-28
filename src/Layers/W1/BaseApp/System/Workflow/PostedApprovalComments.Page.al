@@ -11,6 +11,8 @@ page 661 "Posted Approval Comments"
     LinksAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Posted Approval Comments';
+    AboutText = 'View the comments that were entered during approval of documents that have since been posted, including the user, date and time, and document number.';
     SourceTable = "Posted Approval Comment Line";
 
     layout

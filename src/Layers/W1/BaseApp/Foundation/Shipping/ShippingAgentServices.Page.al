@@ -11,6 +11,8 @@ page 5790 "Shipping Agent Services"
     Caption = 'Shipping Agent Services';
     DataCaptionFields = "Shipping Agent Code";
     PageType = List;
+    AboutTitle = 'About Shipping Agent Services';
+    AboutText = 'Set up the services offered by a shipping agent, such as express or standard delivery, including the shipping time and the base calendar used to calculate delivery dates.';
     SourceTable = "Shipping Agent Services";
 
     layout

@@ -15,6 +15,8 @@ page 660 "Approval Comments"
     LinksAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Approval Comments';
+    AboutText = 'View and add comments on an approval request so that requesters and approvers can explain or discuss the record being approved.';
     SourceTable = "Approval Comment Line";
 
     layout

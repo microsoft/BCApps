@@ -6,6 +6,8 @@ page 130408 "CAL Test Coverage Map"
     InsertAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About CAL Test Coverage Map';
+    AboutText = 'View which application objects are covered by which test codeunits, and import or export the test coverage map.';
     SourceTable = "CAL Test Coverage Map";
     SourceTableView = sorting("Object Type", "Object ID");
 

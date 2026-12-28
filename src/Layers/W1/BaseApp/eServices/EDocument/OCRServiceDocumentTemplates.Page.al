@@ -8,6 +8,8 @@ page 1271 "OCR Service Document Templates"
 {
     Caption = 'OCR Service Document Templates';
     PageType = List;
+    AboutTitle = 'About OCR Service Document Templates';
+    AboutText = 'View the document templates available from the OCR service for recognizing incoming documents such as invoices, and update the list from the service.';
     SourceTable = "OCR Service Document Template";
 
     layout
