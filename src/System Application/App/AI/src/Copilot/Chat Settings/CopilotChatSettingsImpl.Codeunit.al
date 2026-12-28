@@ -43,7 +43,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         UserNameNotFoundErr: Label 'The user %1 does not exist.', Comment = '%1 - the user name';
         UserRequiredErr: Label 'Choose a user.';
         UserSettingExistsErr: Label 'The user %1 already has settings. Change the existing line instead.', Comment = '%1 - the user name';
-        NotSaaSErr: Label 'Microsoft Copilot settings are only available in Business Central online.';
+        NotSaaSErr: Label 'Microsoft Copilot settings are only available in %1 online.', Comment = '%1 = Short product name';
         AgentSessionErr: Label 'Agents cannot change Microsoft Copilot settings.';
         NoPermissionErr: Label 'You do not have permission to manage Microsoft Copilot settings. Ask your administrator to grant you access.';
         ChatNotActiveErr: Label 'Microsoft Copilot is deactivated in this environment. Microsoft Copilot settings can''t be changed while Microsoft Copilot is deactivated.';
@@ -258,7 +258,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         ActiveAgentMetadataProvider: Enum "Agent Metadata Provider";
     begin
         if not EnvironmentInformation.IsSaaSInfrastructure() then
-            Error(NotSaaSErr);
+            Error(NotSaaSErr, ProductName.Short());
         if AgentUtilities.IsAgentSession(ActiveAgentMetadataProvider) then
             Error(AgentSessionErr);
         if not HasManageSettingsPermission() then
@@ -289,6 +289,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         CopilotChatUserSetting: Record "Copilot Chat User Setting";
     begin
         User.SetRange("User Name", UserName);
+        User.SetLoadFields("User Security ID");
         if not User.FindFirst() then
             Error(UserNameNotFoundErr, UserName);
         if CopilotChatUserSetting.Get(User."User Security ID") then

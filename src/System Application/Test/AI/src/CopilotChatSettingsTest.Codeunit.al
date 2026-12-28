@@ -90,6 +90,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         Settings: JsonObject;
     begin
         // [SCENARIO] A user without a user setting gets the environment defaults (On)
+        // [GIVEN] Copilot is active and no environment or user settings are stored.
         Initialize();
 
         // [WHEN] The settings are read for a user without a user setting
@@ -115,6 +116,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, false);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, false, false, DeleteBlocked);
 
+        // [WHEN] The user's effective settings are read.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
         // [THEN] Read is still allowed
@@ -136,8 +138,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteBlocked);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, true, DeleteProceed);
 
+        // [WHEN] The user's effective settings are read.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
+        // [THEN] The user's permissive overrides win over the environment defaults.
         VerifyDecision(Settings, EditTok, AllowedTok, OverrideTok);
         VerifyDecision(Settings, BusinessSkillsTok, AllowedTok, OverrideTok);
         VerifyDecision(Settings, DeleteRecordsTok, AllowedTok, OverrideTok);
@@ -147,9 +151,11 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteProceed);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, DeleteAsk);
 
+        // [WHEN] The effective settings are read after changing the defaults and overrides.
         Clear(Settings);
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
+        // [THEN] The user's restrictive overrides also win over the environment defaults.
         VerifyDecision(Settings, EditTok, AllowedTok, OverrideTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, OverrideTok);
         VerifyDecision(Settings, DeleteRecordsTok, AskTok, OverrideTok);
@@ -161,6 +167,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         Settings: JsonObject;
     begin
         // [SCENARIO] Deleting the user setting makes the user use the environment defaults again
+        // [GIVEN] A user override differs from the environment defaults.
         Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(true, false);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, false, true, DeleteBlocked);
@@ -183,12 +190,15 @@ codeunit 132694 "Copilot Chat Settings Test"
         DeleteRecords: Integer;
     begin
         // [SCENARIO] Adding a user doesn't change their effective settings until a value is changed
+        // [GIVEN] The environment allows business skills but not editing or deleting records.
         Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, true);
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteBlocked);
 
+        // [WHEN] A new user setting is initialized.
         CopilotSettingsTestLibrary.GetNewCopilotChatUserSettingValues(Edit, BusinessSkills, DeleteRecords);
 
+        // [THEN] All initial values match the environment defaults.
         LibraryAssert.IsFalse(Edit, 'A new user setting should start with the environment value for Edit');
         LibraryAssert.IsTrue(BusinessSkills, 'A new user setting should start with the environment value for Business skills');
         LibraryAssert.AreEqual(DeleteBlocked, DeleteRecords, 'A new user setting should start with the environment value for Delete records');
@@ -206,8 +216,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [GIVEN] Copilot Chat is turned off
         CopilotSettingsTestLibrary.SetCopilotChatStatus(Enum::"Copilot Status"::Inactive);
 
+        // [WHEN] The user's effective settings are read.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
+        // [THEN] The master switch denies every setting despite the stored user override.
         VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
@@ -224,13 +236,21 @@ codeunit 132694 "Copilot Chat Settings Test"
 
         // [GIVEN] Delete records is Blocked for the environment
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteBlocked);
+
+        // [WHEN] The settings are read for a user without an override.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        // [THEN] Deleting records is denied by the environment default.
         VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, DefaultTok);
 
         // [GIVEN] Delete records is Proceed without asking for the environment
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteProceed);
+
+        // [WHEN] The user's settings are read after changing the environment default.
         Clear(Settings);
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        // [THEN] Deleting records is allowed by the new default.
         VerifyDecision(Settings, DeleteRecordsTok, AllowedTok, DefaultTok);
     end;
 
@@ -246,8 +266,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [GIVEN] Edit is turned off for the user, who would otherwise proceed without asking
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, false, true, DeleteProceed);
 
+        // [WHEN] The user's effective settings are read.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
+        // [THEN] Denying Edit also denies Delete Records.
         VerifyDecision(Settings, EditTok, DeniedTok, OverrideTok);
         VerifyDecision(Settings, DeleteRecordsTok, DeniedTok, EditDeniedTok);
     end;
@@ -260,11 +282,13 @@ codeunit 132694 "Copilot Chat Settings Test"
         OtherUserSecurityId: Guid;
     begin
         // [SCENARIO] The overview of user access lists only users with a user setting, with their effective settings
+        // [GIVEN] One user has an override and another inherits the environment defaults.
         Initialize();
         OtherUserSecurityId := GetOrCreateUser(OtherUserNameTxt);
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, true);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(OtherUserSecurityId, true, false, DeleteProceed);
 
+        // [WHEN] The user-access overview is opened.
         CopilotChatUserSettings.OpenView();
 
         // [THEN] The preview notification is shown once.
@@ -290,11 +314,14 @@ codeunit 132694 "Copilot Chat Settings Test"
         Settings: JsonObject;
     begin
         // [SCENARIO] When the Copilot Chat capability is not registered, all settings are denied with reason masterOff
+        // [GIVEN] No Copilot capabilities are registered.
         Initialize();
         CopilotSettingsTestLibrary.DeleteAll();
 
+        // [WHEN] The user's effective settings are read.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
 
+        // [THEN] The missing master capability denies access.
         VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
@@ -308,6 +335,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         EnvDeleteRecords, UserDeleteRecords : Integer;
     begin
         // [SCENARIO] Turning Copilot Chat off and on doesn't change the stored settings
+        // [GIVEN] Stored environment defaults and a different user override.
         Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(true, false);
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteProceed);
@@ -344,12 +372,19 @@ codeunit 132694 "Copilot Chat Settings Test"
         EmptyGuid: Guid;
     begin
         // [SCENARIO] A genuine failure raises an error instead of returning default settings
+        // [GIVEN] A valid test environment and an empty user security ID.
         Initialize();
 
+        // [WHEN] Settings are requested without a user identity.
         asserterror CopilotChatSettingsReader.GetCopilotChatSettings(EmptyGuid);
+
+        // [THEN] The error requires a user security ID.
         LibraryAssert.ExpectedError('A user security ID must be specified.');
 
+        // [WHEN] Settings are requested for a user that does not exist.
         asserterror CopilotChatSettingsReader.GetCopilotChatSettings(CreateGuid());
+
+        // [THEN] The error identifies a missing user rather than returning defaults.
         LibraryAssert.ExpectedError('does not exist');
     end;
 
@@ -454,10 +489,14 @@ codeunit 132694 "Copilot Chat Settings Test"
     procedure SettingsCannotBeChangedOutsideOnline()
     begin
         // [SCENARIO] Changing the settings through the protected write path fails when not in Business Central online
+        // [GIVEN] The current environment is not online.
         Initialize();
 
+        // [WHEN] A user override is inserted through the protected write path.
         asserterror CopilotSettingsTestLibrary.InsertCopilotChatUserSettingWithTrigger(TestUserSecurityId);
-        LibraryAssert.ExpectedError('Microsoft Copilot settings are only available in Business Central online.');
+
+        // [THEN] The error names the current product and explains the online requirement.
+        LibraryAssert.ExpectedError(StrSubstNo('Microsoft Copilot settings are only available in %1 online.', ProductName.Short()));
     end;
 
     [Test]
@@ -479,8 +518,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [GIVEN] Only the calling (session) user has approved them
         SetUserPrivacyApproval(UserSecurityId(), true);
 
-        // [THEN] The requested user doesn't get Copilot Chat because of the caller's approval
+        // [WHEN] Settings are requested for a user who has not approved the notices.
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        // [THEN] The requested user doesn't get Copilot Chat because of the caller's approval
         VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);
@@ -489,16 +530,20 @@ codeunit 132694 "Copilot Chat Settings Test"
         SetUserPrivacyApproval(UserSecurityId(), false);
         SetUserPrivacyApproval(TestUserSecurityId, true);
 
-        // [THEN] The requested user gets Copilot Chat although the caller hasn't approved
+        // [WHEN] Settings are requested for the user who has now approved the notices.
         Clear(Settings);
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(TestUserSecurityId));
+
+        // [THEN] The requested user gets Copilot Chat although the caller hasn't approved
         VerifyDecision(Settings, ReadTok, AllowedTok, DefaultTok);
         VerifyDecision(Settings, EditTok, AllowedTok, DefaultTok);
         VerifyDecision(Settings, BusinessSkillsTok, AllowedTok, DefaultTok);
 
-        // [THEN] Another user who hasn't approved still doesn't get Copilot Chat
+        // [WHEN] Settings are requested for another user without approval.
         Clear(Settings);
         Settings.ReadFrom(CopilotChatSettingsReader.GetCopilotChatSettings(OtherUserSecurityId));
+
+        // [THEN] Another user who hasn't approved still doesn't get Copilot Chat
         VerifyDecision(Settings, ReadTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, EditTok, DeniedTok, MasterOffTok);
         VerifyDecision(Settings, BusinessSkillsTok, DeniedTok, MasterOffTok);

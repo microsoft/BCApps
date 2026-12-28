@@ -63,6 +63,7 @@ codeunit 7792 "Copilot Chat User Access"
         if not TempChatPermissionSet.FindSet() then
             exit(false);
 
+        Company.SetLoadFields(Name);
         repeat
             // A blank company checks the assignments that apply to all companies. Security group assignments are included.
             if UserPermissions.HasUserPermissionSetAssigned(UserSecurityId, '', TempChatPermissionSet."Role ID", TempChatPermissionSet.Scope, TempChatPermissionSet."App ID") then
