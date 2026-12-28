@@ -148,9 +148,14 @@ codeunit 144127 "ERM  Miscellaneous"
         // [GIVEN] Purchase Order for vendor "X"
         LibraryPurchase.CreatePurchHeader(PurchHeader, PurchHeader."Document Type"::Order, Vendor."No.");
         // [WHEN] Put "Z" to "Bank Account" on Purchase Order
+#if not CLEAN30
         PurchHeader.Validate("Bank Account", VendBankAcc.Code);
         // [THEN] "Bank Account" is set to "Z"
         Assert.AreEqual(VendBankAcc.Code, PurchHeader."Bank Account", BankAccErr);
+#else
+        PurchHeader.Validate("Vendor Bank Account Code", VendBankAcc.Code);
+        Assert.AreEqual(VendBankAcc.Code, PurchHeader."Vendor Bank Account Code", BankAccErr);
+#endif
     end;
 
     [Test]
@@ -301,7 +306,11 @@ codeunit 144127 "ERM  Miscellaneous"
         // [WHEN] Create Purchase Order forvendor "VVV"
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         // [THEN] "Bank Account" is set to "BA222"
+#if not CLEAN30
         Assert.AreEqual(VendBankAcc.Code, PurchaseHeader."Bank Account", BankAccErr);
+#else
+        Assert.AreEqual(VendBankAcc.Code, PurchaseHeader."Vendor Bank Account Code", BankAccErr);
+#endif
     end;
 
     [Test]
@@ -357,7 +366,11 @@ codeunit 144127 "ERM  Miscellaneous"
         // [WHEN] Create Purchase Order forvendor "VVV"
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         // [THEN] "Bank Account" is set to "BA111"
+#if not CLEAN30
         Assert.AreEqual(BankAccCode, PurchaseHeader."Bank Account", BankAccErr);
+#else
+        Assert.AreEqual(BankAccCode, PurchaseHeader."Vendor Bank Account Code", BankAccErr);
+#endif
     end;
 
     [Test]
@@ -613,7 +626,7 @@ codeunit 144127 "ERM  Miscellaneous"
 
         // [GIVEN] All three document records carry BANK2 only in the Italian field.
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
-            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CopyStr(CompanyName(), 1, 30));
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
         CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
         PurchaseHeader."Vendor Bank Account Code" := '';

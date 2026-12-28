@@ -930,7 +930,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         // [THEN] Posted vendor documents (prepayment, invoice) have "Vendor Bank Acc. Code" = "B"
         // [THEN] Vendor ledger entries (prepayment, invoice) have "Recipient Bank Account" = "B"
         VerifyVendorRecipientBankAccAfterPrepmtAndSuggestPayments(
+#if not CLEAN30
           GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Acc. Code", PurchaseHeader."Vendor Bank Acc. Code");
+#else
+          GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Account Code", PurchaseHeader."Vendor Bank Account Code");
+#endif
     end;
 
     [Test]
@@ -992,7 +996,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         // [THEN] Posted vendor documents (prepayment, invoice) have "Vendor Bank Acc. Code" = "B"
         // [THEN] Vendor ledger entries (prepayment, invoice) have "Recipient Bank Account" = "B"
         VerifyVendorRecipientBankAccAfterPrepmtAndSuggestPayments(
+#if not CLEAN30
           GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Acc. Code", PurchaseHeader."Vendor Bank Acc. Code");
+#else
+          GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Account Code", PurchaseHeader."Vendor Bank Account Code");
+#endif
     end;
 
     [Test]
@@ -1767,8 +1775,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         CreateVATPostingSetup(VATPostingSetup, Vendor."VAT Bus. Posting Group", LibraryRandom.RandInt(9));
 
         // [GIVEN] Update Vendor Bank Account Code with different Vendor Bank Account than Preferred Bank Account Code.
-        PurchaseHeader.Validate(PurchaseHeader."Vendor Bank Acc. Code", VendorBankAccount[2].Code);
-        PurchaseHeader.Modify(true);
+        UpdatePurchaseHeaderVendorBankAccCode(PurchaseHeader, VendorBankAccount[2].Code);
 
         // [GIVEN] Create Purchase Line of Type Item.
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandInt(3));
@@ -2116,7 +2123,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
     begin
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
-            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CopyStr(CompanyName(), 1, 30));
         LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, LibraryPurchase.CreateVendorNo());
         CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
         PurchaseHeader."Vendor Bank Account Code" := '';
@@ -2538,8 +2545,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         PurchaseLine: Record "Purchase Line";
     begin
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseLine."Document Type"::Order, VendorNo);
-        PurchaseHeader.Validate("Vendor Bank Acc. Code", VendorBankAccNo);
-        PurchaseHeader.Modify(true);
+        UpdatePurchaseHeaderVendorBankAccCode(PurchaseHeader, VendorBankAccNo);
         LibraryPurchase.CreatePurchaseLine(
           PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
           LibraryERM.CreateGLAccountWithPurchSetup(), LibraryRandom.RandInt(10));
@@ -2727,7 +2733,11 @@ codeunit 144072 "ERM Miscellaneous ES"
 
     local procedure UpdatePurchaseHeaderVendorBankAccCode(var PurchaseHeader: Record "Purchase Header"; VendorBankAccCode: Code[20])
     begin
+#if not CLEAN30
         PurchaseHeader.Validate("Vendor Bank Acc. Code", VendorBankAccCode);
+#else
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccCode);
+#endif
         PurchaseHeader.Modify(true);
     end;
 
@@ -2912,7 +2922,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         Assert.RecordCount(GenJournalLine, 2);
         // prepayment and invoice
         DummyPurchInvHeader.SetRange("Buy-from Vendor No.", VendorNo);
+#if not CLEAN30
         DummyPurchInvHeader.SetRange("Vendor Bank Acc. Code", ExpectedDocBankAcc);
+#else
+        DummyPurchInvHeader.SetRange("Vendor Bank Account Code", ExpectedDocBankAcc);
+#endif
         Assert.RecordCount(DummyPurchInvHeader, 2);
         // prepayment and invoice
         DummyVendorLedgerEntry.SetRange("Vendor No.", VendorNo);

@@ -882,7 +882,7 @@ codeunit 144055 "UT TAB Telebank"
 
         // [GIVEN] All three records contain BANK2 only in the Dutch field.
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
-            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CopyStr(CompanyName(), 1, 30));
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
         CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
         PurchaseHeader."Vendor Bank Account Code" := '';

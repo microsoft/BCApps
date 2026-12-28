@@ -1055,7 +1055,6 @@ report 393 "Suggest Vendor Payments"
     local procedure InsertGenJournalLine()
     var
         Vendor: Record Vendor;
-        VendLedgEntry3: Record "Vendor Ledger Entry";
         ElectPmtsManagement: Codeunit "Elect. Pmts Management";
         IsHandled: Boolean;	
     begin
@@ -1120,14 +1119,7 @@ report 393 "Suggest Vendor Payments"
             ElectPmtsManagement.GetTransferType(GenJnlLine."Account No.", GenJnlLine.Amount, GenJnlLine."Transfer Type", false);
         GenJnlLine."Applies-to Doc. Type" := TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type";
         GenJnlLine."Applies-to Doc. No." := TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. No.";
-        if VendLedgEntry3.Get(TempVendorPaymentBuffer."Vendor Ledg. Entry No.") then begin
-            GenJnlLine."Applies-to Bill No." := VendLedgEntry3."Bill No.";
-#if not CLEAN30
-            if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
-                if VendLedgEntry3."Recipient Bank Account" <> '' then
-                    GenJnlLine."Recipient Bank Account" := VendLedgEntry3."Recipient Bank Account";
-#endif
-        end;
+        CopyAppliedVendorEntryDetails();
         GenJnlLine."Applies-to Invoice Id" := TempVendorPaymentBuffer."Ledg. Entry System Id";
         GenJnlLine."Payment Method Code" := TempVendorPaymentBuffer."Payment Method Code";
         GenJnlLine."Remit-to Code" := TempVendorPaymentBuffer."Remit-to Code";
@@ -1138,6 +1130,21 @@ report 393 "Suggest Vendor Payments"
         UpdateDimensions(GenJnlLine);
         GenJnlLine.Insert();
         GenJnlLineInserted := true;
+    end;
+
+    local procedure CopyAppliedVendorEntryDetails()
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        if not VendorLedgerEntry.Get(TempVendorPaymentBuffer."Vendor Ledg. Entry No.") then
+            exit;
+
+        GenJnlLine."Applies-to Bill No." := VendorLedgerEntry."Bill No.";
+#if not CLEAN30
+        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+            if VendorLedgerEntry."Recipient Bank Account" <> '' then
+                GenJnlLine."Recipient Bank Account" := VendorLedgerEntry."Recipient Bank Account";
+#endif
     end;
 
     local procedure CanReusePaymentDocumentNo(): Boolean

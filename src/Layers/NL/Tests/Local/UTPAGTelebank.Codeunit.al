@@ -238,10 +238,15 @@ codeunit 144036 "UT PAG Telebank"
         VendorBankAccountCode := CreateVendorBankAccountByPage(Vendor."No.");
 
         // Exercise: Lookup through VendorBankAccountListPageHandler on Purchase Quote Page.
+#if not CLEAN30
         PurchaseQuote."Bank Account Code".Lookup();
 
         // Verify: Verify Bank Account Code on Purchase Quote Page.
         PurchaseQuote."Bank Account Code".AssertEquals(VendorBankAccountCode);
+#else
+        PurchaseQuote."Vendor Bank Account Code".Lookup();
+        PurchaseQuote."Vendor Bank Account Code".AssertEquals(VendorBankAccountCode);
+#endif
         PurchaseQuote.Close();
     end;
 
@@ -262,10 +267,15 @@ codeunit 144036 "UT PAG Telebank"
         VendorBankAccountCode := CreateVendorBankAccountByPage(Vendor."No.");
 
         // Exercise: Lookup through VendorBankAccountListPageHandler on Purchase Order Page.
+#if not CLEAN30
         PurchaseOrder."Bank Account Code".Lookup();
 
         // Verify: Verify Bank Account Code on Purchase Order Page.
         PurchaseOrder."Bank Account Code".AssertEquals(VendorBankAccountCode);
+#else
+        PurchaseOrder."Vendor Bank Account Code".Lookup();
+        PurchaseOrder."Vendor Bank Account Code".AssertEquals(VendorBankAccountCode);
+#endif
         PurchaseOrder.Close();
     end;
 
@@ -287,10 +297,15 @@ codeunit 144036 "UT PAG Telebank"
         VendorBankAccountCode := CreateVendorBankAccountByPage(Vendor."No.");
 
         // Exercise: Lookup through VendorBankAccountListPageHandler on Purchase Return Order Page.
+#if not CLEAN30
         PurchaseReturnOrder."Bank Account Code".Lookup();
 
         // Verify: Verify Bank Account Code on Purchase Return Order Page.
         PurchaseReturnOrder."Bank Account Code".AssertEquals(VendorBankAccountCode);
+#else
+        PurchaseReturnOrder."Vendor Bank Account Code".Lookup();
+        PurchaseReturnOrder."Vendor Bank Account Code".AssertEquals(VendorBankAccountCode);
+#endif
         PurchaseReturnOrder.Close();
     end;
 
@@ -311,10 +326,15 @@ codeunit 144036 "UT PAG Telebank"
         VendorBankAccountCode := CreateVendorBankAccountByPage(Vendor."No.");
 
         // Exercise: Lookup through VendorBankAccountListPageHandler on Purchase Invoice Page.
+#if not CLEAN30
         PurchaseInvoice."Bank Account Code".Lookup();
 
         // Verify: Verify Bank Account Code on Purchase Invoice Page.
         PurchaseInvoice."Bank Account Code".AssertEquals(VendorBankAccountCode);
+#else
+        PurchaseInvoice."Vendor Bank Account Code".Lookup();
+        PurchaseInvoice."Vendor Bank Account Code".AssertEquals(VendorBankAccountCode);
+#endif
         PurchaseInvoice.Close();
     end;
 
@@ -335,10 +355,15 @@ codeunit 144036 "UT PAG Telebank"
         VendorBankAccountCode := CreateVendorBankAccountByPage(Vendor."No.");
 
         // Exercise: Lookup through VendorBankAccountListPageHandler on Purchase Credit Memo Page.
+#if not CLEAN30
         PurchaseCreditMemo."Bank Account Code".Lookup();
 
         // Verify: Verify Bank Account Code on Purchase Credit Memo Page.
         PurchaseCreditMemo."Bank Account Code".AssertEquals(VendorBankAccountCode);
+#else
+        PurchaseCreditMemo."Vendor Bank Account Code".Lookup();
+        PurchaseCreditMemo."Vendor Bank Account Code".AssertEquals(VendorBankAccountCode);
+#endif
         PurchaseCreditMemo.Close();
     end;
 

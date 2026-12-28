@@ -1532,7 +1532,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
     begin
         if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
-            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CompanyName());
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CopyStr(CompanyName(), 1, 30));
     end;
 
     local procedure Initialize()
@@ -1960,8 +1960,10 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     local procedure VerifyRemittanceLine(var LibraryReportDataset: Codeunit "Library - Report Dataset"; DocumentNo: Code[20]; Amount: Decimal)
+    var
+        RemittanceLineXPathTok: Label 'Column[@name="DocNo_GenJnlLine" and text()="%1"]/..', Locked = true;
     begin
-        LibraryReportDataset.SetXmlNodeList(StrSubstNo('Column[@name="DocNo_GenJnlLine" and text()="%1"]/..', DocumentNo));
+        LibraryReportDataset.SetXmlNodeList(StrSubstNo(RemittanceLineXPathTok, DocumentNo));
         LibraryReportDataset.AssertElementWithValueExists('Amt_GenJournalLine', Amount);
     end;
 
