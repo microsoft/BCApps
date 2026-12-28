@@ -40,6 +40,16 @@ table 10523 "GovTalk Setup"
         field(4; Endpoint; Text[250])
         {
             Caption = 'Endpoint';
+#if not CLEAN27
+
+            trigger OnValidate()
+            var
+                GovTalkSetupMgt: Codeunit "GovTalk Setup";
+            begin
+                if Endpoint <> '' then
+                    GovTalkSetupMgt.CheckEndpoint(Endpoint);
+            end;
+#endif
         }
         field(5; "Vendor ID"; Guid)
         {
