@@ -12,7 +12,7 @@ codeunit 7794 "Copilot Chat Settings Audit"
 
     var
         SettingsChangedMsg: Label 'Copilot settings changed.', Locked = true;
-        SettingsAuditMsg: Label 'Copilot settings %1. Scope: %2. Actor: %3.', Locked = true;
+        SettingsAuditMsg: Label 'Copilot settings %1. Scope: %2. Actor: %3.', Comment = '%1 = operation, %2 = settings scope, %3 = actor user security ID', Locked = true;
 
     [EventSubscriber(ObjectType::Table, Database::"Copilot Chat Env. Setting", 'OnAfterInsertEvent', '', false, false)]
     local procedure EnvironmentInserted(var Rec: Record "Copilot Chat Env. Setting"; RunTrigger: Boolean)

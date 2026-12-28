@@ -13,6 +13,7 @@ using System.TestLibraries.Utilities;
 
 codeunit 132694 "Copilot Chat Settings Test"
 {
+    // [FEATURE] [Copilot Chat Settings]
     Subtype = Test;
     TestPermissions = Disabled;
 
@@ -42,6 +43,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         DeleteAsk: Integer;
         DeleteProceed: Integer;
         DeleteBlocked: Integer;
+        NotificationMessages: List of [Text];
 
     [Test]
     procedure AuditIncludesActorTargetsAndPreviousAndNewSettings()
@@ -53,11 +55,16 @@ codeunit 132694 "Copilot Chat Settings Test"
         PreviousTarget: Guid;
         Target: Guid;
     begin
+        // [SCENARIO] Audit dimensions preserve the actor, override owners and previous and new settings.
+        // [GIVEN] A settings change that moves an override to another user and changes each setting.
         PreviousTarget := CreateGuid();
         Target := CreateGuid();
 
-        Dimensions := CopilotSettingsTestLibrary.GetCopilotChatAuditDimensions(PreviousTarget, Target, true, false, false, true, 0, 2);
+        // [WHEN] The audit dimensions are built.
+        Dimensions := CopilotSettingsTestLibrary.GetCopilotChatAuditDimensions(PreviousTarget, Target, true, false, false, true,
+            Enum::"Copilot Chat Pause Behavior"::"Always Ask".AsInteger(), Enum::"Copilot Chat Pause Behavior"::Blocked.AsInteger());
 
+        // [THEN] The event identifies the actor and both targets, with the before and after settings.
         LibraryAssert.AreEqual(Format(UserSecurityId(), 0, 9), Dimensions.Get('actorUserSecurityId'), 'Audit must identify the actor.');
         LibraryAssert.AreEqual(Format(PreviousTarget, 0, 9), Dimensions.Get('previousTarget'), 'Audit must preserve the previous override owner.');
         LibraryAssert.AreEqual(Format(Target, 0, 9), Dimensions.Get('target'), 'Audit must identify the new override owner.');
@@ -72,9 +79,9 @@ codeunit 132694 "Copilot Chat Settings Test"
         NewSettings.Get('businessSkills', Value);
         LibraryAssert.IsTrue(Value.AsValue().AsBoolean(), 'Audit must include the new Business Skills value.');
         PreviousSettings.Get('deleteRecords', Value);
-        LibraryAssert.AreEqual(0, Value.AsValue().AsInteger(), 'Audit must preserve the previous Delete behavior.');
+        LibraryAssert.AreEqual(Enum::"Copilot Chat Pause Behavior"::"Always Ask".AsInteger(), Value.AsValue().AsInteger(), 'Audit must preserve the previous Delete behavior.');
         NewSettings.Get('deleteRecords', Value);
-        LibraryAssert.AreEqual(2, Value.AsValue().AsInteger(), 'Audit must include the new Delete behavior.');
+        LibraryAssert.AreEqual(Enum::"Copilot Chat Pause Behavior"::Blocked.AsInteger(), Value.AsValue().AsInteger(), 'Audit must include the new Delete behavior.');
     end;
 
     [Test]
@@ -246,6 +253,7 @@ codeunit 132694 "Copilot Chat Settings Test"
     end;
 
     [Test]
+    [HandlerFunctions('SettingsNotificationHandler')]
     procedure OverviewListsOnlyUsersWithUserSettings()
     var
         CopilotChatUserSettings: TestPage "Copilot Chat User Settings";
@@ -258,6 +266,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(OtherUserSecurityId, true, false, DeleteProceed);
 
         CopilotChatUserSettings.OpenView();
+
+        // [THEN] The preview notification is shown once.
+        LibraryAssert.AreEqual(1, NotificationMessages.Count(), 'Expected one preview notification');
+        LibraryAssert.AreEqual('One or more settings affect preview features.', NotificationMessages.Get(1), 'Unexpected notification');
 
         // [THEN] The user without a user setting isn't listed
         LibraryAssert.IsFalse(FindUserLine(CopilotChatUserSettings, TestUserNameTxt), 'A user without a user setting should not be listed');
@@ -342,12 +354,13 @@ codeunit 132694 "Copilot Chat Settings Test"
     end;
 
     [Test]
-    procedure InitializeDoesNotOverwriteExistingSettings()
+    procedure InitializeCreatesMissingDefaults()
     var
-        EnvEdit, EnvBusinessSkills, UserEdit, UserBusinessSkills : Boolean;
-        EnvDeleteRecords, UserDeleteRecords : Integer;
+        EnvEdit, EnvBusinessSkills : Boolean;
+        EnvDeleteRecords: Integer;
     begin
-        // [SCENARIO] Initializing the defaults (install/upgrade) creates missing defaults and never changes existing values
+        // [SCENARIO] Initializing the defaults (install/upgrade) creates missing product defaults.
+        // [GIVEN] An environment without settings.
         Initialize();
 
         // [WHEN] The defaults are initialized in an environment without settings
@@ -357,8 +370,17 @@ codeunit 132694 "Copilot Chat Settings Test"
         LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatEnvironmentDefaults(EnvEdit, EnvBusinessSkills, EnvDeleteRecords), 'Environment defaults should be created');
         LibraryAssert.IsTrue(EnvEdit and EnvBusinessSkills, 'Edit and Business skills should be On by default');
         LibraryAssert.AreEqual(DeleteAsk, EnvDeleteRecords, 'Delete records should always pause and ask by default');
+    end;
 
+    [Test]
+    procedure InitializeDoesNotOverwriteExistingSettings()
+    var
+        EnvEdit, EnvBusinessSkills, UserEdit, UserBusinessSkills : Boolean;
+        EnvDeleteRecords, UserDeleteRecords : Integer;
+    begin
+        // [SCENARIO] Initializing the defaults (install/upgrade) preserves existing environment and user settings.
         // [GIVEN] Changed environment defaults and a user setting
+        Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, false);
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(DeleteBlocked);
         CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, DeleteProceed);
@@ -367,28 +389,65 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotSettingsTestLibrary.InitializeCopilotChatSettings();
 
         // [THEN] Nothing is changed
-        CopilotSettingsTestLibrary.GetCopilotChatEnvironmentDefaults(EnvEdit, EnvBusinessSkills, EnvDeleteRecords);
+        LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatEnvironmentDefaults(EnvEdit, EnvBusinessSkills, EnvDeleteRecords), 'Environment defaults should still exist');
         LibraryAssert.IsFalse(EnvEdit or EnvBusinessSkills, 'Environment defaults should not be changed');
         LibraryAssert.AreEqual(DeleteBlocked, EnvDeleteRecords, 'Environment default Delete records should not be changed');
-        CopilotSettingsTestLibrary.GetCopilotChatUserSetting(TestUserSecurityId, UserEdit, UserBusinessSkills, UserDeleteRecords);
+        LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatUserSetting(TestUserSecurityId, UserEdit, UserBusinessSkills, UserDeleteRecords), 'User setting should still exist');
         LibraryAssert.IsTrue(UserEdit, 'User Edit changed');
         LibraryAssert.IsFalse(UserBusinessSkills, 'User Business skills changed');
         LibraryAssert.AreEqual(DeleteProceed, UserDeleteRecords, 'User Delete records changed');
     end;
 
     [Test]
+    [HandlerFunctions('SettingsNotificationHandler')]
     procedure SettingsCanBeOpenedOutsideOnline()
     var
-        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
         CopilotChatSettings: TestPage "Copilot Chat Settings";
         CopilotChatUserSettings: TestPage "Copilot Chat User Settings";
     begin
-        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+        // [SCENARIO] Both settings pages can be viewed outside online and display the preview notification.
+        // [GIVEN] Copilot is active in an environment outside online.
+        Initialize();
 
+        // [WHEN] Both settings pages are opened.
         CopilotChatSettings.OpenView();
         CopilotChatSettings.Close();
         CopilotChatUserSettings.OpenView();
         CopilotChatUserSettings.Close();
+
+        // [THEN] Each page displays exactly one preview notification.
+        LibraryAssert.AreEqual(2, NotificationMessages.Count(), 'Expected one preview notification per page');
+        LibraryAssert.AreEqual('One or more settings affect preview features.', NotificationMessages.Get(1), 'Unexpected settings notification');
+        LibraryAssert.AreEqual('One or more settings affect preview features.', NotificationMessages.Get(2), 'Unexpected user settings notification');
+    end;
+
+    [Test]
+    [HandlerFunctions('SettingsNotificationHandler')]
+    procedure InactiveCopilotShowsExplanation()
+    var
+        CopilotChatSettings: TestPage "Copilot Chat Settings";
+    begin
+        // [SCENARIO] The settings page explains why Copilot is unavailable.
+        // [GIVEN] Copilot is inactive.
+        Initialize();
+        CopilotSettingsTestLibrary.SetCopilotChatStatus(Enum::"Copilot Status"::Inactive);
+
+        // [WHEN] The settings page is opened.
+        CopilotChatSettings.OpenView();
+        CopilotChatSettings.Close();
+
+        // [THEN] The preview notice and the inactive explanation are both displayed.
+        LibraryAssert.AreEqual(2, NotificationMessages.Count(), 'Expected preview and inactive notifications');
+        LibraryAssert.AreEqual('One or more settings affect preview features.', NotificationMessages.Get(1), 'Unexpected preview notification');
+        LibraryAssert.AreEqual('The Copilot pane will not show on this environment because Microsoft Copilot is deactivated in the Copilot & agent capabilities page.',
+            NotificationMessages.Get(2), 'Expected the inactive Copilot explanation');
+    end;
+
+    [SendNotificationHandler]
+    procedure SettingsNotificationHandler(var SettingsNotification: Notification): Boolean
+    begin
+        NotificationMessages.Add(SettingsNotification.Message);
+        exit(true);
     end;
 
     [Test]
@@ -453,9 +512,10 @@ codeunit 132694 "Copilot Chat Settings Test"
         PrivacyNotice: Codeunit "Privacy Notice";
         SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
     begin
-        DeleteAsk := 0;
-        DeleteProceed := 1;
-        DeleteBlocked := 2;
+        DeleteAsk := Enum::"Copilot Chat Pause Behavior"::"Always Ask".AsInteger();
+        DeleteProceed := Enum::"Copilot Chat Pause Behavior"::"Proceed Without Asking".AsInteger();
+        DeleteBlocked := Enum::"Copilot Chat Pause Behavior"::Blocked.AsInteger();
+        Clear(NotificationMessages);
 
         // The resolver is tested outside online, where the Copilot Chat master check doesn't depend on the service.
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);

@@ -115,6 +115,7 @@ codeunit 132934 "Copilot Settings Test Library"
         CopilotChatUserSetting.DeleteAll();
     end;
 
+    // The pause-behavior enum is internal to System Application and cannot appear in this library's public signatures.
     procedure GetCopilotChatAuditDimensions(PreviousTarget: Guid; Target: Guid; PreviousEdit: Boolean; Edit: Boolean; PreviousSkills: Boolean; Skills: Boolean; PreviousDelete: Integer; DeleteRecords: Integer): Dictionary of [Text, Text]
     var
         CopilotChatSettingsAudit: Codeunit "Copilot Chat Settings Audit";
@@ -138,7 +139,7 @@ codeunit 132934 "Copilot Settings Test Library"
         CopilotChatEnvSetting.Modify();
     end;
 
-    /// <remarks>The value is the ordinal of the "Copilot Chat Pause Behavior" enum: 0 = Always pause and ask, 1 = Proceed without asking, 2 = Blocked.</remarks>
+    /// <remarks>The value is the ordinal of the internal "Copilot Chat Pause Behavior" enum.</remarks>
     procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Integer)
     var
         CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
@@ -151,7 +152,7 @@ codeunit 132934 "Copilot Settings Test Library"
         CopilotChatEnvSetting.Modify();
     end;
 
-    /// <remarks>DeleteRecords is the ordinal of the "Copilot Chat Pause Behavior" enum: 0 = Always pause and ask, 1 = Proceed without asking, 2 = Blocked.</remarks>
+    /// <remarks>DeleteRecords is the ordinal of the internal "Copilot Chat Pause Behavior" enum.</remarks>
     procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Edit: Boolean; BusinessSkills: Boolean; DeleteRecords: Integer)
     var
         CopilotChatUserSetting: Record "Copilot Chat User Setting";

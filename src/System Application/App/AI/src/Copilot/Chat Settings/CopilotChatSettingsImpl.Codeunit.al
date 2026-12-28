@@ -18,7 +18,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    // Only indirect read is granted here. Writes require the caller's own permissions (Copilot Chat - Admin permission set).
+    // Only indirect read is granted here. Writes require the caller's own permissions.
     Permissions = tabledata "Copilot Chat Env. Setting" = r,
                   tabledata "Copilot Chat User Setting" = r,
                   tabledata User = r;
@@ -45,7 +45,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
         UserSettingExistsErr: Label 'The user %1 already has settings. Change the existing line instead.', Comment = '%1 - the user name';
         NotSaaSErr: Label 'Microsoft Copilot settings are only available in Business Central online.';
         AgentSessionErr: Label 'Agents cannot change Microsoft Copilot settings.';
-        NoPermissionErr: Label 'You do not have permission to manage Microsoft Copilot settings. Ask your administrator to assign you the COPILOT CHAT - ADMIN permission set.';
+        NoPermissionErr: Label 'You do not have permission to manage Microsoft Copilot settings. Ask your administrator to grant you access.';
         ChatNotActiveErr: Label 'Microsoft Copilot is deactivated in this environment. Microsoft Copilot settings can''t be changed while Microsoft Copilot is deactivated.';
         PreviewFeaturesMsg: Label 'One or more settings affect preview features.';
         SupplementalTermsLbl: Label 'Supplemental terms of use';
