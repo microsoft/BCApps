@@ -6,11 +6,11 @@ namespace Microsoft.Purchases.Test;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
@@ -21,9 +21,11 @@ using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Upgrade;
 using Microsoft.Utilities;
+using System.Environment;
 using System.TestLibraries.Upgrade;
 using System.TestLibraries.Utilities;
 using System.Upgrade;
+using System.Utilities;
 
 codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 {
@@ -1025,8 +1027,9 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure SEPAExportUsesEntryAccount()
     var
         GenJournalLine: Record "Gen. Journal Line";
-        TempPaymentExportData: Record "Payment Export Data" temporary;
-        SEPACTFillExportBuffer: Codeunit "SEPA CT-Fill Export Buffer";
+        TempBlob: Codeunit "Temp Blob";
+        LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        PaymentStream: OutStream;
         VendorNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
@@ -1037,14 +1040,13 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         SetVendorIBAN(VendorNo, 'BANK2', 'GB82WEST12345698765432');
         SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, CreateSEPABankAccount());
 
-        SEPACTFillExportBuffer.FillExportBuffer(GenJournalLine, TempPaymentExportData);
+        TempBlob.CreateOutStream(PaymentStream);
+        XmlPort.Export(XmlPort::"SEPA CT pain.001.001.03", PaymentStream, GenJournalLine);
 
-        Assert.RecordCount(TempPaymentExportData, 2);
-        VerifyPayment(GenJournalLine, 'BANK2', 1000);
-        TempPaymentExportData.SetRange("Document No.", GenJournalLine."Document No.");
-        TempPaymentExportData.FindFirst();
-        TempPaymentExportData.TestField(Amount, 1000);
-        TempPaymentExportData.TestField("Recipient Bank Acc. No.", 'GB82WEST12345698765432');
+        LibraryXPathXMLReader.InitializeXml(TempBlob, 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.03');
+        LibraryXPathXMLReader.VerifyXmlNodeCountByXPath('//ns:CdtTrfTxInf', 2);
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//ns:CdtTrfTxInf[ns:Amt/ns:InstdAmt=1000]/ns:CdtrAcct/ns:Id/ns:IBAN', 'GB82WEST12345698765432');
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//ns:CdtTrfTxInf[ns:Amt/ns:InstdAmt=500]/ns:CdtrAcct/ns:Id/ns:IBAN', 'DE89370400440532013000');
     end;
 
     [Test]
@@ -1240,6 +1242,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure KeyOffApplicationUnchanged()
     var
         GenJournalLine: Record "Gen. Journal Line";
+        EnvironmentInformation: Codeunit "Environment Information";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] With the feature off, W1 manual application leaves the preferred account unchanged.
@@ -1249,8 +1252,11 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [WHEN] Apply the payment to an invoice with BANK2.
         ApplyPaymentToInvoice(GenJournalLine);
 
-        // [THEN] BANK1 remains on the line.
-        Assert.AreEqual('BANK1', GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+        // [THEN] Only ES and NL already take the account from the applied entry.
+        if EnvironmentInformation.GetApplicationFamily() in ['ES', 'NL'] then
+            GenJournalLine.TestField("Recipient Bank Account", 'BANK2')
+        else
+            GenJournalLine.TestField("Recipient Bank Account", 'BANK1');
     end;
 #endif
 
@@ -1466,24 +1472,34 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure UpgradeUpdateDataSetsTagNoData()
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        EnvironmentInformation: Codeunit "Environment Information";
         VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
         UpgradeTag: Codeunit "Upgrade Tag";
         UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        ExpectedDefault: Enum "Default Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 665597] W1 has no local fields to copy but completes the data update.
+        // [SCENARIO 665597] The data update sets the country default even without local accounts to migrate.
         Initialize();
 
         // [GIVEN] The company has not run this update.
         RemoveVendorBankAccountUpgradeTag();
+        case EnvironmentInformation.GetApplicationFamily() of
+            'ES', 'NL':
+                ExpectedDefault := ExpectedDefault::"Preferred Account";
+            'IT':
+                ExpectedDefault := ExpectedDefault::"Preferred or First Account";
+            else
+                ExpectedDefault := ExpectedDefault::Blank;
+        end;
 
         // [WHEN] Run the data update.
         VendorBankAccUpgrade.UpdateData();
 
-        // [THEN] The company is tagged and W1 leaves the document account blank by default.
+        // [THEN] The company is tagged and the setup has the expected default.
         Assert.IsTrue(UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()), 'Missing company upgrade tag.');
         PurchasesPayablesSetup.Get();
-        Assert.AreEqual("Default Vendor Bank Account"::Blank, PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+        PurchasesPayablesSetup.TestField("Default Vendor Bank Account", ExpectedDefault);
     end;
 
     [Test]
@@ -1560,17 +1576,30 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     var
         GLAccount: Record "G/L Account";
         PurchaseLine: Record "Purchase Line";
+        EnvironmentInformation: Codeunit "Environment Information";
+        PurchaseHeaderRef: RecordRef;
         VendorNo: Code[20];
+        PrepaymentTotal: Decimal;
     begin
         LibraryPurchase.CreatePrepaymentVATSetup(GLAccount, PurchaseLine."VAT Calculation Type"::"Normal VAT");
         VendorNo := LibraryPurchase.CreateVendorWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
         CreateVendorBankAccount(VendorNo, 'BANK2');
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, VendorNo);
         PurchaseHeader.Validate("Prepayment %", 100);
+        PurchaseHeader.Validate("Prepayment Due Date", PurchaseHeader."Posting Date");
         PurchaseHeader.Modify(true);
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
         PurchaseLine.Validate("Direct Unit Cost", 100);
         PurchaseLine.Modify(true);
+        if EnvironmentInformation.GetApplicationFamily() = 'IT' then begin
+            // Italy requires the VAT-inclusive prepayment in the local Check Total field.
+            PrepaymentTotal := PurchaseLine."Prepmt. Line Amount";
+            if not PurchaseHeader."Prices Including VAT" then
+                PrepaymentTotal := Round(PrepaymentTotal * (1 + PurchaseLine."Prepayment VAT %" / 100));
+            PurchaseHeaderRef.GetTable(PurchaseHeader);
+            PurchaseHeaderRef.Field(12103).Validate(PrepaymentTotal);
+            PurchaseHeaderRef.SetTable(PurchaseHeader);
+        end;
     end;
 
     local procedure CreateVendorBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
@@ -1591,11 +1620,15 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     local procedure CreateVendorWithPreferredAccount(AccountCode: Code[20]): Code[20]
     var
         Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        LibraryPaymentExport: Codeunit "Library - Payment Export";
     begin
-        LibraryPurchase.CreateVendor(Vendor);
-        CreateVendorBankAccount(Vendor."No.", AccountCode);
-        Vendor.Validate("Preferred Bank Account Code", AccountCode);
-        Vendor.Modify(true);
+        // The export library also sets the local prerequisites for electronic payments.
+        LibraryPaymentExport.CreateVendorWithBankAccount(Vendor);
+        VendorBankAccount.Get(Vendor."No.", Vendor."Preferred Bank Account Code");
+        VendorBankAccount.Rename(Vendor."No.", AccountCode);
+        Vendor.Get(Vendor."No.");
+        Vendor.TestField("Preferred Bank Account Code", AccountCode);
         exit(Vendor."No.");
     end;
 
@@ -1653,6 +1686,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     local procedure PostVendorEntry(VendorNo: Code[20]; ExternalDocumentNo: Code[35]; PaymentAmount: Decimal; AccountCode: Code[20]; CurrencyCode: Code[10])
     var
         GenJournalLine: Record "Gen. Journal Line";
+        PaymentTerms: Record "Payment Terms";
         LibraryJournals: Codeunit "Library - Journals";
         DocumentType: Enum "Gen. Journal Document Type";
     begin
@@ -1662,7 +1696,8 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
             DocumentType := DocumentType::Invoice;
         LibraryJournals.CreateGenJournalLineWithBatch(GenJournalLine, DocumentType, GenJournalLine."Account Type"::Vendor, VendorNo, -PaymentAmount);
         GenJournalLine.Validate("External Document No.", ExternalDocumentNo);
-        GenJournalLine.Validate("Payment Terms Code", '');
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        GenJournalLine.Validate("Payment Terms Code", PaymentTerms.Code);
         GenJournalLine.Validate("Due Date", WorkDate());
         GenJournalLine.Validate("Currency Code", CurrencyCode);
         GenJournalLine.Validate("Recipient Bank Account", AccountCode);

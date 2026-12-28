@@ -25,6 +25,7 @@ codeunit 144127 "ERM  Miscellaneous"
         Assert: Codeunit Assert;
         LibraryJob: Codeunit "Library - Job";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -514,6 +515,82 @@ codeunit 144127 "ERM  Miscellaneous"
 
         // [THEN] Verify Document Date updated successfully
         Assert.AreEqual(FutureDate, SalesHeader."Document Date", DocumentDateErr);
+    end;
+
+    [Test]
+    procedure KeyOnNewInvoiceGetsCountryDefaultIT()
+    var
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] New invoices in IT use the first account by code when no preference is set.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] The country default and a vendor V with two accounts.
+        LibrarySetupStorage.SavePurchasesSetup();
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Default Vendor Bank Account", VendorBankAccountMgt.GetCountryDefaultVendorBankAccount());
+        PurchasesPayablesSetup.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        CreateInvoiceBankAccount(Vendor."No.", 'BANK2');
+        CreateInvoiceBankAccount(Vendor."No.", 'BANK1');
+        Vendor.Validate("Preferred Bank Account Code", '');
+        Vendor.Modify(true);
+
+        // [WHEN] Create a new invoice for V.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+
+        // [THEN] The W1 field preserves the country-specific choice.
+        Assert.AreEqual('BANK1', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.FieldCaption("Vendor Bank Account Code"));
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure KeyOnPostUsesW1FieldIT()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The selected W1 account takes precedence over the IT account on posting.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] The invoice selects BANK2 even though the legacy field contains BANK1.
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, LibraryPurchase.CreateVendorNo());
+#if not CLEAN30
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK1');
+#pragma warning disable AL0432
+        PurchaseHeader.Validate("Bank Account", 'BANK1');
+#pragma warning restore AL0432
+#endif
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader.Validate("Vendor Bank Account Code", 'BANK2');
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Post the invoice.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+
+        // [THEN] The linked entry uses BANK2.
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.FieldCaption("Recipient Bank Account"));
     end;
 
 #if not CLEAN30
