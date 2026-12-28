@@ -14,7 +14,7 @@ page 5223 "Human Resource Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Human Resource Comments';
     AboutText = 'View comments recorded for employees and related human resources information, such as alternative addresses, qualifications, relatives, absences, and miscellaneous articles.';
     SourceTable = "Human Resource Comment Line";
 

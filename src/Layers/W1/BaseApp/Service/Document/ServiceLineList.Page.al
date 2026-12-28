@@ -12,7 +12,7 @@ page 5904 "Service Line List"
     DataCaptionFields = "Fault Reason Code";
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Service Line List';
+    AboutTitle = 'About Service Lines';
     AboutText = 'View the lines on service documents, including the items, resources, and costs used, and open the related service document.';
     SourceTable = "Service Line";
 

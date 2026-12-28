@@ -14,7 +14,7 @@ page 426 "Vendor Bank Account List"
     DataCaptionFields = "Vendor No.";
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Vendor Bank Account List';
+    AboutTitle = 'About Vendor Bank Accounts';
     AboutText = 'View the bank accounts set up for vendors, including bank account number, IBAN, SWIFT code, currency, and contact details, and request approval of bank account changes.';
     SourceTable = "Vendor Bank Account";
 

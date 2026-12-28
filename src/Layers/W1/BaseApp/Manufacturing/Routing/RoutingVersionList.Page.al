@@ -11,7 +11,7 @@ page 99000808 "Routing Version List"
     DataCaptionFields = "Routing No.";
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Routing Version List';
+    AboutTitle = 'About Routing Versions';
     AboutText = 'View the versions of a routing, including their type, status, and starting dates.';
     SourceTable = "Routing Version";
 

@@ -11,7 +11,7 @@ page 5235 "HR Confidential Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About HR Confidential Comments';
     AboutText = 'View comments recorded for confidential information about employees.';
     SourceTable = "HR Confidential Comment Line";
 

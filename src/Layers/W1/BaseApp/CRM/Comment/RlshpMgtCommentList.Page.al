@@ -10,7 +10,7 @@ page 5118 "Rlshp. Mgt. Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Rlshp. Mgt. Comment List';
+    AboutTitle = 'About Relationship Management Comments';
     AboutText = 'View comments recorded in relationship management for contacts, campaigns, to-dos, web sources, sales cycles, and opportunities.';
     SourceTable = "Rlshp. Mgt. Comment Line";
 

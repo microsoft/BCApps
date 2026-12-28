@@ -12,7 +12,7 @@ page 99000796 "Routing Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Routing Comments';
     AboutText = 'View comments for routing operations.';
     SourceTable = "Routing Comment Line";
 

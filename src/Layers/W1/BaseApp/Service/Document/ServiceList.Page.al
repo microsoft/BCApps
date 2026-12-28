@@ -12,7 +12,7 @@ page 5901 "Service List"
     DataCaptionFields = "Document Type", "No.";
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Service List';
+    AboutTitle = 'About Service Documents';
     AboutText = 'View service documents, such as service orders and quotes, including status, customer, response date and time, and priority.';
     SourceTable = "Service Header";
 

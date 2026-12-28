@@ -9,7 +9,7 @@ page 275 "Job Journal Template List"
     Caption = 'Project Journal Template List';
     Editable = false;
     PageType = List;
-    AboutTitle = 'About Project Journal Template List';
+    AboutTitle = 'About Project Journal Templates';
     AboutText = 'View project journal templates that define the journal page, source code, reason code, and test and posting reports used when posting project journals.';
     SourceTable = "Job Journal Template";
 

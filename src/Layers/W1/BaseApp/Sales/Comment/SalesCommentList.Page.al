@@ -14,7 +14,7 @@ page 69 "Sales Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Sales Comments';
     AboutText = 'View comments on sales documents, such as quotes, orders, invoices, credit memos, shipments, and posted sales documents, including the date and text of each comment.';
     SourceTable = "Sales Comment Line";
 

@@ -13,7 +13,7 @@ page 904 "Assembly List"
     Editable = false;
     LinksAllowed = true;
     PageType = List;
-    AboutTitle = 'About Assembly List';
+    AboutTitle = 'About Assembly Documents';
     AboutText = 'View assembly orders, quotes, and blanket orders, including the items, quantities, due dates, locations, and bins, and open the related document, reservation entries, or item tracking lines.';
     SourceTable = "Assembly Header";
 

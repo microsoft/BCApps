@@ -11,7 +11,7 @@ page 99000841 "Prod. Order Rtng. Cmt. List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
-    AboutTitle = 'About Comment List';
+    AboutTitle = 'About Production Order Routing Comments';
     AboutText = 'View comments for production order routing lines.';
     SourceTable = "Prod. Order Rtng Comment Line";
 

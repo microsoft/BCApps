@@ -13,7 +13,7 @@ page 5702 "Stockkeeping Unit Comment List"
     LinksAllowed = false;
     MultipleNewLines = true;
     PageType = List;
-    AboutTitle = 'About Stockkeeping Unit Comment List';
+    AboutTitle = 'About Stockkeeping Unit Comments';
     AboutText = 'View comments entered for stockkeeping units, by item, variant, and location.';
     SourceTable = "Stockkeeping Unit Comment Line";
 
