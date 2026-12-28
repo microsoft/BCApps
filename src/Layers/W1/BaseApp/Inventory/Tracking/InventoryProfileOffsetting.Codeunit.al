@@ -824,6 +824,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
 
         InventoryProfile.SetRange("Variant Code", TempSKU."Variant Code");
         InventoryProfile.SetRange("Location Code", TempSKU."Location Code");
+        OnFindNextSKUOnAfterSetFilters(TempSKU, InventoryProfile);
         InventoryProfile.FindLast();
         InventoryProfile.SetRange("Variant Code");
         InventoryProfile.SetRange("Location Code");
@@ -5484,6 +5485,11 @@ codeunit 99000854 "Inventory Profile Offsetting"
 
     [IntegrationEvent(false, false)]
     local procedure OnFindNextSKUOnAfterAssignTempSKU(var TempSKU: Record "Stockkeeping Unit" temporary; var InventoryProfile: Record "Inventory Profile")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnFindNextSKUOnAfterSetFilters(var TempStockkeepingUnit: Record "Stockkeeping Unit" temporary; var InventoryProfile: Record "Inventory Profile")
     begin
     end;
 
