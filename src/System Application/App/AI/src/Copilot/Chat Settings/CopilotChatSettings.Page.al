@@ -24,6 +24,8 @@ page 7790 "Copilot Chat Settings"
     DeleteAllowed = false;
     DataCaptionExpression = '';
     Extensible = false;
+    InherentEntitlements = X;
+    InherentPermissions = X;
 
     layout
     {

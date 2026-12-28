@@ -22,6 +22,8 @@ page 7791 "Copilot Chat User Settings"
     SourceTable = "Copilot Chat User Setting";
     DelayedInsert = true;
     Extensible = false;
+    InherentEntitlements = X;
+    InherentPermissions = X;
 
     layout
     {
