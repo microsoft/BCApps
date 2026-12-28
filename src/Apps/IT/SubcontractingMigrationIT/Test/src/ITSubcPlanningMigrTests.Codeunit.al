@@ -21,6 +21,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Warehouse.Structure;
 
+// [FEATURE] [Subcontracting] [Italy] Migration of component supply methods and planning worksheets
 codeunit 149959 "IT Subc. Planning Migr. Tests"
 {
     Subtype = Test;

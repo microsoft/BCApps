@@ -28,6 +28,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Utilities;
 using System.Environment.Configuration;
 
+// [FEATURE] [Subcontracting] [Italy] Migration of legacy orders and posted history
 codeunit 149957 "IT Subc. History Migr. Tests"
 {
     Subtype = Test;

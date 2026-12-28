@@ -33,6 +33,7 @@ using Microsoft.Warehouse.Request;
 using System.Reflection;
 using System.TestLibraries.Utilities;
 
+// [FEATURE] [Subcontracting] [Italy] WIP provenance and posting after migration
 codeunit 149958 "IT Subc. WIP Provenance Tests"
 {
     Subtype = Test;
