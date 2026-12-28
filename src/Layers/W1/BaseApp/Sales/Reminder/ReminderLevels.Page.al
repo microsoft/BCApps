@@ -15,8 +15,6 @@ page 432 "Reminder Levels"
     Caption = 'Reminder Levels';
     DataCaptionFields = "Reminder Terms Code";
     PageType = List;
-    AboutTitle = 'About Reminder Levels';
-    AboutText = 'Set up the levels of reminder terms that define grace periods, due date calculation, interest, and additional fees for each reminder level, and access beginning and ending texts and currency-specific fees.';
     SourceTable = "Reminder Level";
     ObsoleteState = Pending;
     ObsoleteReason = 'Use page 1896 "Reminder Level Setup" instead.';

@@ -16,8 +16,6 @@ page 433 "Reminder Text"
     DelayedInsert = true;
     MultipleNewLines = true;
     PageType = List;
-    AboutTitle = 'About Reminder Text';
-    AboutText = 'Define the beginning and ending text lines that are printed on reminders for each reminder terms code and reminder level.';
     SaveValues = true;
     SourceTable = "Reminder Text";
     ObsoleteState = Pending;
