@@ -540,8 +540,6 @@ codeunit 1140 "OAuth 2.0 Mgt."
         else
             Status := ActivityLog.Status::Failed;
 
-        if MaskContent and not Result and (ResponseJson <> '') then
-            ActivityMessage := GetHttpErrorWithoutDetails(ResponseJson);
         ActivityLog.LogActivity(OAuth20Setup.RecordId(), Status, Context, ActivityDescription, ActivityMessage);
         if RequestJObject.ReadFrom(MaskHeaders(Body)) then begin
             if MaskContent then
