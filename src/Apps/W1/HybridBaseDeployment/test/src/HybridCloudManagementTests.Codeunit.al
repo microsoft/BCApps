@@ -548,6 +548,49 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
+    procedure TestProtectedInsertCheckResumesAfterOverride()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        // [SCENARIO] The OnPrem override permits only the fixture insert.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus.Delete();
+
+        // [GIVEN] An enabled protected fixture was inserted through the regular AL record interface.
+        LibraryHybridManagement.InsertEnabledProtectedStatus(IntelligentCloudStatus);
+        Assert.IsTrue(IntelligentCloudStatus."Replicate Data", 'The recovery fixture must have replication enabled.');
+        IntelligentCloudStatus.Delete();
+        Commit();
+
+        // [WHEN] Another enabled protected status is inserted without an override.
+        asserterror IntelligentCloudStatus.Insert(false);
+
+        // [THEN] Normal insertion validation has resumed.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestProtectedInsertCheckResumesAfterFailedOverride()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
+    begin
+        // [SCENARIO] A failed insertion does not leave the OnPrem override enabled.
+        InitializeProtectedSystemTable(IntelligentCloudStatus);
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        // [GIVEN] An overridden insert fails because the status key already exists.
+        CloudMigReplicateDataMgt.SkipNextIntelligentCloudStatusInsertCheck();
+        Assert.IsFalse(IntelligentCloudStatus.Insert(false), 'The override must not bypass the duplicate-key constraint.');
+
+        // [WHEN] The enabled protected row is inserted again without an override.
+        asserterror IntelligentCloudStatus.Insert(false);
+
+        // [THEN] The validation error occurs before the duplicate-key error.
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
     procedure TestExcludedProtectedStatusInsertAllowed()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";

@@ -14,6 +14,7 @@ using System.Text;
 
 codeunit 40021 "Cloud Mig. Replicate Data Mgt."
 {
+    SingleInstance = true;
     Permissions = tabledata "Intelligent Cloud Status" = rmid;
 
     internal procedure CanChangeIntelligentCloudStatus(TableID: Integer; var IsObsolete: Boolean): Boolean
@@ -31,9 +32,23 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
         exit(true);
     end;
 
+    /// <summary>
+    /// Skips the next migration-status insertion check in the current company and session.
+    /// </summary>
+    [Scope('OnPrem')]
+    internal procedure SkipNextIntelligentCloudStatusInsertCheck()
+    begin
+        SkipNextInsertCheck := true;
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnBeforeInsertEvent, '', false, false)]
     local procedure CheckInsertedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
     begin
+        if SkipNextInsertCheck then begin
+            SkipNextInsertCheck := false;
+            exit;
+        end;
+
         if Rec.IsTemporary() or not Rec."Replicate Data" then
             exit;
 
@@ -649,6 +664,7 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
     end;
 
     var
+        SkipNextInsertCheck: Boolean;
         TableIdentityCannotBeChangedErr: Label 'The table ID for migration table %1 does not match its stored table ID %2.', Comment = '%1 - SQL table name, %2 - Table ID stored for that name';
         TableReplicationPropertiesCannotBeChangedErr: Label 'The replication properties of the table %1 cannot be changed because it is internal. Changing the replication of the sensitive tables is not allowed.', Comment = '%1 - Table name, e.g. CRONUS International Ltd_$Activity Step$437dbf0e-84ff-417a-965d-ed2bb9650972';
         TablesReplicationPropertiesCannotBeChangedErr: Label 'The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: %1', Comment = '%1 - Comma-separated list of table names';

@@ -34,32 +34,15 @@ codeunit 139652 "Library - Hybrid Management"
     /// <param name="IntelligentCloudStatus">A non-temporary Access Control status with a table-name/company key that does not already exist. Returns the enabled stored row.</param>
     procedure InsertEnabledProtectedStatus(var IntelligentCloudStatus: Record "Intelligent Cloud Status")
     var
-        CurrentThread: DotNet MigrationFixtureCurrentThread;
-        NativeStatus: DotNet MigrationFixtureRecord;
-        NativeText: DotNet MigrationFixtureText;
-        NativeInteger: DotNet MigrationFixtureInteger;
-        NativeBigInteger: DotNet MigrationFixtureBigInteger;
-        NativeBoolean: DotNet MigrationFixtureBoolean;
-        DataError: DotNet MigrationFixtureDataError;
+        CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
     begin
         LibraryAssert.AreEqual(Database::"Access Control", IntelligentCloudStatus."Table Id", 'Only the protected Access Control recovery fixture can be seeded.');
         LibraryAssert.IsFalse(IntelligentCloudStatus.IsTemporary(), 'The recovery fixture requires a persistent status row.');
 
-        // Only this test-owned record suppresses events; session-owned database objects are never wrapped.
-        NativeStatus := NativeStatus.NavRecord(CurrentThread.Session, Database::"Intelligent Cloud Status");
-        NativeStatus.SuppressEventListeners := true;
-        NativeStatus.SuppressGlobalAndDatabaseTriggers := true;
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Table Name"), NativeText.NavText(IntelligentCloudStatus."Table Name"));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Company Name"), NativeText.NavText(IntelligentCloudStatus."Company Name"));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Table Id"), NativeInteger.Create(IntelligentCloudStatus."Table Id"));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Synced Version"), NativeBigInteger.Create(IntelligentCloudStatus."Synced Version"));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo(Blocked), NativeBoolean.Create(IntelligentCloudStatus.Blocked));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Replicate Data"), NativeBoolean.Create(true));
-        NativeStatus.SetFieldValue(IntelligentCloudStatus.FieldNo("Preserve Cloud Data"), NativeBoolean.Create(IntelligentCloudStatus."Preserve Cloud Data"));
-        LibraryAssert.IsTrue(NativeStatus.Insert(DataError.ThrowError, false, false), 'The native recovery fixture must insert a status row.');
+        IntelligentCloudStatus."Replicate Data" := true;
+        CloudMigReplicateDataMgt.SkipNextIntelligentCloudStatusInsertCheck();
+        IntelligentCloudStatus.Insert(false);
         Commit();
-        SelectLatestVersion(Database::"Intelligent Cloud Status");
-        IntelligentCloudStatus.Get(IntelligentCloudStatus."Table Name", IntelligentCloudStatus."Company Name");
     end;
 
     local procedure CanHandle(): Boolean
