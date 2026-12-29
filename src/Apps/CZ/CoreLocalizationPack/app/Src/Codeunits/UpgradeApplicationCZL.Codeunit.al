@@ -198,6 +198,7 @@ codeunit 31017 "Upgrade Application CZL"
         UpgradeEETBusinessPremisesExtendedDescription();
         UpgradeUnreliablePayerEntryEnums();
 #endif
+        UpgradeVATControlReportXMLFormat();
     end;
 
     local procedure UpgradeReplaceVATDateCZL()
@@ -944,6 +945,24 @@ codeunit 31017 "Upgrade Application CZL"
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitionsCZL.GetUnreliablePayerEntryEnumsUpgradeTag());
     end;
 #endif
+
+    local procedure UpgradeVATControlReportXMLFormat()
+    var
+        StatutoryReportingSetupCZL: Record "Statutory Reporting Setup CZL";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitionsCZL.GetVATControlReportXMLFormatUpgradeTag()) then
+            exit;
+        if StatutoryReportingSetupCZL.Get() then
+            if StatutoryReportingSetupCZL."VAT Control Report XML Format" in
+               [StatutoryReportingSetupCZL."VAT Control Report XML Format"::"02_01_03",
+                StatutoryReportingSetupCZL."VAT Control Report XML Format"::"03_01_03"]
+            then begin
+                StatutoryReportingSetupCZL."VAT Control Report XML Format" := StatutoryReportingSetupCZL."VAT Control Report XML Format"::"03_01_17";
+                StatutoryReportingSetupCZL.Modify();
+            end;
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitionsCZL.GetVATControlReportXMLFormatUpgradeTag());
+    end;
 
     internal procedure IsReportLayoutSelectionCustomized(ReportId: Integer): Boolean
     var

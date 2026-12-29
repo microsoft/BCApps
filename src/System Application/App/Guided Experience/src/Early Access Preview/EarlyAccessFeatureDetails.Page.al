@@ -117,10 +117,12 @@ page 1999 "Early Access Feature Details"
                 Enabled = HasVideoUrl;
 
                 trigger OnAction()
+                var
+                    EarlyAccessPreviewMgt: Codeunit "Early Access Preview Mgt.";
                 begin
                     if VideoUrl = '' then
                         exit;
-                    Hyperlink(VideoUrl);
+                    EarlyAccessPreviewMgt.PlayVideo(VideoUrl);
                 end;
             }
         }

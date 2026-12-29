@@ -2642,6 +2642,51 @@ codeunit 139982 "Subc. Pricing Test"
         Assert.AreEqual(ChangedPrice, PurchaseLine."Direct Unit Cost", ExistingPurchaseLinePriceAssertMsg);
     end;
 
+    [Test]
+    procedure WorksheetVendorChangeKeepsDueDate()
+    var
+        Item: Record Item;
+        NewVendor: Record Vendor;
+        ProductionOrder: Record "Production Order";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        RoutingLineAfterChange: Record "Prod. Order Routing Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        ReqJnlManagement: Codeunit ReqJnlManagement;
+        SubcSubcontractingWorksheet: TestPage "Subc. Subcontracting Worksheet";
+        BaselineDueDate: Date;
+        ExpectedOrderDate: Date;
+    begin
+        // [SCENARIO 654803] Changing only Vendor No. on the worksheet keeps the routing-based Due Date.
+        Initialize();
+
+        // [GIVEN] A calculated worksheet line for a multi-day subcontracting operation and another subcontractor.
+        CreateSubcontractingOrderDateScenario(Item, ProductionOrder, ProdOrderRoutingLine, ExpectedOrderDate);
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+        SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+        BaselineDueDate := RequisitionLine."Due Date";
+        Assert.AreEqual(ProdOrderRoutingLine."Ending Date", BaselineDueDate, WorksheetDueDateAssertMsg);
+        NewVendor.Get(LibraryMfgManagement.CreateSubcontractorWithCurrency(''));
+
+        // [WHEN] Only Vendor No. is changed on the Subcontracting Worksheet page.
+        SubcSubcontractingWorksheet.Trap();
+        ReqJnlManagement.TemplateSelectionFromBatch(RequisitionWkshName);
+        SubcSubcontractingWorksheet.GoToRecord(RequisitionLine);
+        SubcSubcontractingWorksheet."Vendor No.".SetValue(NewVendor."No.");
+        SubcSubcontractingWorksheet.Close();
+
+        // [THEN] Due Date and the production routing schedule are unchanged.
+        RequisitionLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No.");
+        Assert.AreEqual(NewVendor."No.", RequisitionLine."Vendor No.", VendorChangeVendorAssertMsg);
+        Assert.AreEqual(BaselineDueDate, RequisitionLine."Due Date", VendorChangeDueDateAssertMsg);
+        RoutingLineAfterChange.Get(
+            ProdOrderRoutingLine.Status, ProdOrderRoutingLine."Prod. Order No.", ProdOrderRoutingLine."Routing Reference No.",
+            ProdOrderRoutingLine."Routing No.", ProdOrderRoutingLine."Operation No.");
+        Assert.AreEqual(ProdOrderRoutingLine."Starting Date-Time", RoutingLineAfterChange."Starting Date-Time", VendorChangeRoutingScheduleAssertMsg);
+        Assert.AreEqual(ProdOrderRoutingLine."Ending Date-Time", RoutingLineAfterChange."Ending Date-Time", VendorChangeRoutingScheduleAssertMsg);
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Pricing Test");
@@ -2892,4 +2937,7 @@ codeunit 139982 "Subc. Pricing Test"
         RoutingOperationSpansMultipleDaysAssertMsg: Label 'The test requires a routing operation that spans multiple days.';
         WorksheetDueDateAssertMsg: Label 'The worksheet Due Date must equal the routing operation Ending Date.';
         WorksheetOrderDateAssertMsg: Label 'The worksheet Order Date must account for purchase lead time before the routing starts.';
+        VendorChangeDueDateAssertMsg: Label 'Changing only the vendor must not change the worksheet Due Date.';
+        VendorChangeRoutingScheduleAssertMsg: Label 'Changing the worksheet vendor must not change the production routing schedule.';
+        VendorChangeVendorAssertMsg: Label 'The worksheet vendor must be the changed vendor.';
 }

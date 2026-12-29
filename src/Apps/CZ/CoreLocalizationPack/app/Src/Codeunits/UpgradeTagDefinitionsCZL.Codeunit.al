@@ -51,6 +51,7 @@ codeunit 31016 "Upgrade Tag Definitions CZL"
         PerCompanyUpgradeTags.Add(GetStatutoryReportingSetupOfficialFullNameUpgradeTag());
         PerCompanyUpgradeTags.Add(GetEETTaxpayerCertificateCodeUpgradeTag());
         PerCompanyUpgradeTags.Add(GetEETBusinessPremisesExtendedDescriptionUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetVATControlReportXMLFormatUpgradeTag());
         PerCompanyUpgradeTags.Add(GetUnreliablePayerEntryEnumsUpgradeTag());
     end;
 
@@ -237,6 +238,11 @@ codeunit 31016 "Upgrade Tag Definitions CZL"
     procedure GetEETBusinessPremisesExtendedDescriptionUpgradeTag(): Code[250]
     begin
         exit('CZL-624913-EETBusinessPremisesExtendedDescriptionTag-20261013');
+    end;
+
+    procedure GetVATControlReportXMLFormatUpgradeTag(): Code[250]
+    begin
+        exit('CZL-665400-VATControlReportXMLFormat030117-20261216');
     end;
 
     internal procedure GetUnreliablePayerEntryEnumsUpgradeTag(): Code[250]

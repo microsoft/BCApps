@@ -52,7 +52,7 @@ page 7230 "Master Data Management Setup"
                     ApplicationArea = Suite;
                     Editable = false;
                     Visible = CrossEnvCertificateConfigured;
-                    ToolTip = 'Specifies when the certificate that authenticates to the source environment expires. Use the Cross-Environment Setup action to upload a new certificate before this date.';
+                    ToolTip = 'Specifies when the certificate that authenticates to the source environment expires. Use the Cross-Environment Setup action to upload or create a new certificate before this date.';
                 }
                 field("Is Enabled"; Rec."Is Enabled")
                 {
@@ -111,6 +111,19 @@ page 7230 "Master Data Management Setup"
                     // Returning to same-environment setup changes which source fields should be shown. Field visibility is
                     // only applied when the page opens, so reopen the page.
                     ReopenPage();
+                end;
+            }
+            action(DownloadPublicCertificate)
+            {
+                ApplicationArea = Suite;
+                Caption = 'Download public certificate';
+                Image = Download;
+                Visible = CrossEnvCertificateConfigured;
+                ToolTip = 'Download the public part of the certificate that authenticates to the source environment as a .cer file, to upload it to the Microsoft Entra application. The file does not contain the private key.';
+
+                trigger OnAction()
+                begin
+                    Rec.DownloadPublicCertificate(Rec.GetSourcePublicCertificate(), Rec."Source Cert. Thumbprint");
                 end;
             }
             action(ResetConfiguration)

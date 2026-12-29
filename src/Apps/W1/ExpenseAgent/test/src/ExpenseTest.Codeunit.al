@@ -871,13 +871,13 @@ codeunit 148305 "Expense Test"
         Assert.ExpectedTestFieldError(Expense.FieldCaption(Status), Format(Expense.Status::Open));
 
         // [WHEN] Update "Starting Date and Time" in Expense.
-        asserterror Expense.Validate("Starting Date and Time", CreateDateTime(WorkDate(), Time));
+        asserterror Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), Time));
 
         // [THEN] Verify that the "Starting Date and Time" cannot be changed in Expense.
         Assert.ExpectedTestFieldError(Expense.FieldCaption(Status), Format(Expense.Status::Open));
 
         // [WHEN] Update "Ending Date and Time" in Expense.
-        asserterror Expense.Validate("Ending Date and Time", CreateDateTime(WorkDate(), Time));
+        asserterror Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), Time));
 
         // [THEN] Verify that the "Ending Date and Time" cannot be changed in Expense.
         Assert.ExpectedTestFieldError(Expense.FieldCaption(Status), Format(Expense.Status::Open));
@@ -6368,8 +6368,8 @@ codeunit 148305 "Expense Test"
                 JustificationRequired, CurrencyCode, UnitOfMeasureCode, ConditionType, Value);
 
             LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, ExpenseLocation."No.", Refundable, CurrencyCode, Amount);
-            Expense.Validate("Starting Date and Time", CreateDateTime(EffectiveDate, Time));
-            Expense.Validate("Ending Date and Time", CreateDateTime(EffectiveDate, Time));
+            Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
+            Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
             Expense.Modify();
         end else begin
             LibraryExpense.CreateExpenseRuleWithCondition(

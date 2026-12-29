@@ -229,6 +229,18 @@ table 4325 "SOA Setup"
             ToolTip = 'Specifies whether the agent uses Business Skills instead of the standard Sales Order Agent instructions.';
             DataClassification = SystemMetadata;
         }
+        field(37; "Auto-Deactivated At"; DateTime)
+        {
+            Caption = 'Auto-Deactivated At';
+            ToolTip = 'Specifies the date and time the agent was automatically deactivated because the company was unattended.';
+            DataClassification = SystemMetadata;
+        }
+        field(38; "Last Unattended Check At"; DateTime)
+        {
+            Caption = 'Last Unattended Check At';
+            ToolTip = 'Specifies the date and time the agent last checked whether the company was unattended.';
+            DataClassification = SystemMetadata;
+        }
         field(50; "User Security ID"; Guid)
         {
             DataClassification = SystemMetadata;

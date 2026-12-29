@@ -11,6 +11,7 @@ using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Warehouse.Document;
 
@@ -159,6 +160,20 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
                                                                               "Prod. Order No." = field("Subc. Prod. Order No."),
                                                                               "Routing No." = field("Subc. Routing No."));
             ToolTip = 'Specifies the number of the related previous production operation no.';
+        }
+        field(20564; "Subc. Original Flushing Method"; Enum "Flushing Method")
+        {
+            Caption = 'Subc. Original Flushing Method';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the component flushing method before the outbound transfer changed it.';
+        }
+        field(20565; "Subc. Applied Flushing Method"; Enum "Flushing Method")
+        {
+            Caption = 'Subc. Applied Flushing Method';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the flushing method automatically applied to the component by the outbound transfer.';
         }
     }
     keys
