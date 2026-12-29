@@ -1665,6 +1665,61 @@ codeunit 147305 "Cartera Posting"
                 FieldErr, CustLedgerEntry.FieldCaption("Customer Posting Group"), CustLedgerEntry.TableCaption()));
     end;
 
+    [Test]
+    procedure ApplyFCYPaymentWithGainToCustInvoiceInCarteraWithMultiplePostingGroups()
+    begin
+        // [SCENARIO 663918] Applying a separately posted FCY Payment with an alternative posting group and a higher LCY amount
+        // to an invoice in Cartera from Customer Ledger Entries closes the Payment's Receivables Account with one G/L entry.
+        ApplyFCYPaymentToCustInvoiceInCarteraWithMultiplePostingGroups(0.8, true);
+    end;
+
+    [Test]
+    procedure ApplyFCYPaymentWithLossToCustInvoiceInCarteraWithMultiplePostingGroups()
+    begin
+        // [SCENARIO 663918] Applying a separately posted FCY Payment with an alternative posting group and a lower LCY amount
+        // to an invoice in Cartera from Customer Ledger Entries closes the Payment's Receivables Account with one G/L entry.
+        ApplyFCYPaymentToCustInvoiceInCarteraWithMultiplePostingGroups(1.6, false);
+    end;
+
+    local procedure ApplyFCYPaymentToCustInvoiceInCarteraWithMultiplePostingGroups(CurrencyFactorRatio: Decimal; ExpectedGain: Boolean)
+    var
+        Currency: Record Currency;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        CustomerPostingGroup2: Record "Customer Posting Group";
+        InvoiceCustLedgerEntry: Record "Cust. Ledger Entry";
+        PaymentCustLedgerEntry: Record "Cust. Ledger Entry";
+        PaymentMethod: Record "Payment Method";
+        GainLossAccountNo: Code[20];
+        InvoiceAmount: Decimal;
+        LastGLEntryNo: BigInteger;
+    begin
+        Initialize();
+
+        // [GIVEN] Posted FCY sales invoice in Cartera with posting group "PG1" and LCY amount "I".
+        // [GIVEN] FCY Payment for the invoice amount posted separately with posting group "PG2" and a different LCY amount "P".
+        LibraryCarteraReceivables.CreateFactoringPaymentMethod(PaymentMethod);
+        PostFCYDocumentAndPaymentWithDiffExchRate(
+            Currency, CustomerPostingGroup, CustomerPostingGroup2, InvoiceCustLedgerEntry, PaymentCustLedgerEntry,
+            InvoiceCustLedgerEntry."Document Type"::Invoice, PaymentMethod.Code, CurrencyFactorRatio);
+        InvoiceCustLedgerEntry.TestField("Document Situation", InvoiceCustLedgerEntry."Document Situation"::Cartera);
+        InvoiceCustLedgerEntry.CalcFields("Original Amount");
+        InvoiceAmount := InvoiceCustLedgerEntry."Original Amount";
+        LastGLEntryNo := GetLastGLEntryNo();
+
+        // [WHEN] Apply the Payment to the invoice from Customer Ledger Entries.
+        ApplyCustPaymentToDocument(PaymentCustLedgerEntry, InvoiceCustLedgerEntry, InvoiceAmount);
+
+        // [THEN] Only three G/L entries are posted: "PG2" Receivables Account is debited once with "P", "PG1" Receivables Account
+        // is credited with "I" and the difference is posted to the currency's realized gains or realized losses account.
+        if ExpectedGain then
+            GainLossAccountNo := Currency."Realized Gains Acc."
+        else
+            GainLossAccountNo := Currency."Realized Losses Acc.";
+        VerifyPaymentApplicationGLEntries(
+            LastGLEntryNo, CustomerPostingGroup2."Receivables Account", CustomerPostingGroup."Receivables Account",
+            GainLossAccountNo, PaymentCustLedgerEntry, InvoiceCustLedgerEntry, InvoiceAmount);
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
@@ -3641,6 +3696,110 @@ codeunit 147305 "Cartera Posting"
             exit;
         Customer.Validate("Allow Multiple Posting Groups", AllowMultiplePostingGroups);
         Customer.Modify(true);
+    end;
+
+    local procedure PostFCYDocumentAndPaymentWithDiffExchRate(var Currency: Record Currency; var CustomerPostingGroup: Record "Customer Posting Group"; var CustomerPostingGroup2: Record "Customer Posting Group"; var DocumentCustLedgerEntry: Record "Cust. Ledger Entry"; var PaymentCustLedgerEntry: Record "Cust. Ledger Entry"; DocumentType: Enum "Gen. Journal Document Type"; PaymentMethodCode: Code[10]; CurrencyFactorRatio: Decimal)
+    var
+        Customer: Record Customer;
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceNo: Code[20];
+        PaymentNo: Code[20];
+    begin
+        SetSalesAllowMultiplePostingGroups(true);
+        LibrarySales.CreateCustomerPostingGroup(CustomerPostingGroup);
+        LibrarySales.CreateCustomerPostingGroup(CustomerPostingGroup2);
+        LibrarySales.CreateAltCustomerPostingGroup(CustomerPostingGroup.Code, CustomerPostingGroup2.Code);
+        LibrarySales.CreateAltCustomerPostingGroup(CustomerPostingGroup2.Code, CustomerPostingGroup.Code);
+
+        Currency.Get(LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 1.25, 1.25));
+        // The library uses the same account for realized gains and losses.
+        Currency.Validate("Realized Losses Acc.", LibraryERM.CreateGLAccountNo());
+        Currency.Modify(true);
+        LibraryCarteraReceivables.CreateCustomer(Customer, Currency.Code, PaymentMethodCode);
+        Customer.Validate("Allow Multiple Posting Groups", true);
+        Customer.Validate("Customer Posting Group", CustomerPostingGroup.Code);
+        Customer.Modify(true);
+
+        LibrarySales.CreateFCYSalesDocumentWithItem(
+            SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, Customer."No.", '', 1, '', WorkDate(), Currency.Code);
+        SalesLine.Validate("Unit Price", 1000);
+        SalesLine.Modify(true);
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibraryERM.FindCustomerLedgerEntry(DocumentCustLedgerEntry, DocumentType, InvoiceNo);
+        DocumentCustLedgerEntry.CalcFields("Remaining Amount");
+
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Customer, Customer."No.",
+            -DocumentCustLedgerEntry."Remaining Amount");
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Validate("Posting Group", CustomerPostingGroup2.Code);
+        GenJournalLine.Validate("Currency Code", Currency.Code);
+        // Validated last, so that no other field validation resets it to the exchange rate of the posting date.
+        GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * CurrencyFactorRatio);
+        GenJournalLine.Modify(true);
+        PaymentNo := GenJournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryERM.FindCustomerLedgerEntry(PaymentCustLedgerEntry, PaymentCustLedgerEntry."Document Type"::Payment, PaymentNo);
+    end;
+
+    local procedure ApplyCustPaymentToDocument(var PaymentCustLedgerEntry: Record "Cust. Ledger Entry"; var DocumentCustLedgerEntry: Record "Cust. Ledger Entry"; AmountToApply: Decimal)
+    begin
+        LibraryERM.SetApplyCustomerEntry(PaymentCustLedgerEntry, -AmountToApply);
+        DocumentCustLedgerEntry.Validate("Amount to Apply", AmountToApply);
+        DocumentCustLedgerEntry.Modify(true);
+        LibraryERM.SetAppliestoIdCustomer(DocumentCustLedgerEntry);
+        LibraryERM.PostCustLedgerApplication(PaymentCustLedgerEntry);
+    end;
+
+    local procedure GetLastGLEntryNo(): BigInteger
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.FindLast();
+        exit(GLEntry."Entry No.");
+    end;
+
+    local procedure VerifyPaymentApplicationGLEntries(LastGLEntryNo: BigInteger; PaymentAccountNo: Code[20]; DocumentAccountNo: Code[20]; GainLossAccountNo: Code[20]; PaymentCustLedgerEntry: Record "Cust. Ledger Entry"; DocumentCustLedgerEntry: Record "Cust. Ledger Entry"; AppliedAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+        PaymentAmountLCY: Decimal;
+        DocumentAmountLCY: Decimal;
+    begin
+        PaymentAmountLCY := Round(AppliedAmount / PaymentCustLedgerEntry."Original Currency Factor");
+        DocumentAmountLCY := Round(AppliedAmount / DocumentCustLedgerEntry."Original Currency Factor");
+        Assert.AreNotEqual(
+            PaymentAmountLCY, DocumentAmountLCY,
+            StrSubstNo(FieldErr, PaymentCustLedgerEntry.FieldCaption("Original Currency Factor"), PaymentCustLedgerEntry.TableCaption()));
+
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        Assert.RecordCount(GLEntry, 3);
+
+        GLEntry.SetRange("G/L Account No.", PaymentAccountNo);
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.FindFirst();
+        Assert.AreEqual(
+            AppliedAmount, GLEntry."Source Currency Amount",
+            StrSubstNo(FieldErr, GLEntry.FieldCaption("Source Currency Amount"), GLEntry.TableCaption()));
+
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, PaymentAccountNo, PaymentAmountLCY);
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, DocumentAccountNo, -DocumentAmountLCY);
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, GainLossAccountNo, DocumentAmountLCY - PaymentAmountLCY);
+    end;
+
+    local procedure VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo: BigInteger; GLAccountNo: Code[20]; ExpectedAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLAccountNo));
     end;
 
     [ModalPageHandler]
