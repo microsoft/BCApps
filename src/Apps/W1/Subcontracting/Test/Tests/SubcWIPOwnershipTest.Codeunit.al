@@ -10,7 +10,7 @@ using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Purchases.Document;
 
-codeunit 149930 "Subc. WIP Ownership Test"
+codeunit 149932 "Subc. WIP Ownership Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -133,13 +133,23 @@ table 6923 "Expense User"
                 end;
             end;
         }
+#if not CLEANSCHEMA33
         field(30; "Is a System User"; Boolean)
         {
             Caption = 'Is a user in Business Central';
             Editable = false;
             FieldClass = FlowField;
             CalcFormula = exist(User where("Authentication Email" = field("E-mail")));
+            ObsoleteReason = 'The email match is case-sensitive. Use the FilterToBusinessCentralUsers procedure instead.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(40; "Resource No."; Code[20])
         {
             Caption = 'Resource No.';
@@ -317,6 +327,8 @@ table 6923 "Expense User"
         NoNoreplyAccountErr: Label 'No account is set for sending emails. Set the send mail account for the Expense Agent before sending welcome emails.';
         CurrentBCUserHasNoAuthEmailErr: Label 'Your Business Central user account is not linked to an authentication email, so it cannot be matched to an Expense User. Ask your administrator to set the Authentication Email on your user record in Business Central.';
         CurrentBCUserNotMatchedToExpenseUserErr: Label 'No Expense User exists for the email %1 used by your Business Central account. Ask your administrator to create an Expense User with this email, or to update the email on the existing Expense User to match.', Comment = '%1 = authentication email of the current Business Central user';
+        CurrentUserAlreadyExpenseUserErr: Label 'You are already set up as expense user %1.', Comment = '%1 = Expense User No.';
+        CurrentBCUserAuthEmailTooLongErr: Label 'The authentication email of your Business Central user account is longer than %1 characters, so it cannot be used as the email of an Expense User.', Comment = '%1 = maximum length of the Expense User email';
         ApprovalLimitMustNotBeNegativeErr: Label '%1 must not be negative.', Comment = '%1 = Approval Limit field caption';
         ConflictingApprovalsErr: Label 'You cannot have both a %1 and %2. ', Comment = '%1 = Approval Limit field caption, %2 = Unlimited Approval field caption';
         CannotMarkAsFalseBecauseDefaultApproverErr: Label 'You cannot mark %1 as false because Expense User %2 is the default approver in Expense Agent Setup.', Comment = '%1 = field caption, %2 = Expense User No.';
@@ -581,6 +593,77 @@ table 6923 "Expense User"
         Error(CurrentBCUserNotMatchedToExpenseUserErr, User."Authentication Email");
     end;
 
+    /// <summary>
+    /// Creates an expense user for the current Business Central user from the user's full name and authentication email.
+    /// When Create Employees for Expense Users is turned on in the Expense Agent Setup, the expense user is linked to the
+    /// employee with the same company email, or an employee is created.
+    /// </summary>
+    /// <param name="ExpenseUser">The created expense user.</param>
+    internal procedure AddCurrentUser(var ExpenseUser: Record "Expense User")
+    var
+        LockedExpenseAgentSetup: Record "Expense Agent Setup";
+        User: Record User;
+        UserSecurityID: Guid;
+        ExistingExpenseUserNo: Code[20];
+    begin
+        FindUserSecurityID(UserSecurityID);
+        User.Get(UserSecurityID);
+        if User."Authentication Email" = '' then
+            Error(CurrentBCUserHasNoAuthEmailErr);
+        if StrLen(User."Authentication Email") > MaxStrLen(ExpenseUser."E-mail") then
+            Error(CurrentBCUserAuthEmailTooLongErr, MaxStrLen(ExpenseUser."E-mail"));
+
+        LockedExpenseAgentSetup.ReadIsolation := IsolationLevel::UpdLock;
+        LockedExpenseAgentSetup.Get();
+
+        ExistingExpenseUserNo := FindExpenseUserNoForCurrentUser();
+        if ExistingExpenseUserNo <> '' then
+            Error(CurrentUserAlreadyExpenseUserErr, ExistingExpenseUserNo);
+
+        ExpenseUser.Init();
+        ExpenseUser."No." := '';
+        if User."Full Name" <> '' then
+            ExpenseUser.Validate(Name, User."Full Name")
+        else
+            ExpenseUser.Validate(Name, User."User Name");
+        ExpenseUser.Validate("E-mail", CopyStr(User."Authentication Email", 1, MaxStrLen(ExpenseUser."E-mail")));
+        ExpenseUser.Insert(true);
+
+        if LockedExpenseAgentSetup."Create Emp. for Expense Users" then begin
+            // Creating the employee can open the employee template selection, which is not allowed in a write transaction.
+            Commit();
+            ExpenseUser.CreateEmployeeFromExpenseUser();
+        end;
+    end;
+
+    /// <summary>
+    /// Finds the expense user whose email matches the authentication email of the current Business Central user, ignoring case.
+    /// </summary>
+    /// <returns>The number of the expense user, or blank when the current user has no authentication email or no matching expense user.</returns>
+    internal procedure FindExpenseUserNoForCurrentUser(): Code[20]
+    var
+        ExpenseUser: Record "Expense User";
+        User: Record User;
+        UserSecurityID: Guid;
+        AuthEmail: Text;
+    begin
+        FindUserSecurityID(UserSecurityID);
+        if not User.Get(UserSecurityID) then
+            exit('');
+        if User."Authentication Email" = '' then
+            exit('');
+
+        AuthEmail := LowerCase(User."Authentication Email");
+
+        ExpenseUser.SetLoadFields("No.", "E-mail");
+        ExpenseUser.SetFilter("E-mail", '<>%1', '');
+        if ExpenseUser.FindSet() then
+            repeat
+                if LowerCase(ExpenseUser."E-mail") = AuthEmail then
+                    exit(ExpenseUser."No.");
+            until ExpenseUser.Next() = 0;
+    end;
+
     local procedure FindUserSecurityID(var UserSecurityID: Guid)
     var
         User: Record User;
@@ -623,6 +706,28 @@ table 6923 "Expense User"
 
         if (ApprovalUserId = '') and (Rec."Can Approve") then
             Error(OnlyBCUserCanApproveErr, Rec."E-mail", Rec."No.");
+    end;
+
+    internal procedure FilterToBusinessCentralUsers(var ExpenseUser: Record "Expense User")
+    var
+        User: Record User;
+        UserEmails: Dictionary of [Text, Boolean];
+    begin
+        User.SetLoadFields("Authentication Email");
+        User.SetFilter("Authentication Email", '<>%1', '');
+        if User.FindSet() then
+            repeat
+                UserEmails.Set(LowerCase(User."Authentication Email"), true);
+            until User.Next() = 0;
+
+        ExpenseUser.SetFilter("E-mail", '<>%1', '');
+        ExpenseUser.ClearMarks();
+        if ExpenseUser.FindSet() then
+            repeat
+                if UserEmails.ContainsKey(LowerCase(ExpenseUser."E-mail")) then
+                    ExpenseUser.Mark(true);
+            until ExpenseUser.Next() = 0;
+        ExpenseUser.MarkedOnly(true);
     end;
 
     local procedure GetUserIdByEmail(Email: Text[100]): Code[50]

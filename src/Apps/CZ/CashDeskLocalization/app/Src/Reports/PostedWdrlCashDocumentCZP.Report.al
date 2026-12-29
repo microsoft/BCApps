@@ -285,7 +285,7 @@ report 11737 "Posted Wdrl. Cash Document CZP"
                     column(CashRegisterCode_EETEntry; "Cash Register Code")
                     {
                     }
-                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesId())
+                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesUnitId())
                     {
                     }
                     column(SalesRegimeText_EETEntry; GetSalesRegimeText())

@@ -11,7 +11,7 @@ using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Purchases.Document;
 
-codeunit 149929 "Subc. WIP Planning Test"
+codeunit 149931 "Subc. WIP Planning Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;

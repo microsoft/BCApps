@@ -1,4 +1,4 @@
-﻿codeunit 144018 "SCM Inventory Reports"
+codeunit 144018 "SCM Inventory Reports"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -29,6 +29,8 @@
         ProfitErr: Label 'Contribution Margin (Profit) column is not correct.';
         FieldInvisibleErr: Label 'The Field is invisible.';
         AssemblyWarningTxt: Label '%1 %2 is before work date %3 in one or more of the assembly lines';
+        DropShptCorrectionEntryErr: Label 'Drop shipment sales correction entry must have positive quantity and Positive = false.';
+        ControlItemNotInReportErr: Label 'The control item with on-hand inventory must be included in the report.';
 
     [Test]
     [HandlerFunctions('ItemStatusBySalespersonPageHandler')]
@@ -281,6 +283,76 @@
         // [THEN] Report doesn't include "NONINV"
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueNotExist('Item__No__', Item."No.");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('InventoryValuationRequestPageHandler,ConfirmHandlerYes,SalesListModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryValuationDropShipmentFullyUndone()
+    var
+        Item: Record Item;
+        ControlItem: Record Item;
+        Purchasing: Record Purchasing;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemJournalLine: Record "Item Journal Line";
+        ControlQty: Decimal;
+    begin
+        // [FEATURE] [Inventory Valuation] [Drop Shipment] [Undo Shipment]
+        // [SCENARIO 664240] Inventory Valuation report does not show remaining quantity after a drop shipment is fully undone
+        Initialize();
+
+        // [GIVEN] Control item "C" with on-hand inventory
+        LibraryInventory.CreateItem(ControlItem);
+        ControlQty := LibraryRandom.RandIntInRange(10, 50);
+        CreateAndPostItemJournalLine(ItemJournalLine, ItemJournalLine."Entry Type"::"Positive Adjmt.", ControlItem."No.", ControlQty, WorkDate());
+
+        // [GIVEN] Sales order for item "I" with a drop shipment line, linked to a purchase order
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreateDropShipmentPurchasingCode(Purchasing);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", LibraryRandom.RandIntInRange(10, 50));
+        SalesLine.Validate("Purchasing Code", Purchasing.Code);
+        SalesLine.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
+        PurchaseHeader.Modify(true);
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
+        LibraryPurchase.GetDropShipment(PurchaseHeader);
+
+        // [GIVEN] Sales order shipped (purchase receipt posted automatically)
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        // [GIVEN] Sales shipment undone, which also reverses the linked purchase receipt
+        SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
+        SalesShipmentLine.SetRange("Order Line No.", SalesLine."Line No.");
+        SalesShipmentLine.FindFirst();
+        LibrarySales.UndoSalesShipmentLine(SalesShipmentLine);
+
+        // [GIVEN] The sales correction entry has positive quantity but Positive = false
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Sale);
+        ItemLedgerEntry.FindLast();
+        ItemLedgerEntry.TestField(Correction, true);
+        Assert.IsTrue(ItemLedgerEntry.Quantity > 0, DropShptCorrectionEntryErr);
+        Assert.IsFalse(ItemLedgerEntry.Positive, DropShptCorrectionEntryErr);
+
+        // [WHEN] Run "Inventory Valuation" report for items "I" and "C"
+        RunInventoryValuationReportForItems(StrSubstNo('%1|%2', Item."No.", ControlItem."No."), WorkDate());
+
+        // [THEN] Item "I" is not shown, as its remaining quantity and value are zero
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueNotExist('Item__No__', Item."No.");
+
+        // [THEN] Control item "C" is shown with its on-hand quantity
+        LibraryReportDataset.Reset();
+        LibraryReportDataset.SetRange('Item__No__', ControlItem."No.");
+        Assert.IsTrue(LibraryReportDataset.GetNextRow(), ControlItemNotInReportErr);
+        LibraryReportDataset.AssertCurrentRowValueEquals('RemainingQty', ControlQty);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -543,6 +615,15 @@
         REPORT.Run(REPORT::"Inventory Valuation", true, false, Item);
     end;
 
+    local procedure RunInventoryValuationReportForItems(ItemNoFilter: Text; ValuationDate: Date)
+    var
+        Item: Record Item;
+    begin
+        Item.SetFilter("No.", ItemNoFilter);
+        LibraryVariableStorage.Enqueue(ValuationDate);
+        REPORT.Run(REPORT::"Inventory Valuation", true, false, Item);
+    end;
+
     local procedure RunInventoryToGLReconcileReport(ItemNo1: Code[20]; ItemNo2: Code[20]; ValuationDate: Date)
     var
         Item: Record Item;
@@ -632,6 +713,21 @@
     begin
         InventorytoGLReconcile.AsOfDate.SetValue(LibraryVariableStorage.DequeueDate());
         InventorytoGLReconcile.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure SalesListModalPageHandler(var SalesList: TestPage "Sales List")
+    begin
+        SalesList.Filter.SetFilter("No.", LibraryVariableStorage.DequeueText());
+        SalesList.OK().Invoke();
+    end;
+
+    [ConfirmHandler]
+    [Scope('OnPrem')]
+    procedure ConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
     end;
 
     [MessageHandler]

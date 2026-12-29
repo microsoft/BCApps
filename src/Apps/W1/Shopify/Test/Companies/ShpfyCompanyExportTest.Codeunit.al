@@ -16,6 +16,7 @@ codeunit 139636 "Shpfy Company Export Test"
     Subtype = Test;
     TestType = Uncategorized;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
         Shop: Record "Shpfy Shop";
@@ -24,6 +25,7 @@ codeunit 139636 "Shpfy Company Export Test"
         LibraryAssert: Codeunit "Library Assert";
         CompanyExport: Codeunit "Shpfy Company Export";
         IsInitialized: Boolean;
+        UnsupportedPaymentTermsLbl: Label 'Customer (Company) has payment terms ''%1'' that aren''t supported for Shopify company locations.', Comment = '%1 - Shopify payment terms name', Locked = true;
 
     trigger OnRun()
     begin
@@ -102,6 +104,119 @@ codeunit 139636 "Shpfy Company Export Test"
 
         // [THEN] The payment terms id is set in the company location record.
         LibraryAssert.AreEqual(ShopifyPaymentTermsId, CompanyLocation."Shpfy Payment Terms Id", 'Payment Terms Id');
+    end;
+
+    [Test]
+    procedure UnitTestBlankCompanyPaymentTermsAreOmitted()
+    var
+        Customer: Record Customer;
+        ShopifyCompany: Record "Shpfy Company";
+        CompanyLocation: Record "Shpfy Company Location";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+        CompanyAPI: Codeunit "Shpfy Company API";
+        ExistingPaymentTermsId: BigInteger;
+    begin
+        Initialize();
+        CompanyExport.SetShop(Shop);
+        CreateCustomer(Customer, '');
+        ShopifyPaymentTerms.Get(Shop.Code, CreateShopifyPaymentTerms(''));
+        ShopifyPaymentTerms.Type := 'RECEIPT';
+        ShopifyPaymentTerms."Is Primary" := true;
+        ShopifyPaymentTerms.Modify(false);
+
+        CompanyExport.FillInShopifyCompany(Customer, ShopifyCompany);
+        CompanyExport.FillInShopifyCompanyLocation(Customer, CompanyLocation);
+
+        LibraryAssert.IsTrue(CompanyExport.CheckPaymentTerms(Customer), 'Unmapped terms must not prevent company export.');
+        LibraryAssert.AreEqual(0L, CompanyLocation."Shpfy Payment Terms Id", 'Blank customer terms must not match an unmapped term.');
+        LibraryAssert.IsFalse(
+            CompanyAPI.CreateCompanyGraphQLQuery(ShopifyCompany, CompanyLocation).Contains('paymentTermsTemplateId'),
+            'New company locations must omit unspecified payment terms.');
+
+        ExistingPaymentTermsId := Any.IntegerInRange(100000, 999999);
+        CompanyLocation."Shpfy Payment Terms Id" := ExistingPaymentTermsId;
+        CompanyExport.FillInShopifyCompanyLocation(Customer, CompanyLocation);
+        LibraryAssert.AreEqual(ExistingPaymentTermsId, CompanyLocation."Shpfy Payment Terms Id", 'Unspecified terms must not overwrite existing location terms.');
+    end;
+
+    [Test]
+    procedure UnitTestSupportedCompanyPaymentTermsAreMapped()
+    begin
+        Initialize();
+        VerifySupportedPaymentTerms('NET', 'Net 15');
+        VerifySupportedPaymentTerms('FULFILLMENT', 'Due on fulfillment');
+    end;
+
+    [Test]
+    procedure UnitTestCreateCompanySkipsUnsupportedPaymentTerms()
+    begin
+        Initialize();
+        VerifyCompanyCreationSkipped('RECEIPT', 'Due on receipt', "Shpfy Logging Mode"::All);
+        VerifyCompanyCreationSkipped('FIXED', 'Fixed', "Shpfy Logging Mode"::All);
+        VerifyCompanyCreationSkipped('RECEIPT', 'Due on receipt', "Shpfy Logging Mode"::Disabled);
+    end;
+
+    [Test]
+    procedure UnitTestUpdateCompanySkipsUnsupportedPaymentTerms()
+    var
+        Customer: Record Customer;
+        ShopifyCompany: Record "Shpfy Company";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+        ShopifyShop: Record "Shpfy Shop";
+    begin
+        Initialize();
+        CreateCustomerWithPaymentTerms(Customer, ShopifyPaymentTerms, 'FIXED', 'Fixed');
+        CreateCompany(ShopifyCompany, Customer.SystemId);
+        ShopifyCompany.Name := 'Original company';
+        ShopifyCompany.Modify(false);
+        ShopifyShop := Shop;
+        ShopifyShop."Logging Mode" := ShopifyShop."Logging Mode"::All;
+        CompanyExport.SetShop(ShopifyShop);
+        CompanyExport.SetCreateCompanies(false);
+        Customer.SetRecFilter();
+
+        CompanyExport.Run(Customer);
+
+        ShopifyCompany.Get(ShopifyCompany.Id);
+        LibraryAssert.AreEqual('Original company', ShopifyCompany.Name, 'Skipped company exports must leave existing data unchanged.');
+        VerifySkippedCustomer(Customer, ShopifyPaymentTerms.Name);
+    end;
+
+    [Test]
+    procedure UnitTestUpdateLocationSkipsUnsupportedPaymentTerms()
+    var
+        Customer: Record Customer;
+        LocationCustomer: Record Customer;
+        ShopifyCompany: Record "Shpfy Company";
+        CompanyLocation: Record "Shpfy Company Location";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+        ShopifyShop: Record "Shpfy Shop";
+        ExistingPaymentTermsId: BigInteger;
+    begin
+        Initialize();
+        CreateCustomer(Customer, '');
+        CreateCustomerWithPaymentTerms(LocationCustomer, ShopifyPaymentTerms, 'RECEIPT', 'Due on receipt');
+        CreateCompany(ShopifyCompany, Customer.SystemId);
+        CompanyExport.FillInShopifyCompany(Customer, ShopifyCompany);
+        ShopifyCompany.Modify(false);
+        ExistingPaymentTermsId := Any.IntegerInRange(100000, 999999);
+        CreateCompanyLocation(CompanyLocation, ShopifyCompany.SystemId, ExistingPaymentTermsId);
+        CompanyLocation."Customer Id" := LocationCustomer.SystemId;
+        CompanyLocation.Name := 'Original location';
+        CompanyLocation.Modify(false);
+        ShopifyShop := Shop;
+        ShopifyShop."Logging Mode" := ShopifyShop."Logging Mode"::All;
+        ShopifyShop."Company Metafields To Shopify" := false;
+        CompanyExport.SetShop(ShopifyShop);
+        CompanyExport.SetCreateCompanies(false);
+        Customer.SetRecFilter();
+
+        CompanyExport.Run(Customer);
+
+        CompanyLocation.Get(CompanyLocation.Id);
+        LibraryAssert.AreEqual('Original location', CompanyLocation.Name, 'Skipped location exports must leave existing data unchanged.');
+        LibraryAssert.AreEqual(ExistingPaymentTermsId, CompanyLocation."Shpfy Payment Terms Id", 'Skipped location exports must preserve existing terms.');
+        VerifySkippedCustomer(LocationCustomer, ShopifyPaymentTerms.Name);
     end;
 
     [Test]
@@ -245,6 +360,7 @@ codeunit 139636 "Shpfy Company Export Test"
         ShopifyPaymentTerms: Record "Shpfy Payment Terms";
     begin
         ShopifyPaymentTerms.Init();
+        ShopifyPaymentTerms."Shop Code" := Shop.Code;
         ShopifyPaymentTerms.Id := Any.IntegerInRange(10000, 99999);
         ShopifyPaymentTerms."Payment Terms Code" := PaymentTermsCode;
         ShopifyPaymentTerms.Insert(false);
@@ -263,6 +379,7 @@ codeunit 139636 "Shpfy Company Export Test"
     begin
         ShopifyCompany.Init();
         ShopifyCompany.Id := Any.IntegerInRange(10000, 99999);
+        ShopifyCompany."Shop Code" := Shop.Code;
         ShopifyCompany."Customer SystemId" := CustomerSystemId;
         ShopifyCompany.Insert(false);
     end;
@@ -274,5 +391,74 @@ codeunit 139636 "Shpfy Company Export Test"
         CompanyLocation.Id := Any.IntegerInRange(10000, 99999);
         CompanyLocation."Shpfy Payment Terms Id" := PaymentTermsId;
         CompanyLocation.Insert(false);
+    end;
+
+    local procedure CreateCustomerWithPaymentTerms(var Customer: Record Customer; var ShopifyPaymentTerms: Record "Shpfy Payment Terms"; PaymentTermsType: Code[20]; PaymentTermsName: Text[50])
+    begin
+        CreateCustomer(Customer, CreatePaymentTerms());
+        Customer.Name := Customer."No.";
+        Customer."E-Mail" := 'company@example.com';
+        Customer.Modify(false);
+        ShopifyPaymentTerms.Get(Shop.Code, CreateShopifyPaymentTerms(Customer."Payment Terms Code"));
+        ShopifyPaymentTerms.Type := PaymentTermsType;
+        ShopifyPaymentTerms.Name := PaymentTermsName;
+        ShopifyPaymentTerms.Modify(false);
+    end;
+
+    local procedure VerifySupportedPaymentTerms(PaymentTermsType: Code[20]; PaymentTermsName: Text[50])
+    var
+        Customer: Record Customer;
+        CompanyLocation: Record "Shpfy Company Location";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+    begin
+        CreateCustomerWithPaymentTerms(Customer, ShopifyPaymentTerms, PaymentTermsType, PaymentTermsName);
+        CompanyExport.SetShop(Shop);
+
+        LibraryAssert.IsTrue(CompanyExport.CheckPaymentTerms(Customer), 'Supported company payment terms must remain exportable.');
+        CompanyExport.FillInShopifyCompanyLocation(Customer, CompanyLocation);
+        LibraryAssert.AreEqual(ShopifyPaymentTerms.Id, CompanyLocation."Shpfy Payment Terms Id", 'Supported payment terms must be mapped.');
+    end;
+
+    local procedure VerifyCompanyCreationSkipped(PaymentTermsType: Code[20]; PaymentTermsName: Text[50]; LoggingMode: Enum "Shpfy Logging Mode")
+    var
+        Customer: Record Customer;
+        ShopifyCompany: Record "Shpfy Company";
+        ShopifyCustomer: Record "Shpfy Customer";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+        ShopifyShop: Record "Shpfy Shop";
+        SkippedRecord: Record "Shpfy Skipped Record";
+    begin
+        CreateCustomerWithPaymentTerms(Customer, ShopifyPaymentTerms, PaymentTermsType, PaymentTermsName);
+        ShopifyShop := Shop;
+        ShopifyShop."Logging Mode" := LoggingMode;
+        CompanyExport.SetShop(ShopifyShop);
+        CompanyExport.SetCreateCompanies(true);
+        Customer.SetRecFilter();
+
+        CompanyExport.Run(Customer);
+
+        ShopifyCompany.SetRange("Customer SystemId", Customer.SystemId);
+        LibraryAssert.IsTrue(ShopifyCompany.IsEmpty(), 'Unsupported terms must prevent company creation.');
+        ShopifyCustomer.SetRange("Customer SystemId", Customer.SystemId);
+        LibraryAssert.IsTrue(ShopifyCustomer.IsEmpty(), 'Unsupported terms must prevent company contact creation.');
+        if LoggingMode = LoggingMode::Disabled then begin
+            SkippedRecord.SetRange("Record ID", Customer.RecordId);
+            LibraryAssert.IsTrue(SkippedRecord.IsEmpty(), 'Disabled logging must not create skipped records.');
+        end else
+            VerifySkippedCustomer(Customer, ShopifyPaymentTerms.Name);
+    end;
+
+    local procedure VerifySkippedCustomer(Customer: Record Customer; PaymentTermsName: Text[50])
+    var
+        SkippedRecord: Record "Shpfy Skipped Record";
+    begin
+#pragma warning disable AA0210
+        SkippedRecord.SetRange("Table ID", Database::Customer);
+        SkippedRecord.SetRange("Record ID", Customer.RecordId);
+#pragma warning restore AA0210
+        LibraryAssert.RecordCount(SkippedRecord, 1);
+        SkippedRecord.FindFirst();
+        LibraryAssert.AreEqual(StrSubstNo(UnsupportedPaymentTermsLbl, PaymentTermsName), SkippedRecord."Skipped Reason", 'Unsupported company terms must be explained.');
+        LibraryAssert.IsTrue(SkippedRecord.Description.Contains(Customer."No."), 'The skipped record must identify the source customer.');
     end;
 }

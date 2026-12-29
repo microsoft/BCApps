@@ -15,13 +15,14 @@ using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.Subcontracting;
+using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
 using System.TestLibraries.Utilities;
 
-codeunit 140007 "Subc. Vendor Routing Library"
+codeunit 140009 "Subc. Vendor Routing Library"
 {
     Access = Internal;
 
@@ -50,6 +51,7 @@ codeunit 140007 "Subc. Vendor Routing Library"
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(TestCodeunitId);
 
         SubSetupLibrary.InitSetupFields();
+        SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Hide, "Prod. Definition Display"::Hide);
         LibraryERMCountryData.CreateVATData();
         SubSetupLibrary.InitialSetupForGenProdPostingGroup();
 

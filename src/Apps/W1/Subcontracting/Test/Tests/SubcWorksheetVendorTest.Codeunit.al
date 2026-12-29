@@ -13,7 +13,7 @@ using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 
-codeunit 149928 "Subc. Worksheet Vendor Test"
+codeunit 149915 "Subc. Worksheet Vendor Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
