@@ -63,6 +63,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -223,6 +224,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -233,7 +235,36 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
+                    end;
+                }
+                field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Start Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel starts. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupStartTimeZone() then
+                                CurrPage.Update();
+                    end;
+                }
+                field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'End Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel ends. If blank, the start time zone is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupEndTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("Starting Point"; Rec."Starting Point")
@@ -802,6 +833,7 @@ page 6988 "Expense"
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         CorporateCardDisplay: Text[150];
         CorporateCardEditable: Boolean;
         CardFieldsEditable: Boolean;

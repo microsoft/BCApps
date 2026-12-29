@@ -277,6 +277,11 @@ codeunit 4400 "SOA Setup"
         exit(15);
     end;
 
+    internal procedure GetUnattendedPeriodDays(): Integer
+    begin
+        exit(14);
+    end;
+
     internal procedure UpdateAgent(var AgentSetupBuffer: Record "Agent Setup Buffer"; var TempSOASetup: Record "SOA Setup" temporary; Schedule: Boolean)
     var
         ExistingSOASetup: Record "SOA Setup";
@@ -1129,14 +1134,17 @@ codeunit 4400 "SOA Setup"
             exit;
         end;
 
+        // Show the date the emails are counted from. "Last Sync At" can be later, for example when the daily limit stopped retrieval.
         if EmailsCount < SOAEmailSetup.GetMaxNoOfEmails() then
-            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount), Format(TempSOASetup."Last Sync At"))
+            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount), Format(TempSOASetup."Earliest Sync At"))
         else
-            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount) + '+', Format(TempSOASetup."Last Sync At"));
+            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount) + '+', Format(TempSOASetup."Earliest Sync At"));
 
-        if Confirm(ConfirmMessage, true) then
-            TempSOASetup."Earliest Sync At" := TempSOASetup."Activated At"
-        else
+        if Confirm(ConfirmMessage, true) then begin
+            // An automatically paused agent keeps the date the emails were counted from, including a start date the user changed.
+            if (TempSOASetup."Auto-Deactivated At" = 0DT) or (TempSOASetup."Auto-Deactivated At" < TempSOASetup."Activated At") then
+                TempSOASetup."Earliest Sync At" := TempSOASetup."Activated At";
+        end else
             TempSOASetup."Earliest Sync At" := CurrentDateTime();
         TempSOASetup."Last Sync At" := TempSOASetup."Earliest Sync At";
     end;

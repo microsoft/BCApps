@@ -229,6 +229,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
 #pragma warning restore AL0432
             exit;
 #endif
+        SubcontractingManagement.CheckNewSubcontractingPurchase(RequisitionLine);
         GetManufacturingSetup();
         ProdOrderRoutingLine.SetLoadFields("Work Center No.", Status, "Prod. Order No.", "Routing Link Code");
         if ProdOrderRoutingLine.Get("Production Order Status"::Released, RequisitionLine."Prod. Order No.", RequisitionLine."Routing Reference No.", RequisitionLine."Routing No.", RequisitionLine."Operation No.") then begin
@@ -434,7 +435,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         WorkCenter.Get(ProdOrderRoutingLine."Work Center No.");
 
         Vendor.SetLoadFields("Subc. Location Code");
-        if not Vendor.Get(WorkCenter."Subcontractor No.") then
+        if not Vendor.Get(ProdOrderRoutingLine.GetEffectiveSubcontractorNo()) then
             exit(true);
 
         ProdOrderComponent.SetRange(Status, ProdOrderRoutingLine.Status);
@@ -541,6 +542,9 @@ codeunit 20557 "Subc. Purchase Order Creator"
         PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
         PurchaseLine.SetRange("Routing Reference No.", ProdOrderRoutingLine."Routing Reference No.");
         PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchaseLine.SetRange("Buy-from Vendor No.", ProdOrderRoutingLine.GetEffectiveSubcontractorNo());
+        PurchaseLine.SetRange("No.", ProdOrderLine."Item No.");
+        PurchaseLine.SetRange("Variant Code", ProdOrderLine."Variant Code");
         PurchaseLine.SetRange("Planning Flexibility", "Reservation Planning Flexibility"::Unlimited);
         PurchaseLine.SetRange("Quantity Received", 0);
         PurchaseLine.SetLoadFields("Document No.");
@@ -735,7 +739,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         RequisitionLine."Work Center No." := ProdOrderRoutingLine."Work Center No.";
         RequisitionLine."Variant Code" := ProdOrderLine."Variant Code";
 
-        RequisitionLine.Validate("Vendor No.", WorkCenter."Subcontractor No.");
+        RequisitionLine.Validate("Vendor No.", ProdOrderRoutingLine.GetEffectiveSubcontractorNo());
         SubcontractingManagement.SetSubcontractingOrderDate(RequisitionLine, ProdOrderRoutingLine."Starting Date");
 
         RequisitionLine.Description := ProdOrderRoutingLine.Description;
@@ -744,8 +748,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         SetVendorItemNo(RequisitionLine);
 
         if PurchLineExists(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine) then begin
-            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
-            RequisitionLine."Quantity (Base)" := 0;
+            SubcontractingManagement.SetPurchaseChangeQuantity(RequisitionLine, PurchaseLine);
             RequisitionLine."Replenishment System" := "Replenishment System"::Purchase;
 
             RequisitionLine."Ref. Order No." := PurchaseLine."Document No.";
@@ -794,15 +797,8 @@ codeunit 20557 "Subc. Purchase Order Creator"
 
     local procedure PurchLineExists(var PurchaseLine: Record "Purchase Line"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
     begin
-        PurchaseLine.SetCurrentKey("Prod. Order No.", "Prod. Order Line No.", "Routing No.", "Operation No.");
-        PurchaseLine.SetRange("Prod. Order No.", ProdOrderLine."Prod. Order No.");
-        PurchaseLine.SetRange("Prod. Order Line No.", ProdOrderLine."Line No.");
-        PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Document Type", "Purchase Document Type"::Order);
-        PurchaseLine.SetRange(Type, "Purchase Line Type"::Item);
-        PurchaseLine.SetRange("Planning Flexibility", "Reservation Planning Flexibility"::Unlimited);
-        PurchaseLine.SetRange("Quantity Received", 0);
+        FilterSubcPurchaseLineForRoutingLine(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine);
+        PurchaseLine.AddLoadFields("No.", "Unit of Measure Code", "Qty. Rounding Precision", "Outstanding Quantity", "Expected Receipt Date");
         exit(PurchaseLine.FindFirst());
     end;
 

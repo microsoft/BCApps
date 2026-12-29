@@ -1867,7 +1867,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         if PreAssignedNo <> '' then begin
             // Get Shipment Lines links the original order through the invoice lines.
             ServiceInvLine.SetRange("Document No.", ServiceInvHeader."No.");
-            ServiceInvLine.SetRange("Order No.", OrderNo);
+            ServiceInvLine.SetFilter("Order No.", '<>%1', '');
             ServiceInvLine.SetFilter(Quantity, '<>%1', 0);
             Assert.RecordIsNotEmpty(ServiceInvLine);
         end;

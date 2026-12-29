@@ -113,9 +113,8 @@ page 6949 "Expense User"
                         ExpenseUser."No." := Rec."Approver No.";
                         if ExpenseUser."No." <> '' then
                             ExpenseUsers.SetRecord(ExpenseUser);
-                        ExpenseUser.SetFilter("E-mail", '<>%1', '');
-                        ExpenseUser.SetRange("Is a System User", true);
                         ExpenseUser.SetRange("Can Approve", true);
+                        ExpenseUser.SetFilter("User Id For Approvals", '<>%1', '');
                         ExpenseUsers.SetTableView(ExpenseUser);
                         ExpenseUsers.LookupMode(true);
                         if ExpenseUsers.RunModal() = Action::LookupOK then begin
@@ -136,6 +135,13 @@ page 6949 "Expense User"
                         end;
                     end;
 
+                }
+                field(ExpRepInterimApproverName; Rec."Exp. Rep. Interim Appr. Name")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    DrillDown = false;
+                    ToolTip = 'Specifies the name of the interim approver who must approve this expense user''s expense reports before the final approver.';
                 }
                 field("Alternate Approver Name"; AlternateApproverName)
                 {

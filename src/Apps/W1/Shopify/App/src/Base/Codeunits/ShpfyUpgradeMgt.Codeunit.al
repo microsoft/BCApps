@@ -21,8 +21,17 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     Access = Internal;
     Subtype = Upgrade;
     Permissions = tabledata "Shpfy Shop" = RM,
+                  tabledata "Shpfy Product" = rm,
+                  tabledata "Shpfy Order Header" = rm,
+                  tabledata "Shpfy Store Authentication" = rim,
                   tabledata "Shpfy Tax Area" = rimd,
                   tabledata "Webhook Subscription" = rimd;
+
+    var
+        CategoryTok: Label 'Shopify Integration', Locked = true;
+        StoreAuthenticationUpgradedTxt: Label 'Upgraded the Shopify access token of a store to the token shared by all companies.', Locked = true;
+        TokenSharedTok: Label 'Shared', Locked = true;
+        NewerTokenKeptTok: Label 'KeptNewerSharedToken', Locked = true;
 
     trigger OnUpgradePerDatabase()
     begin
@@ -47,6 +56,11 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         StaffMemberAccessUpgrade();
         ItalianSardinianProvinceRenameUpgrade();
         ProcessReturnsAsUpgrade();
+        StoreAuthenticationUpgrade();
+#if not CLEANSCHEMA33
+        ProductTypeLengthUpgrade();
+        OrderNameLengthUpgrade();
+#endif
     end;
 
     internal procedure UpgradeTemplatesData()
@@ -701,6 +715,115 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit(CreateDateTime(DMY2Date(1, 8, 2022), 0T));
     end;
 
+    internal procedure StoreAuthenticationUpgrade()
+    var
+        RegisteredStoreNew: Record "Shpfy Registered Store New";
+        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Result: Text;
+    begin
+        if UpgradeTag.HasUpgradeTag(GetStoreAuthenticationUpgradeTag()) then
+            exit;
+
+        if RegisteredStoreNew.FindSet() then
+            repeat
+                // Only registrations that obtained their own token through Request Access keep their access.
+                if not RegisteredStoreNew.GetAccessToken().IsEmpty() then begin
+                    if CopyToStoreAuthentication(RegisteredStoreNew) then
+                        Result := TokenSharedTok
+                    else
+                        Result := NewerTokenKeptTok;
+                    AuthenticationMgt.SetAccessRequested(RegisteredStoreNew.Store);
+                    Session.LogMessage('0000X70', StoreAuthenticationUpgradedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok, 'Result', Result);
+                end;
+            until RegisteredStoreNew.Next() = 0;
+
+        UpgradeTag.SetUpgradeTag(GetStoreAuthenticationUpgradeTag());
+    end;
+
+    [NonDebuggable]
+    local procedure CopyToStoreAuthentication(RegisteredStoreNew: Record "Shpfy Registered Store New"): Boolean
+    var
+        StoreAuthentication: Record "Shpfy Store Authentication";
+    begin
+        // Each new token revokes the previous one, so only the most recently issued token still works.
+        if StoreAuthentication.Get(RegisteredStoreNew.Store) then begin
+            if RegisteredStoreNew."Refresh Token Expires At" <= StoreAuthentication."Refresh Token Expires At" then
+                exit(false);
+        end else begin
+            StoreAuthentication.Init();
+            StoreAuthentication.Store := RegisteredStoreNew.Store;
+            StoreAuthentication.Insert();
+        end;
+
+        StoreAuthentication."Actual Scope" := RegisteredStoreNew."Actual Scope";
+        StoreAuthentication."Token Expires At" := RegisteredStoreNew."Token Expires At";
+        StoreAuthentication."Refresh Token Expires At" := RegisteredStoreNew."Refresh Token Expires At";
+        StoreAuthentication."Token Generation" := CreateGuid();
+        StoreAuthentication.Modify();
+        StoreAuthentication.SetAccessToken(RegisteredStoreNew.GetAccessToken());
+        if RegisteredStoreNew.HasRefreshToken() then
+            StoreAuthentication.SetRefreshToken(RegisteredStoreNew.GetRefreshToken());
+        exit(true);
+    end;
+
+    internal procedure GetStoreAuthenticationUpgradeTag(): Code[250]
+    begin
+        exit('MS-661521-StoreAuthenticationUpgrade-20261207');
+    end;
+
+#if not CLEANSCHEMA33
+#pragma warning disable AL0432
+    internal procedure ProductTypeLengthUpgrade()
+    var
+        Product: Record "Shpfy Product";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetProductTypeLengthUpgradeTag()) then
+            exit;
+
+        CopyTextField(Database::"Shpfy Product", Product.FieldNo("Product Type"), Product.FieldNo("Full Product Type"));
+        UpgradeTag.SetUpgradeTag(GetProductTypeLengthUpgradeTag());
+    end;
+
+    internal procedure OrderNameLengthUpgrade()
+    var
+        OrderHeader: Record "Shpfy Order Header";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetOrderNameLengthUpgradeTag()) then
+            exit;
+
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Sell-to Customer Name"), OrderHeader.FieldNo("Sell-to Customer Full Name"));
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Bill-to Name"), OrderHeader.FieldNo("Bill-to Full Name"));
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Ship-to Name"), OrderHeader.FieldNo("Ship-to Full Name"));
+        UpgradeTag.SetUpgradeTag(GetOrderNameLengthUpgradeTag());
+    end;
+#pragma warning restore AL0432
+
+    local procedure CopyTextField(TableId: Integer; SourceFieldId: Integer; DestinationFieldId: Integer)
+    var
+        FieldDataTransfer: DataTransfer;
+    begin
+        FieldDataTransfer.SetTables(TableId, TableId);
+        FieldDataTransfer.AddSourceFilter(SourceFieldId, '<>%1', '');
+        FieldDataTransfer.AddSourceFilter(DestinationFieldId, '=%1', '');
+        FieldDataTransfer.AddFieldValue(SourceFieldId, DestinationFieldId);
+        FieldDataTransfer.UpdateAuditFields := false;
+        FieldDataTransfer.CopyFields();
+    end;
+
+    internal procedure GetProductTypeLengthUpgradeTag(): Code[250]
+    begin
+        exit('MS-665435-ProductTypeLengthUpgrade-20261217');
+    end;
+
+    internal procedure GetOrderNameLengthUpgradeTag(): Code[250]
+    begin
+        exit('MS-665445-OrderNameLengthUpgrade-20261217');
+    end;
+#endif
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
@@ -719,5 +842,10 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         PerCompanyUpgradeTags.Add(GetStaffMemberAccessUpgradeTag());
         PerCompanyUpgradeTags.Add(GetItalianSardinianProvinceRenameUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProcessReturnsAsUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetStoreAuthenticationUpgradeTag());
+#if not CLEANSCHEMA33
+        PerCompanyUpgradeTags.Add(GetProductTypeLengthUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetOrderNameLengthUpgradeTag());
+#endif
     end;
 }

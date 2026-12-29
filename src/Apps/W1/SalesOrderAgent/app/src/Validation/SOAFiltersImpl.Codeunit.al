@@ -513,6 +513,35 @@ codeunit 4305 "SOA Filters Impl."
         exit(Contact.Get(MatchedContactNo));
     end;
 
+    internal procedure ContactsResolveToCustomer(EmailAddress: Text; CustomerNo: Code[20]): Boolean
+    var
+        Contact: Record Contact;
+        Customer: Record Customer;
+        EmailFilter: Text;
+    begin
+        if (EmailAddress = '') or (CustomerNo = '') then
+            exit(false);
+
+        EmailFilter := GetSafeFromEmailFilter(EmailAddress);
+        Contact.ReadIsolation := IsolationLevel::ReadCommitted;
+        Contact.SetLoadFields(Type, "Company No.");
+        Contact.FilterGroup(-1);
+        Contact.SetFilter("E-Mail", EmailFilter);
+        Contact.SetFilter("E-Mail 2", EmailFilter);
+        Contact.FilterGroup(0);
+        if not Contact.FindSet() then
+            exit(false);
+
+        repeat
+            if not Contact.FindCustomer(Customer) then
+                exit(false);
+            if Customer."No." <> CustomerNo then
+                exit(false);
+        until Contact.Next() = 0;
+
+        exit(true);
+    end;
+
     internal procedure FindContactByAlternateEmail(var Contact: Record Contact; EmailAddress: Text; var ContactCount: Integer): Boolean
     var
         MatchedContactNo: Code[20];

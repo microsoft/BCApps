@@ -100,7 +100,9 @@ table 10054 "IRS 1099 Suppl. Box"
         StatementLine.SetRange("Supplemental Box No.", "No.");
         if StatementLine.FindFirst() then
             Error(StatementInUseErr, "No.", "Period No.", "Form No.", StatementLine."Row No.", StatementLine."Line No.");
+        SupplLine.SetLoadFields("Document ID");
         SupplLine.SetRange("Supplemental Box No.", "No.");
+        DocHeader.SetLoadFields("Period No.", "Form No.");
         if SupplLine.FindSet() then
             repeat
                 if DocHeader.Get(SupplLine."Document ID") then

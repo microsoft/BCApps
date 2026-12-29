@@ -106,11 +106,17 @@ page 20240 "Tax Information Factbox"
                 ComponentJObject.Add('Component', TaxTransactionValue.GetAttributeColumName());
                 ComponentJObject.Add('Percent', ScriptDatatypeMgmt.ConvertXmlToLocalFormat(format(TaxTransactionValue.Percent, 0, 9), "Symbol Data Type"::NUMBER));
                 ComponentAmt := TaxTypeObjHelper.GetComponentAmountFrmTransValue(TaxTransactionValue);
+                OnAfterGetComponentAmount(TaxTransactionValue, ComponentAmt);
                 ComponentJObject.Add('Amount', ScriptDatatypeMgmt.ConvertXmlToLocalFormat(format(ComponentAmt, 0, 9), "Symbol Data Type"::NUMBER));
                 JArray.Add(ComponentJObject);
             until TaxTransactionValue.Next() = 0;
 
         JObject.Add('TaxInformation', JArray);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetComponentAmount(TaxTransactionValue: Record "Tax Transaction Value"; var ComponentAmount: Decimal)
+    begin
     end;
 
     var

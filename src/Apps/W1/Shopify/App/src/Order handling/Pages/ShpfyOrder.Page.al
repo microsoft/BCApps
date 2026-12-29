@@ -114,7 +114,7 @@ page 30113 "Shpfy Order"
                 {
                     Caption = 'Sell-to';
 
-                    field(SellToCustomerName; Rec."Sell-to Customer Name")
+                    field(SellToCustomerName; Rec."Sell-to Customer Full Name")
                     {
                         ApplicationArea = All;
                         Caption = 'Name';
@@ -451,7 +451,7 @@ page 30113 "Shpfy Order"
                 group("Ship-to")
                 {
                     Caption = 'Ship-to';
-                    field(ShipToName; Rec."Ship-to Name")
+                    field(ShipToName; Rec."Ship-to Full Name")
                     {
                         ApplicationArea = All;
                         Caption = 'Name';
@@ -531,7 +531,7 @@ page 30113 "Shpfy Order"
                         ShowMandatory = true;
                         ToolTip = 'Specifies the number of the customer that you sent the invoice or credit memo to.';
                     }
-                    field(BillToName; Rec."Bill-to Name")
+                    field(BillToName; Rec."Bill-to Full Name")
                     {
                         ApplicationArea = All;
                         Caption = 'Name';

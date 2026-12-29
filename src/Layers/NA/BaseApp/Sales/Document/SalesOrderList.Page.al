@@ -715,7 +715,7 @@ page 9305 "Sales Order List"
                         SalesOrderPlanningForm: Page "Sales Order Planning";
                     begin
                         SalesOrderPlanningForm.SetSalesOrder(Rec."No.");
-                        SalesOrderPlanningForm.RunModal();
+                        SalesOrderPlanningForm.Run();
                     end;
                 }
                 action("Order &Promising")

@@ -2843,6 +2843,7 @@ codeunit 136109 "Service Posting - Consumption"
         Assert.AreEqual('', ReversalItemLedgerEntry."Serial No.", 'Serial number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Lot No.", 'Lot number should be removed from the undo entry.');
         Assert.AreEqual('', ReversalItemLedgerEntry."Package No.", 'Package number should be removed from the undo entry.');
+        ReversalItemLedgerEntry.TestField("Item Tracking", ReversalItemLedgerEntry."Item Tracking"::None);
         Assert.AreEqual(0D, ReversalItemLedgerEntry."Warranty Date", 'Warranty date should be removed from the undo entry.');
         Assert.AreEqual(0D, ReversalItemLedgerEntry."Expiration Date", 'Expiration date should be removed from the undo entry.');
 

@@ -559,7 +559,8 @@ page 4400 "SOA Setup"
         if AgentIsArchived then begin
             CurrPage.Editable(false);
             NotifyAgentArchived();
-        end;
+        end else
+            NotifyAgentAutoDeactivated();
 
         FeatureTelemetry.LogUptake('0000QIK', SOASetupCU.GetFeatureName(), Enum::"Feature Uptake Status"::Discovered);
     end;
@@ -705,6 +706,23 @@ page 4400 "SOA Setup"
         ArchivedNotification.Message(AgentArchivedNotificationMsg);
         ArchivedNotification.Scope(NotificationScope::LocalScope);
         ArchivedNotification.Send();
+    end;
+
+    local procedure NotifyAgentAutoDeactivated()
+    var
+        SOASetupCU: Codeunit "SOA Setup";
+        AutoDeactivatedNotification: Notification;
+    begin
+        if TempAgentSetupBuffer.State <> TempAgentSetupBuffer.State::Disabled then
+            exit;
+
+        // "Activated At" is also updated when a user changes the state, so a later manual change hides this notification.
+        if (Rec."Auto-Deactivated At" = 0DT) or (Rec."Auto-Deactivated At" < Rec."Activated At") then
+            exit;
+
+        AutoDeactivatedNotification.Message(StrSubstNo(AgentAutoDeactivatedNotificationMsg, Format(Rec."Auto-Deactivated At"), SOASetupCU.GetUnattendedPeriodDays()));
+        AutoDeactivatedNotification.Scope(NotificationScope::LocalScope);
+        AutoDeactivatedNotification.Send();
     end;
 
     local procedure UpdateControls()
@@ -947,5 +965,6 @@ page 4400 "SOA Setup"
         InboxFolderIdTok: Label 'inbox', Locked = true;
         NoFolderSelectedInboxWarningQst: Label 'There is no mail folder selected, so the agent will process emails from the inbox (%1 emails since %2). Do you want to continue?', Comment = '%1=email count, %2=start date';
         AgentArchivedNotificationMsg: Label 'This agent is archived, so its settings are read-only. Its tasks and logs remain available for auditing.';
+        AgentAutoDeactivatedNotificationMsg: Label 'The agent was automatically deactivated on %1 to avoid unnecessary costs, because no one signed in to this company for %2 days, or the agent didn''t check item availability and its settings weren''t changed for %2 days. To continue processing emails, activate the agent.', Comment = '%1 = date and time of deactivation, %2 = number of days';
         OrderPromisingSetupMissingQst: Label '%1 is not fully configured and is required to include capable-to-promise items.\\Do you want to set it up now?', Comment = '%1 = Order Promising Setup caption';
 }

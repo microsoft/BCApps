@@ -74,6 +74,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         CountContractDescriptionPurchaseLinesInAfterEvent: Boolean;
         SetYourReferenceOnPurchaseHeaderFromContract: Boolean;
         SetYourReferenceOnPurchaseHeaderForVendorNo: Boolean;
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo: Boolean;
         AfterInsertContractDescriptionPurchaseLinesCount: Integer;
         ContractDescriptionPurchaseLinesInAfterEvent: Integer;
         HandledSubscriptionLineEntryNo: Integer;
@@ -81,6 +82,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         NoContractLinesFoundErr: Label 'No contract lines were found that can be billed with the specified parameters.', Locked = true;
         ItemDeletedErr: Label 'Item created from catalog item should not be deleted when the billing invoice is deleted.', Locked = true;
         UnitPriceErr: Label 'The unit price on the sales line does not match the expected value.', Locked = true;
+        DocumentLinkedToContractErr: Label 'You cannot make this change because the document is linked to a contract.', Locked = true;
         StrMenuHandlerStep: Integer;
 
     #region Tests
@@ -1158,6 +1160,67 @@ codeunit 139687 "Recurring Billing Docs Test"
 
         // [THEN] The Pay-to Vendor matches the contract
         PurchaseHeader.TestField("Pay-to Vendor No.", PayToVendor."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CreateBillingDocumentsForVendorContractWhenPayToVendorValidationModifiesHeader()
+    begin
+        // [SCENARIO 664043] Create Contract Invoice from a vendor contract must not fail with "document is linked to a contract"
+        // when an extension calls Modify(true) on the purchase header while "Pay-to Vendor No." is validated
+        // (the US IRS 1099 app does this when the vendor has an IRS 1099 Vendor Setup)
+        Initialize();
+
+        // [GIVEN] Vendor Subscription Contract "VSC" with a contract line for vendor "V"
+        // [GIVEN] A billing proposal for "VSC"
+        SetupVendorContractBillingProposal();
+
+        // [GIVEN] An extension that calls Modify(true) on the purchase header after "Pay-to Vendor No." is validated
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo := true;
+        BindSubscription(this);
+
+        // [WHEN] Create Contract Invoice is run with one document per contract
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] Purchase invoice "PI" is created for "VSC" and is marked as Recurring Billing
+        GetPurchaseHeaderFromBillingLines();
+        PurchaseHeader.TestField("Recurring Billing", true);
+        PurchaseHeader.TestField("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
+        PurchaseHeader.TestField("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+
+        // [THEN] A user still cannot change contract-related fields on "PI"
+        VerifyContractPurchaseHeaderCannotBeChanged();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsPayToVendorPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CreateBillingDocumentsPerVendorWhenPayToVendorValidationModifiesHeader()
+    begin
+        // [SCENARIO 664043] Creating billing documents per Pay-to Vendor must not fail with "document is linked to a contract"
+        // when an extension calls Modify(true) on the purchase header while "Pay-to Vendor No." is validated
+        // (the US IRS 1099 app does this when the vendor has an IRS 1099 Vendor Setup)
+        Initialize();
+
+        // [GIVEN] Vendor Subscription Contract "VSC" with a contract line for vendor "V"
+        // [GIVEN] A billing proposal for "VSC"
+        SetupVendorContractBillingProposal();
+
+        // [GIVEN] An extension that calls Modify(true) on the purchase header after "Pay-to Vendor No." is validated
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo := true;
+        BindSubscription(this);
+
+        // [WHEN] Billing documents are created with one document per Pay-to Vendor
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] Purchase invoice "PI" is created for vendor "V" and is marked as Recurring Billing
+        GetPurchaseHeaderFromBillingLines();
+        PurchaseHeader.TestField("Recurring Billing", true);
+        PurchaseHeader.TestField("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+
+        // [THEN] A user still cannot change contract-related fields on "PI"
+        VerifyContractPurchaseHeaderCannotBeChanged();
     end;
 
     [Test]
@@ -3860,6 +3923,13 @@ codeunit 139687 "Recurring Billing Docs Test"
         ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Vendor);
     end;
 
+    local procedure VerifyContractPurchaseHeaderCannotBeChanged()
+    begin
+        PurchaseHeader."Pay-to Name" := CopyStr(LibraryRandom.RandText(MaxStrLen(PurchaseHeader."Pay-to Name")), 1, MaxStrLen(PurchaseHeader."Pay-to Name"));
+        asserterror PurchaseHeader.Modify(true);
+        Assert.ExpectedError(DocumentLinkedToContractErr);
+    end;
+
     local procedure VerifyHandledBillingLinesAreNotInvoiced(ContractNo: Code[20])
     begin
         BillingLine.Reset();
@@ -4167,6 +4237,16 @@ codeunit 139687 "Recurring Billing Docs Test"
     begin
         if (HandledSubscriptionLineEntryNo <> 0) and (TempBillingLine."Subscription Line Entry No." = HandledSubscriptionLineEntryNo) then
             IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Header", OnAfterValidateEvent, "Pay-to Vendor No.", false, false)]
+    local procedure ModifyPurchaseHeaderOnAfterValidatePayToVendor(var Rec: Record "Purchase Header")
+    begin
+        if not ModifyPurchaseHeaderOnAfterValidatePayToVendorNo then
+            exit;
+        if Rec.IsTemporary() or (Rec.SystemCreatedAt = 0DT) then
+            exit;
+        Rec.Modify(true);
     end;
 
 #pragma warning restore AA0244

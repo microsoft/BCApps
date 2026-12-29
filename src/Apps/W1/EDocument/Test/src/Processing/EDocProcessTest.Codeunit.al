@@ -20,6 +20,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
@@ -1586,6 +1587,69 @@ codeunit 139883 "E-Doc Process Test"
     end;
 
     [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure FinishDraftCreditMemoKeepsNetPricesForVendorWithPricesInclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing a credit memo draft keeps the draft's VAT-exclusive prices when the vendor uses prices including VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor with Prices Including VAT and a 10% VAT setup
+        // [GIVEN] A credit memo draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Credit Memo", true);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase credit memo has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure FinishDraftInvoiceKeepsNetPricesForVendorWithPricesExclVAT()
+    var
+        EDocument: Record "E-Document";
+        DraftVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649811] Finishing an invoice draft keeps the draft's VAT-exclusive prices when the vendor uses prices excluding VAT
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A vendor without Prices Including VAT and a 10% VAT setup
+        // [GIVEN] An invoice draft for that vendor with one line: quantity 1, unit price 100, sub total 100, VAT 10, total 110
+        CreateNetPricedPurchaseDraft(EDocument, DraftVendor, "E-Document Type"::"Purchase Invoice", false);
+
+        // [WHEN] The draft is finished
+        FinishDraft(EDocument);
+
+        // [THEN] The purchase invoice has direct unit cost 100, amount 100 and amount including VAT 110
+        VerifyNetPricedPurchaseDocument(EDocument, "Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
     [HandlerFunctions('EditDimensionSetEntriesHandler')]
     procedure ManuallyAddedDimensionsOnDraftAreCarriedToPurchaseInvoice()
     var
@@ -2787,6 +2851,67 @@ codeunit 139883 "E-Doc Process Test"
         IsInitialized := true;
     end;
 
+    local procedure CreateNetPricedPurchaseDraft(var EDocument: Record "E-Document"; var DraftVendor: Record Vendor; DocumentType: Enum "E-Document Type"; PricesIncludingVAT: Boolean)
+    var
+        EDocumentPurchaseHeader: Record "E-Document Purchase Header";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GLAccountNo: Code[20];
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 10);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryPurchase.CreateVendor(DraftVendor);
+        DraftVendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        DraftVendor.Validate("Prices Including VAT", PricesIncludingVAT);
+        DraftVendor.Modify(true);
+
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocumentService);
+        EDocumentPurchaseHeader := LibraryEDoc.MockPurchaseDraftPrepared(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument."Document Type" := DocumentType;
+        EDocument.Modify();
+
+        EDocumentPurchaseHeader."[BC] Vendor No." := DraftVendor."No.";
+        EDocumentPurchaseHeader."Sales Invoice No." := Format(EDocument."Entry No");
+        EDocumentPurchaseHeader."Sub Total" := 100;
+        EDocumentPurchaseHeader."Total VAT" := 10;
+        EDocumentPurchaseHeader.Total := 110;
+        EDocumentPurchaseHeader.Modify();
+
+        EDocumentPurchaseLine := LibraryEDoc.InsertPurchaseDraftLine(EDocument);
+        EDocumentPurchaseLine."[BC] Purchase Line Type" := "Purchase Line Type"::"G/L Account";
+        EDocumentPurchaseLine."[BC] Purchase Type No." := GLAccountNo;
+        EDocumentPurchaseLine.Description := 'Draft line';
+        EDocumentPurchaseLine.Quantity := 1;
+        EDocumentPurchaseLine."Unit Price" := 100;
+        EDocumentPurchaseLine."Sub Total" := 100;
+        EDocumentPurchaseLine."VAT Rate" := 10;
+        EDocumentPurchaseLine.Modify();
+    end;
+
+    local procedure VerifyNetPricedPurchaseDocument(EDocument: Record "E-Document"; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual("Import E-Doc. Proc. Status"::Processed, EDocument."Import Processing Status", 'The draft should be finished.');
+        PurchaseHeader.Get(EDocument."Document Record ID");
+        Assert.AreEqual(DocumentType, PurchaseHeader."Document Type", 'Finish draft should create the purchase document type of the draft.');
+
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 1);
+        PurchaseLine.FindFirst();
+        Assert.AreEqual(100, PurchaseLine."Direct Unit Cost", 'The direct unit cost should be the VAT-exclusive unit price of the draft line.');
+        Assert.AreEqual(100, PurchaseLine.Amount, 'The line amount excluding VAT should be the sub total of the draft line.');
+        Assert.AreEqual(110, PurchaseLine."Amount Including VAT", 'The line amount including VAT should add the VAT on top of the draft line sub total.');
+
+        PurchaseHeader.CalcFields(Amount, "Amount Including VAT");
+        Assert.AreEqual(100, PurchaseHeader.Amount, 'The document amount excluding VAT should be the sub total of the draft.');
+        Assert.AreEqual(110, PurchaseHeader."Amount Including VAT", 'The document amount including VAT should be the total of the draft.');
+    end;
+
 #pragma warning disable AA0244
     local procedure CreateItemReference(Vendor: Record Vendor; Item: Record Item) ItemReference: Record "Item Reference"
 #pragma warning restore AA0244
@@ -2868,5 +2993,586 @@ codeunit 139883 "E-Doc Process Test"
             Enum::"E-Doc. Read into Draft"::PEPPOL, EDocService."Read into Draft Impl.",
             'The selected draft format must be stored on the service.');
     end;
+
+    #region New from file
+
+    [Test]
+    procedure NewFromFileStoresXmlFileAsXml()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A file uploaded with "New from file" is stored with its name, its content and the file format of its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The stored file is an XML file with the uploaded name and content
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::XML, EDocDataStorage."File Format", 'An uploaded .xml file must be stored as XML.');
+        Assert.AreEqual('Invoice.xml', EDocDataStorage.Name, 'The uploaded file must be stored under its file name.');
+        Assert.AreEqual('<Invoice/>', ReadDataStorage(EDocDataStorage), 'The uploaded content must be stored unchanged.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresPdfFileWithUpperCaseExtensionAsPdf()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a PDF file by its extension, regardless of its case
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A PDF file with an upper-case extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.PDF', 'PDF content');
+
+        // [THEN] It is stored as PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'An uploaded .PDF file must be stored as PDF.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresJsonFileAsJson()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a JSON file by its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A JSON file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Data.json', '{}');
+
+        // [THEN] It is stored as JSON
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::JSON, EDocDataStorage."File Format", 'An uploaded .json file must be stored as JSON.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresTextFileAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the extension does not name a known format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A .txt file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Notes.txt', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A .txt file must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresFileWithoutExtensionAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the file has no extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A file without extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A file without extension must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileXmlIsStructuredByImportProcessV2()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] An XML file uploaded with "New from file" passes the structuring step of import process Version 2.0
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an XML file uploaded as a new e-document for it
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [WHEN] The received data is structured
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+
+        // [THEN] The e-document is readable and the uploaded XML is used as its structured data
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'An uploaded XML file must be structured by import process Version 2.0.');
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", EDocument."Structured Data Entry No.", 'An uploaded XML file is already structured.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentStoresNewFileWithItsNameAndFormat()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocumentLog: Record "E-Document Log";
+        FirstDataStorageEntryNo: Integer;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Replacing the source document of an e-document stores the new file with its name and file format and links it to the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an e-document created from an uploaded XML file
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+        FirstDataStorageEntryNo := EDocument."Unstructured Data Entry No.";
+
+        // [WHEN] A PDF file replaces the source document of the same e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+
+        // [THEN] The e-document points to a new stored file with the name and file format of the PDF
+        Assert.AreNotEqual(FirstDataStorageEntryNo, EDocument."Unstructured Data Entry No.", 'The replaced source document must be stored as a new file.');
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual('Scan.pdf', EDocDataStorage.Name, 'The replacing file must be stored under its file name.');
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'The replacing .pdf file must be stored as PDF.');
+        Assert.AreEqual('Scan.pdf', EDocument."File Name", 'The e-document must carry the name of the replacing file.');
+
+        // [THEN] The new file is linked through an imported log entry of the e-document and its service
+        EDocumentLog.SetRange("E-Doc. Entry No", EDocument."Entry No");
+        EDocumentLog.SetRange("Service Code", EDocService.Code);
+        EDocumentLog.SetRange(Status, Enum::"E-Document Service Status"::Imported);
+        EDocumentLog.SetRange("E-Doc. Data Storage Entry No.", EDocument."Unstructured Data Entry No.");
+        Assert.IsFalse(EDocumentLog.IsEmpty(), 'The replacing file must be logged as imported for the e-document and its service.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsImplementationsChosenForPreviousFile()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The implementations that were chosen automatically for a PDF are not kept for the file that replaces it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the preferred implementation of PDF files, which also decided how it is read into a draft
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+
+        // [WHEN] An XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] Both implementations are chosen again for the XML file
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::Unspecified, EDocument."Read into Draft Impl.", 'The draft implementation chosen for the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsImplementationsOfFileStoredWithoutFileFormat()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The file name shows which implementation was chosen automatically for a file that was stored without its file format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with the preferred implementation of PDF files, whose PDF is stored without a file format
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        EDocDataStorage."File Format" := Enum::"E-Doc. File Format"::Unspecified;
+        EDocDataStorage.Modify();
+
+        // [WHEN] An XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The structure implementation is chosen again for the XML file
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentClearsPreferredImplementationIfExtensionChoosesAnother()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The preferred implementation of PDF files counts as chosen automatically, also if an extension that was added later chooses another one for the file
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the preferred implementation of PDF files
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::MLLM);
+
+        // [GIVEN] An extension that now chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] Another PDF replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The structure implementation is chosen again for the new PDF
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The preferred implementation of the previous file must not be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsExplicitStructureImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A structure implementation that was set on the e-document, and not chosen for its file, is kept when the source document is replaced
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with an uploaded PDF and the PDF mock as its structure implementation, which no extension chooses for PDF files
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        SetImplementations(EDocument, "Structure Received E-Doc."::"PDF Mock", "E-Doc. Read into Draft"::Unspecified);
+
+        // [WHEN] Another PDF replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+
+        // [THEN] The structure implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'A structure implementation that was set explicitly must be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsExplicitDraftImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A draft implementation that was set on the e-document is kept when the source document is replaced, also when the structure implementation is chosen again
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with an uploaded XML file that was structured automatically, and the PDF mock as its draft implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.xml', '<Invoice/>');
+        SetImplementations(EDocument, "Structure Received E-Doc."::"Already Structured", "E-Doc. Read into Draft"::"PDF Mock");
+
+        // [WHEN] Another XML file replaces the source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.xml', '<Invoice/>');
+
+        // [THEN] The structure implementation is chosen again, but the draft implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation chosen for the previous file must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::"PDF Mock", EDocument."Read into Draft Impl.", 'A draft implementation that was set explicitly must be kept.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentKeepsImplementationWithoutPreviousFile()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] The structure implementation of an e-document without a stored source document is kept, because it cannot have been chosen for a file
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document with a structure implementation, but without a stored source document
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        EDocument."Unstructured Data Entry No." := 0;
+        SetImplementations(EDocument, "Structure Received E-Doc."::MLLM, "E-Doc. Read into Draft"::Unspecified);
+
+        // [WHEN] A PDF is uploaded as its source document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+
+        // [THEN] The structure implementation is kept
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, EDocument."Structure Data Impl.", 'A structure implementation that was not chosen for a file must be kept.');
+    end;
+
+    [Test]
+    procedure XmlThatReplacesXmlIsStructured()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] An XML file that replaces a structured XML file is structured as well
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded XML file is structured
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.xml', '<Invoice/>');
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+
+        // [WHEN] Another XML file replaces the source document and is structured
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.xml', '<CreditNote/>');
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] The e-document uses the new XML file as its structured data
+        EDocument.Get(EDocument."Entry No");
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The XML file that replaced the source document must be structured.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", EDocument."Structured Data Entry No.", 'The XML file that replaced the source document must be used as structured data.');
+    end;
+
+    [Test]
+    procedure NewFromFileLogsFileForImportProcessV1()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocumentLog: Codeunit "E-Document Log";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        Content: Text;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Import process Version 1.0 still finds the file uploaded with "New from file" in the log of the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 1.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 1.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The imported log entry of the e-document and its service holds the uploaded content
+        Assert.IsTrue(EDocumentLog.GetDocumentBlobFromLog(EDocument, EDocService, TempBlob, Enum::"E-Document Service Status"::Imported), 'The uploaded file must be logged as imported for the e-document and its service.');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+        Assert.AreEqual('<Invoice/>', Content, 'The logged file must hold the uploaded content.');
+    end;
+
+    local procedure CreateServiceWithImportProcess(var EDocService: Record "E-Document Service"; ImportProcess: Enum "E-Document Import Process")
+    begin
+        EDocService.Get(LibraryEDoc.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::Mock, ImportProcess));
+    end;
+
+    local procedure SetImplementations(var EDocument: Record "E-Document"; StructureDataImpl: Enum "Structure Received E-Doc."; ReadIntoDraftImpl: Enum "E-Doc. Read into Draft")
+    begin
+        EDocument."Structure Data Impl." := StructureDataImpl;
+        EDocument."Read into Draft Impl." := ReadIntoDraftImpl;
+        EDocument.Modify();
+    end;
+
+    local procedure UploadFileAsNewEDocument(EDocService: Record "E-Document Service"; var EDocument: Record "E-Document"; FileName: Text; Content: Text)
+    var
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+        InStream: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(Content);
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        EDocImport.UploadDocument(EDocument, EDocService, FileName, InStream);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Unstructured Data Entry No.");
+    end;
+
+    local procedure ReadDataStorage(EDocDataStorage: Record "E-Doc. Data Storage") Content: Text
+    var
+        InStream: InStream;
+    begin
+        EDocDataStorage.GetTempBlob().CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+    end;
+
+    #endregion
+
+    #region Structure data implementation
+
+    [Test]
+    procedure StructuringPdfUsesImplementationChosenByExtension()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] An extension chooses how a received PDF is structured when the e-document does not specify it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF without a structure implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::Unspecified);
+
+        // [GIVEN] An extension that chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The e-document is structured by the implementation the extension chose
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'The structure implementation chosen by the extension must be used.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The received PDF must be structured.');
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        Assert.AreEqual('Mocked content', ReadDataStorage(EDocDataStorage), 'The structured data must come from the chosen implementation.');
+    end;
+
+    [Test]
+    procedure ExtensionIsOfferedReceivedFileAndPreferredImplementation()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] The extension that chooses the structure implementation sees the e-document, its received file and the preferred implementation of the file format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF without a structure implementation
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::Unspecified);
+
+        // [GIVEN] An extension that chooses the PDF mock implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The extension was asked once, for this e-document and its received file, with the PDF default MLLM
+        Assert.AreEqual(1, StructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must be asked once.');
+        Assert.AreEqual(EDocument."Entry No", RequestEDocumentEntryNo, 'The extension must see the e-document being structured.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", RequestDataStorageEntryNo, 'The extension must see the received file.');
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, OfferedStructureDataImpl, 'The extension must be offered the preferred implementation of the PDF file format.');
+    end;
+
+    [Test]
+    procedure ExtensionIsNotAskedWhenStructureImplementationIsSet()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        StructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] A structure implementation set on the e-document is kept and no extension is asked to choose one
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and a received PDF whose structure implementation is the PDF mock
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        CreateReceivedPdfEDocument(EDocService, EDocument, "Structure Received E-Doc."::"PDF Mock");
+
+        // [GIVEN] An extension that would choose another implementation
+        StructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"Already Structured");
+        BindSubscription(StructureDataImplChooser);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(StructureDataImplChooser);
+
+        // [THEN] The extension was not asked and the implementation of the e-document structured it
+        Assert.AreEqual(0, StructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must not be asked when the e-document specifies the implementation.');
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::"PDF Mock", EDocument."Structure Data Impl.", 'The structure implementation of the e-document must be kept.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The received PDF must be structured.');
+    end;
+
+    [Test]
+    procedure ExtensionIsAskedAgainForReplacedSourceDocument()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        FirstStructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        SecondStructureDataImplChooser: Codeunit "E-Doc. Impl. State";
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        // [FEATURE] [Structure received data]
+        // [SCENARIO] The structure implementation chosen for a received PDF is not kept for the file that replaces it
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] An e-document whose uploaded PDF was structured by the implementation that an extension chose
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'First.pdf', 'PDF content');
+        FirstStructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(FirstStructureDataImplChooser);
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Structure Data Impl.", "Structure Received E-Doc."::"PDF Mock");
+
+        // [WHEN] Another PDF replaces the source document and is structured
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Second.pdf', 'Other PDF content');
+        UnbindSubscription(FirstStructureDataImplChooser);
+        SecondStructureDataImplChooser.SetStructureDataImplToChoose("Structure Received E-Doc."::"PDF Mock");
+        BindSubscription(SecondStructureDataImplChooser);
+        RunStructureReceivedDataStep(EDocument);
+        UnbindSubscription(SecondStructureDataImplChooser);
+
+        // [THEN] The extension was asked for the new file, with the preferred implementation of the PDF file format
+        Assert.AreEqual(1, SecondStructureDataImplChooser.GetStructureDataImplRequest(RequestEDocumentEntryNo, RequestDataStorageEntryNo, OfferedStructureDataImpl), 'The extension must be asked for the file that replaced the source document.');
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", RequestDataStorageEntryNo, 'The extension must see the file that replaced the source document.');
+        Assert.AreEqual("Structure Received E-Doc."::MLLM, OfferedStructureDataImpl, 'The extension must be offered the preferred implementation of the PDF file format.');
+    end;
+
+    local procedure CreateReceivedPdfEDocument(EDocService: Record "E-Document Service"; var EDocument: Record "E-Document"; StructureDataImpl: Enum "Structure Received E-Doc.")
+    var
+        EDocLogRecord: Record "E-Document Log";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+        EDocumentLog: Codeunit "E-Document Log";
+    begin
+        LibraryEDoc.CreateInboundEDocument(EDocument, EDocService);
+        EDocumentLog.SetBlob('Test.pdf', Enum::"E-Doc. File Format"::PDF, 'Data');
+        EDocumentLog.SetFields(EDocument, EDocService);
+        EDocLogRecord := EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Imported, Enum::"Import E-Doc. Proc. Status"::Unprocessed);
+        EDocument."Structure Data Impl." := StructureDataImpl;
+        EDocument."Unstructured Data Entry No." := EDocLogRecord."E-Doc. Data Storage Entry No.";
+        EDocument."File Name" := 'Test.pdf';
+        EDocument.Modify();
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Unprocessed);
+    end;
+
+    local procedure RunStructureReceivedDataStep(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+    end;
+
+    #endregion
 
 }

@@ -244,18 +244,37 @@ table 5373 "CRM Full Synch. Review Line"
                     JobQueueEntryID := CRMIntegrationManagement.EnqueueFullSyncJob(TempCRMFullSynchReviewLine.Name);
                 if TempCRMFullSynchReviewLine."Initial Synch Recommendation" = TempCRMFullSynchReviewLine."Initial Synch Recommendation"::"Couple Records" then
                     if IntegrationTableMapping.Get(TempCRMFullSynchReviewLine.Name) then
-                        if CRMIntegrationManagement.MatchBasedCoupling(IntegrationTableMapping."Table ID", true, true, false) then begin
-                            JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-                            JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Int. Coupling Job Runner");
-                            JobQueueEntry.SetRange("Record ID to Process", IntegrationTableMapping.RecordId());
-                            if JobQueueEntry.FindFirst() then
-                                JobQueueEntryID := JobQueueEntry.ID;
-                        end;
+                        if CanScheduleMatchBasedCoupling(IntegrationTableMapping) then begin
+                            if CRMIntegrationManagement.MatchBasedCoupling(IntegrationTableMapping."Table ID", true, true, false) then begin
+                                JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+                                JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Int. Coupling Job Runner");
+                                JobQueueEntry.SetRange("Record ID to Process", IntegrationTableMapping.RecordId());
+                                if JobQueueEntry.FindFirst() then
+                                    JobQueueEntryID := JobQueueEntry.ID;
+                            end;
+                        end else
+                            Clear(JobQueueEntryID);
                 Get(TempCRMFullSynchReviewLine.Name);
                 Validate("Job Queue Entry ID", JobQueueEntryID);
                 Modify(true);
                 Commit();
             until TempCRMFullSynchReviewLine.Next() = 0;
+    end;
+
+    local procedure CanScheduleMatchBasedCoupling(IntegrationTableMapping: Record "Integration Table Mapping"): Boolean
+    var
+        CouplingIntegrationTableMapping: Record "Integration Table Mapping";
+        IntegrationFieldMapping: Record "Integration Field Mapping";
+        CRMIntegrationManagement: Codeunit "CRM Integration Management";
+    begin
+        if not CRMIntegrationManagement.GetIntegrationTableMappingForCoupling(CouplingIntegrationTableMapping, IntegrationTableMapping."Table ID") then
+            exit(false);
+        if CouplingIntegrationTableMapping.Name <> IntegrationTableMapping.Name then
+            exit(false);
+
+        IntegrationFieldMapping.SetRange("Integration Table Mapping Name", IntegrationTableMapping.Name);
+        IntegrationFieldMapping.SetRange("Use For Match-Based Coupling", true);
+        exit(not IntegrationFieldMapping.IsEmpty());
     end;
 
 

@@ -117,6 +117,7 @@ codeunit 10040 "IRS 1099 Supplemental"
         ValueType: Enum "IRS 1099 Supplemental Type";
     begin
         ValidationError := ErrorInfo.Create('', false);
+        DocHeader.SetLoadFields("Period No.", "Form No.");
         DocHeader.Get(DocumentID);
         SupplLine.SetRange("Document ID", DocumentID);
         if SupplLine.FindSet() then begin
@@ -412,6 +413,7 @@ codeunit 10040 "IRS 1099 Supplemental"
         DocLine: Record "IRS 1099 Form Doc. Line";
     begin
         ValidationError := ErrorInfo.Create('', false);
+        DocHeader.SetLoadFields("Period No.", "Form No.");
         DocHeader.Get(SupplLine."Document ID");
         ValidateSupplPeriodAndForm(DocHeader."Period No.", DocHeader."Form No.");
         ValidationError := GetTypedValuesValidationError(SupplLine, SupplLine."Value Type");
@@ -459,6 +461,7 @@ codeunit 10040 "IRS 1099 Supplemental"
         if (SupplLine."Occupation Code 1" = '') and (SupplLine."Occupation Code 2" = '') then
             exit;
 
+        DocHeader.SetLoadFields("Period No.");
         DocHeader.Get(SupplLine."Document ID");
         OccupationCodes := HelperIRIS.GetOccupationCodes(DocHeader."Period No.");
         ValidationError := GetOccupationCodeValidationError(SupplLine."Occupation Code 1", SupplLine."Supplemental Box No.", OccupationCodes);
@@ -487,6 +490,7 @@ codeunit 10040 "IRS 1099 Supplemental"
     begin
         ValidationError := ErrorInfo.Create('', false);
         DocLine.Reset();
+        DocLine.SetLoadFields(Amount, "Include In 1099");
         DocLine.SetRange("Document ID", SupplLine."Document ID");
         DocLine.SetRange("Form Box No.", SupplLine."Parent Form Box No.");
         if not DocLine.FindFirst() then
