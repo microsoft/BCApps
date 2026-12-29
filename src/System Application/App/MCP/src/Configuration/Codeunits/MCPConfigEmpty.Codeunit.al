@@ -21,7 +21,9 @@ codeunit 8377 "MCP Config Empty" implements "MCP Config Warning"
         MCPPageToolsFeature: Codeunit "MCP Page Tools Feature";
     begin
         MCPConfiguration.GetBySystemId(ConfigId);
-        if MCPConfiguration.EnableAlQueryTools or MCPPageToolsFeature.IsActive(ConfigId) then
+        if MCPConfiguration.EnableAlQueryTools then
+            exit;
+        if MCPPageToolsFeature.IsActive(ConfigId) then
             exit;
 
         if MCPConfiguration.EnableApiTools then begin
