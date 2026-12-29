@@ -508,7 +508,7 @@ page 143 "Posted Sales Invoices"
             action(ViewRelatedAttachments)
             {
                 ApplicationArea = Basic, Suite;
-                Caption = 'View Related Attachments';
+                Caption = 'View related attachments';
                 Image = Attachments;
                 ToolTip = 'View and download the files that are attached to the posted sales invoices in the current list, taking the applied filters into account.';
 

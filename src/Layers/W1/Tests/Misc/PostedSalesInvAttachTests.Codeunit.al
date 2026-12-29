@@ -123,7 +123,7 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         // [THEN] Only the attachment of invoice 2 is listed
         VerifyListedFiles(PostedSalesInvAttachments, InvoiceNo[2] + '|second');
 
-        // [THEN] The same holds for both ways of collecting, with invoices without attachments also in the two filters
+        // [THEN] The same holds when collecting directly, with invoices without attachments also in the two filters
         for i := 1 to 3 do
             PaddingInvoiceNo[i] := CreateInvoice(CustomerNo);
         SalesInvoiceHeader.Reset();
@@ -133,7 +133,7 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         SalesInvoiceHeader.FilterGroup(0);
         SalesInvoiceHeader.SetFilter(
             "No.", '%1|%2|%3|%4|%5', InvoiceNo[2], InvoiceNo[3], PaddingInvoiceNo[1], PaddingInvoiceNo[2], PaddingInvoiceNo[3]);
-        VerifyCollectedByBothTraversals(SalesInvoiceHeader, InvoiceNo[2]);
+        VerifyCollected(SalesInvoiceHeader, InvoiceNo[2]);
     end;
 
     [Test]
@@ -171,7 +171,7 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         for i := 1 to 3 do
             SetRespCenter(CreateInvoice(CreateCustomerNo()), RespCenter[1]);
         SalesInvoiceHeader.SetFilter("Responsibility Center", '%1|%2', RespCenter[1], RespCenter[2]);
-        VerifyCollectedByBothTraversals(SalesInvoiceHeader, InvoiceNo[1]);
+        VerifyCollected(SalesInvoiceHeader, InvoiceNo[1]);
     end;
 
     [Test]
@@ -195,7 +195,7 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         end;
         SalesInvoiceHeader.MarkedOnly(true);
 
-        VerifyCollectedByBothTraversals(SalesInvoiceHeader, InvoiceNo[2]);
+        VerifyCollected(SalesInvoiceHeader, InvoiceNo[2]);
     end;
 
     [Test]
@@ -290,6 +290,126 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         Assert.ExpectedError(AttachmentNotAvailableErr);
     end;
 
+    [Test]
+    procedure CollectingDoesNotQueryPerInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CustomerNo: Code[20];
+        i: Integer;
+        StatementsForFewInvoices: BigInteger;
+        StatementsForManyInvoices: BigInteger;
+    begin
+        // [SCENARIO 15308] The attachments of a filtered list are read with a number of SQL statements that does not grow with the invoices.
+        Initialize();
+        CustomerNo := CreateCustomerNo();
+        for i := 1 to 5 do
+            CreateInvoiceWithAttachment(CustomerNo, 'file');
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        StatementsForFewInvoices := CountStatementsToCollect(SalesInvoiceHeader, 5);
+
+        for i := 1 to 45 do
+            CreateInvoiceWithAttachment(CustomerNo, 'file');
+        StatementsForManyInvoices := CountStatementsToCollect(SalesInvoiceHeader, 50);
+
+        Assert.AreEqual(StatementsForFewInvoices, StatementsForManyInvoices, 'The number of SQL statements must not depend on the number of invoices');
+    end;
+
+    [Test]
+    procedure FlowFieldFilterLimitsAttachments()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CancelledDocument: Record "Cancelled Document";
+        CustomerNo: Code[20];
+        InvoiceNo: array[2] of Code[20];
+    begin
+        // [SCENARIO 15308] A filter on a FlowField of the list limits the attachments.
+        Initialize();
+        CustomerNo := CreateCustomerNo();
+        InvoiceNo[1] := CreateInvoiceWithAttachment(CustomerNo, 'cancelled');
+        InvoiceNo[2] := CreateInvoiceWithAttachment(CustomerNo, 'valid');
+        CancelledDocument."Source ID" := Database::"Sales Invoice Header";
+        CancelledDocument."Cancelled Doc. No." := InvoiceNo[1];
+        CancelledDocument.Insert();
+
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        SalesInvoiceHeader.SetRange(Cancelled, true);
+        VerifyCollected(SalesInvoiceHeader, InvoiceNo[1]);
+
+        SalesInvoiceHeader.SetRange(Cancelled, false);
+        VerifyCollected(SalesInvoiceHeader, InvoiceNo[2]);
+    end;
+
+    [Test]
+    procedure FilterOnFieldOutsideTheListIsCheckedForAllInvoices()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CustomerNo: Code[20];
+        City: Text[30];
+        SpecialInvoiceNo: array[2] of Code[20];
+        i: Integer;
+    begin
+        // [SCENARIO 15308] A filter that the query cannot apply is checked for more invoices than fit in one batch, and for invoice numbers with filter characters.
+        Initialize();
+        CustomerNo := CreateCustomerNo();
+        City := CopyStr(CreateCustomerNo(), 1, MaxStrLen(City));
+
+        // [GIVEN] 201 invoices of the customer in city "C", each with an attachment
+        for i := 1 to 201 do
+            SetSellToCity(CreateInvoiceWithAttachment(CustomerNo, 'in city'), City);
+
+        // [GIVEN] Two invoices with filter characters in their numbers, one in city "C" and one outside it
+        SpecialInvoiceNo[1] := CopyStr('A|B&C''D%1' + CustomerNo, 1, 20);
+        SpecialInvoiceNo[2] := CopyStr('X..Y(Z)*' + CustomerNo, 1, 20);
+        CreateInvoiceWithNo(SpecialInvoiceNo[1], CustomerNo);
+        CreateInvoiceWithNo(SpecialInvoiceNo[2], CustomerNo);
+        CreateAttachment(Database::"Sales Invoice Header", SpecialInvoiceNo[1], 'special in city', 'pdf');
+        CreateAttachment(Database::"Sales Invoice Header", SpecialInvoiceNo[2], 'special outside', 'pdf');
+        SetSellToCity(SpecialInvoiceNo[1], City);
+
+        // [GIVEN] An invoice of the customer outside city "C" with an attachment
+        CreateInvoiceWithAttachment(CustomerNo, 'outside');
+
+        // [WHEN] The attachments are collected for the customer and city "C"
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        SalesInvoiceHeader.SetRange("Sell-to City", City);
+
+        // [THEN] Exactly the attachments of the invoices in city "C" are collected, starting from the invoices of the small view
+        VerifyCollectedInCity(SalesInvoiceHeader, SpecialInvoiceNo[1]);
+
+        // [THEN] The same holds when the view has more invoices than are read first, so the collection starts from the attachments
+        for i := 1 to 800 do
+            SetSellToCity(CreateInvoice(CustomerNo), City);
+        VerifyCollectedInCity(SalesInvoiceHeader, SpecialInvoiceNo[1]);
+    end;
+
+    local procedure VerifyCollectedInCity(var SalesInvoiceHeader: Record "Sales Invoice Header"; SpecialInvoiceNo: Code[20])
+    var
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        PostedSalesInvAttachMgt: Codeunit "Posted Sales Inv. Attach. Mgt.";
+    begin
+        PostedSalesInvAttachMgt.SetSourceView(SalesInvoiceHeader);
+        PostedSalesInvAttachMgt.CollectAttachments(TempDocumentAttachment);
+
+        Assert.RecordCount(TempDocumentAttachment, 202);
+        TempDocumentAttachment.SetRange("No.", SpecialInvoiceNo);
+        Assert.RecordCount(TempDocumentAttachment, 1);
+        TempDocumentAttachment.SetFilter("File Name", '%1|%2', 'outside', 'special outside');
+        TempDocumentAttachment.SetRange("No.");
+        Assert.RecordIsEmpty(TempDocumentAttachment);
+    end;
+
+    local procedure CountStatementsToCollect(var SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedCount: Integer) Statements: BigInteger
+    var
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        PostedSalesInvAttachMgt: Codeunit "Posted Sales Inv. Attach. Mgt.";
+    begin
+        PostedSalesInvAttachMgt.SetSourceView(SalesInvoiceHeader);
+        Statements := SessionInformation.SqlStatementsExecuted();
+        PostedSalesInvAttachMgt.CollectAttachments(TempDocumentAttachment);
+        Statements := SessionInformation.SqlStatementsExecuted() - Statements;
+        Assert.RecordCount(TempDocumentAttachment, ExpectedCount);
+    end;
+
     local procedure Initialize()
     var
         DocumentAttachment: Record "Document Attachment";
@@ -319,15 +439,29 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
     end;
 
     local procedure CreateInvoice(CustomerNo: Code[20]): Code[20]
+    begin
+        exit(CreateInvoiceWithNo(CreateCustomerNo(), CustomerNo));
+    end;
+
+    local procedure CreateInvoiceWithNo(InvoiceNo: Code[20]; CustomerNo: Code[20]): Code[20]
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
     begin
         SalesInvoiceHeader.Init();
-        SalesInvoiceHeader."No." := CreateCustomerNo();
+        SalesInvoiceHeader."No." := InvoiceNo;
         SalesInvoiceHeader."Sell-to Customer No." := CustomerNo;
         SalesInvoiceHeader."Posting Date" := WorkDate();
         SalesInvoiceHeader.Insert();
         exit(SalesInvoiceHeader."No.");
+    end;
+
+    local procedure SetSellToCity(InvoiceNo: Code[20]; City: Text[30])
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        SalesInvoiceHeader.Get(InvoiceNo);
+        SalesInvoiceHeader."Sell-to City" := City;
+        SalesInvoiceHeader.Modify();
     end;
 
     local procedure CreateInvoiceWithAttachment(CustomerNo: Code[20]; FileName: Text) InvoiceNo: Code[20]
@@ -376,19 +510,6 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         UserSetup.Modify();
     end;
 
-    local procedure VerifyCollectedByBothTraversals(var SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedInvoiceNo: Code[20])
-    var
-        i: Integer;
-    begin
-        // The view has more invoices than there are attachments, so the collection starts from the attachments.
-        VerifyCollected(SalesInvoiceHeader, ExpectedInvoiceNo);
-
-        // With more attachments than invoices in the view, it starts from the invoices.
-        for i := 1 to 10 do
-            CreateInvoiceWithAttachment(CreateCustomerNo(), 'unrelated');
-        VerifyCollected(SalesInvoiceHeader, ExpectedInvoiceNo);
-    end;
-
     local procedure VerifyCollected(var SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedInvoiceNo: Code[20])
     var
         TempDocumentAttachment: Record "Document Attachment" temporary;
@@ -418,12 +539,12 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         PostedSalesInvAttachments.Close();
     end;
 
-    procedure GetDownloadedContent(): Text
+    internal procedure GetDownloadedContent(): Text
     begin
         exit(DownloadedContent);
     end;
 
-    procedure GetDownloadedFileName(): Text
+    internal procedure GetDownloadedFileName(): Text
     begin
         exit(DownloadedFileName);
     end;

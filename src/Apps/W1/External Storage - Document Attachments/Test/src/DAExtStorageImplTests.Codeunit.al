@@ -2579,7 +2579,7 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         Assert.AreEqual('', FileConnectorMock.GetLastDeletedPath(), 'Local retirement must never send a remote DELETE');
     end;
 
-    procedure GetDownloadedContent(): Text
+    internal procedure GetDownloadedContent(): Text
     begin
         exit(DownloadedContent);
     end;
