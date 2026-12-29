@@ -1092,6 +1092,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
     local procedure UpdateSalesOrderLinesFromCreditMemo(SalesInvoiceLine: Record "Sales Invoice Line"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; RestoreOrderQuantity: Boolean)
     var
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        TempCrMemoItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
         UOMMgt: Codeunit "Unit of Measure Management";
@@ -1107,8 +1108,11 @@ codeunit 1303 "Correct Posted Sales Invoice"
             exit;
 
         if RestoreOrderQuantity then begin
-            if SalesLine.Type = SalesLine.Type::Item then
+            if SalesLine.Type = SalesLine.Type::Item then begin
                 SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
+                SalesCrMemoLine.GetItemLedgEntries(TempCrMemoItemLedgerEntry, true);
+                UndoPostingManagement.FilterItemLedgEntriesByReversedTracking(TempItemLedgerEntry, TempCrMemoItemLedgerEntry);
+            end;
 
             CancelledQuantity := SalesCrMemoLine.Quantity;
             if SalesLine."Qty. per Unit of Measure" <> SalesCrMemoLine."Qty. per Unit of Measure" then
@@ -1124,7 +1128,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
                     UpdateWhseRequest(Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Document No.", SalesLine."Location Code");
 
                 TempItemLedgerEntry.SetFilter("Item Tracking", '<>%1', TempItemLedgerEntry."Item Tracking"::None.AsInteger());
-                UndoPostingManagement.RevertPostedItemTracking(TempItemLedgerEntry, SalesInvoiceLine."Shipment Date", true);
+                UndoPostingManagement.RevertPostedItemTracking(TempItemLedgerEntry, SalesInvoiceLine."Shipment Date", true, true);
             end;
     end;
 

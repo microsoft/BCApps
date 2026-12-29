@@ -65,14 +65,13 @@ codeunit 137353 "SCM Inventory Valuation - WIP"
 
         // Exercise. Adjust and run Inventory Valuation - WIP report.
         LibraryERM.SetAllowPostingFromTo(WorkDate() + 1, WorkDate() + 30);
-        // The error "Posting Date is not within your range of allowed posting dates." occur in CZ
-        asserterror LibraryCosting.AdjustCostItemEntries(ParentItem."No." + '|' + ChildItem."No.", '');
+        LibraryCosting.AdjustCostItemEntries(ParentItem."No." + '|' + ChildItem."No.", '');
 
         // Verify.
         RunInventoryValuationWIPReport(ProductionOrder."No.", WorkDate() - 30, WorkDate());
         VerifyInventoryValuationWIPReport(ProductionOrder, WorkDate() - 30, WorkDate(), false);
         RunInventoryValuationWIPReport(ProductionOrder."No.", WorkDate() + 1, WorkDate() + 30);
-        asserterror VerifyInventoryValuationWIPReport(ProductionOrder, WorkDate() + 1, WorkDate() + 30, false);
+        VerifyInventoryValuationWIPReport(ProductionOrder, WorkDate() + 1, WorkDate() + 30, false);
     end;
 
     [Test]
@@ -217,8 +216,7 @@ codeunit 137353 "SCM Inventory Valuation - WIP"
         LibraryERM.SetAllowPostingFromTo(CalcDate('<CM+1D>', WorkDate()), 0D); // Value Not important for test - but need to the different period of outputing the remaining output(Period 4).
 
         // Adjust cost.
-        // The error "Posting Date is not within your range of allowed posting dates." occur in CZ
-        asserterror LibraryCosting.AdjustCostItemEntries(ParentItem."No." + '|' + ChildItem."No.", '');
+        LibraryCosting.AdjustCostItemEntries(ParentItem."No." + '|' + ChildItem."No.", '');
 
         // Revert change in GL Setup.
         LibraryERM.SetAllowPostingFromTo(0D, 0D);

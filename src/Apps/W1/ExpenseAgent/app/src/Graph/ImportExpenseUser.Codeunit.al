@@ -306,14 +306,24 @@ codeunit 6905 "Import Expense User"
         UpdateExpenseUser(ExpenseUser);
     end;
 
-    local procedure UpdateExpenseUser(var ExpenseUser: Record "Expense User")
+    internal procedure UpdateExpenseUser(var ExpenseUser: Record "Expense User")
     var
         EmployeeNo: Code[20];
     begin
         if ExpenseUser."E-mail" <> '' then begin
+            if EmailIsLinkedToAnotherExpenseUser(ExpenseUser."E-mail", ExpenseUser."No.") then begin
+                SkippedCount += 1;
+                exit;
+            end;
+
             EmployeeNo := GetEmployeeNoFromEmail(ExpenseUser."E-mail");
-            if EmployeeNo <> '' then
+            if EmployeeNo <> '' then begin
+                if EmployeeNoIsLinkedToAnotherExpenseUser(EmployeeNo, ExpenseUser."No.") then begin
+                    SkippedCount += 1;
+                    exit;
+                end;
                 ExpenseUser.Validate("Employee No.", EmployeeNo);
+            end;
         end;
 
         CreateEmployee(ExpenseUser);
@@ -328,6 +338,35 @@ codeunit 6905 "Import Expense User"
             ExpenseUser.Modify(true);
             UpdatedCount += 1;
         end;
+    end;
+
+    local procedure EmailIsLinkedToAnotherExpenseUser(Email: Text[80]; ExpenseUserNo: Code[20]): Boolean
+    var
+        LinkedExpenseUser: Record "Expense User";
+        LowerEmail: Text;
+    begin
+        // Microsoft Entra can return the email in a different case than the one stored on the expense user.
+        LowerEmail := LowerCase(Email);
+        if ExpenseUserNo <> '' then
+            LinkedExpenseUser.SetFilter("No.", '<>%1', ExpenseUserNo);
+        LinkedExpenseUser.SetFilter("E-mail", '<>%1', '');
+        LinkedExpenseUser.SetLoadFields("E-mail");
+        if LinkedExpenseUser.FindSet() then
+            repeat
+                if LowerCase(LinkedExpenseUser."E-mail") = LowerEmail then
+                    exit(true);
+            until LinkedExpenseUser.Next() = 0;
+        exit(false);
+    end;
+
+    local procedure EmployeeNoIsLinkedToAnotherExpenseUser(EmployeeNo: Code[20]; ExpenseUserNo: Code[20]): Boolean
+    var
+        LinkedExpenseUser: Record "Expense User";
+    begin
+        if ExpenseUserNo <> '' then
+            LinkedExpenseUser.SetFilter("No.", '<>%1', ExpenseUserNo);
+        LinkedExpenseUser.SetRange("Employee No.", EmployeeNo);
+        exit(not LinkedExpenseUser.IsEmpty());
     end;
 
     local procedure GetExpenseUser(UserObject: JsonObject): Record "Expense User"

@@ -62,25 +62,18 @@ codeunit 6969 "Expense Consumption Handler"
         UniqueId: Text[1024];
         IsTrial: Boolean;
     begin
+        InitializeQuotaProvider();
+        if QuotaProvider.IsV2ConsumptionActive() then
+            exit;
+
         UniqueId := MakeUniqueId(ConsumptionSourceType, ConsumptionSourceSystemId, Operation);
         IsTrial := TrialQuotaAvailable();
 
         Session.LogMessage('0000W42', StrSubstNo(LogQuotaStartedTelemetryMsg, Usage, CopilotQuotaUsageType, QuotaProvider.IsConsumptionLogged(UniqueId), ExpenseAgentEnvConsumption.Get(UniqueId), IsTrial),
             Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', ExpenseAuditSubscribers.TelemetryCategory());
 
-        // LogAgentUserAiConsumption is idempotent, and so should be inserting in the companion table
-        ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
-        if not ExpenseAgentEnvConsumption.Get(UniqueId) then begin
-            ExpenseAgentEnvConsumption.Init();
-            ExpenseAgentEnvConsumption."Consumption Unique ID" := UniqueId;
-            ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
-            ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
-            ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
-            ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
-            ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
-            ExpenseAgentEnvConsumption.Insert();
-        end else
-            IsTrial := ExpenseAgentEnvConsumption."Is Feature Trial";
+        GetOrCreateConsumption(ExpenseAgentEnvConsumption, UniqueId, ConsumptionSourceType, ConsumptionSourceSystemId, Operation, ExpenseUserNo, IsTrial);
+        IsTrial := ExpenseAgentEnvConsumption."Is Feature Trial";
 
         // Increment the trial count if this is a trial consumption.
         // Notice platform allows over-reporting trials, so the tenant can use a little
@@ -111,6 +104,93 @@ codeunit 6969 "Expense Consumption Handler"
 
         exit(LogAIConsumption(Usage, CopilotQuotaUsageType,
             Truncate(ActionsSummary), ActionsSummary, ConsumptionSourceType, ConsumptionSourceSystemId, Operation, ExpenseUserNo));
+    end;
+
+    internal procedure LogEntraUserAIConsumption(
+        ConsumptionId: Guid;
+        ConsumptionSessionId: Guid;
+        InteractionId: Guid;
+        CorrelationId: Guid;
+        ConsumptionUsagePayload: Text;
+        ConsumptionEntraPrincipalId: Guid;
+        ConsumptionEntraPrincipalDisplayName: Text;
+        Metadata: Text;
+        Description: Text;
+        ConsumptionSourceType: Enum "Expense Agent Cons. Source";
+        ConsumptionSourceSystemId: Guid;
+        Operation: Code[50];
+        ExpenseUserNo: Code[20]): Guid
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        SourceTrialConsumption: Record "Expense Agent Env. Consumption";
+        IsTrial: Boolean;
+    begin
+        InitializeQuotaProvider();
+        if not QuotaProvider.IsV2ConsumptionActive() then
+            exit(ConsumptionId);
+
+        ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
+        if ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId) then
+            exit(ConsumptionId);
+
+        IsTrial := TrialQuotaAvailable();
+        if not IsTrial and not IsNullGuid(ConsumptionSourceSystemId) then begin
+            SourceTrialConsumption.SetRange("Consumption Source Type", ConsumptionSourceType);
+            SourceTrialConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
+            SourceTrialConsumption.SetRange("Is Feature Trial", true);
+            IsTrial := not SourceTrialConsumption.IsEmpty();
+        end;
+
+        ExpenseAgentEnvConsumption.Init();
+        ExpenseAgentEnvConsumption.SystemId := ConsumptionId;
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(ConsumptionId, 0, 9);
+        ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
+        ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
+        ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
+        ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
+        if not ExpenseAgentEnvConsumption.Insert(false, true) then begin
+            // A concurrent request may have inserted this consumption after the lookup.
+            ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
+            exit(ConsumptionId);
+        end;
+
+        if ExpenseAgentEnvConsumption."Is Feature Trial" then
+            IncrementTrialForSource(ExpenseAgentEnvConsumption);
+
+        QuotaProvider.LogEntraUserAIConsumption(
+            ExpenseAgentEnvConsumption.SystemId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId, ConsumptionEntraPrincipalDisplayName, Metadata, Description,
+            ExpenseAgentEnvConsumption."Is Feature Trial");
+
+        exit(ExpenseAgentEnvConsumption.SystemId);
+    end;
+
+    local procedure GetOrCreateConsumption(
+        var ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        UniqueId: Text[1024];
+        ConsumptionSourceType: Enum "Expense Agent Cons. Source";
+        ConsumptionSourceSystemId: Guid;
+        Operation: Code[50];
+        ExpenseUserNo: Code[20];
+        IsTrial: Boolean)
+    begin
+        ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
+        if ExpenseAgentEnvConsumption.Get(UniqueId) then
+            exit;
+
+        ExpenseAgentEnvConsumption.Init();
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := UniqueId;
+        ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
+        ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
+        ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
+        ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
+        ExpenseAgentEnvConsumption.Insert();
     end;
 
     local procedure Truncate(TextToTruncate: Text): Text[1024]
@@ -152,6 +232,21 @@ codeunit 6969 "Expense Consumption Handler"
         QuotaProvider.ReportTrialConsumption(ConsumptionId, TrialQuota());
     end;
 
+    local procedure IncrementTrialForSource(ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption")
+    var
+        OtherExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+    begin
+        if not IsNullGuid(ExpenseAgentEnvConsumption."Consumption Source System ID") then begin
+            OtherExpenseAgentEnvConsumption.SetRange("Consumption Source Type", ExpenseAgentEnvConsumption."Consumption Source Type");
+            OtherExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ExpenseAgentEnvConsumption."Consumption Source System ID");
+            OtherExpenseAgentEnvConsumption.SetFilter(SystemId, '<>%1', ExpenseAgentEnvConsumption.SystemId);
+            if not OtherExpenseAgentEnvConsumption.IsEmpty() then
+                exit;
+        end;
+
+        QuotaProvider.ReportTrialConsumption(ExpenseAgentEnvConsumption.SystemId, TrialQuota());
+    end;
+
     internal procedure TrialQuota(): Integer
     begin
         exit(50);
@@ -163,6 +258,14 @@ codeunit 6969 "Expense Consumption Handler"
             exit(true);
 
         exit(QuotaProvider.CanConsumePaidQuota());
+    end;
+
+    internal procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        if TrialQuotaAvailable() then
+            exit(true);
+
+        exit(QuotaProvider.CanConsumePaidQuota(ConsumptionEntraPrincipalId));
     end;
 
     internal procedure SetQuotaProvider(NewQuotaProvider: Interface "Expense Agent Quota")

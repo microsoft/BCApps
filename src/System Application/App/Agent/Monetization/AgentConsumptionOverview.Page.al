@@ -251,8 +251,10 @@ page 4333 "Agent Consumption Overview"
                 Image = NextSet;
                 trigger OnAction()
                 begin
-                    if EndDate >= CalcDate('<CM>', Today()) then begin
-                        Message(TheEndDateIsTodayMsg);
+                    if (StartDate >= CalcDate('<-CM>', Today())) or
+                       (EndDate >= CalcDate('<CM>', Today()))
+                    then begin
+                        Message(CannotMoveBeyondCurrentMonthMsg);
                         exit;
                     end;
 
@@ -517,7 +519,7 @@ page 4333 "Agent Consumption Overview"
         TotalsVisible: Boolean;
         EverythingTok: Label 'Everything';
         AgentTaskNameTxt: Label 'Task #%1 - %2', Comment = '%1 - ID of the agent task, %2 - Title of the agent task';
-        TheEndDateIsTodayMsg: Label 'The end date is already set to today. You cannot move the date range filter further.';
+        CannotMoveBeyondCurrentMonthMsg: Label 'You cannot move the date range filter beyond the current month.';
         NonAdminDisclaimerMsg: Label 'Consumption data is limited to agents you have access to. To view data for all agents, contact a user with the Agent Admin role in all companies.';
         YouDoNotHaveAccessToTheAgentErr: Label 'You do not have permission to view consumption data for this agent.';
         StartDateTok: Label '<-CM>', Locked = true;
