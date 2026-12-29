@@ -306,6 +306,83 @@ codeunit 148316 "Import Expense User Test"
     end;
 
     [Test]
+    procedure ImportExpenseUserSkipsDuplicateEmployeeAndContinues()
+    var
+        Employee: Record Employee;
+        ExistingExpenseUser: Record "Expense User";
+        DuplicateExpenseUser: Record "Expense User";
+        ValidExpenseUser: Record "Expense User";
+        ImportExpenseUser: Codeunit "Import Expense User";
+    begin
+        // [SCENARIO 624708] ImportExpenseUser skips an organization user whose Employee is already linked to another Expense User.
+        Initialize();
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(false);
+
+        // [GIVEN] An active Employee "E" linked to an existing Expense User with another email.
+        CreateActiveEmployeeWithCompanyEmail(Employee);
+        Employee."Company E-Mail" := GenerateUniqueEmail();
+        Employee.Modify();
+        LibraryExpense.CreateExpenseUser(ExistingExpenseUser);
+        ExistingExpenseUser."Employee No." := Employee."No.";
+        ExistingExpenseUser.Validate("E-mail", GenerateUniqueEmail());
+        ExistingExpenseUser.Modify(true);
+
+        // [WHEN] An Expense User with the company email of "E" is processed first.
+        DuplicateExpenseUser.Init();
+        DuplicateExpenseUser.Validate("E-mail", Employee."Company E-Mail");
+        DuplicateExpenseUser.Validate(Name, 'Duplicate Expense User');
+        ImportExpenseUser.UpdateExpenseUser(DuplicateExpenseUser);
+
+        // [THEN] The Expense User is skipped and no second Expense User is linked to "E".
+        Assert.AreEqual('', DuplicateExpenseUser."No.", 'Duplicate Employee link must be skipped.');
+        ExistingExpenseUser.Reset();
+        ExistingExpenseUser.SetRange("Employee No.", Employee."No.");
+        Assert.AreEqual(1, ExistingExpenseUser.Count(), 'No duplicate Expense User must be created.');
+
+        // [WHEN] A second Expense User with an email not used by an Employee or Expense User is processed.
+        ValidExpenseUser.Init();
+        ValidExpenseUser.Validate("E-mail", GenerateUniqueEmail());
+        ValidExpenseUser.Validate(Name, 'Valid Expense User');
+        ImportExpenseUser.UpdateExpenseUser(ValidExpenseUser);
+
+        // [THEN] Processing continues and creates the second Expense User.
+        Assert.AreNotEqual('', ValidExpenseUser."No.", 'Valid Expense User must still be imported after a skipped Expense User.');
+    end;
+
+    [Test]
+    procedure ImportExpenseUserSkipsEmailUsedByAnotherExpenseUserInDifferentCase()
+    var
+        ExistingExpenseUser: Record "Expense User";
+        ExpenseUser: Record "Expense User";
+        ImportExpenseUser: Codeunit "Import Expense User";
+        Email: Text[80];
+        ExpenseUserCount: Integer;
+    begin
+        // [SCENARIO 624708] ImportExpenseUser skips an organization user whose email is used by another Expense User in a different case.
+        Initialize();
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(false);
+
+        // [GIVEN] An Expense User to import with an email in lower case.
+        Email := GenerateUniqueEmail();
+        ExpenseUser.Init();
+        ExpenseUser.Validate("E-mail", Email);
+        ExpenseUser.Validate(Name, 'Expense User');
+
+        // [GIVEN] Another Expense User with the same email in upper case.
+        LibraryExpense.CreateExpenseUser(ExistingExpenseUser);
+        ExistingExpenseUser.Validate("E-mail", UpperCase(Email));
+        ExistingExpenseUser.Modify(true);
+        ExpenseUserCount := ExistingExpenseUser.Count();
+
+        // [WHEN] The Expense User is processed.
+        ImportExpenseUser.UpdateExpenseUser(ExpenseUser);
+
+        // [THEN] The Expense User is skipped and no Expense User is created.
+        Assert.AreEqual('', ExpenseUser."No.", 'An organization user whose email is already used must be skipped.');
+        Assert.AreEqual(ExpenseUserCount, ExistingExpenseUser.Count(), 'No Expense User must be created for an email that is already used.');
+    end;
+
+    [Test]
     procedure CreateEmployeesFromExpenseUsersErrorsWhenNoEligibleSelectedUsers()
     var
         ExpenseUser: Record "Expense User";
@@ -419,6 +496,12 @@ codeunit 148316 "Import Expense User Test"
         Employee.SetRange(Status, Employee.Status::Active);
         if Employee.FindSet() then
             Employee.DeleteAll(true);
+    end;
+
+    local procedure GenerateUniqueEmail(): Text[80]
+    begin
+        // Random emails from Library - Utility repeat across tests, and employees from earlier tests in this codeunit are kept.
+        exit(CopyStr(DelChr(LowerCase(Format(CreateGuid())), '=', '{}-') + '@test.local', 1, 80));
     end;
 
     local procedure Initialize()
