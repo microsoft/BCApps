@@ -1626,6 +1626,91 @@ codeunit 147500 "Cartera Payment Basic Scenario"
     end;
 
     [Test]
+    procedure ApplyPaymentWithDiffExchRateToInvoiceInCarteraWithMultiplePostingGroups()
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLEntry: Record "G/L Entry";
+        InvoiceVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Currency: Record Currency;
+        Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        InvoiceNo: Code[20];
+        InvoiceAmountLCY: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        // [FEATURE] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 663915] Applying a separately posted Payment with a different exchange rate to an invoice in Cartera
+        // from Vendor Ledger Entries with multiple posting groups posts balanced G/L entries including the realized gain.
+        Initialize();
+
+        // [GIVEN] "Allow Multiple Posting Groups" in Purchases & Payables Setup and two alternative vendor posting groups PG1 and PG2.
+        SetPurchAllowMultiplePostingGroups(true);
+        VendorPostingGroup2 := CreateMultipleVendorPostingGroups(VendorPostingGroup);
+
+        // [GIVEN] A foreign currency vendor with PG1 and an "Invoices to Cartera" payment method.
+        Currency.Get(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
+        CreateVendorWithAllowMultiplePostingGroupsAndNewPaymentMethod(Vendor, VendorPostingGroup.Code);
+        Vendor.Validate("Currency Code", Currency.Code);
+        Vendor.Modify(true);
+
+        // [GIVEN] A posted foreign currency purchase invoice with PG1 that is in Cartera.
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D, Currency.Code);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        PurchaseLine.Modify(true);
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryERM.FindVendorLedgerEntry(InvoiceVendorLedgerEntry, InvoiceVendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        InvoiceVendorLedgerEntry.CalcFields(Amount, "Amount (LCY)");
+        InvoiceAmountLCY := -InvoiceVendorLedgerEntry."Amount (LCY)";
+
+        // [GIVEN] A Payment with PG2 posted separately with a 10% higher currency factor, so its LCY amount is lower than the invoice's.
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
+            Vendor."No.", -InvoiceVendorLedgerEntry.Amount);
+        GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Modify(true);
+        PaymentAmountLCY := GenJournalLine."Amount (LCY)";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Apply the Payment to the invoice from Vendor Ledger Entries.
+        LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, GenJournalLine."Document No.");
+        PaymentVendorLedgerEntry.CalcFields("Remaining Amount");
+        LibraryERM.SetApplyVendorEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Remaining Amount");
+        LibraryERM.SetAppliestoIdVendor(InvoiceVendorLedgerEntry);
+        LibraryERM.PostVendLedgerApplication(PaymentVendorLedgerEntry);
+
+        // [THEN] The G/L entries created for the application are balanced.
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, 'The G/L entries created by the application must be balanced.');
+
+        // [THEN] PG1 Payables Account is debited with the invoice amount.
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, VendorPostingGroup."Payables Account", InvoiceAmountLCY);
+
+        // [THEN] PG2 Payables Account is credited with the payment amount.
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, VendorPostingGroup2."Payables Account", -PaymentAmountLCY);
+
+        // [THEN] The realized gain (invoice LCY - payment LCY) is credited to the currency's Realized Gains Account.
+        Assert.AreNotEqual(InvoiceAmountLCY, PaymentAmountLCY, 'The payment must have a different LCY amount than the invoice.');
+        VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo, Currency."Realized Gains Acc.", PaymentAmountLCY - InvoiceAmountLCY);
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandler,MessageHandler,CarteraDocumentsActionModalPageHandler,SettleDocsInPostedPOModalPageHandler2')]
     procedure CheckSettleMoreThanOneBillViaPaymentOrderWithMultiplePostingGroups()
     var
@@ -2455,6 +2540,35 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         PaymentMethod.FindFirst();
     end;
 
+    local procedure CreateVendorWithAllowMultiplePostingGroupsAndNewPaymentMethod(var Vendor: Record Vendor; VendorPostingGroup: Code[20])
+    var
+        PaymentMethod: Record "Payment Method";
+        PaymentTerms: Record "Payment Terms";
+    begin
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        PaymentTerms.Validate("VAT distribution", PaymentTerms."VAT distribution"::Proportional);
+        PaymentTerms.Validate("Max. No. of Days till Due Date", 31);
+        PaymentTerms.Modify(true);
+        LibraryCarteraPayables.CreateMultipleInstallments(PaymentTerms.Code, 1);
+
+        CreateInvoicesToCarteraTransferPaymentMethod(PaymentMethod);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Allow Multiple Posting Groups", true);
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup);
+        Vendor.Validate("Payment Terms Code", PaymentTerms.Code);
+        Vendor.Validate("Payment Method Code", PaymentMethod.Code);
+        Vendor.Modify(true);
+    end;
+
+    local procedure CreateInvoicesToCarteraTransferPaymentMethod(var PaymentMethod: Record "Payment Method")
+    begin
+        LibraryERM.CreatePaymentMethod(PaymentMethod);
+        PaymentMethod.Validate("Create Bills", false);
+        PaymentMethod.Validate("Invoices to Cartera", true);
+        PaymentMethod.Validate("Bill Type", PaymentMethod."Bill Type"::Transfer);
+        PaymentMethod.Modify(true);
+    end;
+
     local procedure CreatePaymentOrder(var PaymentOrder: Record "Payment Order")
     begin
         PaymentOrder."No." := LibraryUtility.GenerateGUID();
@@ -2469,6 +2583,16 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         LibraryERM.FindBankAccount(BankAccount);
 
         exit(BankAccount."No.");
+    end;
+
+    local procedure VerifyGLAccountAmountAfterEntryNo(LastGLEntryNo: Integer; GLAccountNo: Code[20]; ExpectedAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLAccountNo));
     end;
 
     local procedure VerifyGLAccInvoicesInPmtOrdAcc(VendorPostingGroupCode: Code[20]; DocumentNoFilter: Text[100])

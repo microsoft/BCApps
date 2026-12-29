@@ -5659,6 +5659,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             ExistDtldCVLedgEntryBuf := not DetailedCVLedgEntryBuffer.IsEmpty();
             DtldLedgEntryInserted := not DetailedCVLedgEntryBuffer.IsEmpty();
 
+            ResetVendInvoiceDocAmountForMultiplePostingGroups(LedgEntryInserted);
             CheckIfRealisedGainLossSettlement(AdjAmount);
             AccNo := GetVendCarteraAccountNo(GenJournalLine, VendPostingGr);
             BillSettlementGainLoss := false;
@@ -5721,6 +5722,15 @@ codeunit 12 "Gen. Jnl.-Post Line"
                 PostPayableDocs(GenJournalLine, VendPostingGr);
 
         DetailedCVLedgEntryBuffer.DeleteAll();
+    end;
+
+    local procedure ResetVendInvoiceDocAmountForMultiplePostingGroups(LedgEntryInserted: Boolean)
+    begin
+        // When an already posted payment is applied to invoices in Cartera outside a payment order, each application entry is
+        // posted to its own posting group's payables account. Only the remaining total (e.g. a realized gain or loss) must
+        // still be posted to the payables account of the applying entry, so the Cartera document amount is not transferred.
+        if MultiplePostingGroups and IDInvoiceSettlement and not IDBillSettlement and not LedgEntryInserted and (CollDocAmountLCY = 0) then
+            DocAmountLCY := 0;
     end;
 
     local procedure PostUnrealizedVendGainLossTransfer(GenJournalLine: Record "Gen. Journal Line"; var DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; PayablesAccountNo: Code[20])
