@@ -543,14 +543,14 @@ codeunit 130137 "MCP Config UI Test"
     end;
 
     [Test]
-    procedure TestTogglePageToolsFromServerFeatures()
+    procedure TestInactivePageToolsVisibilityFromServerFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
         MCPConfigCard: TestPage "MCP Config Card";
         ConfigId: Guid;
     begin
         // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] The Server Features page toggles available Page Tools and rejects unavailable activation.
+        // [SCENARIO] Inactive Page Tools are shown only when available.
         // [GIVEN] A configuration with all tool families disabled
         ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, false);
@@ -568,21 +568,38 @@ codeunit 130137 "MCP Config UI Test"
                 Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable')
             else
                 Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable');
-            MCPConfigCard.Close();
-            Commit();
-            // [WHEN] A stale action dispatches Page Tools activation
-            asserterror MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, true);
-            // [THEN] Activation is rejected without changing the opt-in
-            Assert.ExpectedError('Page tools are no longer available in this environment. Reopen the configuration');
-            MCPConfiguration.GetBySystemId(ConfigId);
-            Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Rejected activation must not opt in the configuration');
-            exit;
+        end else begin
+            // [THEN] Available Page Tools are shown as inactive
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
+            Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
+            Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be inactive');
+            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'No system tools should be active');
         end;
-        // [THEN] Available Page Tools are shown as inactive
+        MCPConfigCard.Close();
+    end;
+
+    [Test]
+    procedure TestActivatePageToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Activating Page Tools saves the opt-in and exposes page system tools.
+        // [GIVEN] Available Page Tools and a card positioned on the inactive Page Tools row
+        if not MCPConfigTestLibrary.ArePageToolsAvailable() then
+            exit;
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
         Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
         Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be inactive');
-        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'No system tools should be active');
 
         // [WHEN] Page Tools are activated
         MCPConfigCard.ServerFeatureList.Activate.Invoke();
@@ -594,6 +611,33 @@ codeunit 130137 "MCP Config UI Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnablePageTools, 'EnablePageTools was not set');
         AssertPageSystemTools(MCPConfigCard);
+        MCPConfigCard.Close();
+    end;
+
+    [Test]
+    procedure TestDeactivatePageToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Deactivating Page Tools clears the opt-in and removes page system tools.
+        // [GIVEN] Available Page Tools and a card positioned on the active Page Tools row
+        if not MCPConfigTestLibrary.ArePageToolsAvailable() then
+            exit;
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
+        Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
+        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be active');
+        AssertPageSystemTools(MCPConfigCard);
 
         // [WHEN] Page Tools are deactivated
         MCPConfigCard.ServerFeatureList.Deactivate.Invoke();
@@ -604,6 +648,7 @@ codeunit 130137 "MCP Config UI Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsFalse(MCPConfiguration.EnablePageTools, 'EnablePageTools was not cleared');
         Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should be removed after deactivation');
+        MCPConfigCard.Close();
     end;
 
     [Test]
@@ -614,7 +659,7 @@ codeunit 130137 "MCP Config UI Test"
         ConfigId: Guid;
     begin
         // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] Saved Page Tools opt-ins expose tools only when available and can always be cleared.
+        // [SCENARIO] Saved Page Tools opt-ins expose tools only when available.
         // [GIVEN] A configuration with only Page Tools enabled
         ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, false);
@@ -636,14 +681,6 @@ codeunit 130137 "MCP Config UI Test"
 
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Opening the card should preserve the Page Tools setting');
-
-        // [WHEN] Page Tools are deactivated through the feature
-        MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, false);
-
-        // [THEN] The opt-in is cleared regardless of availability
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools deactivation should clear the saved opt-in regardless of availability');
-        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active after deactivation');
     end;
 
     [Test]

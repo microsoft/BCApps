@@ -396,6 +396,58 @@ codeunit 130130 "MCP Config Test"
         Assert.ExpectedError('The MCP configuration was not found.');
     end;
 
+    [Test]
+    procedure TestRejectPageToolsActivationWhenUnavailable()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] A stale activation request cannot enable unavailable Page Tools.
+        // [GIVEN] Unavailable Page Tools and a configuration with all tool families disabled
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then
+            exit;
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active without an opt-in');
+        Commit();
+
+        // [WHEN] A stale action dispatches Page Tools activation
+        asserterror MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, true);
+
+        // [THEN] Activation is rejected without changing the opt-in
+        Assert.ExpectedError('Page tools are no longer available in this environment. Reopen the configuration');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Rejected activation must not opt in the configuration');
+    end;
+
+    [Test]
+    procedure TestDeactivatePageToolsFeatureRegardlessOfAvailability()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] The Page Tools feature can always clear a saved opt-in.
+        // [GIVEN] A configuration with only Page Tools enabled, regardless of availability
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Effective Page Tools activation should match availability for a saved opt-in');
+
+        // [WHEN] Page Tools are deactivated through the feature
+        MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, false);
+
+        // [THEN] The opt-in is cleared regardless of availability
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools deactivation should clear the saved opt-in regardless of availability');
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active after deactivation');
+    end;
+
     #endregion
 
     #region Agent Tools
