@@ -195,14 +195,14 @@ page 36951 "PowerBI Reports Setup"
                     {
                         Caption = 'Starting Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the starting date reference for the Power BI Date table.';
+                        ToolTip = 'Specifies the starting date reference for the Power BI Date table. The Date table starts at the beginning of the year, based on the selected calendar type, that contains this date. This setting only defines the reporting calendar and does not filter the G/L entries or other transactions loaded into the semantic model. Entries posted before the first date in the Date table are not assigned to a reporting period and can appear in an unlabeled column in reports.';
                         Editable = true;
                     }
                     field("Date Table Ending Date"; Rec."Date Table Ending Date")
                     {
                         Caption = 'Ending Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the ending date reference for the Power BI Date table.';
+                        ToolTip = 'Specifies the ending date reference for the Power BI Date table. The Date table ends at the end of the year, based on the selected calendar type, that contains this date. This setting only defines the reporting calendar and does not filter the G/L entries or other transactions loaded into the semantic model. Entries posted after the last date in the Date table are not assigned to a reporting period.';
                         Editable = true;
                     }
                 }
@@ -229,18 +229,18 @@ page 36951 "PowerBI Reports Setup"
                 }
                 group(IncomeStatementFilters)
                 {
-                    Caption = 'Income Statement & G/L Account Filters';
+                    Caption = 'G/L Entry & G/L Budget Entry Filters';
                     field("Finance Start Date"; Rec."Finance Start Date")
                     {
                         Caption = 'Start Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the start date for the Income Statement and G/L Accounts filter (if you want to restrict the amount of data that is loaded to the semantic model in Power BI).';
+                        ToolTip = 'Specifies the start date for the G/L entries and G/L budget entries that are loaded into the Power BI Finance semantic model. The filter applies to both balance sheet and income statement accounts. Entries posted before this date are excluded, so balance sheet amounts, which are calculated cumulatively, will not include balances from earlier periods. Use this filter only to restrict the amount of data loaded into Power BI.';
                     }
                     field("Finance End Date"; Rec."Finance End Date")
                     {
                         Caption = 'End Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the end date for the Income Statement and G/L Accounts filter (if you want to restrict the amount of data that is loaded to the semantic model in Power BI).';
+                        ToolTip = 'Specifies the end date for the G/L entries and G/L budget entries that are loaded into the Power BI Finance semantic model. The filter applies to both balance sheet and income statement accounts. Entries posted after this date are excluded. Use this filter only to restrict the amount of data loaded into Power BI.';
                     }
                 }
                 group(CustomerLedgerFilters)
