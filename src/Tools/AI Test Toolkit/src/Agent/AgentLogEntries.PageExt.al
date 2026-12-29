@@ -16,7 +16,7 @@ pageextension 149030 "Agent Log Entries" extends "AIT Log Entries"
                 ApplicationArea = All;
                 AutoFormatType = 0;
                 Caption = 'Copilot Credits Consumed';
-                ToolTip = 'Specifies the total Copilot Credits consumed by the Agent Tasks for this log entry.';
+                ToolTip = 'Specifies the total Copilot Credits consumed by the Agent Tasks for this log entry. With the new consumption model, only reported, retained consumption is included. Totals can decrease as history expires.';
                 Editable = false;
 
                 trigger OnDrillDown()
