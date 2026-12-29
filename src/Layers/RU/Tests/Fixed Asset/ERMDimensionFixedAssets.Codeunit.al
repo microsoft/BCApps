@@ -3,7 +3,7 @@ codeunit 134478 "ERM Dimension Fixed Assets"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    trigger OnRun()
+
     begin
         // [FEATURE] [Fixed Asset] [Dimension]
         isInitialized := false;
