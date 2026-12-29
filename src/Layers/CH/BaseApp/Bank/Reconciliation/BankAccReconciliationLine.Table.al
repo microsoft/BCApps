@@ -1437,16 +1437,15 @@ table 274 "Bank Acc. Reconciliation Line"
         exit(false);
     end;
 
-    local procedure IsTransactionPostedAndNotReconciled(): Boolean
+    local procedure IsTransactionPostedAndNotReconciled() Result: Boolean
     var
         PostedPaymentReconLine: Record "Posted Payment Recon. Line";
-        ReturnValue: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
-        OnBeforeIsTransactionPostedAndNotReconciled(Rec, ReturnValue, IsHandled);
+        OnBeforeIsTransactionPostedAndNotReconciled(Rec, Result, IsHandled);
         if IsHandled then
-            exit(ReturnValue);
+            exit(Result);
 
         if "Transaction ID" <> '' then begin
             PostedPaymentReconLine.SetRange("Bank Account No.", "Bank Account No.");
@@ -1457,16 +1456,15 @@ table 274 "Bank Acc. Reconciliation Line"
         exit(false);
     end;
 
-    local procedure IsTransactionAlreadyImported(): Boolean
+    local procedure IsTransactionAlreadyImported() Result: Boolean
     var
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";
-        ReturnValue: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
-        OnBeforeIsTransactionAlreadyImported(Rec, ReturnValue, IsHandled);
+        OnBeforeIsTransactionAlreadyImported(Rec, Result, IsHandled);
         if IsHandled then
-            exit(ReturnValue);
+            exit(Result);
 
         if "Transaction ID" <> '' then begin
             BankAccReconciliationLine.SetRange("Statement Type", "Statement Type");
@@ -1672,12 +1670,12 @@ table 274 "Bank Acc. Reconciliation Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeIsTransactionPostedAndNotReconciled(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var ReturnValue: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeIsTransactionPostedAndNotReconciled(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var Result: Boolean; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeIsTransactionAlreadyImported(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var ReturnValue: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeIsTransactionAlreadyImported(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var Result: Boolean; var IsHandled: Boolean)
     begin
     end;
 
