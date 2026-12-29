@@ -13,7 +13,7 @@ using System.Utilities;
 
 codeunit 11029 IntrastatReportManagementDE
 {
-    Access = Internal;
+    Access = Public;
     SingleInstance = true;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::IntrastatReportManagement, 'OnBeforeInitSetup', '', true, true)]

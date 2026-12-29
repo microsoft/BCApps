@@ -41,6 +41,7 @@ page 99001019 "Temp Prod. Order Comp. List"
                 field("Due Date"; Rec."Due Date")
                 {
                     ApplicationArea = Manufacturing;
+                    Visible = false;
                     ToolTip = 'Specifies the due date for the component.';
                 }
                 field(Description; Rec.Description)

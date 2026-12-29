@@ -9,6 +9,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Warehouse.Document;
@@ -252,6 +253,33 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         IsValidLine := ProdOrderRoutingLine.Get("Production Order Status"::Released, Rec."Prod. Order No.", Rec."Routing Reference No.", Rec."Routing No.", Rec."Operation No.");
         IsValidLine := IsValidLine and (ProdOrderRoutingLine."Next Operation No." = '');
         exit(IsSubcontractingLine(ProdOrderLine) and IsValidLine);
+    end;
+
+    internal procedure CreateSubcontractingProductionOrder()
+    var
+        CurrPurchLine: Record "Purchase Line";
+        SubcProdDefSubscriber: Codeunit "Subc. Prod. Def. Subscriber";
+    begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+        CurrPurchLine := Rec;
+        SubcProdDefSubscriber.SetSubcontractingPurchaseLine(CurrPurchLine);
+        BindSubscription(SubcProdDefSubscriber);
+        Commit();
+        RunProductionDefinitionWizard(CurrPurchLine);
+        UnbindSubscription(SubcProdDefSubscriber);
+    end;
+
+    [CommitBehavior(CommitBehavior::Ignore)]
+    local procedure RunProductionDefinitionWizard(PurchaseLine: Record "Purchase Line")
+    var
+        ProdDefMgr: Codeunit "Production Definition Manager";
+    begin
+        ProdDefMgr.RunForSource(PurchaseLine, "Prod. Definition Mode"::CreateProductionOrder);
     end;
 
     local procedure SetSubcontractingLineType()

@@ -17,10 +17,14 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
         RemainingTrialQuota: Integer;
         PaidQuotaAvailable: Boolean;
         PaidQuotaCheckCount: Integer;
+        LastPaidQuotaPrincipalId: Guid;
         TrialReportCount: Integer;
         PaidReportCount: Integer;
         LastTrialConsumptionId: Guid;
         LastTrialQuota: Integer;
+        LastEntraConsumption: JsonObject;
+        EntraReportCount: Integer;
+        V2ConsumptionActive: Boolean;
 
     procedure IsTrialStarted(): Boolean
     begin
@@ -41,6 +45,17 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
     begin
         PaidQuotaCheckCount += 1;
         exit(PaidQuotaAvailable);
+    end;
+
+    procedure CanConsumePaidQuota(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        LastPaidQuotaPrincipalId := ConsumptionEntraPrincipalId;
+        exit(CanConsumePaidQuota());
+    end;
+
+    procedure IsV2ConsumptionActive(): Boolean
+    begin
+        exit(V2ConsumptionActive);
     end;
 
     procedure IsConsumptionLogged(UniqueId: Text[1024]): Boolean
@@ -71,6 +86,37 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
         RemainingTrialQuota := Quota;
     end;
 
+    internal procedure SetV2ConsumptionActive(IsActive: Boolean)
+    begin
+        V2ConsumptionActive := IsActive;
+    end;
+
+    procedure LogEntraUserAIConsumption(ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; Metadata: Text; Description: Text; IsFeatureTrial: Boolean)
+    begin
+        EntraReportCount += 1;
+        Clear(LastEntraConsumption);
+        LastEntraConsumption.Add('consumptionId', ConsumptionId);
+        LastEntraConsumption.Add('consumptionSessionId', ConsumptionSessionId);
+        LastEntraConsumption.Add('interactionId', InteractionId);
+        LastEntraConsumption.Add('correlationId', CorrelationId);
+        LastEntraConsumption.Add('consumptionUsagePayload', ConsumptionUsagePayload);
+        LastEntraConsumption.Add('consumptionEntraPrincipalId', ConsumptionEntraPrincipalId);
+        LastEntraConsumption.Add('consumptionEntraPrincipalDisplayName', ConsumptionEntraPrincipalDisplayName);
+        LastEntraConsumption.Add('metadata', Metadata);
+        LastEntraConsumption.Add('description', Description);
+        LastEntraConsumption.Add('isFeatureTrial', IsFeatureTrial);
+    end;
+
+    internal procedure GetLastEntraConsumption(): JsonObject
+    begin
+        exit(LastEntraConsumption);
+    end;
+
+    internal procedure GetEntraReportCount(): Integer
+    begin
+        exit(EntraReportCount);
+    end;
+
     internal procedure SetPaidQuotaAvailable(IsAvailable: Boolean)
     begin
         PaidQuotaAvailable := IsAvailable;
@@ -79,6 +125,11 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
     internal procedure GetPaidQuotaCheckCount(): Integer
     begin
         exit(PaidQuotaCheckCount);
+    end;
+
+    internal procedure GetLastPaidQuotaPrincipalId(): Guid
+    begin
+        exit(LastPaidQuotaPrincipalId);
     end;
 
     internal procedure GetTrialReportCount(): Integer

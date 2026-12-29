@@ -11,7 +11,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
 using Microsoft.Utilities;
 
-codeunit 20583 "Subc. WIP Source Producers"
+codeunit 20587 "Subc. WIP Source Producers"
 {
     Access = Internal;
 

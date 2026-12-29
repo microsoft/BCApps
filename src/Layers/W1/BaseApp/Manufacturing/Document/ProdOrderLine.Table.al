@@ -50,6 +50,7 @@ table 5406 "Prod. Order Line"
         field(3; "Line No."; Integer)
         {
             Caption = 'Line No.';
+            ToolTip = 'Specifies the line number of the production order line.';
         }
         field(11; "Item No."; Code[20])
         {

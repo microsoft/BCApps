@@ -751,8 +751,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         SetVendorItemNo(RequisitionLine);
 
         if PurchLineExists(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine) then begin
-            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
-            RequisitionLine."Quantity (Base)" := 0;
+            SubcontractingManagement.SetPurchaseChangeQuantity(RequisitionLine, PurchaseLine);
             RequisitionLine."Replenishment System" := "Replenishment System"::Purchase;
 
             RequisitionLine."Ref. Order No." := PurchaseLine."Document No.";
@@ -802,6 +801,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
     local procedure PurchLineExists(var PurchaseLine: Record "Purchase Line"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
     begin
         FilterSubcPurchaseLineForRoutingLine(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine);
+        PurchaseLine.AddLoadFields("No.", "Unit of Measure Code", "Qty. Rounding Precision", "Outstanding Quantity", "Expected Receipt Date");
         exit(PurchaseLine.FindFirst());
     end;
 
