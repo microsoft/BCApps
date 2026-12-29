@@ -11,6 +11,8 @@ interface "IRS 1099 IRIS Transmission"
 {
     /// <summary>
     /// Creates a new transmission record for the given period. This record will be used later to create the XML file that is sent to the IRS using IRIS.
+    /// Existing transmissions remain until creation succeeds and the caller deletes them.
+    /// Link the selected released documents to the new transmission even if they belong to an existing transmission.
     /// </summary>
     /// <param name="Transmission"> The transmission record to be created. </param>
     /// <param name="PeriodNo"> The period number for which the transmission is created. </param>

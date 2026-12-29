@@ -45,6 +45,7 @@ codeunit 149042 "AIT Test Run Iteration"
         SetAITTestSuite(ActiveAITTestSuite);
 
         RunAITTestMethodLine(Rec, ActiveAITTestSuite);
+        ClearSuiteContext();
     end;
 
     local procedure InitializeAITTestMethodLineForRun(var AITTestMethodLine: Record "AIT Test Method Line"; var AITTestSuite: Record "AIT Test Suite")
@@ -127,6 +128,12 @@ codeunit 149042 "AIT Test Run Iteration"
     internal procedure GetAITTestSuite(var CurrAITTestSuite: Record "AIT Test Suite")
     begin
         CurrAITTestSuite := GlobalAITTestSuite;
+    end;
+
+    procedure ClearSuiteContext()
+    begin
+        Clear(ActiveAITTestSuite);
+        Clear(GlobalAITTestSuite);
     end;
 
     procedure AddToNoOfLogEntriesExecuted()
@@ -250,8 +257,10 @@ codeunit 149042 "AIT Test Run Iteration"
         AITEvalLimitProvider := GlobalAITTestSuite."Test Type";
 
         // If credit limit was already reached, this test was skipped by the platform - don't log it
-        if AITEvalLimitProvider.IsLimitReached() then
+        if AITEvalLimitProvider.IsLimitReached() then begin
+            AITContextCU.ClearEvalScores();
             exit;
+        end;
 
         GlobalTestMethodLine := CurrentTestMethodLine;
 
@@ -272,6 +281,7 @@ codeunit 149042 "AIT Test Run Iteration"
             GlobalTestAccuracy := GlobalNumberOfTurnsPassedForLastTestMethodLine / GlobalNumberOfTurnsForLastTestMethodLine;
 
         AITContextCU.EndRunProcedureScenario(CurrentTestMethodLine, IsSuccess);
+        AITContextCU.ClearEvalScores();
         Commit();
     end;
 }

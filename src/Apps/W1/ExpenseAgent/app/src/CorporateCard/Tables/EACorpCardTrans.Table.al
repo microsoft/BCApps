@@ -172,10 +172,10 @@ table 7428 "EA Corp Card Trans"
         }
         field(26; "Card Last 4"; Code[4])
         {
-            Caption = 'Card Last 4';
+            Caption = 'Card Identification Digits (Last Four)';
             DataClassification = AccountData;
             Editable = false;
-            ToolTip = 'Specifies the last four card-number digits supplied by the provider. The internal card identifier is resolved in Business Central.';
+            ToolTip = 'Specifies the last four card identification digits.';
         }
         field(27; "Expense Match No."; Code[20])
         {
@@ -183,7 +183,7 @@ table 7428 "EA Corp Card Trans"
             DataClassification = AccountData;
             Editable = false;
             TableRelation = Expense."No.";
-            ToolTip = 'Specifies the unique existing expense used to identify the card when no last-four value was supplied. The match is checked again before linking.';
+            ToolTip = 'Specifies the unique existing expense used to identify the card when no card identification digits were supplied. The match is checked again before linking.';
         }
         field(28; "Liability Bank Entry No."; Integer)
         {
@@ -203,6 +203,21 @@ table 7428 "EA Corp Card Trans"
             Caption = 'Liability Reversal Transaction No.';
             DataClassification = SystemMetadata;
             Editable = false;
+        }
+        field(31; "Card Identification Digits"; Code[6])
+        {
+            Caption = 'Card Identification Digits';
+            DataClassification = AccountData;
+            Editable = false;
+            ToolTip = 'Specifies the card identification digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
+
+            trigger OnValidate()
+            begin
+                if StrLen("Card Identification Digits") > MaxStrLen("Card Last 4") then
+                    "Card Last 4" := CopyStr("Card Identification Digits", StrLen("Card Identification Digits") - MaxStrLen("Card Last 4") + 1, MaxStrLen("Card Last 4"))
+                else
+                    "Card Last 4" := CopyStr("Card Identification Digits", 1, MaxStrLen("Card Last 4"));
+            end;
         }
     }
 
@@ -298,6 +313,7 @@ table 7428 "EA Corp Card Trans"
     local procedure CalcAmountLCY(): Decimal
     var
         CurrencyExchangeRate: Record "Currency Exchange Rate";
+        LCYCurrency: Record Currency;
         RateDate: Date;
     begin
         if "Currency Code" = '' then
@@ -309,16 +325,31 @@ table 7428 "EA Corp Card Trans"
         if RateDate = 0D then
             RateDate := WorkDate();
 
-        exit(CurrencyExchangeRate.ExchangeAmtFCYToLCY(RateDate, "Currency Code", Amount, CurrencyExchangeRate.ExchangeRate(RateDate, "Currency Code")));
+        LCYCurrency.InitRoundingPrecision();
+        exit(Round(
+            CurrencyExchangeRate.ExchangeAmtFCYToLCY(RateDate, "Currency Code", Amount, CurrencyExchangeRate.ExchangeRate(RateDate, "Currency Code")),
+            LCYCurrency."Amount Rounding Precision"));
+    end;
+
+    internal procedure GetIdentificationDigits(): Code[6]
+    begin
+        if "Card Identification Digits" <> '' then
+            exit("Card Identification Digits");
+
+        exit("Card Last 4");
     end;
 
     internal procedure GetAmountInCurrency(TargetCurrencyCode: Code[10]): Decimal
+    var
+        LCYCurrency: Record Currency;
     begin
         if TargetCurrencyCode = "Currency Code" then
             exit(Amount);
         if (TargetCurrencyCode = '') and ("Currency Code" <> '') then begin
-            if "Amount (LCY)" <> 0 then
-                exit("Amount (LCY)");
+            if "Amount (LCY)" <> 0 then begin
+                LCYCurrency.InitRoundingPrecision();
+                exit(Round("Amount (LCY)", LCYCurrency."Amount Rounding Precision"));
+            end;
             exit(CalcAmountLCY());
         end;
 

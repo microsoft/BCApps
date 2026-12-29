@@ -3,14 +3,8 @@
     "cron": "25 12 * * 3",
     "includeBranches": [
       "main",
-      "releases/26.4",
-      "releases/26.5",
-      "releases/26.x",
-      "releases/27.0",
       "releases/27.1",
       "releases/27.2",
-      "releases/27.3",
-      "releases/27.4",
       "releases/27.5",
       "releases/27.x",
       "releases/28.0",
@@ -22,6 +16,7 @@
       "releases/28.x",
       "releases/29.0",
       "releases/29.1",
+      "releases/29.2",
       "releases/29.x"
     ]
   }

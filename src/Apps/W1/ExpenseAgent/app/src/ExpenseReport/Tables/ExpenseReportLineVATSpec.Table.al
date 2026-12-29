@@ -257,6 +257,7 @@ table 6922 "Expense Report Line VAT Spec."
             Caption = 'Reclaim Reason';
             ToolTip = 'Specifies a short reason supplied with the reclaim suggestion.';
         }
+#if not CLEANSCHEMA32
         field(33; "Reclaim Approved"; Boolean)
         {
             Caption = 'Reclaim Approved';
@@ -271,6 +272,7 @@ table 6922 "Expense Report Line VAT Spec."
 #endif
             ToolTip = 'Specifies whether reclaim has been approved for this VAT row.';
         }
+#endif
         field(34; "Reclaim Approved By"; Code[50])
         {
             Caption = 'Reclaim Approved By';
@@ -532,16 +534,29 @@ table 6922 "Expense Report Line VAT Spec."
     local procedure ValidateAmount()
     begin
         InitializeCurrency();
-        if "Currency Code" = '' then
-            "Amount (LCY)" := Amount
-        else begin
-            GetExpenseReportLine();
-            "Amount (LCY)" := Round(
-                CurrencyExchangeRate.ExchangeAmtFCYToLCY(ExpenseReportLine."Expense Date", "Currency Code", Amount, "Currency Factor"));
-        end;
+        "Amount (LCY)" := CalcAmountLCY();
 
         Amount := Round(Amount, Currency."Amount Rounding Precision");
         Validate("VAT %");
+    end;
+
+    local procedure CalcAmountLCY(): Decimal
+    begin
+        if "Currency Code" = '' then
+            exit(Amount);
+        GetExpenseReportLine();
+        exit(Round(CurrencyExchangeRate.ExchangeAmtFCYToLCY(ExpenseReportLine."Expense Date", "Currency Code", Amount, "Currency Factor")));
+    end;
+
+    /// <summary>
+    /// Calculates the LCY amounts from the amount, VAT % and VAT amount the same way as for a manually entered line,
+    /// without recalculating the VAT amount. Used for lines created by the agent.
+    /// </summary>
+    internal procedure UpdateAmountsLCY()
+    begin
+        "Amount (LCY)" := CalcAmountLCY();
+        "VAT Amount (LCY)" := CalcVATAmountLCY();
+        "VAT Base Amount (LCY)" := "Amount (LCY)" - "VAT Amount (LCY)";
     end;
 
     /// <summary>Stores a UTF-8 reclaim justification text into the blob.</summary>

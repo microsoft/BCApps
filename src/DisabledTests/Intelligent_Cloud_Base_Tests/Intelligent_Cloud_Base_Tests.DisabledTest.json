@@ -2,16 +2,19 @@
   {
     "codeunitId": 139650,
     "codeunitName": "Hybrid Wizard Tests",
-    "method": "TestStatusNotCompletedWhenNotFinished"
+    "method": "TestStatusNotCompletedWhenNotFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139657,
     "codeunitName": "ADL Migration Tests",
-    "method": "AdlMigrationActionNotVisibleIfNotSupported"
+    "method": "AdlMigrationActionNotVisibleIfNotSupported",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139657,
     "codeunitName": "ADL Migration Tests",
-    "method": "AdlMigrationActionVisibleIfSupported"
+    "method": "AdlMigrationActionVisibleIfSupported",
+    "scope": "BCApps"
   }
 ]

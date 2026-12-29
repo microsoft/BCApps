@@ -120,13 +120,11 @@ page 4300 "Agent Task List"
                 field(Credits; ConsumedCredits)
                 {
                     Caption = 'Copilot credits';
-                    ToolTip = 'Specifies the number of Copilot credits consumed by the agent task.';
+                    ToolTip = 'Specifies the Copilot credits consumed by the agent task. With the new consumption model, only reported, retained consumption is included. Totals can decrease as history expires.';
                     AutoFormatType = 0;
                     DecimalPlaces = 0 : 2;
 
                     trigger OnDrillDown()
-                    var
-                        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
                     begin
                         AgentConsumptionOverview.OpenAgentTaskConsumptionOverview(Rec.ID);
                     end;
@@ -329,8 +327,6 @@ page 4300 "Agent Task List"
     end;
 
     local procedure CalculateTaskConsumedCredits()
-    var
-        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
     begin
         ConsumedCredits := AgentConsumptionOverview.GetCopilotCreditsConsumed(Rec.ID);
     end;
@@ -363,6 +359,7 @@ page 4300 "Agent Task List"
     end;
 
     var
+        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         NumberOfStepsDone: Integer;
         TaskSelected: Boolean;
         ConsumedCredits: Decimal;

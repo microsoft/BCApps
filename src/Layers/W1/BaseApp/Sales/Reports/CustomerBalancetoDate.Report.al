@@ -183,27 +183,27 @@ report 121 "Customer - Balance to Date"
                 trigger OnPreDataItem()
                 var
                     TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
-                    ClosedEntryIncluded: Boolean;
                 begin
                     Reset();
                     SetRange("Date Filter", 0D, MaxDate);
                     FilterCustLedgerEntry(CustLedgEntry3);
-                    if FindSet() then
-                        repeat
-                            if not Open then
-                                ClosedEntryIncluded := CheckCustEntryIncluded("Entry No.");
-                            if Open or ClosedEntryIncluded then begin
-                                Mark(true);
-                                TempCustLedgerEntry := CustLedgEntry3;
-                                TempCustLedgerEntry.Insert();
-                            end;
-                        until Next() = 0;
+                    Clear(ClosingEntryPostingDates);
+
+                    // With a date filter, Show Entries with Zero Balance can include entries closed anywhere in the history, so every entry is checked
+                    if ShowEntriesWithZeroBalance and (DateFilterTxt <> '') then
+                        MarkIncludedEntries()
+                    else begin
+                        // Otherwise a closed entry can only qualify if it was applied after the ending date
+                        MarkOpenEntries();
+                        MarkClosedEntriesAppliedAfterEndingDate();
+                    end;
 
                     SetCurrentKey("Entry No.");
                     MarkedOnly(true);
 
                     AddCustomerDimensionFilter(CustLedgEntry3);
 
+                    CopyMarkedEntries(TempCustLedgerEntry);
                     CalcCustomerTotalAmount(TempCustLedgerEntry);
                 end;
             }
@@ -386,6 +386,7 @@ report 121 "Customer - Balance to Date"
         DtldCustLedgEntryNum: Integer;
         OK: Boolean;
         DateFilterTxt: Text;
+        ClosingEntryPostingDates: Dictionary of [BigInteger, Date];
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -480,37 +481,135 @@ report 121 "Customer - Balance to Date"
         OnAfterCalcRemainingAmount(TempCustLedgerEntry, PrintAmountInLCY, RemainingAmt, CurrencyCode);
     end;
 
-    local procedure CheckCustEntryIncluded(EntryNo: BigInteger): Boolean
+    local procedure MarkOpenEntries()
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        ClosingCustLedgerEntry: Record "Cust. Ledger Entry";
     begin
-        if CustLedgerEntry.Get(EntryNo) and (CustLedgerEntry."Posting Date" <= MaxDate) then begin
-            CustLedgerEntry.SetRange("Date Filter", 0D, MaxDate);
-            CustLedgerEntry.CalcFields("Remaining Amount", "Original Amount", Amount);
-            if CustLedgerEntry."Remaining Amount" <> 0 then
-                exit(not CheckUnbalancedUnappliedEntryExists(EntryNo));
+        FilterCustLedgerEntry(CustLedgerEntry);
+        CustLedgerEntry.SetRange(Open, true);
+        CustLedgerEntry.SetLoadFields("Entry No.");
+        if CustLedgerEntry.FindSet() then
+            repeat
+                MarkCustLedgerEntry(CustLedgerEntry."Entry No.");
+            until CustLedgerEntry.Next() = 0;
+    end;
 
-            if (ShowEntriesWithZeroBalance) and (DateFilterTxt <> '') then begin
-                if ClosingCustLedgerEntry.Get(CustLedgerEntry."Closed by Entry No.") then begin
-                    ClosingCustLedgerEntry.SetFilter("Date Filter", DateFilterTxt);
-                    if CheckCustEntryIncludedWhenShowEntriesWithZeroBalance(ClosingCustLedgerEntry) then
-                        exit(true);
+    local procedure MarkClosedEntriesAppliedAfterEndingDate()
+    var
+        DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CheckedEntries: Dictionary of [BigInteger, Boolean];
+    begin
+        DetailedCustLedgEntry.SetCurrentKey("Customer No.", "Entry Type", "Posting Date");
+        DetailedCustLedgEntry.SetRange("Customer No.", Customer."No.");
+        DetailedCustLedgEntry.SetRange("Entry Type", DetailedCustLedgEntry."Entry Type"::Application);
+        DetailedCustLedgEntry.SetFilter("Posting Date", '>%1', MaxDate);
+        DetailedCustLedgEntry.SetLoadFields("Cust. Ledger Entry No.");
+        SetInclusionCheckFields(CustLedgerEntry);
+        if DetailedCustLedgEntry.FindSet() then
+            repeat
+                if not CheckedEntries.ContainsKey(DetailedCustLedgEntry."Cust. Ledger Entry No.") then begin
+                    CheckedEntries.Add(DetailedCustLedgEntry."Cust. Ledger Entry No.", true);
+                    if CustLedgerEntry.Get(DetailedCustLedgEntry."Cust. Ledger Entry No.") then
+                        if not CustLedgerEntry.Open then
+                            if CheckCustEntryIncluded(CustLedgerEntry) then
+                                MarkCustLedgerEntry(CustLedgerEntry."Entry No.");
                 end;
+            until DetailedCustLedgEntry.Next() = 0;
+    end;
 
-                if (CustLedgerEntry.Amount = 0) and
-                   (CustLedgerEntry."Original Amount" = 0) and
-                   not CustLedgerEntry.Open and
-                   (CustLedgerEntry."Posting Date" <= MaxDate)
-                then
+    local procedure MarkIncludedEntries()
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        FilterCustLedgerEntry(CustLedgerEntry);
+        SetInclusionCheckFields(CustLedgerEntry);
+        if CustLedgerEntry.FindSet() then
+            repeat
+                if CustLedgerEntry.Open then
+                    MarkCustLedgerEntry(CustLedgerEntry."Entry No.")
+                else
+                    if CheckCustEntryIncluded(CustLedgerEntry) then
+                        MarkCustLedgerEntry(CustLedgerEntry."Entry No.");
+            until CustLedgerEntry.Next() = 0;
+    end;
+
+    local procedure MarkCustLedgerEntry(EntryNo: BigInteger)
+    begin
+        CustLedgEntry3."Entry No." := EntryNo;
+        CustLedgEntry3.Mark(true);
+    end;
+
+    local procedure CopyMarkedEntries(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary)
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.Copy(CustLedgEntry3);
+        CustLedgerEntry.MarkedOnly(true);
+        if CustLedgerEntry.FindSet() then
+            repeat
+                TempCustLedgerEntry := CustLedgerEntry;
+                TempCustLedgerEntry.Insert();
+            until CustLedgerEntry.Next() = 0;
+    end;
+
+    local procedure SetInclusionCheckFields(var CustLedgerEntry: Record "Cust. Ledger Entry")
+    begin
+        CustLedgerEntry.SetLoadFields("Posting Date", Open, "Closed by Entry No.");
+        CustLedgerEntry.SetRange("Date Filter", 0D, MaxDate);
+        CustLedgerEntry.SetAutoCalcFields("Remaining Amount", "Original Amount", Amount);
+    end;
+
+    // Expects the record to be read with SetInclusionCheckFields, so its FlowFields are calculated up to MaxDate
+    local procedure CheckCustEntryIncluded(var CustLedgerEntry: Record "Cust. Ledger Entry"): Boolean
+    var
+        ClosingCustLedgerEntry: Record "Cust. Ledger Entry";
+        ClosingEntryPostingDate: Date;
+    begin
+        if CustLedgerEntry."Posting Date" > MaxDate then
+            exit(false);
+
+        if CustLedgerEntry."Remaining Amount" <> 0 then
+            exit(not CheckUnbalancedUnappliedEntryExists(CustLedgerEntry."Entry No."));
+
+        if (ShowEntriesWithZeroBalance) and (DateFilterTxt <> '') then begin
+            if GetClosingEntryPostingDate(CustLedgerEntry."Closed by Entry No.", ClosingEntryPostingDate) then begin
+                ClosingCustLedgerEntry."Posting Date" := ClosingEntryPostingDate;
+                ClosingCustLedgerEntry.SetFilter("Date Filter", DateFilterTxt);
+                if CheckCustEntryIncludedWhenShowEntriesWithZeroBalance(ClosingCustLedgerEntry) then
                     exit(true);
             end;
 
-            if PrintUnappliedEntries then
-                exit(CheckUnappliedEntryExists(EntryNo));
+            if (CustLedgerEntry.Amount = 0) and
+               (CustLedgerEntry."Original Amount" = 0) and
+               not CustLedgerEntry.Open and
+               (CustLedgerEntry."Posting Date" <= MaxDate)
+            then
+                exit(true);
         end;
 
+        if PrintUnappliedEntries then
+            exit(CheckUnappliedEntryExists(CustLedgerEntry."Entry No."));
+
         exit(false);
+    end;
+
+    local procedure GetClosingEntryPostingDate(ClosingEntryNo: BigInteger; var PostingDate: Date): Boolean
+    var
+        ClosingCustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        if ClosingEntryNo = 0 then
+            exit(false);
+        if ClosingEntryPostingDates.Get(ClosingEntryNo, PostingDate) then
+            exit(true);
+
+        ClosingCustLedgerEntry.SetLoadFields("Posting Date");
+        if not ClosingCustLedgerEntry.Get(ClosingEntryNo) then
+            exit(false);
+
+        PostingDate := ClosingCustLedgerEntry."Posting Date";
+        ClosingEntryPostingDates.Add(ClosingEntryNo, PostingDate);
+        exit(true);
     end;
 
     local procedure CheckUnappliedEntryExists(EntryNo: BigInteger): Boolean

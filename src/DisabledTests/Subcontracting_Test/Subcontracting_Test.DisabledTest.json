@@ -3,13 +3,15 @@
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation"
+    "method": "TestPostItemChargeAssignedToSubcontractingLingValueEntryWithCapacityRelation",
+    "scope": "BCApps"
   },
   {
     "bug": "638702",
@@ -21,72 +23,84 @@
     "bug": "617432",
     "codeunitId": 139981,
     "codeunitName": "Subc. Location Handler Test",
-    "method": "DirectTransferFromRequireShipmentLocationPostsShipmentAndReceipt"
+    "method": "DirectTransferFromRequireShipmentLocationPostsShipmentAndReceipt",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139981,
     "codeunitName": "Subc. Location Handler Test",
-    "method": "DirectTransferFromRequirePickLocationPostsShipmentAndReceipt"
+    "method": "DirectTransferFromRequirePickLocationPostsShipmentAndReceipt",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139981,
     "codeunitName": "Subc. Location Handler Test",
-    "method": "DirectTransferFromDirectedWarehousePostsShipmentAndReceipt"
+    "method": "DirectTransferFromDirectedWarehousePostsShipmentAndReceipt",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139981,
     "codeunitName": "Subc. Location Handler Test",
-    "method": "TestTransferOrderCreation_PostAndRecreate"
+    "method": "TestTransferOrderCreation_PostAndRecreate",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "CheckTransferOrderFromSubcontrAndReturnTransferOrderFromSubcontractorPurchOrder"
+    "method": "CheckTransferOrderFromSubcontrAndReturnTransferOrderFromSubcontractorPurchOrder",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "SubcontractingFieldsPopulatedOnIleAfterSubcontractingPurchaseReceipt"
+    "method": "SubcontractingFieldsPopulatedOnIleAfterSubcontractingPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "ProdOFactboxMgmtResolvesProductionOrderForIleFromSubcontractingPurchaseReceipt"
+    "method": "ProdOFactboxMgmtResolvesProductionOrderForIleFromSubcontractingPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "CreateReturnTransferOrderAfterPartialShipOfOutboundDirectTransfer"
+    "method": "CreateReturnTransferOrderAfterPartialShipOfOutboundDirectTransfer",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139989,
     "codeunitName": "Subc. Subcontracting Test",
-    "method": "PurchLineFactboxTransferOrderCountIsZeroWhenOnlyReturnExists"
+    "method": "PurchLineFactboxTransferOrderCountIsZeroWhenOnlyReturnExists",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139991,
     "codeunitName": "Subc. Purch. Subcont. Test",
-    "method": "SubcReturnTransferPreservesManuallyChangedComponentFlushingMethod"
+    "method": "SubcReturnTransferPreservesManuallyChangedComponentFlushingMethod",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139991,
     "codeunitName": "Subc. Purch. Subcont. Test",
-    "method": "SubcTransferPartialConsumptionAndReturnFlow"
+    "method": "SubcTransferPartialConsumptionAndReturnFlow",
+    "scope": "BCApps"
   },
   {
     "bug": "617432",
     "codeunitId": 139991,
     "codeunitName": "Subc. Purch. Subcont. Test",
-    "method": "SecondReturnTransferSucceedsAfterPartialReceiptAndReturn"
+    "method": "SecondReturnTransferSucceedsAfterPartialReceiptAndReturn",
+    "scope": "BCApps"
   }
 ]

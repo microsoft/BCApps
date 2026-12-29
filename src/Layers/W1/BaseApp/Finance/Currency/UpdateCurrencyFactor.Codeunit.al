@@ -32,7 +32,12 @@ codeunit 325 "Update Currency Factor"
     /// </summary>
     /// <param name="SalesInvoiceHeader">Sales invoice header to be modified</param>
     procedure ModifyPostedSalesInvoice(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        NewCurrencyFactor: Decimal;
     begin
+        NewCurrencyFactor := SalesInvoiceHeader."Currency Factor";
+        SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
+        SalesInvoiceHeader."Currency Factor" := NewCurrencyFactor;
         SalesInvoiceHeader.Modify();
     end;
 
@@ -41,7 +46,12 @@ codeunit 325 "Update Currency Factor"
     /// </summary>
     /// <param name="SalesCrMemoHeader">Sales credit memo header to be modified</param>
     procedure ModifyPostedSalesCreditMemo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
+    var
+        NewCurrencyFactor: Decimal;
     begin
+        NewCurrencyFactor := SalesCrMemoHeader."Currency Factor";
+        SalesCrMemoHeader.Get(SalesCrMemoHeader."No.");
+        SalesCrMemoHeader."Currency Factor" := NewCurrencyFactor;
         SalesCrMemoHeader.Modify();
     end;
 
@@ -50,7 +60,12 @@ codeunit 325 "Update Currency Factor"
     /// </summary>
     /// <param name="PurchInvHeader">Purchase invoice header to be modified</param>
     procedure ModifyPostedPurchaseInvoice(var PurchInvHeader: Record "Purch. Inv. Header")
+    var
+        NewCurrencyFactor: Decimal;
     begin
+        NewCurrencyFactor := PurchInvHeader."Currency Factor";
+        PurchInvHeader.Get(PurchInvHeader."No.");
+        PurchInvHeader."Currency Factor" := NewCurrencyFactor;
         PurchInvHeader.Modify();
     end;
 
@@ -59,7 +74,12 @@ codeunit 325 "Update Currency Factor"
     /// </summary>
     /// <param name="PurchCrMemoHdr">Purchase credit memo header to be modified</param>
     procedure ModifyPostedPurchaseCreditMemo(var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
+    var
+        NewCurrencyFactor: Decimal;
     begin
+        NewCurrencyFactor := PurchCrMemoHdr."Currency Factor";
+        PurchCrMemoHdr.Get(PurchCrMemoHdr."No.");
+        PurchCrMemoHdr."Currency Factor" := NewCurrencyFactor;
         PurchCrMemoHdr.Modify();
     end;
 }

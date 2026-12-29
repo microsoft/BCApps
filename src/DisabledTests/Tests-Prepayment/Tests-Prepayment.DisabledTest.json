@@ -2,17 +2,20 @@
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "CalculateInvoiceDisAutomaticWith100PctPrepayment"
+    "method": "CalculateInvoiceDisAutomaticWith100PctPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "CheckDocNoInGetShptLines"
+    "method": "CheckDocNoInGetShptLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "GainLossOfSalesInvoiceForPartialShipmentWith100PctPrepaymentInFCY"
+    "method": "GainLossOfSalesInvoiceForPartialShipmentWith100PctPrepaymentInFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
@@ -22,32 +25,38 @@
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesInvoiceGetShipmentLine"
+    "method": "SalesInvoiceGetShipmentLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesInvoiceGetShipmentLines"
+    "method": "SalesInvoiceGetShipmentLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesLinesInGetShpmtLinesNoPrepmt"
+    "method": "SalesLinesInGetShpmtLinesNoPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesLinesInGetShpmtLinesWithPrepmtAndFullShip"
+    "method": "SalesLinesInGetShpmtLinesWithPrepmtAndFullShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtInvoiceError"
+    "method": "SalesPrepmtInvoiceError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtInvoiceWithPartial"
+    "method": "SalesPrepmtInvoiceWithPartial",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
@@ -57,477 +66,572 @@
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtLinesInGetShpmtLines"
+    "method": "SalesPrepmtLinesInGetShpmtLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtPartialShipment"
+    "method": "SalesPrepmtPartialShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtWithCurrency"
+    "method": "SalesPrepmtWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtWithEmptyTaxGroupCodeThrowsError"
+    "method": "SalesPrepmtWithEmptyTaxGroupCodeThrowsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134101,
     "codeunitName": "ERM Prepayment II",
-    "method": "SalesPrepmtWithModifyCurrency"
+    "method": "SalesPrepmtWithModifyCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "ApplyAfterUnapplyPrepmtCreditMemo"
+    "method": "ApplyAfterUnapplyPrepmtCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "ApplyPaymentAndPostPurchaseOrderWithCurrency"
+    "method": "ApplyPaymentAndPostPurchaseOrderWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "ApplyPaymentAndPostSalesOrderWithCurrency"
+    "method": "ApplyPaymentAndPostSalesOrderWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "CancelPostedPrePmtInvoiceThrowsError"
+    "method": "CancelPostedPrePmtInvoiceThrowsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "CorrectPostedPrePmtInvoiceThrowsError"
+    "method": "CorrectPostedPrePmtInvoiceThrowsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "CreateCorrectiveCreditMemoOnPostedPrePmtInvoiceThrowsError"
+    "method": "CreateCorrectiveCreditMemoOnPostedPrePmtInvoiceThrowsError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "GLEntryAfterSalesPrepaymentInvoice"
+    "method": "GLEntryAfterSalesPrepaymentInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "GLEntyAfterPurchasePrepaymentInvoice"
+    "method": "GLEntyAfterPurchasePrepaymentInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostedPrePmtInvoice"
+    "method": "PostedPrePmtInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostedPurchasePrepaymentInvoiceNoSeries"
+    "method": "PostedPurchasePrepaymentInvoiceNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostingDateOnPurchasePrepaymentCreditMemo"
+    "method": "PostingDateOnPurchasePrepaymentCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostingDateOnPurchasePrepaymentInvoice"
+    "method": "PostingDateOnPurchasePrepaymentInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostingDateOnSalesPrepaymentCreditMemo"
+    "method": "PostingDateOnSalesPrepaymentCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PostingDateOnSalesPrepaymentInvoice"
+    "method": "PostingDateOnSalesPrepaymentInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PrepmtAmountInvLCYAfterPostingPurchasePrepmt"
+    "method": "PrepmtAmountInvLCYAfterPostingPurchasePrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PrepmtAmountInvLCYAfterPostingSalesPrepmt"
+    "method": "PrepmtAmountInvLCYAfterPostingSalesPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "PurchasePrepmtInvoiceWithCurrencyAndVAT"
+    "method": "PurchasePrepmtInvoiceWithCurrencyAndVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesOrderPrepmtPctStatistics"
+    "method": "SalesOrderPrepmtPctStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesOrderPrepmtPctStatisticsNM"
+    "method": "SalesOrderPrepmtPctStatisticsNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtInvoiceWithCurrencyAndVAT"
+    "method": "SalesPrepmtInvoiceWithCurrencyAndVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtVATMoreThanDocVAT_Error_OneLine"
+    "method": "SalesPrepmtVATMoreThanDocVAT_Error_OneLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtVATMoreThanDocVAT_Error_TwoLines"
+    "method": "SalesPrepmtVATMoreThanDocVAT_Error_TwoLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtVATMoreThanDocVAT_TotalEquals_OneLine"
+    "method": "SalesPrepmtVATMoreThanDocVAT_TotalEquals_OneLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtVATMoreThanDocVAT_TotalEquals_TwoLines"
+    "method": "SalesPrepmtVATMoreThanDocVAT_TotalEquals_TwoLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "SalesPrepmtVATMoreThanDocVATZero_Error_TwoLines"
+    "method": "SalesPrepmtVATMoreThanDocVATZero_Error_TwoLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "VATEntryAfterPostPrepmtCreditMemo"
+    "method": "VATEntryAfterPostPrepmtCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "VATEntryAfterPostPrepmtInvoice"
+    "method": "VATEntryAfterPostPrepmtInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134102,
     "codeunitName": "ERM Prepayment III",
-    "method": "VATEntryAfterUnapplyPayment"
+    "method": "VATEntryAfterUnapplyPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134103,
     "codeunitName": "ERM Prepayment IV",
-    "method": "PurchasePrepamentInvoiceUsingCopyDocument"
+    "method": "PurchasePrepamentInvoiceUsingCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134103,
     "codeunitName": "ERM Prepayment IV",
-    "method": "SalesPrepaymentInvoiceUsingCopyDocument"
+    "method": "SalesPrepaymentInvoiceUsingCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "PrepmtVATAmountOnInvoicedSalesOrderTFS258679"
+    "method": "PrepmtVATAmountOnInvoicedSalesOrderTFS258679",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "PrepmtVATAmountOnInvoicedShipmentTFS258679"
+    "method": "PrepmtVATAmountOnInvoicedShipmentTFS258679",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "PrepmtVATAmountSalesOrderPriceIncVATTFS356880"
+    "method": "PrepmtVATAmountSalesOrderPriceIncVATTFS356880",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesOrder100PctPrepmtDimsTwoPartialShipAndOneFinalInvoice"
+    "method": "SalesOrder100PctPrepmtDimsTwoPartialShipAndOneFinalInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesOrder100PctPrepmtWithInvDiscPartShip"
+    "method": "SalesOrder100PctPrepmtWithInvDiscPartShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesOrderWithPrepmtAndPartShipTFS346807"
+    "method": "SalesOrderWithPrepmtAndPartShipTFS346807",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_ExclVAT"
+    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_ExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_InclVAT"
+    "method": "SalesPrepmtAndInvDiscEqualsTo100Pct_InclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_ExclVAT"
+    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_ExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_InclVAT"
+    "method": "SalesPrepmtAndInvDiscMoreThan100Pct_InclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtWithLineDiscountAndAmountRountingPrecision"
+    "method": "SalesPrepmtWithLineDiscountAndAmountRountingPrecision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "SalesPrepmtWithNinePercentVATAndInvDiscount"
+    "method": "SalesPrepmtWithNinePercentVATAndInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134104,
     "codeunitName": "ERM Prepayment - VAT Rounding",
-    "method": "VerifyCLERemainingAmtLCYAfterPostPrepmtInvAndExchRateChanging"
+    "method": "VerifyCLERemainingAmtLCYAfterPostPrepmtInvAndExchRateChanging",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "ErrorGLAccountMustHaveAValueIsShownForPurchasePrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount"
+    "method": "ErrorGLAccountMustHaveAValueIsShownForPurchasePrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "ErrorGLAccountMustHaveAValueIsShownForSalesPrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount"
+    "method": "ErrorGLAccountMustHaveAValueIsShownForSalesPrepaymentInvoiceWithMissingGenBusPostingGroupInGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134106,
     "codeunitName": "ERM Prepayment V",
-    "method": "PurchTwoLinesCustomInvWithIntegerPrecisionAndChangedTotalPrepmt"
+    "method": "PurchTwoLinesCustomInvWithIntegerPrecisionAndChangedTotalPrepmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "DeleteLinesFromSeparateInvoiceAfterFullPrepaymentAndShipment"
+    "method": "DeleteLinesFromSeparateInvoiceAfterFullPrepaymentAndShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ErrorDecreasingInvLineDiscountWith100PctPrepmtAfterGetShipment"
+    "method": "ErrorDecreasingInvLineDiscountWith100PctPrepmtAfterGetShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ErrorDecreasingInvLineQuantityWith100PctPrepmtAfterGetShipment"
+    "method": "ErrorDecreasingInvLineQuantityWith100PctPrepmtAfterGetShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ErrorDecreasingInvLineUnitPriceWith100PctPrepmtAfterGetShipment"
+    "method": "ErrorDecreasingInvLineUnitPriceWith100PctPrepmtAfterGetShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ErrorIncreasingInvLineDiscountWith100PctPrepmtAfterGetShipment"
+    "method": "ErrorIncreasingInvLineDiscountWith100PctPrepmtAfterGetShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ErrorIncreasingInvLineUnitPriceWith100PctPrepmtAfterGetShipment"
+    "method": "ErrorIncreasingInvLineUnitPriceWith100PctPrepmtAfterGetShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "FinalInvAfterRemoteInvNegExclVAT"
+    "method": "FinalInvAfterRemoteInvNegExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "FinalInvAfterRemoteInvNegInclVAT"
+    "method": "FinalInvAfterRemoteInvNegInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "FinalInvAfterRemoteInvPosExclVAT"
+    "method": "FinalInvAfterRemoteInvPosExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "FinalInvAfterRemoteInvPosInclVAT"
+    "method": "FinalInvAfterRemoteInvPosInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvFinalInvNegExclVAT"
+    "method": "PartInvFinalInvNegExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvFinalInvNegInclVAT"
+    "method": "PartInvFinalInvNegInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvFinalInvPosExclVAT"
+    "method": "PartInvFinalInvPosExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvFinalInvPosInclVAT"
+    "method": "PartInvFinalInvPosInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvWithLineDiscExclVAT"
+    "method": "PartInvWithLineDiscExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PartInvWithLineDiscInclVAT"
+    "method": "PartInvWithLineDiscInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartialInvoiceNegExclVAT"
+    "method": "PostPartialInvoiceNegExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartialInvoiceNegInclVAT"
+    "method": "PostPartialInvoiceNegInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartialInvoicePosExclVAT"
+    "method": "PostPartialInvoicePosExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartialInvoicePosInclVAT"
+    "method": "PostPartialInvoicePosInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartInvFinRemInvNegExclVAT"
+    "method": "PostPartInvFinRemInvNegExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartInvFinRemInvNegInclVAT"
+    "method": "PostPartInvFinRemInvNegInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartInvFinRemInvPosExclVAT"
+    "method": "PostPartInvFinRemInvPosExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartInvFinRemInvPosInclVAT"
+    "method": "PostPartInvFinRemInvPosInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PostPartInvLineDiscFinRemInv"
+    "method": "PostPartInvLineDiscFinRemInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "PrepmtLCYRoundingCalcEqualFinalInvoiceLCYRounding"
+    "method": "PrepmtLCYRoundingCalcEqualFinalInvoiceLCYRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ShipAllPartiallyGetShptsToInv"
+    "method": "ShipAllPartiallyGetShptsToInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ShipTwiceGetShptsToInvNegExclVAT"
+    "method": "ShipTwiceGetShptsToInvNegExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ShipTwiceGetShptsToInvNegInclVAT"
+    "method": "ShipTwiceGetShptsToInvNegInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ShipTwiceGetShptsToInvPosExclVAT"
+    "method": "ShipTwiceGetShptsToInvPosExclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "ShipTwiceGetShptsToInvPosInclVAT"
+    "method": "ShipTwiceGetShptsToInvPosInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctCompressFCY"
+    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctCompressFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctCompressLCY"
+    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctCompressLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctNotCompressFCY"
+    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctNotCompressFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctNotCompressLCY"
+    "method": "TwoDocLinesWithDiffVATGroupsPrepmt100PctNotCompressLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctCompressFCY"
+    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctCompressFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctCompressLCY"
+    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctCompressLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctNotCompressFCY"
+    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctNotCompressFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134108,
     "codeunitName": "ERM Sales Full Prepmt Rounding",
-    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctNotCompressLCY"
+    "method": "TwoDocLinesWithSameVATGroupsPrepmt100PctNotCompressLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134110,
     "codeunitName": "ERM Prepayment ACY Posting",
-    "method": "PostPrepmtSalesCrMemoWhenAdjmtAndDifferentProdPostingGroups"
+    "method": "PostPrepmtSalesCrMemoWhenAdjmtAndDifferentProdPostingGroups",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134110,
     "codeunitName": "ERM Prepayment ACY Posting",
-    "method": "TFS353014_ACYAmountOnFinalInvoicePurch"
+    "method": "TFS353014_ACYAmountOnFinalInvoicePurch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134110,
     "codeunitName": "ERM Prepayment ACY Posting",
-    "method": "TFS353014_ACYAmountOnFinalInvoiceSales"
+    "method": "TFS353014_ACYAmountOnFinalInvoiceSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134110,
     "codeunitName": "ERM Prepayment ACY Posting",
-    "method": "TFS353478_VATRoundingOnSalesPrpmtACY"
+    "method": "TFS353478_VATRoundingOnSalesPrpmtACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134110,
     "codeunitName": "ERM Prepayment ACY Posting",
-    "method": "TFS356654_ACYAmountInSaleCreditMemo"
+    "method": "TFS356654_ACYAmountInSaleCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134333,

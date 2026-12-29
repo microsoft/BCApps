@@ -12,6 +12,7 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         WizardPrivacyNoticeOpenCount: Integer;
         ConfirmQuestions: List of [Text];
         InvalidSourceHostErr: Label 'not a valid Business Central endpoint', Locked = true;
+        InvalidSourceEnvironmentNameErr: Label 'An environment name has up to 30 characters', Locked = true;
         // Test certificates are generated at run time, so no certificate, private key, or password is checked in.
         [NonDebuggable]
         TestCertificatePfxBase64: Text;
@@ -86,6 +87,120 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         // [GIVEN] a look-alike host that only embeds the allowed host as a non-final label [THEN] validation is rejected
         asserterror LibraryMasterDataMgt.ValidateHttpTransportSourceHost('https://api.businesscentral.dynamics.com.evil.example.com');
         Assert.ExpectedError(InvalidSourceHostErr);
+
+        CleanUp();
+    end;
+
+    [Test]
+    procedure HttpTransportBuildsSourceUrlFromOwnTenant()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        AzureADTenant: Codeunit "Azure AD Tenant";
+        SourceApiBaseUrl: Text;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Security]
+        // [SCENARIO 660386] The request URL is rebuilt for every request from this environment's tenant and the source
+        //                   environment name, so a changed stored URL can't send the token to another tenant.
+        Initialize();
+        // [GIVEN] a cross-environment setup
+        MasterDataManagementSetup.Get();
+        MasterDataManagementSetup.Validate("Source Environment Name", 'CONTOSO-PROD');
+#if not CLEAN30
+        // [GIVEN] the stored (obsolete) source URL was changed to point to another tenant's environment
+#pragma warning disable AL0432
+        MasterDataManagementSetup."Source Environment URL" := 'https://api.businesscentral.dynamics.com/v2.0/00000000-0000-0000-0000-0000000000aa/OTHER-PROD';
+#pragma warning restore AL0432
+#endif
+        MasterDataManagementSetup.Modify(false);
+
+        // [WHEN] the transport builds the source URL
+        SourceApiBaseUrl := LibraryMasterDataMgt.GetHttpTransportSourceApiBaseUrl();
+
+        // [THEN] it targets this environment's tenant and the configured source environment, never the stored URL
+        Assert.IsTrue(StrPos(SourceApiBaseUrl, '/v2.0/' + AzureADTenant.GetAadTenantId() + '/CONTOSO-PROD') > 0, 'The URL should use this tenant and the source environment name');
+        Assert.AreEqual(0, StrPos(SourceApiBaseUrl, 'OTHER-PROD'), 'The stored URL must not be used');
+        Assert.AreEqual(0, StrPos(SourceApiBaseUrl, '00000000-0000-0000-0000-0000000000aa'), 'Another tenant must never be addressed');
+
+        CleanUp();
+    end;
+
+    [Test]
+    procedure SourceEnvironmentNameMustBeAPlainEnvironmentName()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        EnteredSetup: Record "Master Data Management Setup";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Security]
+        // [SCENARIO 660386] The source environment name becomes a path segment of the request URL, so only a plain
+        //                   environment name is accepted; a name that would change the URL path is rejected.
+        // Each expected error rolls back to the last commit, so the entered names are validated on a record that isn't
+        // inserted, and the stored setup is created right before the scenario that reads it.
+        Initialize();
+        EnteredSetup.Init();
+
+        // [WHEN] a name with URL path characters is entered [THEN] it is rejected
+        asserterror EnteredSetup.Validate("Source Environment Name", 'PROD/../../00000000-0000-0000-0000-0000000000aa/OTHER');
+        Assert.ExpectedError(InvalidSourceEnvironmentNameErr);
+        asserterror EnteredSetup.Validate("Source Environment Name", 'PROD?company=x');
+        Assert.ExpectedError(InvalidSourceEnvironmentNameErr);
+        // [WHEN] a name that doesn't start with a letter or is longer than 30 characters is entered [THEN] it is rejected
+        asserterror EnteredSetup.Validate("Source Environment Name", '1PROD');
+        Assert.ExpectedError(InvalidSourceEnvironmentNameErr);
+        asserterror EnteredSetup.Validate("Source Environment Name", PadStr('PROD', 31, 'X'));
+        Assert.ExpectedError(InvalidSourceEnvironmentNameErr);
+
+        // [WHEN] a valid environment name is entered [THEN] it is accepted
+        EnteredSetup.Validate("Source Environment Name", 'Contoso_Prod-2');
+
+        // [GIVEN] an invalid name stored without validation, for example by a configuration package
+        if not MasterDataManagementSetup.Get() then begin
+            MasterDataManagementSetup.Init();
+            MasterDataManagementSetup.Insert();
+        end;
+        MasterDataManagementSetup."Source Environment Name" := 'PROD/../../OTHER';
+        MasterDataManagementSetup.Modify(false);
+
+        // [WHEN] the transport builds the source URL [THEN] it refuses
+        asserterror LibraryMasterDataMgt.GetHttpTransportSourceApiBaseUrl();
+        Assert.ExpectedError('not a valid environment name');
+
+        CleanUp();
+    end;
+
+    [Test]
+    procedure HttpTransportAuditDimensionsNameTheAppAndCredentialType()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        Dimensions: Dictionary of [Text, Text];
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Security]
+        // [SCENARIO 660388] Cross-environment audit entries and telemetry name the Microsoft Entra application (client) ID
+        //                   and whether it authenticated with a client secret or a certificate.
+        Initialize();
+        // [GIVEN] a cross-environment connection that uses a client secret
+        SetCrossEnvConnectionDetails();
+        MasterDataManagementSetup.Get();
+        MasterDataManagementSetup."Source Client Secret Key" := CreateGuid(); // simulate a stored secret
+        MasterDataManagementSetup.Modify(false);
+
+        // [WHEN] the transport builds the audit and telemetry dimensions [THEN] they carry the client ID and credential type
+        Dimensions := LibraryMasterDataMgt.GetHttpTransportConnectionDimensions();
+        Assert.AreEqual('11111111-2222-3333-4444-555555555555', Dimensions.Get('ClientId'), 'The client ID should be logged');
+        Assert.AreEqual('ClientSecret', Dimensions.Get('CredentialType'), 'The client secret credential type should be logged');
+
+        // [GIVEN] the connection uses a certificate instead
+        MasterDataManagementSetup."Source Client Secret Key" := EmptyGuid;
+        MasterDataManagementSetup."Source Client Certificate Key" := CreateGuid(); // simulate a stored certificate
+        MasterDataManagementSetup.Modify(false);
+
+        // [THEN] the certificate credential type is logged
+        Dimensions := LibraryMasterDataMgt.GetHttpTransportConnectionDimensions();
+        Assert.AreEqual('11111111-2222-3333-4444-555555555555', Dimensions.Get('ClientId'), 'The client ID should be logged');
+        Assert.AreEqual('Certificate', Dimensions.Get('CredentialType'), 'The certificate credential type should be logged');
 
         CleanUp();
     end;
@@ -395,13 +510,13 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         LibrarySalesLib.CreateCustomer(Customer);
         LibraryMasterDataMgt.SetSourceEnvironmentName('PROD');
         InProcessTransport.Activate();
-        InProcessTransport.SetCannedResponse('{"tableId":18,"tableAvailable":true,"readPermission":false,"records":[],"hasMore":false}');
+        InProcessTransport.SetCannedResponse('{"tableId":18,"tableAvailable":false,"readPermission":false,"records":[],"hasMore":false}');
 
         // [WHEN] the subsidiary reads a customer from the source
         asserterror LibraryMasterDataMgt.DataSourceGetBySystemId(Database::Customer, Customer.SystemId, SourceRecordRef);
 
-        // [THEN] the error tells the source admin to grant read permission
-        Assert.ExpectedError('grant it read permission to this table');
+        // [THEN] the error tells the source admin to grant read permission, not that the table is unavailable
+        Assert.ExpectedError('grant the application direct read permission (R) to this table');
 
         CleanUp();
     end;
@@ -426,7 +541,7 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         asserterror LibraryMasterDataMgt.GetIntegrationRecRefCount(IntegrationTableMapping);
 
         // [THEN] it stops with the read-permission error instead of reporting an empty table
-        Assert.ExpectedError('grant it read permission to this table');
+        Assert.ExpectedError('grant the application direct read permission (R) to this table');
 
         CleanUp();
     end;
@@ -637,6 +752,7 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         InProcessTransport: Codeunit "MDM In-Process Transport";
         AzureADTenant: Codeunit "Azure AD Tenant";
         ConnectionDetails: TestPage "MDM Connection Details";
+        SourceApiBaseUrl: Text;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] The Connection Details wizard collects the source connection details and saves them (secret to Isolated Storage).
@@ -660,12 +776,13 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         // [THEN] the setup holds the connection and a stored client secret
         MasterDataManagementSetup.Get();
         Assert.AreEqual('CONTOSO-PROD', MasterDataManagementSetup."Source Environment Name", 'Source environment not saved');
-        // The URL is constructed from the current tenant, ring host, and source environment name.
+        // The request URL is constructed at runtime from the current tenant, ring host, and source environment name.
+        SourceApiBaseUrl := LibraryMasterDataMgt.GetHttpTransportSourceApiBaseUrl();
         Assert.IsTrue(
-            StrPos(MasterDataManagementSetup."Source Environment URL", '/v2.0/' + AzureADTenant.GetAadTenantId() + '/CONTOSO-PROD') > 0,
+            StrPos(SourceApiBaseUrl, '/v2.0/' + AzureADTenant.GetAadTenantId() + '/CONTOSO-PROD') > 0,
             'Source URL should embed the tenant id and source environment name');
         Assert.IsTrue(
-            StrPos(LowerCase(MasterDataManagementSetup."Source Environment URL"), 'https://api.businesscentral.dynamics') = 1,
+            StrPos(LowerCase(SourceApiBaseUrl), 'https://api.businesscentral.dynamics') = 1,
             'Source URL should target the Business Central API host');
         Assert.AreEqual('CRONUS', MasterDataManagementSetup."Source Company Name", 'Source company not saved');
         Assert.AreEqual('11111111-2222-3333-4444-555555555555', MasterDataManagementSetup."Source OAuth Client Id", 'Source client id not saved');
@@ -690,7 +807,6 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         // [GIVEN] a configured cross-environment connection with a stored secret
         MasterDataManagementSetup.Get();
         MasterDataManagementSetup.Validate("Source Environment Name", 'CONTOSO-PROD');
-        MasterDataManagementSetup."Source Environment URL" := 'https://api.businesscentral.dynamics.com/v2.0/contoso-prod';
         MasterDataManagementSetup."Source Company Name" := 'CRONUS';
         MasterDataManagementSetup."Source OAuth Client Id" := '11111111-2222-3333-4444-555555555555';
         MasterDataManagementSetup."Source Client Secret Key" := CreateGuid(); // simulate a stored secret key
@@ -704,7 +820,6 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         // [THEN] every cross-environment field and the stored secret are cleared
         MasterDataManagementSetup.Get();
         Assert.AreEqual('', MasterDataManagementSetup."Source Environment Name", 'Source environment should be cleared');
-        Assert.AreEqual('', MasterDataManagementSetup."Source Environment URL", 'Source URL should be cleared');
         Assert.AreEqual('', MasterDataManagementSetup."Source Company Name", 'Source company should be cleared');
         Assert.AreEqual('', MasterDataManagementSetup."Source OAuth Client Id", 'Source client id should be cleared');
         Assert.IsTrue(IsNullGuid(MasterDataManagementSetup."Source Client Secret Key"), 'Secret key should be cleared'); // empty Source Environment Name (asserted above) means same-environment again
@@ -939,6 +1054,7 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         MasterDataManagementSetup.Get();
         CertificateKey := MasterDataManagementSetup."Source Client Certificate Key";
         CertificatePasswordKey := MasterDataManagementSetup."Source Cert. Password Key";
+        Assert.IsTrue(LibraryMasterDataMgt.IsSourcePublicCertificateStored(CertificateKey), 'Precondition: the public part of the certificate should be stored');
 
         // [WHEN] a client secret is stored
         LibraryMasterDataMgt.SetSourceClientSecret(SecretStrSubstNo('super-secret'));
@@ -952,6 +1068,8 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         Assert.IsFalse(LibraryMasterDataMgt.IsSourceCredentialStored(CertificatePasswordKey), 'Certificate password should be removed from Isolated Storage when a client secret is stored');
         Assert.AreEqual('', MasterDataManagementSetup."Source Cert. Thumbprint", 'Certificate thumbprint should be cleared');
         Assert.AreEqual(0DT, MasterDataManagementSetup."Source Cert. Expiration Date", 'Certificate expiration date should be cleared');
+        Assert.AreEqual('', LibraryMasterDataMgt.GetSourcePublicCertificate(), 'The public part of the certificate should be removed when a client secret is stored');
+        Assert.IsFalse(LibraryMasterDataMgt.IsSourcePublicCertificateStored(CertificateKey), 'The public part of the certificate should be removed from Isolated Storage when a client secret is stored');
         Assert.IsFalse(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'Connection should authenticate with the client secret');
         Assert.IsTrue(LibraryMasterDataMgt.IsCrossEnvConnectionConfigured(), 'A client secret should complete the cross-environment connection');
 
@@ -1163,6 +1281,316 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
 
         InProcessTransport.Deactivate();
         LibraryMasterDataMgt.PrivacyNoticeResetApproval();
+        CleanUp();
+    end;
+
+    [Test]
+    procedure SourceClientCertificateNotPasswordProtectedIsRejected()
+    var
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        NoPassword: SecretText;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] A certificate file whose private key can be read without a password is not stored, because Isolated
+        //            Storage would then keep the private key unencrypted.
+        Initialize();
+        SetCrossEnvConnectionDetails();
+
+        // [WHEN] a certificate that is not password protected is stored
+        asserterror LibraryMasterDataMgt.SetSourceClientCertificate(CreateCertificateWithoutPassword(), NoPassword);
+
+        // [THEN] an actionable error is raised and no credential is stored
+        Assert.ExpectedError('The certificate file is not password protected');
+        Assert.IsFalse(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'A certificate that is not password protected should not be stored');
+
+        CleanUp();
+    end;
+
+    [Test]
+    procedure SourceClientCertificateNotPasswordProtectedIsRejectedWithAnyPassword()
+    var
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] Entering a password for a certificate file that is not password protected doesn't protect its private
+        //            key, so the file is still rejected.
+        Initialize();
+        SetCrossEnvConnectionDetails();
+
+        // [WHEN] a certificate that is not password protected is stored with a password
+        asserterror LibraryMasterDataMgt.SetSourceClientCertificate(CreateCertificateWithoutPassword(), SecretStrSubstNo('any-password'));
+
+        // [THEN] an actionable error is raised and no credential is stored
+        Assert.ExpectedError('The certificate file is not password protected');
+        Assert.IsFalse(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'A certificate that is not password protected should not be stored');
+
+        CleanUp();
+    end;
+
+    [Test]
+    procedure CreatedSourceClientCertificateIsPasswordProtectedAndStored()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        CertificateBase64: Text;
+        CertificatePassword: SecretText;
+        PublicCertificateBase64: Text;
+        Thumbprint: Text;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] A certificate that Business Central creates is password protected, valid for one year, and can be
+        //            stored; its public part is kept so it can be downloaded again.
+        Initialize();
+        SetCrossEnvConnectionDetails();
+
+        // [WHEN] a certificate is created
+        LibraryMasterDataMgt.CreateSourceClientCertificate(CertificateBase64, CertificatePassword, PublicCertificateBase64, Thumbprint);
+
+        // [THEN] its private key cannot be read without the generated password
+        Assert.AreNotEqual('', Thumbprint, 'The created certificate should have a thumbprint');
+        Assert.AreNotEqual('', PublicCertificateBase64, 'The public part of the created certificate should be returned');
+        Assert.IsFalse(TryReadPrivateKeyWithoutPassword(CertificateBase64), 'The created certificate should be password protected');
+
+        // [WHEN] the created certificate is stored
+        LibraryMasterDataMgt.SetSourceClientCertificate(CertificateBase64, CertificatePassword);
+
+        // [THEN] the certificate, its password, thumbprint, one-year expiration date, and public part are stored
+        MasterDataManagementSetup.Get();
+        Assert.IsTrue(LibraryMasterDataMgt.IsSourceCredentialStored(MasterDataManagementSetup."Source Client Certificate Key"), 'Certificate should be stored');
+        Assert.IsTrue(LibraryMasterDataMgt.IsSourceCredentialStored(MasterDataManagementSetup."Source Cert. Password Key"), 'Certificate password should be stored');
+        Assert.AreEqual(Thumbprint, MasterDataManagementSetup."Source Cert. Thumbprint", 'Certificate thumbprint not saved');
+        Assert.IsTrue(DT2Date(MasterDataManagementSetup."Source Cert. Expiration Date") >= CalcDate('<+1Y-2D>', Today()), 'The created certificate should be valid for one year');
+        Assert.IsTrue(DT2Date(MasterDataManagementSetup."Source Cert. Expiration Date") <= CalcDate('<+1Y+1D>', Today()), 'The created certificate should be valid for one year');
+        Assert.AreEqual(PublicCertificateBase64, LibraryMasterDataMgt.GetSourcePublicCertificate(), 'The public part of the certificate should be stored');
+
+        CleanUp();
+    end;
+
+    [Test]
+    [HandlerFunctions('CertificateCreatedMessageHandler,ConfirmHandlerNo')]
+    procedure ConnectionDetailsWizardCreatesCertificate()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        InProcessTransport: Codeunit "MDM In-Process Transport";
+        TestConfig: Codeunit "MDM Test Paging Config";
+        ConnectionDetails: TestPage "MDM Connection Details";
+        Thumbprint: Text;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] The wizard creates a certificate, downloads only its public part, and stores the certificate on Finish.
+        Initialize();
+        PrivacyNotice.SetApprovalState(LibraryMasterDataMgt.PrivacyNoticeId(), "Privacy Notice Approval State"::Agreed);
+        InProcessTransport.Activate(); // a reachable source, so Finish's connection check passes
+        TestConfig.SetRecommendCertificate(false);
+        TestConfig.CaptureDownloads();
+
+        // [GIVEN] the connection step with certificate authentication chosen
+        ConnectionDetails.OpenEdit();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.SourceEnvironmentName.SetValue('CONTOSO-PROD');
+        ConnectionDetails.SourceCompanyName.SetValue('CRONUS');
+        ConnectionDetails.OAuth2ClientId.SetValue('11111111-2222-3333-4444-555555555555');
+        ConnectionDetails.AuthenticationType.SetValue('Certificate');
+
+        // [WHEN] the user lets Business Central create a certificate
+        ConnectionDetails.CreateCertificate.Drilldown();
+
+        // [THEN] the certificate is shown without a password, its public part is downloaded, and Next is enabled
+        Thumbprint := ConnectionDetails.CertificateThumbprint.Value();
+        Assert.AreNotEqual('', Thumbprint, 'The thumbprint of the created certificate should be shown');
+        Assert.IsFalse(ConnectionDetails.CertificatePassword.Visible(), 'The generated password should not be shown');
+        Assert.IsTrue(ConnectionDetails.DownloadPublicCertificate.Visible(), 'The public certificate should be available for download');
+        Assert.AreEqual(1, TestConfig.GetDownloadCount(), 'The public certificate should be downloaded once');
+        Assert.IsTrue(StrPos(TestConfig.GetDownloadedFileName(), Thumbprint) > 0, 'The downloaded file should be named after the thumbprint');
+        Assert.AreEqual(Thumbprint, GetPublicCertificateThumbprint(TestConfig.GetDownloadedPublicCertificate()), 'The downloaded file should be the public part of the created certificate');
+        Assert.IsTrue(ConnectionDetails.ActionNext.Enabled(), 'Next should be enabled with a created certificate');
+
+        // [WHEN] the wizard is finished
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.ActionFinish.Invoke();
+
+        // [THEN] the created certificate and its public part are stored
+        MasterDataManagementSetup.Get();
+        Assert.IsTrue(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'The created certificate should be stored');
+        Assert.AreEqual(Thumbprint, MasterDataManagementSetup."Source Cert. Thumbprint", 'The thumbprint of the created certificate should be stored');
+        Assert.AreEqual(TestConfig.GetDownloadedPublicCertificate(), LibraryMasterDataMgt.GetSourcePublicCertificate(), 'The public part of the created certificate should be stored');
+
+        LibraryMasterDataMgt.PrivacyNoticeResetApproval();
+        CleanUp();
+    end;
+
+    [Test]
+    [HandlerFunctions('AcceptCertificateRecommendationConfirmHandler,CertificateCreatedMessageHandler')]
+    procedure ConnectionDetailsWizardInProductionReplacesClientSecretWithCreatedCertificate()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        InProcessTransport: Codeunit "MDM In-Process Transport";
+        TestConfig: Codeunit "MDM Test Paging Config";
+        ConnectionDetails: TestPage "MDM Connection Details";
+        Thumbprint: Text;
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] In production, continuing with a client secret recommends a certificate. Accepting creates one in place
+        //            of the client secret, which is never saved.
+        Initialize();
+        Clear(ConfirmQuestions);
+        PrivacyNotice.SetApprovalState(LibraryMasterDataMgt.PrivacyNoticeId(), "Privacy Notice Approval State"::Agreed);
+        InProcessTransport.Activate(); // a reachable source, so Finish's connection check passes
+        TestConfig.SetRecommendCertificate(true);
+        TestConfig.CaptureDownloads();
+
+        // [GIVEN] the connection step with a client secret entered
+        ConnectionDetails.OpenEdit();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.SourceEnvironmentName.SetValue('CONTOSO-PROD');
+        ConnectionDetails.SourceCompanyName.SetValue('CRONUS');
+        ConnectionDetails.OAuth2ClientId.SetValue('11111111-2222-3333-4444-555555555555');
+        ConnectionDetails.OAuth2ClientSecret.SetValue('super-secret');
+
+        // [WHEN] the user chooses Next and accepts the certificate recommendation
+        ConnectionDetails.ActionNext.Invoke();
+
+        // [THEN] the wizard stays on the connection step with a created certificate in place of the client secret
+        Assert.IsTrue(StrPos(ConfirmQuestions.Get(1), 'Microsoft recommends using a certificate in production environments') = 1, 'Unexpected question: ' + ConfirmQuestions.Get(1));
+        Assert.AreEqual('Certificate', ConnectionDetails.AuthenticationType.Value(), 'Certificate authentication should be selected');
+        Assert.IsTrue(ConnectionDetails.ClientCertificate.Visible(), 'The wizard should stay on the connection step to show the certificate');
+        Assert.IsFalse(ConnectionDetails.OAuth2ClientSecret.Visible(), 'The client secret should be replaced by the certificate');
+        Thumbprint := ConnectionDetails.CertificateThumbprint.Value();
+        Assert.AreNotEqual('', Thumbprint, 'The thumbprint of the created certificate should be shown');
+        Assert.AreEqual(1, TestConfig.GetDownloadCount(), 'The public certificate should be downloaded');
+
+        // [WHEN] the wizard is finished
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.ActionFinish.Invoke();
+
+        // [THEN] the created certificate is stored and the client secret is not
+        MasterDataManagementSetup.Get();
+        Assert.IsTrue(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'The created certificate should be stored');
+        Assert.AreEqual(Thumbprint, MasterDataManagementSetup."Source Cert. Thumbprint", 'The thumbprint of the created certificate should be stored');
+        Assert.IsTrue(IsNullGuid(MasterDataManagementSetup."Source Client Secret Key"), 'The client secret should not be stored');
+
+        LibraryMasterDataMgt.PrivacyNoticeResetApproval();
+        CleanUp();
+    end;
+
+    [Test]
+    [HandlerFunctions('RecordingConfirmHandlerNo')]
+    procedure ConnectionDetailsWizardInProductionKeepsClientSecretWhenCertificateDeclined()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        InProcessTransport: Codeunit "MDM In-Process Transport";
+        TestConfig: Codeunit "MDM Test Paging Config";
+        ConnectionDetails: TestPage "MDM Connection Details";
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] In production, declining the certificate recommendation continues with the client secret.
+        Initialize();
+        Clear(ConfirmQuestions);
+        PrivacyNotice.SetApprovalState(LibraryMasterDataMgt.PrivacyNoticeId(), "Privacy Notice Approval State"::Agreed);
+        InProcessTransport.Activate(); // a reachable source, so Finish's connection check passes
+        TestConfig.SetRecommendCertificate(true);
+        TestConfig.CaptureDownloads();
+
+        // [GIVEN] the connection step with a client secret entered
+        ConnectionDetails.OpenEdit();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.SourceEnvironmentName.SetValue('CONTOSO-PROD');
+        ConnectionDetails.SourceCompanyName.SetValue('CRONUS');
+        ConnectionDetails.OAuth2ClientId.SetValue('11111111-2222-3333-4444-555555555555');
+        ConnectionDetails.OAuth2ClientSecret.SetValue('super-secret');
+
+        // [WHEN] the user chooses Next and declines the certificate recommendation
+        ConnectionDetails.ActionNext.Invoke();
+
+        // [THEN] the wizard continues to the connection test without creating a certificate
+        Assert.IsTrue(StrPos(ConfirmQuestions.Get(1), 'Microsoft recommends using a certificate in production environments') = 1, 'Unexpected question: ' + ConfirmQuestions.Get(1));
+        Assert.IsTrue(ConnectionDetails.TestConnection.Visible(), 'The wizard should continue to the connection test');
+        Assert.AreEqual(0, TestConfig.GetDownloadCount(), 'No certificate should be created');
+
+        // [WHEN] the wizard is finished
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.ActionFinish.Invoke();
+
+        // [THEN] the client secret is stored
+        MasterDataManagementSetup.Get();
+        Assert.IsFalse(IsNullGuid(MasterDataManagementSetup."Source Client Secret Key"), 'The client secret should be stored');
+        Assert.IsFalse(LibraryMasterDataMgt.UsesSourceClientCertificate(), 'No certificate should be stored');
+
+        LibraryMasterDataMgt.PrivacyNoticeResetApproval();
+        CleanUp();
+    end;
+
+    [Test]
+    procedure ConnectionDetailsWizardOutsideProductionDoesNotRecommendCertificate()
+    var
+        PrivacyNotice: Codeunit "Privacy Notice";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        TestConfig: Codeunit "MDM Test Paging Config";
+        ConnectionDetails: TestPage "MDM Connection Details";
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] Outside production, a client secret is used without recommending a certificate. The test has no
+        //            confirm handler, so a recommendation would fail it.
+        Initialize();
+        PrivacyNotice.SetApprovalState(LibraryMasterDataMgt.PrivacyNoticeId(), "Privacy Notice Approval State"::Agreed);
+        TestConfig.SetRecommendCertificate(false);
+
+        // [GIVEN] the connection step with a client secret entered
+        ConnectionDetails.OpenEdit();
+        ConnectionDetails.ActionNext.Invoke();
+        ConnectionDetails.SourceEnvironmentName.SetValue('CONTOSO-PROD');
+        ConnectionDetails.SourceCompanyName.SetValue('CRONUS');
+        ConnectionDetails.OAuth2ClientId.SetValue('11111111-2222-3333-4444-555555555555');
+        ConnectionDetails.OAuth2ClientSecret.SetValue('super-secret');
+
+        // [WHEN] the user chooses Next
+        ConnectionDetails.ActionNext.Invoke();
+
+        // [THEN] the wizard continues to the connection test without a question
+        Assert.IsTrue(ConnectionDetails.TestConnection.Visible(), 'The wizard should continue to the connection test');
+        ConnectionDetails.Close();
+
+        LibraryMasterDataMgt.PrivacyNoticeResetApproval();
+        CleanUp();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure SetupPageDownloadsPublicCertificate()
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
+        TestConfig: Codeunit "MDM Test Paging Config";
+        SetupPage: TestPage "Master Data Management Setup";
+    begin
+        // [FEATURE] [Master Data Management] [Cross-Environment] [Certificate]
+        // [SCENARIO] The setup page downloads the public part of the stored certificate for the app registration.
+        Initialize();
+        TestConfig.CaptureDownloads();
+        // [GIVEN] a cross-environment connection that authenticates with a certificate
+        SetCrossEnvConnectionDetails();
+        LibraryMasterDataMgt.SetSourceClientCertificate(GetTestCertificateBase64(), GetTestCertificatePassword());
+        MasterDataManagementSetup.Get();
+
+        // [WHEN] the user downloads the public certificate from the setup page
+        SetupPage.OpenEdit();
+        Assert.IsTrue(SetupPage.DownloadPublicCertificate.Visible(), 'Download public certificate should be available for a certificate connection');
+        SetupPage.DownloadPublicCertificate.Invoke();
+        SetupPage.Close();
+
+        // [THEN] the public part of the stored certificate is downloaded
+        Assert.AreEqual(1, TestConfig.GetDownloadCount(), 'The public certificate should be downloaded once');
+        Assert.AreEqual(GetTestCertificateThumbprint(), GetPublicCertificateThumbprint(TestConfig.GetDownloadedPublicCertificate()), 'The downloaded file should be the public part of the stored certificate');
+        Assert.IsTrue(StrPos(TestConfig.GetDownloadedFileName(), MasterDataManagementSetup."Source Cert. Thumbprint") > 0, 'The downloaded file should be named after the thumbprint');
+
         CleanUp();
     end;
 
@@ -2352,6 +2780,19 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         Assert.IsTrue(StrPos(Message, 'Successfully connected to the source environment') = 1, 'Unexpected message: ' + Message);
     end;
 
+    [MessageHandler]
+    procedure CertificateCreatedMessageHandler(Message: Text[1024])
+    begin
+        Assert.IsTrue(StrPos(Message, 'Business Central created a certificate') = 1, 'Unexpected message: ' + Message);
+    end;
+
+    [ConfirmHandler]
+    procedure AcceptCertificateRecommendationConfirmHandler(Question: Text; var Reply: Boolean)
+    begin
+        ConfirmQuestions.Add(Question);
+        Reply := StrPos(Question, 'Microsoft recommends using a certificate') = 1;
+    end;
+
     [PageHandler]
     procedure ReopenedSetupPageShowsSameEnvHandler(var SetupPage: TestPage "Master Data Management Setup")
     begin
@@ -2363,13 +2804,18 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
 
     local procedure CleanUp()
     var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
         InProcessTransport: Codeunit "MDM In-Process Transport";
         LibraryMasterDataMgt: Codeunit "Library - Master Data Mgt.";
         PagingConfig: Codeunit "MDM Test Paging Config";
     begin
         InProcessTransport.Deactivate();
-        PagingConfig.Deactivate();
-        LibraryMasterDataMgt.SetSourceEnvironmentName('');
+        PagingConfig.Deactivate(); // also resets the certificate hooks
+        // A test's last expected error can roll back a setup row that Initialize inserted, so there may be nothing to reset.
+        if MasterDataManagementSetup.Get() then begin
+            MasterDataManagementSetup."Source Environment Name" := '';
+            MasterDataManagementSetup.Modify(false);
+        end;
         LibraryMasterDataMgt.ClearCrossEnvConnection(); // removes stored credentials from Isolated Storage, not just their keys
         DeleteTestArtifacts();
     end;
@@ -2458,7 +2904,6 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
     begin
         MasterDataManagementSetup.Get();
         MasterDataManagementSetup.Validate("Source Environment Name", 'CONTOSO-PROD');
-        MasterDataManagementSetup."Source Environment URL" := 'https://api.businesscentral.dynamics.com/v2.0/contoso-prod';
         MasterDataManagementSetup."Source Company Name" := 'CRONUS';
         MasterDataManagementSetup."Source OAuth Client Id" := '11111111-2222-3333-4444-555555555555';
         MasterDataManagementSetup.Modify(false);
@@ -2523,5 +2968,34 @@ codeunit 139932 "MDM Cross-Env Consumer Tests"
         CertificateRequest.InitializeCertificateRequestUsingRSA('CN=MDM Cross-Environment Test', Enum::"Hash Algorithm"::SHA256, Enum::"RSA Signature Padding"::Pkcs1);
         CertificateRequest.CreateSelfSigned(NotBefore, NotAfter, Enum::"X509 Content Type"::Cert, PublicCertificateBase64);
         exit(X509Certificate2.CreateFromPemAndExportAsBase64(PublicCertificateBase64, PrivateKeyXml, TestCertificatePassword));
+    end;
+
+    // Returns a PKCS#12 (.pfx) whose private key can be read without a password: the test certificate exported again
+    // without its password.
+    [NonDebuggable]
+    local procedure CreateCertificateWithoutPassword() CertificateBase64: Text
+    var
+        X509Certificate2: Codeunit X509Certificate2;
+    begin
+        CertificateBase64 := GetTestCertificateBase64();
+        X509Certificate2.VerifyCertificate(CertificateBase64, GetTestCertificatePassword(), Enum::"X509 Content Type"::Pkcs12);
+    end;
+
+    [TryFunction]
+    [NonDebuggable]
+    local procedure TryReadPrivateKeyWithoutPassword(CertificateBase64: Text)
+    var
+        X509Certificate2: Codeunit X509Certificate2;
+        NoPassword: SecretText;
+    begin
+        X509Certificate2.HasPrivateKey(CertificateBase64, NoPassword);
+    end;
+
+    local procedure GetPublicCertificateThumbprint(PublicCertificateBase64: Text) Thumbprint: Text
+    var
+        X509Certificate2: Codeunit X509Certificate2;
+        NoPassword: SecretText;
+    begin
+        X509Certificate2.GetCertificateThumbprint(PublicCertificateBase64, NoPassword, Thumbprint);
     end;
 }

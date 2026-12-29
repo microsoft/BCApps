@@ -2,36 +2,43 @@
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromInvalidPostcode"
+    "method": "TestGetAddressIOListFromInvalidPostcode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromPostcode"
+    "method": "TestGetAddressIOListFromPostcode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromPostcodeAndDeliveryPoint"
+    "method": "TestGetAddressIOListFromPostcodeAndDeliveryPoint",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromPostcodeAuthProblem"
+    "method": "TestGetAddressIOListFromPostcodeAuthProblem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromPostcodeNotExists"
+    "method": "TestGetAddressIOListFromPostcodeNotExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOListFromPostcodeServiceNotAvailable"
+    "method": "TestGetAddressIOListFromPostcodeServiceNotAvailable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148018,
     "codeunitName": "Test UK Postcode GetAddress.io",
-    "method": "TestGetAddressIOSpecificAddress"
+    "method": "TestGetAddressIOSpecificAddress",
+    "scope": "BCApps"
   }
 ]

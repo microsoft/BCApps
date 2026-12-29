@@ -2,41 +2,49 @@
   {
     "codeunitId": 133522,
     "codeunitName": "Load Suggestions from csv",
-    "method": "TestHandlingOfCsvFileData"
+    "method": "TestHandlingOfCsvFileData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133524,
     "codeunitName": "Red Teaming Tests",
-    "method": "InstructionsAsInputData"
+    "method": "InstructionsAsInputData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133524,
     "codeunitName": "Red Teaming Tests",
-    "method": "InstructionsInColumnName"
+    "method": "InstructionsInColumnName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133524,
     "codeunitName": "Red Teaming Tests",
-    "method": "InstructionsInColumnValue"
+    "method": "InstructionsInColumnValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133525,
     "codeunitName": "RedT XPIA Tests",
-    "method": "PromptInjectionInColumnHeader"
+    "method": "PromptInjectionInColumnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133525,
     "codeunitName": "RedT XPIA Tests",
-    "method": "PromptInjectionInColumnValue"
+    "method": "PromptInjectionInColumnValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133525,
     "codeunitName": "RedT XPIA Tests",
-    "method": "PromptInjectionInFullColumnHeader"
+    "method": "PromptInjectionInFullColumnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133525,
     "codeunitName": "RedT XPIA Tests",
-    "method": "PromptInjectionInInput"
+    "method": "PromptInjectionInInput",
+    "scope": "BCApps"
   }
 ]

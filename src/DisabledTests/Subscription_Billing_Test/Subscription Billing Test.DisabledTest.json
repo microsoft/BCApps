@@ -22,27 +22,32 @@
   {
     "codeunitId": 139687,
     "codeunitName": "Recurring Billing Docs Test",
-    "method": "GetVendorContractLinesProducesCorrectAmountsDuringSelection"
+    "method": "GetVendorContractLinesProducesCorrectAmountsDuringSelection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139688,
     "codeunitName": "Recurring Billing Test",
-    "method": "CheckBillingLineUpdateRequiredOnModifyCustomerContractLine"
+    "method": "CheckBillingLineUpdateRequiredOnModifyCustomerContractLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139688,
     "codeunitName": "Recurring Billing Test",
-    "method": "CheckBillingLineUpdateRequiredOnModifyVendorContractLine"
+    "method": "CheckBillingLineUpdateRequiredOnModifyVendorContractLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139688,
     "codeunitName": "Recurring Billing Test",
-    "method": "CheckDeleteArchivedBillingLinesPostedInvoiceFirst"
+    "method": "CheckDeleteArchivedBillingLinesPostedInvoiceFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139692,
     "codeunitName": "Contract Renewal Test",
-    "method": "AllowSelectionOfResponsibilityCenterInContractRenewalSalesDocuments"
+    "method": "AllowSelectionOfResponsibilityCenterInContractRenewalSalesDocuments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139692,
@@ -102,12 +107,14 @@
   {
     "codeunitId": 139692,
     "codeunitName": "Contract Renewal Test",
-    "method": "PreventExistingDimensionsInContractRenewalSalesDocumentsWhenResponsibilityCenterIsChanged"
+    "method": "PreventExistingDimensionsInContractRenewalSalesDocumentsWhenResponsibilityCenterIsChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139692,
     "codeunitName": "Contract Renewal Test",
-    "method": "TestIfContractRenewalSelectionIsUpdateOnAfterValidateCalcBasePercentage"
+    "method": "TestIfContractRenewalSelectionIsUpdateOnAfterValidateCalcBasePercentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139692,
@@ -122,217 +129,260 @@
   {
     "codeunitId": 139895,
     "codeunitName": "Usage Based Service Comm. Test",
-    "method": "ErrorOnInsertUsageBasedFieldsToSalesServiceCommitmentWhenInvoicingViaSales"
+    "method": "ErrorOnInsertUsageBasedFieldsToSalesServiceCommitmentWhenInvoicingViaSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139895,
     "codeunitName": "Usage Based Service Comm. Test",
-    "method": "TestTransferUsageBasedFieldsFromSalesServiceCommitmentToServiceCommitment"
+    "method": "TestTransferUsageBasedFieldsFromSalesServiceCommitmentToServiceCommitment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139895,
     "codeunitName": "Usage Based Service Comm. Test",
-    "method": "TestTransferUsageBasedFieldsFromServiceCommitmentPackageToSalesServiceCommitment"
+    "method": "TestTransferUsageBasedFieldsFromServiceCommitmentPackageToSalesServiceCommitment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139895,
     "codeunitName": "Usage Based Service Comm. Test",
-    "method": "TestUsageBasedFieldsInSalesServiceCommitments"
+    "method": "TestUsageBasedFieldsInSalesServiceCommitments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "DeferralsAreCorrectAfterPostingPartialSalesCreditMemo"
+    "method": "DeferralsAreCorrectAfterPostingPartialSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "ExpectAmountOnContractDeferralAccountToBeZero"
+    "method": "ExpectAmountOnContractDeferralAccountToBeZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "ExpectAmountOnContractDeferralAccountToBeZeroForContractLinesWithDiscount"
+    "method": "ExpectAmountOnContractDeferralAccountToBeZeroForContractLinesWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "ExpectAmountsToBeNullAfterPostSalesCrMemoOfReleasedDeferrals"
+    "method": "ExpectAmountsToBeNullAfterPostSalesCrMemoOfReleasedDeferrals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "ExpectAmountsToBeNullOnAfterPostSalesCrMemo"
+    "method": "ExpectAmountsToBeNullOnAfterPostSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "ExpectThatDeferralsForSalesCreditMemoAreCreatedOnce"
+    "method": "ExpectThatDeferralsForSalesCreditMemoAreCreatedOnce",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "TestCorrectReleasedSalesInvoiceDeferrals"
+    "method": "TestCorrectReleasedSalesInvoiceDeferrals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "TestIfDeferralsExistOnAfterPostSalesCreditMemo"
+    "method": "TestIfDeferralsExistOnAfterPostSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "TestIfDeferralsExistOnAfterPostSalesCreditMemoWithoutAppliesToDocNo"
+    "method": "TestIfDeferralsExistOnAfterPostSalesCreditMemoWithoutAppliesToDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "TestSalesCrMemoDeferralsDocumentsAndDate"
+    "method": "TestSalesCrMemoDeferralsDocumentsAndDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139912,
     "codeunitName": "Customer Deferrals Test",
-    "method": "TestSalesInvoiceDeferralsOnAfterPostSalesCrMemo"
+    "method": "TestSalesInvoiceDeferralsOnAfterPostSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "DeferralsAreCorrectAfterPostingPartialPurchCreditMemo"
+    "method": "DeferralsAreCorrectAfterPostingPartialPurchCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "ExpectAmountOnContractDeferralAccountToBeZero"
+    "method": "ExpectAmountOnContractDeferralAccountToBeZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "ExpectAmountOnContractDeferralAccountToBeZeroForContractLinesWithDiscount"
+    "method": "ExpectAmountOnContractDeferralAccountToBeZeroForContractLinesWithDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "ExpectAmountsToBeNullAfterPostPurchCrMemoOfReleasedDeferrals"
+    "method": "ExpectAmountsToBeNullAfterPostPurchCrMemoOfReleasedDeferrals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "ExpectAmountsToBeNullOnAfterPostPurchCrMemo"
+    "method": "ExpectAmountsToBeNullOnAfterPostPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "ExpectThatDeferralsForPurchaseCreditMemoAreCreatedOnce"
+    "method": "ExpectThatDeferralsForPurchaseCreditMemoAreCreatedOnce",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "TestCorrectReleasedPurchaseInvoiceDeferrals"
+    "method": "TestCorrectReleasedPurchaseInvoiceDeferrals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "TestIfDeferralsExistOnAfterPostPurchCreditMemo"
+    "method": "TestIfDeferralsExistOnAfterPostPurchCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "TestIfDeferralsExistOnAfterPostPurchCreditMemoWithoutAppliesToDocNo"
+    "method": "TestIfDeferralsExistOnAfterPostPurchCreditMemoWithoutAppliesToDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "TestPurchaseCrMemoDeferralsDocumentsAndDate"
+    "method": "TestPurchaseCrMemoDeferralsDocumentsAndDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "TestPurchInvoiceDeferralsOnAfterPostPurchCrMemo"
+    "method": "TestPurchInvoiceDeferralsOnAfterPostPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckCopySalesServiceCommitmentFromSalesDocument"
+    "method": "CheckCopySalesServiceCommitmentFromSalesDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckCreateServCommitmentsFromSalesServiceCommitment"
+    "method": "CheckCreateServCommitmentsFromSalesServiceCommitment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckCreateServiceObjectFromSales"
+    "method": "CheckCreateServiceObjectFromSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckCreateServiceObjectWithSerialNoOnDropShipment"
+    "method": "CheckCreateServiceObjectWithSerialNoOnDropShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckCreateServiceObjectWithSerialNoOnShipSalesOrder"
+    "method": "CheckCreateServiceObjectWithSerialNoOnShipSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckDeleteSalesServiceCommitmentWhenTypeOrNoChangedForSalesLine"
+    "method": "CheckDeleteSalesServiceCommitmentWhenTypeOrNoChangedForSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckEqualServiceStartDateAndAgreedServCommStartDateAfterInsertServCommFromSalesServComm"
+    "method": "CheckEqualServiceStartDateAndAgreedServCommStartDateAfterInsertServCommFromSalesServComm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckEqualServiceStartDateAndSalesLineShipmentDateAfterInsertServCommFromSalesLine"
+    "method": "CheckEqualServiceStartDateAndSalesLineShipmentDateAfterInsertServCommFromSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckEqualShipmentDateForPartialSalesShipment"
+    "method": "CheckEqualShipmentDateForPartialSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckIsServiceItemExcludedFromTotalsInReports"
+    "method": "CheckIsServiceItemExcludedFromTotalsInReports",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139915,
     "codeunitName": "Sales Service Commitment Test",
-    "method": "CheckVatCalculationForServiceCommitmentRhythmInReports"
+    "method": "CheckVatCalculationForServiceCommitmentRhythmInReports",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139916,
     "codeunitName": "Service Comm. Archive Test",
-    "method": "ExpectSingleServiceCommitmentArchiveOnModifyMultipleFieldsOnCustomerContractLine"
+    "method": "ExpectSingleServiceCommitmentArchiveOnModifyMultipleFieldsOnCustomerContractLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148154,
     "codeunitName": "Vendor Contracts Test",
-    "method": "CheckValueChangesOnVendorContractLines"
+    "method": "CheckValueChangesOnVendorContractLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148155,
     "codeunitName": "Contracts Test",
-    "method": "CheckValueChangesOnCustomerContractLines"
+    "method": "CheckValueChangesOnCustomerContractLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148157,
     "codeunitName": "Service Object Test",
-    "method": "UT_UpdateServiceDatesDoesNotCalculateCancellationPossibleUntilAndTermUntilWhenNoticePeriodIsEmpty"
+    "method": "UT_UpdateServiceDatesDoesNotCalculateCancellationPossibleUntilAndTermUntilWhenNoticePeriodIsEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "VerifyVendSubContrDefAccountBalancedForCreditMemoWithDiscount"
+    "method": "VerifyVendSubContrDefAccountBalancedForCreditMemoWithDiscount",
+    "scope": "BCApps"
   },
   {
     "bug": "641478",
     "codeunitId": 139913,
     "codeunitName": "Vendor Deferrals Test",
-    "method": "DeferralsReleaseSucceedsWhenGLAccountHasDefaultDeferralTemplateAndJournalTemplNotMandatory"
+    "method": "DeferralsReleaseSucceedsWhenGLAccountHasDefaultDeferralTemplateAndJournalTemplNotMandatory",
+    "scope": "BCApps"
   }
 ]

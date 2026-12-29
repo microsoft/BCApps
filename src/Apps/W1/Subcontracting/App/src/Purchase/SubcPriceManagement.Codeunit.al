@@ -251,12 +251,15 @@ codeunit 20508 "Subc. Price Management"
         if (ProdOrderRoutingLine.Type <> "Capacity Type"::"Work Center") then
             exit;
 
-        WorkCenter.Get(ProdOrderRoutingLine."No.");
-
-        if (WorkCenter."Subcontractor No." = '') and (ProdOrderRoutingLine."Vendor No. Subc. Price" = '') then
+        if ProdOrderRoutingLine."No." = '' then
             exit;
 
-        VendorNo := WorkCenter."Subcontractor No.";
+        WorkCenter.Get(ProdOrderRoutingLine."No.");
+
+        if (ProdOrderRoutingLine.GetEffectiveSubcontractorNo() = '') and (ProdOrderRoutingLine."Vendor No. Subc. Price" = '') then
+            exit;
+
+        VendorNo := ProdOrderRoutingLine.GetEffectiveSubcontractorNo();
         if ProdOrderRoutingLine."Vendor No. Subc. Price" <> '' then
             VendorNo := ProdOrderRoutingLine."Vendor No. Subc. Price";
 
@@ -490,6 +493,7 @@ codeunit 20508 "Subc. Price Management"
         SubcontractorPrice.SetRange("Starting Date", 0D, OrderDate);
         SubcontractorPrice.SetFilter("Ending Date", '>=%1|%2', OrderDate, 0D);
 
+        OnGetSubcPriceForReqLineOnAfterSetFilters(SubcontractorPrice, RequisitionLine, FixedUOM);
 
         if SubcontractorPrice.FindLast() then begin
             if SubcontractorPrice."Unit of Measure Code" = RequisitionLine."Unit of Measure Code" then begin
@@ -762,5 +766,10 @@ codeunit 20508 "Subc. Price Management"
     begin
         ItemUnitofMeasure.Get(PurchaseLine."No.", PurchaseLine."Unit of Measure Code");
         exit(Round(PurchaseLine.Quantity * ItemUnitofMeasure."Qty. per Unit of Measure", 0.00001));
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetSubcPriceForReqLineOnAfterSetFilters(var SubcontractorPrice: Record "Subcontractor Price"; var RequisitionLine: Record "Requisition Line"; FixedUnitOfMeasureCode: Code[10])
+    begin
     end;
 }

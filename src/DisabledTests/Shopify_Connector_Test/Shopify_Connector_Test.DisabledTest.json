@@ -2,41 +2,49 @@
   {
     "codeunitId": 139605,
     "codeunitName": "Shpfy Product Price Calc. Test",
-    "method": "UnitTestCalcPriceTest"
+    "method": "UnitTestCalcPriceTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139606,
     "codeunitName": "Shpfy Shipping Test",
-    "method": "UnitTestExportFulfillmentServiceShipment"
+    "method": "UnitTestExportFulfillmentServiceShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139636,
     "codeunitName": "Shpfy Company Export Test",
-    "method": "UnitTestFillInShopifyCustomerData"
+    "method": "UnitTestFillInShopifyCustomerData",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139646,
     "codeunitName": "Shpfy Catalog Prices Test",
-    "method": "UnitTestCalcCatalogPrice"
+    "method": "UnitTestCalcCatalogPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139646,
     "codeunitName": "Shpfy Catalog Prices Test",
-    "method": "UnitTestCalcMarketCatalogPrice"
+    "method": "UnitTestCalcMarketCatalogPrice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139648,
     "codeunitName": "Shpfy Suggest Payment Test",
-    "method": "UnitTestSuggestShopifyPaymentOneTransactionWithPresentmentCurrency"
+    "method": "UnitTestSuggestShopifyPaymentOneTransactionWithPresentmentCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139648,
     "codeunitName": "Shpfy Suggest Payment Test",
-    "method": "UnitTestSuggestShopifyPaymentRefundWithPresentmentCurrency"
+    "method": "UnitTestSuggestShopifyPaymentRefundWithPresentmentCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139566,
     "codeunitName": "Shpfy Payments Test",
-    "method": "UnitTestImportPayoutWithExternalTraceId"
+    "method": "UnitTestImportPayoutWithExternalTraceId",
+    "scope": "BCApps"
   }
 ]

@@ -218,6 +218,8 @@ page 3304 "Payables Agent Setup"
                             SelectedAddress: Text;
                             PrevAccountId: Guid;
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PrevAccountId := Rec."Email Account Id";
                             SelectedAccountId := Rec."Email Account Id";
                             if SelectEmailAccount(SelectedAccountId, SelectedAddress) then begin
@@ -244,6 +246,8 @@ page 3304 "Payables Agent Setup"
                             TempEmailFolder: Record "Email Folders" temporary;
                             EmailFolders: Page "Email Account Folders";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             if IsNullGuid(Rec."Email Account Id") then
                                 Error(SelectMailboxFirstErr);
 
@@ -334,6 +338,8 @@ page 3304 "Payables Agent Setup"
 
                         trigger OnDrillDown()
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             Page.RunModal(Page::"PA Known Senders");
                         end;
                     }
@@ -362,6 +368,8 @@ page 3304 "Payables Agent Setup"
                         var
                             PADraftBasedSetup: Codeunit "PA Draft Based Setup";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PASetup.LoadStoredOrDefaults();
                             if not PASetup.SupportsAdditionalFields() then
                                 exit;
@@ -394,10 +402,15 @@ page 3304 "Payables Agent Setup"
 
     trigger OnOpenPage()
     var
+        Agent: Codeunit Agent;
         AzureOpenAI: Codeunit "Azure OpenAI";
+        OpenedForAgentId: Guid;
     begin
         if not AzureOpenAI.IsEnabled("Copilot Capability"::"Payables Agent") then
             Error(EnableCapabilityFirstErr);
+
+        if not Evaluate(OpenedForAgentId, Rec.GetFilter("User Security Id")) then
+            Clear(OpenedForAgentId);
 
         PASetupUpdateParameters.InitializeFromStoredSetup();
         PASetupUpdateParameters.GetAgentSetupBuffer(TempAgentSetupBuffer);
@@ -412,6 +425,13 @@ page 3304 "Payables Agent Setup"
         if TrialExperienceVisible then
             CurrPage.Caption(ExplorePayablesAgentCaptionLbl);
         if Rec.Insert() then;
+
+        if IsOpenedForOtherAgent(OpenedForAgentId) then begin
+            OpenedForOtherAgent := true;
+            OpenedForOtherAgentName := Agent.GetUserName(OpenedForAgentId);
+            CurrPage.Editable(false);
+            Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
+        end;
     end;
 
     trigger OnModifyRecord(): Boolean
@@ -447,6 +467,12 @@ page 3304 "Payables Agent Setup"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
+        if OpenedForOtherAgent then begin
+            if CloseAction <> CloseAction::Cancel then
+                Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
+            exit(true);
+        end;
+
         if PASetupUpdateParameters.HasTrialUpload() then begin
             CurrPage.AgentSetupPart.Page.GetAgentSetupBuffer(TempAgentSetupBuffer);
             TempAgentSetupBuffer.Validate(State, TempAgentSetupBuffer.State::Enabled);
@@ -481,6 +507,7 @@ page 3304 "Payables Agent Setup"
         PATrial: Codeunit "PA Trial";
         SelectedFileName: Text[250];
         MailboxAddress: Text;
+        OpenedForOtherAgentName: Text;
         TrialProgressText: Text;
 #if not CLEAN29
         CostEstimateText: Text;
@@ -491,6 +518,7 @@ page 3304 "Payables Agent Setup"
         IsInTrialModeVisible: Boolean;
         SetupChanged, OCVFeedbackAsked : Boolean;
         OpenAgentDemoGuideVisible, SkipAutosetOfMonitorOutlook : Boolean;
+        OpenedForOtherAgent: Boolean;
         LearnMoreTxt: Label 'Learn more';
 #if not CLEAN29
         LearnMoreCostLbl: Label 'Learn more about cost';
@@ -498,6 +526,7 @@ page 3304 "Payables Agent Setup"
         AddFieldsLbl: Label 'Add fields';
         LearnMoreBillingDocumentationLinkTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2333517';
         EnableCapabilityFirstErr: Label 'The Payables Agent capability is not configured. Please activate the Copilot capability.', Comment = 'Payables Agent is a term, and should not be translated.';
+        OtherCompanyAgentMsg: Label 'This setup was opened for %1, which isn''t the Payables Agent of the company %2, so changes made here aren''t saved. Each company has its own Payables Agent. Open the setup of %1 in the company it belongs to, and make sure its agent permissions are set for that company only.', Comment = '%1 = agent user name, %2 = company name. Payables Agent is a term, and should not be translated.';
         SharedMailboxTipLbl: Label 'The agent reads all PDF attachments from the specified mailbox. Therefore, we recommend using a dedicated shared mailbox for receiving payables documents.';
         SelectMailboxFirstErr: Label 'Select an email account before choosing a folder.';
         OpenAgentDemoGuideLbl: Label 'Sample invoice guide';
@@ -549,6 +578,21 @@ page 3304 "Payables Agent Setup"
                 exit(OnlyIfUntrustedLbl);
         end;
         exit('');
+    end;
+
+    local procedure IsOpenedForOtherAgent(OpenedForAgentId: Guid): Boolean
+    begin
+        if IsNullGuid(OpenedForAgentId) then
+            exit(false);
+        exit(OpenedForAgentId <> TempAgentSetupBuffer."User Security ID");
+    end;
+
+    local procedure ShowOpenedForOtherAgent(): Boolean
+    begin
+        if not OpenedForOtherAgent then
+            exit(false);
+        Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
+        exit(true);
     end;
 
     local procedure ApplySetup()
@@ -604,6 +648,8 @@ page 3304 "Payables Agent Setup"
 
     local procedure OpenDemoGuide()
     begin
+        if ShowOpenedForOtherAgent() then
+            exit;
         BuildSetupConfiguration();
         PADemoGuide.OpenGuidePage(PASetupUpdateParameters);
     end;
@@ -631,6 +677,8 @@ page 3304 "Payables Agent Setup"
         FileName: Text;
         InStream: InStream;
     begin
+        if ShowOpenedForOtherAgent() then
+            exit;
         if not UploadIntoStream(SelectFileLbl, '', PdfFileFilterLbl, FileName, InStream) then
             exit;
         SelectedFileName := CopyStr(FileName, 1, MaxStrLen(SelectedFileName));

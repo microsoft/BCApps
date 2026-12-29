@@ -88,7 +88,6 @@ codeunit 11724 "Cash Desk Management CZP"
         CashDeskCZP.FilterGroup(2);
         CashDeskCZP.SetRange(Blocked, false);
         CashDeskCZP.FilterGroup(0);
-
         case CashDeskCZP.Count() of
             0:
                 Error(CashDeskNotExistErr);
@@ -139,7 +138,6 @@ codeunit 11724 "Cash Desk Management CZP"
         FromAmount := FromAmount - ThreeFigure * 1000;
 
         ToDescription := ToDescription + ConvertBy100(Round(FromAmount, 1, '<'));
-
         if StrLen(ToDescription) = StrLen(TwoATxt) then
             if ToDescription = TwoATxt then
                 ToDescription := TwoTxt;
@@ -221,10 +219,11 @@ codeunit 11724 "Cash Desk Management CZP"
 
     procedure CreateCashDocumentFromSalesInvoice(SalesInvoiceHeader: Record "Sales Invoice Header")
     var
+        CashDeskCZP: Record "Cash Desk CZP";
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
-        CashDeskCZP: Record "Cash Desk CZP";
+        PaymentMethod: Record "Payment Method";
     begin
         if SalesInvoiceHeader."Cash Document Action CZP" = SalesInvoiceHeader."Cash Document Action CZP"::" " then
             exit;
@@ -241,6 +240,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if CustLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(SalesInvoiceHeader."Payment Method Code");
+
         CashDeskCZP.Get(SalesInvoiceHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", SalesInvoiceHeader."Currency Code");
 
@@ -252,17 +253,19 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Customer.AsInteger(), SalesInvoiceHeader."Bill-to Customer No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), SalesInvoiceHeader."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), SalesInvoiceHeader."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, SalesInvoiceHeader."Cash Document Action CZP");
     end;
 
     procedure CreateCashDocumentFromSalesCrMemo(SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
+        CashDeskCZP: Record "Cash Desk CZP";
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
-        CashDeskCZP: Record "Cash Desk CZP";
+        PaymentMethod: Record "Payment Method";
     begin
         if SalesCrMemoHeader."Cash Document Action CZP" = SalesCrMemoHeader."Cash Document Action CZP"::" " then
             exit;
@@ -279,6 +282,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if CustLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(SalesCrMemoHeader."Payment Method Code");
+
         CashDeskCZP.Get(SalesCrMemoHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", SalesCrMemoHeader."Currency Code");
 
@@ -290,17 +295,19 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Customer.AsInteger(), SalesCrMemoHeader."Bill-to Customer No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), SalesCrMemoHeader."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), SalesCrMemoHeader."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, SalesCrMemoHeader."Cash Document Action CZP");
     end;
 
     procedure CreateCashDocumentFromPurchaseInvoice(PurchInvHeader: Record "Purch. Inv. Header")
     var
-        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
         CashDeskCZP: Record "Cash Desk CZP";
+        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
+        DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
+        PaymentMethod: Record "Payment Method";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         if PurchInvHeader."Cash Document Action CZP" = PurchInvHeader."Cash Document Action CZP"::" " then
             exit;
@@ -317,6 +324,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if VendorLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(PurchInvHeader."Payment Method Code");
+
         CashDeskCZP.Get(PurchInvHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", PurchInvHeader."Currency Code");
 
@@ -328,17 +337,19 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Vendor.AsInteger(), PurchInvHeader."Buy-from Vendor No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), PurchInvHeader."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), PurchInvHeader."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, PurchInvHeader."Cash Document Action CZP");
     end;
 
     procedure CreateCashDocumentFromPurchaseCrMemo(PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.")
     var
-        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
         CashDeskCZP: Record "Cash Desk CZP";
+        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
+        DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
+        PaymentMethod: Record "Payment Method";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         if PurchCrMemoHdr."Cash Document Action CZP" = PurchCrMemoHdr."Cash Document Action CZP"::" " then
             exit;
@@ -355,6 +366,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if VendorLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(PurchCrMemoHdr."Payment Method Code");
+
         CashDeskCZP.Get(PurchCrMemoHdr."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", PurchCrMemoHdr."Currency Code");
 
@@ -366,17 +379,19 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Vendor.AsInteger(), PurchCrMemoHdr."Buy-from Vendor No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), PurchCrMemoHdr."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), PurchCrMemoHdr."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, PurchCrMemoHdr."Cash Document Action CZP");
     end;
 
     procedure CreateCashDocumentFromServiceInvoice(ServiceInvoiceHeader: Record "Service Invoice Header")
     var
+        CashDeskCZP: Record "Cash Desk CZP";
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
-        CashDeskCZP: Record "Cash Desk CZP";
+        PaymentMethod: Record "Payment Method";
     begin
         if ServiceInvoiceHeader."Cash Document Action CZP" = ServiceInvoiceHeader."Cash Document Action CZP"::" " then
             exit;
@@ -393,6 +408,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if CustLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(ServiceInvoiceHeader."Payment Method Code");
+
         CashDeskCZP.Get(ServiceInvoiceHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", ServiceInvoiceHeader."Currency Code");
 
@@ -404,17 +421,19 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Customer.AsInteger(), ServiceInvoiceHeader."Bill-to Customer No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), ServiceInvoiceHeader."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::Invoice.AsInteger(), ServiceInvoiceHeader."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, ServiceInvoiceHeader."Cash Document Action CZP");
     end;
 
     procedure CreateCashDocumentFromServiceCrMemo(ServiceCrMemoHeader: Record "Service Cr.Memo Header")
     var
+        CashDeskCZP: Record "Cash Desk CZP";
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DummyCashDocumentLineCZP: Record "Cash Document Line CZP";
-        CashDeskCZP: Record "Cash Desk CZP";
+        PaymentMethod: Record "Payment Method";
     begin
         if ServiceCrMemoHeader."Cash Document Action CZP" = ServiceCrMemoHeader."Cash Document Action CZP"::" " then
             exit;
@@ -431,6 +450,8 @@ codeunit 11724 "Cash Desk Management CZP"
         if CustLedgerEntry.IsEmpty() then
             exit;
 
+        PaymentMethod.Get(ServiceCrMemoHeader."Payment Method Code");
+
         CashDeskCZP.Get(ServiceCrMemoHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", ServiceCrMemoHeader."Currency Code");
 
@@ -442,12 +463,13 @@ codeunit 11724 "Cash Desk Management CZP"
 
         CreateCashDocumentLine(CashDocumentHeaderCZP,
           DummyCashDocumentLineCZP."Account Type"::Customer.AsInteger(), ServiceCrMemoHeader."Bill-to Customer No.",
-          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), ServiceCrMemoHeader."No.");
+          DummyCashDocumentLineCZP."Applies-To Doc. Type"::"Credit Memo".AsInteger(), ServiceCrMemoHeader."No.",
+          PaymentMethod."Cash Document Amount Type CZP");
 
         RunCashDocumentAction(CashDocumentHeaderCZP, ServiceCrMemoHeader."Cash Document Action CZP");
     end;
 
-    local procedure CreateCashDocumentLine(CashDocumentHeaderCZP: Record "Cash Document Header CZP"; AccountType: Option; AccountNo: Code[20]; AppliesToDocType: Option; AppliesToDocNo: Code[20])
+    local procedure CreateCashDocumentLine(CashDocumentHeaderCZP: Record "Cash Document Header CZP"; AccountType: Option; AccountNo: Code[20]; AppliesToDocType: Option; AppliesToDocNo: Code[20]; AmountType: Enum "Cash Document Amount Type CZP")
     var
         CashDocumentLineCZP: Record "Cash Document Line CZP";
     begin
@@ -457,10 +479,11 @@ codeunit 11724 "Cash Desk Management CZP"
         CashDocumentLineCZP.Insert(true);
 
         CashDocumentLineCZP.SetHideValidationDialog(true);
-        CashDocumentLineCZP.Validate(CashDocumentLineCZP."Account Type", AccountType);
-        CashDocumentLineCZP.Validate(CashDocumentLineCZP."Account No.", AccountNo);
-        CashDocumentLineCZP.Validate(CashDocumentLineCZP."Applies-To Doc. Type", AppliesToDocType);
-        CashDocumentLineCZP.Validate(CashDocumentLineCZP."Applies-To Doc. No.", AppliesToDocNo);
+        CashDocumentLineCZP.Validate("Account Type", AccountType);
+        CashDocumentLineCZP.Validate("Account No.", AccountNo);
+        CashDocumentLineCZP.Validate("Applies-To Doc. Type", AppliesToDocType);
+        CashDocumentLineCZP.Validate("Applies-To Doc. No.", AppliesToDocNo);
+        CashDocumentLineCZP.Validate("Amount Type", AmountType);
         CashDocumentLineCZP."Shortcut Dimension 1 Code" := CashDocumentHeaderCZP."Shortcut Dimension 1 Code";
         CashDocumentLineCZP."Shortcut Dimension 2 Code" := CashDocumentHeaderCZP."Shortcut Dimension 2 Code";
         CashDocumentLineCZP."Dimension Set ID" := CashDocumentHeaderCZP."Dimension Set ID";
@@ -513,7 +536,6 @@ codeunit 11724 "Cash Desk Management CZP"
         OnBeforeCheckUserRights(CashDeskNo, ActionType, IsHandled);
         if IsHandled then
             exit;
-
         if not IsCheckUserRightsEnabled(CashDeskNo, ActionType) then
             exit;
 
@@ -590,7 +612,6 @@ codeunit 11724 "Cash Desk Management CZP"
 
         UserCode := GetUserCode();
         GetCashDesksForCashDeskUser(UserCode, TempCashDeskCZP);
-
         if CashDeskNo <> '' then
             TempCashDeskCZP.SetRange("No.", CashDeskNo);
         if TempCashDeskCZP.IsEmpty() then begin
@@ -712,7 +733,6 @@ codeunit 11724 "Cash Desk Management CZP"
 
         TempCashDeskCZP.Reset();
         TempCashDeskCZP.DeleteAll();
-
         if CashDeskCZP.FindSet() then
             repeat
                 CashDeskUserCZP.Reset();

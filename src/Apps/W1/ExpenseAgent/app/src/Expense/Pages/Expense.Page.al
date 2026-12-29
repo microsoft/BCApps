@@ -63,6 +63,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -75,7 +76,7 @@ page 6988 "Expense"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the date the expense occurred.';
-                    Editable = Rec.Source <> Rec.Source::CorporateCard;
+                    Editable = CardFieldsEditable;
 
                     trigger OnValidate()
                     begin
@@ -105,14 +106,14 @@ page 6988 "Expense"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the Currency of the Amount.';
-                    Editable = (Rec.Source <> Rec.Source::CorporateCard) and not (Rec."Expense Detail Required" = Rec."Expense Detail Required"::"Per Diem");
+                    Editable = CardFieldsEditable and not (Rec."Expense Detail Required" = Rec."Expense Detail Required"::"Per Diem");
                     Importance = Promoted;
                 }
                 field(Amount; Rec.Amount)
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the total amount in the expense currency.';
-                    Editable = (Rec.Source <> Rec.Source::CorporateCard) and not ((Rec."Expense Detail Required" = Rec."Expense Detail Required"::"Per Diem") or (Rec."Expense Detail Required" = Rec."Expense Detail Required"::Mileage));
+                    Editable = CardFieldsEditable and not ((Rec."Expense Detail Required" = Rec."Expense Detail Required"::"Per Diem") or (Rec."Expense Detail Required" = Rec."Expense Detail Required"::Mileage));
                     Importance = Promoted;
 
                     trigger OnValidate()
@@ -155,6 +156,7 @@ page 6988 "Expense"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the vendor or merchant for this expense.';
+                    Editable = MerchantEditable;
                 }
                 field("Merchant Registration No."; Rec."Merchant Registration No.")
                 {
@@ -222,6 +224,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -232,7 +235,36 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
+                    end;
+                }
+                field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Start Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel starts. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupStartTimeZone() then
+                                CurrPage.Update();
+                    end;
+                }
+                field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'End Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel ends. If blank, the start time zone is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        if IsPerDiemCategory then
+                            if Rec.LookupEndTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("Starting Point"; Rec."Starting Point")
@@ -359,6 +391,7 @@ page 6988 "Expense"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the payment method used for this expense.';
                     Importance = Standard;
+                    Editable = CardFieldsEditable;
 
                     trigger OnValidate()
                     begin
@@ -370,7 +403,7 @@ page 6988 "Expense"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits. Choose a credit card payment method to select a card belonging to the expense user.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits. Choose a credit card payment method to select a card belonging to the expense user.';
                     Editable = CorporateCardEditable;
                     ShowMandatory = CorporateCardMandatory;
 
@@ -604,7 +637,7 @@ page 6988 "Expense"
                 action("No Receipt")
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = 'No Receipt';
+                    Caption = 'Lost Receipt';
                     Image = Document;
                     Enabled = AllowNoReceipt and (Rec.Status = Rec.Status::Open) and (Rec."Expense Report No." = '');
                     Visible = AllowNoReceipt;
@@ -800,8 +833,11 @@ page 6988 "Expense"
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         CorporateCardDisplay: Text[150];
         CorporateCardEditable: Boolean;
+        CardFieldsEditable: Boolean;
+        MerchantEditable: Boolean;
         CorporateCardMandatory: Boolean;
         UseCardLookupErr: Label 'Choose a corporate card from the lookup instead of entering a card number.';
         IsMileageCategory, IsPerDiemCategory, IsParticipantCategory, IsItemizationCategory, IsEnforcedItemizationCategory : Boolean;
@@ -834,6 +870,9 @@ page 6988 "Expense"
         IsItemizationCategory := Rec.IsItemizationRequired();
         IsEnforcedItemizationCategory := Rec.IsEnforcedItemizationRequired();
         IsParticipantCategory := Rec."Expense Detail Required" = Rec."Expense Detail Required"::Participants;
+        // A merchant the card feed left blank can be filled in once.
+        CardFieldsEditable := not Rec.HasCardTransactionValues();
+        MerchantEditable := CardFieldsEditable or (Rec."Merchant Name" = '');
         ExpenseAgentSetup.GetRecordOnce();
         AllowVATReclaim := ExpenseAgentSetup."Allow VAT Reclaim";
         AllowNoReceipt := ExpenseAgentSetup."Allow No Receipt";

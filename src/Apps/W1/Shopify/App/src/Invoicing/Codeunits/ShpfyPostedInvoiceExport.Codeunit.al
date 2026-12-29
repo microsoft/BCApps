@@ -107,6 +107,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
     var
         ShopifyCompany: Record "Shpfy Company";
         ShopifyCustomer: Record "Shpfy Customer";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
     begin
         ShopifyCompany.SetRange("Customer No.", SalesInvoiceHeader."Bill-to Customer No.");
         if ShopifyCompany.IsEmpty() then begin
@@ -117,7 +118,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
             end;
         end;
 
-        if not ShopifyPaymentTermsExists(SalesInvoiceHeader."Payment Terms Code") then begin
+        if not ShopifyPaymentTerms.FindMapping(Shop.Code, SalesInvoiceHeader."Payment Terms Code", true) then begin
             SkippedRecord.LogSkippedRecord(SalesInvoiceHeader.RecordId, StrSubstNo(PaymentTermsNotExistLbl, SalesInvoiceHeader."Payment Terms Code"), Shop);
             exit(false);
         end;
@@ -134,24 +135,6 @@ codeunit 30362 "Shpfy Posted Invoice Export"
 
         if not CheckSalesInvoiceHeaderLines(SalesInvoiceHeader) then
             exit(false);
-
-        exit(true);
-    end;
-
-    local procedure ShopifyPaymentTermsExists(PaymentTermsCode: Code[10]): Boolean
-    var
-        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
-    begin
-        ShopifyPaymentTerms.SetRange("Payment Terms Code", PaymentTermsCode);
-        ShopifyPaymentTerms.SetRange("Shop Code", Shop.Code);
-
-        if ShopifyPaymentTerms.IsEmpty() then begin
-            ShopifyPaymentTerms.SetRange("Payment Terms Code");
-            ShopifyPaymentTerms.SetRange("Is Primary", true);
-
-            if ShopifyPaymentTerms.IsEmpty() then
-                exit(false);
-        end;
 
         exit(true);
     end;
@@ -265,7 +248,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
     var
         ShopifyCustomer: Record "Shpfy Customer";
     begin
-        TempOrderHeader."Bill-to Name" := CopyStr(SalesInvoiceHeader."Bill-to Name", 1, MaxStrLen(TempOrderHeader."Bill-to Name"));
+        TempOrderHeader.Validate("Bill-to Full Name", CopyStr(SalesInvoiceHeader."Bill-to Name", 1, MaxStrLen(TempOrderHeader."Bill-to Full Name")));
         TempOrderHeader."Bill-to Name 2" := SalesInvoiceHeader."Bill-to Name 2";
         TempOrderHeader."Bill-to Address" := SalesInvoiceHeader."Bill-to Address";
         TempOrderHeader."Bill-to Address 2" := SalesInvoiceHeader."Bill-to Address 2";
@@ -287,7 +270,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
         SalesInvoiceHeader: Record "Sales Invoice Header"
     )
     begin
-        TempOrderHeader."Ship-to Name" := CopyStr(SalesInvoiceHeader."Ship-to Name", 1, MaxStrLen(TempOrderHeader."Ship-to Name"));
+        TempOrderHeader.Validate("Ship-to Full Name", CopyStr(SalesInvoiceHeader."Ship-to Name", 1, MaxStrLen(TempOrderHeader."Ship-to Full Name")));
         TempOrderHeader."Ship-to Name 2" := SalesInvoiceHeader."Ship-to Name 2";
         TempOrderHeader."Ship-to Address" := SalesInvoiceHeader."Ship-to Address";
         TempOrderHeader."Ship-to Address 2" := SalesInvoiceHeader."Ship-to Address 2";

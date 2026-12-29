@@ -6920,6 +6920,17 @@
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
       "skipInstallOnPrem": true
     },
+    "Payables Agent Development Tools": {
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\PayablesAgentDevelopmentTools\\app",
+      "supportedCountries": "W1",
+      "isTest": true,
+      "isInternal": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "skipInstallOnPrem": true
+    },
     "VAT Audit Reports GB": {
       "projectPath": "$env:INETROOT\\App\\Apps\\GB\\VATReporting\\app",
       "dvdFolder": "Applications\\VATReporting\\Source",
@@ -7159,6 +7170,36 @@
       "runStaticCodeAnalysis": true,
       "logLevel": "warning",
       "ruleSetPath": "$ENV:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
+    },
+    "Expense Withholding Tax Tests": {
+      "projectPath": "$env:INETROOT\\App\\Apps\\W1\\ExpenseWithholdingTax\\test",
+      "supportedCountries": [
+        "AT",
+        "BE",
+        "CA",
+        "CH",
+        "CZ",
+        "DE",
+        "DK",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "IS",
+        "MX",
+        "NL",
+        "NO",
+        "RU",
+        "SE",
+        "US",
+        "W1"
+      ],
+      "isTest": true,
+      "skipInstallOnPrem": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
     },
     "Payment Management FR": {

@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using System.Agents;
 using System.Environment.Configuration;
@@ -36,7 +35,6 @@ codeunit 3314 "PA Agent Task Execution" implements IAgentTaskExecution
     var
         TempUserSettings: Record "User Settings";
         GeneralLedgerSetup: Record "General Ledger Setup";
-        Currency: Record Currency;
         Agent: Codeunit Agent;
     begin
         Clear(AgentTaskPageContext);
@@ -47,8 +45,7 @@ codeunit 3314 "PA Agent Task Execution" implements IAgentTaskExecution
         // Set currency information
         if GeneralLedgerSetup.Get() then begin
             AgentTaskPageContext."Currency Code" := GeneralLedgerSetup."LCY Code";
-            if Currency.Get(GeneralLedgerSetup."LCY Code") then
-                AgentTaskPageContext."Currency Symbol" := Currency.GetCurrencySymbol();
+            AgentTaskPageContext."Currency Symbol" := GeneralLedgerSetup.GetCurrencySymbol();
         end;
 
         // Set language and format preferences

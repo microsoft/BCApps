@@ -46,6 +46,7 @@ page 7438 "EA Corp Card Dashboard"
                     ApplicationArea = Basic, Suite;
                     Image = Card;
                     RunObject = Page "EA Corp Card Cards";
+                    RunPageMode = View;
                     ToolTip = 'View and manage corporate cards.';
                 }
                 action(Providers)

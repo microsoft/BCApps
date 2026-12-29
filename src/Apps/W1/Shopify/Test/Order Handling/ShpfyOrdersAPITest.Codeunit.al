@@ -373,6 +373,71 @@ codeunit 139608 "Shpfy Orders API Test"
 
     [Test]
     [HandlerFunctions('OrdersAPIHttpHandler')]
+    procedure UnitTestLongCompanyNamesReachSalesDocument()
+    var
+        OrderHeader: Record "Shpfy Order Header";
+        OrdersToImport: Record "Shpfy Orders to Import";
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        SalesHeader: Record "Sales Header";
+        CommunicationMgt: Codeunit "Shpfy Communication Mgt.";
+        ImportOrder: Codeunit "Shpfy Import Order";
+        ProcessOrders: Codeunit "Shpfy Process Orders";
+        OrderHandlingHelper: Codeunit "Shpfy Order Handling Helper";
+        JShopifyOrder: JsonObject;
+        JShopifyLineItems: JsonArray;
+        SellToCompanyName: Text;
+        BillToCompanyName: Text;
+        ShipToCompanyName: Text;
+    begin
+        // [SCENARIO 665445] Preserve company names up to 100 characters through order import and sales document creation.
+        Initialize();
+        Shop := CommunicationMgt.GetShopRecord();
+        Shop."Customer Mapping Type" := "Shpfy Customer Mapping"::"By EMail/Phone";
+        Shop."Name Source" := "Shpfy Name Source"::CompanyName;
+        Shop."Auto Create Orders" := false;
+        Shop.Modify();
+        SellToCompanyName := Any.AlphabeticText(100);
+        BillToCompanyName := Any.AlphabeticText(101);
+        ShipToCompanyName := 'Northwind International Manufacturing and Distribution Limited';
+        JShopifyOrder := OrderHandlingHelper.CreateShopifyOrderAsJson(Shop, OrdersToImport, JShopifyLineItems, false);
+        JShopifyOrder.GetObject('displayAddress').Replace('company', SellToCompanyName);
+        JShopifyOrder.GetObject('billingAddress').Replace('company', BillToCompanyName);
+        JShopifyOrder.GetObject('shippingAddress').Replace('company', ShipToCompanyName);
+
+        OrderHandlingHelper.ImportShopifyOrder(Shop, OrderHeader, OrdersToImport, ImportOrder, JShopifyOrder, JShopifyLineItems);
+
+        LibraryAssert.AreEqual(SellToCompanyName, OrderHeader."Sell-to Customer Full Name", 'Import must preserve the full sell-to company name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 100), OrderHeader."Bill-to Full Name", 'Import must truncate the bill-to company name only at 100 characters.');
+        LibraryAssert.AreEqual(ShipToCompanyName, OrderHeader."Ship-to Full Name", 'Import must preserve the full ship-to company name.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        LibraryAssert.AreEqual(CopyStr(SellToCompanyName, 1, 50), OrderHeader."Sell-to Customer Name", 'Import must populate the legacy sell-to name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 50), OrderHeader."Bill-to Name", 'Import must populate the legacy bill-to name.');
+        LibraryAssert.AreEqual(CopyStr(ShipToCompanyName, 1, 50), OrderHeader."Ship-to Name", 'Import must populate the legacy ship-to name.');
+#pragma warning restore AL0432
+#endif
+        RefundHeader."Order Id" := OrderHeader."Shopify Order Id";
+        RefundHeader.CalcFields("Sell-to Customer Full Name", "Bill-to Customer Full Name");
+        LibraryAssert.AreEqual(OrderHeader."Sell-to Customer Full Name", RefundHeader."Sell-to Customer Full Name", 'Refunds must show the full sell-to name.');
+        LibraryAssert.AreEqual(OrderHeader."Bill-to Full Name", RefundHeader."Bill-to Customer Full Name", 'Refunds must show the full bill-to name.');
+        ReturnHeader."Order Id" := OrderHeader."Shopify Order Id";
+        ReturnHeader.CalcFields("Sell-to Customer Full Name", "Bill-to Customer Full Name");
+        LibraryAssert.AreEqual(OrderHeader."Sell-to Customer Full Name", ReturnHeader."Sell-to Customer Full Name", 'Returns must show the full sell-to name.');
+        LibraryAssert.AreEqual(OrderHeader."Bill-to Full Name", ReturnHeader."Bill-to Customer Full Name", 'Returns must show the full bill-to name.');
+        Commit();
+
+        ProcessOrders.ProcessShopifyOrder(OrderHeader);
+
+        SalesHeader.SetRange("Shpfy Order Id", OrderHeader."Shopify Order Id");
+        LibraryAssert.IsTrue(SalesHeader.FindLast(), 'A sales document must be created from the Shopify order.');
+        LibraryAssert.AreEqual(SellToCompanyName, SalesHeader."Sell-to Customer Name", 'The sales document must preserve the full sell-to company name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 100), SalesHeader."Bill-to Name", 'The sales document must preserve the imported bill-to company name.');
+        LibraryAssert.AreEqual(ShipToCompanyName, SalesHeader."Ship-to Name", 'The sales document must preserve the full ship-to company name.');
+    end;
+
+    [Test]
+    [HandlerFunctions('OrdersAPIHttpHandler')]
     procedure UnitTestImportB2BShopifyOrderAndCreateSalesDocument()
     var
         OrderHeader: Record "Shpfy Order Header";
@@ -1647,15 +1712,13 @@ codeunit 139608 "Shpfy Orders API Test"
     var
         LocalShop: Record "Shpfy Shop";
     begin
-        // [SCENARIO] Bug 635878: when the merchant downgrades from a Plus/Advanced plan to a
-        // standard plan, Shop.GetShopSettings() must clear the cached "Advanced Shopify Plan"
-        // flag based on the live response from Shopify so the order GraphQL query stops
-        // requesting the staffMember field (which would otherwise fail with ACCESS_DENIED).
+        // [SCENARIO] A plan downgrade clears cached plan and staff-access flags.
         Initialize();
 
         // [GIVEN] Shop has a stale "Advanced Shopify Plan" flag set to true
         LocalShop.Get(Shop.Code);
         LocalShop."Advanced Shopify Plan" := true;
+        LocalShop."Can Access Staff Members" := true;
         LocalShop.Modify(false);
 
         // [GIVEN] The HTTP handler is primed to return a downgraded-plan response
@@ -1666,6 +1729,7 @@ codeunit 139608 "Shpfy Orders API Test"
 
         // [THEN] The Advanced Shopify Plan flag is cleared based on the live response
         LibraryAssert.IsFalse(LocalShop."Advanced Shopify Plan", 'Stale Advanced Shopify Plan flag should be refreshed to false after plan downgrade.');
+        LibraryAssert.IsFalse(LocalShop."Can Access Staff Members", 'A plan downgrade must clear cached staff access.');
         LibraryAssert.AreEqual(1, PlanRefreshCallCount, 'GetShopSettings should issue exactly one plan-refresh query.');
     end;
 
@@ -1677,15 +1741,13 @@ codeunit 139608 "Shpfy Orders API Test"
         OrdersToImport: Record "Shpfy Orders to Import";
         SyncOrdersFromShopify: Report "Shpfy Sync Orders from Shopify";
     begin
-        // [SCENARIO] Bug 635878: the bulk "Sync Orders from Shopify" report must refresh
-        // the cached "Advanced Shopify Plan" flag before importing orders, so a plan
-        // downgrade does not leave the connector requesting the staffMember field that
-        // the new plan can no longer grant access to.
+        // [SCENARIO] Batch sync refreshes plan and staff access before importing orders.
         Initialize();
 
         // [GIVEN] Shop has a stale "Advanced Shopify Plan" flag set to true
         Shop.Get(Shop.Code);
         Shop."Advanced Shopify Plan" := true;
+        Shop."Can Access Staff Members" := true;
         Shop."Auto Create Orders" := false;
         Shop.Modify(false);
         Commit();
@@ -1706,6 +1768,7 @@ codeunit 139608 "Shpfy Orders API Test"
         // [THEN] The Advanced Shopify Plan flag is refreshed on the persisted Shop record
         Shop.Get(Shop.Code);
         LibraryAssert.IsFalse(Shop."Advanced Shopify Plan", 'Bulk sync report should refresh Advanced Shopify Plan flag before importing orders.');
+        LibraryAssert.IsFalse(Shop."Can Access Staff Members", 'Bulk sync report must persist refreshed staff access before importing orders.');
         LibraryAssert.AreEqual(1, PlanRefreshCallCount, 'Bulk sync report should issue exactly one plan-refresh query.');
     end;
 

@@ -7,6 +7,7 @@ namespace Microsoft.Integration.Shopify;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Sales.Document;
+using Microsoft.Utilities;
 
 codeunit 30246 "Shpfy Create Sales Doc. Refund"
 {
@@ -16,21 +17,18 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
         Shop: Record "Shpfy Shop";
         RefundProcessEvents: Codeunit "Shpfy Refund Process Events";
         RefundId: BigInteger;
-        SalesDocumentType: Enum "Sales Document Type";
+        RestockingFeeLbl: Label 'Restocking Fee';
+        ReturnShippingFeeLbl: Label 'Return Shipping Fee';
 
     trigger OnRun()
     begin
+        Clear(OrderSalesHeader);
         CreateSalesDocument();
     end;
 
     internal procedure SetSource(SourceDocumentId: BigInteger)
     begin
         RefundId := SourceDocumentId;
-    end;
-
-    internal procedure SetTargetDocumentType(SalesDocType: Enum "Sales Document Type")
-    begin
-        SalesDocumentType := SalesDocType;
     end;
 
     internal procedure GetSalesHeader(): Record "Sales Header";
@@ -41,17 +39,60 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
     local procedure CreateSalesDocument()
     var
         RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        ReplacementSalesHeader: Record "Sales Header";
         ReleaseSalesDocument: Codeunit "Release Sales Document";
     begin
         if RefundHeader.Get(RefundId) then begin
+            if RefundHeader."On Hold" then
+                exit;
+
             Shop.Get(RefundHeader."Shop Code");
-            if DoCreateSalesHeader(RefundHeader, SalesDocumentType, OrderSalesHeader) then begin
-                CreateSalesLines(RefundHeader, OrderSalesHeader);
+            if (RefundHeader."Return Id" <> 0) and RefundHeader.CheckCanCreateDocument() then begin
+                // Serialize refunds for the same return before creating document links.
+                ReturnHeader.LockTable();
+                ReturnHeader.Get(RefundHeader."Return Id");
+            end;
+            if DoCreateSalesHeader(RefundHeader, Shop."Process Returns As", OrderSalesHeader) then begin
+                CreateSalesLines(RefundHeader, ReturnHeader, OrderSalesHeader);
+                MoveNegativeSalesLines(OrderSalesHeader, ReplacementSalesHeader);
                 RefundHeader.Get(RefundHeader."Refund Id");
-                ReleaseSalesDocument.Run(OrderSalesHeader);
+                if Shop."Auto Release Sales Orders" then begin
+                    ReleaseSalesDocument.Run(OrderSalesHeader);
+                    if ReplacementSalesHeader."No." <> '' then
+                        ReleaseSalesDocument.Run(ReplacementSalesHeader);
+                end;
                 RefundProcessEvents.OnAfterProcessSalesDocument(RefundHeader, OrderSalesHeader);
             end;
         end;
+    end;
+
+    local procedure MoveNegativeSalesLines(var SalesHeader: Record "Sales Header"; var ReplacementSalesHeader: Record "Sales Header")
+    var
+        SalesLine: Record "Sales Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+    begin
+        if (SalesHeader."Document Type" <> "Sales Document Type"::"Return Order") or
+           (Shop."Move Negative Lines To" = "Shpfy Move Negative Lines To"::"Do Not Move")
+        then
+            exit;
+
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetFilter(Quantity, '<0');
+        if SalesLine.IsEmpty() then
+            exit;
+
+        case Shop."Move Negative Lines To" of
+            "Shpfy Move Negative Lines To"::"Sales Order":
+                ReplacementSalesHeader."Document Type" := "Sales Document Type"::Order;
+            "Shpfy Move Negative Lines To"::"Sales Invoice":
+                ReplacementSalesHeader."Document Type" := "Sales Document Type"::Invoice;
+        end;
+
+        CopyDocumentMgt.SetProperties(true, false, true, true, true, false, false);
+        CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Return Order", SalesHeader."No.", ReplacementSalesHeader, true);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
     end;
 
     local procedure DoCreateSalesHeader(var RefundHeader: Record "Shpfy Refund Header"; SalesDocType: Enum "Sales Document Type"; var SalesHeader: Record "Sales Header"): Boolean
@@ -81,7 +122,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader.Insert(true);
 
                 SalesHeader.Validate("Sell-to Customer No.", OrderHeader."Sell-to Customer No.");
-                SalesHeader."Sell-to Customer Name" := CopyStr(OrderHeader."Sell-to Customer Name", 1, MaxStrLen(SalesHeader."Sell-to Customer Name"));
+                SalesHeader."Sell-to Customer Name" := CopyStr(OrderHeader."Sell-to Customer Full Name", 1, MaxStrLen(SalesHeader."Sell-to Customer Name"));
                 SalesHeader."Sell-to Customer Name 2" := CopyStr(OrderHeader."Sell-to Customer Name 2", 1, MaxStrLen(SalesHeader."Sell-to Customer Name 2"));
                 SalesHeader."Sell-to Address" := CopyStr(OrderHeader."Sell-to Address", 1, MaxStrLen(SalesHeader."Sell-to Address"));
                 SalesHeader."Sell-to Address 2" := CopyStr(OrderHeader."Sell-to Address 2", 1, MaxStrLen(SalesHeader."Sell-to Address 2"));
@@ -93,7 +134,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader."Sell-to E-Mail" := CopyStr(OrderHeader.Email, 1, MaxStrLen(SalesHeader."Sell-to E-Mail"));
                 SalesHeader.Validate("Sell-to Contact No.", OrderHeader."Sell-to Contact No.");
                 SalesHeader.Validate("Bill-to Customer No.", OrderHeader."Bill-to Customer No.");
-                SalesHeader."Bill-to Name" := CopyStr(OrderHeader."Bill-to Name", 1, MaxStrLen(SalesHeader."Bill-to Name"));
+                SalesHeader."Bill-to Name" := CopyStr(OrderHeader."Bill-to Full Name", 1, MaxStrLen(SalesHeader."Bill-to Name"));
                 SalesHeader."Bill-to Name 2" := CopyStr(OrderHeader."Bill-to Name 2", 1, MaxStrLen(SalesHeader."Bill-to Name 2"));
                 SalesHeader."Bill-to Address" := CopyStr(OrderHeader."Bill-to Address", 1, MaxStrLen(SalesHeader."Bill-to Address"));
                 SalesHeader."Bill-to Address 2" := CopyStr(OrderHeader."Bill-to Address 2", 1, MaxStrLen(SalesHeader."Bill-to Address 2"));
@@ -103,7 +144,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 SalesHeader."Bill-to County" := CopyStr(OrderHeader."Bill-to County", 1, MaxStrLen(SalesHeader."Bill-to County"));
                 SalesHeader.Validate("Bill-to Contact No.", OrderHeader."Bill-to Contact No.");
                 SalesHeader.Validate("Ship-to Code", '');
-                SalesHeader."Ship-to Name" := CopyStr(OrderHeader."Ship-to Name", 1, MaxStrLen(SalesHeader."Ship-to Name"));
+                SalesHeader."Ship-to Name" := CopyStr(OrderHeader."Ship-to Full Name", 1, MaxStrLen(SalesHeader."Ship-to Name"));
                 SalesHeader."Ship-to Name 2" := CopyStr(OrderHeader."Ship-to Name 2", 1, MaxStrLen(SalesHeader."Ship-to Name 2"));
                 SalesHeader."Ship-to Address" := CopyStr(OrderHeader."Ship-to Address", 1, MaxStrLen(SalesHeader."Ship-to Address"));
                 SalesHeader."Ship-to Address 2" := CopyStr(OrderHeader."Ship-to Address 2", 1, MaxStrLen(SalesHeader."Ship-to Address 2"));
@@ -162,7 +203,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 exit(SalesLine."Line No." + 10000);
     end;
 
-    local procedure CreateSalesLines(RefundHeader: Record "Shpfy Refund Header"; var SalesHeader: Record "Sales Header")
+    local procedure CreateSalesLines(RefundHeader: Record "Shpfy Refund Header"; ReturnHeader: Record "Shpfy Return Header"; var SalesHeader: Record "Sales Header")
     var
         SalesLine: Record "Sales Line";
         RefundLine: Record "Shpfy Refund Line";
@@ -198,7 +239,92 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
             end;
 
         CreateSalesLinesFromRefundShippingLines(RefundHeader, SalesHeader, LineNo);
+        CreateSalesLinesFromReturnFees(RefundHeader, ReturnHeader, SalesHeader, LineNo);
         CreateSalesLinesFromRemainingAmount(RefundHeader, SalesHeader, LineNo);
+    end;
+
+    local procedure CreateSalesLinesFromReturnFees(RefundHeader: Record "Shpfy Refund Header"; ReturnHeader: Record "Shpfy Return Header"; SalesHeader: Record "Sales Header"; var LineNo: Integer)
+    var
+        ReturnLine: Record "Shpfy Return Line";
+        OrderHeader: Record "Shpfy Order Header";
+        RestockingFeeAmount: Decimal;
+        ReturnShippingFeeAmount: Decimal;
+    begin
+        if ReturnHeader."Return Id" = 0 then
+            exit;
+
+        OrderHeader.Get(RefundHeader."Order Id");
+        ReturnLine.SetRange("Return Id", ReturnHeader."Return Id");
+        ReturnLine.SetRange(Type, ReturnLine.Type::Default);
+        if ReturnLine.FindSet() then
+            repeat
+                if (ReturnLine."Restocking Fee Amount" <> 0) or (ReturnLine."Pres. Restocking Fee Amount" <> 0) then
+                    if RefundIncludesReturnedItem(RefundHeader."Refund Id", ReturnLine."Order Line Id") then
+                        if not ReturnFeeAlreadyProcessed(RefundHeader, ReturnLine."Order Line Id") then
+                            case OrderHeader."Processed Currency Handling" of
+                                "Shpfy Currency Handling"::"Shop Currency":
+                                    RestockingFeeAmount += ReturnLine."Restocking Fee Amount";
+                                "Shpfy Currency Handling"::"Presentment Currency":
+                                    RestockingFeeAmount += ReturnLine."Pres. Restocking Fee Amount";
+                            end;
+            until ReturnLine.Next() = 0;
+
+        CreateReturnFeeSalesLine(RefundHeader, SalesHeader, LineNo, RestockingFeeAmount, RestockingFeeLbl);
+        if not ReturnFeeAlreadyProcessed(RefundHeader, 0) then begin
+            case OrderHeader."Processed Currency Handling" of
+                "Shpfy Currency Handling"::"Shop Currency":
+                    ReturnShippingFeeAmount := ReturnHeader."Return Shipping Fee Amount";
+                "Shpfy Currency Handling"::"Presentment Currency":
+                    ReturnShippingFeeAmount := ReturnHeader."Pres. Return Shipping Fee Amt.";
+            end;
+            CreateReturnFeeSalesLine(RefundHeader, SalesHeader, LineNo, ReturnShippingFeeAmount, ReturnShippingFeeLbl);
+        end;
+    end;
+
+    local procedure CreateReturnFeeSalesLine(RefundHeader: Record "Shpfy Refund Header"; SalesHeader: Record "Sales Header"; var LineNo: Integer; FeeAmount: Decimal; FeeDescription: Text[100])
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        if FeeAmount = 0 then
+            exit;
+
+        FillRemainingAmountLineFields(RefundHeader, SalesHeader, SalesLine, LineNo);
+        SalesLine.Validate(Description, FeeDescription);
+        SalesLine.Validate("Allow Invoice Disc.", false);
+        SalesLine.Validate("Unit Price", -FeeAmount);
+        SalesLine.Modify(false);
+    end;
+
+    local procedure ReturnFeeAlreadyProcessed(RefundHeader: Record "Shpfy Refund Header"; OrderLineId: BigInteger): Boolean
+    var
+        OtherRefundHeader: Record "Shpfy Refund Header";
+    begin
+        OtherRefundHeader.SetCurrentKey("Return Id");
+        OtherRefundHeader.SetRange("Order Id", RefundHeader."Order Id");
+        OtherRefundHeader.SetRange("Return Id", RefundHeader."Return Id");
+        OtherRefundHeader.SetFilter("Refund Id", '<>%1', RefundHeader."Refund Id");
+        OtherRefundHeader.SetAutoCalcFields("Is Processed");
+        if OtherRefundHeader.FindSet() then
+            repeat
+                if OtherRefundHeader."Is Processed" then
+                    if (OrderLineId = 0) or RefundIncludesReturnedItem(OtherRefundHeader."Refund Id", OrderLineId) then
+                        exit(true);
+            until OtherRefundHeader.Next() = 0;
+    end;
+
+    local procedure RefundIncludesReturnedItem(ShopifyRefundId: BigInteger; OrderLineId: BigInteger): Boolean
+    var
+        RefundLine: Record "Shpfy Refund Line";
+    begin
+        RefundLine.SetRange("Refund Id", ShopifyRefundId);
+        // Without refund lines, document creation uses all default return lines.
+        if RefundLine.IsEmpty() then
+            exit(true);
+
+        RefundLine.SetRange("Order Line Id", OrderLineId);
+        RefundLine.SetRange("Is Exchange Item", false);
+        RefundLine.SetFilter(Quantity, '>%1', 0);
+        exit(not RefundLine.IsEmpty());
     end;
 
     local procedure CreateSalesLinesFromRefundLines(var RefundLine: Record "Shpfy Refund Line"; RefundHeader: Record "Shpfy Refund Header"; var SalesHeader: Record "Sales Header"; var LineNo: Integer)
@@ -269,7 +395,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                                 end;
                             SalesLine.Validate(Quantity, RefundLine.Quantity);
                             SalesLine.Validate("Unit Price", RefundLine.Amount);
-                            case Shop."Currency Handling" of
+                            case OrderHeader."Processed Currency Handling" of
                                 "Shpfy Currency Handling"::"Shop Currency":
                                     begin
                                         SalesLine.Validate("Unit Price", RefundLine.Amount);
@@ -322,7 +448,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                         Shop.TestField("Refund Account");
                         SalesLine.Validate("No.", Shop."Refund Account");
                         SalesLine.Validate(Quantity, 1);
-                        case Shop."Currency Handling" of
+                        case OrderHeader."Processed Currency Handling" of
                             "Shpfy Currency Handling"::"Shop Currency":
                                 SalesLine.Validate("Unit Price", RefundLine."Subtotal Amount");
                             "Shpfy Currency Handling"::"Presentment Currency":
@@ -340,8 +466,10 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
     var
         SalesLine: Record "Sales Line";
         ShopLocation: Record "Shpfy Shop Location";
+        OrderHeader: Record "Shpfy Order Header";
         IsHandled: Boolean;
     begin
+        OrderHeader.Get(RefundHeader."Order Id");
         repeat
             LineNo := GetLastLineNo(SalesHeader."Document Type", SalesHeader."No.");
             RefundProcessEvents.OnBeforeCreateItemSalesLineFromReturnLine(RefundHeader, ReturnLine, SalesHeader, SalesLine, LineNo, IsHandled);
@@ -369,7 +497,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
 
                 SalesLine.Validate(Quantity, ReturnLine.Quantity);
 
-                case Shop."Currency Handling" of
+                case OrderHeader."Processed Currency Handling" of
                     "Shpfy Currency Handling"::"Shop Currency":
                         SalesLine.Validate("Unit Price", ReturnLine."Discounted Total Amount" / ReturnLine.Quantity);
                     "Shpfy Currency Handling"::"Presentment Currency":
@@ -463,6 +591,10 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
         if RefundHasExchangeItemLines(RefundHeader."Refund Id") then
             exit;
 
+        // A pre-capture return credits merchandise without refunding collected money.
+        if IsPreCaptureReturn(RefundHeader) then
+            exit;
+
         OrderHeader.Get(RefundHeader."Order Id");
 
         case OrderHeader."Processed Currency Handling" of
@@ -497,6 +629,33 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                     SalesLine.Modify(false);
                 end;
         end;
+    end;
+
+    local procedure IsPreCaptureReturn(RefundHeader: Record "Shpfy Refund Header"): Boolean
+    var
+        OrderTransaction: Record "Shpfy Order Transaction";
+    begin
+        if (RefundHeader."Return Id" = 0) or (RefundHeader."Created At" = 0DT) or
+           (RefundHeader."Total Refunded Amount" <> 0) or (RefundHeader."Pres. Tot. Refunded Amount" <> 0)
+        then
+            exit(false);
+
+        OrderTransaction.SetRange("Refund Id", RefundHeader."Refund Id");
+        if not OrderTransaction.IsEmpty() then
+            exit(false);
+
+        OrderTransaction.Reset();
+        OrderTransaction.SetRange("Shopify Order Id", RefundHeader."Order Id");
+        OrderTransaction.SetRange(Status, "Shpfy Transaction Status"::Success);
+        OrderTransaction.SetFilter(Type, '%1|%2', "Shpfy Transaction Type"::Capture, "Shpfy Transaction Type"::Sale);
+        OrderTransaction.SetFilter("Created At", '<=%1', RefundHeader."Created At");
+        if not OrderTransaction.IsEmpty() then
+            exit(false);
+
+        OrderTransaction.SetRange(Type, "Shpfy Transaction Type"::Authorization);
+        OrderTransaction.SetFilter(Amount, '>%1', 0);
+        OrderTransaction.SetFilter("Created At", '>%1&<=%2', 0DT, RefundHeader."Created At");
+        exit(not OrderTransaction.IsEmpty());
     end;
 
     local procedure RefundHasExchangeItemLines(ShopifyRefundId: BigInteger): Boolean

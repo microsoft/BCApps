@@ -2,807 +2,968 @@
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "ApplyPurchaseCreditMemoTwice"
+    "method": "ApplyPurchaseCreditMemoTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "ApplySalesCreditMemoTwice"
+    "method": "ApplySalesCreditMemoTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "CreditMemoApplyTwiceCurrency"
+    "method": "CreditMemoApplyTwiceCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "FullPaymentUnrealizedVATFirst"
+    "method": "FullPaymentUnrealizedVATFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "FullVATFullyPaidSales"
+    "method": "FullVATFullyPaidSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "FullVATFullyPurchase"
+    "method": "FullVATFullyPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "HalfVATFirstPurchase"
+    "method": "HalfVATFirstPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "HalfVATFirstPurchaseFCY"
+    "method": "HalfVATFirstPurchaseFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "HalfVATFirstSales"
+    "method": "HalfVATFirstSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "NoVATFullyPaidPurchase"
+    "method": "NoVATFullyPaidPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "NoVATFullyPaidSales"
+    "method": "NoVATFullyPaidSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialCreditMemoWithCurrency"
+    "method": "PartialCreditMemoWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialPaymentVATFirstFully"
+    "method": "PartialPaymentVATFirstFully",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialPaymentVATTypeFirst"
+    "method": "PartialPaymentVATTypeFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialVATFirstPurchase"
+    "method": "PartialVATFirstPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialVATFirstPurchaseFCY"
+    "method": "PartialVATFirstPurchaseFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialVATFirstSales"
+    "method": "PartialVATFirstSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialVATPurchaseCreditMemo"
+    "method": "PartialVATPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "PartialVATSalesCreditMemo"
+    "method": "PartialVATSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "RemainingVATFirstPurchase"
+    "method": "RemainingVATFirstPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "RemainingVATFirstPurchaseFCY"
+    "method": "RemainingVATFirstPurchaseFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "RemainingVATFirstSales"
+    "method": "RemainingVATFirstSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "RemainingVATPurchaseFCY"
+    "method": "RemainingVATPurchaseFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "UnrealizedVATHalfFirstPurch"
+    "method": "UnrealizedVATHalfFirstPurch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "UnrealizedVATHalfFirstSales"
+    "method": "UnrealizedVATHalfFirstSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "UnrealVATFirstRemainingPurch"
+    "method": "UnrealVATFirstRemainingPurch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134014,
     "codeunitName": "ERM Unreal VAT Option First",
-    "method": "UnrealVATFirstRemainingSales"
+    "method": "UnrealVATFirstRemainingSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplyFullyPurchaseCreditMemo"
+    "method": "ApplyFullyPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplyFullyVATSalesCreditMemo"
+    "method": "ApplyFullyVATSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplyPartialPurchaseCreditMemo"
+    "method": "ApplyPartialPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplyPartialVATSalesCreditMemo"
+    "method": "ApplyPartialVATSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplyPurchaseCreditMemoTwice"
+    "method": "ApplyPurchaseCreditMemoTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ApplySalesCreditMemoTwice"
+    "method": "ApplySalesCreditMemoTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "ClosePaymentUnrealVATLast"
+    "method": "ClosePaymentUnrealVATLast",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "CreditMemoApplyTwiceCurrency"
+    "method": "CreditMemoApplyTwiceCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "FullVATLastFullyPaidPurchase"
+    "method": "FullVATLastFullyPaidPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "FullVATLastFullyPaidSales"
+    "method": "FullVATLastFullyPaidSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "NoVATLastFullyPaidPurchase"
+    "method": "NoVATLastFullyPaidPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "NoVATLastFullyPaidSales"
+    "method": "NoVATLastFullyPaidSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "OverVATPaymentLastFully"
+    "method": "OverVATPaymentLastFully",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "OverVATPaymentUnrealVATLast"
+    "method": "OverVATPaymentUnrealVATLast",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialCreditMemoWithCurrency"
+    "method": "PartialCreditMemoWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialFullyPurchaseCreditMemo"
+    "method": "PartialFullyPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialFullyVATSalesCreditMemo"
+    "method": "PartialFullyVATSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialVATLastPurchase"
+    "method": "PartialVATLastPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialVATLastSales"
+    "method": "PartialVATLastSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialVATPurchaseCreditMemo"
+    "method": "PartialVATPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "PartialVATSalesCreditMemo"
+    "method": "PartialVATSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "RemainingVATLastPurchase"
+    "method": "RemainingVATLastPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134015,
     "codeunitName": "ERM Unreal VAT Option Last",
-    "method": "RemainingVATLastSales"
+    "method": "RemainingVATLastSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoFullRefundDiffFCY"
+    "method": "PurchCrMemoFullRefundDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoFullRefundFCYLCY"
+    "method": "PurchCrMemoFullRefundFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoFullRefundSameFCY"
+    "method": "PurchCrMemoFullRefundSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoFullRefundSameFCYDecrease"
+    "method": "PurchCrMemoFullRefundSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialPaymentDiffFCYRemaining"
+    "method": "PurchCrMemoPartialPaymentDiffFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialPaymentSameFCYRemaining"
+    "method": "PurchCrMemoPartialPaymentSameFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialRefundDiffFCY"
+    "method": "PurchCrMemoPartialRefundDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialRefundFCYLCY"
+    "method": "PurchCrMemoPartialRefundFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialRefundSameFCY"
+    "method": "PurchCrMemoPartialRefundSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchCrMemoPartialRefundSameFCYDecrease"
+    "method": "PurchCrMemoPartialRefundSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchFullPaymentInvoiceSameFCY"
+    "method": "PurchFullPaymentInvoiceSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoiceFullPaymentDiffFCY"
+    "method": "PurchInvoiceFullPaymentDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoiceFullPaymentFCYLCY"
+    "method": "PurchInvoiceFullPaymentFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoiceFullPaymentSameFCY"
+    "method": "PurchInvoiceFullPaymentSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoiceFullPaymentSameFCYDecrease"
+    "method": "PurchInvoiceFullPaymentSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentDiffFCY"
+    "method": "PurchInvoicePartialPaymentDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentDiffFCYRemaining"
+    "method": "PurchInvoicePartialPaymentDiffFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentFCYLCY"
+    "method": "PurchInvoicePartialPaymentFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentSameFCY"
+    "method": "PurchInvoicePartialPaymentSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentSameFCYDecrease"
+    "method": "PurchInvoicePartialPaymentSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchInvoicePartialPaymentSameFCYRemaining"
+    "method": "PurchInvoicePartialPaymentSameFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "PurchPartialPaymentInvoiceSameFCY"
+    "method": "PurchPartialPaymentInvoiceSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoFullRefundDiffFCY"
+    "method": "SalesCrMemoFullRefundDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoFullRefundFCYLCY"
+    "method": "SalesCrMemoFullRefundFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoFullRefundSameFCY"
+    "method": "SalesCrMemoFullRefundSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoFullRefundSameFCYDecrease"
+    "method": "SalesCrMemoFullRefundSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialPaymentDiffFCYRemaining"
+    "method": "SalesCrMemoPartialPaymentDiffFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialPaymentSameFCYRemaining"
+    "method": "SalesCrMemoPartialPaymentSameFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialRefundDiffFCY"
+    "method": "SalesCrMemoPartialRefundDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialRefundFCYLCY"
+    "method": "SalesCrMemoPartialRefundFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialRefundSameFCY"
+    "method": "SalesCrMemoPartialRefundSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesCrMemoPartialRefundSameFCYDecrease"
+    "method": "SalesCrMemoPartialRefundSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesFullPaymentInvoiceSameFCY"
+    "method": "SalesFullPaymentInvoiceSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoiceFullPaymentDiffFCY"
+    "method": "SalesInvoiceFullPaymentDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoiceFullPaymentFCYLCY"
+    "method": "SalesInvoiceFullPaymentFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoiceFullPaymentSameFCY"
+    "method": "SalesInvoiceFullPaymentSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoiceFullPaymentSameFCYDecrease"
+    "method": "SalesInvoiceFullPaymentSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentDiffFCY"
+    "method": "SalesInvoicePartialPaymentDiffFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentDiffFCYRemaining"
+    "method": "SalesInvoicePartialPaymentDiffFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentFCYLCY"
+    "method": "SalesInvoicePartialPaymentFCYLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentSameFCY"
+    "method": "SalesInvoicePartialPaymentSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentSameFCYDecrease"
+    "method": "SalesInvoicePartialPaymentSameFCYDecrease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesInvoicePartialPaymentSameFCYRemaining"
+    "method": "SalesInvoicePartialPaymentSameFCYRemaining",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134021,
     "codeunitName": "ERM Unrealized VAT With FCY",
-    "method": "SalesPartialPaymentInvoiceSameFCY"
+    "method": "SalesPartialPaymentInvoiceSameFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "ApplyCreditMemoToInvoice"
+    "method": "ApplyCreditMemoToInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "ApplyPaymentToInvoice"
+    "method": "ApplyPaymentToInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralHeaderDiscountInvoice"
+    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralHeaderDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralLineDiscountInvoice"
+    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralLineDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoOverInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoOverInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoOverInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoOverInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoToInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoToInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoToInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoToInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoToInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoToInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYCrMemoToInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoToInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "FCYInvoiceAppliedWithSameExchRateAfterAdjustment"
+    "method": "FCYInvoiceAppliedWithSameExchRateAfterAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "GLEntriesRevertWithCreditMemoWhenPostingUnrealizedVATDeferralDiscountInvoice"
+    "method": "GLEntriesRevertWithCreditMemoWhenPostingUnrealizedVATDeferralDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "SalesInvoiceWithNegativeLinePartialApply"
+    "method": "SalesInvoiceWithNegativeLinePartialApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "TestUnrealizedVATEntry"
+    "method": "TestUnrealizedVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "TestZeroVATUnrealizedVATEntry"
+    "method": "TestZeroVATUnrealizedVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "ThreePartialPaymentsOfUnrealVATSalesInvoiceWithThreeLines"
+    "method": "ThreePartialPaymentsOfUnrealVATSalesInvoiceWithThreeLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedLossAfterAdjustRate"
+    "method": "UnrealizedLossAfterAdjustRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATApplyPayment"
+    "method": "UnrealizedVATApplyPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATFullyPaid"
+    "method": "UnrealizedVATFullyPaid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATPercentageApply"
+    "method": "UnrealizedVATPercentageApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithACY"
+    "method": "UnrealizedVATWithACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithCreditMemo"
+    "method": "UnrealizedVATWithCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithCurrencies"
+    "method": "UnrealizedVATWithCurrencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithDiffCurrency"
+    "method": "UnrealizedVATWithDiffCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithExchangeRate"
+    "method": "UnrealizedVATWithExchangeRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithFCY"
+    "method": "UnrealizedVATWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134025,
     "codeunitName": "ERM Unrealized VAT Customer",
-    "method": "UnrealizedVATWithSameCurrency"
+    "method": "UnrealizedVATWithSameCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "ApplyAndPostApplicationPayment"
+    "method": "ApplyAndPostApplicationPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "CreditMemoPostingWithUnrealizedVatTypePercentage"
+    "method": "CreditMemoPostingWithUnrealizedVatTypePercentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralHeaderDiscountInvoice"
+    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralHeaderDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralLineDiscountInvoice"
+    "method": "ExpectedGLEntriesWhenPostingUnrealizedVATDeferralLineDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoLowerInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoOverInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoOverInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoOverInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoOverInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoOverInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoToInvoiceHalfMinusPaidDownExchRate"
+    "method": "FCYCrMemoToInvoiceHalfMinusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoToInvoiceHalfMinusPaidUpExchRate"
+    "method": "FCYCrMemoToInvoiceHalfMinusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoToInvoiceHalfPlusPaidDownExchRate"
+    "method": "FCYCrMemoToInvoiceHalfPlusPaidDownExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYCrMemoToInvoiceHalfPlusPaidUpExchRate"
+    "method": "FCYCrMemoToInvoiceHalfPlusPaidUpExchRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "FCYInvoiceAppliedWithSameExchRateAfterExchRateAdjustment"
+    "method": "FCYInvoiceAppliedWithSameExchRateAfterExchRateAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "GLEntriesRevertWithCreditMemoWhenPostingUnrealizedVATDeferralDiscountInvoice"
+    "method": "GLEntriesRevertWithCreditMemoWhenPostingUnrealizedVATDeferralDiscountInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "PurchInvoiceWithNegativeLinePartialApply"
+    "method": "PurchInvoiceWithNegativeLinePartialApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "TestUnrealizedVATEntry"
+    "method": "TestUnrealizedVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "TestZeroVATUnrealizedVATEntry"
+    "method": "TestZeroVATUnrealizedVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "ThreePartialPaymentsOfUnrealVATPurchInvoiceWithThreeLines"
+    "method": "ThreePartialPaymentsOfUnrealVATPurchInvoiceWithThreeLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "UnrealizedVATApplyPayment"
+    "method": "UnrealizedVATApplyPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "UnrealizedVATFullyPaid"
+    "method": "UnrealizedVATFullyPaid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "UnrealizedVATPercentage"
+    "method": "UnrealizedVATPercentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "UnrealizedVATPercentageApply"
+    "method": "UnrealizedVATPercentageApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134026,
     "codeunitName": "ERM Unrealized VAT Vendor",
-    "method": "UnrealizedVATWithCreditMemo"
+    "method": "UnrealizedVATWithCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "StatisticsInvoicingTabVATAmountUpdatesGeneralTabForSalesOrder"
+    "method": "StatisticsInvoicingTabVATAmountUpdatesGeneralTabForSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "StatisticsVATAmountLineUpdatesGeneralTabForSalesInvoice"
+    "method": "StatisticsVATAmountLineUpdatesGeneralTabForSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "TestManlVATOnSalesOrdWithFCY"
+    "method": "TestManlVATOnSalesOrdWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "TestNegativeManlVATOnSalesOrd"
+    "method": "TestNegativeManlVATOnSalesOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "TestPositiveManlVATOnSalesOrd"
+    "method": "TestPositiveManlVATOnSalesOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "VATAmountWithVATDiffForPurchase"
+    "method": "VATAmountWithVATDiffForPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134028,
     "codeunitName": "ERM Change VAT On VAT Amt Line",
-    "method": "VATAmountWithVATDiffForSales"
+    "method": "VATAmountWithVATDiffForSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134029,
@@ -817,1667 +978,2000 @@
   {
     "codeunitId": 134029,
     "codeunitName": "ERM VAT On Gen Journal Line",
-    "method": "VATBaseAmountOnGenJnlLine"
+    "method": "VATBaseAmountOnGenJnlLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134029,
     "codeunitName": "ERM VAT On Gen Journal Line",
-    "method": "VerifySalesAmtLCYonCLEwhenEntryPostedInMultiLine"
+    "method": "VerifySalesAmtLCYonCLEwhenEntryPostedInMultiLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134030,
     "codeunitName": "ERM VAT 2010",
-    "method": "ServiceCreditMemoEUService"
+    "method": "ServiceCreditMemoEUService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134030,
     "codeunitName": "ERM VAT 2010",
-    "method": "ServiceOrderEUService"
+    "method": "ServiceOrderEUService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "InvoiceDiscountAmountOnPostedPurchaseCreditMemo"
+    "method": "InvoiceDiscountAmountOnPostedPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "InvoiceDiscountAmountOnPostedSalesCreditMemo"
+    "method": "InvoiceDiscountAmountOnPostedSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "InvoiceDiscountAmountOnPurchaseCreditMemo"
+    "method": "InvoiceDiscountAmountOnPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "InvoiceDiscountAmountOnSalesCreditMemo"
+    "method": "InvoiceDiscountAmountOnSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PostPurchCMWithCustomInvDisc"
+    "method": "PostPurchCMWithCustomInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PurchaseLineDiscountWhenPostItemCharge"
+    "method": "PurchaseLineDiscountWhenPostItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PurchaseLineDiscountWhenPostItemChargeLCY"
+    "method": "PurchaseLineDiscountWhenPostItemChargeLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PurchaseOrderInvDisc"
+    "method": "PurchaseOrderInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PurchaseOrderInvDiscAndPayment"
+    "method": "PurchaseOrderInvDiscAndPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "PurchOrderWithInvDiscAndVAT"
+    "method": "PurchOrderWithInvDiscAndVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesCMWithInvDiscAndVAT"
+    "method": "SalesCMWithInvDiscAndVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesCMWithLineDiscAndVAT"
+    "method": "SalesCMWithLineDiscAndVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesInvoiceWithLineDiscount"
+    "method": "SalesInvoiceWithLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesLineDiscountWhenPostItemCharge"
+    "method": "SalesLineDiscountWhenPostItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesLineDiscountWhenPostItemChargeLCY"
+    "method": "SalesLineDiscountWhenPostItemChargeLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesOrderInvDisc"
+    "method": "SalesOrderInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesOrderInvDiscAndPayment"
+    "method": "SalesOrderInvDiscAndPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesOrderVATAfterInvDisc"
+    "method": "SalesOrderVATAfterInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesOrderVATAfterInvDiscZero"
+    "method": "SalesOrderVATAfterInvDiscZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "SalesOrderWithZeroVAT"
+    "method": "SalesOrderWithZeroVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnPstdPurchCrMemo"
+    "method": "VATAmountOnPstdPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnPstdPurchInvoice"
+    "method": "VATAmountOnPstdPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnPstdSalesCrMemo"
+    "method": "VATAmountOnPstdSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnPstdSalesInvoice"
+    "method": "VATAmountOnPstdSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnSalesCrMemo"
+    "method": "VATAmountOnSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATAmountOnSalesOrder"
+    "method": "VATAmountOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPstdPurchCrMemo"
+    "method": "VATIdentifierOnPstdPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPstdPurchInv"
+    "method": "VATIdentifierOnPstdPurchInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPstdSalesCrMemo"
+    "method": "VATIdentifierOnPstdSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPstdSalesInv"
+    "method": "VATIdentifierOnPstdSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPurchCrMemo"
+    "method": "VATIdentifierOnPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnPurchOrder"
+    "method": "VATIdentifierOnPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnSalesCrMemo"
+    "method": "VATIdentifierOnSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134039,
     "codeunitName": "ERM Inv Disc VAT Sale/Purchase",
-    "method": "VATIdentifierOnSalesOrder"
+    "method": "VATIdentifierOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "InvDiscountPartPostPurchaseOrderWithZeroLine"
+    "method": "InvDiscountPartPostPurchaseOrderWithZeroLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "InvDiscountPartPostSalesOrder"
+    "method": "InvDiscountPartPostSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "InvDiscountPartPostSalesOrderWithZeroLine"
+    "method": "InvDiscountPartPostSalesOrderWithZeroLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdPurchaseCrMemoRoundingNear"
+    "method": "PstdPurchaseCrMemoRoundingNear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdPurchaseInvoiceRoundingUp"
+    "method": "PstdPurchaseInvoiceRoundingUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdPurchaseOrderRoundingNear"
+    "method": "PstdPurchaseOrderRoundingNear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdPurchOrderEqualInvDiscount"
+    "method": "PstdPurchOrderEqualInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdSalesInvoiceRoundingNear"
+    "method": "PstdSalesInvoiceRoundingNear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdSalesOrderEqualInvDiscount"
+    "method": "PstdSalesOrderEqualInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "PstdSalesOrderRoundingUp"
+    "method": "PstdSalesOrderRoundingUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesInvoiceFCYRoundingNear"
+    "method": "SalesInvoiceFCYRoundingNear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesOrderEqualInvDiscount"
+    "method": "SalesOrderEqualInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesOrderLargeInvDiscount"
+    "method": "SalesOrderLargeInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesOrderNegativeInvDiscount"
+    "method": "SalesOrderNegativeInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesOrderNonDiscountItem"
+    "method": "SalesOrderNonDiscountItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "SalesOrderRoundingUp"
+    "method": "SalesOrderRoundingUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "VATBaseAmountOnPstdPurchCrMemo"
+    "method": "VATBaseAmountOnPstdPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "VATBaseAmountOnPstdPurchInv"
+    "method": "VATBaseAmountOnPstdPurchInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "VATBaseAmountOnPstdSalesCrMemo"
+    "method": "VATBaseAmountOnPstdSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "VATBaseAmountOnPstdSalesInv"
+    "method": "VATBaseAmountOnPstdSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134040,
     "codeunitName": "ERM Inv Disc VAT Sale/Purch II",
-    "method": "VATSpecificationSalesInvoice"
+    "method": "VATSpecificationSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "HighInclVATTolOnPostedPurchDoc"
+    "method": "HighInclVATTolOnPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "HighInclVATTolOnPostedSalesDoc"
+    "method": "HighInclVATTolOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "HighVATTolOnPostedPurchDoc"
+    "method": "HighVATTolOnPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "HighVATTolOnPostedSalesDoc"
+    "method": "HighVATTolOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowInclVATOnPostedSalesDoc"
+    "method": "LowInclVATOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowInclVATTolOnPostedPurchDoc"
+    "method": "LowInclVATTolOnPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowInclVATTolOnPostedSalesDoc"
+    "method": "LowInclVATTolOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowInclVATZeroPostedPurchDoc"
+    "method": "LowInclVATZeroPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowVATTolOnPostedPurchDoc"
+    "method": "LowVATTolOnPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowVATTolOnPostedSalesDoc"
+    "method": "LowVATTolOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowVATTolZeroVATOnPostSalesDoc"
+    "method": "LowVATTolZeroVATOnPostSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "LowVATTolZeroVATPostPurchDoc"
+    "method": "LowVATTolZeroVATPostPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "ReverseChargeVATAmountWithTolerance"
+    "method": "ReverseChargeVATAmountWithTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "ZeroInclVATAmtPostedPurchDoc"
+    "method": "ZeroInclVATAmtPostedPurchDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "ZeroInclVATOnPostedSalesDoc"
+    "method": "ZeroInclVATOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134042,
     "codeunitName": "ERM VAT Tolerance",
-    "method": "ZeroVATAmtOnPostedSalesDoc"
+    "method": "ZeroVATAmtOnPostedSalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "MaximumVATDifferenceAllowed"
+    "method": "MaximumVATDifferenceAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "NegativeBalVATGenJournalLine"
+    "method": "NegativeBalVATGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "NoVATDiffAllowedGenJournalLine"
+    "method": "NoVATDiffAllowedGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "PostGenJournalWithNegativeVAT"
+    "method": "PostGenJournalWithNegativeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "PostGenJournalWithPositiveVAT"
+    "method": "PostGenJournalWithPositiveVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "VATDiffTooBigOnGenJournalLine"
+    "method": "VATDiffTooBigOnGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "VATOnGenJournalLine"
+    "method": "VATOnGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134044,
     "codeunitName": "ERM VAT on Jnl",
-    "method": "VATOnPostedGenJournalLine"
+    "method": "VATOnPostedGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostPurchCreditMemosWithVATDate"
+    "method": "BatchPostPurchCreditMemosWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostPurchInvWithVATDate"
+    "method": "BatchPostPurchInvWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostPurchOrdersWithVATDate"
+    "method": "BatchPostPurchOrdersWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostSalesCreditMemosWithVATDate"
+    "method": "BatchPostSalesCreditMemosWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostSalesInvWithVATDate"
+    "method": "BatchPostSalesInvWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "BatchPostSalesOrdersWithVATDate"
+    "method": "BatchPostSalesOrdersWithVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "ChangeCurrencyOnSalesOrder"
+    "method": "ChangeCurrencyOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "ChangeCustomerOnSalesInvoice"
+    "method": "ChangeCustomerOnSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "CheckAmountOnCustomerLedgerEntry"
+    "method": "CheckAmountOnCustomerLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "CheckAmountOnVendLedgerEntry"
+    "method": "CheckAmountOnVendLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "CheckGenBusPostingGroupOnVatEntry"
+    "method": "CheckGenBusPostingGroupOnVatEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "CustomerVatRegistrationNoOnVATEntry"
+    "method": "CustomerVatRegistrationNoOnVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "ErrorVATAmountOnSalesOrder"
+    "method": "ErrorVATAmountOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "OutStandingSalesAfterRelease"
+    "method": "OutStandingSalesAfterRelease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "OutStandingSalesBeforeRelease"
+    "method": "OutStandingSalesBeforeRelease",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostGenJournalLineOutOfAllowedPostingPeriod"
+    "method": "PostGenJournalLineOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostPurchaseDocWithBlankVATDate"
+    "method": "PostPurchaseDocWithBlankVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostPurchaseOrderVATDifference"
+    "method": "PostPurchaseOrderVATDifference",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostSalesDocInClosedPeriodError"
+    "method": "PostSalesDocInClosedPeriodError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostSalesDocInClosedPeriodError2"
+    "method": "PostSalesDocInClosedPeriodError2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostSalesDocOutOfAllowedPostingPeriod"
+    "method": "PostSalesDocOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostSalesOrderVATDifference"
+    "method": "PostSalesOrderVATDifference",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostServiceDocOutOfAllowedPostingPeriod"
+    "method": "PostServiceDocOutOfAllowedPostingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PostWithVATDateInReleasedVATReturnPeriodSuccess"
+    "method": "PostWithVATDateInReleasedVATReturnPeriodSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PurchaseInvoiceCopyDocument"
+    "method": "PurchaseInvoiceCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PurchaseInvoiceVATFieldCheck"
+    "method": "PurchaseInvoiceVATFieldCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PurchaseReverseChargeVATEntriesAmounts"
+    "method": "PurchaseReverseChargeVATEntriesAmounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "PurchaseReverseChargeVATEntriesAmountsWithMultipleLinesVatProdPostingGrp"
+    "method": "PurchaseReverseChargeVATEntriesAmountsWithMultipleLinesVatProdPostingGrp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesCheckNumbersOfLinesLimitNeg"
+    "method": "SalesCheckNumbersOfLinesLimitNeg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesCheckNumbersOfLinesLimitPos"
+    "method": "SalesCheckNumbersOfLinesLimitPos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesCrMemoVATAmountError"
+    "method": "SalesCrMemoVATAmountError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesInvoiceCopyDocument"
+    "method": "SalesInvoiceCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesInvoiceCopyDocumentUsingGLAccount"
+    "method": "SalesInvoiceCopyDocumentUsingGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesInvoiceRounding"
+    "method": "SalesInvoiceRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesInvoiceSalesStatistics"
+    "method": "SalesInvoiceSalesStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesInvoiceStatistics"
+    "method": "SalesInvoiceStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesLineAmountIncludingVATWithDifferentVATCalculationTypes"
+    "method": "SalesLineAmountIncludingVATWithDifferentVATCalculationTypes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesOrderDocTotalsAfterVATUpdatedOnStatsPage"
+    "method": "SalesOrderDocTotalsAfterVATUpdatedOnStatsPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesOrderStatisticsVATAmount"
+    "method": "SalesOrderStatisticsVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesOrderStatisticsVATAmountNM"
+    "method": "SalesOrderStatisticsVATAmountNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesOrderVATAmountError"
+    "method": "SalesOrderVATAmountError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesOrderWithSevLinesAndRounding"
+    "method": "SalesOrderWithSevLinesAndRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesPricesExclVATtoInclVATWithoutRecalc"
+    "method": "SalesPricesExclVATtoInclVATWithoutRecalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesPricesExclVATtoInclVATWithRecalc"
+    "method": "SalesPricesExclVATtoInclVATWithRecalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesPricesInclVATtoExclVATWithoutRecalc"
+    "method": "SalesPricesInclVATtoExclVATWithoutRecalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesPricesInclVATtoExclVATWithRecalc"
+    "method": "SalesPricesInclVATtoExclVATWithRecalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesVATAmountLinesWithInvoiceRounding"
+    "method": "SalesVATAmountLinesWithInvoiceRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SalesVATAmountLinesWithInvoiceRounding_PartialInvoicing"
+    "method": "SalesVATAmountLinesWithInvoiceRounding_PartialInvoicing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SetQuantityToZeroForInsertedSalesLine"
+    "method": "SetQuantityToZeroForInsertedSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "SetQuantityToZeroForNonInsertedSalesLine"
+    "method": "SetQuantityToZeroForNonInsertedSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateAdjustedOnVATEntryOnPurchCreditMemoInvHeader"
+    "method": "TestVATDateAdjustedOnVATEntryOnPurchCreditMemoInvHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateAdjustedOnVATEntryOnPurchInvHeader"
+    "method": "TestVATDateAdjustedOnVATEntryOnPurchInvHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateAdjustedOnVATEntryOnSalesCreditMemoInvHeader"
+    "method": "TestVATDateAdjustedOnVATEntryOnSalesCreditMemoInvHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateAdjustedOnVATEntryOnSalesInvHeader"
+    "method": "TestVATDateAdjustedOnVATEntryOnSalesInvHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnFinanceChargeMemo"
+    "method": "TestVATDateChangesOnFinanceChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnPurchaseCreditMemo"
+    "method": "TestVATDateChangesOnPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnPurchaseInvoice"
+    "method": "TestVATDateChangesOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnPurchaseOrder"
+    "method": "TestVATDateChangesOnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnPurchaseReturnOrder"
+    "method": "TestVATDateChangesOnPurchaseReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnRecurringGeneralJournal"
+    "method": "TestVATDateChangesOnRecurringGeneralJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnReminder"
+    "method": "TestVATDateChangesOnReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnSalesCreditMemo"
+    "method": "TestVATDateChangesOnSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnSalesInvoice"
+    "method": "TestVATDateChangesOnSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnSalesOrder"
+    "method": "TestVATDateChangesOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnSalesReturnOrder"
+    "method": "TestVATDateChangesOnSalesReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnServiceCreditMemo"
+    "method": "TestVATDateChangesOnServiceCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnServiceInvoice"
+    "method": "TestVATDateChangesOnServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATDateChangesOnServiceOrder"
+    "method": "TestVATDateChangesOnServiceOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATEntryAdjustDateWithEmptyDocType"
+    "method": "TestVATEntryAdjustDateWithEmptyDocType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "TestVATEntryAdjustDateWithEmptyPostType"
+    "method": "TestVATEntryAdjustDateWithEmptyPostType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "UpdateVATDateMultipleVATEntriesSameDocNo"
+    "method": "UpdateVATDateMultipleVATEntriesSameDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmountOnInvoiceTabSalesOrderPartShipAndInvoice"
+    "method": "VATAmountOnInvoiceTabSalesOrderPartShipAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmountOnInvoiceTabSalesOrderPartShipAndInvoiceNM"
+    "method": "VATAmountOnInvoiceTabSalesOrderPartShipAndInvoiceNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesBlanketOrder"
+    "method": "VATAmtFromSalesBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesBlanketOrderNM"
+    "method": "VATAmtFromSalesBlanketOrderNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesOrderStatistics"
+    "method": "VATAmtFromSalesOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesOrderStatisticsNM"
+    "method": "VATAmtFromSalesOrderStatisticsNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesQuoteSalesStatistics"
+    "method": "VATAmtFromSalesQuoteSalesStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATAmtFromSalesQuoteStatistics"
+    "method": "VATAmtFromSalesQuoteStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDateChangeFromClosedPeriodFailure"
+    "method": "VATDateChangeFromClosedPeriodFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDateChangeMultiEntriesSuccessful"
+    "method": "VATDateChangeMultiEntriesSuccessful",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDateUIChangeDateFromToPeriodSuccessAndFailure"
+    "method": "VATDateUIChangeDateFromToPeriodSuccessAndFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDifferenceOnCopySalesDoc"
+    "method": "VATDifferenceOnCopySalesDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDifferenceOnSalesLine"
+    "method": "VATDifferenceOnSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDifferenceOnSalesLineNM"
+    "method": "VATDifferenceOnSalesLineNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATDifferenceOnSalesOrder"
+    "method": "VATDifferenceOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeFailure"
+    "method": "VATPostingDateChangeFailure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeMultiPeriodSuccessful"
+    "method": "VATPostingDateChangeMultiPeriodSuccessful",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeNotAllowedOnSettlementSuccessful"
+    "method": "VATPostingDateChangeNotAllowedOnSettlementSuccessful",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeSuccessful"
+    "method": "VATPostingDateChangeSuccessful",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeWarning"
+    "method": "VATPostingDateChangeWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeWarning2"
+    "method": "VATPostingDateChangeWarning2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingDateChangeWarning3"
+    "method": "VATPostingDateChangeWarning3",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingGroupBillToPayToNo"
+    "method": "VATPostingGroupBillToPayToNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPostingGroupSellToBuyFromNo"
+    "method": "VATPostingGroupSellToBuyFromNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPurchOrderInvAfterReceive"
+    "method": "VATPurchOrderInvAfterReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATPurchOrderReceiveAndInvoice"
+    "method": "VATPurchOrderReceiveAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATSalesOrderInvoiceAfterShip"
+    "method": "VATSalesOrderInvoiceAfterShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VATSalesOrderShipAndInvoice"
+    "method": "VATSalesOrderShipAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VendorVatRegistrationNoOnVATEntry"
+    "method": "VendorVatRegistrationNoOnVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134045,
     "codeunitName": "ERM VAT Sales/Purchase",
-    "method": "VerifyUnrealizedVATEntryMustBePercentage"
+    "method": "VerifyUnrealizedVATEntryMustBePercentage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134047,
     "codeunitName": "ERM VAT Setup",
-    "method": "AssistEditContactVATRegPopulatesLogIfContactsVATIsNotThere"
+    "method": "AssistEditContactVATRegPopulatesLogIfContactsVATIsNotThere",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134047,
     "codeunitName": "ERM VAT Setup",
-    "method": "AssistEditCustomerVATRegPopulatesLogIfCustomersVATIsNotThere"
+    "method": "AssistEditCustomerVATRegPopulatesLogIfCustomersVATIsNotThere",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134047,
     "codeunitName": "ERM VAT Setup",
-    "method": "AssistEditVendorVATRegPopulatesLogIfVendorsVATIsNotThere"
+    "method": "AssistEditVendorVATRegPopulatesLogIfVendorsVATIsNotThere",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "BlanketOrderAndOrderWithShipment"
+    "method": "BlanketOrderAndOrderWithShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive"
+    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "ConvertSalesLineWithItemTrackingAfterPlanningRun"
+    "method": "ConvertSalesLineWithItemTrackingAfterPlanningRun",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "PrepaymentVATFieldsUpdate"
+    "method": "PrepaymentVATFieldsUpdate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceDoesNotUpdateForFixedAssetLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceDoesNotUpdateForFixedAssetLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceDoesNotUpdateForGLAccLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceDoesNotUpdateForGLAccLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceDoesNotUpdateForItemChargeLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceDoesNotUpdateForItemChargeLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceUpdateForFixedAssetLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceUpdateForFixedAssetLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceUpdateForGLAccLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceUpdateForGLAccLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "UnitPriceUpdateForItemChargeLineWhenPricesIncludingVATEnabled"
+    "method": "UnitPriceUpdateForItemChargeLineWhenPricesIncludingVATEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolAdjustExtTextsAttachedToLineNo"
+    "method": "VATToolAdjustExtTextsAttachedToLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolDropShipmentBoth"
+    "method": "VATToolDropShipmentBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolProdOrderGen"
+    "method": "VATToolProdOrderGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolProdOrderNo"
+    "method": "VATToolProdOrderNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrderBoth"
+    "method": "VATToolSalesBlanketOrderBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrderGen"
+    "method": "VATToolSalesBlanketOrderGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrderNo"
+    "method": "VATToolSalesBlanketOrderNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrderVAT"
+    "method": "VATToolSalesBlanketOrderVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrdMakeFull"
+    "method": "VATToolSalesBlanketOrdMakeFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlanketOrdMakePart"
+    "method": "VATToolSalesBlanketOrdMakePart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakeFShpPost"
+    "method": "VATToolSalesBlOrdMakeFShpPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakeOrderFShp"
+    "method": "VATToolSalesBlOrdMakeOrderFShp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakeOrderPShp"
+    "method": "VATToolSalesBlOrdMakeOrderPShp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakePartMake"
+    "method": "VATToolSalesBlOrdMakePartMake",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakePShpMake"
+    "method": "VATToolSalesBlOrdMakePShpMake",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesBlOrdMakePShpPost"
+    "method": "VATToolSalesBlOrdMakePShpPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesCreditMemo"
+    "method": "VATToolSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesDocConvFalse"
+    "method": "VATToolSalesDocConvFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesDocPShConvFalse"
+    "method": "VATToolSalesDocPShConvFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesInvoiceForShipment"
+    "method": "VATToolSalesInvoiceForShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesInvoiceVAT"
+    "method": "VATToolSalesInvoiceVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesInvoiceVATAmount"
+    "method": "VATToolSalesInvoiceVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesLineWithZeroOutstandingQty"
+    "method": "VATToolSalesLineWithZeroOutstandingQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderBoth"
+    "method": "VATToolSalesOrderBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderDimensions"
+    "method": "VATToolSalesOrderDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderFullyShip"
+    "method": "VATToolSalesOrderFullyShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderGen"
+    "method": "VATToolSalesOrderGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemCharge"
+    "method": "VATToolSalesOrderItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemChargeSameDoc"
+    "method": "VATToolSalesOrderItemChargeSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemChrgPInvoiced"
+    "method": "VATToolSalesOrderItemChrgPInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemChrgPInvoicedSameDoc"
+    "method": "VATToolSalesOrderItemChrgPInvoicedSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemChrgPShip"
+    "method": "VATToolSalesOrderItemChrgPShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemChrgPShipSameDoc"
+    "method": "VATToolSalesOrderItemChrgPShipSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderItemTracking"
+    "method": "VATToolSalesOrderItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderMultipleLines"
+    "method": "VATToolSalesOrderMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderMultipleLinesUpdateFirst"
+    "method": "VATToolSalesOrderMultipleLinesUpdateFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderMultipleLinesUpdateSecond"
+    "method": "VATToolSalesOrderMultipleLinesUpdateSecond",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderNo"
+    "method": "VATToolSalesOrderNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderNoSpaceForNewLine"
+    "method": "VATToolSalesOrderNoSpaceForNewLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderPrepayment"
+    "method": "VATToolSalesOrderPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderReleasedIgn"
+    "method": "VATToolSalesOrderReleasedIgn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderReleasedNoIgn"
+    "method": "VATToolSalesOrderReleasedNoIgn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderReserve"
+    "method": "VATToolSalesOrderReserve",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderVAT"
+    "method": "VATToolSalesOrderVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderVATAmount"
+    "method": "VATToolSalesOrderVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderWhse"
+    "method": "VATToolSalesOrderWhse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderWhsePartShip"
+    "method": "VATToolSalesOrderWhsePartShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderWithNegativeQty"
+    "method": "VATToolSalesOrderWithNegativeQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrderWithNegativeQtyShip"
+    "method": "VATToolSalesOrderWithNegativeQtyShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrdPartShpBoth"
+    "method": "VATToolSalesOrdPartShpBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrdPartShpBothMultipleLines"
+    "method": "VATToolSalesOrdPartShpBothMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrdPartShpGen"
+    "method": "VATToolSalesOrdPartShpGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesOrdPartShpVAT"
+    "method": "VATToolSalesOrdPartShpVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesQuoteBoth"
+    "method": "VATToolSalesQuoteBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesQuoteGen"
+    "method": "VATToolSalesQuoteGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesQuoteMakeOrd"
+    "method": "VATToolSalesQuoteMakeOrd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesQuoteNo"
+    "method": "VATToolSalesQuoteNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalesQuoteVAT"
+    "method": "VATToolSalesQuoteVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSalOrdPShpAutoInsSetup"
+    "method": "VATToolSalOrdPShpAutoInsSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSaRetOrdPartShpBoth"
+    "method": "VATToolSaRetOrdPartShpBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134051,
     "codeunitName": "ERM VAT Tool - Sales Doc",
-    "method": "VATToolSpecialOrderBoth"
+    "method": "VATToolSpecialOrderBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "BlanketOrderAndOrderWithReceipt"
+    "method": "BlanketOrderAndOrderWithReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive"
+    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolAdjustExtTextsAttachedToLineNo"
+    "method": "VATToolAdjustExtTextsAttachedToLineNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToollPurchOrdPartRecBoth"
+    "method": "VATToollPurchOrdPartRecBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToollPurchOrdPartRecBothMultipleLines"
+    "method": "VATToollPurchOrdPartRecBothMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToollPurchOrdPartRecGen"
+    "method": "VATToollPurchOrdPartRecGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToollPurchOrdPRAutoInsSetup"
+    "method": "VATToollPurchOrdPRAutoInsSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToollPurchRetOrdPartRecBoth"
+    "method": "VATToollPurchRetOrdPartRecBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchaseBlOrdMakePShpMk"
+    "method": "VATToolPurchaseBlOrdMakePShpMk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchaseDocPShConvFalse"
+    "method": "VATToolPurchaseDocPShConvFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchaseOrdPartShpVATAm"
+    "method": "VATToolPurchaseOrdPartShpVATAm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchBlOrdMakeFRecPost"
+    "method": "VATToolPurchBlOrdMakeFRecPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchBlOrdMakeOrderFRec"
+    "method": "VATToolPurchBlOrdMakeOrderFRec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchBlOrdMakeOrderPRec"
+    "method": "VATToolPurchBlOrdMakeOrderPRec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchBlOrdMakePRecPost"
+    "method": "VATToolPurchBlOrdMakePRecPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchInvoiceForReceipt"
+    "method": "VATToolPurchInvoiceForReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchLineWithZeroOutstandingQty"
+    "method": "VATToolPurchLineWithZeroOutstandingQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderDimensions"
+    "method": "VATToolPurchOrderDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderFullyReceived"
+    "method": "VATToolPurchOrderFullyReceived",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemCharge"
+    "method": "VATToolPurchOrderItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemChargeSameDoc"
+    "method": "VATToolPurchOrderItemChargeSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemChrgPInvoiced"
+    "method": "VATToolPurchOrderItemChrgPInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemChrgPInvoicedSameDoc"
+    "method": "VATToolPurchOrderItemChrgPInvoicedSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemChrgPRec"
+    "method": "VATToolPurchOrderItemChrgPRec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemChrgPRecSameDoc"
+    "method": "VATToolPurchOrderItemChrgPRecSameDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderItemTracking"
+    "method": "VATToolPurchOrderItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderMultipleLinesUpdateFirst"
+    "method": "VATToolPurchOrderMultipleLinesUpdateFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderMultipleLinesUpdateSecond"
+    "method": "VATToolPurchOrderMultipleLinesUpdateSecond",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderNoSpaceForNewLine"
+    "method": "VATToolPurchOrderNoSpaceForNewLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderPrepayment"
+    "method": "VATToolPurchOrderPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderReserve"
+    "method": "VATToolPurchOrderReserve",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderWhsePartRec"
+    "method": "VATToolPurchOrderWhsePartRec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrderWithNegativeQtyRec"
+    "method": "VATToolPurchOrderWithNegativeQtyRec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134052,
     "codeunitName": "ERM VAT Tool - Purch. Doc",
-    "method": "VATToolPurchOrdPartRecVAT"
+    "method": "VATToolPurchOrdPartRecVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive"
+    "method": "ConvertPartiallyReceivedOrderWithBlankQtyToReceive",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrderPartShipAndConsume"
+    "method": "VATToollServOrderPartShipAndConsume",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrderPartShipAndInvoice"
+    "method": "VATToollServOrderPartShipAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrderPartShipBoth"
+    "method": "VATToollServOrderPartShipBoth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrderPartShipBothMultipleLines"
+    "method": "VATToollServOrderPartShipBothMultipleLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrderPartShipGen"
+    "method": "VATToollServOrderPartShipGen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToollServOrPShAutoInsSetup"
+    "method": "VATToollServOrPShAutoInsSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiceDocPShConvFalse"
+    "method": "VATToolServiceDocPShConvFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiceLineWithZeroOutstandingQty"
+    "method": "VATToolServiceLineWithZeroOutstandingQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiceOrderNoSpaceForNewLine"
+    "method": "VATToolServiceOrderNoSpaceForNewLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiceOrderReserve"
+    "method": "VATToolServiceOrderReserve",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiLnDimensions"
+    "method": "VATToolServiLnDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServInvoiceForShipment"
+    "method": "VATToolServInvoiceForShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServiOrderPartShpInvoiceAndConsume"
+    "method": "VATToolServiOrderPartShpInvoiceAndConsume",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderFullyShip"
+    "method": "VATToolServOrderFullyShip",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderItemTracking"
+    "method": "VATToolServOrderItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderMultipleLinesUpdateFirst"
+    "method": "VATToolServOrderMultipleLinesUpdateFirst",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderMultipleLinesUpdateSecond"
+    "method": "VATToolServOrderMultipleLinesUpdateSecond",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderPartShipVAT"
+    "method": "VATToolServOrderPartShipVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134053,
     "codeunitName": "ERM VAT Tool - Serv. Doc",
-    "method": "VATToolServOrderPartShpVATAmt"
+    "method": "VATToolServOrderPartShpVATAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134058,
     "codeunitName": "ERM VAT Report Reopen Release",
-    "method": "TestReopen"
+    "method": "TestReopen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134058,
     "codeunitName": "ERM VAT Report Reopen Release",
-    "method": "TestReopenNotAllowed"
+    "method": "TestReopenNotAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestCustomerCountryCodeChangeCausesVATValidation"
+    "method": "TestCustomerCountryCodeChangeCausesVATValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestDeletingEntityDeletesVATRegistrationLogEntries"
+    "method": "TestDeletingEntityDeletesVATRegistrationLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestInvalidVATRegistrationNo"
+    "method": "TestInvalidVATRegistrationNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestLaunchingVatRegistrationLogContact"
+    "method": "TestLaunchingVatRegistrationLogContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestLaunchingVatRegistrationLogCustomer"
+    "method": "TestLaunchingVatRegistrationLogCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestLaunchingVatRegistrationLogCustomerCreatedFromContact"
+    "method": "TestLaunchingVatRegistrationLogCustomerCreatedFromContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestLaunchingVatRegistrationLogVendor"
+    "method": "TestLaunchingVatRegistrationLogVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestLaunchingVatRegistrationLogVendorCreatedFromContact"
+    "method": "TestLaunchingVatRegistrationLogVendorCreatedFromContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestMaliciousResponseWithEmptyResponseFile"
+    "method": "TestMaliciousResponseWithEmptyResponseFile",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestMaliciousResponseWithHugeNameAndAddress"
+    "method": "TestMaliciousResponseWithHugeNameAndAddress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestMaliciousResponseWithManyTags"
+    "method": "TestMaliciousResponseWithManyTags",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestValidVATRegistrationNo"
+    "method": "TestValidVATRegistrationNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestVATRegistrationLogEntryCreation"
+    "method": "TestVATRegistrationLogEntryCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134060,
     "codeunitName": "ERM VAT Reg. No Validity Check",
-    "method": "TestVendorCountryCodeChangeCausesVATValidation"
+    "method": "TestVendorCountryCodeChangeCausesVATValidation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134061,
     "codeunitName": "ERM VAT Tool - UT",
-    "method": "ShowSalesCrMemoVATRateChangeLogEntries"
+    "method": "ShowSalesCrMemoVATRateChangeLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134061,
     "codeunitName": "ERM VAT Tool - UT",
-    "method": "ShowSalesInvoiceVATRateChangeLogEntries"
+    "method": "ShowSalesInvoiceVATRateChangeLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134061,
     "codeunitName": "ERM VAT Tool - UT",
-    "method": "ShowSalesLineVATRateChangeLogEntries"
+    "method": "ShowSalesLineVATRateChangeLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134061,
     "codeunitName": "ERM VAT Tool - UT",
-    "method": "ShowSalesOrderVATRateChangeLogEntries"
+    "method": "ShowSalesOrderVATRateChangeLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134061,
     "codeunitName": "ERM VAT Tool - UT",
-    "method": "ShowSalesQuoteVATRateChangeLogEntries"
+    "method": "ShowSalesQuoteVATRateChangeLogEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134090,
@@ -2497,17 +2991,20 @@
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "PurchPmtDiscountWithVATUnapply"
+    "method": "PurchPmtDiscountWithVATUnapply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "SalesCreditMemoWithVAT"
+    "method": "SalesCreditMemoWithVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "SalesInvoiceWithVAT"
+    "method": "SalesInvoiceWithVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134090,
@@ -2517,52 +3014,62 @@
   {
     "codeunitId": 134090,
     "codeunitName": "ERM Pmt Disc And VAT Cust/Vend",
-    "method": "SalesPmtDiscountWithVATUnapply"
+    "method": "SalesPmtDiscountWithVATUnapply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134096,
     "codeunitName": "ERM VAT Return",
-    "method": "TestVATReturnSuggestLines"
+    "method": "TestVATReturnSuggestLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134096,
     "codeunitName": "ERM VAT Return",
-    "method": "TestVATReturnSuggestLinesUpdateLines"
+    "method": "TestVATReturnSuggestLinesUpdateLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134096,
     "codeunitName": "ERM VAT Return",
-    "method": "VATReportSetupAutoUpdatePeriodUI"
+    "method": "VATReportSetupAutoUpdatePeriodUI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134125,
     "codeunitName": "ERM Reversal Change VAT Amount",
-    "method": "VATDifferenceWithPurchase"
+    "method": "VATDifferenceWithPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134125,
     "codeunitName": "ERM Reversal Change VAT Amount",
-    "method": "VATDifferenceWithSale"
+    "method": "VATDifferenceWithSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134125,
     "codeunitName": "ERM Reversal Change VAT Amount",
-    "method": "VATWithNegativeAmount"
+    "method": "VATWithNegativeAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134125,
     "codeunitName": "ERM Reversal Change VAT Amount",
-    "method": "VATWithPositiveAmount"
+    "method": "VATWithPositiveAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134126,
     "codeunitName": "ERM Reversal VAT Entries",
-    "method": "ReversalWithNormalVAT"
+    "method": "ReversalWithNormalVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134126,
     "codeunitName": "ERM Reversal VAT Entries",
-    "method": "ReversalWithReverseChargeVAT"
+    "method": "ReversalWithReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134126,
@@ -2572,506 +3079,607 @@
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "CalcVATSettlementAndVATEntry"
+    "method": "CalcVATSettlementAndVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostNotSetOnPurchaseDocReverseChargeVAT"
+    "method": "RunCalcPostVATSttlmtWithPostNotSetOnPurchaseDocReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostNotSetOnSalesDocNormalVAT"
+    "method": "RunCalcPostVATSttlmtWithPostNotSetOnSalesDocNormalVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostNotSetOnSalesDocReverseChargeVAT"
+    "method": "RunCalcPostVATSttlmtWithPostNotSetOnSalesDocReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostSetOnPurchaseDocReverseChargeVAT"
+    "method": "RunCalcPostVATSttlmtWithPostSetOnPurchaseDocReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocNormalVAT"
+    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocNormalVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocReverseChargeVAT"
+    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134130,
     "codeunitName": "ERM Reverse And VAT Settlement",
-    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocReverseChargeVATInconsitencies"
+    "method": "RunCalcPostVATSttlmtWithPostSetOnSalesDocReverseChargeVATInconsitencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "BlankVATRegNoReplacedWithNonBlankFromAltCustVATReg"
+    "method": "BlankVATRegNoReplacedWithNonBlankFromAltCustVATReg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeBillToCustomerAndRevertBack"
+    "method": "ChangeBillToCustomerAndRevertBack",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeBillToCustomerWhenBillToVATCalc"
+    "method": "ChangeBillToCustomerWhenBillToVATCalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeBillToCustomerWhenSellToVATCalc"
+    "method": "ChangeBillToCustomerWhenSellToVATCalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeCustomerAfterShipToAddressConnectedToAlternativeCustVATSetup"
+    "method": "ChangeCustomerAfterShipToAddressConnectedToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeShipToAddressNoConnectionToAlternativeCustVATSetup"
+    "method": "ChangeShipToAddressNoConnectionToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeShipToCountryCodeConnectionToAlternativeCustVATSetup"
+    "method": "ChangeShipToCountryCodeConnectionToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeVATCountryCodeConnectionToAlternativeCustVATSetup"
+    "method": "ChangeVATCountryCodeConnectionToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ChangeVATCountryCodeNoConnectionToAlternativeCustVATSetup"
+    "method": "ChangeVATCountryCodeNoConnectionToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ClearShipToAddressConnectedToAlternativeCustVATSetup"
+    "method": "ClearShipToAddressConnectedToAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ClearShipToAddressConnectedToAlternativeCustVATSetupSellToCustomer"
+    "method": "ClearShipToAddressConnectedToAlternativeCustVATSetupSellToCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "NoAltCustVATRegConfWhenSetHideValidationDialog"
+    "method": "NoAltCustVATRegConfWhenSetHideValidationDialog",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ShipToCodeConnectionAltCustVATSetupOfBillToCustomer"
+    "method": "ShipToCodeConnectionAltCustVATSetupOfBillToCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetup"
+    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetupConfirmed"
+    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetupConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetupNotConfirmed"
+    "method": "ShipToCountryCodeEqualsVATCountryCodeOfAlternativeCustVATSetupNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "SingleConfirmationWhenChangeShipToCodeWithAltCustVATRegInDocWithLine"
+    "method": "SingleConfirmationWhenChangeShipToCodeWithAltCustVATRegInDocWithLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "SingleConfirmationWhenRevertShipToCodeWithAltCustVATRegInDocWithLine"
+    "method": "SingleConfirmationWhenRevertShipToCodeWithAltCustVATRegInDocWithLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134237,
     "codeunitName": "Alt. Cust. VAT. Doc. Tests",
-    "method": "VATRegNoNotCopiedToCustFromSalesHeaderWhenBlankAndFromAltCustVATReg"
+    "method": "VATRegNoNotCopiedToCustFromSalesHeaderWhenBlankAndFromAltCustVATReg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134240,
     "codeunitName": "Alt. Cust VAT Reg. Check Tests",
-    "method": "ChangeVATCountryRegionCodeBackFromConnectedToAltCustVATRegWhenPrepayment"
+    "method": "ChangeVATCountryRegionCodeBackFromConnectedToAltCustVATRegWhenPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134240,
     "codeunitName": "Alt. Cust VAT Reg. Check Tests",
-    "method": "ChangeVATCountryRegionCodeBackPartialPosting"
+    "method": "ChangeVATCountryRegionCodeBackPartialPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134240,
     "codeunitName": "Alt. Cust VAT Reg. Check Tests",
-    "method": "ChangeVATCountryRegionCodeConnectedToAltCustVATRegWhenPrepayment"
+    "method": "ChangeVATCountryRegionCodeConnectedToAltCustVATRegWhenPrepayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134240,
     "codeunitName": "Alt. Cust VAT Reg. Check Tests",
-    "method": "ChangeVATCountryRegionCodePartialPosting"
+    "method": "ChangeVATCountryRegionCodePartialPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134282,
     "codeunitName": "Non-Deductible UT",
-    "method": "CheckVATEntryNonDeductibleVATPurchaseInvoicePosting"
+    "method": "CheckVATEntryNonDeductibleVATPurchaseInvoicePosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134282,
     "codeunitName": "Non-Deductible UT",
-    "method": "NonDeductibleVATWithItemCostNotAppliedToSales"
+    "method": "NonDeductibleVATWithItemCostNotAppliedToSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "CostAmountInValueEntryForItemChargeAssignedByGetReceiptLines"
+    "method": "CostAmountInValueEntryForItemChargeAssignedByGetReceiptLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "CostAmountInValueEntryHavingItemChargeNoIncludesNonDeductibleVATAmount"
+    "method": "CostAmountInValueEntryHavingItemChargeNoIncludesNonDeductibleVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "HundredPctPurchInvWithCurrencyAndRounding"
+    "method": "HundredPctPurchInvWithCurrencyAndRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "NormalVATNonDeductibleAmountsAfterPostingPurchInvEndToEnd"
+    "method": "NormalVATNonDeductibleAmountsAfterPostingPurchInvEndToEnd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "PostedEntriesManualChangeOfNonDedVATPct"
+    "method": "PostedEntriesManualChangeOfNonDedVATPct",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "PurchInvoiceWithNonDeductibleVATAndPricesIncludingVAT"
+    "method": "PurchInvoiceWithNonDeductibleVATAndPricesIncludingVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "RevChargeNonDeductibleAmountsAfterPostingPurchInvEndToEnd"
+    "method": "RevChargeNonDeductibleAmountsAfterPostingPurchInvEndToEnd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "ReverseChargeNonDeductibleAmountsAfterPostingPurchaseOrder"
+    "method": "ReverseChargeNonDeductibleAmountsAfterPostingPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "ValueEntryItemChargeIncludesNonDeductibleVATAmountInCostAmount"
+    "method": "ValueEntryItemChargeIncludesNonDeductibleVATAmountInCostAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "VerifyUnitCostOnProjectLedgerEntryForNonDeductibleAmountsAfterPosting"
+    "method": "VerifyUnitCostOnProjectLedgerEntryForNonDeductibleAmountsAfterPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "DeferralNonDedVATRounding"
+    "method": "DeferralNonDedVATRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "DeferralNonDedVATRoundingReverseChargeVAT"
+    "method": "DeferralNonDedVATRoundingReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "JobLedgerEntryAfterPostPurchCrMemoWithNonDeductibleVAT"
+    "method": "JobLedgerEntryAfterPostPurchCrMemoWithNonDeductibleVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDedNormalVATRoundingOnPurchInvWith6LinesAndDimensions"
+    "method": "NonDedNormalVATRoundingOnPurchInvWith6LinesAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDedNormalVATRoundingOnPurchInvWithCustomLinesAndDimensions"
+    "method": "NonDedNormalVATRoundingOnPurchInvWithCustomLinesAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDedRevChrgVATRoundingOnPurchInvWith6LinesAndDimensions"
+    "method": "NonDedRevChrgVATRoundingOnPurchInvWith6LinesAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDedRevChrgVATRoundingOnPurchInvWithCustomLinesAndDimensions"
+    "method": "NonDedRevChrgVATRoundingOnPurchInvWithCustomLinesAndDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDeductibleReverseChargeVATInPurchaseInvoice"
+    "method": "NonDeductibleReverseChargeVATInPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "NonDeductibleVATInPurchaseInvoice"
+    "method": "NonDeductibleVATInPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedFCYPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAcc"
+    "method": "PostedFCYPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAcc"
+    "method": "PostedPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAccReverseChargeVAT"
+    "method": "PostedPurchInvWithDeferralAndDeductibleVATBlankNonDeductibleVATAccReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndDeductibleVATWithNonDeductibleVATAcc"
+    "method": "PostedPurchInvWithDeferralAndDeductibleVATWithNonDeductibleVATAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndDeductibleVATWithNonDeductibleVATAccReverseChargeVAT"
+    "method": "PostedPurchInvWithDeferralAndDeductibleVATWithNonDeductibleVATAccReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndZeroDeductibleVAT"
+    "method": "PostedPurchInvWithDeferralAndZeroDeductibleVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PostedPurchInvWithDeferralAndZeroDeductibleVATReverseChargeVAT"
+    "method": "PostedPurchInvWithDeferralAndZeroDeductibleVATReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "ProjectLedgerEntryShowsCorrectAmountWithNonDeductibleVATWhenPostFromPurchaseInvoice"
+    "method": "ProjectLedgerEntryShowsCorrectAmountWithNonDeductibleVATWhenPostFromPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PurchaseInvoiceNonDeductibleVAT"
+    "method": "PurchaseInvoiceNonDeductibleVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "PurchInvWithNonDedAndDeprUntilFADateBeforeInvDate"
+    "method": "PurchInvWithNonDedAndDeprUntilFADateBeforeInvDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "ReverseChargeVATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount"
+    "method": "ReverseChargeVATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "VATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount"
+    "method": "VATAmtOnAcqAccountWhenZeroDedPctAndBlankNDVATAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "VATAmtOnRevChargeVATAcctWhenZeroDedPctAndBlankNDVATAccount"
+    "method": "VATAmtOnRevChargeVATAcctWhenZeroDedPctAndBlankNDVATAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134284,
     "codeunitName": "Non Ded. VAT Misc.",
-    "method": "VATAmtOnRevChargeVATAcctWhenZeroDedPctAndNDVATAccount"
+    "method": "VATAmtOnRevChargeVATAcctWhenZeroDedPctAndNDVATAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134285,
     "codeunitName": "Non-Deductible VAT Post. Basic",
-    "method": "PurchInvDeductiblePcthundredWithNondeductibleAcc"
+    "method": "PurchInvDeductiblePcthundredWithNondeductibleAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134285,
     "codeunitName": "Non-Deductible VAT Post. Basic",
-    "method": "PurchInvDeductiblePcthundredWithoutNondeductibleAcc"
+    "method": "PurchInvDeductiblePcthundredWithoutNondeductibleAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134285,
     "codeunitName": "Non-Deductible VAT Post. Basic",
-    "method": "PurchInvDeductiblePctRandomWithNondeductibleAcc"
+    "method": "PurchInvDeductiblePctRandomWithNondeductibleAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134285,
     "codeunitName": "Non-Deductible VAT Post. Basic",
-    "method": "PurchInvDeductiblePctRandomWithoutNondeductibleAcc"
+    "method": "PurchInvDeductiblePctRandomWithoutNondeductibleAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134285,
     "codeunitName": "Non-Deductible VAT Post. Basic",
-    "method": "PurchNonDeductibleReverseVAT"
+    "method": "PurchNonDeductibleReverseVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134286,
     "codeunitName": "Non. Ded. VAT Currency",
-    "method": "BasicPurchInvWithACY"
+    "method": "BasicPurchInvWithACY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134286,
     "codeunitName": "Non. Ded. VAT Currency",
-    "method": "PurchInvWithdFCYAndTwoLines"
+    "method": "PurchInvWithdFCYAndTwoLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134287,
     "codeunitName": "Non-Deductible VAT Statistics",
-    "method": "PostingOfPurchInvWithChangedVATAmtAndNonDedVATAmount"
+    "method": "PostingOfPurchInvWithChangedVATAmtAndNonDedVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134287,
     "codeunitName": "Non-Deductible VAT Statistics",
-    "method": "PostingOfPurchInvWithChangedVATAmtAndNonDedVATAmt"
+    "method": "PostingOfPurchInvWithChangedVATAmtAndNonDedVATAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134287,
     "codeunitName": "Non-Deductible VAT Statistics",
-    "method": "PurchaseInvoiceInCurrencyIsPostedWhenChangeVATAmountOnStatisticIfNDVATPctIs100"
+    "method": "PurchaseInvoiceInCurrencyIsPostedWhenChangeVATAmountOnStatisticIfNDVATPctIs100",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134287,
     "codeunitName": "Non-Deductible VAT Statistics",
-    "method": "PurchaseInvoiceInCurrencyIsPostedWhenChangeVATAmtOnStatisticIfNDVATPctIs100"
+    "method": "PurchaseInvoiceInCurrencyIsPostedWhenChangeVATAmtOnStatisticIfNDVATPctIs100",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134289,
     "codeunitName": "Non-Deductible VAT Pmt. Disc.",
-    "method": "NormalVATPurchInvAppliedToPmtAdjustForPmtDisc"
+    "method": "NormalVATPurchInvAppliedToPmtAdjustForPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134289,
     "codeunitName": "Non-Deductible VAT Pmt. Disc.",
-    "method": "ReverseChargeVATPurchInvAppliedToPmtAdjustForPmtDisc"
+    "method": "ReverseChargeVATPurchInvAppliedToPmtAdjustForPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134290,
     "codeunitName": "Non-Deductible VAT Reports",
-    "method": "VATReconciliationReportWithNonDedVAT"
+    "method": "VATReconciliationReportWithNonDedVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134290,
     "codeunitName": "Non-Deductible VAT Reports",
-    "method": "VATSettlementReverseChargeVAT"
+    "method": "VATSettlementReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "BlankSalesLineServiceCharge"
+    "method": "BlankSalesLineServiceCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderPostWithFullPrepmtAndServChargeLine"
+    "method": "PurchaseOrderPostWithFullPrepmtAndServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderPostWithPrepmtAndServChargeLine"
+    "method": "PurchaseOrderPostWithPrepmtAndServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderUpdatePrepmtInServChargeLine"
+    "method": "PurchaseOrderUpdatePrepmtInServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderWithPrepmtCreateLineWithServChargeLine"
+    "method": "PurchaseOrderWithPrepmtCreateLineWithServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderWithPrepmtResetPrepmtInServiceChargeLine"
+    "method": "PurchaseOrderWithPrepmtResetPrepmtInServiceChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderWithServChargeChangedCannotBeUpdatedWhenPrepmtPosted"
+    "method": "PurchaseOrderWithServChargeChangedCannotBeUpdatedWhenPrepmtPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchaseOrderWithServChargeIsUpdatedWhenPrepmtPosted"
+    "method": "PurchaseOrderWithServChargeIsUpdatedWhenPrepmtPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "PurchCMGLEntryVATServiceCharge"
+    "method": "PurchCMGLEntryVATServiceCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderGLVATServiceCharge"
+    "method": "SalesOrderGLVATServiceCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderPostWithFullPrepmtAndServChargeLine"
+    "method": "SalesOrderPostWithFullPrepmtAndServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderPostWithPrepmtAndServChargeLine"
+    "method": "SalesOrderPostWithPrepmtAndServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderUpdatePrepmtInServChargeLine"
+    "method": "SalesOrderUpdatePrepmtInServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderVATServiceCharge"
+    "method": "SalesOrderVATServiceCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderWithPrepmtCreateLineWithServChargeLine"
+    "method": "SalesOrderWithPrepmtCreateLineWithServChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderWithPrepmtResetPrepmtInServiceChargeLine"
+    "method": "SalesOrderWithPrepmtResetPrepmtInServiceChargeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderWithServChargeChangedCannotBeUpdatedWhenPrepmtPosted"
+    "method": "SalesOrderWithServChargeChangedCannotBeUpdatedWhenPrepmtPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134908,
     "codeunitName": "ERM VAT Serv. Charge",
-    "method": "SalesOrderWithServChargeIsUpdatedWhenPrepmtPosted"
+    "method": "SalesOrderWithServChargeIsUpdatedWhenPrepmtPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "PurchCrMemoNonDedVATWithPositiveAndNegativeLines"
+    "method": "PurchCrMemoNonDedVATWithPositiveAndNegativeLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134283,
     "codeunitName": "Non-Deductible Purch. Posting",
-    "method": "DeductibleVATBaseNotZeroedWhenNonDedVATPctIsZero"
+    "method": "DeductibleVATBaseNotZeroedWhenNonDedVATPctIsZero",
+    "scope": "BCApps"
   }
 ]

@@ -16,6 +16,7 @@ using Microsoft.Foundation.UOM;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Agents;
+using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.Security.User;
 using System.Utilities;
@@ -35,6 +36,7 @@ codeunit 148300 "Library - Expense"
         AttachmentRetrievalFailureEnabled: Boolean;
         CorpCardDraftFailureEnabled: Boolean;
         CorpCardDraftFailedErr: Label 'Corporate card draft creation failed after inserting the expense.', Locked = true;
+        OnePixelPngBase64Lbl: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=', Locked = true;
 
     internal procedure SetCorpCardDraftFailureEnabled(Enabled: Boolean)
     begin
@@ -58,6 +60,44 @@ codeunit 148300 "Library - Expense"
     begin
         if AttachmentRetrievalFailureEnabled then
             Error(AttachmentRetrievalFailedErr);
+    end;
+
+    /// <summary>
+    /// Creates a trip date-time for a date and time in UTC, the time zone of a trip with a blank time zone.
+    /// Unlike CreateDateTime, the result doesn't depend on the time zone of the session that runs the test.
+    /// </summary>
+    internal procedure CreateTripDateTime(TripDate: Date; TripTime: Time): DateTime
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+    begin
+        exit(ExpenseTripTimeZone.CreateUtcDateTime(TripDate, TripTime, ''));
+    end;
+
+    /// <summary>
+    /// Gets the date of a trip date-time in UTC, the time zone of a trip with a blank time zone.
+    /// Unlike DT2Date, the result doesn't depend on the time zone of the session that runs the test.
+    /// </summary>
+    internal procedure GetTripDate(TripDateTime: DateTime): Date
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+    begin
+        exit(ExpenseTripTimeZone.GetLocalDate(TripDateTime, ''));
+    end;
+
+    /// <summary>
+    /// Sets the time zone in the settings of the current user.
+    /// </summary>
+    internal procedure SetCurrentUserTimeZone(TimeZoneId: Text[180])
+    var
+        UserPersonalization: Record "User Personalization";
+    begin
+        if not UserPersonalization.Get(UserSecurityId()) then begin
+            UserPersonalization.Init();
+            UserPersonalization."User SID" := UserSecurityId();
+            UserPersonalization.Insert();
+        end;
+        UserPersonalization."Time Zone" := TimeZoneId;
+        UserPersonalization.Modify();
     end;
 
     /// <summary>
@@ -344,7 +384,7 @@ codeunit 148300 "Library - Expense"
         CorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := CorpCardProvider.Code;
         CorpCard."Expense User No." := ExpenseUserNo;
-        CorpCard."Masked Card No." := '**** 1234';
+        CorpCard."Masked Card No." := '1234';
         CorpCard.Insert(true);
         exit(CorpCard."Card Id");
     end;
@@ -919,5 +959,16 @@ codeunit 148300 "Library - Expense"
         LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
         ExpenseAgentSetup.Validate("Default VAT Bus. Posting Group", VATBusinessPostingGroup.Code);
         ExpenseAgentSetup.Modify(true);
+    end;
+
+    internal procedure CreateTempBLOBWithImageOfType(var TempBlob: Codeunit "Temp Blob"; ImageFormat: Enum "Image Format")
+    var
+        Image: Codeunit Image;
+        OutStream: OutStream;
+    begin
+        Image.FromBase64(OnePixelPngBase64Lbl);
+        Image.SetFormat(ImageFormat);
+        TempBlob.CreateOutStream(OutStream);
+        Image.Save(OutStream);
     end;
 }

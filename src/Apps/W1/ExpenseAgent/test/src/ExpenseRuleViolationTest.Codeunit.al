@@ -420,6 +420,42 @@ codeunit 148312 "Expense Rule Violation Test"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
+    procedure ExpenseValidationAllowsMissingReceiptNoBelowCategoryLimit()
+    var
+        Expense: Record Expense;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // [SCENARIO] A missing receipt number is allowed below the category limit when receipt numbers are mandatory but no receipt is allowed.
+        Initialize();
+
+        // [GIVEN] Receipt numbers are mandatory and expenses without receipts are allowed.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Receipt No. Mandatory", true);
+        ExpenseAgentSetup.Validate("Allow No Receipt", true);
+        ExpenseAgentSetup.Modify(true);
+
+        // [GIVEN] An expense without a receipt number has an amount below its category's no-receipt limit.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", "Expense Detail Needed"::" ");
+        ExpenseCategory.Validate("Amount Limit for No Receipt", 100);
+        ExpenseCategory.Modify(true);
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 99);
+        Expense.Validate("Expense Ext. Doc. No.", '');
+        Expense.Modify(true);
+
+        // [WHEN] The expense is validated against rules.
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+
+        // [THEN] A receipt is not needed and no rule violation is created.
+        Assert.AreEqual(Expense."No Receipt Type"::"Receipt not needed", Expense."No Receipt Type", 'A receipt should not be needed below the category limit.');
+        VerifyNoExpenseRuleViolation(Expense."No.");
+    end;
+
+    [Test]
     procedure ExpenseReportLineValidationWithMissingEmployeePostingGroupCreatesRuleViolation()
     var
         ExpenseUser: Record "Expense User";
@@ -883,5 +919,11 @@ codeunit 148312 "Expense Rule Violation Test"
         ExpenseReportRuleViolation.SetRange("Expense Report No.", ReportNo);
         ExpenseReportRuleViolation.SetRange("Report Line No.", ReportLineNo);
         Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
     end;
 }

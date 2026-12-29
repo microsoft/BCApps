@@ -2,697 +2,836 @@
   {
     "codeunitId": 137025,
     "codeunitName": "SCM Purchase Correct Invoice",
-    "method": "CancelPurchaseInvoiceCreatedViaGetReceiptLinesWithItemTracking"
+    "method": "CancelPurchaseInvoiceCreatedViaGetReceiptLinesWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137025,
     "codeunitName": "SCM Purchase Correct Invoice",
-    "method": "CancelPurchaseInvoiceFromOrderWithItemTracking"
+    "method": "CancelPurchaseInvoiceFromOrderWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137025,
     "codeunitName": "SCM Purchase Correct Invoice",
-    "method": "NegativeLineWithTrackingCopiedToCorrCrMemo"
+    "method": "NegativeLineWithTrackingCopiedToCorrCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137025,
     "codeunitName": "SCM Purchase Correct Invoice",
-    "method": "NegativeLineWithTrackingCopiedWithExactCostRevMandatory"
+    "method": "NegativeLineWithTrackingCopiedWithExactCostRevMandatory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137035,
     "codeunitName": "SCM PS Bugs-I",
-    "method": "NoDateConflictWarningTrackedNotReservedPurchaseOrder"
+    "method": "NoDateConflictWarningTrackedNotReservedPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "InvPutAwayIsPostedFromTransferOrderHavingLotAndSerialTracking"
+    "method": "InvPutAwayIsPostedFromTransferOrderHavingLotAndSerialTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "TransferOrderSubpageUpdatedAfterReceiptDateUpdatedOnHeader"
+    "method": "TransferOrderSubpageUpdatedAfterReceiptDateUpdatedOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "TransferOrderSubpageUpdatedAfterShipmentDateUpdatedOnHeader"
+    "method": "TransferOrderSubpageUpdatedAfterShipmentDateUpdatedOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137045,
     "codeunitName": "SCM Bugfixes",
-    "method": "VendorNoValidationDoesNotChangeLocationInSystemCreatedReqLine"
+    "method": "VendorNoValidationDoesNotChangeLocationInSystemCreatedReqLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "CopyDocumentDoesNotCopyItemTrackingFromPostedPurchaseInvoiceToBlanketOrder"
+    "method": "CopyDocumentDoesNotCopyItemTrackingFromPostedPurchaseInvoiceToBlanketOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "CopyDocumentDoesNotCopyItemTrackingFromPostedPurchaseInvoiceToQuote"
+    "method": "CopyDocumentDoesNotCopyItemTrackingFromPostedPurchaseInvoiceToQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "ItemEntryCostWithItemChargesRevertedByCrMemoCopiedFromPurchInvoice"
+    "method": "ItemEntryCostWithItemChargesRevertedByCrMemoCopiedFromPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "ItemEntryCostWithItemChargesRevertedByCrMemoCopiedFromSalesInvoice"
+    "method": "ItemEntryCostWithItemChargesRevertedByCrMemoCopiedFromSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "OnePartiallyInvoicedPurchLineWithTrackingAndChargeAssignment"
+    "method": "OnePartiallyInvoicedPurchLineWithTrackingAndChargeAssignment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "TransferOrderWithDifferentExpirationDateAndLotNo"
+    "method": "TransferOrderWithDifferentExpirationDateAndLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "TransferOrderWithDifferentUOM"
+    "method": "TransferOrderWithDifferentUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "TransferOrderWithSameExpirationDateAndLotNo"
+    "method": "TransferOrderWithSameExpirationDateAndLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137068,
     "codeunitName": "SCM Inventory Orders-II",
-    "method": "TwoPartiallyInvoicedPurchLinesWithTrackingAndChargeAssignment"
+    "method": "TwoPartiallyInvoicedPurchLinesWithTrackingAndChargeAssignment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ApplyToEntryOnPurchRetOrderWithReverseDocument"
+    "method": "ApplyToEntryOnPurchRetOrderWithReverseDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ConfirmOnDeletePurchaseOrderWithTrackedLine"
+    "method": "ConfirmOnDeletePurchaseOrderWithTrackedLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "InvoicingPartiallyReceivedPurchaseWithQtyToInvoiceMismatch"
+    "method": "InvoicingPartiallyReceivedPurchaseWithQtyToInvoiceMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ItemTrackingLinesInGetPostedShptLinesDoesNotResetFilters"
+    "method": "ItemTrackingLinesInGetPostedShptLinesDoesNotResetFilters",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ItemTrackingLinesInGetPostedShptLinesShowsCorrectTrackingLines"
+    "method": "ItemTrackingLinesInGetPostedShptLinesShowsCorrectTrackingLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "LineShouldNotBeDeletedWhenModifyLotNoInItemTracking"
+    "method": "LineShouldNotBeDeletedWhenModifyLotNoInItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "LotOnPurchaseReturnOrderWithReverseDocument"
+    "method": "LotOnPurchaseReturnOrderWithReverseDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PartialPurchaseInvoiceFailsQtyToInvoiceInPurchLineLessThanItemTrackingLine"
+    "method": "PartialPurchaseInvoiceFailsQtyToInvoiceInPurchLineLessThanItemTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PartialPurchaseInvoiceSucceedsQtyToInvoiceInPurchLineEqualsItemTrackingLine"
+    "method": "PartialPurchaseInvoiceSucceedsQtyToInvoiceInPurchLineEqualsItemTrackingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PostInventoryCostAfterPostingPurchaseReturnOrder"
+    "method": "PostInventoryCostAfterPostingPurchaseReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PostPurchaseOrderWithStandardCostItemUsingLot"
+    "method": "PostPurchaseOrderWithStandardCostItemUsingLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PostPurchaseReturnOrderWithReverseDocument"
+    "method": "PostPurchaseReturnOrderWithReverseDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceCheckItemTrackingLines"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceCheckItemTrackingLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceEqFullQty"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceEqFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceEqQtyReceived"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceEqQtyReceived",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceLessQtyReceived"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceLessQtyReceived",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceLittleLessFullQty"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceLittleLessFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceMuchLessFullQty"
+    "method": "PurchOrderWithLotTrackingAndPartialQtyReceiveAndInvoiceQtyToInvoiceMuchLessFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "QtyToInvoiceMismatchNotAllowedInCaseOfLotNoUncertainty"
+    "method": "QtyToInvoiceMismatchNotAllowedInCaseOfLotNoUncertainty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "QtyToInvoicePermittedMismatchBetweenPurchaseLineAndTrackingForMultipleLots"
+    "method": "QtyToInvoicePermittedMismatchBetweenPurchaseLineAndTrackingForMultipleLots",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "QtyToInvoicePermittedMismatchBetweenPurchaseLineAndTrackingForSingleLot"
+    "method": "QtyToInvoicePermittedMismatchBetweenPurchaseLineAndTrackingForSingleLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ReceivingAndInvoicingNewPurchaseWithQtyToInvoiceMismatch"
+    "method": "ReceivingAndInvoicingNewPurchaseWithQtyToInvoiceMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ReceivingAndInvoicingPartiallyReceivedPurchaseWithQtyToInvoiceMismatch"
+    "method": "ReceivingAndInvoicingPartiallyReceivedPurchaseWithQtyToInvoiceMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "ReceivingAndInvoicingPartiallyShippedSalesWithQtyToInvoiceMismatch"
+    "method": "ReceivingAndInvoicingPartiallyShippedSalesWithQtyToInvoiceMismatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceCheckItemTrackingLines"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceCheckItemTrackingLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceEqFullQty"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceEqFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceEqQtyShipped"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceEqQtyShipped",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceLessQtyShipped"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceLessQtyShipped",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceLittleLessFullQty"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceLittleLessFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceMuchLessFullQty"
+    "method": "SalesOrderWithLotTrackingAndPartialQtyShipAndInvoiceQtyToInvoiceMuchLessFullQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "UndoPurchaseReceiptWithAndWithoutLotItemTracking"
+    "method": "UndoPurchaseReceiptWithAndWithoutLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137158,
     "codeunitName": "SCM Orders V",
-    "method": "UndoPurchaseReceiptWithDimensionAndJobNo"
+    "method": "UndoPurchaseReceiptWithDimensionAndJobNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137163,
     "codeunitName": "SCM Orders VI",
-    "method": "PostPurchaseOrderWithDifferentQuantityToInvoiceError"
+    "method": "PostPurchaseOrderWithDifferentQuantityToInvoiceError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137163,
     "codeunitName": "SCM Orders VI",
-    "method": "PurchaseLineDiscountStartingDateAfterEndingDateError"
+    "method": "PurchaseLineDiscountStartingDateAfterEndingDateError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137163,
     "codeunitName": "SCM Orders VI",
-    "method": "PurchaseLineExpectedReceiptDateUpdatedIfDateSetEarlierOnHeader"
+    "method": "PurchaseLineExpectedReceiptDateUpdatedIfDateSetEarlierOnHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137163,
     "codeunitName": "SCM Orders VI",
-    "method": "PurchasePriceStartingDateAfterEndingDateError"
+    "method": "PurchasePriceStartingDateAfterEndingDateError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137212,
     "codeunitName": "SCM Copy Document Mgt.",
-    "method": "CopyPurchOrderWithTrackingAndNoRemainingQuantity"
+    "method": "CopyPurchOrderWithTrackingAndNoRemainingQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "AvailabilityErrorOnLotlNoInformationCard"
+    "method": "AvailabilityErrorOnLotlNoInformationCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "CopyInfoOnLotlNoInformationCard"
+    "method": "CopyInfoOnLotlNoInformationCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "CopyInfoOnLotlNoInformationCardError"
+    "method": "CopyInfoOnLotlNoInformationCardError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "CopyInfoOnSerialNoInformationCard"
+    "method": "CopyInfoOnSerialNoInformationCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "InventoryOnLotNoInformation"
+    "method": "InventoryOnLotNoInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemReclassJournalPostingError"
+    "method": "ItemReclassJournalPostingError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemReclassJournalWithExistingItemTrackingError"
+    "method": "ItemReclassJournalWithExistingItemTrackingError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemReclassJournalWithExistingLotNoError"
+    "method": "ItemReclassJournalWithExistingLotNoError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemTrackingLineErrorWithUpdatedQuantity"
+    "method": "ItemTrackingLineErrorWithUpdatedQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemTrackingLinesNegativeQuantityBaseError"
+    "method": "ItemTrackingLinesNegativeQuantityBaseError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemTrackingLinesQuantityHandleBaseError"
+    "method": "ItemTrackingLinesQuantityHandleBaseError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemTrackingOnItemReclassJournal"
+    "method": "ItemTrackingOnItemReclassJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ItemTrackingUsingLotOnItemReclassJournal"
+    "method": "ItemTrackingUsingLotOnItemReclassJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "LotNoInformationErrorWithBlockedTrue"
+    "method": "LotNoInformationErrorWithBlockedTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "LotNoInformationUsingCopyInfo"
+    "method": "LotNoInformationUsingCopyInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "NewExpirationDateError"
+    "method": "NewExpirationDateError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "PostItemReclassJournalAssignItemTracking"
+    "method": "PostItemReclassJournalAssignItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "PostItemReclassJournalWithItemTracking"
+    "method": "PostItemReclassJournalWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "PostItemReclassJournalWithLotNo"
+    "method": "PostItemReclassJournalWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "ReclassJournalWithItemTrackingError"
+    "method": "ReclassJournalWithItemTrackingError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137275,
     "codeunitName": "SCM Inventory Journals",
-    "method": "SerialAndLotNoOnItemTrackingComment"
+    "method": "SerialAndLotNoOnItemTrackingComment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137280,
     "codeunitName": "SCM Inventory Basic",
-    "method": "PurchaseCreditMemoWithLotNo"
+    "method": "PurchaseCreditMemoWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137280,
     "codeunitName": "SCM Inventory Basic",
-    "method": "PurchaseCreditMemoWithSerialNo"
+    "method": "PurchaseCreditMemoWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "CreatePickFromPickWorksheetWithIT"
+    "method": "CreatePickFromPickWorksheetWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "CreateWhseRcptAndCalcPhysInvWithIT"
+    "method": "CreateWhseRcptAndCalcPhysInvWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "ErrorOnWhseRegisterForExceededQuantitytWithIT"
+    "method": "ErrorOnWhseRegisterForExceededQuantitytWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "InvPickAfterPurchaseReceipt"
+    "method": "InvPickAfterPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "PickCreationMessageFromWhseShipment"
+    "method": "PickCreationMessageFromWhseShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "RegisterAndPostWhseShipmentWithIT"
+    "method": "RegisterAndPostWhseShipmentWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "RegisterWhseMovemenErrortWithoutIT"
+    "method": "RegisterWhseMovemenErrortWithoutIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "RegisterWhseMovementWithIT"
+    "method": "RegisterWhseMovementWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "ShowWarehouseShipementFromPickWorksheet"
+    "method": "ShowWarehouseShipementFromPickWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "SuggestItemForAdjustmentBin"
+    "method": "SuggestItemForAdjustmentBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "WarehousePickWithIT"
+    "method": "WarehousePickWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137294,
     "codeunitName": "SCM Inventory Miscellaneous II",
-    "method": "WhseShipmentAfterPickCreatedFromPickWkshtWithIT"
+    "method": "WhseShipmentAfterPickCreatedFromPickWkshtWithIT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CancelReservationFromBoundPurchaseOrder"
+    "method": "CancelReservationFromBoundPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CancelReservationFromBoundPurchaseOrderWithNegativeQuantity"
+    "method": "CancelReservationFromBoundPurchaseOrderWithNegativeQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CancelReservationFromBoundReturnPurchaseOrder"
+    "method": "CancelReservationFromBoundReturnPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreatePurchReturnOrderByCopyDocumentWithSerialNo"
+    "method": "CreatePurchReturnOrderByCopyDocumentWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreatePurchReturnOrderByGetPostedDocToReverseWithLotNo"
+    "method": "CreatePurchReturnOrderByGetPostedDocToReverseWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreatePurchReturnOrderByManuallyWithLotNo"
+    "method": "CreatePurchReturnOrderByManuallyWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreateSalesReturnOrderApplFromPostedInvoiceByCopyDocWithSerialNo"
+    "method": "CreateSalesReturnOrderApplFromPostedInvoiceByCopyDocWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreateSalesReturnOrderApplFromPostedInvoiceByGetPostedDocToRevWithLotNo"
+    "method": "CreateSalesReturnOrderApplFromPostedInvoiceByGetPostedDocToRevWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreateSalesReturnOrderApplFromPostedShptByGetPostedDocToRevWithSerialNo"
+    "method": "CreateSalesReturnOrderApplFromPostedShptByGetPostedDocToRevWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreateSalesReturnOrderByCopyDocumentWithSerialNo"
+    "method": "CreateSalesReturnOrderByCopyDocumentWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137295,
     "codeunitName": "SCM Inventory Misc. III",
-    "method": "CreateSalesReturnOrderByManuallyWithLotNo"
+    "method": "CreateSalesReturnOrderByManuallyWithLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "ItemExpirationAfterPostingPurchaseOrder"
+    "method": "ItemExpirationAfterPostingPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "PhysicalInventoryListReportForTrackingAndQuantity"
+    "method": "PhysicalInventoryListReportForTrackingAndQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "PhysicalInventoryListReportWithLocationAndBin"
+    "method": "PhysicalInventoryListReportWithLocationAndBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "PhysicalInventoryListReportWithMultipleBatches"
+    "method": "PhysicalInventoryListReportWithMultipleBatches",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "PhysicalInventoryListReportWithShowTrackingAndShowQuantityAsFalse"
+    "method": "PhysicalInventoryListReportWithShowTrackingAndShowQuantityAsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "PhysicalInventoryListReportWithWhseLocation"
+    "method": "PhysicalInventoryListReportWithWhseLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "WhsePhysInventoryListReportShowTrackingAsFalse"
+    "method": "WhsePhysInventoryListReportShowTrackingAsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "WhsePhysInventoryListReportShowTrackingAsTrue"
+    "method": "WhsePhysInventoryListReportShowTrackingAsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
     "codeunitName": "SCM Inventory Reports - III",
-    "method": "WhsePhysInventoryListReportWithNonWarehouseTracking"
+    "method": "WhsePhysInventoryListReportWithNonWarehouseTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137351,
     "codeunitName": "SCM Inventory Reports - IV",
-    "method": "PhysicalInventoryJournalWithSerialNo"
+    "method": "PhysicalInventoryJournalWithSerialNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemExpirationQuantityReportWithMultipleLocation"
+    "method": "ItemExpirationQuantityReportWithMultipleLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemExpirationQuantityReportWithSameLocation"
+    "method": "ItemExpirationQuantityReportWithSameLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPstdSalesShpt"
+    "method": "ItemTrackingAppendixReportPstdSalesShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPurchCrMemo"
+    "method": "ItemTrackingAppendixReportPurchCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPurchInv"
+    "method": "ItemTrackingAppendixReportPurchInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPurchOrder"
+    "method": "ItemTrackingAppendixReportPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPurchQuote"
+    "method": "ItemTrackingAppendixReportPurchQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportPurchRetOrder"
+    "method": "ItemTrackingAppendixReportPurchRetOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportSalesCrMemo"
+    "method": "ItemTrackingAppendixReportSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportSalesInv"
+    "method": "ItemTrackingAppendixReportSalesInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportSalesOrder"
+    "method": "ItemTrackingAppendixReportSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportSalesQuote"
+    "method": "ItemTrackingAppendixReportSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "ItemTrackingAppendixReportSalesRetOrder"
+    "method": "ItemTrackingAppendixReportSalesRetOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithDiffLocShowQtyAsFalse"
+    "method": "PhysInvListRptWithDiffLocShowQtyAsFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithDiffLocShowTrackingAndQtyAsTrue"
+    "method": "PhysInvListRptWithDiffLocShowTrackingAndQtyAsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithItemNotOnInv"
+    "method": "PhysInvListRptWithItemNotOnInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithLocAndBin"
+    "method": "PhysInvListRptWithLocAndBin",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithLocAndBinShowTrackingAsTrue"
+    "method": "PhysInvListRptWithLocAndBinShowTrackingAsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithNoWarehouseTracking"
+    "method": "PhysInvListRptWithNoWarehouseTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithShowQtyAsTrue"
+    "method": "PhysInvListRptWithShowQtyAsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137352,
     "codeunitName": "SCM Inventory Reports - V",
-    "method": "PhysInvListRptWithShowTrackingAsTrue"
+    "method": "PhysInvListRptWithShowTrackingAsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "FiveThousandSerialNos"
+    "method": "FiveThousandSerialNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "FiveThousandSerialNosWLot"
+    "method": "FiveThousandSerialNosWLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "RegisteringPutAwayWithMultipleSerialNos"
+    "method": "RegisteringPutAwayWithMultipleSerialNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "TenThousandSerialNos"
+    "method": "TenThousandSerialNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "TenThousandSerialNosWLot"
+    "method": "TenThousandSerialNosWLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "ThousandSerialNos"
+    "method": "ThousandSerialNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137380,
     "codeunitName": "SCM Performance Tests",
-    "method": "ThousandSerialNosWLot"
+    "method": "ThousandSerialNosWLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137350,
@@ -717,81 +856,97 @@
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking"
+    "method": "UndoTransShpt_LotTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking_AdditionalUoM"
+    "method": "UndoTransShpt_LotTracking_AdditionalUoM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking_PartialPosting"
+    "method": "UndoTransShpt_LotTracking_PartialPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_SNTracking"
+    "method": "UndoTransShpt_SNTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShptLineFindsCorrectTrackingInfo"
+    "method": "UndoTransShptLineFindsCorrectTrackingInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShptLineWhenLocationMandatory"
+    "method": "UndoTransShptLineWhenLocationMandatory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "TestTransferOrderNotifications"
+    "method": "TestTransferOrderNotifications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransferShipmentLineWithUOM"
+    "method": "UndoTransferShipmentLineWithUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking"
+    "method": "UndoTransShpt_LotTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking_AdditionalUoM"
+    "method": "UndoTransShpt_LotTracking_AdditionalUoM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_LotTracking_PartialPosting"
+    "method": "UndoTransShpt_LotTracking_PartialPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShpt_SNTracking"
+    "method": "UndoTransShpt_SNTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShptLineFindsCorrectTrackingInfo"
+    "method": "UndoTransShptLineFindsCorrectTrackingInfo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransShptLineWhenLocationMandatory"
+    "method": "UndoTransShptLineWhenLocationMandatory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "TestTransferOrderNotifications"
+    "method": "TestTransferOrderNotifications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137038,
     "codeunitName": "SCM Transfers",
-    "method": "UndoTransferShipmentLineWithUOM"
+    "method": "UndoTransferShipmentLineWithUOM",
+    "scope": "BCApps"
   }
 ]

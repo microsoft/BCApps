@@ -3,7 +3,8 @@ name: Submit Stability Job On Official Branches
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * *" # Run at 00:00 UTC every day
+    - cron: "0 0 * * 1" # Run all supported branches at 00:00 UTC on Monday
+    - cron: "0 0 * * 0,2-6" # Run main and .x branches at 00:00 UTC Tuesday through Sunday
 
 permissions: read-all
 
@@ -15,11 +16,26 @@ jobs:
     outputs:
       officialBranches: ${{ steps.getOfficialBranches.outputs.branchesJson }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select branch scope
+        id: branchScope
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        shell: bash
+        run: |
+          if [[ "$SCHEDULE" == "0 0 * * 0,2-6" ]]; then
+            echo 'include=["main", "releases/*.x"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'include=["main", "releases/*"]' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Get Official Branches
         id: getOfficialBranches
-        uses: microsoft/BCApps/.github/actions/GetGitBranches@main
+        uses: ./.github/actions/GetGitBranches
         with:
-          include: "['main', 'releases/*']"
+          include: ${{ steps.branchScope.outputs.include }}
 
   SubmitStabilityJobs:
     name: "[${{ matrix.branch }}] Submit Stability Job"
@@ -32,16 +48,19 @@ jobs:
         branch: ${{ fromJson(needs.GetBranches.outputs.officialBranches) }}
       fail-fast: false
     steps:
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
           app-id: ${{ vars.APP_ID }}
           private-key: ${{ secrets.PRIVATE_KEY }}
 
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Submit Stability Job
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        uses: microsoft/BCApps/.github/actions/RunAutomation@main
+        uses: ./.github/actions/RunAutomation
         with:
           automations: SubmitStabilityJob
           targetBranch: ${{ matrix.branch }}

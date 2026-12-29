@@ -25,6 +25,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         isInitialized: Boolean;
+        SavedGlobalLanguageId: Integer;
         AmountErrorMessageMsg: Label '%1 must be %2 in Gen. Journal Line Template Name=''''%3'''',Journal Batch Name=''''%4'''',Line No.=''''%5''''.';
         SumErrorMessageMsg: Label 'Suggested amount is incorrect.';
         RecordExistsMessageMsg: Label 'Report shouldn''t suggest any payments.';
@@ -1934,16 +1935,20 @@ codeunit 134076 "ERM Suggest Vendor Payment"
     [Scope('OnPrem')]
     procedure CreatePaymentForVendorLedgerEntriesFilteredByRemainingAmountInSpanish()
     var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        TempGenJournalTemplate: Record "Gen. Journal Template" temporary;
         PurchaseHeader: Record "Purchase Header";
         GenJournalLine: Record "Gen. Journal Line";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         BankAccount: Record "Bank Account";
         PaymentJournal: TestPage "Payment Journal";
-        OriginalLanguageId: Integer;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] Create Payment for Vendor Ledger Entries filtered by "Remaining Amount" succeeds when the language is Spanish
         Initialize();
+        PreparePaymentJournalTemplates(GenJournalTemplate, TempGenJournalTemplate);
+        LibraryJournals.CreateGenJournalBatchWithType(GenJournalBatch, GenJournalBatch."Template Type"::Payments);
 
         // [GIVEN] Posted Purchase Invoice "PI" for Vendor "V"
         GenJournalLine.DeleteAll();
@@ -1961,13 +1966,12 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         VendorLedgerEntry.SetFilter("Remaining Amount", '<>0');
 
         // [GIVEN] Language is Spanish (Spain)
-        OriginalLanguageId := GlobalLanguage();
-        GlobalLanguage(3082);
+        SetGlobalLanguage(3082);
 
         // [WHEN] Run "Create Payment" for the filtered Vendor Ledger Entries
         PaymentJournal.Trap();
         InvokeCreatePayment(VendorLedgerEntry);
-        GlobalLanguage(OriginalLanguageId);
+        RestoreGlobalLanguage();
 
         // [THEN] Payment Journal Line is created for Vendor "V"
         PaymentJournal."Account No.".AssertEquals(PurchaseHeader."Buy-from Vendor No.");
@@ -1977,6 +1981,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         // [THEN] "Remaining Amount" filter on Vendor Ledger Entry is restored
         Assert.AreEqual('<>0', VendorLedgerEntry.GetFilter("Remaining Amount"), RemainingAmountFilterNotRestoredErr);
 
+        RestoreGeneralTemplates(TempGenJournalTemplate, GenJournalTemplate);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -2131,6 +2136,9 @@ codeunit 134076 "ERM Suggest Vendor Payment"
     [Scope('OnPrem')]
     procedure CreateAndPostPaymentAndRefundForInvoiceAndCreeditMemoViaCreatePaymentPage()
     var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        TempGenJournalTemplate: Record "Gen. Journal Template" temporary;
         Vendor: array[2] of Record Vendor;
         PurchaseHeader: Record "Purchase Header";
         GenJournalLine: Record "Gen. Journal Line";
@@ -2144,6 +2152,8 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         // [FEATURE] [Create Payment] [Applicaition] [Invoice] [Payment] [Credit Memo] [Refund]
         // [SCENARIO 351229] Stan can create and post payments and refunds for several vendors and several invoices and credit memos.
         Initialize();
+        PreparePaymentJournalTemplates(GenJournalTemplate, TempGenJournalTemplate);
+        LibraryJournals.CreateGenJournalBatchWithType(GenJournalBatch, GenJournalBatch."Template Type"::Payments);
 
         GenJournalLine.DeleteAll();
         CountPerVendor := 2;
@@ -2200,6 +2210,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         VerifyAppliedVendorLedgerEntries(
           Vendor[2], VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::Payment, 2);
 
+        RestoreGeneralTemplates(TempGenJournalTemplate, GenJournalTemplate);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -2250,16 +2261,19 @@ codeunit 134076 "ERM Suggest Vendor Payment"
     end;
 
     [Test]
+    [HandlerFunctions('GetFirstLineFromTemlateListHandler')]
     [Scope('OnPrem')]
     procedure SetStartingDocumentNo()
     var
         GenJournalBatch: array[3] of Record "Gen. Journal Batch";
         GenJournalTemplate: Record "Gen. Journal Template";
+        TempGenJournalTemplate: Record "Gen. Journal Template" temporary;
         CreatePayment: TestPage "Create Payment";
     begin
         // [FEATURE] [UI] [Create Payment]
         // [SCENARIO 357623] System populates next series no. in "Starting Document No." field on "Create Payment" page when specified batch has specified "No. Series"
         Initialize();
+        PreparePaymentJournalTemplates(GenJournalTemplate, TempGenJournalTemplate);
 
         CreateGenJournalBatchWithNoSeries(GenJournalBatch[1], GenJournalTemplate.Type::Payments, 'A0001', 'A9999');
         CreateGenJournalBatchWithNoSeries(GenJournalBatch[2], GenJournalTemplate.Type::Payments, 'B0001', 'B9999');
@@ -2289,6 +2303,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         CreatePayment."Starting Document No.".AssertEquals('');
 
         CreatePayment.Close();
+        RestoreGeneralTemplates(TempGenJournalTemplate, GenJournalTemplate);
     end;
 
     [Test]
@@ -2772,6 +2787,7 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         ObjectOptions: Record "Object Options";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
+        RestoreGlobalLanguage();
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
         ClearSelectedDim();
         LibraryVariableStorage.Clear();
@@ -2790,6 +2806,22 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Suggest Vendor Payment");
+    end;
+
+    local procedure SetGlobalLanguage(LanguageId: Integer)
+    begin
+        // The original language is restored by the next Initialize() if the test fails before RestoreGlobalLanguage() runs
+        if SavedGlobalLanguageId = 0 then
+            SavedGlobalLanguageId := GlobalLanguage();
+        GlobalLanguage(LanguageId);
+    end;
+
+    local procedure RestoreGlobalLanguage()
+    begin
+        if SavedGlobalLanguageId = 0 then
+            exit;
+        GlobalLanguage(SavedGlobalLanguageId);
+        SavedGlobalLanguageId := 0;
     end;
 
     local procedure AddRandomDaysToWorkDate(): Date
@@ -3838,6 +3870,14 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         until GenJournalTemplate.Next() = 0;
     end;
 
+    local procedure PreparePaymentJournalTemplates(var GenJournalTemplate: Record "Gen. Journal Template"; var TempGenJournalTemplate: Record "Gen. Journal Template" temporary)
+    begin
+        // Remove saved template choices so opening Create Payment exercises template selection deterministically.
+        GenJournalTemplate.SetRange(Type, GenJournalTemplate.Type::Payments);
+        SaveGeneralTemplates(GenJournalTemplate, TempGenJournalTemplate);
+        GenJournalTemplate.DeleteAll();
+    end;
+
     local procedure RestoreGeneralTemplates(var FromGenJournalTemplate: Record "Gen. Journal Template"; var GenJournalTemplate: Record "Gen. Journal Template")
     begin
         FromGenJournalTemplate.FindSet();
@@ -4691,4 +4731,3 @@ codeunit 134076 "ERM Suggest Vendor Payment"
         PickReport.OK().Invoke();
     end;
 }
-

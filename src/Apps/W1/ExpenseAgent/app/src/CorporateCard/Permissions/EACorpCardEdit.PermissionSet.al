@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
+using Microsoft.Foundation.NoSeries;
 using System.IO;
 using System.Threading;
 
@@ -47,6 +48,8 @@ permissionset 7421 EACorpCardEdit
         tabledata "EA Corp Card MCC Map" = IM,
         tabledata "EA Corp Card Merchant Rule" = IM,
         tabledata "Expense Agent Setup" = IM,
+        tabledata "No. Series" = R,
+        tabledata "No. Series Line" = rm,
         tabledata "Job Queue Entry" = rimd,
         tabledata "Job Queue Category" = rim,
         tabledata "Data Exch." = rimd,

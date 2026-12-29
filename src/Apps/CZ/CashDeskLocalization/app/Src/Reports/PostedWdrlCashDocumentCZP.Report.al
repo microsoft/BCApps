@@ -285,7 +285,7 @@ report 11737 "Posted Wdrl. Cash Document CZP"
                     column(CashRegisterCode_EETEntry; "Cash Register Code")
                     {
                     }
-                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesId())
+                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesUnitId())
                     {
                     }
                     column(SalesRegimeText_EETEntry; GetSalesRegimeText())
@@ -298,6 +298,9 @@ report 11737 "Posted Wdrl. Cash Document CZP"
                     {
                     }
                     column(FiscalIdentificationCode_EETEntry; "Fiscal Identification Code")
+                    {
+                    }
+                    column(AcknowledgementCode_EETEntry; "Acknowledgement Code")
                     {
                     }
                 }
@@ -398,10 +401,11 @@ report 11737 "Posted Wdrl. Cash Document CZP"
         BusinessPremisesLbl = 'Business Premises:';
         CashRegisterLbl = 'Cash Register:';
         ReceiptSerialNoLbl = 'Receipt Serial No.:';
+        IssueDatetimeLbl = 'Issue Datetime:';
         BKPLbl = 'BKP:';
         FIKLbl = 'FIK:';
         PKPLbl = 'PKP:';
-        IssueDatetimeLbl = 'Issue Datetime:';
+        POKLbl = 'POK:';
         CopyLbl = 'Copy';
         PostingDateLbl = 'Posting Date';
     }

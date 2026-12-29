@@ -9361,6 +9361,15 @@
     ]
   },
   {
+    "name": "Payables Agent Development Tools",
+    "groups": [
+      {
+        "name": "Internal",
+        "doNotInstall": true
+      }
+    ]
+  },
+  {
     "name": "VAT Audit Reports GB",
     "groups": [
       {
@@ -9760,6 +9769,23 @@
       },
       {
         "name": "FinancialsExtensions"
+      }
+    ]
+  },
+  {
+    "name": "Expense Withholding Tax Tests",
+    "groups": [
+      {
+        "name": "AllExtensions",
+        "doNotInstall": true
+      },
+      {
+        "name": "Financials",
+        "doNotInstall": true
+      },
+      {
+        "name": "FinancialsExtensions",
+        "doNotInstall": true
       }
     ]
   },
