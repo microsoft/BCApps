@@ -39,7 +39,7 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         AADTenantId: Text;
         BusinessUnitAPIBaseUrl: Text;
         LogRequests: Boolean;
-        UrlNotBCMsg: Label 'The URL provided is not in the businesscentral.dynamics.com domain. Do you want to continue?';
+        UrlNotBCApiErr: Label 'The URL must use HTTPS and point to the Business Central API (%1).', Comment = '%1 - Host name of the Business Central API, e.g. api.businesscentral.dynamics.com';
         BusinessUnitNotConfiguredForAPIErr: Label 'Business unit %1 is not configured for API import. You can configure it in the "Business Unit" card page.', Comment = '%1 - Business unit code';
         EntriesAtClosingDateErr: Label 'Entries posted in a closing date %1 were found while consolidating G/L account %2', Comment = '%1 - Closing date, %2 - G/L account no.';
         APIStatusCodeErr: Label 'API call to subsidiary BC company failed with status code %1 - %2', Comment = '%1 - Status code, %2 - Status text';
@@ -67,6 +67,14 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         PPEFinancialsScopeTok: Label 'https://api.businesscentral.dynamics-tie.com/.default', Locked = true;
         RedirectURLTok: Label 'https://businesscentral.dynamics.com/OAuthLanding.htm', Locked = true;
         PPERedirectUrlTok: Label 'https://businesscentral.dynamics-tie.com/OAuthLanding.htm', Locked = true;
+        BCApiHostTok: Label 'api.businesscentral.dynamics.com', Locked = true;
+        PPEBCApiHostTok: Label 'api.businesscentral.dynamics-tie.com', Locked = true;
+        HttpsSchemeTok: Label 'https', Locked = true;
+        BCApiUrlChangedTelemetryMsg: Label 'Business unit BC API URL changed', Locked = true;
+        UrlTypeTelemetryTok: Label 'UrlType', Locked = true;
+        BusinessCentralApiUrlTypeTok: Label 'BusinessCentralApi', Locked = true;
+        OtherUrlTypeTok: Label 'Other', Locked = true;
+        EmptyUrlTypeTok: Label 'Empty', Locked = true;
         GetTokenCalledFromOnPremMsg: Label 'Get token called from OnPrem', Locked = true;
         RefreshingTokenMsg: Label 'Refreshing token for Financial Consolidations', Locked = true;
         AKVSecretNotFoundMsg: Label 'AKV key not found', Locked = true;
@@ -118,6 +126,8 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         Token: SecretText;
         StatusReason, StorageKey : Text;
     begin
+        if not IsBusinessCentralApiUrl(BusinessUnit."BC API URL") then
+            exit(false);
         StorageKey := IsolatedStorageKey(GuidToText(BusinessUnit."AAD Tenant ID"));
         if not IsolatedStorage.Contains(StorageKey, DataScope::Company) then
             exit(false);
@@ -226,22 +236,60 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
     end;
 
     internal procedure ValidateBCUrl(Url: Text): Boolean
-    var
-        UnexpectedDomain: Boolean;
     begin
-        if not Url.StartsWith('https://') then
+        if not IsBusinessCentralApiUrl(Url) then
             exit(false);
-        if GetAADTenantIdFromBCUrl(Url) = '' then
-            exit(false);
+        exit(GetAADTenantIdFromBCUrl(Url) <> '');
+    end;
 
+    internal procedure LogBCApiUrlChange(Url: Text)
+    var
+        CustomDimensions: Dictionary of [Text, Text];
+        TelemetryVerbosity: Verbosity;
+    begin
+        TelemetryVerbosity := Verbosity::Normal;
+        CustomDimensions.Add('Category', ConsolidationSetup.GetTelemetryCategory());
+        case true of
+            Url = '':
+                CustomDimensions.Add(UrlTypeTelemetryTok, EmptyUrlTypeTok);
+            IsBusinessCentralApiUrl(Url):
+                CustomDimensions.Add(UrlTypeTelemetryTok, BusinessCentralApiUrlTypeTok);
+            else begin
+                TelemetryVerbosity := Verbosity::Warning;
+                CustomDimensions.Add(UrlTypeTelemetryTok, OtherUrlTypeTok);
+            end;
+        end;
+        Session.LogMessage('0000XN6', BCApiUrlChangedTelemetryMsg, TelemetryVerbosity, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+    end;
+
+    internal procedure DeleteStoredTokenForTenant(AADTenantIDOfBusinessUnit: Guid)
+    var
+        StorageKey: Text;
+    begin
+        if IsNullGuid(AADTenantIDOfBusinessUnit) then
+            exit;
+        StorageKey := IsolatedStorageKey(GuidToText(AADTenantIDOfBusinessUnit));
+        if IsolatedStorage.Contains(StorageKey, DataScope::Company) then
+            IsolatedStorage.Delete(StorageKey, DataScope::Company);
+    end;
+
+    local procedure IsBusinessCentralApiUrl(Url: Text): Boolean
+    var
+        Uri: Codeunit Uri;
+    begin
+        if not Uri.IsValidUri(Url) then
+            exit(false);
+        Uri.Init(Url);
+        if Uri.GetScheme() <> HttpsSchemeTok then
+            exit(false);
+        exit(LowerCase(Uri.GetHost()) = BusinessCentralApiHost());
+    end;
+
+    local procedure BusinessCentralApiHost(): Text
+    begin
         if IsPPE() then
-            UnexpectedDomain := StrPos(LowerCase(Url), 'businesscentral.dynamics-tie.com') = 0
-        else
-            UnexpectedDomain := StrPos(LowerCase(Url), 'businesscentral.dynamics.com') = 0;
-
-        if not UnexpectedDomain then
-            exit(true);
-        exit(Confirm(UrlNotBCMsg, false));
+            exit(PPEBCApiHostTok);
+        exit(BCApiHostTok);
     end;
 
     local procedure APIV2RootEndpointForBusinessUnit(BusinessUnit: Record "Business Unit"): Text
@@ -363,6 +411,8 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         HttpClient: HttpClient;
         Response: Text;
     begin
+        if not IsBusinessCentralApiUrl(Uri) then
+            Error(UrlNotBCApiErr, BusinessCentralApiHost());
         HttpRequestMessage.Method('GET');
         HttpRequestMessage.SetRequestUri(Uri);
         HttpHeaders := HttpClient.DefaultRequestHeaders();
