@@ -2683,7 +2683,10 @@ codeunit 18430 "GST Application Handler"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         TransactionType: Enum "Detail Ledger Transaction Type";
     begin
-        CustLedgerEntry.Get(DetailedCustLedgEntry."Cust. Ledger Entry No.");
+        if DetailedCustLedgEntry."Applied Cust. Ledger Entry No." <> 0 then
+            CustLedgerEntry.Get(DetailedCustLedgEntry."Applied Cust. Ledger Entry No.")
+        else
+            CustLedgerEntry.Get(DetailedCustLedgEntry."Cust. Ledger Entry No.");
         UnApplyGSTApplication(GenJournalLine, TransactionType::Sales, CustLedgerEntry."Transaction No.", DetailedCustLedgEntry."Document No.");
         GSTApplSessionMgt.PostApplicationGenJournalLine(sender, true);
         GSTApplSessionMgt.ClearAllSessionVariables();
