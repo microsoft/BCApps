@@ -24,6 +24,7 @@ codeunit 148156 "Service Commitment Test"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
         PackageLineMissingInvoicingItemNoErr: Label 'The %1 %2 can not be used with Item %3, because at least one of the Service Commitment Package lines is missing an %4.', Locked = true;
         NaturalNumberRatioErr: Label 'The ratio of ''%1'' and ''%2'' or vice versa must give a natural number.', Comment = '%1=Field Caption, %2=Field Caption', Locked = true;
         DiscountCanBeInvoicedViaContractErr: Label 'Recurring discounts can only be granted for Invoicing via Contract.', Locked = true;
@@ -33,6 +34,7 @@ codeunit 148156 "Service Commitment Test"
         BillingLineArchiveForServiceCommitmentExistErr: Label 'The contract line has already been billed. The Subscription Line start date can no longer be changed.', Locked = true;
         TermUntilNotCalculatedErr: Label '"Term Until" Date is not calculated correctly.';
         CancellationPossibleUntilNotCalculatedErr: Label '"Cancellation Possible Until" Date is not calculated correctly.';
+        TermNotMovedForwardErr: Label 'The Subsequent Term %1 does not move the date forward, so no update must be reported.', Comment = '%1 = Subsequent Term', Locked = true;
         BilledUntilEndOfTermDescriptionLbl: Label 'Billed until end of term', Locked = true;
         ClosedDescriptionLbl: Label 'Already closed', Locked = true;
         OnOverdueDateDescriptionLbl: Label 'Next Billing Date on the overdue date', Locked = true;
@@ -994,6 +996,117 @@ codeunit 148156 "Service Commitment Test"
         Assert.AreEqual(DMY2Date(31, 3, 2026), SubscriptionLine."Term Until", TermUntilNotCalculatedErr);
     end;
 
+    [Test]
+    procedure UT_TermIsNotExtendedWhenExtensionTermIsZeroDays()
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666495] A Subsequent Term of zero days does not extend the term, and the caller is told that nothing was updated
+        Initialize();
+
+        // [GIVEN] A Subscription Line whose term runs until 15.12.2026, with a Subsequent Term of 0D
+        MockSubscriptionLineWithExtensionTerm(SubscriptionLine, DMY2Date(15, 12, 2026), '<0D>');
+
+        // [WHEN] The term is extended
+        // [THEN] No update is reported and "Term Until" is unchanged
+        Assert.IsFalse(SubscriptionLine.CalculateTermUntilUsingExtensionTerm(), StrSubstNo(TermNotMovedForwardErr, SubscriptionLine."Extension Term"));
+        Assert.AreEqual(DMY2Date(15, 12, 2026), SubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+    end;
+
+    [Test]
+    procedure UT_TermIsNotExtendedWhenExtensionTermIsCurrentPeriodOnPeriodEnd()
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666495] A Subsequent Term of the current month does not extend a term that already ends on the last day of the month
+        Initialize();
+
+        // [GIVEN] A Subscription Line whose term runs until 30.11.2026, with a Subsequent Term of CM
+        MockSubscriptionLineWithExtensionTerm(SubscriptionLine, DMY2Date(30, 11, 2026), '<CM>');
+
+        // [WHEN] The term is extended
+        // [THEN] No update is reported and "Term Until" is unchanged
+        Assert.IsFalse(SubscriptionLine.CalculateTermUntilUsingExtensionTerm(), StrSubstNo(TermNotMovedForwardErr, SubscriptionLine."Extension Term"));
+        Assert.AreEqual(DMY2Date(30, 11, 2026), SubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+    end;
+
+    [Test]
+    procedure UT_TermUntilStaysEmptyWhenExtensionTermDoesNotMoveStartDate()
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666495] When "Term Until" is empty and the Subsequent Term does not reach the start date, "Term Until" stays empty
+        Initialize();
+
+        // [GIVEN] A Subscription Line starting 01.12.2026 without "Term Until", with a Subsequent Term of CM
+        MockSubscriptionLineWithExtensionTerm(SubscriptionLine, 0D, '<CM>');
+        SubscriptionLine."Subscription Line Start Date" := DMY2Date(1, 12, 2026);
+
+        // [WHEN] The term is extended
+        // [THEN] No update is reported and "Term Until" is not set to the day before the start date
+        Assert.IsFalse(SubscriptionLine.CalculateTermUntilUsingExtensionTerm(), StrSubstNo(TermNotMovedForwardErr, SubscriptionLine."Extension Term"));
+        Assert.AreEqual(0D, SubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+    end;
+
+    [Test]
+    procedure UT_TermIsExtendedWhenExtensionTermIsCurrentPeriodBeforePeriodEnd()
+    var
+        SubscriptionLine: Record "Subscription Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666495] A Subsequent Term of the current month still extends a term that ends before the last day of the month
+        Initialize();
+
+        // [GIVEN] A Subscription Line whose term runs until 15.12.2026, with a Subsequent Term of CM
+        MockSubscriptionLineWithExtensionTerm(SubscriptionLine, DMY2Date(15, 12, 2026), '<CM>');
+
+        // [WHEN] The term is extended
+        // [THEN] An update is reported and "Term Until" is the last day of the month
+        Assert.IsTrue(SubscriptionLine.CalculateTermUntilUsingExtensionTerm(), 'The term must be extended.');
+        Assert.AreEqual(DMY2Date(31, 12, 2026), SubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+    end;
+
+    [Test]
+    procedure UpdateServicesDatesContinuesAfterLineWithExtensionTermThatDoesNotMoveDate()
+    var
+        SubscriptionHeader: Record "Subscription Header";
+        StuckSubscriptionLine: Record "Subscription Line";
+        NextSubscriptionLine: Record "Subscription Line";
+        LastMonthEnd: Date;
+        PreviousMonthEnd: Date;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666495] Updating the subscription line dates ends for a line whose Subsequent Term does not move the date, and continues with the next line
+        Initialize();
+        LastMonthEnd := CalcDate('<-CM-1D>', Today());
+        PreviousMonthEnd := CalcDate('<-CM-1D>', LastMonthEnd);
+
+        // [GIVEN] A Subscription whose first line ended its term on the last day of the previous month, with a Subsequent Term of CM
+        SubscriptionHeader.Init();
+        SubscriptionHeader."No." := LibraryUtility.GenerateGUID();
+        SubscriptionHeader.Insert(false);
+        MockSubscriptionLineForUpdate(StuckSubscriptionLine, SubscriptionHeader."No.", LastMonthEnd, PreviousMonthEnd, '<CM>');
+
+        // [GIVEN] A second line with the same dates and a Subsequent Term of 1Y
+        MockSubscriptionLineForUpdate(NextSubscriptionLine, SubscriptionHeader."No.", LastMonthEnd, PreviousMonthEnd, '<1Y>');
+
+        // [WHEN] The subscription line dates are updated
+        SubscriptionHeader.UpdateServicesDates();
+
+        // [THEN] The dates of the first line are unchanged
+        StuckSubscriptionLine.Get(StuckSubscriptionLine."Entry No.");
+        Assert.AreEqual(LastMonthEnd, StuckSubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+        Assert.AreEqual(PreviousMonthEnd, StuckSubscriptionLine."Cancellation Possible Until", CancellationPossibleUntilNotCalculatedErr);
+
+        // [THEN] The second line is extended by one year
+        NextSubscriptionLine.Get(NextSubscriptionLine."Entry No.");
+        Assert.AreEqual(CalcDate('<1Y+CM>', LastMonthEnd), NextSubscriptionLine."Term Until", TermUntilNotCalculatedErr);
+        Assert.AreEqual(CalcDate('<-CM-1D>', NextSubscriptionLine."Term Until"), NextSubscriptionLine."Cancellation Possible Until", CancellationPossibleUntilNotCalculatedErr);
+    end;
+
     #endregion Tests
 
     #region Procedures
@@ -1156,6 +1269,22 @@ codeunit 148156 "Service Commitment Test"
         SubscriptionLine.Validate("Extension Term", ExtensionTerm);
         Evaluate(NoticePeriod, NoticePeriodText);
         SubscriptionLine.Validate("Notice Period", NoticePeriod);
+    end;
+
+    local procedure MockSubscriptionLineWithExtensionTerm(var SubscriptionLine: Record "Subscription Line"; TermUntil: Date; ExtensionTermText: Text)
+    begin
+        MockSubscriptionLine(SubscriptionLine);
+        SubscriptionLine."Term Until" := TermUntil;
+        Evaluate(SubscriptionLine."Extension Term", ExtensionTermText);
+    end;
+
+    local procedure MockSubscriptionLineForUpdate(var SubscriptionLine: Record "Subscription Line"; SubscriptionHeaderNo: Code[20]; TermUntil: Date; CancellationPossibleUntil: Date; ExtensionTermText: Text)
+    begin
+        MockSubscriptionLineWithExtensionTerm(SubscriptionLine, TermUntil, ExtensionTermText);
+        SubscriptionLine."Subscription Header No." := SubscriptionHeaderNo;
+        SubscriptionLine."Cancellation Possible Until" := CancellationPossibleUntil;
+        Evaluate(SubscriptionLine."Notice Period", '<1M>');
+        SubscriptionLine.Modify(false);
     end;
 
     local procedure UpdateServiceDatesAndCloseContractLines()
