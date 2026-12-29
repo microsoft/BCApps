@@ -19,6 +19,9 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 
 ### Payables Agent
 
+- Before identifying the vendor, open `Company Information` from the role center and memorize the current company's name, address, post code, city, country, and VAT registration number or tax ID when available.
+- Treat the company listed in `Company Information` as the buyer. Use its details to distinguish the buyer from the vendor in the source document; do not use the buyer's details to search for or match the vendor.
+- Memorize which company is the buyer and which company is the seller (vendor), including their identifying details. If the source text was initially interpreted the other way around, correct the memorized vendor details before searching.
 - Before creating supporting master data, ask the user from the document that needs it, once it is saved with its number (a document can be saved before its vendor is known).
 - After creating master data, request the user for review.
 - A vendor matches when its name is recognizably the same, its country is the same and an address element or the VAT registration no. matches; a blocked vendor is not used.

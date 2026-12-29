@@ -6,6 +6,7 @@
 namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Foundation.Company;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
 using Microsoft.Purchases.Document;
@@ -58,6 +59,14 @@ page 3337 "Payables Agent Role Center"
                 Caption = 'Vendors';
                 ToolTip = 'View or edit the vendors that you trade with.';
                 RunObject = page "Vendor List";
+            }
+            action(CompanyInformation)
+            {
+                ApplicationArea = All;
+                Caption = 'Company Information';
+                ToolTip = 'View the current company details to identify the buyer on an invoice.';
+                RunObject = page "Company Information";
+                RunPageMode = View;
             }
             action(Items)
             {

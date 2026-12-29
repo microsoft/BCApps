@@ -10,6 +10,7 @@ using Microsoft.Finance.Deferral;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.VAT.Registration;
 using Microsoft.Foundation.Attachment;
+using Microsoft.Foundation.Company;
 using Microsoft.Integration.Entity;
 using System.Agents;
 using System.Diagnostics;
@@ -31,6 +32,8 @@ permissionset 3346 "Payables Agent - Run"
         "D365 VENDOR, EDIT";
 
     Permissions =
+        tabledata "Company Information" = R,
+        page "Company Information" = X,
         // Missing permissions to create purchase documents
         tabledata "Error Message" = IMD,
         tabledata "Purch. Inv. Entity Aggregate" = IMD,
