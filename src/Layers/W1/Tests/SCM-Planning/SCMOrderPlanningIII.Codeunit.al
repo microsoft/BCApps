@@ -1748,6 +1748,102 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWithHighBatchWithoutCollision()
+    begin
+        // [SCENARIO 659694] A high line number in another user's batch alone does not block purchasing.
+        VerifyPurchaseFromSalesWithRetainedBatch(false, 2147480000);
+    end;
+
+    [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWhenOccupiedBatchCannotFitHeader()
+    begin
+        // [SCENARIO 659694] Incrementing batch 99 would select batch 100, which cannot fit another header.
+        VerifyPurchaseFromSalesWithRetainedBatch(true, 2147480000);
+    end;
+
+    [Test]
+    [HandlerFunctions('VerifyIsolatedPurchasePlan')]
+    procedure CreatePurchOrderWhenOccupiedBatchCannotFitDetail()
+    begin
+        // [SCENARIO 659694] Batch 100 has room for a header but not the first detail.
+        VerifyPurchaseFromSalesWithRetainedBatch(true, 2147470000);
+    end;
+
+    local procedure VerifyPurchaseFromSalesWithRetainedBatch(IncludeBatch99: Boolean; LastLineNo: Integer)
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionLine: Record "Requisition Line";
+        SalesOrder: TestPage "Sales Order";
+        PurchaseOrder: TestPage "Purchase Order";
+        OtherUser: Code[50];
+    begin
+        Initialize();
+
+        // [GIVEN] One purchase item is short, and another planner has retained lines.
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        Item.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 3, 0);
+        OtherUser := LibraryUtility.GenerateGUID();
+        if IncludeBatch99 then
+            InsertOrderPlanningLine('99', 10000, 0, OtherUser);
+        InsertOrderPlanningLine('100', LastLineNo, 0, OtherUser);
+
+        // [WHEN] The user chooses Create Purchase Orders on the sales order and accepts the proposal.
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
+        LibraryVariableStorage.Enqueue(Item."No.");
+        PurchaseOrder.Trap();
+        SalesOrder.OpenEdit();
+        SalesOrder.FILTER.SetFilter("No.", SalesHeader."No.");
+        SalesOrder.CreatePurchaseOrder.Invoke();
+
+        // [THEN] The entire shortage is ordered from the expected vendor.
+        FindPurchaseDocumentByItemNo(PurchaseHeader, PurchaseLine, Item."No.");
+        PurchaseHeader.TestField("Document Type", PurchaseHeader."Document Type"::Order);
+        PurchaseHeader.TestField("Buy-from Vendor No.", Item."Vendor No.");
+        PurchaseOrder."No.".AssertEquals(PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 1);
+        PurchaseLine.TestField(Quantity, 3);
+        PurchaseOrder.Close();
+        SalesOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
+
+        // [THEN] Cleanup removes the current user's plan, not the retained lines.
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        Assert.RecordIsEmpty(RequisitionLine);
+        RequisitionLine.Get('', '100', LastLineNo);
+        RequisitionLine.TestField("User ID", OtherUser);
+        if IncludeBatch99 then begin
+            RequisitionLine.Get('', '99', 10000);
+            RequisitionLine.TestField("User ID", OtherUser);
+        end;
+    end;
+
+    [ModalPageHandler]
+    procedure VerifyIsolatedPurchasePlan(var PurchOrderFromSalesOrder: TestPage "Purch. Order From Sales Order")
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        // Inspect the persisted proposal while the modal is open, before Make Supply Orders deletes it.
+        BatchName := VerifySingleOrderPlanningBatch();
+        RequisitionLine.Get('', BatchName, 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Demand Order No.", LibraryVariableStorage.DequeueText());
+        RequisitionLine.Get('', BatchName, 20000);
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("No.", LibraryVariableStorage.DequeueText());
+        RequisitionLine.TestField(Quantity, 3);
+        PurchOrderFromSalesOrder.OK().Invoke();
+    end;
+
+    [Test]
     procedure SalesOrderPlanningReusesExclusiveBatch()
     var
         Item: Record Item;

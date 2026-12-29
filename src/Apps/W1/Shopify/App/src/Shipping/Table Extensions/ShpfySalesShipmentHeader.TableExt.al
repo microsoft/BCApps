@@ -34,5 +34,12 @@ tableextension 30106 "Shpfy Sales Shipment Header" extends "Sales Shipment Heade
             Editable = false;
         }
     }
+
+    keys
+    {
+        key(ShpfyKey; "Shpfy Fulfillment Id", "Shpfy Order Id")
+        {
+        }
+    }
 }
 
