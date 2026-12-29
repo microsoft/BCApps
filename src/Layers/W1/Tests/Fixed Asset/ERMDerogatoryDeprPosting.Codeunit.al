@@ -760,7 +760,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         DerogatoryFALedgerEntry: Record "FA Ledger Entry";
         DepreciationCounterpartFALedgerEntry: Record "FA Ledger Entry";
         DerogatoryCounterpartFALedgerEntry: Record "FA Ledger Entry";
-        SourceTransactions: Dictionary of [Integer, Integer];
+        SourceTransactions: Dictionary of [BigInteger, BigInteger];
         FANo: Code[20];
         NormalDeprBookCode: Code[10];
         TaxDeprBookCode: Code[10];

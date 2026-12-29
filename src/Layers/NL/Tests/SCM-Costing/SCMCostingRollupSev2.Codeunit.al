@@ -1251,7 +1251,7 @@ codeunit 137612 "SCM Costing Rollup Sev 2"
         ItemLedgerEntries.Reverse.Invoke();
 
         // [THEN] Verify Reverse Entry should be created of Item Ledger Entry for Entry Type "Consumption".
-        ItemLedgerEntry.Get(ItemLedgerEntries."Entry No.".AsInteger());
+        ItemLedgerEntry.Get(ItemLedgerEntries."Entry No.".AsBigInteger());
         FindLastItemLedgerEntry(ItemLedgerEntry, "Inventory Order Type"::Production, ProductionOrder."No.", ItemLedgerEntry."Order Line No.", "Item Ledger Entry Type"::Consumption);
         Assert.AreEqual(
             -ItemLedgerEntries.Quantity.AsInteger(),

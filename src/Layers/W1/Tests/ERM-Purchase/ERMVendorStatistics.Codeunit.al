@@ -319,7 +319,7 @@ codeunit 134334 "ERM Vendor Statistics"
 
         // [THEN] Vendor Ledger Entries window opens, showing the ledger entries for the selected vendor
         VendorLedgerEntries.First();
-        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsInteger(), '');
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsBigInteger(), '');
         Assert.IsFalse(VendorLedgerEntries.Next(), '');
         VendorLedgerEntries.Close();
         VendorList.Close();
@@ -348,7 +348,7 @@ codeunit 134334 "ERM Vendor Statistics"
 
         // [THEN] Vendor Ledger Entries window opens, showing the ledger entries for the selected vendor
         VendorLedgerEntries.First();
-        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsInteger(), '');
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsBigInteger(), '');
         Assert.IsFalse(VendorLedgerEntries.Next(), '');
         VendorLedgerEntries.Close();
         VendorCard.Close();
@@ -384,7 +384,7 @@ codeunit 134334 "ERM Vendor Statistics"
 
         // [THEN] Vendor Ledger Entries window opens, showing the ledger entries for the selected vendor
         VendorLedgerEntries.First();
-        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsInteger(), '');
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsBigInteger(), '');
         Assert.IsFalse(VendorLedgerEntries.Next(), '');
 
         // Tear down.
@@ -422,7 +422,7 @@ codeunit 134334 "ERM Vendor Statistics"
 
         // [THEN] Vendor Ledger Entries window opens, showing the ledger entries for the selected vendor
         VendorLedgerEntries.First();
-        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsInteger(), '');
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", VendorLedgerEntries."Entry No.".AsBigInteger(), '');
         Assert.IsFalse(VendorLedgerEntries.Next(), '');
 
         // Tear down.

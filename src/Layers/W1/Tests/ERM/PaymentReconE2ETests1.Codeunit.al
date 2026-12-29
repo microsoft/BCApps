@@ -2952,7 +2952,7 @@ codeunit 134265 "Payment Recon. E2E Tests 1"
         // Go to the first and check that it is the customer and scroll down to find the entry
         if PmtAppln.Applied.AsBoolean() then begin
             PmtAppln.RelatedPartyOpenEntries.Invoke();
-            while PmtAppln."Applies-to Entry No.".AsInteger() <> CLEEntryNo do begin
+            while PmtAppln."Applies-to Entry No.".AsBigInteger() <> CLEEntryNo do begin
                 PmtAppln."Account No.".AssertEquals(CustomerNo);
                 PmtAppln.Next();
             end;

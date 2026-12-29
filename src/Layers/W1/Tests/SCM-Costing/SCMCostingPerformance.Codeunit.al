@@ -37,7 +37,7 @@ codeunit 133504 "SCM Costing Performance"
         ItemLedgEntrySignRereadErr: Label 'Item ledger entry sign must not be re-read on each exclusion rescan. Sign reads: %1, average cost exception checks: %2, exclusion checks: %3.', Comment = '%1 = item ledger entry reads, %2 = average cost exception checks, %3 = exclusion checks';
         SaleCostAmountErr: Label 'Sale cost amount (actual) must be the average cost of the valuation date.';
         ObservedItemNo: Code[20];
-        ReceiptVisits: Dictionary of [Integer, Integer];
+        ReceiptVisits: Dictionary of [BigInteger, Integer];
         ReceiptProcessingCount: Integer;
         BufferedReceiptCount: Integer;
         ObservedItemPasses: Integer;

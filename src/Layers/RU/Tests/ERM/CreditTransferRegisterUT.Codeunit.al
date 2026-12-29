@@ -145,13 +145,13 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferRegEntries.Trap();
         CODEUNIT.Run(CODEUNIT::"Gen. Jnl.-Show CT Entries", GenJnlLine);
         CreditTransferRegEntries.First();
-        Assert.AreEqual(CTEntryNo, CreditTransferRegEntries."Entry No.".AsInteger(), UnexpectedCTEntryErr);
+        Assert.AreEqual(CTEntryNo, CreditTransferRegEntries."Entry No.".AsBigInteger(), UnexpectedCTEntryErr);
         Assert.AreEqual(CTEntryMessageToRecipient1, CreditTransferRegEntries."Message to Recipient".Value, UnexpectedMsgToCreditorErr);
         Assert.AreEqual(VendorBankAccount.IBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
         Assert.AreNearlyEqual(GenJnlLine.Amount / 2, CreditTransferRegEntries."Transfer Amount".AsDecimal(),
           LibraryERM.GetAmountRoundingPrecision(), UnexpectedAmountErr);
         CreditTransferRegEntries.Next();
-        Assert.AreEqual(CTEntryNo + 1, CreditTransferRegEntries."Entry No.".AsInteger(), UnexpectedCTEntryErr);
+        Assert.AreEqual(CTEntryNo + 1, CreditTransferRegEntries."Entry No.".AsBigInteger(), UnexpectedCTEntryErr);
         Assert.AreEqual(CTEntryMessageToRecipient2, CreditTransferRegEntries."Message to Recipient".Value, UnexpectedMsgToCreditorErr);
         Assert.AreEqual(VendorBankAccount.IBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
         Assert.AreNearlyEqual(GenJnlLine.Amount / 2, CreditTransferRegEntries."Transfer Amount".AsDecimal(),
@@ -208,7 +208,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferRegEntries.Trap();
         CODEUNIT.Run(CODEUNIT::"Gen. Jnl.-Show CT Entries", GenJnlLine);
         CreditTransferRegEntries.First();
-        Assert.AreEqual(CTEntryNo, CreditTransferRegEntries."Entry No.".AsInteger(), UnexpectedCTEntryErr);
+        Assert.AreEqual(CTEntryNo, CreditTransferRegEntries."Entry No.".AsBigInteger(), UnexpectedCTEntryErr);
         Assert.AreEqual(CustomerBankAccount.IBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
         Assert.AreEqual(GenJnlLine.Amount, CreditTransferRegEntries."Transfer Amount".AsDecimal(), UnexpectedAmountErr);
         Assert.IsFalse(CreditTransferRegEntries.Next(), UnexpectedCTEntryErr);
@@ -428,7 +428,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferRegEntries.Trap();
         CODEUNIT.Run(CODEUNIT::"Gen. Jnl.-Show CT Entries", GenJnlLine);
         CreditTransferRegEntries.First();
-        Assert.AreEqual(0, CreditTransferRegEntries."Entry No.".AsInteger(), UnexpectedCTEntryErr);
+        Assert.AreEqual(0, CreditTransferRegEntries."Entry No.".AsBigInteger(), UnexpectedCTEntryErr);
         Assert.IsFalse(CreditTransferRegEntries.Next(), UnexpectedCTEntryErr);
         CreditTransferRegEntries.Close();
     end;

@@ -2392,7 +2392,7 @@ codeunit 134266 "Payment Recon. E2E Tests 2"
         // Go to the first and check that it is the Vendor and scroll down to find the entry
         if PmtAppln.Applied.AsBoolean() then begin
             PmtAppln.RelatedPartyOpenEntries.Invoke();
-            while PmtAppln."Applies-to Entry No.".AsInteger() <> VLEEntryNo do begin
+            while PmtAppln."Applies-to Entry No.".AsBigInteger() <> VLEEntryNo do begin
                 PmtAppln."Account No.".AssertEquals(VendorNo);
                 PmtAppln.Next();
             end;
