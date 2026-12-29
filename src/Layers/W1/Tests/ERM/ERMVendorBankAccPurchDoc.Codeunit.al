@@ -1456,6 +1456,35 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    [HandlerFunctions('AccountNotificationHandler')]
+    procedure HiddenValidationSkipsRecipientAccountWarning()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Only a visible recipient change warns about an applied account mismatch.
+        Initialize();
+
+        // [GIVEN] A payment applied to two BANK2 invoices for V.
+        ApplyPaymentById(GenJournalLine, 'BANK2', 'BANK2');
+        GenJournalLine.Modify(true);
+
+        // [WHEN] Validate BANK1 with validation dialogs hidden.
+        GenJournalLine.SetHideValidation(true);
+        GenJournalLine.Validate("Recipient Bank Account", 'BANK1');
+
+        // [THEN] No warning was sent.
+        LibraryVariableStorage.AssertEmpty();
+
+        // [WHEN] The user selects BANK3 with validation dialogs enabled again.
+        GenJournalLine.SetHideValidation(false);
+        GenJournalLine.Validate("Recipient Bank Account", 'BANK3');
+
+        // [THEN] The warning identifies the applied account.
+        VerifyAccountNotification(GenJournalLine, 'BANK3', '92d1ff3d-7f9e-460b-8745-73fbdf21308b', 'BANK2');
+    end;
+
+    [Test]
     procedure MutingMixedAccountWarningKeepsFirstAccount()
     var
         GenJournalLine: Record "Gen. Journal Line";

@@ -2722,7 +2722,9 @@ table 81 "Gen. Journal Line"
             var
                 VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
             begin
-                if "Recipient Bank Account" <> xRec."Recipient Bank Account" then
+                if not HideValidationDialog and
+                   ("Recipient Bank Account" <> xRec."Recipient Bank Account")
+                then
                     VendorBankAccountMgt.CheckRecipientBankAccountMismatch(Rec);
             end;
         }
