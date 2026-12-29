@@ -238,7 +238,7 @@ codeunit 144044 "Ledger Reports"
         GLEntry: Record "G/L Entry";
         VATEntry: Record "VAT Entry";
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
-        MissingVATEntryNo: Integer;
+        MissingVATEntryNo: BigInteger;
     begin
         // [SCENARIO] A dangling VAT link raises the original record-not-found error instead of printing partial totals.
         Initialize();

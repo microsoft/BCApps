@@ -302,7 +302,7 @@ codeunit 17305 "Create Tax Calc. Entries"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckDimValueFilter(var TmpTaxCalcDimFilter: Record "Tax Calc. Dim. Corr. Filter" temporary; TaxCalcCorrespEntryNo: Integer; TaxCalcNo: Code[10]; TaxCalcSelectionSetupNo: Integer): Integer
+    procedure CheckDimValueFilter(var TmpTaxCalcDimFilter: Record "Tax Calc. Dim. Corr. Filter" temporary; TaxCalcCorrespEntryNo: BigInteger; TaxCalcNo: Code[10]; TaxCalcSelectionSetupNo: Integer): Integer
     var
         TaxCalcDimFilter: Record "Tax Calc. Dim. Corr. Filter";
         OldTaxCalcDimFilter: Record "Tax Calc. Dim. Filter";

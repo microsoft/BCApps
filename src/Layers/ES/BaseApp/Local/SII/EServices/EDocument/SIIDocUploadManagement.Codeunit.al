@@ -573,7 +573,7 @@ codeunit 10752 "SII Doc. Upload Management"
         end;
     end;
 
-    local procedure ProcessResponseDocNo(var SIIDocUploadState: Record "SII Doc. Upload State"; var TempSIIHistoryBuffer: Record "SII History" temporary; var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer)
+    local procedure ProcessResponseDocNo(var SIIDocUploadState: Record "SII Doc. Upload State"; var TempSIIHistoryBuffer: Record "SII History" temporary; var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: BigInteger)
     var
         DocumentNo: Text[35];
         LastDocumentNo: Text[35];
@@ -617,7 +617,7 @@ codeunit 10752 "SII Doc. Upload Management"
         end;
     end;
 
-    local procedure ProcessResponseCollectionInCash(var SIIDocUploadState: Record "SII Doc. Upload State"; var TempSIIHistoryBuffer: Record "SII History" temporary; var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer)
+    local procedure ProcessResponseCollectionInCash(var SIIDocUploadState: Record "SII Doc. Upload State"; var TempSIIHistoryBuffer: Record "SII History" temporary; var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: BigInteger)
     begin
         if XMLParseCustData(TempXMLBuffer, SIIDocUploadState, ParentEntryNo) then begin
             TempSIIHistoryBuffer.SetRange("Document State Id", SIIDocUploadState.Id);
@@ -631,7 +631,7 @@ codeunit 10752 "SII Doc. Upload Management"
         end;
     end;
 
-    local procedure XMLParseDocumentNo(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: Integer): Text[35]
+    local procedure XMLParseDocumentNo(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: BigInteger): Text[35]
     begin
         XMLBuffer.SetRange("Parent Entry No.", ParentEntryNo);
         XMLBuffer.SetRange(Name, 'IDFactura');
@@ -643,7 +643,7 @@ codeunit 10752 "SII Doc. Upload Management"
         end;
     end;
 
-    local procedure XMLParseLastDocumentNo(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: Integer): Text[35]
+    local procedure XMLParseLastDocumentNo(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: BigInteger): Text[35]
     begin
         XMLBuffer.SetRange("Parent Entry No.", ParentEntryNo);
         XMLBuffer.SetRange(Name, 'IDFactura');
@@ -655,7 +655,7 @@ codeunit 10752 "SII Doc. Upload Management"
         end;
     end;
 
-    local procedure XMLParseDocumentResponse(var XMLBuffer: Record "XML Buffer"; var SIIHistory: Record "SII History"; ParentEntryNo: Integer)
+    local procedure XMLParseDocumentResponse(var XMLBuffer: Record "XML Buffer"; var SIIHistory: Record "SII History"; ParentEntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -692,7 +692,7 @@ codeunit 10752 "SII Doc. Upload Management"
             XMLParseErrorCode(XMLBuffer, SIIHistory);
     end;
 
-    local procedure XMLParseCustData(var XMLBuffer: Record "XML Buffer"; var SIIDocUploadState: Record "SII Doc. Upload State"; ParentEntryNo: Integer): Boolean
+    local procedure XMLParseCustData(var XMLBuffer: Record "XML Buffer"; var SIIDocUploadState: Record "SII Doc. Upload State"; ParentEntryNo: BigInteger): Boolean
     var
         Year: Integer;
         VATRegistrationNo: Text;
@@ -747,7 +747,7 @@ codeunit 10752 "SII Doc. Upload Management"
             SIIHistory."Error Message" := CopyStr(XMLBuffer.Value, 1, MaxStrLen(SIIHistory."Error Message"))
     end;
 
-    local procedure FindXMLBufferByParentEntryAndName(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: Integer; NodeName: Text): Boolean
+    local procedure FindXMLBufferByParentEntryAndName(var XMLBuffer: Record "XML Buffer"; ParentEntryNo: BigInteger; NodeName: Text): Boolean
     begin
         XMLBuffer.SetRange("Parent Entry No.", ParentEntryNo);
         XMLBuffer.SetRange(Name, NodeName);
@@ -809,7 +809,7 @@ codeunit 10752 "SII Doc. Upload Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeXMLParseDocumentResponse(var XMLBuffer: Record "XML Buffer"; var SIIHistory: Record "SII History"; ParentEntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeXMLParseDocumentResponse(var XMLBuffer: Record "XML Buffer"; var SIIHistory: Record "SII History"; ParentEntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

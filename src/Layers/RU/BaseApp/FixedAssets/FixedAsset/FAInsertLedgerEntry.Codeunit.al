@@ -1208,7 +1208,7 @@ codeunit 5600 "FA Insert Ledger Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure AdjustFAStatus(var FA: Record "Fixed Asset"; FALedgEntry: Record "FA Ledger Entry"; ErrorEntryNo: Integer)
+    procedure AdjustFAStatus(var FA: Record "Fixed Asset"; FALedgEntry: Record "FA Ledger Entry"; ErrorEntryNo: BigInteger)
     begin
         if FALedgEntry."FA Posting Type" = FALedgEntry."FA Posting Type"::"Proceeds on Disposal" then
             case FALedgEntry."Disposal Entry No." of

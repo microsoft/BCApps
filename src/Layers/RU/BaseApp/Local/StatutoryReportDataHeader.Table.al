@@ -570,7 +570,7 @@ table 26563 "Statutory Report Data Header"
     procedure AddReportSheetBufferLine(var ReportSheetBuffer: Record "Statutory Report Buffer"; ExcelSheetName: Text[30]; TableCode: Code[20])
     var
         StatReportExcelSheet: Record "Stat. Report Excel Sheet";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ReportSheetBuffer.Reset();
         if ReportSheetBuffer.FindLast() then;

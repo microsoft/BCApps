@@ -75,7 +75,7 @@ codeunit 144174 "UT Quarter VAT"
 
     local procedure OnValidateVATSettlementPeriod(VATSettlementPeriod: Option)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // Setup: Run Calc. and Post VAT Settlement report, modify VAT Entries and Periodic Settlement VAT Entry.
         Initialize();
@@ -545,7 +545,7 @@ codeunit 144174 "UT Quarter VAT"
         GeneralLedgerSetup.Close();
     end;
 
-    local procedure VerifyVATEntries(EntryNo: Integer)
+    local procedure VerifyVATEntries(EntryNo: BigInteger)
     var
         VATEntries: TestPage "VAT Entries";
     begin

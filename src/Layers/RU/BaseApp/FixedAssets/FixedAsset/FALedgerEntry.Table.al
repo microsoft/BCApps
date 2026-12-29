@@ -919,9 +919,9 @@ table 5601 "FA Ledger Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckRealizedVAT(EntryNo: Integer)
+    procedure CheckRealizedVAT(EntryNo: BigInteger)
     var
-        RealVATEntryNo: Integer;
+        RealVATEntryNo: BigInteger;
     begin
         if Get(EntryNo) then begin
             RealVATEntryNo := FindLastRealizedVATEntry();
@@ -946,7 +946,7 @@ table 5601 "FA Ledger Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure GetAmountToRealize(VATEntryNo: Integer): Decimal
+    procedure GetAmountToRealize(VATEntryNo: BigInteger): Decimal
     var
         VATEntry: Record "VAT Entry";
         RemainingBase: Decimal;
@@ -978,7 +978,7 @@ table 5601 "FA Ledger Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure CalcRealizedVATBase(VATEntryNo: Integer): Decimal
+    procedure CalcRealizedVATBase(VATEntryNo: BigInteger): Decimal
     var
         VATEntry: Record "VAT Entry";
     begin

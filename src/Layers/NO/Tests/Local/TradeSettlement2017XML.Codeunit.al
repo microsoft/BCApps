@@ -1441,7 +1441,7 @@ codeunit 144004 "Trade Settlement 2017 - XML"
         LibraryXMLRead.Initialize(XmlFileName + '.xml');
     end;
 
-    local procedure RunTradeSettlement2017ReportCombine(LastVATEntryNo: Integer)
+    local procedure RunTradeSettlement2017ReportCombine(LastVATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         FileManagement: Codeunit "File Management";

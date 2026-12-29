@@ -9126,7 +9126,7 @@
         exit(TypeHelper.GetCurrentDateTimeInUserTimeZone());
     end;
 
-    local procedure GetPaymentApplicationAmount(var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
+    local procedure GetPaymentApplicationAmount(var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger)
     begin
         DetailedCustLedgEntryPmt.SetFilter(
             "Entry Type", '%1|%2|%3',

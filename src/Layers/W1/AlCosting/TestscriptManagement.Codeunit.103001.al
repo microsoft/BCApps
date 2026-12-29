@@ -110,7 +110,7 @@ codeunit 103001 TestscriptManagement
     procedure InsertTestResult(Name: Text[250]; Value: Text[250]; ExpectedValue: Text[250]; IsEqual: Boolean)
     var
         TestscriptResult2: Record "Testscript Result";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if IsEqual then
             exit;

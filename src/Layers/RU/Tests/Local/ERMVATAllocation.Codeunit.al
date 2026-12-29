@@ -700,7 +700,7 @@ codeunit 144008 "ERM VAT Allocation"
         exit(TempVATDocEntryBuffer."Document No.");
     end;
 
-    local procedure UpdateVATAllocationLineDim(UnrealizedVATEntryNo: Integer; DimValue: Record "Dimension Value"): Integer
+    local procedure UpdateVATAllocationLineDim(UnrealizedVATEntryNo: BigInteger; DimValue: Record "Dimension Value"): Integer
     var
         VATAllocationLine: Record "VAT Allocation Line";
         TempDimSetEntry: Record "Dimension Set Entry" temporary;
@@ -719,7 +719,7 @@ codeunit 144008 "ERM VAT Allocation"
         exit(VATAllocationLine."Dimension Set ID");
     end;
 
-    local procedure DeleteVATAllocationLine(UnrealVATEntryNo: Integer)
+    local procedure DeleteVATAllocationLine(UnrealVATEntryNo: BigInteger)
     var
         VATAllocationLine: Record "VAT Allocation Line";
     begin
@@ -772,7 +772,7 @@ codeunit 144008 "ERM VAT Allocation"
         GenJnlLine.TestField("Unrealized VAT Entry No.");
     end;
 
-    local procedure FindVATEntry(VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20]; UnrealizedVATEntryNo: Integer): Integer
+    local procedure FindVATEntry(VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20]; UnrealizedVATEntryNo: BigInteger): Integer
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -899,7 +899,7 @@ codeunit 144008 "ERM VAT Allocation"
         until VATAllocLine.Next() = 0;
     end;
 
-    local procedure VerifyVATAllocLineDimSetIDByVATEntryNo(VATEntryNo: Integer; ExpectedDimSetID: Integer)
+    local procedure VerifyVATAllocLineDimSetIDByVATEntryNo(VATEntryNo: BigInteger; ExpectedDimSetID: Integer)
     var
         VATAllocationLine: Record "VAT Allocation Line";
     begin
@@ -908,7 +908,7 @@ codeunit 144008 "ERM VAT Allocation"
         Assert.AreEqual(ExpectedDimSetID, VATAllocationLine."Dimension Set ID", VATAllocationLine.FieldCaption("Dimension Set ID"));
     end;
 
-    local procedure VerifyGenJnlLineDimSetIDByUnrealVATEntryNo(VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20]; VATEntryNo: Integer; ExpectedDimSetID: Integer)
+    local procedure VerifyGenJnlLineDimSetIDByUnrealVATEntryNo(VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20]; VATEntryNo: BigInteger; ExpectedDimSetID: Integer)
     var
         GenJournalLine: Record "Gen. Journal Line";
     begin
@@ -920,7 +920,7 @@ codeunit 144008 "ERM VAT Allocation"
         Assert.AreEqual(ExpectedDimSetID, GenJournalLine."Dimension Set ID", GenJournalLine.FieldCaption("Dimension Set ID"));
     end;
 
-    local procedure VerifyGLEntryDimSetIDByVATEntryNo(VATEntryNo: Integer; ExpectedDimSetID: Integer)
+    local procedure VerifyGLEntryDimSetIDByVATEntryNo(VATEntryNo: BigInteger; ExpectedDimSetID: Integer)
     var
         GLEntry: Record "G/L Entry";
         GLRegister: Record "G/L Register";

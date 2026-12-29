@@ -113,7 +113,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'RT2 Adj. of Invoiced and Expected Negative Entries';
 
@@ -157,7 +157,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         SalesLine: Record "Sales Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
         ItemJnlLine: Record "Item Journal Line";
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'RT3 Adj. for Revaluation';
 
@@ -193,8 +193,8 @@ codeunit 103537 "Test - Reconcil. Traceability"
         Item: Record Item;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
-        LastValueEntryNo: Integer;
-        LedgerEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
+        LedgerEntryNo: BigInteger;
     begin
         CurrTest := 'RT4 Adj. for Partial Revaluation';
 
@@ -242,7 +242,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         SalesLine: array[3] of Record "Sales Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         i: Integer;
     begin
         CurrTest := 'RT5 Insertion of Rounding Entries';
@@ -293,7 +293,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
         FromPurchRcptNo: Code[10];
         ValueEntry: Record "Value Entry";
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
     begin
         CurrTest := 'RT6 Adj. with Qty Shipped but not Applied';
 
@@ -350,8 +350,8 @@ codeunit 103537 "Test - Reconcil. Traceability"
         TransLine: Record "Transfer Line";
         TransOrderPostShpt: Codeunit "TransferOrder-Post Shipment";
         TransOrderPostRcpt: Codeunit "TransferOrder-Post Receipt";
-        LedgerEntryNo: Integer;
-        LastValueEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'RT7 Adj. of a Transfer Entry';
 
@@ -410,7 +410,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
         ItemLedgerEntry: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         FromPurchRcptNo: Code[10];
     begin
         CurrTest := 'RT8 Adj. of Fixed Application';
@@ -477,8 +477,8 @@ codeunit 103537 "Test - Reconcil. Traceability"
         SalesLine: Record "Sales Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
         Item: Record Item;
-        LedgerEntryNo: Integer;
-        LastValueEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'RT9 Adj. for an Average-Costed Item';
 
@@ -603,7 +603,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateValueEntry(EntryNo: Integer; ItemLedgEntryNo: Integer; CostAmtExpected: Decimal; CostAmtActual: Decimal)
+    procedure ValidateValueEntry(EntryNo: BigInteger; ItemLedgEntryNo: BigInteger; CostAmtExpected: Decimal; CostAmtActual: Decimal)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -613,7 +613,7 @@ codeunit 103537 "Test - Reconcil. Traceability"
         TestNumVal(ValueEntry.TableName, ValueEntry."Entry No.", ValueEntry.FieldName("Cost Amount (Actual)"), ValueEntry."Cost Amount (Actual)", CostAmtActual);
     end;
 
-    local procedure GetNextEntryNo(var LastEntryNo: Integer): Integer
+    local procedure GetNextEntryNo(var LastEntryNo: BigInteger): Integer
     begin
         LastEntryNo := LastEntryNo + 1;
         exit(LastEntryNo);

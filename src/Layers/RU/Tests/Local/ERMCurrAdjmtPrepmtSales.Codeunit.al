@@ -754,7 +754,7 @@ codeunit 144003 "ERM Curr. Adjmt. Prepmt. Sales"
         UnapplyCustLedgerEntries(CustLedgEntry."Entry No.", DocNo);
     end;
 
-    local procedure UnapplyCustLedgerEntries(CustEntryNo: Integer; DocumentNo: Code[20])
+    local procedure UnapplyCustLedgerEntries(CustEntryNo: BigInteger; DocumentNo: Code[20])
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         ApplyUnapplyParameters: Record "Apply Unapply Parameters";

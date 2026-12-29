@@ -479,7 +479,7 @@ page 14925 "VAT Settlement Worksheet"
     end;
 
     [Scope('OnPrem')]
-    procedure RemVATDrillDown(CVEntryNo: Integer)
+    procedure RemVATDrillDown(CVEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         VATEntries: Page "VAT Entries";

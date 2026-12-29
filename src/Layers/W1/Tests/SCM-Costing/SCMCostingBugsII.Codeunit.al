@@ -3354,7 +3354,7 @@ codeunit 137621 "SCM Costing Bugs II"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure CreateAndPostItemJournalLineWithAppliesToEntry(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; AppliesToEntry: Integer)
+    local procedure CreateAndPostItemJournalLineWithAppliesToEntry(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -3364,7 +3364,7 @@ codeunit 137621 "SCM Costing Bugs II"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure CreateAndPostItemJournalLineWithAppliesFromEntry(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; AppliesFromEntry: Integer)
+    local procedure CreateAndPostItemJournalLineWithAppliesFromEntry(ItemNo: Code[20]; LocationCode: Code[10]; Qty: Decimal; AppliesFromEntry: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -3384,7 +3384,7 @@ codeunit 137621 "SCM Costing Bugs II"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure CreateAndPostItemReclassificationJournalLine(ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal; AppliesToEntry: Integer)
+    local procedure CreateAndPostItemReclassificationJournalLine(ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";

@@ -724,7 +724,7 @@ codeunit 142070 "UT REP Sales Receivables"
         exit(Customer."No.");
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; AppliedCustLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; AppliedCustLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -737,13 +737,13 @@ codeunit 142070 "UT REP Sales Receivables"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntryWithNegativeAmount(CustomerLedgerEntryNo: Integer; CustomerNo: Code[20])
+    local procedure CreateDetailedCustomerLedgerEntryWithNegativeAmount(CustomerLedgerEntryNo: BigInteger; CustomerNo: Code[20])
     begin
         CreateDetailedCustomerLedgerEntryOnDate(
           CustomerLedgerEntryNo, CustomerNo, WorkDate(), -LibraryRandom.RandDec(10, 2)); // Amount less than 0 required.
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntryOnDate(CustomerLedgerEntryNo: Integer; CustomerNo: Code[20]; PostingDate: Date; EntryAmount: Decimal)
+    local procedure CreateDetailedCustomerLedgerEntryOnDate(CustomerLedgerEntryNo: BigInteger; CustomerNo: Code[20]; PostingDate: Date; EntryAmount: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -757,7 +757,7 @@ codeunit 142070 "UT REP Sales Receivables"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateGLRegister(FromEntryNo: Integer)
+    local procedure CreateGLRegister(FromEntryNo: BigInteger)
     var
         GLRegister: Record "G/L Register";
         GLRegister2: Record "G/L Register";
@@ -898,7 +898,7 @@ codeunit 142070 "UT REP Sales Receivables"
         exit(Vendor."No.");
     end;
 
-    local procedure GetAmountFromDetailCustLedgerEntry(CustLedgerEntryNo: Integer): Decimal
+    local procedure GetAmountFromDetailCustLedgerEntry(CustLedgerEntryNo: BigInteger): Decimal
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -937,7 +937,7 @@ codeunit 142070 "UT REP Sales Receivables"
         CustLedgerEntry.Insert();
     end;
 
-    local procedure CreateDetailedCustLedgEntryForApplication(CustLedgerEntryNo: Integer; AmountLCY: Decimal; AppliedCustLedgerEntryNo: Integer)
+    local procedure CreateDetailedCustLedgEntryForApplication(CustLedgerEntryNo: BigInteger; AmountLCY: Decimal; AppliedCustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

@@ -69,7 +69,8 @@ table 179 "Reversal Entry"
         {
             Caption = 'Entry No.';
             ToolTip = 'Specifies the entry number of the original ledger entry that is being reversed.';
-            TableRelation = if ("Entry Type" = const("G/L Account")) "G/L Entry"
+            TableRelation =
+            if ("Entry Type" = const("G/L Account")) "G/L Entry"
             else
             if ("Entry Type" = const(Customer)) "Cust. Ledger Entry"
             else
@@ -134,7 +135,8 @@ table 179 "Reversal Entry"
         {
             Caption = 'Source No.';
             ToolTip = 'Specifies where the entry originated.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -283,7 +285,8 @@ table 179 "Reversal Entry"
         {
             Caption = 'Bal. Account No.';
             ToolTip = 'Specifies the number of the general ledger, customer, vendor, or bank account that the balancing entry is posted to, such as a cash account for cash purchases.';
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const(Customer)) Customer
             else
@@ -1268,7 +1271,7 @@ table 179 "Reversal Entry"
         HideDialog := NewHideDialog;
     end;
 
-    procedure CheckReverseDocumentType(EntryNo: Integer; DocumentType: Enum "Gen. Journal Document Type")
+    procedure CheckReverseDocumentType(EntryNo: BigInteger; DocumentType: Enum "Gen. Journal Document Type")
     var
         Text1130000: Label 'You cannot reverse the entry %1 because it''s an %2 Document.';
     begin

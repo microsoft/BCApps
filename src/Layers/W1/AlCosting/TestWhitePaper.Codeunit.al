@@ -29,7 +29,7 @@ codeunit 103525 "Test - White Paper"
         PPUtil: Codeunit PPUtil;
         SRUtil: Codeunit SRUtil;
         MFGUtil: Codeunit MFGUtil;
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
 
     [Scope('OnPrem')]
     procedure SetPreconditions()
@@ -476,7 +476,7 @@ codeunit 103525 "Test - White Paper"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateValueEntry(EntryNo: Integer; PostDate: Date; ValDate: Date; CostAmt: Decimal; ExpCost: Boolean)
+    procedure ValidateValueEntry(EntryNo: BigInteger; PostDate: Date; ValDate: Date; CostAmt: Decimal; ExpCost: Boolean)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -491,7 +491,7 @@ codeunit 103525 "Test - White Paper"
             TestscriptMgt.TestNumberValue(ValueEntry.FieldName("Cost Amount (Actual)"), ValueEntry."Cost Amount (Actual)", CostAmt);
     end;
 
-    local procedure GetNextEntryNo(var LastEntryNo: Integer): Integer
+    local procedure GetNextEntryNo(var LastEntryNo: BigInteger): Integer
     begin
         LastEntryNo := LastEntryNo + 1;
         exit(LastEntryNo);

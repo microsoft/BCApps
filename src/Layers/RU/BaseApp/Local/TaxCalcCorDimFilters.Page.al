@@ -50,10 +50,10 @@ page 17330 "Tax Calc. Cor. Dim. Filters"
 
     var
         SectionCode: Code[10];
-        TemplateCorrespEntryNo: Integer;
+        TemplateCorrespEntryNo: BigInteger;
 
     [Scope('OnPrem')]
-    procedure SetTemplateCorresp(NewSectionCode: Code[10]; NewTemplateCorrespEntryNo: Integer)
+    procedure SetTemplateCorresp(NewSectionCode: Code[10]; NewTemplateCorrespEntryNo: BigInteger)
     begin
         SectionCode := NewSectionCode;
         TemplateCorrespEntryNo := NewTemplateCorrespEntryNo;

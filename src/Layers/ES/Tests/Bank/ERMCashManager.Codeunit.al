@@ -1355,8 +1355,8 @@ codeunit 134500 "ERM Cash Manager"
     [PageHandler]
     procedure CountCheckLedgerEntries(var CheckLedgerEntriesPage: TestPage "Check Ledger Entries")
     var
-        FirstEntry: Integer;
-        SecondEntry: Integer;
+        FirstEntry: BigInteger;
+        SecondEntry: BigInteger;
         HasFirstEntry: Boolean;
         HasSecondEntry: Boolean;
     begin

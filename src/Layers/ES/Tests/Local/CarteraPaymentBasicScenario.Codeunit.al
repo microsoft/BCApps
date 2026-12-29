@@ -2264,7 +2264,7 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         VendorLedgerEntry.Insert();
     end;
 
-    local procedure MockCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: Integer; BGPONo: Code[20])
+    local procedure MockCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: BigInteger; BGPONo: Code[20])
     var
         CarteraDoc: Record "Cartera Doc.";
     begin
@@ -2274,7 +2274,7 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         CarteraDoc.Insert();
     end;
 
-    local procedure MockPostedCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: Integer; BGPONo: Code[20])
+    local procedure MockPostedCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: BigInteger; BGPONo: Code[20])
     var
         PostedCarteraDoc: Record "Posted Cartera Doc.";
     begin

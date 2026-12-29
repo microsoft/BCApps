@@ -431,7 +431,7 @@ codeunit 141041 "UT AUNZ Statement Report"
         CreateDetailedCustomerLedgerEntry(CustLedgerEntry."Customer No.", CustLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustomerNo: Code[20]; EntryNo: Integer)
+    local procedure CreateDetailedCustomerLedgerEntry(CustomerNo: Code[20]; EntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";

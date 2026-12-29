@@ -301,8 +301,8 @@ codeunit 144712 "ERM TORG-29 Report"
     var
         ItemLedgEntry: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
-        ItemEntryNo: Integer;
-        ValueEntryNo: Integer;
+        ItemEntryNo: BigInteger;
+        ValueEntryNo: BigInteger;
         i: Integer;
     begin
         ValueEntry.FindLast();
@@ -316,7 +316,7 @@ codeunit 144712 "ERM TORG-29 Report"
         end;
     end;
 
-    local procedure MockValueEntry(var ValueEntry: Record "Value Entry"; var ItemEntryNo: Integer; var ValueEntryNo: Integer; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Sign: Integer)
+    local procedure MockValueEntry(var ValueEntry: Record "Value Entry"; var ItemEntryNo: BigInteger; var ValueEntryNo: BigInteger; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Sign: Integer)
     begin
         ValueEntryNo += 1;
         ValueEntry.Init();
@@ -334,7 +334,7 @@ codeunit 144712 "ERM TORG-29 Report"
         ValueEntry.Insert();
     end;
 
-    local procedure MockItemLedgEntry(var EntryNo: Integer): Integer
+    local procedure MockItemLedgEntry(var EntryNo: BigInteger): Integer
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

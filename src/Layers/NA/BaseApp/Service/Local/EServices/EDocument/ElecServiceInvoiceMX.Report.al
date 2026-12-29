@@ -1153,8 +1153,8 @@ report 10479 "Elec. Service Invoice MX"
         NoOfLoops: Integer;
         CopyText: Text[30];
         ShowShippingAddr: Boolean;
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         OutputNo: Integer;
         TypeInt: Integer;
         DimText: Text[120];

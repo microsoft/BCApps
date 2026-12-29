@@ -21,7 +21,7 @@ codeunit 101734 "Create Item Budget Entry"
         DemoDataSetup: Record "Demo Data Setup";
         MakeAdjustments: Codeunit "Make Adjustments";
 
-    procedure InsertData(EntryNo: Integer; AnalysisArea: Option Sales,Purchase,Inventory; BudgetName: Code[10]; Date: Date; Qty: Decimal; CostAmount: Decimal; SalesAmount: Decimal; BudgetDim1Code: Code[20])
+    procedure InsertData(EntryNo: BigInteger; AnalysisArea: Option Sales,Purchase,Inventory; BudgetName: Code[10]; Date: Date; Qty: Decimal; CostAmount: Decimal; SalesAmount: Decimal; BudgetDim1Code: Code[20])
     begin
         ItemBudgetEntry.Init();
         ItemBudgetEntry.Validate("Entry No.", EntryNo);

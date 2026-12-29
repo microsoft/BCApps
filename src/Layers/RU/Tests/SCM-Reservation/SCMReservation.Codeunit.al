@@ -3435,7 +3435,7 @@ codeunit 137049 "SCM Reservation"
         ItemLedgerEntry.FindFirst();
     end;
 
-    local procedure UpdateSalesLineApplyToEntry(DocumentNo: Code[20]; ApplyToItemEntry: Integer)
+    local procedure UpdateSalesLineApplyToEntry(DocumentNo: Code[20]; ApplyToItemEntry: BigInteger)
     var
         SalesLine: Record "Sales Line";
     begin

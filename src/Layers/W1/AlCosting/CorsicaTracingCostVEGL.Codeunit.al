@@ -47,7 +47,7 @@ codeunit 103426 Corsica_TracingCost_VE_GL
         GLEntryRecords: Integer;
         GLItemLedgerRelationRecords: Integer;
         RelationCounter: Integer;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         GLItemLedgerRelationRecords := GLItemLedgerRelation.Count();
         GLItemLedgerRelation.Reset();

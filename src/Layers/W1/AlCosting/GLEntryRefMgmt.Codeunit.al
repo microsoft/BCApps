@@ -7881,7 +7881,7 @@ codeunit 103453 "GLEntry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; GLAccountNo: Code[20]; Amount: Decimal; GlobalDimension1Code: Code[20]; AdditionalCurrencyAmount: Decimal)
+    procedure Test(EntryNo: BigInteger; GLAccountNo: Code[20]; Amount: Decimal; GlobalDimension1Code: Code[20]; AdditionalCurrencyAmount: Decimal)
     var
         GLE: Record "G/L Entry";
     begin

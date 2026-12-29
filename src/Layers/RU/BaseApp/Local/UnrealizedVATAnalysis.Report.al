@@ -415,7 +415,7 @@ report 14928 "Unrealized VAT Analysis"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckVendorAgreement(AgreementNo: Code[20]; CVLedgEntryNo: Integer): Boolean
+    procedure CheckVendorAgreement(AgreementNo: Code[20]; CVLedgEntryNo: BigInteger): Boolean
     var
         VendorLedgEntry: Record "Vendor Ledger Entry";
     begin

@@ -244,14 +244,14 @@ codeunit 1283 "Export Generic XML"
             nVal := '';
     end;
 
-    local procedure GetDataExchFieldValue(var TempDataExchField: Record "Data Exch. Field" temporary; DataExchEntryNo: Integer; LineNo: Integer; ColumnNo: Integer): Text
+    local procedure GetDataExchFieldValue(var TempDataExchField: Record "Data Exch. Field" temporary; DataExchEntryNo: BigInteger; LineNo: Integer; ColumnNo: Integer): Text
     begin
         if TempDataExchField.Get(DataExchEntryNo, LineNo, ColumnNo) then
             exit(TempDataExchField.GetValue());
         exit('');
     end;
 
-    local procedure LoadDataExchFields(DataExchEntryNo: Integer; LineCount: Integer; ShowProgress: Boolean; Divider: Integer; var TempDataExchField: Record "Data Exch. Field" temporary)
+    local procedure LoadDataExchFields(DataExchEntryNo: BigInteger; LineCount: Integer; ShowProgress: Boolean; Divider: Integer; var TempDataExchField: Record "Data Exch. Field" temporary)
     var
         DataExchField: Record "Data Exch. Field";
         Window: Dialog;

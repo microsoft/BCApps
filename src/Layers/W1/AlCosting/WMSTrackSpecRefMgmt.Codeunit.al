@@ -1671,7 +1671,7 @@ codeunit 103348 "WMS Track. Spec. Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; LocationCode: Code[10]; QtyHandledBase: Decimal; QtyToHandle: Decimal; SrcType: Integer; SourceID: Code[20]; SrcRefNo: Integer; ItemNo: Code[20]; VariantCode: Code[10]; QuantityBase: Decimal; QtyToInvoiceBase: Decimal; QtyToInvoice: Decimal; SerialNo: Code[20]; LotNo: Code[20])
+    procedure Test(EntryNo: BigInteger; LocationCode: Code[10]; QtyHandledBase: Decimal; QtyToHandle: Decimal; SrcType: Integer; SourceID: Code[20]; SrcRefNo: Integer; ItemNo: Code[20]; VariantCode: Code[10]; QuantityBase: Decimal; QtyToInvoiceBase: Decimal; QtyToInvoice: Decimal; SerialNo: Code[20]; LotNo: Code[20])
     var
         TrackSpec: Record "Tracking Specification";
     begin

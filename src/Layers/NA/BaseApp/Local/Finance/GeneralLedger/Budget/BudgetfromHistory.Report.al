@@ -205,7 +205,7 @@ report 10031 "Budget from History"
         Rounding: Option ,Pennies,Dollars,Hundreds,Thousands,Millions;
         NoPeriods: Integer;
         CurrentPeriod: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Text000: Label 'There are not enough accounting periods set up to complete this budget.';
         Text001: Label 'Please enter a beginning date for the history.';
         Text002: Label 'Please enter a beginning date for the budget.';

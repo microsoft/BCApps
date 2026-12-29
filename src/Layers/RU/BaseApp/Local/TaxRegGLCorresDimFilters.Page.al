@@ -50,10 +50,10 @@ page 17242 "Tax Reg G/L Corres Dim Filters"
 
     var
         SectionCode: Code[10];
-        TaxRegGLCorrEntryNo: Integer;
+        TaxRegGLCorrEntryNo: BigInteger;
 
     [Scope('OnPrem')]
-    procedure SetTaxRegGLCorr(NewSectionCode: Code[10]; NewTaxRegGLCorrEntryNo: Integer)
+    procedure SetTaxRegGLCorr(NewSectionCode: Code[10]; NewTaxRegGLCorrEntryNo: BigInteger)
     begin
         SectionCode := NewSectionCode;
         TaxRegGLCorrEntryNo := NewTaxRegGLCorrEntryNo;

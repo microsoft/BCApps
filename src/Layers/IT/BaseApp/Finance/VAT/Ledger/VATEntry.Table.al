@@ -1387,7 +1387,7 @@ table 254 "VAT Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure GetVATEntryFromVendLedgEntryNo(var VATEntry: Record "VAT Entry"; EntryNo: Integer)
+    procedure GetVATEntryFromVendLedgEntryNo(var VATEntry: Record "VAT Entry"; EntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin

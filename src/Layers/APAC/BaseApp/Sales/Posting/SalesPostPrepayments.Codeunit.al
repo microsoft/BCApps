@@ -2229,7 +2229,7 @@ codeunit 442 "Sales-Post Prepayments"
         GSTSalesEntry: Record "GST Sales Entry";
         SalesCrmemoLine3: Record "Sales Cr.Memo Line";
         SalesInvLine3: Record "Sales Invoice Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if not GLSetup."GST Report" then
             exit;

@@ -713,7 +713,7 @@ codeunit 147531 "Cartera Recv. Installments"
     begin
     end;
 
-    local procedure VerifyRemainingAmountOnFirstInstallment(ApplyingCustLedgerEntryNo: Integer; AppliedToCustLedgerEntryNo: Integer)
+    local procedure VerifyRemainingAmountOnFirstInstallment(ApplyingCustLedgerEntryNo: BigInteger; AppliedToCustLedgerEntryNo: BigInteger)
     var
         AppliedToCustLedgerEntry: Record "Cust. Ledger Entry";
         ApplyingCustLedgerEntry: Record "Cust. Ledger Entry";
@@ -730,7 +730,7 @@ codeunit 147531 "Cartera Recv. Installments"
         Assert.IsTrue(AppliedToCustLedgerEntry."Remaining Amount" < AppliedToCustLedgerEntry."Original Amount", '');
     end;
 
-    local procedure VerifyRemainingAmountOnCarteraDocOfFirstInstallment(AppliedToCustLedgerEntryNo: Integer; DocumentNo: Code[20])
+    local procedure VerifyRemainingAmountOnCarteraDocOfFirstInstallment(AppliedToCustLedgerEntryNo: BigInteger; DocumentNo: Code[20])
     var
         AppliedToCustLedgerEntry: Record "Cust. Ledger Entry";
         CarteraDoc: Record "Cartera Doc.";

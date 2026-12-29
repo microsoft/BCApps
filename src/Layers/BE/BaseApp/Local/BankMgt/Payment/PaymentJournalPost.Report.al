@@ -238,7 +238,7 @@ report 2000004 "Payment Journal Post"
         AppliesToID: Code[50];
         RemitteeName: Text[50];
         LineNo: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ReportID: Integer;
         CustomerAmt: array[2] of Decimal;
         CustomerTotalAmount: array[2] of Decimal;

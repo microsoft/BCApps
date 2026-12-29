@@ -1319,7 +1319,7 @@ codeunit 137606 "SCM CETAF Costing Reval. WIP"
         Item.Modify();
     end;
 
-    local procedure CreateAndPostProdOrder1Comp(var ProductionOrder: Record "Production Order"; ComponentItem: Record Item; ProducedItem: Record Item; PostingDate: Date; ProdQty: Decimal; ApplyToEntry: Integer; ReservComp: Boolean)
+    local procedure CreateAndPostProdOrder1Comp(var ProductionOrder: Record "Production Order"; ComponentItem: Record Item; ProducedItem: Record Item; PostingDate: Date; ProdQty: Decimal; ApplyToEntry: BigInteger; ReservComp: Boolean)
     begin
         LibraryManufacturing.CreateProductionOrder(ProductionOrder, ProductionOrder.Status::Released, ProducedItem, '', '', ProdQty, PostingDate);
         LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, true, false, false, false);
@@ -1406,7 +1406,7 @@ codeunit 137606 "SCM CETAF Costing Reval. WIP"
         exit(TotalPurchQty);
     end;
 
-    local procedure PostProdOrder1(ProductionOrder1: Record "Production Order"; ComponentItem: Record Item; ProducedItem1: Record Item; PostingDate: Date; QtyCompInProdOrder1: Decimal; ProdOrder1Qty: Decimal; ApplyToEntry: Integer)
+    local procedure PostProdOrder1(ProductionOrder1: Record "Production Order"; ComponentItem: Record Item; ProducedItem1: Record Item; PostingDate: Date; QtyCompInProdOrder1: Decimal; ProdOrder1Qty: Decimal; ApplyToEntry: BigInteger)
     var
         ProdOrderLine: Record "Prod. Order Line";
         ItemJournalBatch: Record "Item Journal Batch";

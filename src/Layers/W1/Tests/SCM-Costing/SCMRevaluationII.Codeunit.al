@@ -1944,13 +1944,13 @@ codeunit 137011 "SCM Revaluation-II"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure UpdateAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; AppliesToEntry: Integer)
+    local procedure UpdateAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; AppliesToEntry: BigInteger)
     begin
         ItemJournalLine.Validate("Applies-to Entry", AppliesToEntry);
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure UpdateRevalAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: Integer)
+    local procedure UpdateRevalAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: BigInteger)
     begin
         ItemJournalLine.Validate("Value Entry Type", ItemJournalLine."Value Entry Type"::Revaluation);
         ItemJournalLine.Validate("Item No.", ItemNo);

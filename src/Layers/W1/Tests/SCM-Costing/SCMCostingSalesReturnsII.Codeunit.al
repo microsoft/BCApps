@@ -934,7 +934,7 @@ codeunit 137013 "SCM Costing Sales Returns-II"
         LibrarySales.PostSalesDocument(SalesHeader, true, true);
     end;
 
-    local procedure PostSalesReturnOrder(CustomerNo: Code[20]; ItemNo: Code[20]; Qty: Decimal; ApplFromItemEntry: Integer)
+    local procedure PostSalesReturnOrder(CustomerNo: Code[20]; ItemNo: Code[20]; Qty: Decimal; ApplFromItemEntry: BigInteger)
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";

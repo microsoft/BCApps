@@ -848,7 +848,7 @@ report 11301 "Purchase Ledger"
         VATDetailQuery.Close();
     end;
 
-    local procedure CalculateVATDetailAmounts(GLEntryNo: Integer)
+    local procedure CalculateVATDetailAmounts(GLEntryNo: BigInteger)
     var
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
         VATEntry: Record "VAT Entry";

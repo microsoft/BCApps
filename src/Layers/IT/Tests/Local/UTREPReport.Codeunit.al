@@ -176,7 +176,7 @@ codeunit 144149 "UT REP Report"
         DummyCustLedgerEntry: Record "Cust. Ledger Entry";
         CustomerNo: Code[20];
         TransactionNo: Integer;
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
         DetailedCustLedgEntryNo: array[2] of Integer;
     begin
         // [FEATURE] [Customer][Customer Bills List]
@@ -373,7 +373,7 @@ codeunit 144149 "UT REP Report"
         exit(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDetailedCustLedgEntry(TransactionNo: Integer; CustomerNo: Code[20]; CustLedgerEntryNo: Integer; BankReceipt: Boolean; BankReceiptIssued: Boolean): Integer
+    local procedure MockDetailedCustLedgEntry(TransactionNo: Integer; CustomerNo: Code[20]; CustLedgerEntryNo: BigInteger; BankReceipt: Boolean; BankReceiptIssued: Boolean): Integer
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         RecRef: RecordRef;

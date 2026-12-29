@@ -4787,7 +4787,7 @@
         UpdateLocation(LocationCode[5], true, HandlingTime2, HandlingTime2);
     end;
 
-    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: Integer; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal)
+    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: BigInteger; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal)
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";

@@ -542,7 +542,7 @@ codeunit 137406 "SCM Item Reservation"
         LibraryInventory.PostItemJournalLine(ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name);
     end;
 
-    local procedure CreateAndPostSalesOrderWithItemReservation(ItemJournalLine: Record "Item Journal Line"; ApplyToItemEntry: Integer): Code[20]
+    local procedure CreateAndPostSalesOrderWithItemReservation(ItemJournalLine: Record "Item Journal Line"; ApplyToItemEntry: BigInteger): Code[20]
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";

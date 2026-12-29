@@ -177,7 +177,7 @@ codeunit 12412 PrepmtDiffManagement
     end;
 
     [Scope('OnPrem')]
-    procedure UpdatePDDocPostingNo(var PostingSeries: Code[20]; var PostingNo: Code[20]; PrepmtDiffEntryNo: Integer; AccountType: Option Cust,Vend; DocType: Option Invoice,"Credit Memo")
+    procedure UpdatePDDocPostingNo(var PostingSeries: Code[20]; var PostingNo: Code[20]; PrepmtDiffEntryNo: BigInteger; AccountType: Option Cust,Vend; DocType: Option Invoice,"Credit Memo")
     begin
         case AccountType of
             AccountType::Cust:
@@ -218,7 +218,7 @@ codeunit 12412 PrepmtDiffManagement
     end;
 
     [Scope('OnPrem')]
-    procedure UpdatePDDocPostingNoAddSmbl(var PostingNo: Code[20]; PrepmtDiffEntryNo: Integer; AccountType: Option Cust,Vend; DocType: Option Invoice,"Credit Memo")
+    procedure UpdatePDDocPostingNoAddSmbl(var PostingNo: Code[20]; PrepmtDiffEntryNo: BigInteger; AccountType: Option Cust,Vend; DocType: Option Invoice,"Credit Memo")
     var
         SalesInvHeader: Record "Sales Invoice Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";

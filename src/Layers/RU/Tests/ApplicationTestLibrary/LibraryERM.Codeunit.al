@@ -3270,7 +3270,7 @@ codeunit 131300 "Library - ERM"
         GenJnlLine.Modify(true);
     end;
 
-    procedure CreateVATSettlementJnlLine(UnrealizedVATEntryNo: Integer; PostingDate: Date; Amount: Decimal; Post: Boolean)
+    procedure CreateVATSettlementJnlLine(UnrealizedVATEntryNo: BigInteger; PostingDate: Date; Amount: Decimal; Post: Boolean)
     var
         VATEntry: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
@@ -3297,7 +3297,7 @@ codeunit 131300 "Library - ERM"
         end;
     end;
 
-    procedure CreateVATReinstatementJnlLine(var GenJnlLine: Record "Gen. Journal Line"; ReinstatementVATEntryNo: Integer; PostingDate: Date; VATAmount: Decimal; Post: Boolean)
+    procedure CreateVATReinstatementJnlLine(var GenJnlLine: Record "Gen. Journal Line"; ReinstatementVATEntryNo: BigInteger; PostingDate: Date; VATAmount: Decimal; Post: Boolean)
     var
         VATEntry: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
@@ -3332,7 +3332,7 @@ codeunit 131300 "Library - ERM"
         GenJnlPost.Run(GenJnlLine);
     end;
 
-    procedure CreateVATAllocLine(VATEntryNo: Integer; LineNo: Integer; Type: Integer; AccountNo: Code[20]; Amount: Decimal)
+    procedure CreateVATAllocLine(VATEntryNo: BigInteger; LineNo: Integer; Type: Integer; AccountNo: Code[20]; Amount: Decimal)
     var
         VATAllocationLine: Record "VAT Allocation Line";
     begin
@@ -3346,7 +3346,7 @@ codeunit 131300 "Library - ERM"
         VATAllocationLine.Insert(true);
     end;
 
-    procedure UpdateVATAllocLine(VATEntryNo: Integer; LineNo: Integer; Type: Integer; AccountNo: Code[20]; Amount: Decimal)
+    procedure UpdateVATAllocLine(VATEntryNo: BigInteger; LineNo: Integer; Type: Integer; AccountNo: Code[20]; Amount: Decimal)
     var
         VATAllocationLine: Record "VAT Allocation Line";
     begin

@@ -1221,7 +1221,7 @@ codeunit 144006 "CODA Tests"
     [Normal]
     local procedure CreateVendLedgerEntry(var VendLedgerEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20]; SetupApply: Boolean)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         VendLedgerEntry.FindLast();
         LastEntryNo := VendLedgerEntry."Entry No.";
@@ -1246,7 +1246,7 @@ codeunit 144006 "CODA Tests"
     [Normal]
     local procedure CreateCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; SetupApply: Boolean)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         CustLedgerEntry.FindLast();
         LastEntryNo := CustLedgerEntry."Entry No.";
@@ -1342,10 +1342,10 @@ codeunit 144006 "CODA Tests"
         CODAStatementLine.Insert();
     end;
 
-    local procedure MockDtldVendLedgerEntry(VendorLedgerEntryNo: Integer);
+    local procedure MockDtldVendLedgerEntry(VendorLedgerEntryNo: BigInteger);
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if DetailedVendorLedgEntry.FindLast() then;
         LastEntryNo := DetailedVendorLedgEntry."Entry No.";
@@ -1357,10 +1357,10 @@ codeunit 144006 "CODA Tests"
         DetailedVendorLedgEntry.Insert();
     end;
 
-    local procedure MockDtldCustLedgerEntry(CustLedgerEntryNo: Integer);
+    local procedure MockDtldCustLedgerEntry(CustLedgerEntryNo: BigInteger);
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if DetailedCustLedgEntry.FindLast() then;
         LastEntryNo := DetailedCustLedgEntry."Entry No.";
@@ -1506,7 +1506,7 @@ codeunit 144006 "CODA Tests"
     [Normal]
     local procedure CreateCODACustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]): Code[20]
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         CustLedgerEntry.FindLast();
         LastEntryNo := CustLedgerEntry."Entry No.";

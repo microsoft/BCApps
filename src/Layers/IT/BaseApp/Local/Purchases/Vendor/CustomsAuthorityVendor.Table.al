@@ -43,7 +43,7 @@ table 12122 "Customs Authority Vendor"
     }
 
     [Scope('OnPrem')]
-    procedure LookupEntryNo(CAEntryNo: Integer): Integer
+    procedure LookupEntryNo(CAEntryNo: BigInteger): Integer
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin

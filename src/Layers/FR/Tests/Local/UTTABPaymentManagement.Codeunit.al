@@ -748,7 +748,7 @@ codeunit 144046 "UT TAB Payment Management"
 
     local procedure MockCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; AppliesToID: Code[50])
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if CustLedgerEntry.FindLast() then
             EntryNo := CustLedgerEntry."Entry No." + 1
@@ -785,7 +785,7 @@ codeunit 144046 "UT TAB Payment Management"
 
     local procedure MockVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; AppliesToID: Code[50])
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if VendorLedgerEntry.FindLast() then
             EntryNo := VendorLedgerEntry."Entry No." + 1

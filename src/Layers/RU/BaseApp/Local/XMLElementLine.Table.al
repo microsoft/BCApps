@@ -359,7 +359,7 @@ table 26570 "XML Element Line"
         Text003: Label '''%1'' can not be formated to %2 for %3.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text004: Label 'You must specify %1 in %2.';
@@ -428,7 +428,7 @@ table 26570 "XML Element Line"
         XMLElementLine: Record "XML Element Line";
         PageIndicationXMLElement: Record "Page Indication XML Element";
         CreatedXMLNode: DotNet XmlNode;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         IndicElementValue: Text[250];
     begin
         TestField("Table Code");

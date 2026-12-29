@@ -14,7 +14,7 @@ report 12463 "Cash Order Journal CO-3"
 
             trigger OnAfterGetRecord()
             var
-                NextEntryNo: Integer;
+                NextEntryNo: BigInteger;
             begin
                 if "Debit Amount (LCY)" <> 0 then begin
                     Idx[1] := Idx[1] + 1;

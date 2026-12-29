@@ -756,7 +756,7 @@ codeunit 145401 "WHT Purch.Pmt Disc. Jnl ApplTo"
         Assert.AreEqual(WHTEntry."Unrealized Amount", TotalRealizedAmount, 'WHT Amount should be realized completely.');
     end;
 
-    local procedure CalcRealizedWHTAmounts(UnrealizedWHTEntryNo: Integer; var TotalRealizedBase: Decimal; var TotalRealizedAmount: Decimal)
+    local procedure CalcRealizedWHTAmounts(UnrealizedWHTEntryNo: BigInteger; var TotalRealizedBase: Decimal; var TotalRealizedAmount: Decimal)
     var
         PmtWHTEntry: Record "WHT Entry";
     begin

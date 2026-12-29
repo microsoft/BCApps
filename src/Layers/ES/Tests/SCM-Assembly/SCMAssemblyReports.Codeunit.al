@@ -202,7 +202,7 @@ codeunit 137307 "SCM Assembly Reports"
     local procedure InsertAssemblyLineTrackingInfo(AssemblyLine: Record "Assembly Line"; SerialNo: Code[10]; LotNo: Code[10])
     var
         ReservationEntry: Record "Reservation Entry";
-        NextEntry: Integer;
+        NextEntry: BigInteger;
     begin
         NextEntry := 0;
         if ReservationEntry.FindLast() then

@@ -102,7 +102,7 @@ codeunit 11000006 "CBG Statement Reconciliation"
         RecChanged: Boolean;
         PaymentHistoryFound: Boolean;
         EntriesCount: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         strFilter: Text[250];
         IsHandled: Boolean;
     begin
@@ -710,7 +710,7 @@ codeunit 11000006 "CBG Statement Reconciliation"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnMatchCBGStatementLineOnBeforeModify(var CBGStatementLine: Record "CBG Statement Line"; var NumberOfLinesChanged: Integer; var RecChanged: Boolean; var EntriesCount: Integer; EntryNo: Integer; CBGStatement: Record "CBG Statement"; var NumberOfLinesApplied: Integer; var TransactionModeFilter: Text)
+    local procedure OnMatchCBGStatementLineOnBeforeModify(var CBGStatementLine: Record "CBG Statement Line"; var NumberOfLinesChanged: Integer; var RecChanged: Boolean; var EntriesCount: Integer; EntryNo: BigInteger; CBGStatement: Record "CBG Statement"; var NumberOfLinesApplied: Integer; var TransactionModeFilter: Text)
     begin
     end;
 

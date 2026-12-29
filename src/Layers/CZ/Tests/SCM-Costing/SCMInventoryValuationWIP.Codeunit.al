@@ -370,7 +370,7 @@ codeunit 137353 "SCM Inventory Valuation - WIP"
     end;
 
     [Normal]
-    local procedure PostExplodedOutput(ProdOrderLine: Record "Prod. Order Line"; PostingDate: Date; OutputQty: Decimal; AppliesToEntry: Integer)
+    local procedure PostExplodedOutput(ProdOrderLine: Record "Prod. Order Line"; PostingDate: Date; OutputQty: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";

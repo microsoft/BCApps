@@ -848,8 +848,8 @@ report 13411 "Service - Invoice (FI)"
         NoOfLoops: Integer;
         CopyText: Text[30];
         ShowShippingAddr: Boolean;
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         OutputNo: Integer;
         TypeInt: Integer;
         DimText: Text[120];

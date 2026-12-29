@@ -1116,7 +1116,7 @@ codeunit 137070 "SCM Avg. Cost Calc."
         EnterQuantitytoCreate.OK().Invoke();
     end;
 
-    procedure SetOpenInboundEntryNoFilter(EntryNo: Integer)
+    procedure SetOpenInboundEntryNoFilter(EntryNo: BigInteger)
     begin
         OpenInboundEntryNoFilter := EntryNo;
     end;

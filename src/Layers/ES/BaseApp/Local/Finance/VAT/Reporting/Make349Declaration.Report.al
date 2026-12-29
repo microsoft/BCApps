@@ -1812,7 +1812,7 @@ report 10710 "Make 349 Declaration"
         CustVendWarning349.Insert();
     end;
 
-    local procedure InsertCustWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: BigInteger; NoTaxableEntryNo: Integer; DeliveryOperationCode: Option; PostingDate: Date)
+    local procedure InsertCustWarning349(No: Code[20]; Name: Text[100]; VATReportingDate: Date; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; EU3PartyTrade: Boolean; EUService: Boolean; PositiveBase: Boolean; VATEntryNo: BigInteger; NoTaxableEntryNo: BigInteger; DeliveryOperationCode: Option; PostingDate: Date)
     begin
         CalcCustDeclarationPeriodInfo(DocType, DocNo, No);
 

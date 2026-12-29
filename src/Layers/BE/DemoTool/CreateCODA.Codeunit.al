@@ -382,7 +382,7 @@ codeunit 160102 "Create CODA"
         CodBankAccStatLine.Insert();
     end;
 
-    local procedure UpdateAccountCategory(GLAccountNo: Code[20]; AccountCategoryValue: Option; AccountSubcategoryEntryNo: Integer)
+    local procedure UpdateAccountCategory(GLAccountNo: Code[20]; AccountCategoryValue: Option; AccountSubcategoryEntryNo: BigInteger)
     var
         GLAccount: Record "G/L Account";
         GLAccountCategory: Record "G/L Account Category";

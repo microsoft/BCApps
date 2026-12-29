@@ -36,10 +36,10 @@ codeunit 144009 "ERM VAT Agent"
         IncorrectAmountSignErr: Label 'Amount must be greater than zero.';
         PaymentVendorNo: Code[20];
         VATAgentVATAccountNo: Code[20];
-        InitialVendorGLEntryNo: Integer;
-        VATBalancingGLEntryNo: Integer;
-        ReservedVendorGLEntryNo: Integer;
-        ReservedVATGLEntryNo: Integer;
+        InitialVendorGLEntryNo: BigInteger;
+        VATBalancingGLEntryNo: BigInteger;
+        ReservedVendorGLEntryNo: BigInteger;
+        ReservedVATGLEntryNo: BigInteger;
 
     [Test]
     [Scope('OnPrem')]

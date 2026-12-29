@@ -3559,7 +3559,7 @@ codeunit 103336 "WMS ItemLedgEntry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Quantity: Decimal; RemainingQuantity: Decimal; InvoicedQuantity: Decimal)
+    procedure Test(EntryNo: BigInteger; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Quantity: Decimal; RemainingQuantity: Decimal; InvoicedQuantity: Decimal)
     var
         ILE: Record "Item Ledger Entry";
     begin

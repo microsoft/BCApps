@@ -41,7 +41,7 @@ codeunit 103522 "Test - Dimension Combinations"
     var
         Item: Record Item;
         ItemJnlLine: Record "Item Journal Line";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // since SQL and native have different sorting of item nos, the results were coming to be different.
         // Thats why the item nos have been changed as per this mapping:
@@ -137,7 +137,7 @@ codeunit 103522 "Test - Dimension Combinations"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateGLEntries(EntryNo: Integer)
+    procedure ValidateGLEntries(EntryNo: BigInteger)
     begin
         ValidateGLEntry(GetNextEntryNo(EntryNo), '2130', '', '', 2);
         ValidateGLEntry(GetNextEntryNo(EntryNo), '2130', '', '', -2);
@@ -178,7 +178,7 @@ codeunit 103522 "Test - Dimension Combinations"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateGLEntry(EntryNo: Integer; AccNo: Code[20]; Dim1: Code[20]; Dim2: Code[20]; Amt: Decimal)
+    procedure ValidateGLEntry(EntryNo: BigInteger; AccNo: Code[20]; Dim1: Code[20]; Dim2: Code[20]; Amt: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -189,7 +189,7 @@ codeunit 103522 "Test - Dimension Combinations"
         TestscriptMgt.TestNumberValue(GLEntry.FieldName(Amount), GLEntry.Amount, Amt);
     end;
 
-    local procedure GetNextEntryNo(var LastEntryNo: Integer): Integer
+    local procedure GetNextEntryNo(var LastEntryNo: BigInteger): Integer
     begin
         LastEntryNo := LastEntryNo + 1;
         exit(LastEntryNo);

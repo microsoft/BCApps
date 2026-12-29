@@ -1664,7 +1664,7 @@ table 254 "VAT Entry"
     end;
 
     [Scope('OnPrem')]
-    procedure FindCVEntry(var CVEntryType: Option " ",Purchase,Sale; var CVEntryNo: Integer): Boolean
+    procedure FindCVEntry(var CVEntryType: Option " ",Purchase,Sale; var CVEntryNo: BigInteger): Boolean
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";

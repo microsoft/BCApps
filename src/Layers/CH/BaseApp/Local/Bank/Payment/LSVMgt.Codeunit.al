@@ -130,7 +130,7 @@ codeunit 3010831 LSVMgt
         GLSetup: Record "General Ledger Setup";
         GenJournalBatch: Record "Gen. Journal Batch";
         NoSeries: Codeunit "No. Series";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         LsvLine.SetRange("LSV Journal No.", LsvJournal."No.");
         LsvLine.SetRange("LSV Status", LsvLine."LSV Status"::Open);

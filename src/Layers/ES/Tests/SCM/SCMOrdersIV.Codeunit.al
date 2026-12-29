@@ -3899,6 +3899,7 @@
         Customer.Modify(true);
         CustomerNo := Customer."No.";
     end;
+
     local procedure CreateCustomerWithInvoiceDiscount(var Customer: Record Customer; InvoiceDiscPct: Decimal)
     var
         CustInvoiceDisc: Record "Cust. Invoice Disc.";
@@ -5142,7 +5143,7 @@
         Assert.ExpectedTestFieldError(ItemLedgerEntry.FieldCaption("Remaining Quantity"), Format(Quantity));
     end;
 
-    local procedure UpdateApplyToItemEntryOnSalesLine(var SalesLine: Record "Sales Line"; ApplToItemEntry: Integer)
+    local procedure UpdateApplyToItemEntryOnSalesLine(var SalesLine: Record "Sales Line"; ApplToItemEntry: BigInteger)
     begin
         SalesLine.Validate("Appl.-to Item Entry", ApplToItemEntry);
         SalesLine.Modify(true);

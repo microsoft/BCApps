@@ -276,7 +276,7 @@ codeunit 144007 "E-Banking FI"
     var
         VendorBankAccount: array[2] of Record "Vendor Bank Account";
         RefPaymentExported: Record "Ref. Payment - Exported";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 378418] Vendor No. left unchanged for record of FI bank payment, when change was not confirmed

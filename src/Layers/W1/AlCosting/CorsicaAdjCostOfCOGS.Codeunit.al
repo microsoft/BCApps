@@ -299,7 +299,7 @@ codeunit 103425 Corsica_AdjCostOfCOGS
         ValueEntry: Record "Value Entry";
         "Code": Code[20];
         RecordCount: Integer;
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
         CostingTestScriptMgmt.SetAutoCostPost(true);
@@ -428,7 +428,7 @@ codeunit 103425 Corsica_AdjCostOfCOGS
         OrgValueEntry: Record "Value Entry";
         "Code": Code[20];
         RecordCount: Integer;
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
         CostingTestScriptMgmt.SetAutoCostPost(true);
@@ -1043,7 +1043,7 @@ codeunit 103425 Corsica_AdjCostOfCOGS
         RtrnRcptDocNo: Code[20];
         TempInventoryValue: Decimal;
         RecordCount: Integer;
-        ApplyFromEntryNo: Integer;
+        ApplyFromEntryNo: BigInteger;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
         CostingTestScriptMgmt.SetAutoCostPost(true);
@@ -1260,7 +1260,7 @@ codeunit 103425 Corsica_AdjCostOfCOGS
         UndoSalesShptLine: Codeunit "Undo Sales Shipment Line";
         "Code": Code[20];
         RecordCount: Integer;
-        ValueEntryNo: Integer;
+        ValueEntryNo: BigInteger;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
         CostingTestScriptMgmt.SetAutoCostPost(true);

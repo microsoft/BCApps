@@ -1141,7 +1141,7 @@ codeunit 144078 "ERM Extra VAT"
         PaymentNo: array[3] of Code[20];
         Amount: array[3] of Decimal;
         TotalAmount: Decimal;
-        UnrealVATEntryNo: Integer;
+        UnrealVATEntryNo: BigInteger;
         i: Integer;
     begin
         // [FEATURE] [Unrealized VAT] [Payment Terms] [Purchase]
@@ -1193,7 +1193,7 @@ codeunit 144078 "ERM Extra VAT"
         PaymentNo: Code[20];
         Amount: array[3] of Decimal;
         TotalAmount: Decimal;
-        UnrealVATEntryNo: Integer;
+        UnrealVATEntryNo: BigInteger;
     begin
         // [FEATURE] [Unrealized VAT] [Payment Terms] [Purchase]
         // [SCENARIO 366842] Single payment to several document occurrences (1-to-many) for purchase invoice with Unrealized VAT and single purchase line
@@ -1242,7 +1242,7 @@ codeunit 144078 "ERM Extra VAT"
         PaymentNo: array[3] of Code[20];
         Amount: array[3] of Decimal;
         TotalAmount: Decimal;
-        UnrealVATEntryNo: Integer;
+        UnrealVATEntryNo: BigInteger;
         i: Integer;
     begin
         // [FEATURE] [Unrealized VAT] [Payment Terms] [Sales]
@@ -1294,7 +1294,7 @@ codeunit 144078 "ERM Extra VAT"
         PaymentNo: Code[20];
         Amount: array[3] of Decimal;
         TotalAmount: Decimal;
-        UnrealVATEntryNo: Integer;
+        UnrealVATEntryNo: BigInteger;
     begin
         // [FEATURE] [Unrealized VAT] [Payment Terms] [Sales]
         // [SCENARIO 366842] Single payment to several document occurrences (1-to-many) for sales invoice with Unrealized VAT and single sales line
@@ -2423,7 +2423,7 @@ codeunit 144078 "ERM Extra VAT"
         end;
     end;
 
-    local procedure VerifySeveralRealizedVATEntries(var VATEntry: Record "VAT Entry"; UnrealVATEntryNo: Integer; Amount: array[3] of Decimal; Sign: Integer)
+    local procedure VerifySeveralRealizedVATEntries(var VATEntry: Record "VAT Entry"; UnrealVATEntryNo: BigInteger; Amount: array[3] of Decimal; Sign: Integer)
     var
         i: Integer;
     begin

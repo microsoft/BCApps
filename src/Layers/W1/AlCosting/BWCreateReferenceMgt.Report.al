@@ -177,7 +177,7 @@ report 103232 "BW Create Reference Mgt"
         Indention: Text[50];
         CodeunitNo: Integer;
         RefTableID: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         MaxLineLength: Integer;
         MinIndention: Integer;
         TempRefDataCount: Integer;
@@ -2091,7 +2091,7 @@ report 103232 "BW Create Reference Mgt"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: Integer; NewTestString: Text[250])
+    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: BigInteger; NewTestString: Text[250])
     begin
         TempRefData."Table ID" := NewTableID;
         TempRefData."Project Code" := 'BW';

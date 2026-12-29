@@ -1417,7 +1417,7 @@ codeunit 144003 "ERM Payment Journal"
         MockDetailedVendorLedgerEntry(VendorNo, DocumentNo, VendorLedgerEntry."Entry No.", EntryAmount, PostingDate);
     end;
 
-    local procedure MockDetailedVendorLedgerEntry(VendorNo: Code[20]; DocumentNo: Code[20]; VendLedgEntryNo: Integer; EntryAmount: Decimal; PostingDate: Date)
+    local procedure MockDetailedVendorLedgerEntry(VendorNo: Code[20]; DocumentNo: Code[20]; VendLedgEntryNo: BigInteger; EntryAmount: Decimal; PostingDate: Date)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

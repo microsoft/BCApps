@@ -2424,7 +2424,7 @@ codeunit 137350 "SCM Inventory Reports - III"
         exit(Currency.Code);
     end;
 
-    local procedure CreateOutputJournal(var ItemJournalBatch: Record "Item Journal Batch"; ItemNo: Code[20]; ProductionOrderNo: Code[20]; Quantity: Decimal; AppliesToEntry: Integer; Tracking: Boolean)
+    local procedure CreateOutputJournal(var ItemJournalBatch: Record "Item Journal Batch"; ItemNo: Code[20]; ProductionOrderNo: Code[20]; Quantity: Decimal; AppliesToEntry: BigInteger; Tracking: Boolean)
     var
         ItemJournalLine: Record "Item Journal Line";
         ItemJournalTemplate: Record "Item Journal Template";
@@ -2440,7 +2440,7 @@ codeunit 137350 "SCM Inventory Reports - III"
             ItemJournalLine.OpenItemTrackingLines(false);
     end;
 
-    local procedure CreateAndPostOutputJournal(ItemNo: Code[20]; ProductionOrderNo: Code[20]; Quantity: Decimal; AppliesToEntry: Integer; Tracking: Boolean)
+    local procedure CreateAndPostOutputJournal(ItemNo: Code[20]; ProductionOrderNo: Code[20]; Quantity: Decimal; AppliesToEntry: BigInteger; Tracking: Boolean)
     var
         ItemJournalBatch: Record "Item Journal Batch";
     begin

@@ -863,7 +863,7 @@ codeunit 137614 "SCM Costing Rollup Sev 3"
         LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, ItemNo, QtyPerUnitOfMeasure);
     end;
 
-    local procedure CreateOutputJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; ProductionOrderNo: Code[20]; OperationNo: Code[10]; OutputQuantity: Decimal; AppliesToEntry: Integer)
+    local procedure CreateOutputJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; ProductionOrderNo: Code[20]; OperationNo: Code[10]; OutputQuantity: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";

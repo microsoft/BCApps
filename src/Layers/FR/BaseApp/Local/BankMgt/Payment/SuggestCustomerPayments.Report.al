@@ -183,7 +183,7 @@ report 10864 "Suggest Customer Payments"
         NextDocNo: Code[20];
         SummarizePer: Option " ",Customer,"Due date";
         LastLineNo: Integer;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         MessageText: Text[250];
         GenPayLineInserted: Boolean;
         CurrencyFilter: Code[10];

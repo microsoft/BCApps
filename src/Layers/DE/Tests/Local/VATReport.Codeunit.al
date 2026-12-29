@@ -3274,7 +3274,7 @@ codeunit 144001 "VAT Report"
               EU3PartyTrade, false);
     end;
 
-    local procedure CreateOneVATEntry(EntryNo: Integer; PostingDate: Date; CountryCode: Code[10]; VATRegNo: Text[20]; EU3PartyTrade: Boolean; IsPurchase: Boolean)
+    local procedure CreateOneVATEntry(EntryNo: BigInteger; PostingDate: Date; CountryCode: Code[10]; VATRegNo: Text[20]; EU3PartyTrade: Boolean; IsPurchase: Boolean)
     var
         VATEntry: Record "VAT Entry";
     begin

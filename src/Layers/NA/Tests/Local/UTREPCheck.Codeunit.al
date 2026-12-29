@@ -2620,7 +2620,7 @@ codeunit 141002 "UT REP Check"
         LibraryVariableStorage.Enqueue(GenJournalLine."Journal Batch Name");
     end;
 
-    local procedure UpdateVendLedgEntryDocTypeAndDisc(EntryNo: Integer; Discount: Decimal)
+    local procedure UpdateVendLedgEntryDocTypeAndDisc(EntryNo: BigInteger; Discount: Decimal)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -3005,7 +3005,7 @@ codeunit 141002 "UT REP Check"
         LibraryDocumentApprovals.UpdateApprovalEntryWithCurrUser(RecID);
     end;
 
-    local procedure VerifyCheckLedgerEntry(EntryNo: Integer; OriginalEntryStatus: Option)
+    local procedure VerifyCheckLedgerEntry(EntryNo: BigInteger; OriginalEntryStatus: Option)
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
     begin

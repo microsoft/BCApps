@@ -519,7 +519,7 @@ report 11566 "SR G/L Acc Sheet Posting Info"
         NewPagePerAcc: Boolean;
         WithoutClosingEntries: Boolean;
         BalAccType: Text[1];
-        Entryno: Integer;
+        EntryNo: BigInteger;
         GlBalance: Decimal;
         FcyAcyAmt: Decimal;
         FcyAcyBalance: Decimal;

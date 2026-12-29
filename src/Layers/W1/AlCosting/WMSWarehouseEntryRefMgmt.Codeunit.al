@@ -4135,7 +4135,7 @@ codeunit 103335 "WMS Warehouse Entry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; LocationCode: Code[10]; ZoneCode: Code[10]; BinCode: Code[20]; Descr: Text[50]; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal; UnitofMeasure: Code[10]; Cubage: Decimal; Weight: Decimal; SerialNo: Code[20]; LotNo: Code[20])
+    procedure Test(EntryNo: BigInteger; LocationCode: Code[10]; ZoneCode: Code[10]; BinCode: Code[20]; Descr: Text[50]; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal; UnitofMeasure: Code[10]; Cubage: Decimal; Weight: Decimal; SerialNo: Code[20]; LotNo: Code[20])
     var
         WhseEntry: Record "Warehouse Entry";
     begin

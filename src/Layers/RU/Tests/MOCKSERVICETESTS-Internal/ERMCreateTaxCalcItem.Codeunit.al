@@ -68,7 +68,7 @@ codeunit 144526 "ERM Create Tax Calc. Item"
         TaxCalcHeader.Insert();
     end;
 
-    local procedure CreateTaxCalcCorrespEntries(SectionCode: Code[10]; EntryNo: Integer)
+    local procedure CreateTaxCalcCorrespEntries(SectionCode: Code[10]; EntryNo: BigInteger)
     var
         InvPostSetup: Record "Inventory Posting Setup";
         TaxCalcCorrespEntry: Record "Tax Calc. G/L Corr. Entry";
@@ -110,7 +110,7 @@ codeunit 144526 "ERM Create Tax Calc. Item"
         exit(ValueEntry."Cost Amount (Actual)");
     end;
 
-    local procedure VerifyTaxCalcItemEntry(EntryNo: Integer; CostAmount: Decimal; CostTaxAmount: Decimal)
+    local procedure VerifyTaxCalcItemEntry(EntryNo: BigInteger; CostAmount: Decimal; CostTaxAmount: Decimal)
     var
         TaxCalcItemEntry: Record "Tax Calc. Item Entry";
     begin

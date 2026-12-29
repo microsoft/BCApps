@@ -180,7 +180,7 @@ codeunit 103026 INVTUtil
     end;
 
     [Scope('OnPrem')]
-    procedure InsertRevalJnlLine(var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: Integer; UnitCostRevalued: Decimal)
+    procedure InsertRevalJnlLine(var ItemJnlLine: Record "Item Journal Line"; ItemLedgEntryNo: BigInteger; UnitCostRevalued: Decimal)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

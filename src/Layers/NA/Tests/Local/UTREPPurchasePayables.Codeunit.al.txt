@@ -137,7 +137,7 @@ codeunit 142082 "UT REP Purchase Payables"
         LibraryVariableStorage.Enqueue(VendorLedgerEntry."Vendor No.");  // Enqueue required for OpenVendorListingRequestPage.
     end;
 
-    local procedure CreateDetailedVendorLedgerEntryOnDate(VendorLedgerEntryNo: Integer; VendorNo: Code[20]; PostingDate: Date; EntryAmount: Decimal)
+    local procedure CreateDetailedVendorLedgerEntryOnDate(VendorLedgerEntryNo: BigInteger; VendorNo: Code[20]; PostingDate: Date; EntryAmount: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

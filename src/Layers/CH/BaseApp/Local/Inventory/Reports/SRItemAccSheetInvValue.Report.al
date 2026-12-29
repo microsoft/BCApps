@@ -259,7 +259,7 @@ report 11506 "SR Item Acc Sheet Inv. Value"
         StartBalanceTxt: Text[80];
         StartDate: Date;
         NewPagePerAccount: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         IncreaseQty: Decimal;
         DecreaseQty: Decimal;
         Stock: Decimal;

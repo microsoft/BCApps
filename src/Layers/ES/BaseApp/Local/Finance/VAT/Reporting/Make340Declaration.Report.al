@@ -2118,7 +2118,7 @@ report 10743 "Make 340 Declaration"
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         CheckVendLedgEntry: Record "Vendor Ledger Entry";
         RecordFound: Boolean;
-        UnrealizedVendLedgEntry: Integer;
+        UnrealizedVendLedgEntry: BigInteger;
     begin
         FilterVendLedgerEntryByVATEntry(VendorLedgerEntry, VATEntry);
         RecordFound := VendorLedgerEntry.FindSet();

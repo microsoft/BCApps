@@ -42,7 +42,7 @@ report 12113 "Close/Open Balance Sheet"
                     var
                         TempDimBuf: Record "Dimension Buffer" temporary;
                         TempDimBuf2: Record "Dimension Buffer" temporary;
-                        EntryNo: Integer;
+                        EntryNo: BigInteger;
                     begin
                         if FieldActive("Business Unit Code") and
                            (ClosePerBusUnit or ClosePerGlobalDim1 or ClosePerGlobalDim2 or not ClosePerGlobalDimOnly)
@@ -648,7 +648,7 @@ report 12113 "Close/Open Balance Sheet"
             "G/L Entry".CalcSums("Additional-Currency Amount");
     end;
 
-    local procedure GetGLEntryDimensions(GLEntryNo: Integer; GLEntryDimensionSetID: Integer; var DimBuf: Record "Dimension Buffer"): Integer
+    local procedure GetGLEntryDimensions(GLEntryNo: BigInteger; GLEntryDimensionSetID: Integer; var DimBuf: Record "Dimension Buffer"): Integer
     var
         DimSetEntry: Record "Dimension Set Entry";
         Counter: Integer;

@@ -54,14 +54,14 @@ codeunit 14940 "Update G/L Corr. Analysis View"
         FilterIsInitialized: Boolean;
         FiltersExist: Boolean;
         MaxNumber: Integer;
-        LedgEntryDimEntryNo: Integer;
+        LedgEntryDimEntryNo: BigInteger;
         PrevPostingDate: Date;
         PrevCalculatedPostingDate: Date;
         NoOfEntries: Integer;
         Window: Dialog;
         ShowProgressWindow: Boolean;
-        WinLastEntryNo: Integer;
-        WinPrevEntryNo: Integer;
+        WinLastEntryNo: BigInteger;
+        WinPrevEntryNo: BigInteger;
         WinUpdateCounter: Integer;
         WinTotalCounter: Integer;
         WinTime0: Time;
@@ -109,7 +109,7 @@ codeunit 14940 "Update G/L Corr. Analysis View"
 
     local procedure UpdateOne(var NewGLCorrAnalysisView: Record "G/L Corr. Analysis View"; ShowWindow: Boolean)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         GLCorrAnalysisView := NewGLCorrAnalysisView;
         GLCorrAnalysisView.TestField(Blocked, false);
@@ -173,7 +173,7 @@ codeunit 14940 "Update G/L Corr. Analysis View"
     local procedure UpdateAnalysisViewEntry(DebitDimValue1: Code[20]; DebitDimValue2: Code[20]; DebitDimValue3: Code[20]; CreditDimValue1: Code[20]; CreditDimValue2: Code[20]; CreditDimValue3: Code[20])
     var
         PostingDate: Date;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         PostingDate := GLCorrEntry."Posting Date";
         if PostingDate < GLCorrAnalysisView."Starting Date" then begin
@@ -260,7 +260,7 @@ codeunit 14940 "Update G/L Corr. Analysis View"
         Window.Update(6, Text010);
     end;
 
-    local procedure UpdateWindowCounter(EntryNo: Integer)
+    local procedure UpdateWindowCounter(EntryNo: BigInteger)
     begin
         WinUpdateCounter := WinUpdateCounter + 1;
         WinTime2 := Time;
@@ -278,7 +278,7 @@ codeunit 14940 "Update G/L Corr. Analysis View"
         end;
     end;
 
-    local procedure UpdateWindowHeader(TableID: Integer; EntryNo: Integer)
+    local procedure UpdateWindowHeader(TableID: Integer; EntryNo: BigInteger)
     var
         AllObj: Record AllObj;
     begin

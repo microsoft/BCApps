@@ -124,7 +124,7 @@ report 12425 "Copy Pay Document"
         xGenJournalLine: Record "Gen. Journal Line";
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
         DocType: Option "Payment order","Ingoing order","Outgoing order";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 #pragma warning disable AA0074
         Text000: Label 'Please enter Entry No.';
 #pragma warning restore AA0074

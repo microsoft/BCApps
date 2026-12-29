@@ -229,7 +229,7 @@ codeunit 12411 "VAT Settlement Management"
         VATEntry: Record "VAT Entry";
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
-        VendLedgEntryNo: Integer;
+        VendLedgEntryNo: BigInteger;
         FoundRealVAT: Boolean;
     begin
         DtldVendLedgEntry.Reset();
@@ -283,7 +283,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetLastPosted(UnrealVATEntryNo: Integer; VATSettlementPart: Option " ",Full,"1/6","1/12","28FL") EntryCount: Integer
+    procedure GetLastPosted(UnrealVATEntryNo: BigInteger; VATSettlementPart: Option " ",Full,"1/6","1/12","28FL") EntryCount: Integer
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -383,7 +383,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure PartiallyRealized(UnrealVATEntryNo: Integer; VATSettlementPart: Option " ",Full,"1/6","1/12","28FL"): Boolean
+    procedure PartiallyRealized(UnrealVATEntryNo: BigInteger; VATSettlementPart: Option " ",Full,"1/6","1/12","28FL"): Boolean
     begin
         if VATSettlementPart <> VATSettlementPart::" " then
             exit(false);
@@ -392,7 +392,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetRemUnrealVAT(EntryNo: Integer; AtDate: Date) FullAmount: Decimal
+    procedure GetRemUnrealVAT(EntryNo: BigInteger; AtDate: Date) FullAmount: Decimal
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -411,7 +411,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure CalcPaidAmount(FromDate: Date; ToDate: Date; UnrealVATEntryNo: Integer; AddRealVAT: Option ,Add,Deduct,RealVATOnly,Correction) PaidAmount: Decimal
+    procedure CalcPaidAmount(FromDate: Date; ToDate: Date; UnrealVATEntryNo: BigInteger; AddRealVAT: Option ,Add,Deduct,RealVATOnly,Correction) PaidAmount: Decimal
     var
         VATEntry: Record "VAT Entry";
         OriginalAmount: Decimal;
@@ -456,7 +456,7 @@ codeunit 12411 "VAT Settlement Management"
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
     begin
         LedgerEntryNo := 0;
         CustLedgEntry.SetCurrentKey("Transaction No.");
@@ -488,7 +488,7 @@ codeunit 12411 "VAT Settlement Management"
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
     begin
         LedgerEntryNo := 0;
         VendLedgEntry.SetCurrentKey("Transaction No.");
@@ -529,7 +529,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetPart(UnrealVATEntryNo: Integer): Integer
+    procedure GetPart(UnrealVATEntryNo: BigInteger): Integer
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -544,7 +544,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetVATPercent(UnrealVATEntryNo: Integer): Decimal
+    procedure GetVATPercent(UnrealVATEntryNo: BigInteger): Decimal
     var
         VATEntry: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
@@ -603,7 +603,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckForUnapplyByEntryNo(EntryNo: Integer; ContragentType: Option Customer,Vendor)
+    procedure CheckForUnapplyByEntryNo(EntryNo: BigInteger; ContragentType: Option Customer,Vendor)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -678,7 +678,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckForPDUnapply(CVLedgEntryNo: Integer)
+    procedure CheckForPDUnapply(CVLedgEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         VATEntry2: Record "VAT Entry";
@@ -739,7 +739,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure UpdateRealEntries(UnrealVAtEntryNo: Integer; CVEntryNo: Integer)
+    procedure UpdateRealEntries(UnrealVAtEntryNo: BigInteger; CVEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -749,7 +749,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure FillCVEntryNo(TransactionNo: Integer; CVEntryNo: Integer)
+    procedure FillCVEntryNo(TransactionNo: Integer; CVEntryNo: BigInteger)
     var
         UnrealVATEntry: Record "VAT Entry";
     begin
@@ -777,7 +777,7 @@ codeunit 12411 "VAT Settlement Management"
         Window: Dialog;
         VATCount: Integer;
         I: Integer;
-        CVEntryNo: Integer;
+        CVEntryNo: BigInteger;
         DimSetID: Integer;
         PostingDate: Date;
         CVEntryType: Option " ",Purchase,Sale;
@@ -870,7 +870,7 @@ codeunit 12411 "VAT Settlement Management"
         FALedgEntry: Record "FA Ledger Entry";
         FAInsertLedgEntry: Codeunit "FA Insert Ledger Entry";
         Mode: Option Any,Depreciation,General;
-        DeprEntryNo: Integer;
+        DeprEntryNo: BigInteger;
     begin
         if Type in [Type::Purchase, Type::Sale] then
             exit(true);
@@ -910,7 +910,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure UpdateDocVATAlloc(var VATAmtToAlloc: Decimal; CVLedgEntryNo: Integer; var PostingDate: Date)
+    procedure UpdateDocVATAlloc(var VATAmtToAlloc: Decimal; CVLedgEntryNo: BigInteger; var PostingDate: Date)
     var
         VATEntry: Record "VAT Entry";
         VATAmountRnded: Decimal;
@@ -947,7 +947,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure CreateAllocation(VATEntryNo: Integer)
+    procedure CreateAllocation(VATEntryNo: BigInteger)
     var
         VATAllocLine: Record "VAT Allocation Line";
     begin
@@ -958,7 +958,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertInitEntry(VATEntryNo: Integer)
+    procedure InsertInitEntry(VATEntryNo: BigInteger)
     var
         VATAllocLine: Record "VAT Allocation Line";
         VATEntry: Record "VAT Entry";
@@ -984,7 +984,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyDefaultAllocation(VATEntryNo: Integer): Boolean
+    procedure ApplyDefaultAllocation(VATEntryNo: BigInteger): Boolean
     var
         VATEntry: Record "VAT Entry";
         DefaultVATAlloc: Record "Default VAT Allocation Line";
@@ -1034,7 +1034,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure CalculateAllocation(VATEntryNo: Integer; Amount: Decimal; var PostingDate: Date)
+    procedure CalculateAllocation(VATEntryNo: BigInteger; Amount: Decimal; var PostingDate: Date)
     var
         VATAllocLine: Record "VAT Allocation Line";
         TotalAmount: Decimal;
@@ -1076,7 +1076,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure RecalculateAllocation(VATEntryNo: Integer; var PostingDate: Date)
+    procedure RecalculateAllocation(VATEntryNo: BigInteger; var PostingDate: Date)
     var
         VATAllocLine: Record "VAT Allocation Line";
         MinDateFormula: DateFormula;
@@ -1127,7 +1127,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetLastRealVATEntryDate(var LastPostingDate: Date; UnrealVATEntryNo: Integer; DateFormula: DateFormula)
+    procedure GetLastRealVATEntryDate(var LastPostingDate: Date; UnrealVATEntryNo: BigInteger; DateFormula: DateFormula)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -1279,7 +1279,7 @@ codeunit 12411 "VAT Settlement Management"
     end;
 
     [Scope('OnPrem')]
-    procedure GetFPEMode(UnrealVATEntryNo: Integer; var Mode: Option Any,Depreciation,General)
+    procedure GetFPEMode(UnrealVATEntryNo: BigInteger; var Mode: Option Any,Depreciation,General)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -1295,7 +1295,7 @@ codeunit 12411 "VAT Settlement Management"
             Mode := Mode::Any;
     end;
 
-    local procedure MergeEntryDimSetIDWithVATAllocationDim(VATEntryNo: Integer; DimSetID: Integer)
+    local procedure MergeEntryDimSetIDWithVATAllocationDim(VATEntryNo: BigInteger; DimSetID: Integer)
     var
         VATAllocationLine: Record "VAT Allocation Line";
     begin
@@ -1309,7 +1309,7 @@ codeunit 12411 "VAT Settlement Management"
             until VATAllocationLine.Next() = 0;
     end;
 
-    local procedure UpdateGenJnlLineDimSetID(var GenJournalLine: Record "Gen. Journal Line"; VATEntryNo: Integer)
+    local procedure UpdateGenJnlLineDimSetID(var GenJournalLine: Record "Gen. Journal Line"; VATEntryNo: BigInteger)
     begin
         GenJournalLine."Dimension Set ID" :=
             GetCombinedDimSetID(
@@ -1327,7 +1327,7 @@ codeunit 12411 "VAT Settlement Management"
         exit(DimMgt.GetCombinedDimensionSetID(DimensionSetIDArr, ShortcutDimensionCode1, ShortcutDimensionCode2));
     end;
 
-    local procedure GetVATEntryDimSetID(VATEntryNo: Integer): Integer
+    local procedure GetVATEntryDimSetID(VATEntryNo: BigInteger): Integer
     var
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
         GLEntry: Record "G/L Entry";

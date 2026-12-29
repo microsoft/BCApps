@@ -121,7 +121,7 @@ codeunit 12418 "VAT Reinstatement Management"
         Window: Dialog;
         VATCount: Integer;
         I: Integer;
-        CVEntryNo: Integer;
+        CVEntryNo: BigInteger;
         PostingDate: Date;
         CVEntryType: Option " ",Purchase,Sale;
     begin
@@ -266,7 +266,7 @@ codeunit 12418 "VAT Reinstatement Management"
           ((VATBase = 0) and (VATCalculationType = VATPostingSetup."VAT Calculation Type"::"Full VAT")));
     end;
 
-    local procedure CreateVATReinstJnlLinesExclDuplicatedEntriesByUnrealVATEntryNo(var GenJnlLine: Record "Gen. Journal Line"; var VATEntry: Record "VAT Entry"; EntryNo: Integer; PostingDate: Date; VATAmountFactor: Decimal; PostingDescription: Text[50])
+    local procedure CreateVATReinstJnlLinesExclDuplicatedEntriesByUnrealVATEntryNo(var GenJnlLine: Record "Gen. Journal Line"; var VATEntry: Record "VAT Entry"; EntryNo: BigInteger; PostingDate: Date; VATAmountFactor: Decimal; PostingDescription: Text[50])
     var
         TempVATEntry: Record "VAT Entry" temporary;
     begin

@@ -3204,7 +3204,7 @@ codeunit 103451 "ItemLedgEntry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Quantity: Decimal; RemainingQuantity: Decimal; InvoicedQuantity: Decimal; GlobalDimension1Code: Code[20])
+    procedure Test(EntryNo: BigInteger; ItemNo: Code[20]; PostingDate: Date; LocationCode: Code[10]; Quantity: Decimal; RemainingQuantity: Decimal; InvoicedQuantity: Decimal; GlobalDimension1Code: Code[20])
     var
         ILE: Record "Item Ledger Entry";
     begin

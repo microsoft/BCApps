@@ -154,16 +154,18 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivityPost: Codeunit "Whse.-Activity-Register";
         SNCode: Code[20];
         i: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-1-1-10' then exit;
+        if LastIteration = '21-1-1-10' then
+            exit;
         // 21-1-2
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '30000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-1-2-10' then exit;
+        if LastIteration = '21-1-2-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, '80102-T', '', 1, 'PCS', 11.2, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '80102-T', '', 1, 'PCS', 11.2, 'WHITE', '');
@@ -172,11 +174,13 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 50000, SalesLine.Type::Item, '70000', '', 10, 'PCS', 30.7, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 60000, SalesLine.Type::Item, '80001', '', 1, 'PCS', 12.6, 'WHITE', '');
 
-        if LastIteration = '21-1-2-20' then exit;
+        if LastIteration = '21-1-2-20' then
+            exit;
 
         TestScriptMgmt.InsertResEntry(ResEntry, 'WHITE', 20000, "Reservation Status"::Prospect, 20011125D, '80102-T', '', 'SN01', '', 1, 1, 37, 1, SalesHeader."No.", '', 20000, true);
 
-        if LastIteration = '21-1-2-30' then exit;
+        if LastIteration = '21-1-2-30' then
+            exit;
 
         SalesLine.Reset();
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
@@ -188,21 +192,25 @@ codeunit 103331 "WMS Test Use Case 21"
         if SalesLine.Find('-') then
             SalesLine.Delete(true);
 
-        if LastIteration = '21-1-2-40' then exit;
+        if LastIteration = '21-1-2-40' then
+            exit;
 
         SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 50000);
         SalesLine.Description := 'This is an extremely long text to make a test case';
         SalesLine.Modify();
 
-        if LastIteration = '21-1-2-50' then exit;
+        if LastIteration = '21-1-2-50' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-1-2-60' then exit;
+        if LastIteration = '21-1-2-60' then
+            exit;
 
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-1-2-70' then exit;
+        if LastIteration = '21-1-2-70' then
+            exit;
         // 21-1-3
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-1-3', false);
@@ -220,7 +228,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 60000, PurchLine.Type::Item, '80001', '', 'WHITE', 1, 'PCS', 5.83, false);
 
-        if LastIteration = '21-1-3-10' then exit;
+        if LastIteration = '21-1-3-10' then
+            exit;
 
         SNCode := 'SN00000';
         for i := 1 to 12 do begin
@@ -234,66 +243,79 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.SetSourceItemTrkgInfo('80001', '', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 60000, 1, 1, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, 'SN02', '', 0D, 0D);
 
-        if LastIteration = '21-1-3-20' then exit;
+        if LastIteration = '21-1-3-20' then
+            exit;
 
         PurchLine.Get(PurchHeader."Document Type", PurchHeader."No.", 20000);
         PurchLine.Description := 'This is an extremely long text to make a test case';
         PurchLine.Modify();
 
-        if LastIteration = '21-1-3-30' then exit;
+        if LastIteration = '21-1-3-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-1-3-40' then exit;
+        if LastIteration = '21-1-3-40' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-1-3-50' then exit;
+        if LastIteration = '21-1-3-50' then
+            exit;
 
         TestScriptMgmt.CreateItemTrackfromJnlLine('80216-T', '', 'WHITE', '', 'LOT00001', 75, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80216-T', '', 'WHITE', '', 'LOT00002', 25, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
 
-        if LastIteration = '21-1-3-60' then exit;
+        if LastIteration = '21-1-3-60' then
+            exit;
 
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-1-3-70' then exit;
+        if LastIteration = '21-1-3-70' then
+            exit;
         // 21-1-4
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 4, LastILENo);
 
-        if LastIteration = '21-1-4-10' then exit;
+        if LastIteration = '21-1-4-10' then
+            exit;
         // 21-1-5
         WhseActivHeader.Reset();
         WhseActivHeader.Find('-');
         WhseActivHeader.Delete(true);
 
-        if LastIteration = '21-1-5-10' then exit;
+        if LastIteration = '21-1-5-10' then
+            exit;
 
         PostedWhseRcptHeader.Reset();
         PostedWhseRcptHeader.Find('-');
         TestScriptMgmt.CreaPutAwayFromPostWhseRcptSrc(PostedWhseRcptHeader);
 
-        if LastIteration = '21-1-5-20' then exit;
+        if LastIteration = '21-1-5-20' then
+            exit;
         // 21-1-6
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 6, LastILENo);
 
-        if LastIteration = '21-1-6-10' then exit;
+        if LastIteration = '21-1-6-10' then
+            exit;
         // 21-1-7
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-1-7-10' then exit;
+        if LastIteration = '21-1-7-10' then
+            exit;
         // 21-1-8
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 8, LastILENo);
 
-        if LastIteration = '21-1-8-10' then exit;
+        if LastIteration = '21-1-8-10' then
+            exit;
         // 21-1-9
         TestScriptMgmt.InsertMovWkshLine(WhseWkshLine, 'MOVEMENT', 'DEFAULT', 'WHITE', 10000, 20011125D, '80003', '',
           'W-04-0001', 'W-04-0002', 3, 'PCS');
 
-        if LastIteration = '21-1-9-10' then exit;
+        if LastIteration = '21-1-9-10' then
+            exit;
 
         SNCode := 'SN00000';
         WhseItemTrkgLine.Reset();
@@ -315,12 +337,14 @@ codeunit 103331 "WMS Test Use Case 21"
             EntryNo := WhseItemTrkgLine."Entry No." + 1;
         end;
 
-        if LastIteration = '21-1-9-20' then exit;
+        if LastIteration = '21-1-9-20' then
+            exit;
 
         WhseWkshLine.Description := 'This is an extremely long text to make a test case';
         WhseWkshLine.Modify();
 
-        if LastIteration = '21-1-9-30' then exit;
+        if LastIteration = '21-1-9-30' then
+            exit;
 
         WhseWkshLine.SetRange("Worksheet Template Name", WhseWkshLine."Worksheet Template Name");
         WhseWkshLine.SetRange(Name, WhseWkshLine.Name);
@@ -331,23 +355,27 @@ codeunit 103331 "WMS Test Use Case 21"
         CreateMovFromWhseSource.RunModal();
         Clear(CreateMovFromWhseSource);
 
-        if LastIteration = '21-1-9-40' then exit;
+        if LastIteration = '21-1-9-40' then
+            exit;
 
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Movement);
         if WhseActivLine.Find('-') then
             WhseActivityPost.Run(WhseActivLine);
 
-        if LastIteration = '21-1-9-50' then exit;
+        if LastIteration = '21-1-9-50' then
+            exit;
         // 21-1-10
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 10, LastILENo);
 
-        if LastIteration = '21-1-10-10' then exit;
+        if LastIteration = '21-1-10-10' then
+            exit;
         // 21-1-11
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-1-11-10' then exit;
+        if LastIteration = '21-1-11-10' then
+            exit;
         // 21-1-12
         SNCode := 'SN00000';
         i := 0;
@@ -392,41 +420,49 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify(true);
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-1-12-10' then exit;
+        if LastIteration = '21-1-12-10' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-1-12-20' then exit;
+        if LastIteration = '21-1-12-20' then
+            exit;
         // 21-1-13
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-1-13-10' then exit;
+        if LastIteration = '21-1-13-10' then
+            exit;
         // 21-1-14
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 14, LastILENo);
 
-        if LastIteration = '21-1-14-10' then exit;
+        if LastIteration = '21-1-14-10' then
+            exit;
         // 21-1-15
         Commit();
         TestScriptMgmt.InsertAdjmtWhseJnlLine(WhseJnlLine, 'ADJMT', 'DEFAULT', 'WHITE', 10000, 20011126D,
           '70000', '', 'PICK', 'W-04-0002', 1, 'PCS');
 
-        if LastIteration = '21-1-15-10' then exit;
+        if LastIteration = '21-1-15-10' then
+            exit;
 
         WhseJnlLine.Description := 'This is an extremely long text to make a test case';
         WhseJnlLine.Modify();
 
-        if LastIteration = '21-1-15-20' then exit;
+        if LastIteration = '21-1-15-20' then
+            exit;
 
         TestScriptMgmt.WhseJnlPostBatch(WhseJnlLine);
 
-        if LastIteration = '21-1-15-30' then exit;
+        if LastIteration = '21-1-15-30' then
+            exit;
         // 21-1-16
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 16, LastILENo);
 
-        if LastIteration = '21-1-16-10' then exit;
+        if LastIteration = '21-1-16-10' then
+            exit;
 
         Commit();
     end;
@@ -449,21 +485,24 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-2-1-10' then exit;
+        if LastIteration = '21-2-1-10' then
+            exit;
 
         ItemTrackCode.Get('LOTALL');
         ItemTrackCode."Lot Info. Inbound Must Exist" := true;
         ItemTrackCode."Lot Info. Outbound Must Exist" := true;
         ItemTrackCode.Modify();
 
-        if LastIteration = '21-2-1-20' then exit;
+        if LastIteration = '21-2-1-20' then
+            exit;
 
         if GenPostSetup.Get('NATIONAL', 'MISC') then begin
             GenPostSetup.Validate("Sales Account", '6130');
             GenPostSetup.Modify();
         end;
 
-        if LastIteration = '21-2-1-30' then exit;
+        if LastIteration = '21-2-1-30' then
+            exit;
         // 21-2-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-2-2', false);
@@ -477,32 +516,38 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 40000, PurchLine.Type::Item, 'C_TEST', '32', 'WHITE', 7, 'PALLET', 12.37, false);
 
-        if LastIteration = '21-2-2-10' then exit;
+        if LastIteration = '21-2-2-10' then
+            exit;
 
         TestScriptMgmt.SetSourceItemTrkgInfo('T_TEST', 'T1', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 20000, 1, 1, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, 'SN00001', '', 0D, 0D);
         TestScriptMgmt.SetSourceItemTrkgInfo('T_TEST', 'T1', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 30000, 1, 1, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, 'SN00002', '', 0D, 0D);
 
-        if LastIteration = '21-2-2-20' then exit;
+        if LastIteration = '21-2-2-20' then
+            exit;
 
         if PurchLine.Find('-') then
             PurchLine.ModifyAll(Description, 'This is an extremely long text to make a test case');
 
-        if LastIteration = '21-2-2-30' then exit;
+        if LastIteration = '21-2-2-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-2-2-40' then exit;
+        if LastIteration = '21-2-2-40' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-2-2-50' then exit;
+        if LastIteration = '21-2-2-50' then
+            exit;
 
         TestScriptMgmt.SetSourceItemTrkgInfo('80216-T', '', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 10000, 1, 28, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, '', 'LOT00001', 0D, 0D);
 
-        if LastIteration = '21-2-2-60' then exit;
+        if LastIteration = '21-2-2-60' then
+            exit;
 
         LotNoInfo.Init();
         LotNoInfo."Item No." := '80216-T';
@@ -510,12 +555,14 @@ codeunit 103331 "WMS Test Use Case 21"
         LotNoInfo.Description := 'Description for LOT00001';
         if LotNoInfo.Insert() then;
 
-        if LastIteration = '21-2-2-70' then exit;
+        if LastIteration = '21-2-2-70' then
+            exit;
 
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-2-2-80' then exit;
+        if LastIteration = '21-2-2-80' then
+            exit;
         //Split lines in put-away
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::"Put-away");
         WhseActivLine.SetRange("Item No.", '80216-T');
@@ -527,48 +574,57 @@ codeunit 103331 "WMS Test Use Case 21"
             TestScriptMgmt.ModifyWhseActLine(WhseActivLine, WhseActivLine."Activity Type", WhseActivLine."No.", WhseActivLine."Line No.", 'PICK', 'W-04-0002', 20);
         end;
 
-        if LastIteration = '21-2-2-90' then exit;
+        if LastIteration = '21-2-2-90' then
+            exit;
         //Register put-away
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-2-2-100' then exit;
+        if LastIteration = '21-2-2-100' then
+            exit;
         // 21-2-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-2-3-10' then exit;
+        if LastIteration = '21-2-3-10' then
+            exit;
         // 21-2-4
         //Create new sales order
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-2-4-10' then exit;
+        if LastIteration = '21-2-4-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, '80216-T', '', 28, 'PCS', 0.8, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::Item, 'C_TEST', '32', 11, 'PCS', 3.22, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 30000, SalesLine.Type::Item, 'T_TEST', 'T1', 1, 'BOX', 2.01, 'WHITE', '');
 
-        if LastIteration = '21-2-4-20' then exit;
+        if LastIteration = '21-2-4-20' then
+            exit;
         //Change the description in all lines
         if SalesLine.Find('-') then
             SalesLine.ModifyAll(Description, 'This is an extremely long text to make a test case');
 
-        if LastIteration = '21-2-4-30' then exit;
+        if LastIteration = '21-2-4-30' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-2-4-40' then exit;
+        if LastIteration = '21-2-4-40' then
+            exit;
 
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-2-4-50' then exit;
+        if LastIteration = '21-2-4-50' then
+            exit;
         //Create a pick
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-2-4-60' then exit;
+        if LastIteration = '21-2-4-60' then
+            exit;
         //Assign IT info
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
@@ -585,23 +641,27 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify();
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-2-4-70' then exit;
+        if LastIteration = '21-2-4-70' then
+            exit;
         //Register the pick
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-2-4-80' then exit;
+        if LastIteration = '21-2-4-80' then
+            exit;
         // 21-2-5
         //Post the shipment as shipped and invoiced
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-2-5-10' then exit;
+        if LastIteration = '21-2-5-10' then
+            exit;
         // 21-2-6
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 6, LastILENo);
 
-        if LastIteration = '21-2-6-10' then exit;
+        if LastIteration = '21-2-6-10' then
+            exit;
 
         Commit();
     end;
@@ -622,24 +682,28 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-3-1-10' then exit;
+        if LastIteration = '21-3-1-10' then
+            exit;
         // 21-3-2
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-3-2-10' then exit;
+        if LastIteration = '21-3-2-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, 'T_TEST', 'T2', 1, 'BOX', 2.08, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::Item, 'T_TEST', 'T2', 1, 'BOX', 2.08, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 30000, SalesLine.Type::Item, 'B_TEST', '21', 5, 'PCS', 17.88, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 40000, SalesLine.Type::Item, '70000', '', 1, 'PCS', 30.7, 'WHITE', '');
 
-        if LastIteration = '21-3-2-20' then exit;
+        if LastIteration = '21-3-2-20' then
+            exit;
         //Assign IT info
         TestScriptMgmt.InsertResEntry(ResEntry, 'WHITE', 20000, "Reservation Status"::Prospect, 20011125D, 'T_TEST', 'T2', 'SN02', 'LOT02', 1, 1, 37, 1, SalesHeader."No.", '', 20000, true);
         TestScriptMgmt.InsertResEntry(ResEntry, 'WHITE', 40000, "Reservation Status"::Prospect, 20011125D, 'T_TEST', 'T2', 'SN01', 'LOT01', 1, 1, 37, 1, SalesHeader."No.", '', 10000, true);
 
-        if LastIteration = '21-3-2-30' then exit;
+        if LastIteration = '21-3-2-30' then
+            exit;
         //Change description for line 10000
         SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", 10000);
         SalesLine.Description := 'This is an extremely long text to make a test case';
@@ -650,19 +714,23 @@ codeunit 103331 "WMS Test Use Case 21"
         SalesLine.Validate("Shipment Date", 20011130D);
         SalesLine.Modify();
 
-        if LastIteration = '21-3-2-40' then exit;
+        if LastIteration = '21-3-2-40' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-3-2-50' then exit;
+        if LastIteration = '21-3-2-50' then
+            exit;
 
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-3-2-60' then exit;
+        if LastIteration = '21-3-2-60' then
+            exit;
         // 21-3-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-3-3-10' then exit;
+        if LastIteration = '21-3-3-10' then
+            exit;
         // 21-3-4
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-3-3', false);
@@ -676,34 +744,41 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 40000, PurchLine.Type::Item, 'T_TEST', 'T2', 'WHITE', 1, 'BOX', 0.77, false);
 
-        if LastIteration = '21-3-4-10' then exit;
+        if LastIteration = '21-3-4-10' then
+            exit;
 
         TestScriptMgmt.SetSourceItemTrkgInfo('T_TEST', 'T2', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 20000, 1, 1, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, 'SN01', 'LOT01', 0D, 0D);
         TestScriptMgmt.SetSourceItemTrkgInfo('T_TEST', 'T2', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 40000, 1, 1, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, 'SN02', 'LOT02', 0D, 0D);
 
-        if LastIteration = '21-3-4-20' then exit;
+        if LastIteration = '21-3-4-20' then
+            exit;
         //Change description for line 40000
         PurchLine.Get(PurchHeader."Document Type", PurchHeader."No.", 40000);
         PurchLine.Description := 'This is an extremely long text to make a test case';
         PurchLine.Modify();
 
-        if LastIteration = '21-3-4-30' then exit;
+        if LastIteration = '21-3-4-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-3-4-40' then exit;
+        if LastIteration = '21-3-4-40' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-3-4-60' then exit;
-        if LastIteration = '21-3-4-70' then exit;
+        if LastIteration = '21-3-4-60' then
+            exit;
+        if LastIteration = '21-3-4-70' then
+            exit;
 
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-3-4-80' then exit;
+        if LastIteration = '21-3-4-80' then
+            exit;
         //Change put-away bin for place line of item 70000
         Clear(WhseActivLine);
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::"Put-away");
@@ -712,43 +787,50 @@ codeunit 103331 "WMS Test Use Case 21"
         if WhseActivLine.Find('-') then
             TestScriptMgmt.ModifyWhseActLine(WhseActivLine, WhseActivLine."Activity Type", WhseActivLine."No.", WhseActivLine."Line No.", 'PICK', 'W-04-0011', 1);
 
-        if LastIteration = '21-3-4-90' then exit;
+        if LastIteration = '21-3-4-90' then
+            exit;
         //Register the put-away
         Clear(WhseActivLine);
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::"Put-away");
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-3-4-100' then exit;
+        if LastIteration = '21-3-4-100' then
+            exit;
         // 21-3-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-3-5-10' then exit;
+        if LastIteration = '21-3-5-10' then
+            exit;
         // 21-3-6
         //Create a pick for the shipment created before
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-3-6-10' then exit;
+        if LastIteration = '21-3-6-10' then
+            exit;
         //Register the pick
         Clear(WhseActivLine);
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-3-6-20' then exit;
+        if LastIteration = '21-3-6-20' then
+            exit;
         // 21-3-7
         //Post the shipment as shipped and invoiced
         Clear(WhseShptLine);
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-3-7-10' then exit;
+        if LastIteration = '21-3-7-10' then
+            exit;
         // 21-3-8
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 8, LastILENo);
 
-        if LastIteration = '21-3-8-10' then exit;
+        if LastIteration = '21-3-8-10' then
+            exit;
 
         Commit();
     end;
@@ -771,7 +853,8 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-4-1-10' then exit;
+        if LastIteration = '21-4-1-10' then
+            exit;
 
         WhseSrcFilter.Get(1, 'CUSTOMERS');
         WhseSrcFilter."Item No. Filter" := '';
@@ -779,7 +862,8 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseSrcFilter."Purchase Orders" := false;
         WhseSrcFilter.Modify();
 
-        if LastIteration = '21-4-1-20' then exit;
+        if LastIteration = '21-4-1-20' then
+            exit;
         // 21-4-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-4-2', false);
@@ -789,7 +873,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(PurchLine, PurchHeader, 30000, PurchLine.Type::Item, '70000', '', 'WHITE', 100, 'PCS', 50, false);
         TestScriptMgmt.InsertPurchLine(PurchLine, PurchHeader, 40000, PurchLine.Type::Item, 'A_TEST', '11', 'WHITE', 7, 'PCS', 3.2, false);
 
-        if LastIteration = '21-4-2-10' then exit;
+        if LastIteration = '21-4-2-10' then
+            exit;
 
         SNCode := 'SN00000';
         for i := 1 to 10 do begin
@@ -797,58 +882,70 @@ codeunit 103331 "WMS Test Use Case 21"
             TestScriptMgmt.CreateItemTrackfromJnlLine('80102-T', '', 'WHITE', SNCode, '', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
         end;
 
-        if LastIteration = '21-4-2-20' then exit;
+        if LastIteration = '21-4-2-20' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-4-2-30' then exit;
+        if LastIteration = '21-4-2-30' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-4-2-40' then exit;
+        if LastIteration = '21-4-2-40' then
+            exit;
 
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-4-2-50' then exit;
+        if LastIteration = '21-4-2-50' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-4-2-60' then exit;
+        if LastIteration = '21-4-2-60' then
+            exit;
         // 21-4-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-4-3-10' then exit;
+        if LastIteration = '21-4-3-10' then
+            exit;
         // 21-4-4
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-4-4-10' then exit;
+        if LastIteration = '21-4-4-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, '80102-T', '', 2, 'PCS', 11.2, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '1000', '', 10, 'PCS', 4000, 'WHITE', '');
 
-        if LastIteration = '21-4-4-20' then exit;
+        if LastIteration = '21-4-4-20' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-4-4-30' then exit;
+        if LastIteration = '21-4-4-30' then
+            exit;
         // 21-4-5
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-4-5-10' then exit;
+        if LastIteration = '21-4-5-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, '80102-T', '', 3, 'PCS', 11.2, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '1000', '', 10, 'PCS', 4000, 'WHITE', '');
 
-        if LastIteration = '21-4-5-20' then exit;
+        if LastIteration = '21-4-5-20' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-4-5-30' then exit;
+        if LastIteration = '21-4-5-30' then
+            exit;
         // 21-4-6
         //Create a new shipment for location WHITE
         Clear(WhseShptHeader);
@@ -856,17 +953,20 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseShptHeader.Validate("Location Code", 'WHITE');
         WhseShptHeader.Modify();
 
-        if LastIteration = '21-4-6-10' then exit;
+        if LastIteration = '21-4-6-10' then
+            exit;
         //Use function 'Get Source Documents...' to get both sales orders
         TestScriptMgmt.CreateWhseShptBySourceFilter(WhseShptHeader, 'CUSTOMERS');
 
-        if LastIteration = '21-4-6-20' then exit;
+        if LastIteration = '21-4-6-20' then
+            exit;
         //Create a pick
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-4-6-30' then exit;
+        if LastIteration = '21-4-6-30' then
+            exit;
         //Assign serial nos.
         SNCode := 'SN00000';
         i := 0;
@@ -884,32 +984,38 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify(true);
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-4-6-40' then exit;
+        if LastIteration = '21-4-6-40' then
+            exit;
         // 21-4-7
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 7, LastILENo);
 
-        if LastIteration = '21-4-7-10' then exit;
+        if LastIteration = '21-4-7-10' then
+            exit;
         // 21-4-8
         //Register the pick.
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-4-8-10' then exit;
+        if LastIteration = '21-4-8-10' then
+            exit;
         // 21-4-9
         //Post the shipment.
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-4-9-10' then exit;
+        if LastIteration = '21-4-9-10' then
+            exit;
         // 21-4-10
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 10, LastILENo);
 
-        if LastIteration = '21-4-10-10' then exit;
+        if LastIteration = '21-4-10-10' then
+            exit;
 
         Commit();
         // 21-4-11
-        if LastIteration = '21-4-11-10' then exit;
+        if LastIteration = '21-4-11-10' then
+            exit;
 
         Commit();
     end;
@@ -933,19 +1039,22 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-5-1-10' then exit;
+        if LastIteration = '21-5-1-10' then
+            exit;
 
         Loc.Get('WHITE');
         Loc."Bin Capacity Policy" := Loc."Bin Capacity Policy"::"Prohibit More Than Max. Cap.";
         Loc.Modify();
 
-        if LastIteration = '21-5-1-20' then exit;
+        if LastIteration = '21-5-1-20' then
+            exit;
 
         Bin.Get('WHITE', 'W-01-0002');
         Bin.Validate("Maximum Weight", 490);
         Bin.Modify();
 
-        if LastIteration = '21-5-1-30' then exit;
+        if LastIteration = '21-5-1-30' then
+            exit;
 
         ItemUoM.Get('80100', 'PALLET');
         ItemUoM.Weight := 480;
@@ -955,27 +1064,32 @@ codeunit 103331 "WMS Test Use Case 21"
         ItemUoM.Weight := 15;
         ItemUoM.Modify();
 
-        if LastIteration = '21-5-1-40' then exit;
+        if LastIteration = '21-5-1-40' then
+            exit;
         // 21-5-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-5-2', false);
 
         TestScriptMgmt.InsertPurchLine(PurchLine, PurchHeader, 10000, PurchLine.Type::Item, '80100', '', 'WHITE', 1, 'PALLET', 96, false);
 
-        if LastIteration = '21-5-2-10' then exit;
+        if LastIteration = '21-5-2-10' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-5-2-20' then exit;
+        if LastIteration = '21-5-2-20' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-5-2-30' then exit;
+        if LastIteration = '21-5-2-30' then
+            exit;
 
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-5-2-40' then exit;
+        if LastIteration = '21-5-2-40' then
+            exit;
 
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::"Put-away");
         WhseActivLine.SetRange("Item No.", '80100');
@@ -983,27 +1097,32 @@ codeunit 103331 "WMS Test Use Case 21"
         if WhseActivLine.Find('-') then
             TestScriptMgmt.ModifyWhseActLine(WhseActivLine, WhseActivLine."Activity Type", WhseActivLine."No.", WhseActivLine."Line No.", 'PICK', 'W-01-0002', 1);
 
-        if LastIteration = '21-5-2-50' then exit;
+        if LastIteration = '21-5-2-50' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-5-2-60' then exit;
+        if LastIteration = '21-5-2-60' then
+            exit;
         // 21-5-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-5-3-10' then exit;
+        if LastIteration = '21-5-3-10' then
+            exit;
         // 21-5-4
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '61000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
 
-        if LastIteration = '21-5-4-10' then exit;
+        if LastIteration = '21-5-4-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 10000, SalesLine.Type::Item, '80100', '', 14, 'BOX', 5.7, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(SalesLine, SalesHeader, 20000, SalesLine.Type::"Charge (Item)", 'UPS', '', 1, '', 100, 'WHITE', '');
 
-        if LastIteration = '21-5-4-20' then exit;
+        if LastIteration = '21-5-4-20' then
+            exit;
 
         ItemChargeAssignSales.Init();
         ItemChargeAssignSales."Document Type" := ItemChargeAssignSales."Document Type"::Order;
@@ -1022,36 +1141,43 @@ codeunit 103331 "WMS Test Use Case 21"
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-5-4-30' then exit;
+        if LastIteration = '21-5-4-30' then
+            exit;
 
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-5-4-40' then exit;
+        if LastIteration = '21-5-4-40' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-5-4-50' then exit;
+        if LastIteration = '21-5-4-50' then
+            exit;
         // 21-5-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-5-5-10' then exit;
+        if LastIteration = '21-5-5-10' then
+            exit;
         // 21-5-6
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-5-6-10' then exit;
+        if LastIteration = '21-5-6-10' then
+            exit;
         // 21-5-7
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-5-7-10' then exit;
+        if LastIteration = '21-5-7-10' then
+            exit;
         // 21-5-8
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 8, LastILENo);
 
-        if LastIteration = '21-5-8-10' then exit;
+        if LastIteration = '21-5-8-10' then
+            exit;
 
         Commit();
     end;
@@ -1074,7 +1200,8 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-10-1-10' then exit;
+        if LastIteration = '21-10-1-10' then
+            exit;
         // 21-10-2
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
@@ -1085,14 +1212,16 @@ codeunit 103331 "WMS Test Use Case 21"
           SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '80002', '', 75, 'PCS', 650.7, 'WHITE', '');
         TestScriptMgmt.InsertSalesLine(
           SalesLine, SalesHeader, 30000, SalesLine.Type::Item, 'A_TEST', '12', 7, 'PCS', 10.7, 'WHITE', '');
-        if LastIteration = '21-10-2-10' then exit;
+        if LastIteration = '21-10-2-10' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-10-2-20' then exit;
+        if LastIteration = '21-10-2-20' then
+            exit;
 
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '62000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'White', 'TCS21-10-2', false);
@@ -1104,20 +1233,23 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 30000, PurchLine.Type::Item, 'A_TEST', '12', 'WHITE', 10, 'PCS', 3.7, false);
 
-        if LastIteration = '21-10-2-30' then exit;
+        if LastIteration = '21-10-2-30' then
+            exit;
 
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT01', 50, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT02', 25, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT03', 25, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
 
-        if LastIteration = '21-10-2-40' then exit;
+        if LastIteration = '21-10-2-40' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-10-2-50' then exit;
+        if LastIteration = '21-10-2-50' then
+            exit;
 
         Clear(WhseRcptLine);
         WhseRcptLine.SetRange("No.", 'RE000001');
@@ -1125,11 +1257,13 @@ codeunit 103331 "WMS Test Use Case 21"
         if WhseRcptLine.Find('-') then
             WhseRcptLine.Delete();
 
-        if LastIteration = '21-10-2-60' then exit;
+        if LastIteration = '21-10-2-60' then
+            exit;
 
         CrossDockMgt.CalculateCrossDockLines(CrossDockOpp, '', 'RE000001', 'WHITE');
 
-        if LastIteration = '21-10-2-70' then exit;
+        if LastIteration = '21-10-2-70' then
+            exit;
 
         CrossDockOpp.SetRange("Source Name/No.", 'RE000001');
         CrossDockOpp.SetRange("Source Line No.", 10000);
@@ -1141,23 +1275,27 @@ codeunit 103331 "WMS Test Use Case 21"
         CrossDockOpp.Find('-');
         CrossDockOpp.AutoFillQtyToCrossDock(CrossDockOpp);
 
-        if LastIteration = '21-10-2-80' then exit;
+        if LastIteration = '21-10-2-80' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-10-2-90' then exit;
+        if LastIteration = '21-10-2-90' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-10-2-100' then exit;
+        if LastIteration = '21-10-2-100' then
+            exit;
         // 21-10-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-10-3-10' then exit;
+        if LastIteration = '21-10-3-10' then
+            exit;
         // 21-10-4
         Clear(WhseRcptHeader);
         TestScriptMgmt.InsertWhseRcptHeader(WhseRcptHeader, 'WHITE', '', '');
@@ -1166,24 +1304,28 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseRcptHeader.Modify();
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-10-4-10' then exit;
+        if LastIteration = '21-10-4-10' then
+            exit;
 
         CrossDockMgt.CalculateCrossDockLines(CrossDockOpp, '', 'RE000002', 'WHITE');
 
-        if LastIteration = '21-10-4-20' then exit;
+        if LastIteration = '21-10-4-20' then
+            exit;
 
         CrossDockOpp.SetRange("Source Name/No.", 'RE000002');
         CrossDockOpp.SetRange("Source Line No.", 10000);
         CrossDockOpp.Find('-');
         CrossDockOpp.AutoFillQtyToCrossDock(CrossDockOpp);
 
-        if LastIteration = '21-10-4-30' then exit;
+        if LastIteration = '21-10-4-30' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-10-4-40' then exit;
+        if LastIteration = '21-10-4-40' then
+            exit;
 
         Clear(WhseActivLine);
         i := 0;
@@ -1199,23 +1341,27 @@ codeunit 103331 "WMS Test Use Case 21"
                     WhseActivLine.Delete();
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-10-4-50' then exit;
+        if LastIteration = '21-10-4-50' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-10-4-60' then exit;
+        if LastIteration = '21-10-4-60' then
+            exit;
         // 21-10-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-10-5-10' then exit;
+        if LastIteration = '21-10-5-10' then
+            exit;
         // 21-10-6
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-10-6-10' then exit;
+        if LastIteration = '21-10-6-10' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
@@ -1227,7 +1373,8 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify(true);
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-10-6-20' then exit;
+        if LastIteration = '21-10-6-20' then
+            exit;
         //Split lines in pick
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Item No.", '80002');
@@ -1247,22 +1394,26 @@ codeunit 103331 "WMS Test Use Case 21"
             WhseActivLine.Modify(true);
         end;
 
-        if LastIteration = '21-10-6-30' then exit;
+        if LastIteration = '21-10-6-30' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-10-6-40' then exit;
+        if LastIteration = '21-10-6-40' then
+            exit;
 
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-10-6-50' then exit;
+        if LastIteration = '21-10-6-50' then
+            exit;
         // 21-10-7
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 7, LastILENo);
 
-        if LastIteration = '21-10-7-10' then exit;
+        if LastIteration = '21-10-7-10' then
+            exit;
         // 21-10-8
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '10000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
@@ -1272,7 +1423,8 @@ codeunit 103331 "WMS Test Use Case 21"
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-10-8-10' then exit;
+        if LastIteration = '21-10-8-10' then
+            exit;
 
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '62000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'White', 'TCS21-10-8', false);
@@ -1280,40 +1432,47 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 10000, PurchLine.Type::Item, '80002', '', 'White', 100, 'PCS', 470, false);
 
-        if LastIteration = '21-10-8-20' then exit;
+        if LastIteration = '21-10-8-20' then
+            exit;
 
         TestScriptMgmt.SetSourceItemTrkgInfo('80002', '', 'WHITE', '', '', 39, 1, PurchHeader."No.", '', 0, 10000, 1, 100, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, '', 'LOT04', 0D, 0D);
 
-        if LastIteration = '21-10-8-30' then exit;
+        if LastIteration = '21-10-8-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-10-8-40' then exit;
+        if LastIteration = '21-10-8-40' then
+            exit;
 
         CrossDockMgt.CalculateCrossDockLines(CrossDockOpp, '', 'RE000003', 'WHITE');
 
-        if LastIteration = '21-10-8-50' then exit;
+        if LastIteration = '21-10-8-50' then
+            exit;
 
         CrossDockOpp.SetRange("Source Name/No.", 'RE000003');
         CrossDockOpp.SetRange("Source Line No.", 10000);
         CrossDockOpp.Find('-');
         CrossDockOpp.AutoFillQtyToCrossDock(CrossDockOpp);
 
-        if LastIteration = '21-10-8-60' then exit;
+        if LastIteration = '21-10-8-60' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-10-8-70' then exit;
+        if LastIteration = '21-10-8-70' then
+            exit;
         // 21-10-9
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 9, LastILENo);
 
-        if LastIteration = '21-10-9-10' then exit;
+        if LastIteration = '21-10-9-10' then
+            exit;
 
         Commit();
     end;
@@ -1329,7 +1488,8 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-11-1-10' then exit;
+        if LastIteration = '21-11-1-10' then
+            exit;
         // 21-11-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Quote, '62000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-11-2', false);
@@ -1341,51 +1501,60 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 20000, PurchLine.Type::Item, 'A_TEST', '12', 'WHITE', 100, 'PCS', 15.7, false);
 
-        if LastIteration = '21-11-2-10' then exit;
+        if LastIteration = '21-11-2-10' then
+            exit;
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT01', 40, 1, "Reservation Status"::Prospect, 39, 0, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT02', 40, 1, "Reservation Status"::Prospect, 39, 0, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT03', 40, 1, "Reservation Status"::Prospect, 39, 0, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT04', 40, 1, "Reservation Status"::Prospect, 39, 0, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOT05', 40, 1, "Reservation Status"::Prospect, 39, 0, PurchHeader."No.", '', 0, 10000, true);
 
-        if LastIteration = '21-11-2-20' then exit;
+        if LastIteration = '21-11-2-20' then
+            exit;
 
         Clear(PurchQuoteToOrder);
         PurchQuoteToOrder.Run(PurchHeader);
 
         PurchQuoteToOrder.GetPurchOrderHeader(PurchHeader);
 
-        if LastIteration = '21-11-2-30' then exit;
+        if LastIteration = '21-11-2-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-11-2-40' then exit;
+        if LastIteration = '21-11-2-40' then
+            exit;
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-11-2-50' then exit;
+        if LastIteration = '21-11-2-50' then
+            exit;
         // 21-11-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-11-3-10' then exit;
+        if LastIteration = '21-11-3-10' then
+            exit;
         // 21-11-4
         WhseRcptLine.SetRange("Line No.", 20000);
         WhseRcptLine.Find('-');
         WhseRcptLine.Validate("Qty. to Receive", 0);
         WhseRcptLine.Modify();
 
-        if LastIteration = '21-11-4-10' then exit;
+        if LastIteration = '21-11-4-10' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-11-4-20' then exit;
+        if LastIteration = '21-11-4-20' then
+            exit;
         // 21-11-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-11-5-10' then exit;
+        if LastIteration = '21-11-5-10' then
+            exit;
 
         Commit();
     end;
@@ -1408,12 +1577,14 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-12-1-10' then exit;
+        if LastIteration = '21-12-1-10' then
+            exit;
 
         Item.SetFilter("No.", '%1|%2|%3', 'A_TEST', 'T_TEST', '80002');
         Item.ModifyAll(Reserve, Item.Reserve::Always);
 
-        if LastIteration = '21-12-1-20' then exit;
+        if LastIteration = '21-12-1-20' then
+            exit;
         // 21-12-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '62000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-12-2', false);
@@ -1427,7 +1598,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 40000, PurchLine.Type::Item, 'B_TEST', '21', 'WHITE', 100, 'PCS', 25.7, false);
 
-        if LastIteration = '21-12-2-10' then exit;
+        if LastIteration = '21-12-2-10' then
+            exit;
 
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOTNUMBER01', 40, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOTNUMBER02', 40, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
@@ -1435,7 +1607,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOTNUMBER04', 40, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('80002', '', 'WHITE', '', 'LOTNUMBER05', 40, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 10000, true);
 
-        if LastIteration = '21-12-2-20' then exit;
+        if LastIteration = '21-12-2-20' then
+            exit;
 
         TestScriptMgmt.CreateItemTrackfromJnlLine('T_TEST', 'T1', 'WHITE', 'SERIALN0001', '', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('T_TEST', 'T1', 'WHITE', 'SERIALN0002', '', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
@@ -1443,32 +1616,38 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.CreateItemTrackfromJnlLine('T_TEST', 'T1', 'WHITE', 'SERIALN0004', '', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
         TestScriptMgmt.CreateItemTrackfromJnlLine('T_TEST', 'T1', 'WHITE', 'SERIALN0005', '', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 30000, true);
 
-        if LastIteration = '21-12-2-30' then exit;
+        if LastIteration = '21-12-2-30' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-12-2-40' then exit;
+        if LastIteration = '21-12-2-40' then
+            exit;
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-12-2-50' then exit;
+        if LastIteration = '21-12-2-50' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.SetFilter("Line No.", '>%1', 20000);
         WhseRcptLine.ModifyAll("Qty. to Receive", 0);
 
-        if LastIteration = '21-12-2-60' then exit;
+        if LastIteration = '21-12-2-60' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-12-2-70' then exit;
+        if LastIteration = '21-12-2-70' then
+            exit;
         // 21-12-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-12-3-10' then exit;
+        if LastIteration = '21-12-3-10' then
+            exit;
         // 21-12-4
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
@@ -1476,7 +1655,8 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-12-4-10' then exit;
+        if LastIteration = '21-12-4-10' then
+            exit;
 
         WhseActivLine.SetFilter("Lot No.", '<>%1', '');
         if WhseActivLine.Find('-') then
@@ -1490,7 +1670,8 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Validate("Serial No.");
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-12-4-20' then exit;
+        if LastIteration = '21-12-4-20' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
@@ -1501,11 +1682,13 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-12-4-30' then exit;
+        if LastIteration = '21-12-4-30' then
+            exit;
         // 21-12-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-12-5-10' then exit;
+        if LastIteration = '21-12-5-10' then
+            exit;
         // 21-12-6
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::"Blanket Order", '62000', 20011130D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011130D, 'WHITE', true, false);
@@ -1523,33 +1706,39 @@ codeunit 103331 "WMS Test Use Case 21"
           SalesLine, SalesHeader, 40000, SalesLine.Type::Item, 'T_TEST', 'T1', 500, 'BOX', 111.2, 'WHITE', '');
         TestScriptMgmt.ModifySalesLine(SalesHeader, 40000, 2, 2, 111.2, 0, false);
 
-        if LastIteration = '21-12-6-10' then exit;
+        if LastIteration = '21-12-6-10' then
+            exit;
 
         Clear(SalesBlanketOrderToOrder);
         SalesBlanketOrderToOrder.Run(SalesHeader);
 
         SalesBlanketOrderToOrder.GetSalesOrderHeader(SalesHeader);
 
-        if LastIteration = '21-12-6-20' then exit;
+        if LastIteration = '21-12-6-20' then
+            exit;
         // 21-12-7
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 7, LastILENo);
 
-        if LastIteration = '21-12-7-10' then exit;
+        if LastIteration = '21-12-7-10' then
+            exit;
         // 21-12-8
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-12-8-10' then exit;
+        if LastIteration = '21-12-8-10' then
+            exit;
 
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-12-8-20' then exit;
+        if LastIteration = '21-12-8-20' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-12-8-30' then exit;
+        if LastIteration = '21-12-8-30' then
+            exit;
 
         i := 0;
         SNCode := 'SERIALN0000';
@@ -1585,30 +1774,35 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify(true);
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-12-8-40' then exit;
+        if LastIteration = '21-12-8-40' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Activity Type", WhseActivLine."Activity Type"::Pick);
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-12-8-50' then exit;
+        if LastIteration = '21-12-8-50' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('+');
         WhseShptLine.Validate("Qty. to Ship", 0);
         WhseShptLine.Modify();
 
-        if LastIteration = '21-12-8-60' then exit;
+        if LastIteration = '21-12-8-60' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-12-8-70' then exit;
+        if LastIteration = '21-12-8-70' then
+            exit;
         // 21-12-9
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 9, LastILENo);
 
-        if LastIteration = '21-12-9-10' then exit;
+        if LastIteration = '21-12-9-10' then
+            exit;
 
         Commit();
     end;
@@ -1635,12 +1829,14 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-13-1-10' then exit;
+        if LastIteration = '21-13-1-10' then
+            exit;
 
         Item.SetFilter("No.", '%1|%2', 'T_TEST', '80002');
         Item.ModifyAll("Order Tracking Policy", Item."Order Tracking Policy"::"Tracking Only");
 
-        if LastIteration = '21-13-1-20' then exit;
+        if LastIteration = '21-13-1-20' then
+            exit;
         // 21-13-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '62000', 20011120D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011120D, 'WHITE', 'TCS21-13-2', false);
@@ -1652,7 +1848,8 @@ codeunit 103331 "WMS Test Use Case 21"
           PurchLine, PurchHeader, 20000, PurchLine.Type::Item, 'T_TEST', 'T1', 'WHITE', 5, 'BOX', 4.7, false);
         TestScriptMgmt.ModifyPurchLine(PurchHeader, 20000, 5, 5, 4.7, 0);
 
-        if LastIteration = '21-13-2-10' then exit;
+        if LastIteration = '21-13-2-10' then
+            exit;
 
         ResEntry.FindFirst();
         ResEntry.Validate("Lot No.", 'LOT01');
@@ -1660,7 +1857,8 @@ codeunit 103331 "WMS Test Use Case 21"
         ResEntry."Item Tracking" := ResEntry."Item Tracking"::"Lot No.";
         ResEntry.Modify();
 
-        if LastIteration = '21-13-2-20' then exit;
+        if LastIteration = '21-13-2-20' then
+            exit;
 
         ResEntry.Next();
         ResEntry.Validate("Serial No.", 'SN05');
@@ -1675,7 +1873,8 @@ codeunit 103331 "WMS Test Use Case 21"
             TestScriptMgmt.CreateItemTrackfromJnlLine('T_TEST', 'T1', 'WHITE', SNCode, 'X1', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, 20000, true);
         end;
 
-        if LastIteration = '21-13-2-30' then exit;
+        if LastIteration = '21-13-2-30' then
+            exit;
 
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '30000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
@@ -1687,7 +1886,8 @@ codeunit 103331 "WMS Test Use Case 21"
           SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '80002', '', 10, 'PCS', 1370, 'WHITE', '');
         TestScriptMgmt.ModifySalesLine(SalesHeader, 20000, 10, 10, 1370, 0, false);
 
-        if LastIteration = '21-13-2-40' then exit;
+        if LastIteration = '21-13-2-40' then
+            exit;
 
         SalesLine.Reset();
         if SalesLine.Find('-') then
@@ -1696,53 +1896,63 @@ codeunit 103331 "WMS Test Use Case 21"
                 ResMgmt.AutoReserve(AutoReserv, '', 20011125D, SalesLine.Quantity, SalesLine."Quantity (Base)");
             until SalesLine.Next() = 0;
 
-        if LastIteration = '21-13-2-50' then exit;
+        if LastIteration = '21-13-2-50' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-13-2-60' then exit;
+        if LastIteration = '21-13-2-60' then
+            exit;
 
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-13-2-70' then exit;
+        if LastIteration = '21-13-2-70' then
+            exit;
 
         PurchLine.Reset();
         PurchLine.SetRange("Document No.", PurchHeader."No.");
         PurchLine.ModifyAll("Expected Receipt Date", 20011124D);
 
-        if LastIteration = '21-13-2-80' then exit;
+        if LastIteration = '21-13-2-80' then
+            exit;
         // 21-13-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-13-3-10' then exit;
+        if LastIteration = '21-13-3-10' then
+            exit;
         // 21-13-4
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
-        if LastIteration = '21-13-4-10' then exit;
+        if LastIteration = '21-13-4-10' then
+            exit;
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-13-4-20' then exit;
+        if LastIteration = '21-13-4-20' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-13-4-30' then exit;
+        if LastIteration = '21-13-4-30' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-13-4-40' then exit;
+        if LastIteration = '21-13-4-40' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-13-4-50' then exit;
+        if LastIteration = '21-13-4-50' then
+            exit;
 
         Clear(WhseActivLine);
         SNCode := 'SN00';
@@ -1769,17 +1979,20 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-13-4-60' then exit;
+        if LastIteration = '21-13-4-60' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-13-4-70' then exit;
+        if LastIteration = '21-13-4-70' then
+            exit;
         // 21-13-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-13-5-10' then exit;
+        if LastIteration = '21-13-5-10' then
+            exit;
         // 21-13-6
         Clear(CombShpts);
         CombShpts.InitializeRequest(20011125D, 20011125D, false, false, false, false);
@@ -1787,7 +2000,8 @@ codeunit 103331 "WMS Test Use Case 21"
         CombShpts.UseRequestPage(false);
         CombShpts.RunModal();
 
-        if LastIteration = '21-13-6-10' then exit;
+        if LastIteration = '21-13-6-10' then
+            exit;
 
         SalesHeader.Reset();
         SalesHeader.SetRange("Document Type", 2);
@@ -1795,20 +2009,23 @@ codeunit 103331 "WMS Test Use Case 21"
         SalesHeader.Invoice := true;
         TestScriptMgmt.PostSalesOrder(SalesHeader);
 
-        if LastIteration = '21-13-6-20' then exit;
+        if LastIteration = '21-13-6-20' then
+            exit;
 
         Clear(DelInvSalesOrders);
         DelInvSalesOrders.UseRequestPage(false);
         DelInvSalesOrders.RunModal();
 
-        if LastIteration = '21-13-6-30' then exit;
+        if LastIteration = '21-13-6-30' then
+            exit;
 
         PurchHeader.Reset();
         PurchHeader.Find('-');
         PurchHeader.Invoice := true;
         TestScriptMgmt.PostPurchOrder(PurchHeader);
 
-        if LastIteration = '21-13-6-40' then exit;
+        if LastIteration = '21-13-6-40' then
+            exit;
 
         Clear(SalesHeader);
         Clear(SalesLine);
@@ -1820,7 +2037,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertSalesLine(
           SalesLine, SalesHeader, 20000, SalesLine.Type::Item, '80002', '', 1, 'PCS', 1370, 'WHITE', '');
 
-        if LastIteration = '21-13-6-50' then exit;
+        if LastIteration = '21-13-6-50' then
+            exit;
 
         SalesLine.Reset();
         if SalesLine.Find('-') then
@@ -1829,22 +2047,26 @@ codeunit 103331 "WMS Test Use Case 21"
                 ResMgmt.AutoReserve(AutoReserv, '', 20011125D, SalesLine.Quantity, SalesLine."Quantity (Base)");
             until SalesLine.Next() = 0;
 
-        if LastIteration = '21-13-6-60' then exit;
+        if LastIteration = '21-13-6-60' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
-        if LastIteration = '21-13-6-70' then exit;
+        if LastIteration = '21-13-6-70' then
+            exit;
 
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-13-6-80' then exit;
+        if LastIteration = '21-13-6-80' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-13-6-90' then exit;
+        if LastIteration = '21-13-6-90' then
+            exit;
 
         WhseActivLine.Reset();
         WhseActivLine.SetRange("Item No.", 'T_Test');
@@ -1864,17 +2086,20 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-13-6-100' then exit;
+        if LastIteration = '21-13-6-100' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-13-6-110' then exit;
+        if LastIteration = '21-13-6-110' then
+            exit;
         // 21-13-7
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 7, LastILENo);
 
-        if LastIteration = '21-13-7-10' then exit;
+        if LastIteration = '21-13-7-10' then
+            exit;
     end;
 
     [Scope('OnPrem')]
@@ -1902,7 +2127,8 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-14-1-10' then exit;
+        if LastIteration = '21-14-1-10' then
+            exit;
 
         TransRoute.Init();
         TransRoute."Transfer-from Code" := 'BLUE';
@@ -1917,7 +2143,8 @@ codeunit 103331 "WMS Test Use Case 21"
         if not TransRoute.Insert() then
             TransRoute.Modify();
 
-        if LastIteration = '21-14-1-20' then exit;
+        if LastIteration = '21-14-1-20' then
+            exit;
 
         SKU.Init();
         SKU."Location Code" := 'WHITE';
@@ -1971,7 +2198,8 @@ codeunit 103331 "WMS Test Use Case 21"
         if not SKU.Insert() then
             SKU.Modify();
 
-        if LastIteration = '21-14-1-30' then exit;
+        if LastIteration = '21-14-1-30' then
+            exit;
         // 21-14-2
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '30000', 20011125D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011125D, 'WHITE', true, false);
@@ -1999,7 +2227,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertSalesLine(
           SalesLine, SalesHeader, 10000, SalesLine.Type::Item, 'A_Test', '', 10, 'PCS', 3.7, 'RED', '');
 
-        if LastIteration = '21-14-2-10' then exit;
+        if LastIteration = '21-14-2-10' then
+            exit;
 
         Item.SetFilter("Location Filter", '<>%1', '');
         CalcPlan.SetTemplAndWorksheet('REQ', 'DEFAULT', true);
@@ -2008,7 +2237,8 @@ codeunit 103331 "WMS Test Use Case 21"
         CalcPlan.UseRequestPage := false;
         CalcPlan.RunModal();
 
-        if LastIteration = '21-14-2-20' then exit;
+        if LastIteration = '21-14-2-20' then
+            exit;
 
         ReqWkshLine."Worksheet Template Name" := 'REQ';
         ReqWkshLine."Journal Batch Name" := 'DEFAULT';
@@ -2018,7 +2248,8 @@ codeunit 103331 "WMS Test Use Case 21"
         CarryOut.UseRequestPage := false;
         CarryOut.Run();
 
-        if LastIteration = '21-14-2-30' then exit;
+        if LastIteration = '21-14-2-30' then
+            exit;
 
         PurchHeader.Reset();
         PurchHeader.Find('-');
@@ -2028,7 +2259,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, i, PurchLine.Type::Item, '70000', '', 'BLUE', 10, 'PCS', 8.2, false);
 
-        if LastIteration = '21-14-2-40' then exit;
+        if LastIteration = '21-14-2-40' then
+            exit;
 
         PurchLine.SetRange(PurchLine."No.", 'T_TEST');
         PurchLine.FindFirst();
@@ -2039,7 +2271,8 @@ codeunit 103331 "WMS Test Use Case 21"
               'T_TEST', '', 'GREEN', SNCode, 'X1', 1, 1, "Reservation Status"::Surplus, 39, 1, PurchHeader."No.", '', 0, PurchLine."Line No.", true);
         end;
 
-        if LastIteration = '21-14-2-50' then exit;
+        if LastIteration = '21-14-2-50' then
+            exit;
 
         PurchLine.SetRange(PurchLine."No.", '80002');
         PurchLine.FindFirst();
@@ -2047,7 +2280,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.SetSourceItemTrkgInfo('80002', '', 'GREEN', '', '', 39, 1, PurchHeader."No.", '', 0, PurchLine."Line No.", 1, 100, '', '');
         TestScriptMgmt.InsertItemTrkgInfo(20011125D, '', 'LOT01', 0D, 0D);
 
-        if LastIteration = '21-14-2-60' then exit;
+        if LastIteration = '21-14-2-60' then
+            exit;
 
         PurchLine.Reset();
         PurchLine.SetRange("Location Code", 'BLUE');
@@ -2060,7 +2294,8 @@ codeunit 103331 "WMS Test Use Case 21"
         PurchHeader.Receive := true;
         TestScriptMgmt.PostPurchOrder(PurchHeader);
 
-        if LastIteration = '21-14-2-70' then exit;
+        if LastIteration = '21-14-2-70' then
+            exit;
 
         TransLine.Reset();
         TransLine.SetRange("Transfer-to Code", 'RED');
@@ -2070,7 +2305,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TransLine.Validate(Quantity, 10);
         TransLine.Insert(true);
 
-        if LastIteration = '21-14-2-80' then exit;
+        if LastIteration = '21-14-2-80' then
+            exit;
 
         TransHeader.Reset();
         TransHeader.SetRange("No.", TransLine."Document No.");
@@ -2078,7 +2314,8 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.PostTransferOrder(TransHeader);
         TestScriptMgmt.PostTransferOrderRcpt(TransHeader);
 
-        if LastIteration = '21-14-2-90' then exit;
+        if LastIteration = '21-14-2-90' then
+            exit;
 
         SalesHeader.Reset();
         SalesHeader.SetRange("Location Code", 'RED');
@@ -2087,27 +2324,31 @@ codeunit 103331 "WMS Test Use Case 21"
         SalesHeader.Invoice := true;
         TestScriptMgmt.PostSalesOrder(SalesHeader);
 
-        if LastIteration = '21-14-2-100' then exit;
+        if LastIteration = '21-14-2-100' then
+            exit;
 
         Clear(WhseRcptHeader);
         PurchHeader.Reset();
         PurchHeader.Find('-');
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'GREEN');
 
-        if LastIteration = '21-14-2-110' then exit;
+        if LastIteration = '21-14-2-110' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-14-2-120' then exit;
+        if LastIteration = '21-14-2-120' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Reset();
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-14-2-130' then exit;
+        if LastIteration = '21-14-2-130' then
+            exit;
 
         TransLine.Reset();
         TransLine.SetRange("Transfer-to Code", 'WHITE');
@@ -2118,17 +2359,20 @@ codeunit 103331 "WMS Test Use Case 21"
 
         TestScriptMgmt.ReleaseTransferOrder(TransHeader);
 
-        if LastIteration = '21-14-2-140' then exit;
+        if LastIteration = '21-14-2-140' then
+            exit;
 
         TestScriptMgmt.CreateWhseShptFromTrans(TransHeader, WhseShptHeader);
 
-        if LastIteration = '21-14-2-150' then exit;
+        if LastIteration = '21-14-2-150' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-14-2-160' then exit;
+        if LastIteration = '21-14-2-160' then
+            exit;
 
         Clear(WhseActivLine);
         SNCode := 'SN00';
@@ -2149,38 +2393,45 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivLine.Reset();
         WhseActivLine.FindFirst();
 
-        if LastIteration = '21-14-2-170' then exit;
+        if LastIteration = '21-14-2-170' then
+            exit;
 
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-14-2-180' then exit;
+        if LastIteration = '21-14-2-180' then
+            exit;
 
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-14-2-190' then exit;
+        if LastIteration = '21-14-2-190' then
+            exit;
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.InsertWhseRcptHeader(WhseRcptHeader, 'WHITE', 'RECEIVE', 'W-08-0001');
 
-        if LastIteration = '21-14-2-200' then exit;
+        if LastIteration = '21-14-2-200' then
+            exit;
 
         TestScriptMgmt.CreateWhseRcptBySourceFilter(WhseRcptHeader, 'CUST30000');
 
-        if LastIteration = '21-14-2-210' then exit;
+        if LastIteration = '21-14-2-210' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-14-2-220' then exit;
+        if LastIteration = '21-14-2-220' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Reset();
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-14-2-230' then exit;
+        if LastIteration = '21-14-2-230' then
+            exit;
 
         Clear(SalesHeader);
         SalesHeader.Reset();
@@ -2189,14 +2440,16 @@ codeunit 103331 "WMS Test Use Case 21"
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-14-2-240' then exit;
+        if LastIteration = '21-14-2-240' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.SetRange("Location Code", 'WHITE');
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-14-2-250' then exit;
+        if LastIteration = '21-14-2-250' then
+            exit;
 
         SNCode := 'SN03';
         i := 0;
@@ -2222,37 +2475,43 @@ codeunit 103331 "WMS Test Use Case 21"
                 WhseActivLine.Modify(true);
             until WhseActivLine.Next() = 0;
 
-        if LastIteration = '21-14-2-260' then exit;
+        if LastIteration = '21-14-2-260' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Reset();
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-14-2-270' then exit;
+        if LastIteration = '21-14-2-270' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, true);
 
-        if LastIteration = '21-14-2-280' then exit;
+        if LastIteration = '21-14-2-280' then
+            exit;
 
         PurchHeader.Reset();
         PurchHeader.Find('-');
         PurchHeader."Vendor Invoice No." := 'TCS21-14-2';
         PurchHeader.Modify();
 
-        if LastIteration = '21-14-2-290' then exit;
+        if LastIteration = '21-14-2-290' then
+            exit;
 
         PurchHeader.Receive := true;
         PurchHeader.Invoice := true;
         TestScriptMgmt.PostPurchOrder(PurchHeader);
 
-        if LastIteration = '21-14-2-300' then exit;
+        if LastIteration = '21-14-2-300' then
+            exit;
         // 21-14-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-14-3-10' then exit;
+        if LastIteration = '21-14-3-10' then
+            exit;
 
         Commit();
     end;
@@ -2725,7 +2984,8 @@ codeunit 103331 "WMS Test Use Case 21"
     begin
         TestScriptMgmt.SetGlobalPreconditions();
 
-        if LastIteration = '21-17-1-10' then exit;
+        if LastIteration = '21-17-1-10' then
+            exit;
         // 21-17-2
         TestScriptMgmt.InsertPurchHeader(PurchHeader, PurchHeader."Document Type"::Order, '62000', 20011125D);
         TestScriptMgmt.ModifyPurchHeader(PurchHeader, 20011125D, 'WHITE', 'TCS21-17-2', false);
@@ -2739,30 +2999,35 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertPurchLine(
           PurchLine, PurchHeader, 40000, PurchLine.Type::Item, 'B_TEST', '21', 'WHITE', 50, 'PCS', 25.7, false);
 
-        if LastIteration = '21-17-2-10' then exit;
+        if LastIteration = '21-17-2-10' then
+            exit;
 
         TestScriptMgmt.ReleasePurchDocument(PurchHeader);
 
         Clear(WhseRcptHeader);
         TestScriptMgmt.CreateWhseRcptFromPurch(PurchHeader, WhseRcptHeader, 'WHITE');
 
-        if LastIteration = '21-17-2-20' then exit;
+        if LastIteration = '21-17-2-20' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.SetFilter("Line No.", '>%1', 10000);
         WhseRcptLine.ModifyAll("Qty. to Receive", 0);
 
-        if LastIteration = '21-17-2-30' then exit;
+        if LastIteration = '21-17-2-30' then
+            exit;
 
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
         TestScriptMgmt.PostWhseReceipt(WhseRcptLine);
 
-        if LastIteration = '21-17-2-40' then exit;
+        if LastIteration = '21-17-2-40' then
+            exit;
         // 21-17-3
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 3, LastILENo);
 
-        if LastIteration = '21-17-3-10' then exit;
+        if LastIteration = '21-17-3-10' then
+            exit;
         // 21-17-4
         WhseRcptLine.Reset();
         WhseRcptLine.Find('-');
@@ -2778,7 +3043,8 @@ codeunit 103331 "WMS Test Use Case 21"
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-17-4-10' then exit;
+        if LastIteration = '21-17-4-10' then
+            exit;
 
         TestScriptMgmt.InsertSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '62000', 20011130D);
         TestScriptMgmt.ModifySalesHeader(SalesHeader, 20011130D, 'WHITE', true, false);
@@ -2792,42 +3058,49 @@ codeunit 103331 "WMS Test Use Case 21"
         TestScriptMgmt.InsertSalesLine(
           SalesLine, SalesHeader, 40000, SalesLine.Type::Item, 'A_TEST', '12', 7, 'PCS', 1150.2, 'WHITE', '');
 
-        if LastIteration = '21-17-4-20' then exit;
+        if LastIteration = '21-17-4-20' then
+            exit;
 
         TestScriptMgmt.ReleaseSalesDocument(SalesHeader);
 
         Clear(WhseShptHeader);
         TestScriptMgmt.CreateWhseShptFromSales(SalesHeader, WhseShptHeader, 'WHITE');
 
-        if LastIteration = '21-17-4-30' then exit;
+        if LastIteration = '21-17-4-30' then
+            exit;
 
         WhseShptHeader.Reset();
         WhseShptHeader.Find('-');
         TestScriptMgmt.CreatePickFromWhseShipment(WhseShptHeader);
 
-        if LastIteration = '21-17-4-40' then exit;
+        if LastIteration = '21-17-4-40' then
+            exit;
 
         Clear(WhseActivLine);
         WhseActivLine.Find('-');
         TestScriptMgmt.PostWhseActivity(WhseActivLine);
 
-        if LastIteration = '21-17-4-50' then exit;
+        if LastIteration = '21-17-4-50' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.SetFilter("Line No.", '<>%1', 10000);
         WhseShptLine.ModifyAll("Qty. to Ship", 0);
 
-        if LastIteration = '21-17-4-60' then exit;
+        if LastIteration = '21-17-4-60' then
+            exit;
 
         WhseShptLine.Reset();
         WhseShptLine.Find('-');
         TestScriptMgmt.PostWhseShipment(WhseShptLine, false);
 
-        if LastIteration = '21-17-4-70' then exit;
+        if LastIteration = '21-17-4-70' then
+            exit;
         // 21-17-5
         TestScriptMgmt.VerifyPostCondition(UseCaseNo, TestCaseNo, 5, LastILENo);
 
-        if LastIteration = '21-17-5-10' then exit;
+        if LastIteration = '21-17-5-10' then
+            exit;
     end;
 
     [Scope('OnPrem')]

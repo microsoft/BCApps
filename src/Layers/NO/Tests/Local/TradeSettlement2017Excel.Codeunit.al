@@ -1241,7 +1241,7 @@ codeunit 144003 "Trade Settlement 2017 - Excel"
         RunTradeSettlement2017Report(VATEntry);
     end;
 
-    local procedure RunTradeSettlement2017ReportCombine(LastVATEntryNo: Integer)
+    local procedure RunTradeSettlement2017ReportCombine(LastVATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
     begin

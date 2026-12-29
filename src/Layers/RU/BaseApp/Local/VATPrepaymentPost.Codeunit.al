@@ -547,7 +547,7 @@ codeunit 12410 "VAT Prepayment-Post"
     end;
 
     [Scope('OnPrem')]
-    procedure CheckForPostedVAT(EntryNo: Integer)
+    procedure CheckForPostedVAT(EntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";

@@ -1000,7 +1000,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         TempDtldCVLedgEntryBuf.Modify();
     end;
 
-    local procedure GetDimSetEntry(EntryNo: Integer; var TempDimSetEntry: Record "Dimension Set Entry" temporary)
+    local procedure GetDimSetEntry(EntryNo: BigInteger; var TempDimSetEntry: Record "Dimension Set Entry" temporary)
     begin
         TempDimSetEntry.Reset();
         TempDimSetEntry.DeleteAll();
@@ -1908,7 +1908,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
 
     local procedure GetDimCombID(var DimBuf: Record "Dimension Buffer"): Integer
     var
-        DimEntryNo: Integer;
+        DimEntryNo: BigInteger;
     begin
         DimEntryNo := DimBufMgt.FindDimensions(DimBuf);
         if DimEntryNo = 0 then
@@ -2005,7 +2005,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
     local procedure AdjustCustomerLedgerEntry(Customer: Record Customer; CustLedgerEntry: Record "Cust. Ledger Entry"; PostingDate2: Date; Application: Boolean)
     var
         DimSetEntry: Record "Dimension Set Entry";
-        DimEntryNo: Integer;
+        DimEntryNo: BigInteger;
         OldAdjAmount: Decimal;
         Adjust: Boolean;
         AdjExchRateBufIndex: Integer;
@@ -2204,7 +2204,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
     local procedure AdjustVendorLedgerEntry(Vendor: Record Vendor; VendLedgerEntry: Record "Vendor Ledger Entry"; PostingDate2: Date; Application: Boolean)
     var
         DimSetEntry: Record "Dimension Set Entry";
-        DimEntryNo: Integer;
+        DimEntryNo: BigInteger;
         OldAdjAmount: Decimal;
         Adjust: Boolean;
         AdjExchRateBufIndex: Integer;
@@ -2401,7 +2401,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
     local procedure AdjustEmployeeLedgerEntry(Employee: Record Employee; EmplLedgerEntry: Record "Employee Ledger Entry"; PostingDate2: Date; Application: Boolean)
     var
         DimSetEntry: Record "Dimension Set Entry";
-        DimEntryNo: Integer;
+        DimEntryNo: BigInteger;
         OldAdjAmount: Decimal;
         Adjust: Boolean;
         AdjExchRateBufIndex: Integer;
@@ -2965,7 +2965,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         exit(Currency.GetUnrealizedLossesAccount());
     end;
 
-    local procedure SetUnrealizedGainLossFilterCust(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
+    local procedure SetUnrealizedGainLossFilterCust(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger)
     begin
         DtldCustLedgEntry.Reset();
         DtldCustLedgEntry.SetCurrentKey("Cust. Ledger Entry No.", "Entry Type");
@@ -2974,7 +2974,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         DtldCustLedgEntry.SetRange("Prepmt. Diff. in TA", GLSetup."Cancel Curr. Prepmt. Adjmt." and DtldCustLedgEntry.Prepayment);
     end;
 
-    local procedure SetUnrealizedGainLossFilterVend(var DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: Integer)
+    local procedure SetUnrealizedGainLossFilterVend(var DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: BigInteger)
     begin
         DtldVendLedgEntry.Reset();
         DtldVendLedgEntry.SetCurrentKey("Vendor Ledger Entry No.", "Entry Type");
@@ -2983,7 +2983,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         DtldVendLedgEntry.SetRange("Prepmt. Diff. in TA", GLSetup."Cancel Curr. Prepmt. Adjmt." and DtldVendLedgEntry.Prepayment);
     end;
 
-    local procedure SetUnrealizedGainLossFilterEmpl(var DtldEmplLedgEntry: Record "Detailed Employee Ledger Entry"; EntryNo: Integer)
+    local procedure SetUnrealizedGainLossFilterEmpl(var DtldEmplLedgEntry: Record "Detailed Employee Ledger Entry"; EntryNo: BigInteger)
     begin
         DtldEmplLedgEntry.Reset();
         DtldEmplLedgEntry.SetCurrentKey("Employee Ledger Entry No.", "Entry Type");
@@ -3242,7 +3242,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         end;
     end;
 
-    local procedure CustLedgEntryToCVLedgEntry(EntryNo: Integer; var TempCVLedgEntryBuf: Record "CV Ledger Entry Buffer" temporary)
+    local procedure CustLedgEntryToCVLedgEntry(EntryNo: BigInteger; var TempCVLedgEntryBuf: Record "CV Ledger Entry Buffer" temporary)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -3255,7 +3255,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         TempCVLedgEntryBuf."Agreement No." := CustLedgEntry."Agreement No.";
     end;
 
-    local procedure VendLedgEntryToCVLedgEntry(EntryNo: Integer; var TempCVLedgEntryBuf: Record "CV Ledger Entry Buffer" temporary)
+    local procedure VendLedgEntryToCVLedgEntry(EntryNo: BigInteger; var TempCVLedgEntryBuf: Record "CV Ledger Entry Buffer" temporary)
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
@@ -3296,7 +3296,7 @@ codeunit 699 "Exch. Rate Adjmt. Process"
         end;
     end;
 
-    local procedure GetTaxAccRemainingAmt(AdjustAccType: Option Customer,Vendor; CVLedgerEntryNo: Integer; PostingDate3: Date; RemainingAmount: Decimal): Decimal
+    local procedure GetTaxAccRemainingAmt(AdjustAccType: Option Customer,Vendor; CVLedgerEntryNo: BigInteger; PostingDate3: Date; RemainingAmount: Decimal): Decimal
     var
         DtldCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         DtldVendLedgEntry2: Record "Detailed Vendor Ledg. Entry";

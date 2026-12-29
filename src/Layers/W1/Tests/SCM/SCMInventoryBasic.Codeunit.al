@@ -42,7 +42,7 @@ codeunit 137280 "SCM Inventory Basic"
         GlobalAmount: Decimal;
         GlobalPurchasedQuantity: Decimal;
         GlobalQtyToAssign: Decimal;
-        GlobalApplToItemEntry: Integer;
+        GlobalApplToItemEntry: BigInteger;
         GlobalLineOption: Enum "Item Statistics Line Option";
         GlobalItemTracking: Option ,AssignSerialNo,AssignLotNo,SelectEntries,SetValue;
         GlobalItemChargeAssignment: Option AssignmentOnly,GetShipmentLine;

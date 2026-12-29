@@ -537,7 +537,7 @@ report 11567 "SR G/L Acc Sheet VAT Info"
         NewPagePerAcc: Boolean;
         WithoutClosingEntries: Boolean;
         BalAccType: Text[1];
-        Entryno: Integer;
+        EntryNo: BigInteger;
         GlBalance: Decimal;
         FcyAcyAmt: Decimal;
         FcyAcyBalance: Decimal;

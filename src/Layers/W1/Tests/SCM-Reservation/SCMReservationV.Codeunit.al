@@ -1799,7 +1799,7 @@ codeunit 137272 "SCM Reservation V"
             LibraryVariableStorage.Enqueue(SN[I]);
     end;
 
-    local procedure EnqueueTrackingLineWithApplTo(LotNo: Code[10]; Quantity: Decimal; QtyToHandle: Decimal; ApplToItemEntry: Integer)
+    local procedure EnqueueTrackingLineWithApplTo(LotNo: Code[10]; Quantity: Decimal; QtyToHandle: Decimal; ApplToItemEntry: BigInteger)
     begin
         LibraryVariableStorage.Enqueue(LotNo);
         LibraryVariableStorage.Enqueue(Quantity);
@@ -2025,7 +2025,7 @@ codeunit 137272 "SCM Reservation V"
         Assert.AreEqual(ExpectedQty, TotalQty, ReservEntryQtyErr);
     end;
 
-    local procedure VerifyItemTrackingQtyToHandle(ItemNo: Code[20]; SourceType: Option; DocumentType: Option; DocumentNo: Code[20]; ExpectedQty: Decimal; ApplToItemEntry: Integer)
+    local procedure VerifyItemTrackingQtyToHandle(ItemNo: Code[20]; SourceType: Option; DocumentType: Option; DocumentNo: Code[20]; ExpectedQty: Decimal; ApplToItemEntry: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

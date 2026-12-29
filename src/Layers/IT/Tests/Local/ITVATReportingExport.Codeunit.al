@@ -1265,7 +1265,7 @@ codeunit 144012 "IT - VAT Reporting - Export"
         VATReportLine: Record "VAT Report Line";
         FileName: Text;
         PostingDate: Date;
-        RelatedEntryNo: Integer;
+        RelatedEntryNo: BigInteger;
     begin
         // [SCENARIO 255742] Export foreign goods Purchase Invoice with linked Customs Authority Purchase Invoice
         Initialize();
@@ -2659,19 +2659,19 @@ codeunit 144012 "IT - VAT Reporting - Export"
 
     local procedure LoadXmlDocument(FileName: Text; var LoadedXmlDocument: XmlDocument)
     var
-      XmlFile: File;
-      XmlInStream: InStream;
+        XmlFile: File;
+        XmlInStream: InStream;
     begin
-      XmlFile.Open(FileName);
-      XmlFile.CreateInStream(XmlInStream);
-      XmlDocument.ReadFrom(XmlInStream, LoadedXmlDocument);
-      XmlFile.Close();
+        XmlFile.Open(FileName);
+        XmlFile.CreateInStream(XmlInStream);
+        XmlDocument.ReadFrom(XmlInStream, LoadedXmlDocument);
+        XmlFile.Close();
     end;
 
     local procedure GetSingleXmlNodeValue(XmlDocument: XmlDocument; NodeName: Text): Text
     var
-      XmlNode: XmlNode;
-      XmlNodeList: XmlNodeList;
+        XmlNode: XmlNode;
+        XmlNodeList: XmlNodeList;
     begin
         XmlDocument.SelectNodes(StrSubstNo(XPathQueryLbl, NodeName), XmlNodeList);
         Assert.AreEqual(1, XmlNodeList.Count(), StrSubstNo(IncorrectNodeCountErr, NodeName));
@@ -2681,8 +2681,8 @@ codeunit 144012 "IT - VAT Reporting - Export"
 
     local procedure VerifyXmlAttribute(XmlElement: XmlElement; AttributeName: Text; NamespaceUri: Text; ExpectedValue: Text)
     var
-      XmlAttribute: XmlAttribute;
-      XmlAttributes: XmlAttributeCollection;
+        XmlAttribute: XmlAttribute;
+        XmlAttributes: XmlAttributeCollection;
     begin
         XmlAttributes := XmlElement.Attributes();
         Assert.IsTrue(
@@ -3370,14 +3370,14 @@ codeunit 144012 "IT - VAT Reporting - Export"
         LibrarySales.PostSalesDocument(SalesHeader, ToShipReceive, ToInvoice);
     end;
 
-    local procedure CreateLinkAndPostPurchDocument(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; LineAmount: Decimal; PostingDate: Date; ToShipReceive: Boolean; ToInvoice: Boolean; RelatedEntryNo: Integer)
+    local procedure CreateLinkAndPostPurchDocument(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; LineAmount: Decimal; PostingDate: Date; ToShipReceive: Boolean; ToInvoice: Boolean; RelatedEntryNo: BigInteger)
     begin
         CreatePurchDocument(PurchHeader, PurchLine, DocumentType, VendorNo, LineAmount, RelatedEntryNo);
         UpdatePurchaseHeaderPostingDates(PurchHeader, PostingDate, PostingDate, PostingDate);
         LibraryPurchase.PostPurchaseDocument(PurchHeader, ToShipReceive, ToInvoice);
     end;
 
-    local procedure CreatePurchDocument(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; LineAmount: Decimal; RelatedEntryNo: Integer)
+    local procedure CreatePurchDocument(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; LineAmount: Decimal; RelatedEntryNo: BigInteger)
     var
         GLAccount: Record "G/L Account";
     begin
@@ -3697,7 +3697,7 @@ codeunit 144012 "IT - VAT Reporting - Export"
     local procedure CreateVATEntry(PostingDate: Date; Type: Enum "General Posting Type"; BillToPayToNo: Code[20]): Integer
     var
         VATEntry: Record "VAT Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         EntryNo := VATEntry."Entry No." + 1;

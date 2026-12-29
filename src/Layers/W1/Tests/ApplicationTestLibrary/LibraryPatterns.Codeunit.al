@@ -761,7 +761,7 @@ codeunit 132212 "Library - Patterns"
         LibraryInventory.PostItemJournalBatch(ItemJnlBatch);
     end;
 
-    procedure ModifyAppliesToPostRevaluation(var ItemJnlBatch: Record "Item Journal Batch"; Factor: Decimal; AppliesToEntry: Integer)
+    procedure ModifyAppliesToPostRevaluation(var ItemJnlBatch: Record "Item Journal Batch"; Factor: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJnlLine: Record "Item Journal Line";
     begin

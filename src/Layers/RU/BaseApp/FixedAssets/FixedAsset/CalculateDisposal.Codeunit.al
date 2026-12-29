@@ -352,7 +352,7 @@ codeunit 5605 "Calculate Disposal"
     end;
 
     [Scope('OnPrem')]
-    procedure GetErrorDisposalLowValueFA(ErrFALedgEntry: Record "FA Ledger Entry"; ErrorEntryNo: Integer; var EntryAmounts: array[14] of Decimal; var EntryNumbers: array[14] of BigInteger)
+    procedure GetErrorDisposalLowValueFA(ErrFALedgEntry: Record "FA Ledger Entry"; ErrorEntryNo: BigInteger; var EntryAmounts: array[14] of Decimal; var EntryNumbers: array[14] of BigInteger)
     var
         FALedgEntry: Record "FA Ledger Entry";
         TransactionNo: Integer;

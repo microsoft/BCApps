@@ -101,7 +101,7 @@ codeunit 12185 "Export Self-Billing Documents"
 
     local procedure CopyVATEntriesByDocNoAndPostingDateToBuffer(var TempVATEntry: Record "VAT Entry" temporary; var SelectedVATEntry: Record "VAT Entry"; var AllVATEntry: Record "VAT Entry")
     var
-        HeaderEntryNo: Integer;
+        HeaderEntryNo: BigInteger;
     begin
         TempVATEntry.Reset();
         TempVATEntry.DeleteAll();

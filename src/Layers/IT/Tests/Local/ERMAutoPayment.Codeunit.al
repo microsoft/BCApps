@@ -1188,9 +1188,9 @@ codeunit 144050 "ERM Auto Payment"
         CustomerBillHeader: Record "Customer Bill Header";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         BillPostingGroup: Record "Bill Posting Group";
-        RecallEntryNo: Integer;
+        RecallEntryNo: BigInteger;
         DocumentNo: Code[20];
-        PaymentEntryNo: Integer;
+        PaymentEntryNo: BigInteger;
     begin
         // [FEATURE] [Sales] [UI] [Bill]
         // [SCENARIO 380843] Recall more than one customer bill if the "Allow Issue" field of the Bill Code is set to false
@@ -1237,8 +1237,8 @@ codeunit 144050 "ERM Auto Payment"
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         BillPostingGroup: Record "Bill Posting Group";
         PaymentMethod: Record "Payment Method";
-        RecallEntryNo: Integer;
-        PaymentEntryNo: Integer;
+        RecallEntryNo: BigInteger;
+        PaymentEntryNo: BigInteger;
         DocumentNo: Code[20];
     begin
         // [SCENARIO: 622588] Recall issued customer bill for the same invoice twice without getting open-entry error.
@@ -2225,7 +2225,7 @@ codeunit 144050 "ERM Auto Payment"
         VATEntry.SetRange("Document No.", DocumentNo);
     end;
 
-    local procedure FindAppliedCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
+    local procedure FindAppliedCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger)
     begin
         DetailedCustLedgEntry.SetRange("Applied Cust. Ledger Entry No.", EntryNo);
         DetailedCustLedgEntry.SetFilter("Cust. Ledger Entry No.", '<>%1', EntryNo);

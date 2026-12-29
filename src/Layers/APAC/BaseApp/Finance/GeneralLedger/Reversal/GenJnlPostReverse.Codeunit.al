@@ -1013,7 +1013,7 @@ codeunit 17 "Gen. Jnl.-Post Reverse"
     var
         NewWHTEntry: Record "WHT Entry";
         ReversedWHTEntry: Record "WHT Entry";
-        NextWHTEntryNo: Integer;
+        NextWHTEntryNo: BigInteger;
     begin
         if WHTEntry.Find('-') then begin
             NewWHTEntry.LockTable();

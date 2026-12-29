@@ -234,7 +234,7 @@ codeunit 147529 "SII Payments"
     var
         VATEntry: Record "VAT Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Sales] [UT]
         // [SCENARIO 267931] SII Doc. Upload State and SII History entries creates for Detailed Customer Ledger Entry with Payment and Unrealized VAT
@@ -254,7 +254,7 @@ codeunit 147529 "SII Payments"
     var
         VATEntry: Record "VAT Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Purchase] [UT]
         // [SCENARIO 267931] SII Doc. Upload State and SII History entries creates for Detailed Vendor Ledger Entry with Payment and Unrealized VAT
@@ -1791,7 +1791,7 @@ codeunit 147529 "SII Payments"
         DetailedVendorLedgEntry.FindFirst();
     end;
 
-    local procedure FindSIIDocUploadState(var SIIDocUploadState: Record "SII Doc. Upload State"; DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: Integer)
+    local procedure FindSIIDocUploadState(var SIIDocUploadState: Record "SII Doc. Upload State"; DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: BigInteger)
     begin
         SIIDocUploadState.SetRange("Document Source", DocSource);
         SIIDocUploadState.SetRange("Entry No", EntryNo);
@@ -1896,7 +1896,7 @@ codeunit 147529 "SII Payments"
         exit(MockDtldCustLedgEntry(CustLedgerEntry."Entry No.", DocNo, TransNo));
     end;
 
-    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: Integer; DocNo: Code[20]; TransNo: Integer): Integer
+    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: BigInteger; DocNo: Code[20]; TransNo: Integer): Integer
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1945,7 +1945,7 @@ codeunit 147529 "SII Payments"
         exit(MockDtldVendLedgEntry(VendorLedgerEntry."Entry No.", DocNo, TransNo));
     end;
 
-    local procedure MockDtldVendLedgEntry(VendLedgEntryNo: Integer; DocNo: Code[20]; TransNo: Integer): Integer
+    local procedure MockDtldVendLedgEntry(VendLedgEntryNo: BigInteger; DocNo: Code[20]; TransNo: Integer): Integer
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -2187,7 +2187,7 @@ codeunit 147529 "SII Payments"
         LedgerEntryRecRef.Close();
     end;
 
-    local procedure VerifyDocUploadStateCustomerPmt(PmtDtldEntryNo: Integer; DocumentType: Enum "SII Doc. Upload State Document Type")
+    local procedure VerifyDocUploadStateCustomerPmt(PmtDtldEntryNo: BigInteger; DocumentType: Enum "SII Doc. Upload State Document Type")
     var
         SIIDocUploadState: Record "SII Doc. Upload State";
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -2204,7 +2204,7 @@ codeunit 147529 "SII Payments"
         VerifySIIHistoryCount(SIIDocUploadState.Id, 1);
     end;
 
-    local procedure VerifyDocUploadStateVendorPmt(PmtDtldEntryNo: Integer; DocumentType: Enum "SII Doc. Upload State Document Type")
+    local procedure VerifyDocUploadStateVendorPmt(PmtDtldEntryNo: BigInteger; DocumentType: Enum "SII Doc. Upload State Document Type")
     var
         SIIDocUploadState: Record "SII Doc. Upload State";
         VendorLedgerEntry: Record "Vendor Ledger Entry";

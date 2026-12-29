@@ -159,7 +159,7 @@ table 10881 "Payment Application Buffer"
           PmtDtldCustLedgEntry."Document No.", PmtDtldCustLedgEntry."Amount (LCY)");
     end;
 
-    local procedure InsertPayment(EntryNo: Integer; PmtPostingDate: Date; PmtDocNo: Code[20]; PmtAmount: Decimal)
+    local procedure InsertPayment(EntryNo: BigInteger; PmtPostingDate: Date; PmtDocNo: Code[20]; PmtAmount: Decimal)
     begin
         "Pmt. Entry No." := EntryNo;
         "Pmt. Posting Date" := PmtPostingDate;

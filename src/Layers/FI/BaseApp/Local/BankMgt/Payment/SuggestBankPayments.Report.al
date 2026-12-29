@@ -196,7 +196,7 @@ report 32000003 "Suggest Bank Payments"
         UsePriority: Boolean;
         StopPayments: Boolean;
         SelectedAccount: Code[20];
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         Text1090000: Label 'Please enter the last payment date';
         Text1090001: Label 'Payment date is earlier than %1.\\';
         Text1090002: Label 'Do you wish to continue?';

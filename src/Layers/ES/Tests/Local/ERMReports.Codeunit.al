@@ -460,7 +460,7 @@ codeunit 144097 "ERM Reports"
         exit(CustLedgEntry."Entry No.");
     end;
 
-    local procedure CreateDtldCustLedgEntry(CustomerNo: Code[20]; InitialEntryDueDate: Date; ExcludedFromCalc: Boolean; AmountLCY: Decimal; CustLedgEntryNo: Integer)
+    local procedure CreateDtldCustLedgEntry(CustomerNo: Code[20]; InitialEntryDueDate: Date; ExcludedFromCalc: Boolean; AmountLCY: Decimal; CustLedgEntryNo: BigInteger)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -479,7 +479,7 @@ codeunit 144097 "ERM Reports"
 
     local procedure CreatePairDtldCustLedgEntry(CustomerNo: Code[20]; InitialEntryDueDate: Date) NotExcludedAmount: Decimal
     var
-        CustLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
     begin
         NotExcludedAmount := LibraryRandom.RandDec(100, 2);
         CustLedgEntryNo := CreateCustLedgEntry(CustomerNo, InitialEntryDueDate);

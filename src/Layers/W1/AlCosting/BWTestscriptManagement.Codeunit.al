@@ -1081,14 +1081,14 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure TestTextValue(Name: Text[250]; Value: Text[250]; ExpectedValue: Text[250]; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestTextValue(Name: Text[250]; Value: Text[250]; ExpectedValue: Text[250]; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         InsertTestResult(Name, Value, ExpectedValue, Value = ExpectedValue,
           UseCaseNo, TestCaseNo, EntryNo, TableID, IterationNo);
     end;
 
     [Scope('OnPrem')]
-    procedure TestNumberValue(Name: Text[250]; Value: Decimal; ExpectedValue: Decimal; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestNumberValue(Name: Text[250]; Value: Decimal; ExpectedValue: Decimal; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         FormatValue := Format(Value);
         FormatExpValue := Format(ExpectedValue);
@@ -1097,7 +1097,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure TestOptionValue(Name: Text[250]; Value: Integer; ExpectedValue: Integer; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestOptionValue(Name: Text[250]; Value: Integer; ExpectedValue: Integer; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         FormatValue := Format(Value);
         FormatExpValue := Format(ExpectedValue);
@@ -1106,7 +1106,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure TestBooleanValue(Name: Text[250]; Value: Boolean; ExpectedValue: Boolean; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestBooleanValue(Name: Text[250]; Value: Boolean; ExpectedValue: Boolean; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         FormatValue := Format(Value);
         FormatExpValue := Format(ExpectedValue);
@@ -1115,7 +1115,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure TestDateValue(Name: Text[250]; Value: Date; ExpectedValue: Date; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestDateValue(Name: Text[250]; Value: Date; ExpectedValue: Date; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         FormatValue := Format(Value);
         FormatExpValue := Format(ExpectedValue);
@@ -1124,7 +1124,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure TestTimeValue(Name: Text[250]; Value: Time; ExpectedValue: Time; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure TestTimeValue(Name: Text[250]; Value: Time; ExpectedValue: Time; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     begin
         FormatValue := Format(Value);
         FormatExpValue := Format(ExpectedValue);
@@ -1207,7 +1207,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertTestResult(Name: Text[250]; Value: Text[250]; ExpectedValue: Text[250]; IsEqual: Boolean; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: Integer; TableID: Integer; IterationNo: Integer)
+    procedure InsertTestResult(Name: Text[250]; Value: Text[250]; ExpectedValue: Text[250]; IsEqual: Boolean; UseCaseNo: Integer; TestCaseNo: Integer; EntryNo: BigInteger; TableID: Integer; IterationNo: Integer)
     var
         TestScriptResult2: Record "Whse. Testscript Result";
         TestscriptManagement: Codeunit TestscriptManagement;
@@ -1263,7 +1263,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertItemJnlLine(var NewItemJnlLine: Record "Item Journal Line"; JournalTemplateName: Code[10]; JournalBatchName: Code[10]; LineNo: Integer; PostingDate: Date; EntryType: Enum "Item Ledger Entry Type"; DocumentNo: Code[20]; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; NewLocationCode: Code[10]; Quantity: Decimal; UnitOfMeasureCode: Code[10]; UnitAmount: Decimal; AppliesToEntry: Integer; BinCode: Code[20])
+    procedure InsertItemJnlLine(var NewItemJnlLine: Record "Item Journal Line"; JournalTemplateName: Code[10]; JournalBatchName: Code[10]; LineNo: Integer; PostingDate: Date; EntryType: Enum "Item Ledger Entry Type"; DocumentNo: Code[20]; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; NewLocationCode: Code[10]; Quantity: Decimal; UnitOfMeasureCode: Code[10]; UnitAmount: Decimal; AppliesToEntry: BigInteger; BinCode: Code[20])
     var
         ItemJnlLine: Record "Item Journal Line";
     begin
@@ -1291,7 +1291,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure ModifyItemJnlLine(JnlTmplName: Code[10]; JnlBatchName: Code[10]; LineNo: Integer; AmountValuated: Decimal; ValidateAmountValuated: Boolean; ApplFromEntry: Integer)
+    procedure ModifyItemJnlLine(JnlTmplName: Code[10]; JnlBatchName: Code[10]; LineNo: Integer; AmountValuated: Decimal; ValidateAmountValuated: Boolean; ApplFromEntry: BigInteger)
     var
         ItemJnlLine: Record "Item Journal Line";
     begin
@@ -1348,7 +1348,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertReclassJnlLine(var NewJnlLine: Record "Item Journal Line"; JournalTemplateName: Code[10]; JournalBatchName: Code[10]; LineNo: Integer; Date: Date; EntryType: Enum "Item Ledger Entry Type"; DocumentNo: Code[20]; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; ToLocCode: Code[10]; Quantity: Decimal; UnitOfMeasureCode: Code[10]; UnitAmount: Decimal; ApplyToEntry: Integer; FromBinCode: Code[20]; ToBinCode: Code[20])
+    procedure InsertReclassJnlLine(var NewJnlLine: Record "Item Journal Line"; JournalTemplateName: Code[10]; JournalBatchName: Code[10]; LineNo: Integer; Date: Date; EntryType: Enum "Item Ledger Entry Type"; DocumentNo: Code[20]; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; ToLocCode: Code[10]; Quantity: Decimal; UnitOfMeasureCode: Code[10]; UnitAmount: Decimal; ApplyToEntry: BigInteger; FromBinCode: Code[20]; ToBinCode: Code[20])
     var
         JnlLine: Record "Item Journal Line";
     begin
@@ -1637,7 +1637,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure ModifySalesCrMemoLine(var NewSalesHeader: Record "Sales Header"; NewLineNo: Integer; NewBinCode: Code[20]; NewQtyToReceive: Decimal; NewQtyToInvoice: Decimal; NewUnitPrice: Decimal; NewLineDiscount: Decimal; NewApplFromItemEntry: Integer)
+    procedure ModifySalesCrMemoLine(var NewSalesHeader: Record "Sales Header"; NewLineNo: Integer; NewBinCode: Code[20]; NewQtyToReceive: Decimal; NewQtyToInvoice: Decimal; NewUnitPrice: Decimal; NewLineDiscount: Decimal; NewApplFromItemEntry: BigInteger)
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -1829,7 +1829,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertPurchCrMemoLine(var NewPurchLine: Record "Purchase Line"; NewPurchHeader: Record "Purchase Header"; NewLineNo: Integer; NewType: Enum "Purchase Line Type"; NewNo: Code[20]; NewVariantCode: Code[10]; NewQuantity: Decimal; NewUnitOfMeasureCode: Code[10]; NewDirectUnitCost: Decimal; NewAppToItemEntryNo: Integer)
+    procedure InsertPurchCrMemoLine(var NewPurchLine: Record "Purchase Line"; NewPurchHeader: Record "Purchase Header"; NewLineNo: Integer; NewType: Enum "Purchase Line Type"; NewNo: Code[20]; NewVariantCode: Code[10]; NewQuantity: Decimal; NewUnitOfMeasureCode: Code[10]; NewDirectUnitCost: Decimal; NewAppToItemEntryNo: BigInteger)
     var
         PurchLine: Record "Purchase Line";
     begin

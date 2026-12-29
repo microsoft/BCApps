@@ -548,7 +548,7 @@ report 11561 "SR Vendor Payment Advice"
         TempGenJourLine.MarkedOnly(true);
     end;
 
-    local procedure BuildPmtVendLedgEntryBuffer(EntryNo: Integer)
+    local procedure BuildPmtVendLedgEntryBuffer(EntryNo: BigInteger)
     begin
         if EntryNo = 0 then
             exit;
@@ -561,7 +561,7 @@ report 11561 "SR Vendor Payment Advice"
         UpdateVendLedgEntryBufferRecursively(TempVendLedgEntry, TempRelatedVendLedgEntry, EntryNo);
     end;
 
-    local procedure UpdateVendLedgEntryBufferRecursively(var VendLedgEntryBuffer: Record "Vendor Ledger Entry"; var RelatedVendLedgEntryBuffer: Record "Vendor Ledger Entry"; EntryNo: Integer)
+    local procedure UpdateVendLedgEntryBufferRecursively(var VendLedgEntryBuffer: Record "Vendor Ledger Entry"; var RelatedVendLedgEntryBuffer: Record "Vendor Ledger Entry"; EntryNo: BigInteger)
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin

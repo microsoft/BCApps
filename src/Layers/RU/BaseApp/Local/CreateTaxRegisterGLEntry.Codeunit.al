@@ -408,7 +408,7 @@ codeunit 17203 "Create Tax Register GL Entry"
             until TaxRegDimComb.Next(1) = 0;
     end;
 
-    local procedure CheckDimValueFilter(var TempTaxRegDimCorrFilter: Record "Tax Register Dim. Corr. Filter" temporary; TaxRegGLCorrEntryNo: Integer; TaxRegNo: Code[10]; TaxEntrySetupNo: Integer): Integer
+    local procedure CheckDimValueFilter(var TempTaxRegDimCorrFilter: Record "Tax Register Dim. Corr. Filter" temporary; TaxRegGLCorrEntryNo: BigInteger; TaxRegNo: Code[10]; TaxEntrySetupNo: Integer): Integer
     var
         TaxRegDimCorrFilter: Record "Tax Register Dim. Corr. Filter";
         OldTaxRegDimFilter: Record "Tax Register Dim. Filter";
@@ -453,7 +453,7 @@ codeunit 17203 "Create Tax Register GL Entry"
     local procedure FillAuxTableFromGLCorrEntry(var GLCorrEntry: Record "G/L Correspondence Entry"; SectionCode: Code[10]; TaxRegID: Code[10]; StartDate: Date; EndDate: Date)
     var
         TaxRegGLEntry: Record "Tax Register G/L Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         WhereUsedRegisterID: Code[20];
     begin
         if not TaxRegSetup."Create Data for Printing Forms" then
@@ -492,7 +492,7 @@ codeunit 17203 "Create Tax Register GL Entry"
         TempGLCorrEntry: Record "G/L Correspondence Entry" temporary;
         TaxRegGLEntry: Record "Tax Register G/L Entry";
         GLCorrAnViewEntrToGLCorrEntr: Codeunit GLCorrAnViewEntrToGLCorrEntr;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         WhereUsedRegisterID: Code[20];
     begin
         if not TaxRegSetup."Create Data for Printing Forms" then
@@ -536,7 +536,7 @@ codeunit 17203 "Create Tax Register GL Entry"
             until GLCorrAnalysisViewEntry.Next() = 0;
     end;
 
-    local procedure CheckTaxRegGLEntryPresence(TaxRegID: Code[20]; LedgerEntryNo: Integer): Boolean
+    local procedure CheckTaxRegGLEntryPresence(TaxRegID: Code[20]; LedgerEntryNo: BigInteger): Boolean
     var
         TaxRegGLEntry: Record "Tax Register G/L Entry";
     begin

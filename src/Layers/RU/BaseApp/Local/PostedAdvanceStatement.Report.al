@@ -303,7 +303,7 @@ report 12454 "Posted Advance Statement"
         CurrAmount: Decimal;
         CurrAmount2: Decimal;
         AmountInclVATLCY: Decimal;
-        InvoiceEntryNo: Integer;
+        InvoiceEntryNo: BigInteger;
         TotalCurrAmount: Decimal;
         TotalCurrAmount2: Decimal;
         AdvanceErrorErr: Label 'Cannot be issued more than 3 advances.';
@@ -390,7 +390,7 @@ report 12454 "Posted Advance Statement"
     end;
 
     [Scope('OnPrem')]
-    procedure FindApplnEntries(VendorLedgerEntryNo: Integer)
+    procedure FindApplnEntries(VendorLedgerEntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin

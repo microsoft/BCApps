@@ -646,7 +646,7 @@ codeunit 226 "CustEntry-Apply Posted Entries"
     end;
 
     [Scope('OnPrem')]
-    procedure FillPrepmtDiffEntryBuff(EntryNo: Integer; PostingDate: Date)
+    procedure FillPrepmtDiffEntryBuff(EntryNo: BigInteger; PostingDate: Date)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer";

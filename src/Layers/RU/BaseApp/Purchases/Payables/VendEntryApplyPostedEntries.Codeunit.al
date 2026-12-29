@@ -601,7 +601,7 @@ codeunit 227 "VendEntry-Apply Posted Entries"
     end;
 
     [Scope('OnPrem')]
-    procedure FillPrepmtDiffEntryBuff(EntryNo: Integer; PostingDate: Date)
+    procedure FillPrepmtDiffEntryBuff(EntryNo: BigInteger; PostingDate: Date)
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DtldCVLedgEntryBuf: Record "Detailed CV Ledg. Entry Buffer";

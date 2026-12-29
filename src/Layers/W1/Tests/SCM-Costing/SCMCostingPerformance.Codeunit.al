@@ -1009,7 +1009,7 @@ codeunit 133504 "SCM Costing Performance"
         LibraryPurchase.PostPurchaseDocument(PurchHeader, true, true);
     end;
 
-    local procedure PostSalesOrder(var Item: Record Item; Qty: Decimal; UnitPrice: Decimal; PostWithApplyTo: Boolean; ApplToEntry: Integer)
+    local procedure PostSalesOrder(var Item: Record Item; Qty: Decimal; UnitPrice: Decimal; PostWithApplyTo: Boolean; ApplToEntry: BigInteger)
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";

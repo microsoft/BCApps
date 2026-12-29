@@ -50,7 +50,7 @@ codeunit 103202 "Test Data - Date Compression"
     procedure PostEntries()
     var
         ValueEntry: Record "Value Entry";
-        LastEntry: Integer;
+        LastEntry: BigInteger;
     begin
         PostItemJnl(ValueEntry."Item Ledger Entry Type"::Purchase, ValueEntry."Entry Type"::"Direct Cost", ValueEntry."Variance Type"::" ", true, 0);
         LastEntry := FindLastItemLedgEntryNo();
@@ -99,7 +99,7 @@ codeunit 103202 "Test Data - Date Compression"
     end;
 
     [Scope('OnPrem')]
-    procedure PostItemJnl(ItemLedgEntryType: Enum "Item Ledger Entry Type"; ValueEntryType: Enum "Cost Entry Type"; VarianceType: Enum "Cost Variance Type"; ExpectedCost: Boolean; ItemEntryNo: Integer)
+    procedure PostItemJnl(ItemLedgEntryType: Enum "Item Ledger Entry Type"; ValueEntryType: Enum "Cost Entry Type"; VarianceType: Enum "Cost Variance Type"; ExpectedCost: Boolean; ItemEntryNo: BigInteger)
     var
         ItemJnlLine: Record "Item Journal Line";
         ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";

@@ -1261,7 +1261,7 @@ codeunit 144068 "UT REP Posting Routine"
 
     local procedure CreateGLBookEntryWithAccNo(var GLBookEntry: Record "GL Book Entry"; AccNo: Code[20]; EntryAmount: Decimal)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         GLBookEntry.Reset();
         if GLBookEntry.FindLast() then

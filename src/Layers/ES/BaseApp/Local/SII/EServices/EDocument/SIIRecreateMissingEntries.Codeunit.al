@@ -55,7 +55,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         SendTraceTagOn(StrSubstNo(MissingEntriesRecreateTxt, Format(EntriesMissing)));
     end;
 
-    local procedure UploadMissingVendInvoices(var TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary; var LastEntryNo: Integer)
+    local procedure UploadMissingVendInvoices(var TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary; var LastEntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         SIIJobUploadPendingDocs: Codeunit "SII Job Upload Pending Docs.";
@@ -74,7 +74,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    local procedure UploadMissingVendPayments(var TempDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary; var LastEntryNo: Integer)
+    local procedure UploadMissingVendPayments(var TempDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary; var LastEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         SIIJobUploadPendingDocs: Codeunit "SII Job Upload Pending Docs.";
@@ -93,7 +93,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    local procedure UploadMissingCustInvoices(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary; var LastEntryNo: Integer)
+    local procedure UploadMissingCustInvoices(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary; var LastEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         SIIJobUploadPendingDocs: Codeunit "SII Job Upload Pending Docs.";
@@ -112,7 +112,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    local procedure UploadMissingCustPayments(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var LastEntryNo: Integer)
+    local procedure UploadMissingCustPayments(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var LastEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         SIIJobUploadPendingDocs: Codeunit "SII Job Upload Pending Docs.";
@@ -131,7 +131,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    local procedure RequestNeedsToBeCreated(PostingDate: Date; DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: Integer): Boolean
+    local procedure RequestNeedsToBeCreated(PostingDate: Date; DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: BigInteger): Boolean
     var
         SIIInitialDocUpload: Codeunit "SII Initial Doc. Upload";
     begin
@@ -140,7 +140,7 @@ codeunit 10757 "SII Recreate Missing Entries"
           SIIDocUploadStateDoesNotExist(DocSource, EntryNo));
     end;
 
-    local procedure SIIDocUploadStateDoesNotExist(DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: Integer): Boolean
+    local procedure SIIDocUploadStateDoesNotExist(DocSource: Enum "SII Doc. Upload State Document Source"; EntryNo: BigInteger): Boolean
     var
         SIIDocUploadState: Record "SII Doc. Upload State";
     begin
@@ -156,7 +156,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         exit(Date2);
     end;
 
-    procedure GetMissingVendInvoices(var TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary; var LastEntryNo: Integer; RecreateFromDate: Date)
+    procedure GetMissingVendInvoices(var TempVendLedgerEntry: Record "Vendor Ledger Entry" temporary; var LastEntryNo: BigInteger; RecreateFromDate: Date)
     var
         VendLedgerEntry: Record "Vendor Ledger Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";
@@ -191,7 +191,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    procedure GetMissingDetailedVendLedgerEntries(var TempDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary; var LastEntryNo: Integer; RecreateFromDate: Date)
+    procedure GetMissingDetailedVendLedgerEntries(var TempDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary; var LastEntryNo: BigInteger; RecreateFromDate: Date)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";
@@ -240,7 +240,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    procedure GetMissingCustInvoices(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary; var LastEntryNo: Integer; RecreateFromDate: Date)
+    procedure GetMissingCustInvoices(var TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary; var LastEntryNo: BigInteger; RecreateFromDate: Date)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";
@@ -275,7 +275,7 @@ codeunit 10757 "SII Recreate Missing Entries"
         end;
     end;
 
-    procedure GetMissingDetailedCustLedgerEntries(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var LastEntryNo: Integer; RecreateFromDate: Date)
+    procedure GetMissingDetailedCustLedgerEntries(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var LastEntryNo: BigInteger; RecreateFromDate: Date)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         SIIDocUploadState: Record "SII Doc. Upload State";

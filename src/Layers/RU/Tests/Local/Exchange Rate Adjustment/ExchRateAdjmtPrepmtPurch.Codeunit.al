@@ -663,7 +663,7 @@
         UnapplyVendLedgerEntries(VendLedgEntry."Entry No.", RefundDocNo);
     end;
 
-    local procedure UnapplyVendLedgerEntries(VendEntryNo: Integer; DocumentNo: Code[20])
+    local procedure UnapplyVendLedgerEntries(VendEntryNo: BigInteger; DocumentNo: Code[20])
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         ApplyUnapplyParameters: Record "Apply Unapply Parameters";

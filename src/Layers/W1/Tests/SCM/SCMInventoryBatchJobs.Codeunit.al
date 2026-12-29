@@ -1299,14 +1299,14 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Inventory Batch Jobs");
     end;
 
-    local procedure CreateAndApplySalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; No: Code[20]; Quantity: Decimal; ApplToItemEntry: Integer)
+    local procedure CreateAndApplySalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; No: Code[20]; Quantity: Decimal; ApplToItemEntry: BigInteger)
     begin
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, No, Quantity);
         SalesLine.Validate("Appl.-to Item Entry", ApplToItemEntry);
         SalesLine.Modify(true);
     end;
 
-    local procedure CreateAndPostItemJournal(var ItemJournalLine: Record "Item Journal Line"; EntryType: Enum "Item Ledger Document Type"; ItemNo: Code[20]; Quantity: Decimal; LocationCode: Code[10]; UnitAmount: Decimal; AppliesToEntry: Integer)
+    local procedure CreateAndPostItemJournal(var ItemJournalLine: Record "Item Journal Line"; EntryType: Enum "Item Ledger Document Type"; ItemNo: Code[20]; Quantity: Decimal; LocationCode: Code[10]; UnitAmount: Decimal; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalTemplate: Record "Item Journal Template";
@@ -1347,7 +1347,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         PostedPurchInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
     end;
 
-    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: Integer; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal): Decimal
+    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: BigInteger; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal): Decimal
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
@@ -1368,7 +1368,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         exit((ItemJournalLine."Inventory Value (Revalued)" - ItemJournalLine."Inventory Value (Calculated)") / ItemJournalLine.Quantity);
     end;
 
-    local procedure CreateAndPostSalesDocument(var SalesLine: Record "Sales Line"; No: Code[20]; Quantity: Decimal; ApplToItemEntry: Integer; Invoice: Boolean)
+    local procedure CreateAndPostSalesDocument(var SalesLine: Record "Sales Line"; No: Code[20]; Quantity: Decimal; ApplToItemEntry: BigInteger; Invoice: Boolean)
     var
         SalesHeader: Record "Sales Header";
     begin
@@ -1389,7 +1389,7 @@ codeunit 137285 "SCM Inventory Batch Jobs"
         PostSalesDocument(SalesLine, true);
     end;
 
-    local procedure CreateAndPostSalesReturnOrder(var SalesLine: Record "Sales Line"; No: Code[20]; Quantity: Decimal; ApplFromItemEntry: Integer)
+    local procedure CreateAndPostSalesReturnOrder(var SalesLine: Record "Sales Line"; No: Code[20]; Quantity: Decimal; ApplFromItemEntry: BigInteger)
     var
         SalesHeader: Record "Sales Header";
     begin

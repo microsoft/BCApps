@@ -298,7 +298,7 @@ table 3010834 "LSV Journal Line"
         Customer: Record Customer;
         GLSetup: Record "General Ledger Setup";
 
-    local procedure UpdateCustLedgEntry(CustLedgEntryNo: Integer; LSVNo: Integer; Caller: Integer)
+    local procedure UpdateCustLedgEntry(CustLedgEntryNo: BigInteger; LSVNo: Integer; Caller: Integer)
     begin
         CustLedgEntry.Reset();
         if not CustLedgEntry.Get(CustLedgEntryNo) then

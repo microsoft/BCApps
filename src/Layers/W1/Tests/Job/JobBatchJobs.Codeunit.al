@@ -1911,7 +1911,7 @@ codeunit 136310 "Job Batch Jobs"
         exit(Item."No.");
     end;
 
-    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: Integer)
+    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
     begin

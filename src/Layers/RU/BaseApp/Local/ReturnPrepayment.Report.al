@@ -99,7 +99,7 @@ report 12453 "Return Prepayment"
         Correction: Boolean;
 
     [Scope('OnPrem')]
-    procedure InitializeRequest(EntryNo: Integer; Type: Option Sale,Purchase)
+    procedure InitializeRequest(EntryNo: BigInteger; Type: Option Sale,Purchase)
     begin
         EntryType := Type;
         if Type = Type::Sale then begin

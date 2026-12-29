@@ -587,7 +587,7 @@ page 12403 "G/L Corresp. General Ledger"
     var
         GLAcc: Record "G/L Account";
         GLCorr: Record "G/L Correspondence";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         GLAcc.FindSet();
         repeat
@@ -651,7 +651,7 @@ page 12403 "G/L Corresp. General Ledger"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertRec(DebitAccNo: Code[20]; CreditAccNo: Code[20]; SourceAccountNo: Code[20]; EntryNo: Integer; Indentation: Integer; IsDebit: Boolean)
+    procedure InsertRec(DebitAccNo: Code[20]; CreditAccNo: Code[20]; SourceAccountNo: Code[20]; EntryNo: BigInteger; Indentation: Integer; IsDebit: Boolean)
     begin
         Rec.Init();
         Rec."Entry No." := EntryNo;                 // defines sorting order

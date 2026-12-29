@@ -29,7 +29,7 @@ codeunit 11408 "Imp. Bank Trans. Data Updates"
     end;
 
     [Scope('OnPrem')]
-    procedure InheritDataFromParentToChildNodes(DataExchEntryNo: Integer)
+    procedure InheritDataFromParentToChildNodes(DataExchEntryNo: BigInteger)
     var
         DataExch: Record "Data Exch.";
         ParentDataExchField: Record "Data Exch. Field";

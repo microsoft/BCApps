@@ -4243,7 +4243,7 @@ codeunit 103515 "Test - Additional Refactoring"
         ItemJnlLine."Journal Batch Name" := 'DEFAULT';
     end;
 
-    local procedure InsertReclassJnlLine(var ItemJnlLine: Record "Item Journal Line"; DocumentNo: Code[20]; ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal; AppliesToEntry: Integer)
+    local procedure InsertReclassJnlLine(var ItemJnlLine: Record "Item Journal Line"; DocumentNo: Code[20]; ItemNo: Code[20]; LocationCode: Code[10]; NewLocationCode: Code[10]; Qty: Decimal; AppliesToEntry: BigInteger)
     begin
         ItemJnlLine.LockTable();
         if ItemJnlLine.Find('+') then;
@@ -4375,7 +4375,7 @@ codeunit 103515 "Test - Additional Refactoring"
           MakeName(Item.TableCaption, Item."No.", 'Average Cost'), Round(AverageCostLCY, 0.00001), AverageCost);
     end;
 
-    local procedure TestItemLedgEntryExpCost(ItemLedgEntryNo: Integer; ExpectedCost: Decimal; ExpectedCostACY: Decimal; TestCompletelyInvoiced: Boolean; CompletelyInvoiced: Boolean)
+    local procedure TestItemLedgEntryExpCost(ItemLedgEntryNo: BigInteger; ExpectedCost: Decimal; ExpectedCostACY: Decimal; TestCompletelyInvoiced: Boolean; CompletelyInvoiced: Boolean)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -4393,7 +4393,7 @@ codeunit 103515 "Test - Additional Refactoring"
               ItemLedgEntry."Completely Invoiced", CompletelyInvoiced);
     end;
 
-    local procedure TestItemLedgEntryActualCost(ItemLedgEntryNo: Integer; ActualCost: Decimal; ActualCostACY: Decimal; TestCompletelyInvoiced: Boolean; CompletelyInvoiced: Boolean)
+    local procedure TestItemLedgEntryActualCost(ItemLedgEntryNo: BigInteger; ActualCost: Decimal; ActualCostACY: Decimal; TestCompletelyInvoiced: Boolean; CompletelyInvoiced: Boolean)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

@@ -16,7 +16,7 @@ report 12455 "Create VAT Purchase Ledger"
 
                 trigger OnAfterGetRecord()
                 var
-                    VATEntryNo: Integer;
+                    VATEntryNo: BigInteger;
                     VATEntry1: Record "VAT Entry";
                     Vend: Record Vendor;
                     VendLedgEntry: Record "Vendor Ledger Entry";
@@ -213,7 +213,7 @@ report 12455 "Create VAT Purchase Ledger"
 
                 trigger OnAfterGetRecord()
                 var
-                    VATEntryNo: Integer;
+                    VATEntryNo: BigInteger;
                 begin
                     if VATLedgMgt.SkipVATEntry(
                          CustPrepmtVATEntry, VATLedgerName."Start Date", VATLedgerName."End Date",
@@ -1185,7 +1185,7 @@ report 12455 "Create VAT Purchase Ledger"
     end;
 
     [Scope('OnPrem')]
-    procedure GetLineProperties(VATEntry: Record "VAT Entry"; VATEntryNo: Integer)
+    procedure GetLineProperties(VATEntry: Record "VAT Entry"; VATEntryNo: BigInteger)
     var
         VATEntry1: Record "VAT Entry";
         Date1: Date;
@@ -1306,7 +1306,7 @@ report 12455 "Create VAT Purchase Ledger"
         end;
     end;
 
-    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: Integer)
+    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: BigInteger)
     begin
         VATLedgerConnBuffer.Init();
         VATLedgerConnBuffer."Connection Type" := VATLedgerConnection."Connection Type"::Purchase;

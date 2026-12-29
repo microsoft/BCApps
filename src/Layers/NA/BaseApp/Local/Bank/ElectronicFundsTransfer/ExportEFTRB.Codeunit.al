@@ -49,7 +49,7 @@ codeunit 10095 "Export EFT (RB)"
         PrivacyBlockedErr: Label 'Account type is blocked for privacy.';
 
     [Scope('OnPrem')]
-    procedure StartExportFile(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; BankAccountNo: Code[20]; DataExchEntryNo: Integer; var EFTValues: Codeunit "EFT Values")
+    procedure StartExportFile(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; BankAccountNo: Code[20]; DataExchEntryNo: BigInteger; var EFTValues: Codeunit "EFT Values")
     var
         ACHRBHeader: Record "ACH RB Header";
         GLSetup: Record "General Ledger Setup";
@@ -146,7 +146,7 @@ codeunit 10095 "Export EFT (RB)"
     end;
 
     [Scope('OnPrem')]
-    procedure ExportElectronicPayment(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: Integer; DataExchLineDefCode: Code[20]; var EFTValues: Codeunit "EFT Values"): Code[30]
+    procedure ExportElectronicPayment(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: BigInteger; DataExchLineDefCode: Code[20]; var EFTValues: Codeunit "EFT Values"): Code[30]
     var
         DemandCredit: Boolean;
     begin
@@ -171,7 +171,7 @@ codeunit 10095 "Export EFT (RB)"
     end;
 
     [Scope('OnPrem')]
-    procedure EndExportFile(DataExchEntryNo: Integer; var EFTValues: Codeunit "EFT Values"): Boolean
+    procedure EndExportFile(DataExchEntryNo: BigInteger; var EFTValues: Codeunit "EFT Values"): Boolean
     var
         ACHRBFooter: Record "ACH RB Footer";
     begin
@@ -303,7 +303,7 @@ codeunit 10095 "Export EFT (RB)"
         exit((Year mod 100) * 1000 + Days);
     end;
 
-    local procedure WriteRecord(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: Integer; DataExchLineDefCode: Code[20]; IsParent: Boolean; var EFTValues: Codeunit "EFT Values")
+    local procedure WriteRecord(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: BigInteger; DataExchLineDefCode: Code[20]; IsParent: Boolean; var EFTValues: Codeunit "EFT Values")
     var
         ACHRBDetail: Record "ACH RB Detail";
         DataExchColumnDef: Record "Data Exch. Column Def";
@@ -397,7 +397,7 @@ codeunit 10095 "Export EFT (RB)"
     end;
 
     [Scope('OnPrem')]
-    procedure GetDateFormatString(DataExchEntryNo: Integer; FieldName: Text[250]): Text[100]
+    procedure GetDateFormatString(DataExchEntryNo: BigInteger; FieldName: Text[250]): Text[100]
     var
         DataExchColumnDef: Record "Data Exch. Column Def";
     begin
@@ -414,7 +414,7 @@ codeunit 10095 "Export EFT (RB)"
     end;
 
     [Scope('OnPrem')]
-    procedure FindDataExchColumnDef(var DataExchColumnDef: Record "Data Exch. Column Def"; DataExchEntryNo: Integer; FieldName: Text[250])
+    procedure FindDataExchColumnDef(var DataExchColumnDef: Record "Data Exch. Column Def"; DataExchEntryNo: BigInteger; FieldName: Text[250])
     var
         DataExch: Record "Data Exch.";
     begin
@@ -429,7 +429,7 @@ codeunit 10095 "Export EFT (RB)"
         if DataExchColumnDef.FindFirst() then;
     end;
 
-    procedure FindDataExchColumnDefWithMapping(var DataExchColumnDef: Record "Data Exch. Column Def"; DataExchEntryNo: Integer; TableID: Integer; FieldNo: Integer)
+    procedure FindDataExchColumnDefWithMapping(var DataExchColumnDef: Record "Data Exch. Column Def"; DataExchEntryNo: BigInteger; TableID: Integer; FieldNo: Integer)
     var
         DataExch: Record "Data Exch.";
         DataExchFieldMapping: Record "Data Exch. Field Mapping";

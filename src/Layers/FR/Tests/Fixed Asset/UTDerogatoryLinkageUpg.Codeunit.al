@@ -1771,7 +1771,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         CounterpartReversalFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
         UpgradeDerogatoryLinkage: Codeunit "Upgrade Derogatory Linkage";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A primary automatic derogatory adjustment links and reverses its historical counterpart
@@ -1841,7 +1841,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
     var
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked automatic depreciation source cannot silently skip an ambiguous counterpart
@@ -1863,7 +1863,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
     var
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked automatic Custom 1 source cannot silently skip an ambiguous counterpart
@@ -1886,7 +1886,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         DuplicateFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked automatic depreciation source reverses its now-unique historical counterpart
@@ -1911,7 +1911,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         DuplicateFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked automatic Custom 1 source reverses its now-unique historical counterpart
@@ -1939,7 +1939,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         UnrelatedDepreciationBook: Record "Depreciation Book";
         UnrelatedFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
         FALedgerEntryCount: Integer;
     begin
         // [FEATURE] [AI test 1.0]
@@ -1982,7 +1982,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         CompetingFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Two sources sharing one candidate remain ambiguous during reversal
@@ -2011,7 +2011,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         DuplicateFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Multiple equally valid candidates stop legacy reversal
@@ -2674,7 +2674,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         end;
     end;
 
-    local procedure CreateCanceledFALedgerEntry(EntryNo: Integer; DepreciationBookCode: Code[10]; CanceledFromFANo: Code[20])
+    local procedure CreateCanceledFALedgerEntry(EntryNo: BigInteger; DepreciationBookCode: Code[10]; CanceledFromFANo: Code[20])
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -2782,7 +2782,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         FAJournalLine.Modify(true);
     end;
 
-    local procedure CreateFALedgerEntry(EntryNo: Integer; DepreciationBookCode: Code[10]; Reversed: Boolean; ReversedByEntryNo: Integer; ReversedEntryNo: Integer)
+    local procedure CreateFALedgerEntry(EntryNo: BigInteger; DepreciationBookCode: Code[10]; Reversed: Boolean; ReversedByEntryNo: BigInteger; ReversedEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -2801,7 +2801,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         FALedgerEntry.Insert();
     end;
 
-    local procedure CreateFALedgerEntry(EntryNo: Integer; FANo: Code[20]; DepreciationBookCode: Code[10]; AutomaticEntry: Boolean; TransactionNo: Integer; FAPostingType: Enum "FA Ledger Entry FA Posting Type"; Reversed: Boolean; ReversedByEntryNo: Integer; ReversedEntryNo: Integer)
+    local procedure CreateFALedgerEntry(EntryNo: BigInteger; FANo: Code[20]; DepreciationBookCode: Code[10]; AutomaticEntry: Boolean; TransactionNo: Integer; FAPostingType: Enum "FA Ledger Entry FA Posting Type"; Reversed: Boolean; ReversedByEntryNo: BigInteger; ReversedEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -2824,7 +2824,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
 
     local procedure CreateFAReversalWithoutCounterpart(var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; SourceFALedgerEntry: Record "FA Ledger Entry"; var CounterpartFALedgerEntry: Record "FA Ledger Entry"; var ReversingFALedgerEntry: Record "FA Ledger Entry"; var TaxDepreciationBook: Record "Depreciation Book"; SourceBookCode: Code[10])
     var
-        NewSourceReversalEntryNo: Integer;
+        NewSourceReversalEntryNo: BigInteger;
     begin
         CounterpartFALedgerEntry."Derogatory Source Entry No." := 0;
         CounterpartFALedgerEntry.Modify();
@@ -2905,7 +2905,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry.Modify();
     end;
 
-    local procedure CreateHistoricalLinkageEntry(EntryNo: Integer; FANo: Code[20]; DepreciationBookCode: Code[10]; TransactionNo: Integer; Reversed: Boolean; ReversedByEntryNo: Integer; ReversedEntryNo: Integer)
+    local procedure CreateHistoricalLinkageEntry(EntryNo: BigInteger; FANo: Code[20]; DepreciationBookCode: Code[10]; TransactionNo: Integer; Reversed: Boolean; ReversedByEntryNo: BigInteger; ReversedEntryNo: BigInteger)
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin
@@ -2927,7 +2927,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         MaintenanceLedgerEntry.Insert();
     end;
 
-    local procedure CreateHistoricalMaintenanceEntry(EntryNo: Integer; FANo: Code[20]; DepreciationBookCode: Code[10]; TransactionNo: Integer)
+    local procedure CreateHistoricalMaintenanceEntry(EntryNo: BigInteger; FANo: Code[20]; DepreciationBookCode: Code[10]; TransactionNo: Integer)
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin
@@ -2943,7 +2943,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         MaintenanceLedgerEntry.Insert();
     end;
 
-    local procedure CreateMaintenanceLedgerEntry(EntryNo: Integer; DepreciationBookCode: Code[10])
+    local procedure CreateMaintenanceLedgerEntry(EntryNo: BigInteger; DepreciationBookCode: Code[10])
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin
@@ -2958,7 +2958,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         MaintenanceLedgerEntry.Insert();
     end;
 
-    local procedure CreateMaintenanceLedgerEntry(EntryNo: Integer; DepreciationBookCode: Code[10]; MaintenanceCode: Code[10])
+    local procedure CreateMaintenanceLedgerEntry(EntryNo: BigInteger; DepreciationBookCode: Code[10]; MaintenanceCode: Code[10])
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin
@@ -2974,7 +2974,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         MaintenanceLedgerEntry.Insert();
     end;
 
-    local procedure CreateMaintenanceLedgerEntry(EntryNo: Integer; DepreciationBookCode: Code[10]; MaintenanceCode: Code[10]; TransactionNo: Integer; Reversed: Boolean; ReversedByEntryNo: Integer; ReversedEntryNo: Integer)
+    local procedure CreateMaintenanceLedgerEntry(EntryNo: BigInteger; DepreciationBookCode: Code[10]; MaintenanceCode: Code[10]; TransactionNo: Integer; Reversed: Boolean; ReversedByEntryNo: BigInteger; ReversedEntryNo: BigInteger)
     var
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
     begin
@@ -2989,7 +2989,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
 
     local procedure CreateMaintenanceReversalWithoutCounterpart(var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; SourceMaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; var CounterpartMaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; var ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry"; var TaxDepreciationBook: Record "Depreciation Book"; SourceBookCode: Code[10])
     var
-        NewSourceReversalEntryNo: Integer;
+        NewSourceReversalEntryNo: BigInteger;
     begin
         CounterpartMaintenanceLedgerEntry."Derogatory Source Entry No." := 0;
         CounterpartMaintenanceLedgerEntry.Modify();
@@ -3108,7 +3108,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         MaintenanceLedgerEntry.ModifyAll("FA No.", FixedAsset."No.");
     end;
 
-    local procedure CancelFAEntryIdentity(EntryNo: Integer)
+    local procedure CancelFAEntryIdentity(EntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin
@@ -3240,7 +3240,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         FAJournalLine: Record "FA Journal Line";
         FALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewFAEntryNo: Integer;
+        NewFAEntryNo: BigInteger;
     begin
         DisableAcceleratedDepreciationFeature();
         LibraryFixedAsset.CreateDepreciationBook(DepreciationBook);
@@ -3419,7 +3419,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingFALedgerEntry: Record "FA Ledger Entry";
         CounterpartReversalFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewCounterpartEntryNo: Integer;
+        NewCounterpartEntryNo: BigInteger;
     begin
         EnableCentralRoutingIfRequired();
         CreateCentralRoutingSetup(DepreciationBook, TaxDepreciationBook, FixedAsset, FAPostingGroup);
@@ -3513,7 +3513,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         FALedgerEntry: Record "FA Ledger Entry";
         SourceCodeSetup: Record "Source Code Setup";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewFAEntryNo: Integer;
+        NewFAEntryNo: BigInteger;
     begin
         DisableAcceleratedDepreciationFeature();
         ClearMigrationTags();
@@ -3582,7 +3582,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
         CounterpartReversalMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewCounterpartEntryNo: Integer;
+        NewCounterpartEntryNo: BigInteger;
     begin
         EnableCentralRoutingIfRequired();
         CreateCentralRoutingSetup(DepreciationBook, TaxDepreciationBook, FixedAsset, FAPostingGroup);
@@ -3782,7 +3782,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         SourceFALedgerEntry: Record "FA Ledger Entry";
         ReversalFALedgerEntry: Record "FA Ledger Entry";
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewFAEntryNo: Integer;
+        NewFAEntryNo: BigInteger;
     begin
         EnableCentralRoutingIfRequired();
         CreateCentralRoutingSetup(DepreciationBook, TaxDepreciationBook, FixedAsset, FAPostingGroup);
@@ -3815,7 +3815,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         until ReversalFALedgerEntry.Next() = 0;
     end;
 
-    local procedure SetHistoricalLink(EntryNo: Integer; SourceEntryNo: Integer)
+    local procedure SetHistoricalLink(EntryNo: BigInteger; SourceEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
@@ -3909,7 +3909,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         Assert.RecordIsEmpty(MaintenanceLedgerEntry);
     end;
 
-    local procedure VerifyAutomaticFAHistoricalReversal(NewEntryNo: Integer; ReversingFALedgerEntry: Record "FA Ledger Entry")
+    local procedure VerifyAutomaticFAHistoricalReversal(NewEntryNo: BigInteger; ReversingFALedgerEntry: Record "FA Ledger Entry")
     var
         CounterpartFALedgerEntry: Record "FA Ledger Entry";
         CounterpartReversalFALedgerEntry: Record "FA Ledger Entry";
@@ -3995,7 +3995,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         Assert.IsTrue(MaintenanceLedgerEntry.IsEmpty(), 'Former maintenance counterparts must not compete with genuine sources.');
     end;
 
-    local procedure VerifyHistoricalLink(EntryNo: Integer; ExpectedSourceEntryNo: Integer)
+    local procedure VerifyHistoricalLink(EntryNo: BigInteger; ExpectedSourceEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
         MaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
@@ -4022,7 +4022,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
         Maintenance: Record Maintenance;
         OtherMaintenance: Record Maintenance;
         FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         CreateHistoricalFAFixture(SourceFALedgerEntry, CounterpartFALedgerEntry, ReversingFALedgerEntry);
         LibraryFixedAsset.CreateMaintenance(Maintenance);
@@ -4189,7 +4189,7 @@ codeunit 144047 "UT Derogatory Linkage Upg."
     end;
 #endif
 
-    local procedure VerifyPreservedChainLink(PreservedEntryNo: Integer; PreservedSourceEntryNo: Integer; TargetEntryNo: Integer; ExpectedSourceEntryNo: Integer)
+    local procedure VerifyPreservedChainLink(PreservedEntryNo: BigInteger; PreservedSourceEntryNo: BigInteger; TargetEntryNo: BigInteger; ExpectedSourceEntryNo: BigInteger)
     begin
         VerifyHistoricalLink(PreservedEntryNo, PreservedSourceEntryNo);
         VerifyHistoricalLink(TargetEntryNo, ExpectedSourceEntryNo);

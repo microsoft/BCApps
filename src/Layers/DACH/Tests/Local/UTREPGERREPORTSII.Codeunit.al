@@ -281,7 +281,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         exit(Customer."No.");
     end;
 
-    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure CreateCustomerLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     begin
         CustLedgerEntry."Entry No." := EntryNo;
         CustLedgerEntry."Closed by Entry No." := ClosedByEntryNo;
@@ -306,7 +306,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         end;
     end;
 
-    local procedure CreateDetailedCustLedgEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustomerNo: Code[20]; AmountLCY: Decimal; DebitAmountLCY: Decimal; CreditAmountLCY: Decimal; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; CustLedgerEntryNo: Integer)
+    local procedure CreateDetailedCustLedgEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustomerNo: Code[20]; AmountLCY: Decimal; DebitAmountLCY: Decimal; CreditAmountLCY: Decimal; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; CustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -323,7 +323,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateLedgerEntriesForCustomerWithRealizedLoss(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure CreateLedgerEntriesForCustomerWithRealizedLoss(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DebitAmountLCY: Decimal;
@@ -344,7 +344,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         exit(Vendor."No.");
     end;
 
-    local procedure CreateVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure CreateVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     begin
         VendorLedgerEntry."Entry No." := EntryNo;
         VendorLedgerEntry."Closed by Entry No." := ClosedByEntryNo;
@@ -369,7 +369,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         end;
     end;
 
-    local procedure CreateDetailedVendorLedgEntry(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; VendorNo: Code[20]; AmountLCY: Decimal; DebitAmountLCY: Decimal; CreditAmountLCY: Decimal; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; VendorLedgerEntryNo: Integer)
+    local procedure CreateDetailedVendorLedgEntry(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; VendorNo: Code[20]; AmountLCY: Decimal; DebitAmountLCY: Decimal; CreditAmountLCY: Decimal; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; VendorLedgerEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -386,7 +386,7 @@ codeunit 142071 "UT REP GERREPORTS - II"
         DetailedVendorLedgEntry.Insert(true);
     end;
 
-    local procedure CreateLedgerEntriesForVendorWithRealizedLoss(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure CreateLedgerEntriesForVendorWithRealizedLoss(var DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         DebitAmountLCY: Decimal;

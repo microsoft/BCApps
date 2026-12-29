@@ -1317,7 +1317,7 @@ report 14910 "Customer - Reconciliation Act"
         end;
     end;
 
-    local procedure FindAppldCustLedgEntry(CustLedgEntryNo: Integer; FromDate: Date; MaxDate: Date): Boolean
+    local procedure FindAppldCustLedgEntry(CustLedgEntryNo: BigInteger; FromDate: Date; MaxDate: Date): Boolean
     var
         DtldCustLedgEntry1: Record "Detailed Cust. Ledg. Entry";
         DtldCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
@@ -1365,7 +1365,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(TempAppDtldCustLedgEntry.FindFirst())
     end;
 
-    local procedure FilterApplDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgEntryNo: Integer)
+    local procedure FilterApplDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgEntryNo: BigInteger)
     begin
         if not DtldCustLedgEntry.RecordLevelLocking then
             DtldCustLedgEntry.SetCurrentKey("Cust. Ledger Entry No.", "Entry Type", "Posting Date", "Prepmt. Diff. in TA");
@@ -1579,7 +1579,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(false);
     end;
 
-    local procedure CurrentPeriodApplicationExists(EntryNo: Integer): Boolean
+    local procedure CurrentPeriodApplicationExists(EntryNo: BigInteger): Boolean
     var
         ApplDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1590,7 +1590,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(not ApplDtldVendLedgEntry.IsEmpty);
     end;
 
-    local procedure GetInvRemAmtAtDate(EntryNo: Integer): Decimal
+    local procedure GetInvRemAmtAtDate(EntryNo: BigInteger): Decimal
     var
         InvVendLedgEntry: Record "Vendor Ledger Entry";
         InvoiceRemainingAmount: Decimal;
@@ -1614,7 +1614,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(InvoiceRemainingAmount);
     end;
 
-    local procedure FindAppldVendLedgEntry(VendLedgEntryNo: Integer)
+    local procedure FindAppldVendLedgEntry(VendLedgEntryNo: BigInteger)
     var
         SourceDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         AppliedDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
@@ -1770,7 +1770,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(false);
     end;
 
-    local procedure IsInvProcessedInPrevPeriod(EntryNo: Integer; CurrentPeriod: Boolean): Boolean
+    local procedure IsInvProcessedInPrevPeriod(EntryNo: BigInteger; CurrentPeriod: Boolean): Boolean
     begin
         if CurrentPeriod then begin
             TempProcInvVendLedgEntry.SetRange("Entry No.", EntryNo);
@@ -1829,7 +1829,7 @@ report 14910 "Customer - Reconciliation Act"
           IsReversedVendDoc(VendLedgEntry1, VendLedgEntry2, CurrencyCode));
     end;
 
-    local procedure GetAppliedCustEntry(EntryNo: Integer; var CustLedgEntry2: Record "Cust. Ledger Entry"): Integer
+    local procedure GetAppliedCustEntry(EntryNo: BigInteger; var CustLedgEntry2: Record "Cust. Ledger Entry"): Integer
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1849,7 +1849,7 @@ report 14910 "Customer - Reconciliation Act"
         exit(DtldCustLedgEntry.Count);
     end;
 
-    local procedure GetAppliedVendEntry(EntryNo: Integer; var VendLedgEntry2: Record "Vendor Ledger Entry"): Integer
+    local procedure GetAppliedVendEntry(EntryNo: BigInteger; var VendLedgEntry2: Record "Vendor Ledger Entry"): Integer
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

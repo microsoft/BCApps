@@ -500,8 +500,8 @@ codeunit 1217 "Pre-map Incoming Purch. Doc"
                     IntermediateDataImport.InsertOrUpdateEntry(
                       EntryNo, DATABASE::"Purchase Header", PurchaseHeader.FieldNo("Buy-from Vendor No."),
                       0, RecordNo, Vendor."No.");
-                            exit(Vendor."No.");
-            end;
+                    exit(Vendor."No.");
+                end;
         end;
 
         if (VatRegNo = '') and (GLN = '') then begin
@@ -573,8 +573,8 @@ codeunit 1217 "Pre-map Incoming Purch. Doc"
             IntermediateDataImport.InsertOrUpdateEntry(
               EntryNo, DATABASE::"Purchase Header", PurchaseHeader.FieldNo("Pay-to Vendor No."),
               0, RecordNo, Vendor."No.");
-                    exit(Vendor."No.");
-                end;
+            exit(Vendor."No.");
+        end;
 
         DataExch.Get(EntryNo);
         IncomingDocument.Get(DataExch."Incoming Entry No.");
@@ -1452,7 +1452,7 @@ codeunit 1217 "Pre-map Incoming Purch. Doc"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetIncomingDocumentPersistHeaderData(EntryNo: Integer; RecordNo: Integer; var IncomingDocument: Record "Incoming Document")
+    local procedure OnAfterSetIncomingDocumentPersistHeaderData(EntryNo: BigInteger; RecordNo: Integer; var IncomingDocument: Record "Incoming Document")
     begin
     end;
 }

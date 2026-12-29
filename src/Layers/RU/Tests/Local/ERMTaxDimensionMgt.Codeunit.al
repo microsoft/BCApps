@@ -371,7 +371,7 @@ codeunit 144518 "ERM Tax Dimension Mgt."
         TaxRegDimCorrFilter.Insert();
     end;
 
-    local procedure CreateTaxRegDimComb(var TaxRegDimComb: Record "Tax Register Dim. Comb."; TaxRegister: Record "Tax Register"; DimValue: array[2] of Record "Dimension Value"; CombinationRestiction: Option; ConnectionEntryNo: Integer)
+    local procedure CreateTaxRegDimComb(var TaxRegDimComb: Record "Tax Register Dim. Comb."; TaxRegister: Record "Tax Register"; DimValue: array[2] of Record "Dimension Value"; CombinationRestiction: Option; ConnectionEntryNo: BigInteger)
     begin
         TaxRegDimComb.Init();
         TaxRegDimComb."Section Code" := TaxRegister."Section Code";

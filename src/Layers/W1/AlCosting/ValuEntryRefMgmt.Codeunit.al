@@ -4936,7 +4936,7 @@ codeunit 103452 "ValuEntry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; ValuedQuantity: Decimal; CostPerUnit: Decimal; AdjustedCost: Decimal; CostPostedToGL: Decimal; GlobalDimension1Code: Code[20]; AdjustedCostACY: Decimal; AdjustedSalesCost: Decimal; Descr: Text[30]; ValDate: Date; ILEQty: Decimal; ExpCostPostedToGL: Decimal; ExpCostPostedToGLACY: Decimal)
+    procedure Test(EntryNo: BigInteger; ValuedQuantity: Decimal; CostPerUnit: Decimal; AdjustedCost: Decimal; CostPostedToGL: Decimal; GlobalDimension1Code: Code[20]; AdjustedCostACY: Decimal; AdjustedSalesCost: Decimal; Descr: Text[30]; ValDate: Date; ILEQty: Decimal; ExpCostPostedToGL: Decimal; ExpCostPostedToGLACY: Decimal)
     var
         VE: Record "Value Entry";
     begin

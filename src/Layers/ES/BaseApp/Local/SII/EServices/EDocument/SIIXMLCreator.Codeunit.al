@@ -2514,7 +2514,7 @@ codeunit 10750 "SII XML Creator"
         VATEntry: Record "VAT Entry";
         StopExemptLoop: Boolean;
         ExemptionEntryIndex: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         EntryNo := VATEntry."Entry No." + +2000000; // Choose Entry No. to avoid conflict with real VAT Entries
@@ -2534,7 +2534,7 @@ codeunit 10750 "SII XML Creator"
     var
         NoTaxableEntry: Record "No Taxable Entry";
         VATEntry: Record "VAT Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         EntryNo := VATEntry."Entry No." + 3000000;

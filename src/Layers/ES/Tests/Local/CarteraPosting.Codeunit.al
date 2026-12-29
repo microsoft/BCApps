@@ -978,7 +978,7 @@ codeunit 147305 "Cartera Posting"
     procedure OpenCarteraJournalWithSelectedBatchFromRedrawReceivablesBills()
     var
         GenJournalBatch: Record "Gen. Journal Batch";
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
     begin
         // [SCENARIO 362553] Open Cartera Journal with Batch selected in Rewraw Receivables Bills job
 
@@ -1518,7 +1518,7 @@ codeunit 147305 "Cartera Posting"
         BillNo: Code[20];
         PaymentDocNo: Code[20];
         InvAmount: Decimal;
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO 634046] When applying a Payment to a Bill using Allow Multiple Posting Groups,
@@ -1858,7 +1858,7 @@ codeunit 147305 "Cartera Posting"
     end;
 
     [HandlerFunctions('RejectDocsHandler')]
-    local procedure RejectDocument(CustLedgerEntryNo: Integer)
+    local procedure RejectDocument(CustLedgerEntryNo: BigInteger)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1869,7 +1869,7 @@ codeunit 147305 "Cartera Posting"
     end;
 
     [HandlerFunctions('RedrawDocumentHandler')]
-    local procedure RedrawDocument(CustLedgerEntryNo: Integer)
+    local procedure RedrawDocument(CustLedgerEntryNo: BigInteger)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1892,7 +1892,7 @@ codeunit 147305 "Cartera Posting"
     end;
 
     [HandlerFunctions('RedrawDocumentHandler')]
-    local procedure RedrawPurchDocument(VendLedgerEntryNo: Integer)
+    local procedure RedrawPurchDocument(VendLedgerEntryNo: BigInteger)
     var
         VendorLedgEntry: Record "Vendor Ledger Entry";
     begin
@@ -2226,7 +2226,7 @@ codeunit 147305 "Cartera Posting"
         CustLedgEntry.Insert();
     end;
 
-    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: Integer; PostingDate: Date; EntryType: Enum "Detailed CV Ledger Entry Type"): Decimal
+    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: BigInteger; PostingDate: Date; EntryType: Enum "Detailed CV Ledger Entry Type"): Decimal
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -2470,7 +2470,7 @@ codeunit 147305 "Cartera Posting"
             ApplyFromJournal, GenJnlLine."Applies-to Doc. Type"::Bill, InvoiceNo, BillNo));
     end;
 
-    local procedure PostReceivablesBillGroupOnSalesInvoice() CustLedgerEntryNo: Integer
+    local procedure PostReceivablesBillGroupOnSalesInvoice() CustLedgerEntryNo: BigInteger
     var
         BillGroup: Record "Bill Group";
         Customer: Record Customer;

@@ -5862,7 +5862,7 @@ codeunit 22 "Item Jnl.-Post Line"
         end;
     end;
 
-    local procedure TransReserveFromJobPlanningLine(FromJobContractEntryNo: Integer; ToItemJnlLine: Record "Item Journal Line")
+    local procedure TransReserveFromJobPlanningLine(FromJobContractEntryNo: BigInteger; ToItemJnlLine: Record "Item Journal Line")
     var
         JobPlanningLine: Record "Job Planning Line";
     begin
@@ -5967,7 +5967,7 @@ codeunit 22 "Item Jnl.-Post Line"
         exit(PostItemJnlLine);
     end;
 
-    local procedure KeepSpecifiedApplication(SpecifiedItemEntryNo: Integer; ItemNo: Code[20]; JournalAppliesToEntry: Integer): Boolean
+    local procedure KeepSpecifiedApplication(SpecifiedItemEntryNo: BigInteger; ItemNo: Code[20]; JournalAppliesToEntry: BigInteger): Boolean
     var
         ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
     begin

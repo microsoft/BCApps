@@ -368,7 +368,7 @@ codeunit 134764 TestPowerBIQueries
         Customer.Insert();
     end;
 
-    local procedure CreateDetailedCustLedgEntry(var Customer: Record Customer; CustLedgerEntry: Integer; Entry: Integer; Amount: Decimal)
+    local procedure CreateDetailedCustLedgEntry(var Customer: Record Customer; CustLedgerEntry: BigInteger; Entry: BigInteger; Amount: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -391,7 +391,7 @@ codeunit 134764 TestPowerBIQueries
         Vendor.Insert();
     end;
 
-    local procedure CreateDetailedVendLedgEntry(var Vendor: Record Vendor; VendLedgerEntry: Integer; Entry: Integer; Amount: Decimal; PossibleDiscount: Decimal)
+    local procedure CreateDetailedVendLedgEntry(var Vendor: Record Vendor; VendLedgerEntry: BigInteger; Entry: BigInteger; Amount: Decimal; PossibleDiscount: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -560,7 +560,7 @@ codeunit 134764 TestPowerBIQueries
         ValueEntry.Insert();
     end;
 
-    local procedure VerifyPowerBICustomerList(PowerBICustomerList: Query "Power BI Customer List"; No: Code[20]; CreditLimit: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: BigInteger; EntryNo: BigInteger)
+    local procedure VerifyPowerBICustomerList(PowerBICustomerList: Query "Power BI Customer List"; No: Code[20]; CreditLimit: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: BigInteger; Amount: Decimal; TransactionNo: BigInteger; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBICustomerList.Read(), 'Expected record in Query PowerBICustomerList');
         Assert.AreEqual(No, PowerBICustomerList.Customer_No, 'Unexpected Customer No value PowerBICustomerList');
@@ -575,7 +575,7 @@ codeunit 134764 TestPowerBIQueries
         Assert.AreEqual(EntryNo, PowerBICustomerList.Entry_No, 'Unexpected Entry value PowerBICustomerList');
     end;
 
-    local procedure VerifyPowerBIVendorList(PowerBIVendorList: Query "Power BI Vendor List"; No: Code[20]; RemainPmtDisc: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: Integer; Amount: Decimal; TransactionNo: BigInteger; EntryNo: BigInteger)
+    local procedure VerifyPowerBIVendorList(PowerBIVendorList: Query "Power BI Vendor List"; No: Code[20]; RemainPmtDisc: Decimal; BalanceDue: Decimal; PostDate: Date; CustLedgEntry: BigInteger; Amount: Decimal; TransactionNo: BigInteger; EntryNo: BigInteger)
     begin
         Assert.IsTrue(PowerBIVendorList.Read(), 'Expected record in Query PowerBIVendorList');
         Assert.AreEqual(No, PowerBIVendorList.Vendor_No, 'Unexpected Vendor No value PowerBIVendorList');

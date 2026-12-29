@@ -569,7 +569,7 @@ codeunit 227 "VendEntry-Apply Posted Entries"
         exit(LastTransactionNo);
     end;
 
-    procedure CheckVATSettlement(VendLedgEntryNo: Integer; PostingDate: Date): Boolean
+    procedure CheckVATSettlement(VendLedgEntryNo: BigInteger; PostingDate: Date): Boolean
     var
         VATEntry: Record "VAT Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";

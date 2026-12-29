@@ -602,7 +602,7 @@ codeunit 134816 "ERM CA Reporting"
         exit(CostEntry.Count);
     end;
 
-    local procedure VerifyClosedBudgetEntries(UpToEntry: Integer)
+    local procedure VerifyClosedBudgetEntries(UpToEntry: BigInteger)
     var
         CostBudgetRegister: Record "Cost Budget Register";
     begin
@@ -614,7 +614,7 @@ codeunit 134816 "ERM CA Reporting"
         until UpToEntry = 0;
     end;
 
-    local procedure VerifyClosedEntries(UpToEntry: Integer)
+    local procedure VerifyClosedEntries(UpToEntry: BigInteger)
     var
         CostRegister: Record "Cost Register";
     begin

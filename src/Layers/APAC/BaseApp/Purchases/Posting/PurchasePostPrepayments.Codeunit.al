@@ -1896,7 +1896,7 @@ codeunit 444 "Purchase-Post Prepayments"
         GSTPurchEntry: Record "GST Purchase Entry";
         PurchCrmemoLine3: Record "Purch. Cr. Memo Line";
         PurchInvLine3: Record "Purch. Inv. Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if PrepmtInvLineBuf2.Adjustment or (VATEntryNo = 0) then
             exit;

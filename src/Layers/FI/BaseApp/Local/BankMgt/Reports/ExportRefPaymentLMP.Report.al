@@ -284,7 +284,7 @@ report 32000006 "Export Ref. Payment -  LMP"
             until RefPmtExport.Next() = 0;
     end;
 
-    procedure CreateDetailLines(Rec: Record "Vendor Ledger Entry"; EntryNo: Integer)
+    procedure CreateDetailLines(Rec: Record "Vendor Ledger Entry"; EntryNo: BigInteger)
     begin
         Rec.Get(EntryNo);
         Rec.SetRange(Open, false);

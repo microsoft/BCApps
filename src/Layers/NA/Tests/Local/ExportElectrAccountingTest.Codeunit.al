@@ -1008,7 +1008,7 @@
         CustLedgerEntry.Insert();
     end;
 
-    local procedure CreateDetailedCustLedgerEntry(CustLedgerEntryNo: Integer)
+    local procedure CreateDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1023,7 +1023,7 @@
         DetailedCustLedgEntry.Insert();
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer)
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

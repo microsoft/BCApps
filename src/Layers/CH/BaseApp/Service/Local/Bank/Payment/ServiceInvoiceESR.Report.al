@@ -840,8 +840,8 @@ report 3010534 "Service - Invoice ESR"
         NoOfLoops: Integer;
         CopyText: Text[30];
         ShowShippingAddr: Boolean;
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         OutputNo: Integer;
         DimText: Text[120];
         OldDimText: Text[75];

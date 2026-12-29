@@ -99,7 +99,7 @@ codeunit 144146 "UT PAG Fiscal Code"
         exit(WithholdCode.Code);
     end;
 
-    local procedure OpenEditVendorLedgerEntriesPage(var VendorLedgerEntries: TestPage "Vendor Ledger Entries"; EntryNo: Integer)
+    local procedure OpenEditVendorLedgerEntriesPage(var VendorLedgerEntries: TestPage "Vendor Ledger Entries"; EntryNo: BigInteger)
     begin
         VendorLedgerEntries.OpenEdit();
         VendorLedgerEntries.FILTER.SetFilter("Entry No.", Format(EntryNo));

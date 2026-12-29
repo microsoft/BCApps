@@ -484,7 +484,7 @@ codeunit 144016 "ERM G/L Correspodence"
         GeneralLedgerSetup.Modify(true);
     end;
 
-    local procedure RunReturnPrepaymentReport(EntryNo: Integer; EntryType: Option Sale,Purchase)
+    local procedure RunReturnPrepaymentReport(EntryNo: BigInteger; EntryType: Option Sale,Purchase)
     var
         ReturnPrepayment: Report "Return Prepayment";
     begin

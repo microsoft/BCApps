@@ -217,7 +217,7 @@ report 10030 "Budget Amount by Period"
         PeriodLength: Option ,Day,Week,Month,Quarter,Year,"Accounting Period";
         NoPeriods: Integer;
         CurrentPeriod: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Text000: Label 'There are not enough accounting periods set up to complete this budget.';
         Text001: Label 'Please enter an amount to budget.';
         Text002: Label 'Please enter a beginning date.';

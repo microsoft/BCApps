@@ -5309,7 +5309,7 @@ codeunit 137156 "SCM Orders IV"
         Assert.ExpectedTestFieldError(ItemLedgerEntry.FieldCaption("Remaining Quantity"), Format(Quantity));
     end;
 
-    local procedure UpdateApplyToItemEntryOnSalesLine(var SalesLine: Record "Sales Line"; ApplToItemEntry: Integer)
+    local procedure UpdateApplyToItemEntryOnSalesLine(var SalesLine: Record "Sales Line"; ApplToItemEntry: BigInteger)
     begin
         SalesLine.Validate("Appl.-to Item Entry", ApplToItemEntry);
         SalesLine.Modify(true);

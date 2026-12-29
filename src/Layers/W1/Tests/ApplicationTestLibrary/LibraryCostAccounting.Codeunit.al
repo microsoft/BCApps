@@ -464,7 +464,7 @@ codeunit 131340 "Library - Cost Accounting"
             DeleteCostBudgetRegEntriesFrom(CostBudgetRegister."No.");
     end;
 
-    procedure DeleteCostBudgetRegEntriesFrom(StartEntry: Integer)
+    procedure DeleteCostBudgetRegEntriesFrom(StartEntry: BigInteger)
     var
         CostBudgetRegister: Record "Cost Budget Register";
         DeleteCostBudgetEntries: Report "Delete Cost Budget Entries";
@@ -484,7 +484,7 @@ codeunit 131340 "Library - Cost Accounting"
             DeleteCostRegisterEntriesFrom(CostRegister."No.");
     end;
 
-    procedure DeleteCostRegisterEntriesFrom(StartEntry: Integer)
+    procedure DeleteCostRegisterEntriesFrom(StartEntry: BigInteger)
     var
         CostRegister: Record "Cost Register";
         DeleteCostEntries: Report "Delete Cost Entries";

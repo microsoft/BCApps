@@ -524,7 +524,7 @@ report 11563 "SR G/L Acc Sheet Bal Account"
         WithoutClosingEntries: Boolean;
         BalAccName: Text[100];
         BalAccType: Text[1];
-        Entryno: Integer;
+        EntryNo: BigInteger;
         GlBalance: Decimal;
         FcyAcyAmt: Decimal;
         FcyAcyBalance: Decimal;

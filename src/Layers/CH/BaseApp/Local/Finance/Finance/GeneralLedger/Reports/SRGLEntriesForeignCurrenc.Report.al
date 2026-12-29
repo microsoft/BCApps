@@ -227,7 +227,7 @@ report 11521 "SR G/L Entries Foreign Currenc"
         GlAcc: Record "G/L Account";
         BalAccType: Text[1];
         BalanceLCY: Decimal;
-        Entryno: Integer;
+        EntryNo: BigInteger;
         Exrate: Decimal;
         Text003: Label 'Filter: ';
         Text004: Label 'Layout ';

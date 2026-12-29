@@ -150,7 +150,8 @@ table 10752 "SII Doc. Upload State"
         field(30; "CV No."; Code[20])
         {
             Caption = 'CV No.';
-            TableRelation = if ("Document Source" = const("Customer Ledger")) Customer
+            TableRelation =
+            if ("Document Source" = const("Customer Ledger")) Customer
             else
             if ("Document Source" = const("Vendor Ledger")) Vendor;
         }
@@ -258,7 +259,7 @@ table 10752 "SII Doc. Upload State"
     {
     }
 
-    procedure CreateNewRequest(EntryNo: Integer; DocumentSource: Option "Customer Ledger","Vendor Ledger","Detailed Customer Ledger","Detailed Vendor Ledger"; DocumentType: Option; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
+    procedure CreateNewRequest(EntryNo: BigInteger; DocumentSource: Option "Customer Ledger","Vendor Ledger","Detailed Customer Ledger","Detailed Vendor Ledger"; DocumentType: Option; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
     begin
         CreateNewRequestInternal(
             EntryNo, 0, "SII Doc. Upload State Document Source".FromInteger(DocumentSource),
@@ -305,31 +306,31 @@ table 10752 "SII Doc. Upload State"
         exit(true);
     end;
 
-    procedure CreateNewVendPmtRequest(PmtEntryNo: Integer; InvEntryNo: Integer; DocumentNo: Code[35]; PostingDate: Date)
+    procedure CreateNewVendPmtRequest(PmtEntryNo: BigInteger; InvEntryNo: BigInteger; DocumentNo: Code[35]; PostingDate: Date)
     begin
         CreateNewRequestInternal(
           PmtEntryNo, InvEntryNo, "Document Source"::"Detailed Vendor Ledger", "Document Type"::Payment, DocumentNo, '', PostingDate);
     end;
 
-    procedure CreateNewVendRefundRequest(PmtEntryNo: Integer; CrEntryNo: Integer; DocumentNo: Code[35]; PostingDate: Date)
+    procedure CreateNewVendRefundRequest(PmtEntryNo: BigInteger; CrEntryNo: BigInteger; DocumentNo: Code[35]; PostingDate: Date)
     begin
         CreateNewRequestInternal(
           PmtEntryNo, CrEntryNo, "Document Source"::"Detailed Vendor Ledger", "Document Type"::Refund, DocumentNo, '', PostingDate);
     end;
 
-    procedure CreateNewCustPmtRequest(PmtEntryNo: Integer; InvEntryNo: Integer; DocumentNo: Code[30]; PostingDate: Date)
+    procedure CreateNewCustPmtRequest(PmtEntryNo: BigInteger; InvEntryNo: BigInteger; DocumentNo: Code[30]; PostingDate: Date)
     begin
         CreateNewRequestInternal(
           PmtEntryNo, InvEntryNo, "Document Source"::"Detailed Customer Ledger", "Document Type"::Payment, DocumentNo, '', PostingDate);
     end;
 
-    procedure CreateNewCustRefundRequest(PmtEntryNo: Integer; CrEntryNo: Integer; DocumentNo: Code[30]; PostingDate: Date)
+    procedure CreateNewCustRefundRequest(PmtEntryNo: BigInteger; CrEntryNo: BigInteger; DocumentNo: Code[30]; PostingDate: Date)
     begin
         CreateNewRequestInternal(
           PmtEntryNo, CrEntryNo, "Document Source"::"Detailed Customer Ledger", "Document Type"::Refund, DocumentNo, '', PostingDate);
     end;
 
-    local procedure CreateNewRequestInternal(EntryNo: Integer; InvEntryNo: Integer; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
+    local procedure CreateNewRequestInternal(EntryNo: BigInteger; InvEntryNo: BigInteger; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
     var
         SIIHistory: Record "SII History";
         SIIDocUploadState: Record "SII Doc. Upload State";
@@ -480,7 +481,7 @@ table 10752 "SII Doc. Upload State"
         exit("Version No."::"1.1");
     end;
 
-    procedure ValidateDocInfo(var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary; EntryNo: Integer; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35])
+    procedure ValidateDocInfo(var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary; EntryNo: BigInteger; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35])
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -558,7 +559,7 @@ table 10752 "SII Doc. Upload State"
         OnAfterValidateDocInfo(TempSIIDocUploadState, EntryNo, DocumentSource, DocumentType, DocumentNo);
     end;
 
-    local procedure UpdateFieldsForInvoice(DocumentNo: Code[35]; EntryNo: Integer; var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary)
+    local procedure UpdateFieldsForInvoice(DocumentNo: Code[35]; EntryNo: BigInteger; var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -580,7 +581,7 @@ table 10752 "SII Doc. Upload State"
         OnUpdateFieldsForServiceInvoice(DocumentNo, TempSIIDocUploadState, Result);
     end;
 
-    local procedure UpdateFieldsForCreditMemo(DocumentNo: Code[35]; EntryNo: Integer; var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary)
+    local procedure UpdateFieldsForCreditMemo(DocumentNo: Code[35]; EntryNo: BigInteger; var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -813,12 +814,12 @@ table 10752 "SII Doc. Upload State"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterValidateDocInfo(var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary; EntryNo: Integer; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35])
+    local procedure OnAfterValidateDocInfo(var TempSIIDocUploadState: Record "SII Doc. Upload State" temporary; EntryNo: BigInteger; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35])
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCreateNewRequestInternalOnBeforeSIIDocUploadStateInsert(var SIIDocUploadState: Record "SII Doc. Upload State"; EntryNo: Integer; InvEntryNo: Integer; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
+    local procedure OnCreateNewRequestInternalOnBeforeSIIDocUploadStateInsert(var SIIDocUploadState: Record "SII Doc. Upload State"; EntryNo: BigInteger; InvEntryNo: BigInteger; DocumentSource: Enum "SII Doc. Upload State Document Source"; DocumentType: Enum "SII Doc. Upload State Document Type"; DocumentNo: Code[35]; ExternalDocumentNo: Code[35]; PostingDate: Date)
     begin
     end;
 

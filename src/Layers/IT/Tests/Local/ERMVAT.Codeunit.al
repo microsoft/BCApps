@@ -1757,7 +1757,7 @@ codeunit 144139 "ERM VAT"
         end;
     end;
 
-    local procedure GetSettlementVATEntryNo(var SettlementVATEntryNo: Integer; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
+    local procedure GetSettlementVATEntryNo(var SettlementVATEntryNo: BigInteger; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -1777,7 +1777,7 @@ codeunit 144139 "ERM VAT"
             GetSettlementVATEntryNo(SettlementVATEntryNo[i], VATPostingSetup[i], DocumentNo);
     end;
 
-    local procedure GetPositiveAmountSettlementVATEntryNo(var SettlementVATEntryNo: Integer; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
+    local procedure GetPositiveAmountSettlementVATEntryNo(var SettlementVATEntryNo: BigInteger; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -1790,7 +1790,7 @@ codeunit 144139 "ERM VAT"
         SettlementVATEntryNo := VATEntry."Entry No.";
     end;
 
-    local procedure GetNegativeAmountSettlementVATEntryNo(var SettlementVATEntryNo: Integer; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
+    local procedure GetNegativeAmountSettlementVATEntryNo(var SettlementVATEntryNo: BigInteger; VATPostingSetup: Record "VAT Posting Setup"; DocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -2053,7 +2053,7 @@ codeunit 144139 "ERM VAT"
             VATEntry[i].TestField("Closed by Entry No.", SettlementVATEntryNo[i]);
     end;
 
-    local procedure VerifyVATEntryVATPeriod(VATEntryNo: Integer; VATPeriod: Code[10])
+    local procedure VerifyVATEntryVATPeriod(VATEntryNo: BigInteger; VATPeriod: Code[10])
     var
         VATEntry: Record "VAT Entry";
     begin

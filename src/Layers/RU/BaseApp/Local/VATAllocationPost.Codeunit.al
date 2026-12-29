@@ -45,7 +45,7 @@ codeunit 12417 "VAT Allocation-Post"
         Text006: Label 'The combination of dimensions used in %1 %2 is blocked. %3';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        NextReverseEntryNo: Integer;
+        NextReverseEntryNo: BigInteger;
         RoundingPrecision: Decimal;
 
     [Scope('OnPrem')]
@@ -320,7 +320,7 @@ codeunit 12417 "VAT Allocation-Post"
               TempItemLedgEntry."Serial No.", TempItemLedgEntry."Lot No.");
     end;
 
-    local procedure PostPurchInvItemCharge(GenJnlLine: Record "Gen. Journal Line"; PurchInvHeader: Record "Purch. Inv. Header"; PurchInvLine: Record "Purch. Inv. Line"; ItemEntryNo: Integer; QuantityBase: Decimal; AmountToAssign: Decimal; IndirectCostPct: Decimal; SerialNo: Code[50]; LotNo: Code[50])
+    local procedure PostPurchInvItemCharge(GenJnlLine: Record "Gen. Journal Line"; PurchInvHeader: Record "Purch. Inv. Header"; PurchInvLine: Record "Purch. Inv. Line"; ItemEntryNo: BigInteger; QuantityBase: Decimal; AmountToAssign: Decimal; IndirectCostPct: Decimal; SerialNo: Code[50]; LotNo: Code[50])
     var
         ItemJnlLine: Record "Item Journal Line";
         Currency: Record Currency;
@@ -355,7 +355,7 @@ codeunit 12417 "VAT Allocation-Post"
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
     end;
 
-    local procedure PostPurchCrMemoItemCharge(GenJnlLine: Record "Gen. Journal Line"; PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr."; PurchCrMemoLine: Record "Purch. Cr. Memo Line"; ItemEntryNo: Integer; QuantityBase: Decimal; AmountToAssign: Decimal; IndirectCostPct: Decimal; SerialNo: Code[50]; LotNo: Code[50])
+    local procedure PostPurchCrMemoItemCharge(GenJnlLine: Record "Gen. Journal Line"; PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr."; PurchCrMemoLine: Record "Purch. Cr. Memo Line"; ItemEntryNo: BigInteger; QuantityBase: Decimal; AmountToAssign: Decimal; IndirectCostPct: Decimal; SerialNo: Code[50]; LotNo: Code[50])
     var
         ItemJnlLine: Record "Item Journal Line";
         Currency: Record Currency;
@@ -390,7 +390,7 @@ codeunit 12417 "VAT Allocation-Post"
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
     end;
 
-    local procedure PostSalesInvItemCharge(GenJnlLine: Record "Gen. Journal Line"; SalesInvHeader: Record "Sales Invoice Header"; SalesInvLine: Record "Sales Invoice Line"; ItemEntryNo: Integer; QuantityBase: Decimal; AmountToAssign: Decimal; SerialNo: Code[50]; LotNo: Code[50])
+    local procedure PostSalesInvItemCharge(GenJnlLine: Record "Gen. Journal Line"; SalesInvHeader: Record "Sales Invoice Header"; SalesInvLine: Record "Sales Invoice Line"; ItemEntryNo: BigInteger; QuantityBase: Decimal; AmountToAssign: Decimal; SerialNo: Code[50]; LotNo: Code[50])
     var
         ItemJnlLine: Record "Item Journal Line";
         Currency: Record Currency;
@@ -425,7 +425,7 @@ codeunit 12417 "VAT Allocation-Post"
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
     end;
 
-    local procedure PostSalesCrMemoItemCharge(GenJnlLine: Record "Gen. Journal Line"; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; ItemEntryNo: Integer; QuantityBase: Decimal; AmountToAssign: Decimal; SerialNo: Code[50]; LotNo: Code[50])
+    local procedure PostSalesCrMemoItemCharge(GenJnlLine: Record "Gen. Journal Line"; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; SalesCrMemoLine: Record "Sales Cr.Memo Line"; ItemEntryNo: BigInteger; QuantityBase: Decimal; AmountToAssign: Decimal; SerialNo: Code[50]; LotNo: Code[50])
     var
         ItemJnlLine: Record "Item Journal Line";
         Currency: Record Currency;
@@ -533,7 +533,7 @@ codeunit 12417 "VAT Allocation-Post"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertItemReverseEntry(ValueEntryNo: Integer; var ReversalEntry: Record "Reversal Entry"): Integer
+    procedure InsertItemReverseEntry(ValueEntryNo: BigInteger; var ReversalEntry: Record "Reversal Entry"): Integer
     var
         SourceCodeSetup: Record "Source Code Setup";
         ValueEntry: Record "Value Entry";
@@ -581,7 +581,7 @@ codeunit 12417 "VAT Allocation-Post"
         exit(NextReverseEntryNo);
     end;
 
-    local procedure SetItemReversalMark(var ReversalEntry: Record "Reversal Entry"; var ValueEntry: Record "Value Entry"; NextEntryNo: Integer)
+    local procedure SetItemReversalMark(var ReversalEntry: Record "Reversal Entry"; var ValueEntry: Record "Value Entry"; NextEntryNo: BigInteger)
     var
         ValueEntry2: Record "FA Ledger Entry";
         CloseReversal: Boolean;
@@ -613,7 +613,7 @@ codeunit 12417 "VAT Allocation-Post"
             until ReversalEntry.Next() = 0;
     end;
 
-    local procedure InsertItemReg(ValueEntryNo: Integer; SourceCode: Code[10])
+    local procedure InsertItemReg(ValueEntryNo: BigInteger; SourceCode: Code[10])
     begin
         if ItemReg."No." = 0 then begin
             ItemReg.LockTable();
@@ -677,7 +677,7 @@ codeunit 12417 "VAT Allocation-Post"
         exit(TempItemChargeAssgntSales."Applies-to Doc. Line Amount");
     end;
 
-    local procedure PrepareGenJnlLinePurch(var ItemJnlLine: Record "Item Journal Line"; GenJnlLine: Record "Gen. Journal Line"; SerialNo: Code[50]; LotNo: Code[50]; AmountToAssign: Decimal; ItemEntryNo: Integer; IndirectCostPct: Decimal; DocumentType: Enum "Item Ledger Document Type")
+    local procedure PrepareGenJnlLinePurch(var ItemJnlLine: Record "Item Journal Line"; GenJnlLine: Record "Gen. Journal Line"; SerialNo: Code[50]; LotNo: Code[50]; AmountToAssign: Decimal; ItemEntryNo: BigInteger; IndirectCostPct: Decimal; DocumentType: Enum "Item Ledger Document Type")
     begin
         ItemJnlLine.Init();
         ItemJnlLine."Posting Date" := GenJnlLine."Posting Date";
@@ -705,7 +705,7 @@ codeunit 12417 "VAT Allocation-Post"
     end;
 
     [Scope('OnPrem')]
-    procedure PrepareGenJnlLineSales(var ItemJnlLine: Record "Item Journal Line"; GenJnlLine: Record "Gen. Journal Line"; SerialNo: Code[50]; LotNo: Code[50]; AmountToAssign: Decimal; ItemEntryNo: Integer; DocumentType: Enum "Item Ledger Document Type")
+    procedure PrepareGenJnlLineSales(var ItemJnlLine: Record "Item Journal Line"; GenJnlLine: Record "Gen. Journal Line"; SerialNo: Code[50]; LotNo: Code[50]; AmountToAssign: Decimal; ItemEntryNo: BigInteger; DocumentType: Enum "Item Ledger Document Type")
     begin
         ItemJnlLine.Init();
         ItemJnlLine."Posting Date" := GenJnlLine."Posting Date";

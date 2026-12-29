@@ -305,7 +305,7 @@ codeunit 144160 "UT REP VAT Fiscal Register"
         RunReportVATRegisterPrint(NoSeries."VAT Register", PrintingType::Test);
     end;
 
-    local procedure VerifyValuesOnVATRegisterPrintReport(IntraText: Text; SellToBuyFromNo: Code[20]; PrintLegend: Boolean; EntryNo: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyValuesOnVATRegisterPrintReport(IntraText: Text; SellToBuyFromNo: Code[20]; PrintLegend: Boolean; EntryNo: BigInteger; ExpectedAmount: Decimal)
     begin
         LibraryReportDataset.LoadDataSetFile();
         LibraryReportDataset.AssertElementWithValueExists(UnrealizedVATSellToBuyFromNoCap, SellToBuyFromNo);

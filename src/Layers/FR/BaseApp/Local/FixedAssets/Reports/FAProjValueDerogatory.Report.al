@@ -1068,7 +1068,7 @@ report 10886 "FA - Proj. Value (Derogatory)"
     local procedure UpdateTotals()
     var
         BudgetDepreciation: Codeunit "Budget Depreciation";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         CodeName: Code[20];
     begin
         EntryAmounts[1] := EntryAmounts[1] + DeprAmount + Custom1Amount;

@@ -939,7 +939,7 @@ report 17116 "Aged Acc. Rec. (BackDating)"
         PrintTotalsPerCurrency: Boolean;
         HasGLSetup: Boolean;
         HasEntry: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Text1450000: Label '*** This customer is blocked ***';
         Text1450001: Label '*** This customer is blocked for invoicing ***';
         Text1450002: Label '*** This customer is blocked for shipments ***';

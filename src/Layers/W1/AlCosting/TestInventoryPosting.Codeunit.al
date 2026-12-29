@@ -22,7 +22,7 @@ codeunit 103517 "Test - Inventory Posting"
     var
         TestscriptMgt: Codeunit TestscriptManagement;
         GLUtil: Codeunit GLUtil;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         ShowScriptResult: Boolean;
 
     local procedure SetPreconditions()
@@ -63,7 +63,7 @@ codeunit 103517 "Test - Inventory Posting"
     procedure "Test 1"()
     var
         ValueEntry: Record "Value Entry";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         LastGLEntryNo := GLUtil.GetLastGLEntryNo();
 
@@ -114,7 +114,7 @@ codeunit 103517 "Test - Inventory Posting"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateGLEntries(EntryNo: Integer)
+    procedure ValidateGLEntries(EntryNo: BigInteger)
     begin
         ValidateGLEntry(GetNextEntryNo(EntryNo), 'INVT (I)', 'Purchase,Direct Cost, ,Yes', 3.14);
         ValidateGLEntry(GetNextEntryNo(EntryNo), 'INVTADJMT (I)', 'Purchase,Direct Cost, ,Yes', -3.14);
@@ -187,7 +187,7 @@ codeunit 103517 "Test - Inventory Posting"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateGLEntry(EntryNo: Integer; AccNo: Code[20]; Descr: Text[50]; Amt: Decimal)
+    procedure ValidateGLEntry(EntryNo: BigInteger; AccNo: Code[20]; Descr: Text[50]; Amt: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -256,7 +256,7 @@ codeunit 103517 "Test - Inventory Posting"
         exit(GLAccount."No.");
     end;
 
-    local procedure GetNextEntryNo(var LastEntryNo: Integer): Integer
+    local procedure GetNextEntryNo(var LastEntryNo: BigInteger): Integer
     begin
         LastEntryNo := LastEntryNo + 1;
         exit(LastEntryNo);

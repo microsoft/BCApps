@@ -63,7 +63,7 @@ codeunit 1232 "SEPA DD-Prepare Source"
         PaymentHeader: Record "Payment Header";
         PaymentLine: Record "Payment Line";
         SEPADDCheckLine: Codeunit "SEPA DD-Check Line";
-        AppliesToEntryNo: Integer;
+        AppliesToEntryNo: BigInteger;
 #endif
         IsHandled: Boolean;
     begin

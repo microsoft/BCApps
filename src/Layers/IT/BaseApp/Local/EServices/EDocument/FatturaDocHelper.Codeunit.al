@@ -115,7 +115,7 @@ codeunit 12184 "Fattura Doc. Helper"
     end;
 
     [Scope('OnPrem')]
-    procedure SetFatturaVendorNoInVATEntry(EntryNo: Integer; VendNo: Code[20])
+    procedure SetFatturaVendorNoInVATEntry(EntryNo: BigInteger; VendNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -628,7 +628,7 @@ codeunit 12184 "Fattura Doc. Helper"
         FirstVATEntry: Record "VAT Entry";
         LastDocNo: Code[20];
         LastPostingDate: Date;
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if not VATEntry.FindSet() then
             exit;
@@ -1397,7 +1397,7 @@ codeunit 12184 "Fattura Doc. Helper"
     end;
 
 
-    procedure UpdateFatturaDocTypeInVATEntry(EntryNo: Integer; FatturaDocType: Code[20])
+    procedure UpdateFatturaDocTypeInVATEntry(EntryNo: BigInteger; FatturaDocType: Code[20])
     var
         VATEntry: Record "VAT Entry";
     begin

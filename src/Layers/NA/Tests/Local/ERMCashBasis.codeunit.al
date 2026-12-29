@@ -20,7 +20,7 @@
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
         IsInitialized: Boolean;
-        ReservedVATEntryNo: Integer;
+        ReservedVATEntryNo: BigInteger;
         AmountErr: Label '%1 must be %2 in %3.', Comment = '%1 = Amount FieldCaption, %2 = Amount Value, %3 = Record TableCaption';
         VATPostingGroupMustBeErr: Label 'must be %1', Comment = '%1 = VAT product posting group code';
         ConfirmPostingAfterWorkingDateQst: Label 'The posting date of one or more journal lines is after the working date. Do you want to continue?';
@@ -1080,10 +1080,10 @@
         InvoiceNo: Code[20];
         CreditMemoNo: Code[20];
         GroupIndex: Integer;
-        InvoiceVATEntryNo: Integer;
-        CreditMemoVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
-        LastGLEntryNo: Integer;
+        InvoiceVATEntryNo: BigInteger;
+        CreditMemoVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
+        LastGLEntryNo: BigInteger;
     begin
         // [SCENARIO 648925] A whole-invoice payment equal to one VAT group's total must not fully realize that group.
         Initialize();
@@ -1526,8 +1526,8 @@
         CreditMemoNo: Code[20];
         UnitPrice: array[2] of Decimal;
         GroupIndex: Integer;
-        LastVATEntryNo: Integer;
-        LastGLEntryNo: Integer;
+        LastVATEntryNo: BigInteger;
+        LastGLEntryNo: BigInteger;
     begin
         // [SCENARIO 648925] Applying a posted sales credit memo preserves VAT groups when journal templates are mandatory.
         Initialize();
@@ -2488,8 +2488,8 @@
         CustomerNo: Code[20];
         InvoiceNo: Code[20];
         CreditMemoNo: Code[20];
-        LastVATEntryNo: Integer;
-        LastGLEntryNo: Integer;
+        LastVATEntryNo: BigInteger;
+        LastGLEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -2580,9 +2580,9 @@
         InvoiceNo: Code[20];
         InvoiceVATAmount: Decimal;
         GroupIndex: Integer;
-        InvoiceVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
-        LastGLEntryNo: Integer;
+        InvoiceVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
+        LastGLEntryNo: BigInteger;
     begin
         Initialize();
 

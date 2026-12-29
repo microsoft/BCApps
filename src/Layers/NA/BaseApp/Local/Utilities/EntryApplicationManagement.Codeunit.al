@@ -201,7 +201,7 @@ codeunit 10202 "Entry Application Management"
             until VendLedgEntry.Next() = 0;
     end;
 
-    local procedure GetPaymentDiscount(ClosingVendLedgEntryNo: Integer; UseLCY: Boolean): Decimal
+    local procedure GetPaymentDiscount(ClosingVendLedgEntryNo: BigInteger; UseLCY: Boolean): Decimal
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -218,7 +218,7 @@ codeunit 10202 "Entry Application Management"
         exit(0);
     end;
 
-    local procedure TryCacheEntryNo(var TempInteger: Record "Integer" temporary; EntryNo: Integer): Boolean
+    local procedure TryCacheEntryNo(var TempInteger: Record "Integer" temporary; EntryNo: BigInteger): Boolean
     begin
         TempInteger.Number := EntryNo;
         exit(TempInteger.Insert());

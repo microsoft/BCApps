@@ -138,7 +138,7 @@ codeunit 12132 "Withholding Tax Export"
         WithholdingTaxLine: Record "Withholding Tax Line";
         TempWithholdingTaxByLine: Record "Withholding Tax" temporary;
         IsFirstLine: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         IsBlankNoTaxIncomeType: Boolean;
     begin
         WithholdingTax.SetCurrentKey("Vendor No.", Reason);
@@ -197,7 +197,7 @@ codeunit 12132 "Withholding Tax Export"
         TempWithholdingTax.Reset();
     end;
 
-    local procedure CalculateContributions(var WithholdingTax: Record "Withholding Tax"; EntryNo: Integer; var TempContributions: Record Contributions temporary)
+    local procedure CalculateContributions(var WithholdingTax: Record "Withholding Tax"; EntryNo: BigInteger; var TempContributions: Record Contributions temporary)
     var
         Contributions: Record Contributions;
     begin
@@ -663,7 +663,7 @@ codeunit 12132 "Withholding Tax Export"
                 WriteBlockValueAmount('AU001019', ConstFormat::VP, TempWithholdingTaxPrevYears."Withholding Tax Amount");
     end;
 
-    local procedure LinesExistForEntryNo(EntryNo: Integer): Boolean
+    local procedure LinesExistForEntryNo(EntryNo: BigInteger): Boolean
     var
         WithholdingTaxLine: Record "Withholding Tax Line";
     begin
@@ -673,7 +673,7 @@ codeunit 12132 "Withholding Tax Export"
 
     local procedure CopyTaxToTempRespectingLine(var TempWithholdingTax: Record "Withholding Tax" temporary; var IsFirstLine: Boolean; WithholdingTax: Record "Withholding Tax"; WithholdingTaxLine: Record "Withholding Tax Line")
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if TempWithholdingTax.FindLast() then;
         EntryNo := TempWithholdingTax."Entry No." + 1;

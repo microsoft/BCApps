@@ -994,7 +994,7 @@ codeunit 144021 "UT REP Purch. Process Doc O365"
         exit(VendorLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer): Decimal
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger): Decimal
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";

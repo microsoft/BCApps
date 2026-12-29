@@ -241,7 +241,7 @@ codeunit 142058 "UT PAG Sales Tax"
         CustLedgerEntry.Insert();
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntries(CustomerLedgerEntryNo: Integer; CustomerNo: Code[20])
+    local procedure CreateDetailedCustomerLedgerEntries(CustomerLedgerEntryNo: BigInteger; CustomerNo: Code[20])
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
@@ -255,7 +255,7 @@ codeunit 142058 "UT PAG Sales Tax"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntries(VendorLedgerEntryNo: Integer; VendorNo: Code[20])
+    local procedure CreateDetailedVendorLedgerEntries(VendorLedgerEntryNo: BigInteger; VendorNo: Code[20])
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";

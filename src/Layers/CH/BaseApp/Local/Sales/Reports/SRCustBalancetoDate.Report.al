@@ -503,7 +503,7 @@ report 11540 "SR Cust. - Balance to Date"
         TotalCaptionLbl: Label 'Total';
         TotalBalancetoDateCaptionLbl: Label 'Total Balance to Date';
         CustomerTotalLCY: Decimal;
-        ConsNoDtldCustLedgEntry: Integer;
+        ConsNoDtldCustLedgEntry: BigInteger;
         OutputNo: Integer;
 
     [Scope('OnPrem')]

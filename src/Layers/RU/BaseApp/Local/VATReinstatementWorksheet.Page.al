@@ -395,7 +395,7 @@ page 14947 "VAT Reinstatement Worksheet"
     end;
 
     [Scope('OnPrem')]
-    procedure RemVATDrillDown(CVEntryNo: Integer)
+    procedure RemVATDrillDown(CVEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         VATEntries: Page "VAT Entries";

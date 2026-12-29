@@ -5762,7 +5762,7 @@ codeunit 10145 "E-Invoice Mgt."
         TempCFDIRelationDocument.Insert();
     end;
 
-    local procedure CalcPaymentData(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; PaymentEntryNo: Integer; CurrencyDecimals: Integer)
+    local procedure CalcPaymentData(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; PaymentEntryNo: BigInteger; CurrencyDecimals: Integer)
     var
         DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry";
         CustLedgerEntryPmt: Record "Cust. Ledger Entry";
@@ -5818,7 +5818,7 @@ codeunit 10145 "E-Invoice Mgt."
             until TempDetailedCustLedgEntry.Next() = 0;
     end;
 
-    local procedure GetPaymentData(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLinePmt: Record "VAT Amount Line" temporary; var TempVATAmountLineTotal: Record "VAT Amount Line" temporary; var PaymentAmount: Decimal; var PaymentAmountLCY: Decimal; var CurrencyFactorPayment: Decimal; PaymentEntryNo: Integer)
+    local procedure GetPaymentData(var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLinePmt: Record "VAT Amount Line" temporary; var TempVATAmountLineTotal: Record "VAT Amount Line" temporary; var PaymentAmount: Decimal; var PaymentAmountLCY: Decimal; var CurrencyFactorPayment: Decimal; PaymentEntryNo: BigInteger)
     var
         CustLedgerEntry2: Record "Cust. Ledger Entry";
         EquivalenciaDR: Decimal;
@@ -5863,7 +5863,7 @@ codeunit 10145 "E-Invoice Mgt."
         SATPostalCode := Customer."Post Code";
     end;
 
-    local procedure GetPmtCustDtldEntry(var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
+    local procedure GetPmtCustDtldEntry(var DetailedCustLedgEntryPmt: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger)
     begin
         DetailedCustLedgEntryPmt.SetFilter(
             "Entry Type", '%1|%2|%3|%4',

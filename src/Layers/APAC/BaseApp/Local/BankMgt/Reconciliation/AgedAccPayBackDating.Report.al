@@ -781,7 +781,7 @@ report 17117 "Aged Acc. Pay. (BackDating)"
         PrintTotalsPerCurrency: Boolean;
         HasGLSetup: Boolean;
         HasEntry: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         Text1450000: Label '*** This vendor is blocked ***';
         Text1450001: Label '*** This vendor is blocked for payments ***';
         Text1450002Txt: Label '*** This vendor is blocked for privacy ***';

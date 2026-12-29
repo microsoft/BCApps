@@ -2498,7 +2498,7 @@ codeunit 147522 "SII Document Processing"
                                                            NewStatus: Enum "SII Document Status"): Integer
     var
         SIIDocUploadState: Record "SII Doc. Upload State";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if DocSource = DocSource::"Customer Ledger" then
             EntryNo := LibrarySII.MockCLE(DocNo)

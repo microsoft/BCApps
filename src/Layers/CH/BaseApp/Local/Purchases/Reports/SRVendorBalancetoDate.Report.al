@@ -495,7 +495,7 @@ report 11559 "SR Vendor - Balance to Date"
         TotalCaptionLbl: Label 'Total';
         TotalBalancetoDateCaptionLbl: Label 'Total Balance to Date';
         outputno: Integer;
-        ConsNoDtldVendLedgEntry: Integer;
+        ConsNoDtldVendLedgEntry: BigInteger;
 
     [Scope('OnPrem')]
     procedure CheckPayablesAccounts()

@@ -2263,7 +2263,7 @@ codeunit 134478 "ERM Dimension Fixed Assets"
             GenJournalLine."Document No.", GenJournalLine."Account No.", FAJournalSetup."Gen. Jnl. Batch Name"));
     end;
 
-    local procedure VerifyDimSetEntryOnGenJnlLine(DocumentNo: Code[20]; AccountNo: Code[20]; ExpectedDimSetEntry: Integer)
+    local procedure VerifyDimSetEntryOnGenJnlLine(DocumentNo: Code[20]; AccountNo: Code[20]; ExpectedDimSetEntry: BigInteger)
     var
         GenJournalLine: Record "Gen. Journal Line";
     begin
