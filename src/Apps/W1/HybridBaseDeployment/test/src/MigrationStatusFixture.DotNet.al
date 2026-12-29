@@ -7,12 +7,11 @@ namespace Microsoft.DataMigration.Tests;
 
 dotnet
 {
-    assembly("Microsoft.Data.SqlClient")
+    assembly("Microsoft.Dynamics.Nav.Types")
     {
-        type("Microsoft.Data.SqlClient.SqlCommand"; "MigrationFixtureClientCommand")
-        {
-        }
-        type("Microsoft.Data.SqlClient.SqlParameterCollection"; "MigrationFixtureSqlParameters")
+        Culture = 'neutral';
+        PublicKeyToken = '31bf3856ad364e35';
+        type("Microsoft.Dynamics.Nav.Types.DataError"; "MigrationFixtureDataError")
         {
         }
     }
@@ -24,10 +23,19 @@ dotnet
         type("Microsoft.Dynamics.Nav.Runtime.NavCurrentThread"; "MigrationFixtureCurrentThread")
         {
         }
-        type("Microsoft.Dynamics.Nav.Runtime.NavSqlConnectionScope"; "MigrationFixtureConnectionScope")
+        type("Microsoft.Dynamics.Nav.Runtime.NavRecord"; "MigrationFixtureRecord")
         {
         }
-        type("Microsoft.Dynamics.Nav.Runtime.NavSqlCommand"; "MigrationFixtureSqlCommand")
+        type("Microsoft.Dynamics.Nav.Runtime.NavText"; "MigrationFixtureText")
+        {
+        }
+        type("Microsoft.Dynamics.Nav.Runtime.NavInteger"; "MigrationFixtureInteger")
+        {
+        }
+        type("Microsoft.Dynamics.Nav.Runtime.NavBigInteger"; "MigrationFixtureBigInteger")
+        {
+        }
+        type("Microsoft.Dynamics.Nav.Runtime.NavBoolean"; "MigrationFixtureBoolean")
         {
         }
     }
