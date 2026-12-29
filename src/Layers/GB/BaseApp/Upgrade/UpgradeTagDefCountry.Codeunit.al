@@ -15,6 +15,7 @@ codeunit 9997 "Upgrade Tag Def - Country"
     begin
         PerCompanyUpgradeTags.Add(GetAccountingPeriodGBTag());
         PerCompanyUpgradeTags.Add(GetUpdateIntrastatSetupTag());
+        PerCompanyUpgradeTags.Add(GetGovTalkSecureSubmissionDataTag());
     end;
 
     procedure GetAccountingPeriodGBTag(): Code[250]
@@ -30,6 +31,11 @@ codeunit 9997 "Upgrade Tag Def - Country"
     procedure GetUpgradePaymentPracticesTag(): Code[250]
     begin
         exit('MS-473083-GB-GetUpgradePaymentPracticesTag-20230713');
+    end;
+
+    procedure GetGovTalkSecureSubmissionDataTag(): Code[250]
+    begin
+        exit('MS-665798-GB-GovTalkSecureSubmissionData-20261217');
     end;
 }
 #endif
