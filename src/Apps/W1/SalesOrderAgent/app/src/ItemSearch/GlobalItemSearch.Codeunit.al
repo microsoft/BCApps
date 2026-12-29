@@ -5,6 +5,8 @@
 
 namespace Microsoft.Agent.SalesOrderAgent;
 
+using Microsoft.Inventory.Item;
+using Microsoft.Sales.Document;
 using System;
 using System.AI;
 
@@ -33,6 +35,21 @@ codeunit 4395 "Global Item Search"
         SearchFilter.FieldNo := FieldNo;
         SearchFilter.Expression := Expression;
         ALSearchOptions.AddSearchFilter(SearchFilter);
+    end;
+
+    internal procedure AddItemSearchFilters(ForSalesQuote: Boolean)
+    var
+        Item: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+        ItemFilters: Dictionary of [Integer, Text];
+        ItemFieldNo: Integer;
+    begin
+        if ForSalesQuote then
+            ItemFilters := SalesAvailabilityMgt.GetSalesQuoteItemFilters();
+        ItemFilters.Add(Item.FieldNo(Blocked), Text.StrSubstNo('<> %1', true));
+        ItemFilters.Add(Item.FieldNo("Sales Blocked"), Text.StrSubstNo('<> %1', true));
+        foreach ItemFieldNo in ItemFilters.Keys() do
+            AddSearchFilter(ItemFieldNo, ItemFilters.Get(ItemFieldNo));
     end;
 
     internal procedure AddSearchRankingContext(SearchQuery: Text; Intent: Text; MaximumQueryResultsToRank: Integer)

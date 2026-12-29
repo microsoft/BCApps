@@ -6,7 +6,6 @@
 #pragma warning disable AS0007
 namespace Microsoft.Agent.SalesOrderAgent;
 
-using Microsoft.Inventory.Item;
 using System.AI;
 
 codeunit 4596 "SOA Broader Item Search"
@@ -24,6 +23,12 @@ codeunit 4596 "SOA Broader Item Search"
 
     [TryFunction]
     internal procedure BroaderItemSearch(var ItemFilter: Text; SearchFilter: Text; var CandidateArray: JsonArray)
+    begin
+        BroaderItemSearch(ItemFilter, SearchFilter, CandidateArray, false);
+    end;
+
+    [TryFunction]
+    internal procedure BroaderItemSearch(var ItemFilter: Text; SearchFilter: Text; var CandidateArray: JsonArray; ForSalesQuote: Boolean)
     var
         BroaderItemSearchFunc: Codeunit "SOA Broader Item Search Func";
         ExtractedItemEntities: JsonArray;
@@ -35,6 +40,7 @@ codeunit 4596 "SOA Broader Item Search"
     begin
         Clear(ItemFilter);
         Clear(CandidateArray);
+        BroaderItemSearchFunc.SetSalesQuoteContext(ForSalesQuote);
         AICall(BroaderItemSearchFunc, BuildBroaderItemSearchSystemPrompt(), ItemFilter, SearchFilter);
         BroaderItemSearchFunc.GetBroaderSearchResults(ItemFilter, CandidateArray);
         BroaderItemSearchFunc.GetSearchParameters(ExtractedItemEntities, SearchQuery, IncludeSynonyms, UseContextAwareRanking, MaximumQueryResultsToRank, Top);
@@ -88,17 +94,15 @@ codeunit 4596 "SOA Broader Item Search"
         exit(BroaderItemSearchSystemPrompt);
     end;
 
-    internal procedure SearchBroader(ItemResultsArray: JsonArray; SearchQuery: Text; Top: Integer; MaximumQueryResultsToRank: Integer; IncludeSynonyms: Boolean; UseContextAwareRanking: Boolean; var ItemFilter: Text; var CandidateArray: JsonArray)
+    internal procedure SearchBroader(ItemResultsArray: JsonArray; SearchQuery: Text; Top: Integer; MaximumQueryResultsToRank: Integer; IncludeSynonyms: Boolean; UseContextAwareRanking: Boolean; var ItemFilter: Text; var CandidateArray: JsonArray; ForSalesQuote: Boolean)
     var
-        Item: Record "Item";
         GlobalItemSearch: Codeunit "Global Item Search";
         ItemToken: JsonToken;
         SearchAdditionalKeyWords: List of [Text];
         SearchPrimaryKeyWords: List of [Text];
     begin
         GlobalItemSearch.InitializeSearchOptionsObject(IncludeSynonyms, UseContextAwareRanking);
-        GlobalItemSearch.AddSearchFilter(Item.FieldNo(Blocked), Text.StrSubstNo('<> %1', true));
-        GlobalItemSearch.AddSearchFilter(Item.FieldNo("Sales Blocked"), Text.StrSubstNo('<> %1', true));
+        GlobalItemSearch.AddItemSearchFilters(ForSalesQuote);
         if UseContextAwareRanking then
             GlobalItemSearch.AddSearchRankingContext(SearchQuery, '', MaximumQueryResultsToRank);
         GlobalItemSearch.SetupSOACapabilityInformation();

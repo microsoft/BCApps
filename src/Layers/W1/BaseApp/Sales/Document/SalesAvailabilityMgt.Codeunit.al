@@ -30,53 +30,40 @@ codeunit 99000872 "Sales Availability Mgt."
     /// <param name="Item">The item view to restrict before selecting quote candidates.</param>
     procedure SetSalesQuoteItemFilters(var Item: Record Item)
     var
+        ItemRef: RecordRef;
+        ItemFilters: Dictionary of [Integer, Text];
+        ItemFieldNo: Integer;
         OriginalFilterGroup: Integer;
     begin
-        OriginalFilterGroup := Item.FilterGroup();
-        Item.FilterGroup(10);
-        OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(Item);
-        Item.FilterGroup(OriginalFilterGroup);
-    end;
+        ItemFilters := GetSalesQuoteItemFilters();
+        if ItemFilters.Count() = 0 then
+            exit;
 
-    [IntegrationEvent(false, false)]
-    local procedure OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(var Item: Record Item)
-    begin
+        ItemRef.GetTable(Item);
+        OriginalFilterGroup := ItemRef.FilterGroup();
+        ItemRef.FilterGroup(10);
+        foreach ItemFieldNo in ItemFilters.Keys() do
+            ItemRef.Field(ItemFieldNo).SetFilter(ItemFilters.Get(ItemFieldNo));
+        ItemRef.FilterGroup(OriginalFilterGroup);
+        ItemRef.SetTable(Item);
     end;
 
     /// <summary>
-    /// Removes ineligible sales quote items without changing the order of ranked search results.
+    /// Gets the extension restrictions shared by sales quote item lookups and entity searches.
     /// </summary>
-    /// <param name="ItemFilter">Item system IDs in rank order, separated by |.</param>
-    /// <returns>The eligible system IDs in the same format, or an empty string if none qualify.</returns>
-    procedure GetEligibleSalesQuoteItemFilter(ItemFilter: Text): Text
-    var
-        Item: Record Item;
-        EligibleIds: Dictionary of [Guid, Boolean];
-        EligibleFilter: TextBuilder;
-        CandidateId: Text;
-        ItemSystemId: Guid;
+    /// <returns>Item field numbers mapped to AL filter expressions with all values substituted.</returns>
+    procedure GetSalesQuoteItemFilters() ItemFilters: Dictionary of [Integer, Text]
     begin
-        if ItemFilter = '' then
-            exit('');
+        OnAfterGetSalesQuoteItemFilters(ItemFilters);
+    end;
 
-        SetSalesQuoteItemFilters(Item);
-        Item.SetLoadFields(SystemId);
-        Item.SetFilter(SystemId, ItemFilter);
-        if not Item.FindSet() then
-            exit('');
-        repeat
-            EligibleIds.Add(Item.SystemId, true);
-        until Item.Next() = 0;
-
-        foreach CandidateId in ItemFilter.Split('|') do begin
-            Evaluate(ItemSystemId, CandidateId);
-            if EligibleIds.ContainsKey(ItemSystemId) then begin
-                if EligibleFilter.Length() > 0 then
-                    EligibleFilter.Append('|');
-                EligibleFilter.Append(CandidateId);
-            end;
-        end;
-        exit(EligibleFilter.ToText());
+    /// <summary>
+    /// Allows extensions to restrict which items can be used on ordinary sales quotes.
+    /// </summary>
+    /// <param name="ItemFilters">Add one complete AL filter per extension-owned Item field without replacing existing entries.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetSalesQuoteItemFilters(var ItemFilters: Dictionary of [Integer, Text])
+    begin
     end;
 
     // Codeunit AvailabilityManagement
