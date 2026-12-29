@@ -909,6 +909,116 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    procedure SummarizedVendorsKeepSharedStartingDocumentNo()
+    var
+        Vendor: Record Vendor;
+        GenJournalLine: Record "Gen. Journal Line";
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+        FirstVendorNo: Code[20];
+        SecondVendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Summarizing two vendors without a balancing account preserves the shared starting number.
+        Initialize();
+
+        // [GIVEN] Vendors "V1" and "V2" each have a due invoice and no recipient bank account.
+        FirstVendorNo := LibraryPurchase.CreateVendorNo();
+        SecondVendorNo := LibraryPurchase.CreateVendorNo();
+        PostVendorEntry(FirstVendorNo, 'FIRST', 100, '', '');
+        PostVendorEntry(SecondVendorNo, 'SECOND', 200, '', '');
+        Vendor.SetFilter("No.", '%1|%2', FirstVendorNo, SecondVendorNo);
+        CreatePaymentJournal(GenJournalLine);
+        SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.InitializeRequest(
+            PaymentDate(), false, 0, true, PaymentDate(), 'PAY001', true,
+            "Gen. Journal Account Type"::"Bank Account", '', "Bank Payment Type"::" ");
+        SuggestVendorPayments.UseRequestPage(false);
+
+        // [WHEN] Suggest payments with New Doc. No. per Line left off.
+        SuggestVendorPayments.RunModal();
+
+        // [THEN] Both vendors can use the same number because applications are scoped by vendor.
+        VerifySharedPaymentNumber(GenJournalLine, FirstVendorNo, SecondVendorNo, 'PAY001');
+    end;
+
+    [Test]
+    [HandlerFunctions('PriorityPaymentsRequestPageHandler')]
+    procedure SummarizedUnpaidVendorKeepsAcceptedTolerances()
+    var
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        GenJournalLine: Record "Gen. Journal Line";
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+        PriorityVendorNo: Code[20];
+        UnpaidVendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Exhausting the budget must not clear accepted tolerances on another vendor's unpaid invoice.
+        Initialize();
+
+        // [GIVEN] Vendor "V1" has priority and its invoice consumes the entire available amount.
+        PriorityVendorNo := CreateVendorWithBankAccounts();
+        Vendor.Get(PriorityVendorNo);
+        Vendor.Validate(Priority, 1);
+        Vendor.Modify(true);
+        PostVendorEntry(PriorityVendorNo, 'FIRST', 100, 'BANK1', '');
+
+        // [GIVEN] Vendor "V2" has a lower priority and accepted tolerances on invoice "I".
+        UnpaidVendorNo := CreateVendorWithBankAccounts();
+        Vendor.Get(UnpaidVendorNo);
+        Vendor.Validate(Priority, 2);
+        Vendor.Modify(true);
+        PostVendorEntry(UnpaidVendorNo, 'UNPAID', 100, 'BANK1', '');
+        FindPaymentEntry(VendorLedgerEntry, UnpaidVendorNo, 'UNPAID');
+        VendorLedgerEntry.Validate("Max. Payment Tolerance", -5);
+        VendorLedgerEntry.Validate("Accepted Payment Tolerance", -5);
+        VendorLedgerEntry.Validate("Accepted Pmt. Disc. Tolerance", true);
+        VendorLedgerEntry.Modify(true);
+        Vendor.SetFilter("No.", '%1|%2', PriorityVendorNo, UnpaidVendorNo);
+        CreatePaymentJournal(GenJournalLine);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
+        Commit();
+
+        // [WHEN] Suggest summarized payments by priority with a budget of 100.
+        SuggestVendorPayments.RunModal();
+
+        // [THEN] Only "V1" is paid and "I" retains both accepted tolerances.
+        VerifyUnpaidEntryTolerances(GenJournalLine, PriorityVendorNo, VendorLedgerEntry);
+    end;
+
+    [Test]
+    procedure SummarizedPaymentDoesNotUseWithdrawnDiscount()
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        GenJournalLine: Record "Gen. Journal Line";
+        DiscountChange: Codeunit "ERM Vendor Bank Acc Purch Doc";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A discount withdrawn after selection must not reduce the suggested payment.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a due invoice "I" for 1000 with a discount of 20.
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'DISCOUNT', 1000, 'BANK1', '');
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, 'DISCOUNT');
+        VendorLedgerEntry.Validate("Pmt. Discount Date", PaymentDate());
+        VendorLedgerEntry."Original Pmt. Disc. Possible" := -20;
+        VendorLedgerEntry.Validate("Remaining Pmt. Disc. Possible", -20);
+        VendorLedgerEntry.Modify(true);
+        BindSubscription(DiscountChange);
+
+        // [WHEN] The discount is withdrawn after the report has calculated the payment for "I".
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '', true, 'PAY001');
+        UnbindSubscription(DiscountChange);
+
+        // [THEN] The report must not apply the full invoice against a stale discounted payment.
+        VerifyPaymentAfterDiscountWithdrawal(GenJournalLine, VendorLedgerEntry);
+    end;
+
+    [Test]
     procedure SummarizedLimitUsesRoundedPaymentAmounts()
     var
         GenJournalLine: Record "Gen. Journal Line";
@@ -2194,6 +2304,50 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         SuggestVendorPayments.RunModal();
     end;
 
+    local procedure VerifyPaymentAfterDiscountWithdrawal(var GenJournalLine: Record "Gen. Journal Line"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        VendorLedgerEntry.Get(VendorLedgerEntry."Entry No.");
+        Assert.AreEqual(0, VendorLedgerEntry."Remaining Pmt. Disc. Possible", 'The discount was not withdrawn.');
+        VendorLedgerEntry.CalcFields("Remaining Amount");
+        Assert.AreEqual(-1000, VendorLedgerEntry."Remaining Amount", 'The outstanding invoice amount changed.');
+        GenJournalLine.CalcSums(Amount);
+        Assert.IsTrue(
+            (GenJournalLine.IsEmpty() and (VendorLedgerEntry."Applies-to ID" = '') and (VendorLedgerEntry."Amount to Apply" = 0)) or
+            ((GenJournalLine.Count() = 1) and (GenJournalLine.Amount = -VendorLedgerEntry."Remaining Amount")),
+            StrSubstNo('After discount withdrawal, expected 1000 or no application. Suggested %1; amount to apply %2.',
+                GenJournalLine.Amount, VendorLedgerEntry."Amount to Apply"));
+    end;
+
+    local procedure VerifySharedPaymentNumber(var GenJournalLine: Record "Gen. Journal Line"; FirstVendorNo: Code[20]; SecondVendorNo: Code[20]; StartingDocumentNo: Code[20])
+    begin
+        Assert.RecordCount(GenJournalLine, 2);
+        GenJournalLine.SetRange("Account No.", FirstVendorNo);
+        GenJournalLine.FindFirst();
+        Assert.AreEqual(StartingDocumentNo, GenJournalLine."Document No.", 'Unexpected first vendor payment number.');
+        GenJournalLine.SetRange("Account No.", SecondVendorNo);
+        GenJournalLine.FindFirst();
+        Assert.AreEqual(StartingDocumentNo, GenJournalLine."Document No.", 'Unexpected second vendor payment number.');
+    end;
+
+    local procedure VerifyUnpaidEntryTolerances(var GenJournalLine: Record "Gen. Journal Line"; PriorityVendorNo: Code[20]; OriginalEntry: Record "Vendor Ledger Entry")
+    var
+        UnpaidEntry: Record "Vendor Ledger Entry";
+    begin
+        Assert.RecordCount(GenJournalLine, 1);
+        GenJournalLine.FindFirst();
+        Assert.AreEqual(PriorityVendorNo, GenJournalLine."Account No.", 'The priority vendor should consume the budget.');
+        Assert.AreEqual(100, GenJournalLine.Amount, 'The entire budget should have been used.');
+        UnpaidEntry.Get(OriginalEntry."Entry No.");
+        Assert.AreEqual('', UnpaidEntry."Applies-to ID", 'The second invoice must not be applied.');
+        Assert.AreEqual(0, UnpaidEntry."Amount to Apply", 'The second invoice must not be selected.');
+        Assert.AreEqual(
+            OriginalEntry."Accepted Payment Tolerance", UnpaidEntry."Accepted Payment Tolerance",
+            StrSubstNo('Unpaid invoice lost its payment tolerance. Accepted discount tolerance: %1.', UnpaidEntry."Accepted Pmt. Disc. Tolerance"));
+        Assert.AreEqual(
+            OriginalEntry."Accepted Pmt. Disc. Tolerance", UnpaidEntry."Accepted Pmt. Disc. Tolerance",
+            'Unpaid invoice lost its discount tolerance.');
+    end;
+
     local procedure VerifyPayment(var GenJournalLine: Record "Gen. Journal Line"; AccountCode: Code[20]; Amount: Decimal)
     begin
         GenJournalLine.SetRange(Amount, Amount);
@@ -2309,6 +2463,14 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     begin
         LibraryReportDataset.SetXmlNodeList(StrSubstNo(RemittanceLineXPathTok, DocumentNo));
         LibraryReportDataset.AssertElementWithValueExists('Amt_GenJournalLine', Amount);
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnAfterSaveAmount', '', false, false)]
+    local procedure WithdrawSelectedDiscount(VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        VendorLedgerEntry.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        VendorLedgerEntry.SetRange("External Document No.", 'DISCOUNT');
+        VendorLedgerEntry.ModifyAll("Remaining Pmt. Disc. Possible", 0);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnAfterSaveAmount', '', false, false)]

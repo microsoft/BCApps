@@ -19,6 +19,11 @@ codeunit 144010 "ELECPMTS Transfer Type"
         Assert: Codeunit Assert;
         LibraryUtility: Codeunit "Library - Utility";
         LibraryCarteraPayables: Codeunit "Library - Cartera Payables";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        FileManagement: Codeunit "File Management";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -414,6 +419,67 @@ codeunit 144010 "ELECPMTS Transfer Type"
         Assert.AreEqual(GenJnlLine."Transfer Type"::National, ActualTransferType, 'Value of Transfer Type should be National');
     end;
 
+    [Test]
+    [HandlerFunctions('MsgHandler,ExportSuggestedPaymentHandler')]
+    procedure ElectronicExportUsesSuggestedInvoiceAccount()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        ElectronicAccount: Record "Vendor Bank Account";
+        InvoiceAccount: Record "Vendor Bank Account";
+        PurchaseHeader: Record "Purchase Header";
+        GenJournalLine: Record "Gen. Journal Line";
+        ExportElectronicPayments: Report "Export Electronic Payments";
+        PaymentFile: Codeunit "Temp Blob";
+        PaymentStream: InStream;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The electronic transfer file must use the bank account selected on the suggested invoice payment.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] Vendor "V" has two foreign accounts, but only "A" is marked for electronic payments.
+        CreateLocalCompanyBankAccount(BankAccount);
+        LibraryERM.CreatePaymentMethod(PaymentMethod);
+        PaymentMethod.Validate("Bill Type", PaymentMethod."Bill Type"::Transfer);
+        PaymentMethod.Modify(true);
+        CreateForeignVendor(Vendor, PaymentMethod.Code);
+        CreateForeignPaymentAccount(ElectronicAccount, Vendor."No.", true, 'DE89370400440532013000');
+        CreateForeignPaymentAccount(InvoiceAccount, Vendor."No.", false, 'DE12500105170648489890');
+
+        // [GIVEN] Invoice "I" explicitly selects account "B".
+        CreatePurchaseInvoice(PurchaseHeader, Vendor."No.", 1000);
+        PurchaseHeader.Validate("Vendor Bank Account Code", InvoiceAccount.Code);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [WHEN] Suggest a payment for "V" and export just that journal line.
+        RunSuggestVendorPayments(BankAccount."No.", Vendor."No.");
+        GenJournalLine.SetRange("Account Type", GenJournalLine."Account Type"::Vendor);
+        GenJournalLine.SetRange("Account No.", Vendor."No.");
+        GenJournalLine.SetRange("Bal. Account No.", BankAccount."No.");
+        Assert.RecordCount(GenJournalLine, 1);
+        GenJournalLine.FindFirst();
+        GenJournalLine.SetRecFilter();
+        ExportElectronicPayments.SetTableView(GenJournalLine);
+        LibraryVariableStorage.Enqueue(BankAccount."No.");
+        ExportElectronicPayments.RunModal();
+        ExportElectronicPayments.GetEPayFileContent(PaymentFile);
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
+        File.Erase(LibraryVariableStorage.DequeueText());
+        LibraryVariableStorage.AssertEmpty();
+
+        // [THEN] Both the suggested line and the international transfer record point to "B", not "A".
+        Assert.IsTrue(PaymentFile.HasValue(), 'The electronic payment file is empty.');
+        PaymentFile.CreateInStream(PaymentStream);
+        VerifyExportedInvoiceAccount(GenJournalLine, PaymentStream, InvoiceAccount, ElectronicAccount);
+    end;
+
     local procedure Initialize()
     begin
         LocalCountryRegion.Get('ES');
@@ -450,6 +516,18 @@ codeunit 144010 "ELECPMTS Transfer Type"
     local procedure CreateLocalCompanyBankAccount(var BankAccount: Record "Bank Account")
     begin
         CreateCompanyBankAccount(BankAccount, LocalCountryRegion.Code);
+    end;
+
+    local procedure CreateForeignPaymentAccount(var VendorBankAccount: Record "Vendor Bank Account"; VendorNo: Code[20]; UseForElectronicPayments: Boolean; AccountIBAN: Code[50])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get('DE');
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount, VendorNo);
+        VendorBankAccount.Validate("Country/Region Code", CountryRegion.Code);
+        VendorBankAccount.Validate("Use For Electronic Payments", UseForElectronicPayments);
+        VendorBankAccount.Validate(IBAN, AccountIBAN);
+        VendorBankAccount.Modify(true);
     end;
 
     local procedure CreateForeignVendor(var Vendor: Record Vendor; PaymentMethodCode: Code[10])
@@ -525,6 +603,33 @@ codeunit 144010 "ELECPMTS Transfer Type"
         Commit();
         SuggestVendorPayments.UseRequestPage(false);
         SuggestVendorPayments.Run();
+    end;
+
+    local procedure VerifyExportedInvoiceAccount(GenJournalLine: Record "Gen. Journal Line"; PaymentStream: InStream; InvoiceAccount: Record "Vendor Bank Account"; ElectronicAccount: Record "Vendor Bank Account")
+    var
+        TransferLine: Text;
+    begin
+        Assert.AreEqual(InvoiceAccount.Code, GenJournalLine."Recipient Bank Account", 'The suggestion did not select the invoice account.');
+        // In AEB record 06/60, subrecord 033 contains the beneficiary IBAN at position 32.
+        repeat
+            PaymentStream.ReadText(TransferLine);
+        until PaymentStream.EOS() or ((CopyStr(TransferLine, 1, 4) = '0660') and (CopyStr(TransferLine, 29, 3) = '033'));
+        Assert.AreEqual('0660', CopyStr(TransferLine, 1, 4), 'Missing international transfer record.');
+        Assert.AreEqual('033', CopyStr(TransferLine, 29, 3), 'Missing beneficiary record.');
+        Assert.AreNotEqual(ElectronicAccount.IBAN, CopyStr(TransferLine, 32, StrLen(ElectronicAccount.IBAN)), 'The export used the flagged account instead of the invoice account.');
+        Assert.AreEqual(InvoiceAccount.IBAN, CopyStr(TransferLine, 32, StrLen(InvoiceAccount.IBAN)), 'The exported IBAN differs from the invoice account.');
+    end;
+
+    [RequestPageHandler]
+    procedure ExportSuggestedPaymentHandler(var ExportElectronicPayments: TestRequestPage "Export Electronic Payments")
+    var
+        PdfFileName: Text;
+    begin
+        PdfFileName := FileManagement.ServerTempFileName('pdf');
+        ExportElectronicPayments."""Gen. Journal Line"".""Bal. Account No.""".SetValue(LibraryVariableStorage.DequeueText());
+        ExportElectronicPayments.SettleDate.SetValue(WorkDate());
+        ExportElectronicPayments.SaveAsPdf(PdfFileName);
+        LibraryVariableStorage.Enqueue(PdfFileName);
     end;
 
     [MessageHandler]
