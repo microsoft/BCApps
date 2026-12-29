@@ -414,4 +414,5 @@ Do not use codeunit IDs 6913-6921 or 6977 in the Expense Agent apps. They belong
 deprecated `Expense Agent (<country>)` apps in `src/Apps/<country>/ExpenseAgent_<country>`,
 which are no longer built but can still be installed on tenants. Reusing one of these IDs
 makes installs, upgrades and hotfixes fail with "The application object of type 'CodeUnit'
-with the ID '<id>' is defined in multiple apps". The compiler does not catch this.
+with the ID '<id>' is defined in multiple apps". The compiler does not catch this, so
+`EA Reserved Codeunit IDs Test` fails when any codeunit that is not obsolete uses one of these IDs.
