@@ -6504,33 +6504,33 @@
                                   <TablixMember />
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=Last(Fields!TotalInvoiceDiscountAmount.Value) = 0</Hidden>
+                                      <Hidden>=Last(Fields!TotalInvoiceDiscountAmountDecimal.Value) = 0</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=(Last(Fields!TotalInvoiceDiscountAmount.Value) = 0) Or (Fields!PricesIncludingVAT.Value = True)</Hidden>
+                                      <Hidden>=(Last(Fields!TotalInvoiceDiscountAmountDecimal.Value) = 0) Or (Fields!PricesIncludingVAT.Value = True)</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=(Last(Fields!TotalVATAmount.Value) = 0) Or (Fields!PricesIncludingVAT.Value = True)</Hidden>
+                                      <Hidden>=(Last(Fields!TotalVATAmountDecimal.Value) = 0) Or (Fields!PricesIncludingVAT.Value = True)</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                   <TablixMember />
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=(LAST(Fields!TotalVATAmount.Value) = 0) OR (Fields!PricesIncludingVAT.Value = FALSE)</Hidden>
+                                      <Hidden>=(LAST(Fields!TotalVATAmountDecimal.Value) = 0) OR (Fields!PricesIncludingVAT.Value = FALSE)</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=(Last(Fields!TotalVATAmount.Value) = 0) Or (Fields!PricesIncludingVAT.Value = False)</Hidden>
+                                      <Hidden>=(Last(Fields!TotalVATAmountDecimal.Value) = 0) Or (Fields!PricesIncludingVAT.Value = False)</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                   <TablixMember>
                                     <Visibility>
-                                      <Hidden>=(Last(Fields!TotalVATAmount.Value) = 0) Or (Fields!PricesIncludingVAT.Value = False)</Hidden>
+                                      <Hidden>=(Last(Fields!TotalVATAmountDecimal.Value) = 0) Or (Fields!PricesIncludingVAT.Value = False)</Hidden>
                                     </Visibility>
                                   </TablixMember>
                                 </TablixMembers>
@@ -8070,6 +8070,12 @@ End Function
         <Field Name="TotalVATAmount">
           <DataField>TotalVATAmount</DataField>
         </Field>
+        <Field Name="TotalVATAmountDecimal">
+          <DataField>TotalVATAmountDecimal</DataField>
+        </Field>
+        <Field Name="TotalVATAmountDecimalFormat">
+          <DataField>TotalVATAmountDecimalFormat</DataField>
+        </Field>
         <Field Name="TotalVATAmountLCY">
           <DataField>TotalVATAmountLCY</DataField>
         </Field>
@@ -8078,6 +8084,12 @@ End Function
         </Field>
         <Field Name="TotalInvoiceDiscountAmount">
           <DataField>TotalInvoiceDiscountAmount</DataField>
+        </Field>
+        <Field Name="TotalInvoiceDiscountAmountDecimal">
+          <DataField>TotalInvoiceDiscountAmountDecimal</DataField>
+        </Field>
+        <Field Name="TotalInvoiceDiscountAmountDecimalFormat">
+          <DataField>TotalInvoiceDiscountAmountDecimalFormat</DataField>
         </Field>
         <Field Name="TotalPaymentDiscountOnVAT">
           <DataField>TotalPaymentDiscountOnVAT</DataField>

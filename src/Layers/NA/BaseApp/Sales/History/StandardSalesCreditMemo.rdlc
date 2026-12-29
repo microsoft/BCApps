@@ -6343,6 +6343,12 @@ End Function
         <Field Name="TotalVATAmount">
           <DataField>TotalVATAmount</DataField>
         </Field>
+        <Field Name="TotalVATAmountDecimal">
+          <DataField>TotalVATAmountDecimal</DataField>
+        </Field>
+        <Field Name="TotalVATAmountDecimalFormat">
+          <DataField>TotalVATAmountDecimalFormat</DataField>
+        </Field>
         <Field Name="TotalVATAmountLCY">
           <DataField>TotalVATAmountLCY</DataField>
         </Field>
@@ -6351,6 +6357,12 @@ End Function
         </Field>
         <Field Name="TotalInvoiceDiscountAmount">
           <DataField>TotalInvoiceDiscountAmount</DataField>
+        </Field>
+        <Field Name="TotalInvoiceDiscountAmountDecimal">
+          <DataField>TotalInvoiceDiscountAmountDecimal</DataField>
+        </Field>
+        <Field Name="TotalInvoiceDiscountAmountDecimalFormat">
+          <DataField>TotalInvoiceDiscountAmountDecimalFormat</DataField>
         </Field>
         <Field Name="TotalPaymentDiscountOnVAT">
           <DataField>TotalPaymentDiscountOnVAT</DataField>
