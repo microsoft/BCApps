@@ -877,7 +877,9 @@ table 14 Location
         if IsHandled then
             exit;
 
+#pragma warning disable AA0139
         MailManagement.ValidateEmailAddressField("E-Mail");
+#pragma warning restore AA0139
     end;
 
     local procedure WMSCheckWarehouse()
