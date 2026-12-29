@@ -11,6 +11,7 @@ permissionset 7422 EACorpCardRead
     Caption = 'Corp Card Read';
 
     Permissions =
+        page "EA Corp Card Card" = X,
         page "EA Corp Card Details" = X,
         page "EA Corp Card JQ Schedule" = X,
         page "EA Corp Card JQ Schedule Sub" = X,

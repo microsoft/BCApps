@@ -86,9 +86,13 @@ codeunit 2622 "Stat. Acc. Fin Reporting Mgt"
     var
         AnalysisViewEntry: Record "Analysis View Entry";
         AccSchedName: Record "Acc. Schedule Name";
+        DimPerspectiveName: Record "Dimension Perspective Name";
+        DimPerspectiveLine: Record "Dimension Perspective Line";
         StatisticalLedgerEntry: Record "Statistical Ledger Entry";
+        IDimPerspective: Interface IDimensionPerspective;
         TestBalance: Boolean;
         IsHandled: Boolean;
+        HasDimPerspective: Boolean;
         ColValue: Decimal;
         Balance: Decimal;
     begin
@@ -106,12 +110,31 @@ codeunit 2622 "Stat. Acc. Fin Reporting Mgt"
             exit(ColValue);
 
         AccSchedLine.CopyFilters(SourceAccScheduleLine);
+        HasDimPerspective := sender.GetActiveDimPerspective(DimPerspectiveName, DimPerspectiveLine);
         if AccSchedName."Analysis View Name" = '' then begin
             SetStatisticalAccountsLedgerEntryFilters(StatisticalAccount, StatisticalLedgerEntry, AccSchedLine, ColumnLayout, sender);
+            if HasDimPerspective then begin
+                StatisticalLedgerEntry.FilterGroup(9);
+                StatisticalLedgerEntry.SetFilter("Global Dimension 1 Code", DimPerspectiveLine."Dimension 1 Totaling");
+                StatisticalLedgerEntry.SetFilter("Global Dimension 2 Code", DimPerspectiveLine."Dimension 2 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 3 Code", DimPerspectiveLine."Dimension 3 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 4 Code", DimPerspectiveLine."Dimension 4 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 5 Code", DimPerspectiveLine."Dimension 5 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 6 Code", DimPerspectiveLine."Dimension 6 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 7 Code", DimPerspectiveLine."Dimension 7 Totaling");
+                StatisticalLedgerEntry.SetFilter("Shortcut Dimension 8 Code", DimPerspectiveLine."Dimension 8 Totaling");
+                StatisticalLedgerEntry.FilterGroup(0);
+            end;
             StatisticalLedgerEntry.CalcSums(Amount);
             ColValue := StatisticalLedgerEntry.Amount;
         end else begin
             SetStatisticalAccountAnalysisViewEntryFilters(StatisticalAccount, AnalysisViewEntry, AccSchedLine, ColumnLayout, AccSchedName);
+            if HasDimPerspective then begin
+                IDimPerspective := DimPerspectiveName."Perspective Type";
+                AnalysisViewEntry.FilterGroup(9);
+                IDimPerspective.FilterAnalysisViewEntryByPerspectiveTotaling(DimPerspectiveLine, AnalysisViewEntry);
+                AnalysisViewEntry.FilterGroup(0);
+            end;
             AnalysisViewEntry.CalcSums(Amount);
             ColValue := AnalysisViewEntry.Amount;
         end;

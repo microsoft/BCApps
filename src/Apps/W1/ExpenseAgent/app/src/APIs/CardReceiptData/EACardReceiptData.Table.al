@@ -76,6 +76,11 @@ table 7427 "EA Card Receipt Data"
             Caption = 'Expense External Document No.';
             ToolTip = 'Specifies the receipt number to set when the expense or line has none.';
         }
+        field(30; "Replace Receipt"; Boolean)
+        {
+            Caption = 'Replace Receipt';
+            ToolTip = 'Specifies that the receipt replaces the current receipt of the expense and its line. The current receipt, itemization and VAT specification lines are deleted, and every non-blank value overwrites the expense and line.';
+        }
     }
 
     keys

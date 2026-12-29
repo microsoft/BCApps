@@ -1028,6 +1028,241 @@ codeunit 130050 "Business Skill Test"
         AssertContentEquals(SecretStrSubstNo('&lt;script&gt;alert(&quot;x&quot; &amp; &#39;y&#39;)&lt;/script&gt;'), Encoded, 'Skill content must be safe to render as HTML text.');
     end;
 
+    [Test]
+    procedure MarkdownImportReadsYamlMetadataAndPreservesBody()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+        Body: Text;
+        LF: Char;
+    begin
+        // [SCENARIO] YAML quotes and folded descriptions are parsed while Markdown instructions remain unchanged.
+        // [GIVEN] A Markdown file with quoted metadata, a folded description, and formatted instructions.
+        Initialize();
+        LF := 10;
+        Body := GetLineBreak() + '# Instructions' + GetLineBreak() + GetLineBreak() +
+            'Keep **formatting** and trailing spaces  ' + GetLineBreak() + '---' + GetLineBreak() +
+            '```xml' + GetLineBreak() + '<tag>literal & text</tag>' + GetLineBreak() + '```';
+        Markdown := '---' + Format(LF) + 'name: "Sales: review"' + Format(LF) +
+            'description: >-' + Format(LF) + '  Review sales orders.' + Format(LF) +
+            '  Use before release.' + Format(LF) +
+            'metadata:' + Format(LF) + '  version: "1.0"' + Format(LF) + '---' + Format(LF) + Body;
+
+        // [WHEN] The file is imported through case-insensitive extension dispatch.
+        Assert.AreEqual(1, ImportFileText(Markdown, 'any-name.MD', true), 'Markdown import creates one skill without prompting when metadata exists.');
+
+        // [THEN] Metadata is separated and the inactive skill retains its formatted body.
+        Skill.FindFirst();
+        Assert.AreEqual('Sales: review', Skill.Title, 'Use the YAML name without additional naming restrictions.');
+        Assert.AreEqual('Review sales orders. Use before release.', Skill.Description, 'Use the parsed folded YAML description.');
+        Assert.IsTrue(Skill.Manual, 'Markdown skills must be manual.');
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Markdown skills start inactive.');
+        AssertContentEquals(Body, BusinessSkillImpl.GetContent(Skill), 'Only the frontmatter is removed from the instructions.');
+        AssertVersionCount(Skill.ID, 1);
+    end;
+
+    [Test]
+    procedure MixedFormatImportsUseExtensionsAndBatchFallbacks()
+    var
+        Skill: Record "Business Skill";
+        Xml: Text;
+        Markdown: Text;
+        Count: Integer;
+    begin
+        // [SCENARIO] XML and Markdown share extension-based dispatch and missing batch metadata needs no dialog.
+        // [GIVEN] XML, plain Markdown, and Markdown with a missing description.
+        Initialize();
+        Xml := '<BusinessSkill><Skills><Skill><Reference>1</Reference><Title>XML skill</Title><Content>XML body</Content></Skill></Skills></BusinessSkill>';
+        // [WHEN] The files are imported without single-file metadata prompts.
+        Count := ImportFileText(Xml, 'skills.XML', false);
+        Count += ImportFileText('# Plain Markdown' + GetLineBreak() + 'Body  ', 'sales.review.md', false);
+        Markdown := '---' + GetLineBreak() + 'name: named-skill' + GetLineBreak() + '---' + GetLineBreak() + 'Named body';
+        Count += ImportFileText(Markdown, 'SKILL.md', false);
+
+        // [THEN] Each format creates an inactive skill with its own metadata and content.
+        Assert.AreEqual(3, Count, 'Dispatch reports the total number of created skills across formats.');
+        Skill.SetRange(Status, Skill.Status::Inactive);
+        Assert.AreEqual(3, Skill.Count(), 'All imported formats create inactive skills.');
+        Skill.SetRange(Title, 'sales.review');
+        Skill.FindFirst();
+        Assert.AreEqual('', Skill.Description, 'A plain Markdown batch import has no description.');
+        AssertContentEquals('# Plain Markdown' + GetLineBreak() + 'Body  ', BusinessSkillImpl.GetContent(Skill), 'Without frontmatter all Markdown is retained.');
+        Skill.SetRange(Title, 'named-skill');
+        Skill.FindFirst();
+        Assert.AreEqual('', Skill.Description, 'Missing batch descriptions remain blank without replacing the supplied name.');
+        AssertContentEquals(SecretStrSubstNo('Named body'), BusinessSkillImpl.GetContent(Skill), 'Partial frontmatter is separated from the instructions.');
+        Skill.SetRange(Title, 'XML skill');
+        Skill.FindFirst();
+        AssertContentEquals(SecretStrSubstNo('XML body'), BusinessSkillImpl.GetContent(Skill), 'The XML importer remains available through the same dispatch.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ProvideImportMetadata')]
+    procedure SingleMarkdownWithoutMetadataPromptsForBothFields()
+    var
+        Skill: Record "Business Skill";
+    begin
+        // [SCENARIO] A single Markdown file without frontmatter asks for metadata rather than inferring it.
+        // [GIVEN] A single file without name or description metadata.
+        Initialize();
+        Commit();
+
+        // [WHEN] The user supplies both fields in the dialog.
+        Assert.AreEqual(1, ImportFileText('# Instructions', 'SKILL.md', true), 'Accepting the dialog creates one skill.');
+
+        // [THEN] The imported skill uses the entered metadata without changing the body.
+        Skill.FindFirst();
+        Assert.AreEqual('Entered name', Skill.Title, 'Use the name entered in the import dialog.');
+        Assert.AreEqual('Entered description', Skill.Description, 'Use the description entered in the import dialog.');
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Dialog-assisted imports remain inactive.');
+        AssertContentEquals(SecretStrSubstNo('# Instructions'), BusinessSkillImpl.GetContent(Skill), 'The dialog does not change the body.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ProvideMissingImportDescription')]
+    procedure SingleMarkdownWithPartialMetadataPrefillsDialog()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] Existing frontmatter values are preserved when the dialog requests missing metadata.
+        // [GIVEN] Frontmatter supplies a name but no description.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: supplied-name' + GetLineBreak() +
+            'description: null' + GetLineBreak() + '---' + GetLineBreak() + 'Instructions';
+        Commit();
+
+        // [WHEN] The user fills the missing description.
+        Assert.AreEqual(1, ImportFileText(Markdown, 'SKILL.md', true), 'Accepting missing metadata creates one skill.');
+
+        // [THEN] The supplied name and body are preserved.
+        Skill.FindFirst();
+        Assert.AreEqual('supplied-name', Skill.Title, 'Retain the supplied name.');
+        Assert.AreEqual('Entered description', Skill.Description, 'Use the supplied missing description.');
+        AssertContentEquals(SecretStrSubstNo('Instructions'), BusinessSkillImpl.GetContent(Skill), 'Frontmatter is not imported into instructions.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelImportMetadata')]
+    procedure CancellingMarkdownMetadataDoesNotCreateSkill()
+    var
+        Skill: Record "Business Skill";
+        Version: Record "Bus Skill Content Version";
+    begin
+        // [SCENARIO] Cancelling the metadata dialog does not create a skill or instruction history.
+        // [GIVEN] A single file needs metadata.
+        Initialize();
+        Commit();
+
+        // [WHEN] The user cancels the metadata dialog.
+        Assert.AreEqual(0, ImportFileText('Instructions', 'SKILL.md', true), 'Cancellation reports no created skills.');
+
+        // [THEN] Neither a skill nor its history is persisted.
+        Assert.IsTrue(Skill.IsEmpty(), 'Cancellation must not persist a skill.');
+        Assert.IsTrue(Version.IsEmpty(), 'Cancellation must not persist instruction history.');
+    end;
+
+    [Test]
+    procedure MarkdownInvalidFrontmatterFailsExplicitly()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] Malformed YAML is a parse error, not silently imported as instructions.
+        // [GIVEN] A frontmatter block contains an unterminated YAML sequence.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: [unterminated' + GetLineBreak() +
+            '---' + GetLineBreak() + 'Instructions';
+        Commit();
+
+        // [WHEN] The file is imported.
+        asserterror ImportFileText(Markdown, 'skill.md', false);
+
+        // [THEN] Parsing fails explicitly without persisting a skill.
+        Assert.ExpectedError('invalid YAML frontmatter');
+        Assert.IsTrue(Skill.IsEmpty(), 'Invalid frontmatter must not create a skill.');
+    end;
+
+    [Test]
+    procedure MarkdownFrontmatterAtEndOfFileCreatesInactiveSkill()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] A closing frontmatter delimiter at end of file does not require a body or trailing newline.
+        // [GIVEN] Complete metadata followed by a closing delimiter and no instructions.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: metadata-only' + GetLineBreak() +
+            'description: Review before adding instructions.' + GetLineBreak() + '---';
+
+        // [WHEN] The file is imported.
+        Assert.AreEqual(1, ImportFileText(Markdown, 'SKILL.md', true), 'Complete metadata needs no prompt even without a body.');
+
+        // [THEN] The metadata is retained and the empty skill remains inactive.
+        Skill.FindFirst();
+        Assert.AreEqual('metadata-only', Skill.Title, 'Read metadata before the final delimiter.');
+        Assert.AreEqual('Review before adding instructions.', Skill.Description, 'Retain the supplied description.');
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'An empty imported skill remains inactive.');
+        AssertContentEquals(SecretStrSubstNo(''), BusinessSkillImpl.GetContent(Skill), 'The delimiter must not become instructions.');
+    end;
+
+    [Test]
+    procedure MarkdownUnclosedFrontmatterFailsExplicitly()
+    var
+        Skill: Record "Business Skill";
+        Markdown: Text;
+    begin
+        // [SCENARIO] Frontmatter reaching end of file without a closing delimiter is rejected.
+        // [GIVEN] An opening delimiter and metadata without a closing delimiter.
+        Initialize();
+        Markdown := '---' + GetLineBreak() + 'name: unclosed';
+        Commit();
+
+        // [WHEN] The file is imported.
+        asserterror ImportFileText(Markdown, 'SKILL.md', false);
+
+        // [THEN] Import reports the parse error without creating a skill.
+        Assert.ExpectedError('invalid YAML frontmatter');
+        Assert.IsTrue(Skill.IsEmpty(), 'Unclosed metadata must not create a skill.');
+    end;
+
+    [ModalPageHandler]
+    procedure ProvideImportMetadata(var ImportDialog: TestPage "Business Skill Import Dialog")
+    begin
+        ImportDialog.Name.AssertEquals('');
+        ImportDialog.Description.AssertEquals('');
+        ImportDialog.Name.SetValue('Entered name');
+        ImportDialog.Description.SetValue('Entered description');
+        ImportDialog.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ProvideMissingImportDescription(var ImportDialog: TestPage "Business Skill Import Dialog")
+    begin
+        ImportDialog.Name.AssertEquals('supplied-name');
+        ImportDialog.Description.AssertEquals('');
+        ImportDialog.Description.SetValue('Entered description');
+        ImportDialog.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CancelImportMetadata(var ImportDialog: TestPage "Business Skill Import Dialog")
+    begin
+        ImportDialog.Cancel().Invoke();
+    end;
+
+    local procedure ImportFileText(Value: Text; FileName: Text; PromptForMetadata: Boolean): Integer
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Output: OutStream;
+        Input: InStream;
+    begin
+        TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
+        Output.WriteText(Value);
+        TempBlob.CreateInStream(Input, BusinessSkillImpl.GetEncoding());
+        exit(Port.ImportFile(Input, FileName, PromptForMetadata));
+    end;
+
     /// <summary>
     /// Verifies XML skill export and import preserve content while creating independent records.
     /// </summary>
@@ -1046,7 +1281,7 @@ codeunit 130050 "Business Skill Test"
         Selection.SetRange(ID, Original.ID);
         XmlText := Port.BuildExportXml(Selection);
         // [WHEN] The skill is exported and imported through XML.
-        Port.ImportFromXml(XmlText);
+        Assert.AreEqual(1, Port.ImportFromXml(XmlText), 'XML import returns the number of created skills.');
 
         Imported.SetFilter(ID, '>%1', Original.ID);
         // [THEN] Content survives the round trip.
@@ -1090,7 +1325,7 @@ codeunit 130050 "Business Skill Test"
         Selection.SetFilter(ID, '%1|%2|%3', FirstId, SecondId, ThirdId);
         XmlText := Port.BuildExportXml(Selection);
         // [WHEN] They are exported and imported together.
-        Port.ImportFromXml(XmlText);
+        Assert.AreEqual(3, Port.ImportFromXml(XmlText), 'XML import returns the number of skills, not files.');
 
         Imported.SetFilter(ID, '>%1', ExcludedId);
         // [THEN] Each skill retains its own content.
@@ -1118,7 +1353,7 @@ codeunit 130050 "Business Skill Test"
         Assert.AreEqual(Original.Title, Imported.Title, 'The title round-trips exactly.');
         Assert.AreEqual(Original.Description, Imported.Description, 'The description round-trips exactly.');
         AssertContentEquals(BusinessSkillImpl.GetContent(Original), BusinessSkillImpl.GetContent(Imported), 'Complete instructions round-trip exactly.');
-        Assert.AreEqual(Imported.Status::Active, Imported.Status, 'Imported skills start Active.');
+        Assert.AreEqual(Imported.Status::Inactive, Imported.Status, 'Imported skills start inactive.');
         AssertVersionCount(Imported.ID, 1);
     end;
 
@@ -1185,16 +1420,16 @@ codeunit 130050 "Business Skill Test"
     end;
 
     /// <summary>
-    /// Verifies importing the same XML twice creates separate active skills with independent identities.
+    /// Verifies importing the same XML twice creates separate inactive skills with independent identities.
     /// </summary>
     [Test]
-    procedure XmlImportCreatesIndependentActiveSkillOnEachImport()
+    procedure XmlImportCreatesIndependentInactiveSkillOnEachImport()
     var
         Skill: Record "Business Skill";
         SkillId: BigInteger;
         XmlText: SecretText;
     begin
-        // [SCENARIO] Verifies importing the same XML twice creates separate active skills with independent identities.
+        // [SCENARIO] Verifies importing the same XML twice creates separate inactive skills with independent identities.
         // [GIVEN] An exported canonical skill.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Independent copies', SecretStrSubstNo('Body'));
@@ -1205,10 +1440,10 @@ codeunit 130050 "Business Skill Test"
         Port.ImportFromXml(XmlText);
         Port.ImportFromXml(XmlText);
         Skill.Reset();
-        // [THEN] Each import creates an independent active skill.
+        // [THEN] Each import creates an independent inactive skill.
         Assert.AreEqual(2, Skill.Count(), 'Document-local references must create independent skills across imports.');
-        Skill.SetRange(Status, Skill.Status::Active);
-        Assert.AreEqual(2, Skill.Count(), 'Every imported copy must be Active.');
+        Skill.SetRange(Status, Skill.Status::Inactive);
+        Assert.AreEqual(2, Skill.Count(), 'Every imported copy must be inactive.');
     end;
 
     /// <summary>

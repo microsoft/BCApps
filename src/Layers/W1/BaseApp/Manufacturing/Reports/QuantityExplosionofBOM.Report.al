@@ -262,19 +262,32 @@ report 99000753 "Quantity Explosion of BOM"
 
     rendering
     {
+#if not CLEAN30
         layout(WordLayout)
         {
             Caption = 'Quantity Explosion of BOM Word';
             Type = Word;
             LayoutFile = './Manufacturing/Reports/QuantityExplosionofBOM.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
         }
+#endif
         layout(ExcelLayout)
         {
             Caption = 'Quantity Explosion of BOM Excel';
             Type = Excel;
             LayoutFile = './Manufacturing/Reports/QuantityExplosionOfBOM.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
+        }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/QuantityExplosionofBOMBody.docx';
+            Caption = 'Body-only: Quantity Explosion of BOM Word';
+            Summary = 'Portrait oriented. For a chosen calculation date, shows the indented component levels of the BOM for an item with number, description, quantity, unit of measure, and the total BOM quantity.';
         }
     }
 

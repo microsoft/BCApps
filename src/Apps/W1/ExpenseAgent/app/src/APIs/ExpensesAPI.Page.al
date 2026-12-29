@@ -171,6 +171,14 @@ page 6927 "Expenses API"
                 {
                     Caption = 'Ending Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 field(nonRefundableAmount; Rec."Non-Refundable Amount")
                 {
                     Caption = 'Non-Refundable Amount';
@@ -245,6 +253,11 @@ page 6927 "Expenses API"
                 field(expenseDetailRequired; Rec."Expense Detail Required")
                 {
                     Caption = 'Expense Detail Required';
+                }
+                field(supportsItemization; Rec.IsItemizationRequired())
+                {
+                    Caption = 'Supports Itemization';
+                    Editable = false;
                 }
                 field(applyRuleId; Rec."Applied Rule Id")
                 {
@@ -411,7 +424,7 @@ page 6927 "Expenses API"
     trigger OnOpenPage()
     begin
         // Avoid JIT load consistency errors by ensuring fields read in OnAfterGetRecord are included in the initial record buffer.
-        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip");
+        Rec.AddLoadFields("Currency Code", "Expense User No.", Mileage, "Round Trip", "Expense Category", "Expense Detail Required");
     end;
 
     trigger OnAfterGetRecord()

@@ -588,7 +588,7 @@ codeunit 1876 "Business Setup Subscribers"
         // Manufacturing
         if ApplicationAreaMgmtFacade.IsManufacturingEnabled() or ApplicationAreaMgmtFacade.IsAllDisabled() then
             Sender.InsertManualSetup(ReportSelProdOrderTitleTxt, ReportSelProdOrderShortTitleTxt, ReportSelProdOrderDescriptionTxt, 5, ObjectType::Page,
-              Page::"Report Selection - Prod. Order", ManualSetupCategory::General, ReportSelProdOrderKeywordsTxt);
+              Page::"Report Selection - Prod. Order", ManualSetupCategory::Manufacturing, ReportSelProdOrderKeywordsTxt);
 
         // Intercompany
         if ApplicationAreaMgmtFacade.IsIntercompanyEnabled() or ApplicationAreaMgmtFacade.IsAllDisabled() then begin

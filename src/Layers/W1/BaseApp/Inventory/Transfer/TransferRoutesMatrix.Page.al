@@ -515,7 +515,7 @@ page 9285 "Transfer Routes Matrix"
                 Show::"Shipping Agent Service Code":
                     Specification := TransferRoute."Shipping Agent Service Code";
                 Show::"In-Transit Code":
-                    if TransferRoute."Direct Transfer" and (MatrixRecords[MATRIX_ColumnOrdinal].Code <> Rec.Code) then
+                    if TransferRoute."Direct Transfer" and (TransferRoute."In-Transit Code" = '') and (MatrixRecords[MATRIX_ColumnOrdinal].Code <> Rec.Code) then
                         Specification := DirectTxt
                     else
                         Specification := TransferRoute."In-Transit Code";

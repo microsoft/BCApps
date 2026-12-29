@@ -1,5 +1,8 @@
-{
-  "codeunitId": 139021,
-  "codeunitName": "Azure OpenAI Test Partner",
-  "method": "GenerateEmbeddingsBillingTypeAuthorizationErr"
-}
+[
+  {
+    "codeunitId": 139021,
+    "codeunitName": "Azure OpenAI Test Partner",
+    "method": "GenerateEmbeddingsBillingTypeAuthorizationErr",
+    "scope": "BCApps"
+  }
+]

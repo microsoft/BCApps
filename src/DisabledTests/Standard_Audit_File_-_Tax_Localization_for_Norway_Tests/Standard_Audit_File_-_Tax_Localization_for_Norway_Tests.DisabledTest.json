@@ -2,11 +2,13 @@
   {
     "codeunitId": 148103,
     "codeunitName": "SAF-T XML Tests",
-    "method": "MasterFile"
+    "method": "MasterFile",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148110,
     "codeunitName": "SAF-T XML Tests 1.3",
-    "method": "MasterFile"
+    "method": "MasterFile",
+    "scope": "BCApps"
   }
 ]

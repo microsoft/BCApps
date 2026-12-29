@@ -3195,6 +3195,40 @@ codeunit 137621 "SCM Costing Bugs II"
         until ItemLedgerEntry.Next() = 0;
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure DeleteItemWithUnadjustedCostAndNoEntries()
+    var
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        UnrelatedItem: Record Item;
+    begin
+        // [FEATURE] [AI TEST]
+        // [SCENARIO 662978] An item with no entries and unadjusted cost can be deleted.
+        Initialize();
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Costing Method", Item."Costing Method"::FIFO);
+        Item."Cost is Adjusted" := false;
+        Item.Modify(true);
+
+        LibraryInventory.CreateItem(UnrelatedItem);
+        UnrelatedItem."Cost is Adjusted" := false;
+        UnrelatedItem.Modify(true);
+
+        Item.Find();
+        Item.TestField("Cost is Adjusted", false);
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemLedgerEntry);
+
+        Item.Delete(true);
+
+        Item.SetRecFilter();
+        Assert.RecordIsEmpty(Item);
+        UnrelatedItem.Find();
+        UnrelatedItem.TestField("Cost is Adjusted", false);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";

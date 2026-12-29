@@ -182,6 +182,31 @@ codeunit 3325 "PA Telemetry"
         CustomDimensions.Add('FeedbackType', FeedbackType);
         Telemetry.LogMessage('0000QSE', DraftThumbsFeedbackTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
     end;
+
+    internal procedure LogPurchaseDocumentFeedbackAvailability(DocumentTableNo: Integer; AgentActive: Boolean; FeedbackEnabled: Boolean)
+    var
+        Telemetry: Codeunit Telemetry;
+        CustomDimensions: Dictionary of [Text, Text];
+        FeedbackAvailabilityTxt: Label 'Purchase document feedback availability', Locked = true;
+    begin
+        CustomDimensions := GetCustomDimensions();
+        CustomDimensions.Set('DocumentTableNo', Format(DocumentTableNo, 0, 9));
+        CustomDimensions.Set('AgentActive', Format(AgentActive, 0, 9));
+        CustomDimensions.Set('UserInitiatedFeedbackEnabled', Format(FeedbackEnabled, 0, 9));
+        Telemetry.LogMessage('0000XLR', FeedbackAvailabilityTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+    end;
+
+    internal procedure LogPurchaseDocumentFeedbackRequested(DocumentTableNo: Integer; SourceAttached: Boolean)
+    var
+        Telemetry: Codeunit Telemetry;
+        CustomDimensions: Dictionary of [Text, Text];
+        FeedbackRequestedTxt: Label 'Purchase document feedback requested', Locked = true;
+    begin
+        CustomDimensions := GetCustomDimensions();
+        CustomDimensions.Set('DocumentTableNo', Format(DocumentTableNo, 0, 9));
+        CustomDimensions.Set('SourceAttached', Format(SourceAttached, 0, 9));
+        Telemetry.LogMessage('0000XLS', FeedbackRequestedTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+    end;
     #endregion
 
     #region Operations - email storage cleanup

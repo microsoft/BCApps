@@ -15,6 +15,11 @@ using System.Telemetry;
 codeunit 10042 "IRS Reporting Period"
 {
     Access = Internal;
+    Permissions = tabledata "Vendor Ledger Entry" = rm,
+                  tabledata "Posted Gen. Journal Line" = rm,
+                  tabledata "Purch. Inv. Header" = rm,
+                  tabledata "Purch. Cr. Memo Hdr." = rm,
+                  tabledata "Purchase Header Archive" = rm;
 
     var
         Telemetry: Codeunit Telemetry;
@@ -477,6 +482,7 @@ codeunit 10042 "IRS Reporting Period"
         SupplBox.Reset();
         SupplBox.ChangeCompany(TargetCompany);
         StatementLine.ChangeCompany(TargetCompany);
+        StatementLine.SetLoadFields("Supplemental Box No.");
         StatementLine.SetRange("Period No.", PeriodNo);
         StatementLine.SetRange("Value Source", StatementLine."Value Source"::"Supplemental Line");
         if StatementLine.FindSet() then
@@ -687,6 +693,7 @@ codeunit 10042 "IRS Reporting Period"
         PrevDocID: Integer;
     begin
         IRS1099FormDocLine.ChangeCompany(CompanyNameToUpdate);
+        IRS1099FormDocLine.SetLoadFields("Document ID");
         PrevDocID := 0;
         IRS1099FormDocLine.SetRange("Period No.", PeriodNo);
         IRS1099FormDocLine.SetRange("Form No.", FormNo);

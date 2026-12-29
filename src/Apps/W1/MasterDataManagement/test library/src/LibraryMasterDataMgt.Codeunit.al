@@ -277,8 +277,8 @@ codeunit 139757 "Library - Master Data Mgt."
     end;
 
     /// <summary>Validates and stores a client certificate for the cross-environment connection, replacing any stored client secret.</summary>
-    /// <param name="CertificateBase64">The Base64-encoded .pfx or .p12 certificate.</param>
-    /// <param name="CertificatePassword">The password of the certificate; empty if it is not password protected.</param>
+    /// <param name="CertificateBase64">The Base64-encoded, password-protected .pfx or .p12 certificate.</param>
+    /// <param name="CertificatePassword">The password of the certificate.</param>
     [NonDebuggable]
     procedure SetSourceClientCertificate(CertificateBase64: Text; CertificatePassword: SecretText)
     var
@@ -289,6 +289,40 @@ codeunit 139757 "Library - Master Data Mgt."
 #pragma warning disable AA0214 // SetSourceClientCertificate modifies the record's credential fields
         MasterDataManagementSetup.Modify(false);
 #pragma warning restore AA0214
+    end;
+
+    /// <summary>Creates a self-signed certificate the way the cross-environment setup does, without storing it.</summary>
+    /// <param name="CertificateBase64">Returns the Base64-encoded, password-protected .pfx certificate.</param>
+    /// <param name="CertificatePassword">Returns the generated password of the certificate.</param>
+    /// <param name="PublicCertificateBase64">Returns the Base64-encoded public part of the certificate.</param>
+    /// <param name="Thumbprint">Returns the thumbprint of the certificate.</param>
+    [NonDebuggable]
+    procedure CreateSourceClientCertificate(var CertificateBase64: Text; var CertificatePassword: SecretText; var PublicCertificateBase64: Text; var Thumbprint: Text)
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+        ExpirationDate: DateTime;
+    begin
+        MasterDataManagementSetup.CreateSourceClientCertificate(CertificateBase64, CertificatePassword, PublicCertificateBase64, Thumbprint, ExpirationDate);
+    end;
+
+    /// <summary>Gets the public part of the stored client certificate.</summary>
+    /// <returns>The Base64-encoded public certificate, or an empty text if none is stored.</returns>
+    procedure GetSourcePublicCertificate(): Text
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+    begin
+        MasterDataManagementSetup.Get();
+        exit(MasterDataManagementSetup.GetSourcePublicCertificate());
+    end;
+
+    /// <summary>Checks whether the public part of a certificate is stored in the app's Isolated Storage.</summary>
+    /// <param name="CertificateKey">The Isolated Storage key of the certificate, as stored on the setup record.</param>
+    /// <returns>True if the public part of the certificate is stored.</returns>
+    procedure IsSourcePublicCertificateStored(CertificateKey: Guid): Boolean
+    var
+        MasterDataManagementSetup: Record "Master Data Management Setup";
+    begin
+        exit(MasterDataManagementSetup.IsSourcePublicCertificateStored(CertificateKey));
     end;
 
     /// <summary>Checks whether the cross-environment connection authenticates with a client certificate.</summary>

@@ -47,6 +47,7 @@ codeunit 30284 "Shpfy Company Export"
         EmptyEmailAddressLbl: Label 'Customer (Company) has no e-mail address.';
         CompanyWithPhoneNoOrEmailExistsLbl: Label 'Company already exists with the same e-mail or phone.';
         CompanyWithExternalIdExistsLbl: Label 'A company with the same external ID %1 already exists in Shopify.', Comment = '%1 - External ID';
+        UnsupportedPaymentTermsLbl: Label 'Customer (Company) has payment terms ''%1'' that aren''t supported for Shopify company locations.', Comment = '%1 - Shopify payment terms name';
 
     local procedure CreateShopifyCompany(Customer: Record Customer)
     var
@@ -89,6 +90,9 @@ codeunit 30284 "Shpfy Company Export"
     var
         CustomerExport: Codeunit "Shpfy Customer Export";
     begin
+        if not CheckPaymentTerms(Customer) then
+            exit(false);
+
         CustomerExport.SetCreateCustomers(true);
         CustomerExport.SetShop(Shop);
         Customer.SetRange("No.", Customer."No.");
@@ -119,10 +123,10 @@ codeunit 30284 "Shpfy Company Export"
         CompanyInformation: Record "Company Information";
         CountryRegion: Record "Country/Region";
         TaxArea: Record "Shpfy Tax Area";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
         TempCompanyLocation: Record "Shpfy Company Location" temporary;
         TaxRegistrationIdMapping: Interface "Shpfy Tax Registration Id Mapping";
         CountyCodeTooLongErr: Text;
-        PaymentTermsId: BigInteger;
         ISOCountryCode: Code[2];
     begin
         TempCompanyLocation := CompanyLocation;
@@ -186,8 +190,8 @@ codeunit 30284 "Shpfy Company Export"
         TaxRegistrationIdMapping := Shop."Shpfy Comp. Tax Id Mapping";
         CompanyLocation."Tax Registration Id" := TaxRegistrationIdMapping.GetTaxRegistrationId(Customer);
 
-        if GetShopifyPaymentTermsIdFromCustomer(Customer, PaymentTermsId) then
-            CompanyLocation."Shpfy Payment Terms Id" := PaymentTermsId;
+        if ShopifyPaymentTerms.FindMapping(Shop.Code, Customer."Payment Terms Code", false) then
+            CompanyLocation."Shpfy Payment Terms Id" := ShopifyPaymentTerms.Id;
 
         exit(HasDiff(CompanyLocation, TempCompanyLocation));
     end;
@@ -232,6 +236,9 @@ codeunit 30284 "Shpfy Company Export"
             exit;
         end;
 
+        if not CheckPaymentTerms(Customer) then
+            exit;
+
         if FillInShopifyCompany(Customer, ShopifyCompany) then begin
             CompanyAPI.UpdateCompany(ShopifyCompany);
             ShopifyCompany.Modify();
@@ -245,10 +252,11 @@ codeunit 30284 "Shpfy Company Export"
             else
                 CurrCustomer.GetBySystemId(CompanyLocation."Customer Id");
 
-            if FillInShopifyCompanyLocation(CurrCustomer, CompanyLocation) then begin
-                CompanyAPI.UpdateCompanyLocation(CompanyLocation);
-                CompanyLocation.Modify();
-            end;
+            if CheckPaymentTerms(CurrCustomer) then
+                if FillInShopifyCompanyLocation(CurrCustomer, CompanyLocation) then begin
+                    CompanyAPI.UpdateCompanyLocation(CompanyLocation);
+                    CompanyLocation.Modify();
+                end;
         until CompanyLocation.Next() = 0;
 
         if Shop."Company Metafields To Shopify" then
@@ -267,15 +275,16 @@ codeunit 30284 "Shpfy Company Export"
         CreateCustomers := NewCustomers;
     end;
 
-    local procedure GetShopifyPaymentTermsIdFromCustomer(Customer: Record Customer; var PaymentTermsId: BigInteger): Boolean
+    internal procedure CheckPaymentTerms(Customer: Record Customer): Boolean
     var
         ShopifyPaymentTerms: Record "Shpfy Payment Terms";
     begin
-        ShopifyPaymentTerms.SetRange("Shop Code", Shop.Code);
-        ShopifyPaymentTerms.SetRange("Payment Terms Code", Customer."Payment Terms Code");
-        if ShopifyPaymentTerms.FindFirst() then begin
-            PaymentTermsId := ShopifyPaymentTerms.Id;
-            exit(true);
-        end;
+        if ShopifyPaymentTerms.FindMapping(Shop.Code, Customer."Payment Terms Code", false) then
+            if ShopifyPaymentTerms.Type in ['RECEIPT', 'FIXED'] then begin
+                SkippedRecord.LogSkippedRecord(Customer.RecordId, StrSubstNo(UnsupportedPaymentTermsLbl, ShopifyPaymentTerms.Name), Shop);
+                exit(false);
+            end;
+
+        exit(true);
     end;
 }

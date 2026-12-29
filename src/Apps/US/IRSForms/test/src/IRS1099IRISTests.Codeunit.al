@@ -31,6 +31,8 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         SandboxAbandonedDocHeader: Record "IRS 1099 Form Doc. Header";
         SandboxOtherDocHeader: Record "IRS 1099 Form Doc. Header";
         SandboxDraftDocHeader: Record "IRS 1099 Form Doc. Header";
+        ReplacedTransmission: Record "Transmission IRIS";
+        ReplacedDocHeader: Record "IRS 1099 Form Doc. Header";
         Assert: Codeunit Assert;
         LibraryIRSReportingPeriod: Codeunit "Library IRS Reporting Period";
         LibraryIRS1099FormBox: Codeunit "Library IRS 1099 Form Box";
@@ -72,6 +74,10 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         OfflineSubmitHttpStatus: Integer;
         OfflineStatusHttpStatus: Integer;
         OfflineTransmissionID: Integer;
+        CorrectionConfirmationReply: Boolean;
+        CorrectionConfirmationQuestion: Text;
+        CorrectionLogToChangeDuringConfirmationID: Integer;
+        CorrectionRecoveryChangedErr: Label 'The transmission, correction attempt, or associated documents changed.', Locked = true;
         SandboxHistoryID: Integer;
         SandboxErrorID: Integer;
         SandboxFailHistoryID: Integer;
@@ -88,6 +94,25 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         SandboxRecordUnchangedTxt: Label 'Record %1 must not change.', Comment = '%1 = record key', Locked = true;
         SandboxResetDocumentsTxt: Label 'reset 2 documents, keeping their contents', Locked = true;
         SandboxDeleteDocumentsTxt: Label 'delete 2 documents and their contents', Locked = true;
+        WarningReply: Boolean;
+        WarningQuestion: Text;
+        WarningOldTransmissionPresent: Boolean;
+        WarningTransmissionCount: Integer;
+        WarningDocumentTransmissionID: Integer;
+        WarningChangeLineAmount: Boolean;
+        TransmissionDocumentFilterID: Integer;
+        UnreportedWarningTextLbl: Label 'The form box(es) below will not be reported to IRS.', Locked = true;
+        WarningBeforeTransmissionWritesErr: Label 'The existing transmission must still exist when unreported amounts are confirmed.', Locked = true;
+        WarningBeforeDocumentWritesErr: Label 'The document must retain its existing transmission link until unreported amounts are confirmed.', Locked = true;
+        WarningBeforeInsertErr: Label 'No transmission may be inserted before unreported amounts are confirmed.', Locked = true;
+        WarningUnexpectedBoxErr: Label 'Mapped boxes must not be listed in the warning.', Locked = true;
+        WarningReplacementLinkErr: Label 'The selected document must link to the new transmission after the old transmission is deleted.', Locked = true;
+        WarningPreviousTransmissionErr: Label 'Only the captured old transmission must be deleted after replacement succeeds.', Locked = true;
+        WarningCancelledTransmissionErr: Label 'Cancelling the warning must preserve the existing transmission and its document link.', Locked = true;
+        WarningUnselectedDocumentErr: Label 'A document excluded by the selection event must keep its transmission link.', Locked = true;
+        WarningFacadeCreateErr: Label 'Creating through the facade must not delete an existing transmission.', Locked = true;
+        WarningDeletionGuardErr: Label 'A transmission with status other than None cannot be deleted.', Locked = true;
+        WarningAdditionalBoxDescLbl: Label 'Additional recipient amount', Locked = true;
 
     [Test]
     procedure ContactPersonInfoGrpNotAddedWhenContactPersonIsEmpty()
@@ -4184,6 +4209,360 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ConfirmYes,RecoveredReceiptHandler,OfflineErrorMessageHandler')]
+    procedure ManualRecoveredReceiptReconcilesUtidOnlyAttempt()
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        SentDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] A recovered receipt reconciles the recorded UTID-only original and its document membership.
+        Initialize();
+
+        // [GIVEN] Document D has an actual original attempt whose delivery was not confirmed.
+        CreateLifecycleTransmission(Transmission, DocHeader, 2026, 'NEC');
+        InitializeOfflineTransport(Transmission);
+        OfflineSubmitHttpStatus := 503;
+        QueueOfflineSubmission();
+        LibraryIRS1099IRIS.SendOriginal(Transmission);
+        FindLastAttempt(Transmission, TransmissionLog);
+        DocHeader.Get(DocHeader.ID);
+        SentDocHeader := DocHeader;
+
+        // [WHEN] Assign the recovered receipt and request an identity-matching Accepted acknowledgment.
+        OfflineReceiptID := 'RECOVERED-RECEIPT';
+        TransmissionPage.OpenEdit();
+        TransmissionPage.GoToRecord(Transmission);
+        TransmissionPage.AssignReceiptIDManually.Invoke();
+        QueueOfflineAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByRID.Invoke();
+
+        // [THEN] Document D is accepted using the recorded attempt, not a historyless receipt.
+        DocHeader.Get(DocHeader.ID);
+        Assert.AreEqual(DocHeader."IRIS Submission Status"::Accepted, DocHeader."IRIS Submission Status", 'Recovered receipt must reconcile the document status');
+        VerifyRecoveredOriginalAttempt(Transmission, DocHeader, SentDocHeader, TransmissionLog);
+        TransmissionPage.Close();
+        VerifyRecoveryFilingActions(Transmission);
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ReplyToCorrectionConfirmation,OfflineErrorMessageHandler')]
+    procedure ConfirmedNonDeliveryRestoresAcceptedCorrection()
+    var
+        Transmission: Record "Transmission IRIS";
+        AcceptedTransmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        AcceptedDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] Independent IRS confirmation of non-delivery restores an uncertain correction for a safe correction retry.
+        Initialize();
+
+        // [GIVEN] Document D has an accepted original followed by an unconfirmed native correction.
+        CreateAcceptedRecoverySource(Transmission, DocHeader);
+        AcceptedTransmission := Transmission;
+        AcceptedDocHeader := DocHeader;
+        SendUnconfirmedRecoveryCorrection(Transmission, TransmissionPage, TransmissionLog);
+        SetReceiptlessRecoveryLookup(TransmissionLog, '', 503);
+
+        // [GIVEN] IRS independently confirmed this exact UTID was not received and will not be processed.
+        CorrectionConfirmationReply := true;
+
+        // [WHEN] Request status by UTID and affirm that independent authority despite the failed lookup.
+        QueueOfflineHistorylessAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [THEN] The accepted receipt is restored before any retry is attempted.
+        Transmission.Get(Transmission."Document ID");
+        Assert.AreEqual(AcceptedTransmission."Receipt ID", Transmission."Receipt ID", 'Confirmed non-delivery must restore the accepted receipt');
+        VerifyRestoredRecoveryCorrection(Transmission, DocHeader, AcceptedTransmission, AcceptedDocHeader, TransmissionLog);
+        TransmissionPage.Close();
+        VerifyRecoveryFilingActions(Transmission);
+
+        // [WHEN] Retry the correction without changing its accepted filing references.
+        OfflineSubmitHttpStatus := 200;
+        OfflineStatusHttpStatus := 200;
+        OfflineReceiptID := 'ACCEPTED-CORRECTION-RETRY';
+        OfflineStatus := 'Accepted';
+        QueueOfflineSend();
+        LibraryIRS1099IRIS.SendCorrection(Transmission, false);
+
+        // [THEN] The retry is a nonzero correction, never a duplicate original.
+        VerifyRecoveryCorrectionRetry(Transmission, AcceptedTransmission, AcceptedDocHeader);
+        VerifyRecoveryPreviousState(TransmissionLog, AcceptedTransmission, AcceptedDocHeader);
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ReplyToCorrectionConfirmation,OfflineErrorMessageHandler')]
+    procedure FailedLookupDoesNotRestoreUnconfirmedCorrection()
+    var
+        Transmission: Record "Transmission IRIS";
+        AcceptedTransmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        AcceptedDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] A failed status lookup is not evidence that an uncertain correction was never received.
+        Initialize();
+
+        // [GIVEN] Document D has an unconfirmed native correction and no independent IRS non-delivery confirmation.
+        CreateAcceptedRecoverySource(Transmission, DocHeader);
+        AcceptedTransmission := Transmission;
+        AcceptedDocHeader := DocHeader;
+        SendUnconfirmedRecoveryCorrection(Transmission, TransmissionPage, TransmissionLog);
+        SetReceiptlessRecoveryLookup(TransmissionLog, '', 503);
+
+        // [WHEN] The UTID lookup fails without authority to restore the prior filing.
+        QueueOfflineHistorylessAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [THEN] The correction remains Processing with its previous accepted references preserved.
+        VerifyUnconfirmedRecoveryCorrection(Transmission, DocHeader, AcceptedTransmission, AcceptedDocHeader, TransmissionLog, Transmission.Status::Processing);
+        TransmissionPage.Close();
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ReplyToCorrectionConfirmation,OfflineErrorMessageHandler')]
+    procedure UnknownStatusDoesNotRestoreUnconfirmedCorrection()
+    var
+        Transmission: Record "Transmission IRIS";
+        AcceptedTransmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        AcceptedDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] An unrecognized IRS status cannot restore an uncertain correction without independent confirmation.
+        Initialize();
+
+        // [GIVEN] Document D has an unconfirmed native correction and an unrecognized status response.
+        CreateAcceptedRecoverySource(Transmission, DocHeader);
+        AcceptedTransmission := Transmission;
+        AcceptedDocHeader := DocHeader;
+        SendUnconfirmedRecoveryCorrection(Transmission, TransmissionPage, TransmissionLog);
+        SetReceiptlessRecoveryLookup(TransmissionLog, 'UNRECOGNIZED', 200);
+
+        // [WHEN] Request status by UTID without affirming independent IRS confirmation.
+        QueueOfflineHistorylessAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [THEN] The status is Unknown, not a restored accepted filing, and correction references remain intact.
+        VerifyUnconfirmedRecoveryCorrection(Transmission, DocHeader, AcceptedTransmission, AcceptedDocHeader, TransmissionLog, Transmission.Status::Unknown);
+        TransmissionPage.Close();
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ReplyToCorrectionConfirmation,OfflineErrorMessageHandler')]
+    procedure ChangedAttemptDuringConfirmationPreventsRecovery()
+    var
+        Transmission: Record "Transmission IRIS";
+        AcceptedTransmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        AcceptedDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] An attempt changed while IRS confirmation is open cannot restore the previous filing state.
+        Initialize();
+
+        // [GIVEN] Document D has an eligible uncertain correction and a failed UTID lookup.
+        CreateAcceptedRecoverySource(Transmission, DocHeader);
+        AcceptedTransmission := Transmission;
+        AcceptedDocHeader := DocHeader;
+        SendUnconfirmedRecoveryCorrection(Transmission, TransmissionPage, TransmissionLog);
+        SetReceiptlessRecoveryLookup(TransmissionLog, '', 503);
+        CorrectionConfirmationReply := true;
+        CorrectionLogToChangeDuringConfirmationID := TransmissionLog."Line ID";
+
+        // [WHEN] Attempt A changes during confirmation before the user answers Yes.
+        QueueOfflineHistorylessAcknowledgment();
+        asserterror TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [THEN] Recovery reports the changed attempt and leaves the correction unresolved.
+        Assert.ExpectedError(CorrectionRecoveryChangedErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyUnconfirmedRecoveryCorrection(Transmission, DocHeader, AcceptedTransmission, AcceptedDocHeader, TransmissionLog, Transmission.Status::Processing);
+        TransmissionPage.Close();
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OfflineHttpHandler,ReplyToCorrectionConfirmation,OfflineErrorMessageHandler')]
+    procedure LateReceiptAfterRecoveryDoesNotReactivateCorrection()
+    var
+        Transmission: Record "Transmission IRIS";
+        AcceptedTransmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        AcceptedDocHeader: Record "IRS 1099 Form Doc. Header";
+        TransmissionLog: Record "Transmission Log IRIS";
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661105] A late receipt for a restored correction updates only its history, not the accepted filing.
+        Initialize();
+
+        // [GIVEN] Document D has an accepted original and a correction restored after independent IRS confirmation.
+        CreateAcceptedRecoverySource(Transmission, DocHeader);
+        AcceptedTransmission := Transmission;
+        AcceptedDocHeader := DocHeader;
+        SendUnconfirmedRecoveryCorrection(Transmission, TransmissionPage, TransmissionLog);
+        SetReceiptlessRecoveryLookup(TransmissionLog, '', 503);
+        CorrectionConfirmationReply := true;
+        QueueOfflineHistorylessAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [WHEN] A later lookup of the correction UTID returns a receipt and an Accepted submission.
+        SetReceiptlessRecoveryLookup(TransmissionLog, 'Accepted', 200);
+        OfflineReceiptID := 'LATE-CORRECTION-RECEIPT';
+        OfflineSubmissionStatuses.Add(AcceptedDocHeader."IRIS Submission ID", 'Accepted');
+        QueueOfflineHistorylessAcknowledgment();
+        TransmissionPage.RequestTransmissionStatusByUTID.Invoke();
+
+        // [THEN] Only attempt A records the late receipt; document D and its accepted original remain unchanged.
+        VerifyLateReceiptAfterRecovery(Transmission, DocHeader, AcceptedTransmission, AcceptedDocHeader, TransmissionLog);
+        TransmissionPage.Close();
+        VerifyRecoveryFilingActions(Transmission);
+        FinishOfflineTransport();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionWarningPrecedesReplacementWrites()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Replacing a transmission confirms all configured unmapped boxes before changing records.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with mapped, unmapped, zero and excluded amounts.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := true;
+        Commit();
+
+        // [WHEN] The user confirms replacement and the unreported-amount warning.
+        Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The warning observed the original records and all configured unmapped boxes.
+        VerifyUnreportedAmountsBeforeWrites();
+        VerifyUnreportedAmountWarningBoxes();
+        VerifyReplacedWarningTransmission();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure DecliningUnreportedAmountsPreservesTransmission()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Declining unreported amounts leaves the original transmission and links unchanged.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with an unmapped included amount.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := false;
+        Commit();
+
+        // [WHEN] The user declines the unreported-amount warning.
+        asserterror Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] Cancellation preserves the records that were displayed at confirmation.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyUnreportedAmountsBeforeWrites();
+        VerifyPreservedWarningTransmission();
+    end;
+
+    [Test]
+    procedure CreateTransmissionFacadePreservesDocumentSelection()
+    var
+        UnselectedDocHeader: Record "IRS 1099 Form Doc. Header";
+        Transmission: Record "Transmission IRIS";
+        IRSFormsFacade: Codeunit "IRS Forms Facade";
+        SelectionSubscriber: Codeunit "IRS 1099 IRIS Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The facade supplies a persisted transmission to the document selection subscriber without showing the report's form-box warning.
+        Initialize();
+
+        // [GIVEN] The subscriber reloads the transmission and selects only document "D1"; its unmapped lines are zero or excluded.
+        CreateTransmissionWithUnreportedAmounts();
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXTRA', 0, 0);
+        CreateUnselectedWarningDocument(UnselectedDocHeader);
+        SelectionSubscriber.SetTransmissionDocumentFilter(ReplacedDocHeader.ID);
+        BindSubscription(SelectionSubscriber);
+
+        // [WHEN] A new transmission is created through the public facade.
+        IRSFormsFacade.CreateTransmission(Transmission, ReplacedTransmission."Period No.");
+        UnbindSubscription(SelectionSubscriber);
+
+        // [THEN] Only "D1" is relinked and the existing transmission remains.
+        VerifyWarningDocumentSelection(UnselectedDocHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionWarningIgnoresLineAmountChanges()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Changing an unmapped amount does not change the configured-box warning.
+        Initialize();
+
+        // [GIVEN] Transmission "T" links released document "D" with an unmapped included amount.
+        CreateTransmissionWithUnreportedAmounts();
+        WarningReply := true;
+        WarningChangeLineAmount := true;
+        Commit();
+
+        // [WHEN] The amount becomes zero while the confirmation is open.
+        Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The warning still lists all configured unmapped boxes and replacement succeeds.
+        VerifyUnreportedAmountWarningBoxes();
+        VerifyReplacedWarningTransmission();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateWarningTransmissionRequestPageHandler,ReplyToUnreportedAmountsWarning')]
+    procedure CreateTransmissionPreservesDeletionGuard()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The existing transmission deletion guard rolls back replacement and document relinking.
+        Initialize();
+
+        // [GIVEN] Transmission "T" has a confirmed processing status and a linked released document.
+        CreateTransmissionWithUnreportedAmounts();
+        ReplacedTransmission.Status := ReplacedTransmission.Status::Processing;
+        ReplacedTransmission.Modify();
+        WarningReply := true;
+        Commit();
+
+        // [WHEN] Replacement is attempted.
+        asserterror Report.RunModal(Report::"Create Transmission IRIS");
+
+        // [THEN] The deletion guard preserves the original transmission, status and document link.
+        Assert.ExpectedError(WarningDeletionGuardErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyPreservedWarningTransmission();
+    end;
+
     local procedure Initialize()
     var
         MockKeyVaultClientIRIS: Codeunit "Mock Key Vault Client IRIS";
@@ -4202,6 +4581,18 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         Clear(OfflinePayload);
         Clear(OfflinePreReceiptError);
         Clear(OfflineRecordError);
+        Clear(CorrectionConfirmationReply);
+        Clear(CorrectionConfirmationQuestion);
+        Clear(CorrectionLogToChangeDuringConfirmationID);
+        Clear(ReplacedTransmission);
+        Clear(ReplacedDocHeader);
+        Clear(WarningReply);
+        Clear(WarningQuestion);
+        Clear(WarningOldTransmissionPresent);
+        Clear(WarningTransmissionCount);
+        Clear(WarningDocumentTransmissionID);
+        Clear(WarningChangeLineAmount);
+        Clear(TransmissionDocumentFilterID);
         OfflineSubmitHttpStatus := 200;
         OfflineStatusHttpStatus := 200;
         Clear(OfflineUTID);
@@ -4412,6 +4803,29 @@ codeunit 148022 "IRS 1099 IRIS Tests"
     end;
 
 
+    local procedure CreateTransmissionWithUnreportedAmounts()
+    var
+        IRS1099FormBox: Record "IRS 1099 Form Box";
+        ReportingPeriod: Record "IRS Reporting Period";
+    begin
+        CreateContractTransmission(ReplacedTransmission, ReplacedDocHeader, 2026);
+        ReportingPeriod.Get(ReplacedDocHeader."Period No.");
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-EXTRA');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-ZERO');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-EXCLUDED');
+        LibraryIRS1099FormBox.CreateSpecificFormBoxInReportingPeriod(
+            ReportingPeriod."Starting Date", ReportingPeriod."Ending Date", 'NEC', 'NEC-UNUSED');
+        IRS1099FormBox.Get(ReplacedDocHeader."Period No.", 'NEC', 'NEC-EXTRA');
+        IRS1099FormBox.Description := WarningAdditionalBoxDescLbl;
+        IRS1099FormBox.Modify();
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXTRA', 100, 0);
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-ZERO', 0, 0);
+        SetDocLineAmount(ReplacedDocHeader, 'NEC-EXCLUDED', 200, 300);
+    end;
+
     local procedure CreateTransmissionWithSingleFormDoc(var Transmission: Record "Transmission IRIS"; var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header")
     var
         ReportingPeriod: Record "IRS Reporting Period";
@@ -4424,6 +4838,19 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         CreateReleasedFormDocument(IRS1099FormDocHeader, 2025);
         LibraryIRS1099IRIS.CreateTransmission(Transmission, IRS1099FormDocHeader."Period No.");
         IRS1099FormDocHeader.Get(IRS1099FormDocHeader.ID);
+    end;
+
+    local procedure CreateUnselectedWarningDocument(var DocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        Vendor: Record Vendor;
+    begin
+        LibraryIRS1099IRIS.CreateUSVendor(Vendor);
+        DocHeader := ReplacedDocHeader;
+        DocHeader.ID := 0;
+        DocHeader."Vendor No." := Vendor."No.";
+        DocHeader."IRIS Transmission Document ID" := 0;
+        DocHeader.Insert(true);
+        SetDocLineAmount(DocHeader, 'NEC-EXTRA', 500, 0);
     end;
 
     local procedure CreateReleasedFormDocument(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header"; Year: Integer)
@@ -4715,6 +5142,18 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         FormReport."File Content".CreateOutStream(Content);
         Content.WriteText('retained test PDF');
         FormReport.Insert();
+    end;
+
+    local procedure CreateAcceptedRecoverySource(var Transmission: Record "Transmission IRIS"; var DocHeader: Record "IRS 1099 Form Doc. Header")
+    begin
+        CreateLifecycleTransmission(Transmission, DocHeader, 2026, 'NEC');
+        InitializeOfflineTransport(Transmission);
+        OfflineReceiptID := 'ACCEPTED-ORIGINAL';
+        QueueOfflineSend();
+        LibraryIRS1099IRIS.SendOriginal(Transmission);
+        DocHeader.Get(DocHeader.ID);
+        DocHeader."IRIS Needs Correction" := true;
+        DocHeader.Modify();
     end;
 
     procedure FailSandboxRemovalOnHistory(HistoryID: Integer)
@@ -5038,6 +5477,17 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         Clear(OfflinePrivacyConsentSaved);
     end;
 
+    local procedure SendUnconfirmedRecoveryCorrection(var Transmission: Record "Transmission IRIS"; var TransmissionPage: TestPage "Transmission IRIS"; var TransmissionLog: Record "Transmission Log IRIS")
+    begin
+        CorrectionConfirmationReply := true;
+        TransmissionPage.OpenEdit();
+        TransmissionPage.GoToRecord(Transmission);
+        OfflineSubmitHttpStatus := 503;
+        QueueOfflineSubmission();
+        TransmissionPage.SendCorrection.Invoke();
+        FindLastAttempt(Transmission, TransmissionLog);
+    end;
+
     local procedure SetCorrectionReference(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header")
     begin
         IRS1099FormDocHeader.Get(IRS1099FormDocHeader.ID);
@@ -5131,6 +5581,14 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         end;
         IRS1099FormDocHeader.Status := SavedStatus;
         IRS1099FormDocHeader.Modify();
+    end;
+
+    /// <summary>
+    /// Selects one document for the manual transmission selection subscriber.
+    /// </summary>
+    procedure SetTransmissionDocumentFilter(DocumentID: Integer)
+    begin
+        TransmissionDocumentFilterID := DocumentID;
     end;
 
     local procedure SetTransmissionUpdateAdjustment(DocHeader: Record "IRS 1099 Form Doc. Header"; BoxNo: Code[20]; Amount: Decimal)
@@ -5227,6 +5685,16 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         DocHeader."IRIS Updated Not Sent" := true;
         DocHeader."IRIS Needs Correction" := true;
         DocHeader.Modify();
+    end;
+
+    local procedure SetReceiptlessRecoveryLookup(TransmissionLog: Record "Transmission Log IRIS"; StatusText: Text; HttpStatus: Integer)
+    begin
+        OfflineUTID := TransmissionLog."Unique Transmission ID";
+        OfflineReceiptID := '';
+        OfflineStatus := StatusText;
+        OfflineStatusHttpStatus := HttpStatus;
+        Clear(OfflineSubmissionStatuses);
+        CorrectionConfirmationReply := false;
     end;
 
     local procedure VerifyActualNonzeroCorrection(Year: Integer; FormNo: Code[20])
@@ -6066,6 +6534,232 @@ codeunit 148022 "IRS 1099 IRIS Tests"
     end;
 
 
+    local procedure VerifyLateReceiptAfterRecovery(Transmission: Record "Transmission IRIS"; DocHeader: Record "IRS 1099 Form Doc. Header"; AcceptedTransmission: Record "Transmission IRIS"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header"; TransmissionLog: Record "Transmission Log IRIS")
+    var
+        StoredTransmissionLog: Record "Transmission Log IRIS";
+    begin
+        Transmission.Get(Transmission."Document ID");
+        Assert.AreEqual(AcceptedTransmission."Receipt ID", Transmission."Receipt ID", 'A late receipt must not replace the restored accepted receipt.');
+        Assert.AreEqual(AcceptedTransmission."Original Receipt ID", Transmission."Original Receipt ID", 'The original receipt must remain unchanged.');
+        Assert.AreEqual(AcceptedTransmission.Status, Transmission.Status, 'A late acknowledgment must not reactivate the restored correction.');
+        Assert.AreEqual(AcceptedTransmission."Last Type", Transmission."Last Type", 'The restored filing type must remain unchanged.');
+        Assert.AreEqual(AcceptedTransmission."Receipt ID Assigned Manually", Transmission."Receipt ID Assigned Manually", 'The restored receipt provenance must remain unchanged.');
+        VerifyRecoveryDocument(DocHeader, AcceptedDocHeader);
+        StoredTransmissionLog.Get(TransmissionLog."Line ID");
+        Assert.AreEqual(TransmissionLog.SystemId, StoredTransmissionLog.SystemId, 'The late acknowledgment must update the same historical attempt.');
+        Assert.AreEqual(TransmissionLog."Unique Transmission ID", StoredTransmissionLog."Unique Transmission ID", 'The historical UTID must remain unchanged.');
+        Assert.AreEqual(OfflineReceiptID, StoredTransmissionLog."Receipt ID", 'History must retain the receipt returned for the restored correction.');
+        Assert.AreEqual(StoredTransmissionLog."Transmission Status"::Accepted, StoredTransmissionLog."Transmission Status", 'History must retain the late Accepted acknowledgment.');
+        StoredTransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
+        Assert.RecordCount(StoredTransmissionLog, 2);
+        Assert.AreEqual(5, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'The late acknowledgment must not submit or retry a filing.');
+    end;
+
+    local procedure VerifyRecoveredOriginalAttempt(var Transmission: Record "Transmission IRIS"; DocHeader: Record "IRS 1099 Form Doc. Header"; SentDocHeader: Record "IRS 1099 Form Doc. Header"; TransmissionLog: Record "Transmission Log IRIS")
+    var
+        TransmissionLogLine: Record "Transmission Log Line IRIS";
+        StoredTransmissionLog: Record "Transmission Log IRIS";
+    begin
+        Transmission.Get(Transmission."Document ID");
+        StoredTransmissionLog.Get(TransmissionLog."Line ID");
+        Assert.AreEqual(TransmissionLog.SystemId, StoredTransmissionLog.SystemId, 'Recovery must associate the existing attempt, not create another one.');
+        Assert.AreEqual(TransmissionLog."Unique Transmission ID", StoredTransmissionLog."Unique Transmission ID", 'The verified UTID must remain unchanged.');
+        Assert.AreEqual('', TransmissionLog."Receipt ID", 'The original send must have been recorded without a receipt.');
+        Assert.AreEqual(OfflineReceiptID, StoredTransmissionLog."Receipt ID", 'The verified receipt must be associated with the UTID-only attempt.');
+        Assert.AreEqual(StoredTransmissionLog."Transmission Status"::Accepted, StoredTransmissionLog."Transmission Status", 'History must retain the Accepted acknowledgment.');
+        Assert.AreEqual(Transmission.Status::Accepted, Transmission.Status, 'The recovered original must be accepted.');
+        Assert.AreEqual(Transmission."Last Type"::O, Transmission."Last Type", 'Receipt recovery must not change the original into a correction.');
+        Assert.AreEqual(OfflineReceiptID, Transmission."Receipt ID", 'The recovered receipt must identify the active original.');
+        Assert.AreEqual(OfflineReceiptID, Transmission."Original Receipt ID", 'The recovered original receipt must be available to later corrections.');
+        Assert.IsFalse(Transmission."Receipt ID Assigned Manually", 'Verified local history must replace the historyless manual-receipt guard.');
+        Assert.AreEqual(DocHeader.Status::Submitted, DocHeader.Status, 'The recorded original must complete its document.');
+        Assert.AreEqual(OfflineReceiptID, DocHeader."IRIS Last Receipt ID", 'The document must retain the recovered receipt.');
+        Assert.AreEqual(OfflineReceiptID, DocHeader."IRIS Last Accepted Receipt ID", 'The accepted reference must use the verified receipt.');
+        Assert.AreEqual(SentDocHeader."IRIS Submission ID", DocHeader."IRIS Submission ID", 'Recovery must preserve the sent submission identifier.');
+        Assert.AreEqual(SentDocHeader."IRIS Record ID", DocHeader."IRIS Record ID", 'Recovery must preserve the sent record identifier.');
+        Assert.IsFalse(DocHeader."IRIS Corrected", 'Accepting an original must not mark it corrected.');
+        Assert.IsFalse(DocHeader."IRIS Corrected to Zeros", 'Accepting an original must not zero its document.');
+        TransmissionLogLine.SetRange("Transmission Log ID", TransmissionLog."Line ID");
+        Assert.RecordCount(TransmissionLogLine, 1);
+        TransmissionLogLine.FindFirst();
+        Assert.AreEqual(DocHeader.ID, TransmissionLogLine."IRS 1099 Form Document ID", 'Recovery must use the recorded document membership.');
+        Assert.AreEqual(DocHeader."IRIS Submission ID", TransmissionLogLine."Submission ID", 'The live submission must match its recorded membership.');
+        Assert.AreEqual(DocHeader."IRIS Record ID", TransmissionLogLine."Record ID", 'The live record must match its recorded membership.');
+        StoredTransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
+        Assert.RecordCount(StoredTransmissionLog, 1);
+        Assert.AreEqual(2, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'Recovery must only poll the original attempt, not submit it again.');
+    end;
+
+    local procedure VerifyRecoveryCorrectionRetry(Transmission: Record "Transmission IRIS"; AcceptedTransmission: Record "Transmission IRIS"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        TransmissionLog: Record "Transmission Log IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+        Payload: Codeunit "Temp Blob";
+    begin
+        FindLastAttempt(Transmission, TransmissionLog);
+        WriteTextBlob(Payload, ReadAttemptContent(TransmissionLog, 20));
+        InitXMLReader(Payload);
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//n1:TransmissionTypeCd', 'C');
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//n1:Form1099NECDetail/n1:CorrectedInd', '1');
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//n1:PrevSubmittedRecRecipientGrp/n1:UniqueRecordId',
+            StrSubstNo('%1|%2|%3', AcceptedDocHeader."IRIS Last Accepted Receipt ID", AcceptedDocHeader."IRIS Submission ID", AcceptedDocHeader."IRIS Record ID"));
+        Assert.AreEqual(TransmissionLog."Transmission Type"::C, TransmissionLog."Transmission Type", 'The retry must remain a correction.');
+        Assert.AreEqual(AcceptedTransmission."Original Receipt ID", Transmission."Original Receipt ID", 'A correction retry must preserve the original receipt.');
+        DocHeader.Get(AcceptedDocHeader.ID);
+        Assert.AreEqual(DocHeader.Status::Submitted, DocHeader.Status, 'The accepted nonzero retry must keep its document.');
+        Assert.IsTrue(DocHeader."IRIS Corrected", 'The accepted retry must complete its correction.');
+        Assert.IsFalse(DocHeader."IRIS Needs Correction", 'The accepted retry must clear its correction selection.');
+        Assert.IsFalse(DocHeader."IRIS Corrected to Zeros", 'The retry must not become a zero correction.');
+        Assert.AreEqual(OfflineReceiptID, DocHeader."IRIS Last Accepted Receipt ID", 'Only the accepted retry may replace the accepted document receipt.');
+        Assert.RecordCount(TransmissionLog, 3);
+        Assert.AreEqual(6, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'Recovery must not send anything before the single explicit correction retry.');
+    end;
+
+    local procedure VerifyRecoveryDocument(DocHeader: Record "IRS 1099 Form Doc. Header"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header")
+    begin
+        DocHeader.Get(DocHeader.ID);
+        Assert.AreEqual(AcceptedDocHeader.Status, DocHeader.Status, 'The previous document state must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Transmission Document ID", DocHeader."IRIS Transmission Document ID", 'The document must remain in its original transmission.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Submission Status", DocHeader."IRIS Submission Status", 'An unreceived correction is not a new accepted submission.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Submission ID", DocHeader."IRIS Submission ID", 'The accepted submission identifier must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Record ID", DocHeader."IRIS Record ID", 'The accepted record identifier must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Last Receipt ID", DocHeader."IRIS Last Receipt ID", 'The prior document receipt must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Last Accepted Receipt ID", DocHeader."IRIS Last Accepted Receipt ID", 'The accepted filing reference must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Needs Correction", DocHeader."IRIS Needs Correction", 'The correction must remain selected until actually accepted.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Updated Not Sent", DocHeader."IRIS Updated Not Sent", 'The previous unsent-edit flag must be preserved.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Corrected", DocHeader."IRIS Corrected", 'Recovery must not complete the correction.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Corrected to Zeros", DocHeader."IRIS Corrected to Zeros", 'Recovery must not zero the accepted filing.');
+    end;
+
+    local procedure VerifyRecoveryFilingActions(Transmission: Record "Transmission IRIS")
+    var
+        TransmissionPage: TestPage "Transmission IRIS";
+    begin
+        TransmissionPage.OpenEdit();
+        TransmissionPage.GoToRecord(Transmission);
+        Assert.IsFalse(TransmissionPage.SendOriginal.Visible(), 'The accepted filing must not offer a duplicate original.');
+        Assert.IsFalse(TransmissionPage.SendReplacement.Visible(), 'An accepted original must not be offered as a replacement.');
+        Assert.IsTrue(TransmissionPage.SendCorrection.Visible(), 'The accepted filing must remain correctable.');
+        TransmissionPage.Close();
+    end;
+
+    local procedure VerifyRecoveryPreviousState(TransmissionLog: Record "Transmission Log IRIS"; AcceptedTransmission: Record "Transmission IRIS"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        StoredTransmissionLog: Record "Transmission Log IRIS";
+        TransmissionLogLine: Record "Transmission Log Line IRIS";
+    begin
+        StoredTransmissionLog.Get(TransmissionLog."Line ID");
+        Assert.AreEqual(TransmissionLog.SystemId, StoredTransmissionLog.SystemId, 'Recovery must preserve the uncertain attempt in history.');
+        Assert.AreEqual(TransmissionLog."Unique Transmission ID", StoredTransmissionLog."Unique Transmission ID", 'The uncertain UTID must remain auditable.');
+        Assert.AreEqual('', StoredTransmissionLog."Receipt ID", 'Independent non-delivery confirmation must not fabricate a receipt.');
+        Assert.AreEqual(StoredTransmissionLog."Transmission Type"::C, StoredTransmissionLog."Transmission Type", 'The uncertain history must remain a correction.');
+        Assert.IsTrue(StoredTransmissionLog."Previous State Recorded", 'The real send must save its previous filing state.');
+        Assert.AreEqual(AcceptedTransmission."Receipt ID", StoredTransmissionLog."Previous Receipt ID", 'History must retain the previous accepted receipt.');
+        Assert.AreEqual(AcceptedTransmission."Original Receipt ID", StoredTransmissionLog."Previous Original Receipt ID", 'History must retain the original accepted receipt.');
+        Assert.AreEqual(AcceptedTransmission."Last Type", StoredTransmissionLog."Previous Transmission Type", 'History must retain the previous filing type.');
+        Assert.AreEqual(AcceptedTransmission.Status, StoredTransmissionLog."Previous Transmission Status", 'History must retain the previous accepted status.');
+        Assert.AreEqual(AcceptedTransmission."Receipt ID Assigned Manually", StoredTransmissionLog."Previous Receipt Was Manual", 'History must retain the previous receipt provenance.');
+        TransmissionLogLine.SetRange("Transmission Log ID", StoredTransmissionLog."Line ID");
+        Assert.RecordCount(TransmissionLogLine, 1);
+        TransmissionLogLine.FindFirst();
+        Assert.AreEqual(AcceptedDocHeader.ID, TransmissionLogLine."IRS 1099 Form Document ID", 'History must retain the correction document membership.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Submission ID", TransmissionLogLine."Submission ID", 'History must retain the accepted submission identifier.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Record ID", TransmissionLogLine."Record ID", 'History must retain the accepted record identifier.');
+        Assert.AreEqual(AcceptedDocHeader.Status, TransmissionLogLine."Previous Document Status", 'History must retain the previous document status.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Last Receipt ID", TransmissionLogLine."Previous Receipt ID", 'History must retain the previous document receipt.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Needs Correction", TransmissionLogLine."Previous Needs Correction", 'History must retain the prior correction selection.');
+        Assert.AreEqual(AcceptedDocHeader."IRIS Updated Not Sent", TransmissionLogLine."Previous Updated Not Sent", 'History must retain the previous unsent-edit flag.');
+    end;
+
+    local procedure VerifyRestoredRecoveryCorrection(Transmission: Record "Transmission IRIS"; DocHeader: Record "IRS 1099 Form Doc. Header"; AcceptedTransmission: Record "Transmission IRIS"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header"; TransmissionLog: Record "Transmission Log IRIS")
+    begin
+        Assert.AreEqual(AcceptedTransmission.Status, Transmission.Status, 'Independent IRS confirmation must restore the previous accepted status.');
+        Assert.AreEqual(AcceptedTransmission."Last Type", Transmission."Last Type", 'The saved filing type must be restored.');
+        Assert.AreEqual(AcceptedTransmission."Original Receipt ID", Transmission."Original Receipt ID", 'The saved original receipt must be preserved.');
+        Assert.AreEqual(AcceptedTransmission."Receipt ID Assigned Manually", Transmission."Receipt ID Assigned Manually", 'Restoration must not invent a manual receipt.');
+        Assert.IsTrue(CorrectionConfirmationQuestion.Contains(TransmissionLog."Unique Transmission ID"), 'Independent confirmation must identify the exact uncertain UTID.');
+        Assert.IsTrue(CorrectionConfirmationQuestion.Contains('independently confirmed'), 'The question must require independent IRS authority.');
+        Assert.IsTrue(CorrectionConfirmationQuestion.Contains('was not received and will not be processed'), 'The question must cover both non-receipt and no future processing.');
+        VerifyRecoveryDocument(DocHeader, AcceptedDocHeader);
+        VerifyRecoveryPreviousState(TransmissionLog, AcceptedTransmission, AcceptedDocHeader);
+        Assert.AreEqual(4, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'Restoring state must not submit another return.');
+    end;
+
+    local procedure VerifyUnconfirmedRecoveryCorrection(Transmission: Record "Transmission IRIS"; DocHeader: Record "IRS 1099 Form Doc. Header"; AcceptedTransmission: Record "Transmission IRIS"; AcceptedDocHeader: Record "IRS 1099 Form Doc. Header"; TransmissionLog: Record "Transmission Log IRIS"; ExpectedStatus: Enum "Transmission Status IRIS")
+    var
+        StoredTransmissionLog: Record "Transmission Log IRIS";
+    begin
+        Transmission.Get(Transmission."Document ID");
+        Assert.AreEqual('', Transmission."Receipt ID", 'A lookup without independent confirmation must not restore the accepted receipt.');
+        Assert.AreEqual(ExpectedStatus, Transmission.Status, 'The correction must remain unresolved without independent IRS confirmation.');
+        Assert.AreEqual(Transmission."Last Type"::C, Transmission."Last Type", 'The uncertain attempt must remain a correction.');
+        Assert.AreEqual(AcceptedTransmission."Original Receipt ID", Transmission."Original Receipt ID", 'Uncertainty must preserve the original receipt reference.');
+        Assert.IsFalse(Transmission."Receipt ID Assigned Manually", 'A failed or unknown lookup must not fabricate a manual receipt.');
+        VerifyRecoveryDocument(DocHeader, AcceptedDocHeader);
+        VerifyRecoveryPreviousState(TransmissionLog, AcceptedTransmission, AcceptedDocHeader);
+        StoredTransmissionLog.SetRange("Transmission Document ID", Transmission."Document ID");
+        Assert.RecordCount(StoredTransmissionLog, 2);
+        Assert.AreEqual(4, OfflineRequestPaths.Count() - OfflineTokenProbeCount, 'The status action must not submit or retry a filing.');
+    end;
+
+    local procedure VerifyPreservedWarningTransmission()
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsTrue(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningCancelledTransmissionErr);
+        Assert.AreEqual(ReplacedTransmission.Status, Transmission.Status, WarningCancelledTransmissionErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 1);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningCancelledTransmissionErr);
+    end;
+
+    local procedure VerifyReplacedWarningTransmission()
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsFalse(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningPreviousTransmissionErr);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreNotEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        Transmission.Get(DocHeader."IRIS Transmission Document ID");
+        Assert.AreEqual(ReplacedTransmission."Period No.", Transmission."Period No.", WarningReplacementLinkErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 1);
+    end;
+
+    local procedure VerifyUnreportedAmountWarningBoxes()
+    begin
+        Assert.IsSubstring(WarningQuestion, 'NEC-EXTRA');
+        Assert.IsFalse(WarningQuestion.Contains('NEC-01'), WarningUnexpectedBoxErr);
+        Assert.IsSubstring(WarningQuestion, 'NEC-ZERO');
+        Assert.IsSubstring(WarningQuestion, 'NEC-EXCLUDED');
+        Assert.IsSubstring(WarningQuestion, 'NEC-UNUSED');
+    end;
+
+    local procedure VerifyUnreportedAmountsBeforeWrites()
+    begin
+        Assert.IsTrue(WarningOldTransmissionPresent, WarningBeforeTransmissionWritesErr);
+        Assert.AreEqual(1, WarningTransmissionCount, WarningBeforeInsertErr);
+        Assert.AreEqual(ReplacedTransmission."Document ID", WarningDocumentTransmissionID, WarningBeforeDocumentWritesErr);
+    end;
+
+    local procedure VerifyWarningDocumentSelection(UnselectedDocHeader: Record "IRS 1099 Form Doc. Header")
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Assert.IsTrue(Transmission.GetBySystemId(ReplacedTransmission.SystemId), WarningFacadeCreateErr);
+        Transmission.SetRange("Period No.", ReplacedTransmission."Period No.");
+        Assert.RecordCount(Transmission, 2);
+        DocHeader.Get(ReplacedDocHeader.ID);
+        Assert.AreNotEqual(ReplacedTransmission."Document ID", DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        Assert.AreNotEqual(0, DocHeader."IRIS Transmission Document ID", WarningReplacementLinkErr);
+        UnselectedDocHeader.Get(UnselectedDocHeader.ID);
+        Assert.AreEqual(0, UnselectedDocHeader."IRIS Transmission Document ID", WarningUnselectedDocumentErr);
+    end;
+
     local procedure WriteTextBlob(var Payload: Codeunit "Temp Blob"; Content: Text)
     var
         Output: OutStream;
@@ -6121,6 +6815,47 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         end;
         // Never allow any intercepted request, including unexpected destinations, onto the network.
         exit(false);
+    end;
+
+    [RequestPageHandler]
+    procedure CreateWarningTransmissionRequestPageHandler(var CreateTransmissionIRIS: TestRequestPage "Create Transmission IRIS")
+    begin
+        CreateTransmissionIRIS.PeriodNoField.SetValue(ReplacedTransmission."Period No.");
+        CreateTransmissionIRIS.OK().Invoke();
+    end;
+
+    [ConfirmHandler]
+    procedure ReplyToUnreportedAmountsWarning(Question: Text[1024]; var Reply: Boolean)
+    var
+        Transmission: Record "Transmission IRIS";
+        DocHeader: Record "IRS 1099 Form Doc. Header";
+    begin
+        Reply := true;
+        if not Question.Contains(UnreportedWarningTextLbl) then
+            exit;
+
+        WarningQuestion := Question;
+        WarningOldTransmissionPresent := Transmission.GetBySystemId(ReplacedTransmission.SystemId);
+        WarningTransmissionCount := Transmission.Count();
+        DocHeader.Get(ReplacedDocHeader.ID);
+        WarningDocumentTransmissionID := DocHeader."IRIS Transmission Document ID";
+        Reply := WarningReply;
+        if WarningChangeLineAmount then
+            SetDocLineAmount(DocHeader, 'NEC-EXTRA', 0, 0);
+    end;
+
+    [ConfirmHandler]
+    procedure ReplyToCorrectionConfirmation(Question: Text[1024]; var Reply: Boolean)
+    var
+        TransmissionLog: Record "Transmission Log IRIS";
+    begin
+        CorrectionConfirmationQuestion := Question;
+        Reply := CorrectionConfirmationReply;
+        if CorrectionLogToChangeDuringConfirmationID = 0 then
+            exit;
+        TransmissionLog.Get(CorrectionLogToChangeDuringConfirmationID);
+        TransmissionLog."Transmission Status Text" := 'Processing';
+        TransmissionLog.Modify();
     end;
 
     [ConfirmHandler]
@@ -6287,6 +7022,15 @@ codeunit 148022 "IRS 1099 IRIS Tests"
         DocHeader."IRIS Last Receipt ID" := 'NEW-RECEIPT';
         DocHeader.Modify();
         Reply := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Process Trans. IRIS Events", OnAddReleasedFormDocsToTransmissionOnBeforeIRS1099FormDocHeaderFindSet, '', false, false)]
+    local procedure FilterTransmissionDocuments(var IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header"; var Transmission: Record "Transmission IRIS")
+    begin
+        if TransmissionDocumentFilterID <> 0 then begin
+            Transmission.Get(Transmission."Document ID");
+            IRS1099FormDocHeader.SetRange(ID, TransmissionDocumentFilterID);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Transmission Log IRIS", OnBeforeDeleteEvent, '', false, false)]

@@ -31,7 +31,7 @@ codeunit 20506 "Subc. Notification Mgmt."
         if (MissingComponentCount = 0) and (OrphanedLineCount = 0) then
             exit;
 
-        ComponentSynchronizationNotification.Id := '{D7794971-B762-44F0-9915-8C30C9760125}';
+        ComponentSynchronizationNotification.Id := CreateGuid();
         ComponentSynchronizationNotification.Scope := NotificationScope::LocalScope;
         ComponentSynchronizationNotification.Message :=
             StrSubstNo(ComponentSynchronizationMsg, PurchaseDocumentNo, MissingComponentCount, OrphanedLineCount);

@@ -113,7 +113,11 @@ Native storage fields and the NST contract are unchanged.
   unlocking require the corresponding platform update. Content updates preserve
   the lock unless explicitly changed. Internal manual updates preserve expected
   SystemId and SystemRowVersion checks.
-- XML export is manual-only; import creates new manual identities atomically.
+- XML export is manual-only; XML and Markdown imports create new inactive manual
+  identities atomically. Markdown YAML frontmatter supplies `name` and `description`;
+  the remaining body supplies instructions. Missing metadata prompts for a single
+  file; batch imports use the filename without its extension for a missing name and
+  leave missing descriptions blank.
   The instruction element is `Content`. The retired `SkillText` element is rejected;
   this is an intentional breaking change to the unreleased format, with no alias.
   Platform NAVDATA omission does not sanitize history or establish BACPAC/SaaS

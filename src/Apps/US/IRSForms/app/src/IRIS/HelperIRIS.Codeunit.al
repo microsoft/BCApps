@@ -616,6 +616,7 @@ codeunit 10035 "Helper IRIS"
         CountryRegion: Record "Country/Region";
     begin
         // return foreign only when the ISO code is set and it is not US
+        CountryRegion.SetLoadFields("ISO Code");
         if CountryRegion.Get(CountryRegionCode) then
             if (CountryRegion."ISO Code" <> '') and (CountryRegion."ISO Code" <> 'US') then
                 exit(true);
@@ -1113,6 +1114,7 @@ codeunit 10035 "Helper IRIS"
     var
         VendorBankAccount: Record "Vendor Bank Account";
     begin
+        VendorBankAccount.SetLoadFields(IBAN, "Bank Account No.");
         if Vendor."Preferred Bank Account Code" <> '' then
             if VendorBankAccount.Get(Vendor."No.", Vendor."Preferred Bank Account Code") then
                 BankAccountNo := VendorBankAccount.GetBankAccountNo();

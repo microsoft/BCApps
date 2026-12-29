@@ -34,6 +34,7 @@ page 31137 "EET Simple Registration CZL"
                 Caption = 'General';
                 field("Business Premises Code"; Rec."Business Premises Code")
                 {
+                    Editable = true;
                     ShowMandatory = true;
 
                     trigger OnLookup(var Text: Text): Boolean
@@ -48,6 +49,7 @@ page 31137 "EET Simple Registration CZL"
                 }
                 field("Cash Register Code"; Rec."Cash Register Code")
                 {
+                    Editable = true;
                     ShowMandatory = true;
 
                     trigger OnLookup(var Text: Text): Boolean
@@ -62,6 +64,7 @@ page 31137 "EET Simple Registration CZL"
                 }
                 field("Document No."; Rec."Document No.")
                 {
+                    Editable = true;
                 }
                 field(Description; Rec.Description)
                 {

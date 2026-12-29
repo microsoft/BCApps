@@ -64,16 +64,27 @@ codeunit 148307 "Expense Test Handler API"
 
     /// <summary>
     /// Returns the corporate card of the expense user that ends in the given digits, creating it on the CSV provider when needed.
-    /// When lastFourDigits is blank, a card with unused digits is created.
+    /// When lastFourDigits is blank, unused digits are generated. Use EnsureCorporateCardV2 for provider-configured suffix lengths.
     /// Example: curl.exe -X POST ".../ExpenseTestHandler_EnsureCorporateCard?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\"}"
     /// </summary>
-    /// <returns>JSON with cardId, lastFourDigits and providerCode.</returns>
+    /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
     [ServiceEnabled]
     procedure EnsureCorporateCard(expenseUserId: Guid; lastFourDigits: Text[4]): Text
+    begin
+        exit(EnsureCorporateCardV2(expenseUserId, lastFourDigits));
+    end;
+
+    /// <summary>
+    /// Returns or creates the expense user's CSV corporate card using the provider-configured identification length.
+    /// When identificationDigits is blank, unused digits are generated.
+    /// </summary>
+    /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
+    [ServiceEnabled]
+    procedure EnsureCorporateCardV2(expenseUserId: Guid; identificationDigits: Text): Text
     var
         CorpCard: Record "EA Corp Card";
     begin
-        FindOrCreateCorporateCard(expenseUserId, lastFourDigits, CorpCard);
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
         exit(GetCorporateCardJson(CorpCard));
     end;
 
@@ -81,6 +92,7 @@ codeunit 148307 "Expense Test Handler API"
     /// Imports one corporate card transaction through the CSV provider for the expense user's card. Post-import processing
     /// then links a matching existing expense or creates a draft card expense, as in production.
     /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// Use CreateCorporateCardTransactionV2 for provider-configured suffix lengths.
     /// Example: curl.exe -X POST ".../ExpenseTestHandler_CreateCorporateCardTransaction?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\", \"transactionDate\": \"2026-06-02\", \"amount\": 42.5, \"currencyCode\": \"\", \"merchantName\": \"Contoso Coffee\", \"mcc\": \"5812\", \"providerTransactionId\": \"\"}"
     /// </summary>
     /// <returns>
@@ -89,6 +101,21 @@ codeunit 148307 "Expense Test Handler API"
     /// </returns>
     [ServiceEnabled]
     procedure CreateCorporateCardTransaction(expenseUserId: Guid; lastFourDigits: Text[4]; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
+    begin
+        exit(CreateCorporateCardTransactionV2(expenseUserId, lastFourDigits, transactionDate, amount, currencyCode, merchantName, mcc, providerTransactionId));
+    end;
+
+    /// <summary>
+    /// Imports a CSV corporate card transaction using the provider-configured identification length.
+    /// Post-import processing links a matching expense or creates a draft, as in production.
+    /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// </summary>
+    /// <returns>
+    /// JSON with transactionEntryNo, providerTransactionId, status, matchType, cardId, identificationDigits,
+    /// legacy lastFourDigits, expenseNo, expenseId and exceptionMessage.
+    /// </returns>
+    [ServiceEnabled]
+    procedure CreateCorporateCardTransactionV2(expenseUserId: Guid; identificationDigits: Text; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
     var
         CorpCard: Record "EA Corp Card";
         CorpCardTrans: Record "EA Corp Card Trans";
@@ -96,7 +123,7 @@ codeunit 148307 "Expense Test Handler API"
         ProviderTransId: Code[100];
     begin
         CorpCardTestLib.EnsureCorpCardSetupForE2E();
-        FindOrCreateCorporateCard(expenseUserId, lastFourDigits, CorpCard);
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
 
         ProviderTransId := CopyStr(UpperCase(providerTransactionId), 1, MaxStrLen(ProviderTransId));
         if ProviderTransId = '' then
@@ -107,7 +134,7 @@ codeunit 148307 "Expense Test Handler API"
             currencyCode := GetLocalCurrencyCode();
 
         CorpCardTestLib.ImportCsvTransaction(
-            ProviderTransId, CorpCard.GetLastFourDigits(), transactionDate, amount, currencyCode, merchantName, mcc);
+            ProviderTransId, CorpCard.GetIdentificationDigits(), transactionDate, amount, currencyCode, merchantName, mcc);
 
         CorpCardTrans.SetRange("Provider Code", CorpCard."Provider Code");
         CorpCardTrans.SetRange("Provider Trans Id", ProviderTransId);
@@ -147,28 +174,30 @@ codeunit 148307 "Expense Test Handler API"
         exit('Expense reopened');
     end;
 
-    local procedure FindOrCreateCorporateCard(ExpenseUserId: Guid; LastFourDigits: Text[4]; var CorpCard: Record "EA Corp Card")
+    local procedure FindOrCreateCorporateCard(ExpenseUserId: Guid; CardSuffix: Text; var CorpCard: Record "EA Corp Card")
     var
+        CorpCardProvider: Record "EA Corp Card Provider";
         ExpenseUser: Record "Expense User";
         CorpCardTestLib: Codeunit EACorpCardTestLib;
         ProviderCode: Code[20];
     begin
         CorpCardTestLib.EnsureCorpCardSetupForE2E();
         ProviderCode := CorpCardTestLib.GetCsvProviderCode();
+        CorpCardProvider.Get(ProviderCode);
         if not ExpenseUser.GetBySystemId(ExpenseUserId) then
             Error(ExpenseUserNotFoundErr, ExpenseUserId);
 
-        if LastFourDigits = '' then
-            LastFourDigits := GetUnusedLastFourDigits(ProviderCode)
+        if CardSuffix = '' then
+            CardSuffix := GetUnusedCardDigits(ProviderCode)
         else
-            if (StrLen(LastFourDigits) <> 4) or (DelChr(LastFourDigits, '=', '0123456789') <> '') then
-                Error(InvalidLastFourDigitsErr, LastFourDigits);
+            if not CorpCardProvider.IsValidCardSuffix(CardSuffix) then
+                Error(InvalidCardDigitsErr, CorpCardProvider.GetIdentificationLength());
 
         CorpCard.SetRange("Provider Code", ProviderCode);
-        CorpCard.SetFilter("Masked Card No.", '%1', '*' + LastFourDigits);
+        CorpCard.SetFilter("Masked Card No.", '%1', '*' + CardSuffix);
         if CorpCard.FindFirst() then begin
             if CorpCard."Expense User No." <> ExpenseUser."No." then
-                Error(CardDigitsUsedByOtherUserErr, LastFourDigits, CorpCard."Expense User No.");
+                Error(CardDigitsUsedByOtherUserErr, CardSuffix, CorpCard."Expense User No.");
             if CorpCard.Blocked then begin
                 CorpCard.Blocked := false;
                 CorpCard.Modify(true);
@@ -177,25 +206,34 @@ codeunit 148307 "Expense Test Handler API"
         end;
 
         CorpCard.Init();
-        CorpCard."Card Id" := CopyStr('E2E-' + ExpenseUser."No." + '-' + LastFourDigits, 1, MaxStrLen(CorpCard."Card Id"));
+        CorpCard."Card Id" := CopyStr('E2E-' + ExpenseUser."No." + '-' + CardSuffix, 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := ProviderCode;
         CorpCard."Expense User No." := ExpenseUser."No.";
-        CorpCard."Masked Card No." := CopyStr('****' + LastFourDigits, 1, MaxStrLen(CorpCard."Masked Card No."));
+        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, MaxStrLen(CorpCard."Masked Card No.")));
         CorpCard.Insert(true);
     end;
 
-    local procedure GetUnusedLastFourDigits(ProviderCode: Code[20]): Text[4]
+    local procedure GetUnusedCardDigits(ProviderCode: Code[20]): Text[6]
     var
         CorpCard: Record "EA Corp Card";
-        LastFourDigits: Text[4];
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CardSuffix: Text[6];
+        DigitCount: Integer;
+        MinimumValue: Integer;
+        DigitNo: Integer;
         Attempt: Integer;
     begin
+        CorpCardProvider.Get(ProviderCode);
+        DigitCount := CorpCardProvider.GetIdentificationLength();
+        MinimumValue := 1;
+        for DigitNo := 1 to DigitCount - 1 do
+            MinimumValue *= 10;
         CorpCard.SetRange("Provider Code", ProviderCode);
         for Attempt := 1 to 100 do begin
-            LastFourDigits := CopyStr(Format(1000 + Random(8999)), 1, 4);
-            CorpCard.SetFilter("Masked Card No.", '%1', '*' + LastFourDigits);
+            CardSuffix := CopyStr(Format(MinimumValue + Random(9 * MinimumValue - 1), 0, 9), 1, MaxStrLen(CardSuffix));
+            CorpCard.SetFilter("Masked Card No.", '%1', '*' + CardSuffix);
             if CorpCard.IsEmpty() then
-                exit(LastFourDigits);
+                exit(CardSuffix);
         end;
         Error(NoUnusedCardDigitsErr);
     end;
@@ -214,6 +252,7 @@ codeunit 148307 "Expense Test Handler API"
     begin
         CardJson.Add('cardId', CorpCard."Card Id");
         CardJson.Add('lastFourDigits', CorpCard.GetLastFourDigits());
+        CardJson.Add('identificationDigits', CorpCard.GetIdentificationDigits());
         CardJson.Add('providerCode', CorpCard."Provider Code");
         CardJson.WriteTo(Result);
     end;
@@ -240,6 +279,7 @@ codeunit 148307 "Expense Test Handler API"
         TransactionJson.Add('matchType', Format(CorpCardTrans."Match Type"));
         TransactionJson.Add('cardId', CorpCardTrans."Card Id");
         TransactionJson.Add('lastFourDigits', CorpCardTrans."Card Last 4");
+        TransactionJson.Add('identificationDigits', CorpCardTrans.GetIdentificationDigits());
         TransactionJson.Add('expenseNo', CorpCardTrans."Expense No.");
         TransactionJson.Add('expenseId', ExpenseId);
         TransactionJson.Add('exceptionMessage', ExceptionMessage);
@@ -249,6 +289,7 @@ codeunit 148307 "Expense Test Handler API"
     /// <summary>
     /// Explicitly provisions and enables Expense Agent setup for E2E tests, and returns the identity
     /// that the Expense Agent service must use to call Business Central.
+    /// The defaults are the ones the setup wizard applies; country VAT rates are optional and are not seeded here.
     /// Example: curl.exe -X POST "http://localhost:7047/Navision_NAV/ODataV4/ExpenseTestHandler_Configure?company=4d77b30a-3dc5-f011-9c12-7ced8d9e45e7" -u username:password -H "Content-Type: application/json" -H "Accept: application/json" -d "{}"
     /// </summary>
     /// <returns>
@@ -258,7 +299,6 @@ codeunit 148307 "Expense Test Handler API"
     [ServiceEnabled]
     procedure Configure(): Text
     var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
         CreateExpenseAgentSetup: Codeunit "Create Expense Agent Setup";
         CreateExpenseGLAccount: Codeunit "Create Expense GL Account";
         LibraryExpense: Codeunit "Library - Expense";
@@ -269,8 +309,7 @@ codeunit 148307 "Expense Test Handler API"
         if not ExpenseAgentSetupIsComplete() then begin
             CreateExpenseAgentSetup.Run();
             CreateExpenseGLAccount.Run();
-            ExpenseAgentSetup.Get();
-            ExpenseAgentSetup.CreateDefaultSettings();
+            ApplyWizardDefaults();
             LibraryExpense.EnsureExpenseAgentEnabled();
         end;
         // Outside the setup block, so databases set up before the Entra application was enabled here get it too.
@@ -281,6 +320,52 @@ codeunit 148307 "Expense Test Handler API"
         Response.Add('serviceIdentity', ServiceIdentity);
         Response.WriteTo(ResponseText);
         exit(ResponseText);
+    end;
+
+    /// <summary>
+    /// Applies all default settings, as the "Apply default settings" action on the Expense Management Setup page does.
+    /// This includes the country VAT rates, which Configure does not seed. Errors are not handled, so the caller
+    /// receives the original error.
+    /// Example: curl.exe -X POST "http://localhost:7047/Navision_NAV/ODataV4/ExpenseTestHandler_ApplyDefaultSettings?company=4d77b30a-3dc5-f011-9c12-7ced8d9e45e7" -u username:password -H "Content-Type: application/json" -H "Accept: application/json" -d "{}"
+    /// </summary>
+    /// <returns>A JSON object with the completion status and whether the country VAT rates are applied (vatRatesApplied).</returns>
+    [ServiceEnabled]
+    procedure ApplyDefaultSettings(): Text
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.CreateDefaultSettings();
+
+        ExpenseAgentSetup.Get();
+        Response.Add('status', 'Apply default settings completed');
+        Response.Add('vatRatesApplied', ExpenseAgentSetup."VAT Rates Applied");
+        Response.WriteTo(ResponseText);
+        exit(ResponseText);
+    end;
+
+    local procedure ApplyWizardDefaults()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // Same defaults and order as the setup wizard; defaults that are already applied are kept, as the wizard locks them.
+        ExpenseAgentSetup.Get();
+        if not ExpenseAgentSetup."No. Series Applied" then
+            ExpenseAgentSetup.CreateNoSeriesDefaults()
+        else
+            ExpenseAgentSetup.EnsureExpenseVendorNoSeries();
+        if not ExpenseAgentSetup."Payment Methods Applied" then
+            ExpenseAgentSetup.CreatePaymentMethodsDefaults();
+        if not ExpenseAgentSetup."Posting Groups Applied" then
+            ExpenseAgentSetup.CreatePostingGroupsDefaults();
+        if not ExpenseAgentSetup."Exp. Categories Applied" then
+            ExpenseAgentSetup.CreateExpenseCategoriesDefaults();
+        if not ExpenseAgentSetup."Exp. Locations Applied" then
+            ExpenseAgentSetup.CreateExpenseLocationsDefaults();
+        if not ExpenseAgentSetup."Management Rules Applied" then
+            ExpenseAgentSetup.CreateManagementRulesDefaults();
     end;
 
     /// <summary>
@@ -383,8 +468,7 @@ codeunit 148307 "Expense Test Handler API"
             ExpenseAgentSetup."Posting Groups Applied" and
             ExpenseAgentSetup."Exp. Categories Applied" and
             ExpenseAgentSetup."Exp. Locations Applied" and
-            ExpenseAgentSetup."Management Rules Applied" and
-            ExpenseAgentSetup."VAT Rates Applied");
+            ExpenseAgentSetup."Management Rules Applied");
     end;
 
     /// <summary>
@@ -900,8 +984,8 @@ codeunit 148307 "Expense Test Handler API"
         CannotDeleteFixtureCallerErr: Label 'The current Business Central user cannot be deleted as part of an approver fixture.';
         FixtureIdentifierRequiredErr: Label 'The approver fixture must contain a non-empty %1 identifier.', Comment = '%1 = JSON property name';
         ExpenseUserNotFoundErr: Label 'The Expense User with SystemId %1 does not exist.', Comment = '%1 = Expense User SystemId';
-        InvalidLastFourDigitsErr: Label 'The last four card digits must be exactly four digits, but %1 was specified.', Comment = '%1 = specified digits';
-        CardDigitsUsedByOtherUserErr: Label 'A corporate card ending in %1 already belongs to Expense User %2.', Comment = '%1 = last four digits, %2 = Expense User No.';
-        NoUnusedCardDigitsErr: Label 'No unused last four card digits were found for the corporate card provider.';
+        InvalidCardDigitsErr: Label 'Card identification must contain exactly %1 digits.', Comment = '%1 = configured number of card identification digits';
+        CardDigitsUsedByOtherUserErr: Label 'A corporate card ending in %1 already belongs to Expense User %2.', Comment = '%1 = card identification digits, %2 = Expense User No.';
+        NoUnusedCardDigitsErr: Label 'No unused card identification digits were found for the corporate card provider.';
         CorporateCardTransactionNotImportedErr: Label 'The corporate card transaction %1 was not imported.', Comment = '%1 = provider transaction ID';
 }

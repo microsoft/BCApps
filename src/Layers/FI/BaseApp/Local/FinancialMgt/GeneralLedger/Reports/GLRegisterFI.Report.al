@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,9 @@ using Microsoft.Foundation.Company;
 
 report 13400 "G/L Register FI"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to FI Core app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Local/FinancialMgt/GeneralLedger/Reports/GLRegisterFI.rdlc';
     ApplicationArea = Basic, Suite;
@@ -159,4 +163,5 @@ report 13400 "G/L Register FI"
         TotalAmountCaptionLbl: Label 'Total Amount';
         CounterCaptionLbl: Label 'Entry Qty.';
 }
+#endif
 

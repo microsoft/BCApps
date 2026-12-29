@@ -161,8 +161,24 @@ codeunit 6983 "Create Expense Report"
         ExpenseReportLine.Modify();
 
         CopyAttachments(Expense, ExpenseReportLine);
+        UpdateDeclarationId(ExpenseReportLine);
 
         exit(ExpenseReportLine);
+    end;
+
+    local procedure UpdateDeclarationId(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        CopiedDeclarationId: Guid;
+    begin
+        if IsNullGuid(ExpenseReportLine."No Receipt Declaration ID") then
+            exit;
+        // Inserting the attachments updates the line, so it is read again.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        CopiedDeclarationId := ExpenseReportLine."No Receipt Declaration ID";
+        NoReceiptDeclarationMgt.UpdateLineDeclarationId(ExpenseReportLine);
+        if ExpenseReportLine."No Receipt Declaration ID" <> CopiedDeclarationId then
+            ExpenseReportLine.Modify();
     end;
 
     /// <summary>
@@ -204,6 +220,8 @@ codeunit 6983 "Create Expense Report"
         ExpenseReportLine.Validate("Billable to Customer", Expense."Billable to Customer");
         ExpenseReportLine.Validate("Starting Date and Time", Expense."Starting Date and Time");
         ExpenseReportLine.Validate("Ending Date and Time", Expense."Ending Date and Time");
+        ExpenseReportLine.Validate("Start Time Zone", Expense."Start Time Zone");
+        ExpenseReportLine.Validate("End Time Zone", Expense."End Time Zone");
         ExpenseReportLine.Validate(Mileage, Expense.Mileage);
         ExpenseReportLine.Validate("Round Trip", Expense."Round Trip");
         ExpenseReportLine.Validate("Vehicle Type", Expense."Vehicle Type");

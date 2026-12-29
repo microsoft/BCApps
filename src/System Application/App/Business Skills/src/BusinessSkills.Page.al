@@ -98,18 +98,24 @@ page 4160 "Business Skills"
                     CurrPage.Update(false);
                 end;
             }
-            action(Import)
+            fileuploadaction(Import)
             {
                 Caption = 'Import';
-                ToolTip = 'Import skills from an XML file. Imported skills are manual skills with new skill IDs.';
+                ToolTip = 'Import skills from XML or Markdown files. Imported skills are inactive manual skills with new skill IDs.';
                 Image = Import;
+                AllowMultipleFiles = true;
+                AllowedFileExtensions = '.xml', '.md';
 
-                trigger OnAction()
+                trigger OnAction(Files: List of [FileUpload])
                 var
                     BusinessSkillPort: Codeunit "Business Skill Port";
+                    SkillsCreated: Integer;
                 begin
-                    BusinessSkillPort.ImportSkills();
+                    SkillsCreated := BusinessSkillPort.ImportSkills(Files);
+                    Commit();
                     CurrPage.Update(false);
+                    if SkillsCreated > 0 then
+                        Message(ImportSummaryLbl, SkillsCreated);
                 end;
             }
             action(Export)
@@ -190,4 +196,5 @@ page 4160 "Business Skills"
 
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
 }

@@ -2,287 +2,344 @@
   {
     "codeunitId": 137070,
     "codeunitName": "SCM Avg. Cost Calc.",
-    "method": "JobConsumptionEntryFixAppliedToPurchaseSNTracking"
+    "method": "JobConsumptionEntryFixAppliedToPurchaseSNTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137287,
     "codeunitName": "SCM Inventory Costing II",
-    "method": "ItemChargeDistributionByLotNosPurchaseInvoice_RoundingPrecisionLCY"
+    "method": "ItemChargeDistributionByLotNosPurchaseInvoice_RoundingPrecisionLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137287,
     "codeunitName": "SCM Inventory Costing II",
-    "method": "ItemChargeDistributionBySerialNosPurchaseInvoice"
+    "method": "ItemChargeDistributionBySerialNosPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137287,
     "codeunitName": "SCM Inventory Costing II",
-    "method": "ItemChargeDistributionBySerialNosPurchaseOrder"
+    "method": "ItemChargeDistributionBySerialNosPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "CorrectionLinesUnavailableForPurchaseReturnOrder"
+    "method": "CorrectionLinesUnavailableForPurchaseReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "CorrectionLinesUnavailableForSalesOrder"
+    "method": "CorrectionLinesUnavailableForSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "TrackingForPurchRetOrdAfterUndoRetRcpt"
+    "method": "TrackingForPurchRetOrdAfterUndoRetRcpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoNegativePurchaseReceiptTrackedBySerialNumber"
+    "method": "UndoNegativePurchaseReceiptTrackedBySerialNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoPurchaseReceiptTrackedByLotNumber"
+    "method": "UndoPurchaseReceiptTrackedByLotNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoPurchaseReceiptTrackedBySerialNumber"
+    "method": "UndoPurchaseReceiptTrackedBySerialNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoPurchaseReceiptWithAppliedQuantity"
+    "method": "UndoPurchaseReceiptWithAppliedQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoPurchaseReceiptWithChargeAssignment"
+    "method": "UndoPurchaseReceiptWithChargeAssignment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoReturnShipmentOfNegativeQuantity"
+    "method": "UndoReturnShipmentOfNegativeQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoReturnShipmentTrackedBySerialNumber"
+    "method": "UndoReturnShipmentTrackedBySerialNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoReturnShipmentWithChargeAssignment"
+    "method": "UndoReturnShipmentWithChargeAssignment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoSalesShipmentTrackedBySerialNumber"
+    "method": "UndoSalesShipmentTrackedBySerialNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137288,
     "codeunitName": "SCM Inventory Costing III",
-    "method": "UndoSalesShipmentWithChargeAssignment"
+    "method": "UndoSalesShipmentWithChargeAssignment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137292,
     "codeunitName": "SCM Inventory Costing Orders",
-    "method": "ErrorUsingApplToItemEntry"
+    "method": "ErrorUsingApplToItemEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137292,
     "codeunitName": "SCM Inventory Costing Orders",
-    "method": "PurchaseReceiptErrorUsingLotNo"
+    "method": "PurchaseReceiptErrorUsingLotNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137292,
     "codeunitName": "SCM Inventory Costing Orders",
-    "method": "TransferLineWithShipmentDate"
+    "method": "TransferLineWithShipmentDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "FIFOAdjustingOptimisationForPurchaseOnceManySales"
+    "method": "FIFOAdjustingOptimisationForPurchaseOnceManySales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "SalePurchSale_Avg"
+    "method": "SalePurchSale_Avg",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "SalePurchSale_FIFO"
+    "method": "SalePurchSale_FIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_PurchReturnShptAnd2Sales_AvgFixedAppln"
+    "method": "Test_PurchReturnShptAnd2Sales_AvgFixedAppln",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_PurchReturnShptAnd2Sales_AvgNoAppln"
+    "method": "Test_PurchReturnShptAnd2Sales_AvgNoAppln",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_PurchReturnShptAnd2Sales_FIFO"
+    "method": "Test_PurchReturnShptAnd2Sales_FIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_UndoReturnReceiptAnd2Sales_AvgFixedAppln"
+    "method": "Test_UndoReturnReceiptAnd2Sales_AvgFixedAppln",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_UndoReturnReceiptAnd2Sales_AvgNoAppln"
+    "method": "Test_UndoReturnReceiptAnd2Sales_AvgNoAppln",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "Test_UndoReturnReceiptAnd2Sales_FIFO"
+    "method": "Test_UndoReturnReceiptAnd2Sales_FIFO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "TFS94483_ManyConsumptionsAppliedToOneInbound"
+    "method": "TFS94483_ManyConsumptionsAppliedToOneInbound",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "UpdateUnitCostSKUNotCalledWhenNotAdjustmentPosted"
+    "method": "UpdateUnitCostSKUNotCalledWhenNotAdjustmentPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133504,
     "codeunitName": "SCM Costing Performance",
-    "method": "VSTF268387"
+    "method": "VSTF268387",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137001,
     "codeunitName": "SCM Online Adjustment",
-    "method": "CheckPlanningLineWithItemDeletion"
+    "method": "CheckPlanningLineWithItemDeletion",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137002,
     "codeunitName": "SCM WIP Costing Addnl Currency",
-    "method": "WIPAddnlReportingCurrency"
+    "method": "WIPAddnlReportingCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137006,
     "codeunitName": "SCM PAC Output Consumption",
-    "method": "StdBackwardPostOutput"
+    "method": "StdBackwardPostOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137006,
     "codeunitName": "SCM PAC Output Consumption",
-    "method": "StdForwardPostOutput"
+    "method": "StdForwardPostOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137006,
     "codeunitName": "SCM PAC Output Consumption",
-    "method": "StdForwardTwoRoutingLinkCode"
+    "method": "StdForwardTwoRoutingLinkCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137006,
     "codeunitName": "SCM PAC Output Consumption",
-    "method": "StdManualPostConsumption"
+    "method": "StdManualPostConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137007,
     "codeunitName": "SCM Inventory Costing",
-    "method": "ComponentIsActiveBOMVersionInOrderPlanning"
+    "method": "ComponentIsActiveBOMVersionInOrderPlanning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137007,
     "codeunitName": "SCM Inventory Costing",
-    "method": "SetupTimeShouldNotBeCountedTwiceForRolledUpCapacityInCostShares"
+    "method": "SetupTimeShouldNotBeCountedTwiceForRolledUpCapacityInCostShares",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "AssemblyPost_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "AssemblyPost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "InvtDocReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "InvtDocReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "InvtDocShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "InvtDocShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "ItemJournalPost_DifferentLowLevelCodes"
+    "method": "ItemJournalPost_DifferentLowLevelCodes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "ItemJournalPost_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "ItemJournalPost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "PurchasePost_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "PurchasePost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "SalesPost_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "SalesPost_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "TransferReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "TransferReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "TransferShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "TransferShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "UndoPurchaseReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "UndoPurchaseReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "UndoReturnReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "UndoReturnReceipt_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "UndoReturnShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "UndoReturnShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137103,
     "codeunitName": "Cost Adjustment Parallel Run",
-    "method": "UndoSalesShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment"
+    "method": "UndoSalesShipment_OnlyProcessPostedItemsInAutomaticCostAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137124,
     "codeunitName": "Cost Adjust Action Msg. Tests",
-    "method": "SuboptimalAvgCostSettingsLoggedAfterCostAdjustmentIfMoreUnadjustedAvgCostEntryPtsExist"
+    "method": "SuboptimalAvgCostSettingsLoggedAfterCostAdjustmentIfMoreUnadjustedAvgCostEntryPtsExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "AverageCostCalculationWithAverageCostingMethod"
+    "method": "AverageCostCalculationWithAverageCostingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ProductionOrderPostingDoesNotPropagateACYToSourceCurrency"
+    "method": "ProductionOrderPostingDoesNotPropagateACYToSourceCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "AverageCostCalculationWithStandardCostingMethod"
+    "method": "AverageCostCalculationWithStandardCostingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
@@ -292,167 +349,200 @@
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "CheckFieldCaptionOnItemStatisticsMatrixPage"
+    "method": "CheckFieldCaptionOnItemStatisticsMatrixPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "CopyStandardCostWorksheetReportCostWithRoundingFactor"
+    "method": "CopyStandardCostWorksheetReportCostWithRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "CopyStandardCostWorksheetReportWithoutAdjustmentFactor"
+    "method": "CopyStandardCostWorksheetReportWithoutAdjustmentFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "GLEntryWithAdjustCostItemEntries"
+    "method": "GLEntryWithAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ImplementStandardCostChange"
+    "method": "ImplementStandardCostChange",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ImplementStandardCostChangeError"
+    "method": "ImplementStandardCostChangeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ItemLedgerEntryWithAdjustCostItemEntries"
+    "method": "ItemLedgerEntryWithAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ItemStatisticsAndItemTurnoverWithAdjustCostItemEntries"
+    "method": "ItemStatisticsAndItemTurnoverWithAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ItemStatisticsWithRoundingFactor1"
+    "method": "ItemStatisticsWithRoundingFactor1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ItemStatisticsWithRoundingFactor1000"
+    "method": "ItemStatisticsWithRoundingFactor1000",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "RollUpStandardCostAfterDelete"
+    "method": "RollUpStandardCostAfterDelete",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "StandardCostWorksheetAfterRollUp"
+    "method": "StandardCostWorksheetAfterRollUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "StandardCostWorksheetBeforeRollUp"
+    "method": "StandardCostWorksheetBeforeRollUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemPriceOnWorksheetWithSalesTypeAllCustomers"
+    "method": "SuggestItemPriceOnWorksheetWithSalesTypeAllCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCampaign"
+    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCustomer"
+    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCustomerPriceGroup"
+    "method": "SuggestItemPriceOnWorksheetWithSalesTypeCustomerPriceGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemStandardCostWithoutRoundingFactor"
+    "method": "SuggestItemStandardCostWithoutRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestItemStandardCostWithRoundingFactor"
+    "method": "SuggestItemStandardCostWithRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeAllCustomers"
+    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeAllCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCampaign"
+    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCustomer"
+    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCustomerPriceGroup"
+    "method": "SuggestSalesPriceOnWorksheetWithSalesTypeCustomerPriceGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestWorkAndMachineCenterStandardCostWithoutRoundingFactor"
+    "method": "SuggestWorkAndMachineCenterStandardCostWithoutRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "SuggestWorkAndMachineCenterStandardCostWithRoundingFactor"
+    "method": "SuggestWorkAndMachineCenterStandardCostWithRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "UpdateUnitCostInItemJournalAndAdjustCostItemEntries"
+    "method": "UpdateUnitCostInItemJournalAndAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "UpdateUnitCostReportWithAllLevelsAndTrueReservations"
+    "method": "UpdateUnitCostReportWithAllLevelsAndTrueReservations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "UpdateUnitCostReportWithOneLevelAndFalseReservations"
+    "method": "UpdateUnitCostReportWithOneLevelAndFalseReservations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137402,
     "codeunitName": "SCM Costing Batch",
-    "method": "ValueEntryWithAdjustCostItemEntries"
+    "method": "ValueEntryWithAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137603,
     "codeunitName": "SCM CETAF Costing Revaluation",
-    "method": "CostAppliedRevaluationExcludedFromAvgCostCalc"
+    "method": "CostAppliedRevaluationExcludedFromAvgCostCalc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137606,
     "codeunitName": "SCM CETAF Costing Reval. WIP",
-    "method": "TestProdAverageItemConsReserv"
+    "method": "TestProdAverageItemConsReserv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137612,
     "codeunitName": "SCM Costing Rollup Sev 2",
-    "method": "CalcSubcontractOrderForReleasedProdOrderWithNonBaseUOM"
+    "method": "CalcSubcontractOrderForReleasedProdOrderWithNonBaseUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137612,
     "codeunitName": "SCM Costing Rollup Sev 2",
-    "method": "VerifyCapacityLedgerEntryMustNotBeReversedWhenSubcontractingIsTrue"
+    "method": "VerifyCapacityLedgerEntryMustNotBeReversedWhenSubcontractingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137614,
@@ -467,57 +557,68 @@
   {
     "codeunitId": 137616,
     "codeunitName": "SCM Costing Rollup Sev 4",
-    "method": "DeletionOfItemAfterClosingFiscalYearPostNegativeFirstCostOnNegative"
+    "method": "DeletionOfItemAfterClosingFiscalYearPostNegativeFirstCostOnNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137616,
     "codeunitName": "SCM Costing Rollup Sev 4",
-    "method": "DeletionOfItemAfterClosingFiscalYearPostPositiveFirstCostOnNegative"
+    "method": "DeletionOfItemAfterClosingFiscalYearPostPositiveFirstCostOnNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137616,
     "codeunitName": "SCM Costing Rollup Sev 4",
-    "method": "PS45737"
+    "method": "PS45737",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137616,
     "codeunitName": "SCM Costing Rollup Sev 4",
-    "method": "PS49498"
+    "method": "PS49498",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137620,
     "codeunitName": "SCM Costing Bugs I",
-    "method": "VSTF239230"
+    "method": "VSTF239230",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137620,
     "codeunitName": "SCM Costing Bugs I",
-    "method": "VSTF330557_NonSpecificWorkCenter"
+    "method": "VSTF330557_NonSpecificWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137620,
     "codeunitName": "SCM Costing Bugs I",
-    "method": "VSTF330557_SpecificWorkCenter"
+    "method": "VSTF330557_SpecificWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137620,
     "codeunitName": "SCM Costing Bugs I",
-    "method": "VSTF330557_WorkCenterToMachineCenter"
+    "method": "VSTF330557_WorkCenterToMachineCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137621,
     "codeunitName": "SCM Costing Bugs II",
-    "method": "CheckConsumptionAfterPostingNegativeOutput"
+    "method": "CheckConsumptionAfterPostingNegativeOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137621,
     "codeunitName": "SCM Costing Bugs II",
-    "method": "StartAutomaticCostAdjustmentAfterNeverChangedToAlways"
+    "method": "StartAutomaticCostAdjustmentAfterNeverChangedToAlways",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137621,
     "codeunitName": "SCM Costing Bugs II",
-    "method": "TFS251070TFS256704"
+    "method": "TFS251070TFS256704",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137614,

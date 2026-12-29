@@ -251,12 +251,15 @@ codeunit 20508 "Subc. Price Management"
         if (ProdOrderRoutingLine.Type <> "Capacity Type"::"Work Center") then
             exit;
 
-        WorkCenter.Get(ProdOrderRoutingLine."No.");
-
-        if (WorkCenter."Subcontractor No." = '') and (ProdOrderRoutingLine."Vendor No. Subc. Price" = '') then
+        if ProdOrderRoutingLine."No." = '' then
             exit;
 
-        VendorNo := WorkCenter."Subcontractor No.";
+        WorkCenter.Get(ProdOrderRoutingLine."No.");
+
+        if (ProdOrderRoutingLine.GetEffectiveSubcontractorNo() = '') and (ProdOrderRoutingLine."Vendor No. Subc. Price" = '') then
+            exit;
+
+        VendorNo := ProdOrderRoutingLine.GetEffectiveSubcontractorNo();
         if ProdOrderRoutingLine."Vendor No. Subc. Price" <> '' then
             VendorNo := ProdOrderRoutingLine."Vendor No. Subc. Price";
 

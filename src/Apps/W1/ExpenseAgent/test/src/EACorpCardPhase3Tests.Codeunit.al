@@ -24,6 +24,69 @@ codeunit 148353 EACorpCardPhase3Tests
         IsInitialized: Boolean;
         PostedTransactionDeletionErr: Label 'cannot be deleted because it has been posted or is referenced by a posted expense report or bank account ledger entry.', Locked = true;
         LinkedTransactionDeletionErr: Label 'cannot be deleted because it is linked to an expense or expense report.', Locked = true;
+        NoCardsForProviderErr: Label 'Corporate cards are not set up for provider %1. Set up corporate cards for the relevant expense users before importing a statement. In a demo company, you can use Create sample scenario on Corporate Card Providers.', Comment = '%1 = provider code', Locked = true;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure XmlFileImportWithoutProviderCardsReportsMissingSetup()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardException: Record "EA Corp Card Exception";
+    begin
+        Initialize();
+        CorpCard.SetRange("Provider Code", CorpCardXmlProviderCodeTok);
+        CorpCard.DeleteAll(true);
+        CorpCard.SetRange("Provider Code", CorpCardCsvProviderCodeTok);
+        Assert.IsFalse(CorpCard.IsEmpty(), 'Cards for another provider must not satisfy XML provider setup.');
+
+        BindSubscription(EACorpCardTestLib);
+        asserterror EACorpCardTestLib.RunFileImport(CorpCardXmlProviderCodeTok);
+        UnbindSubscription(EACorpCardTestLib);
+
+        Assert.ExpectedError(StrSubstNo(NoCardsForProviderErr, CorpCardXmlProviderCodeTok));
+        CorpCardProvider.Get(CorpCardXmlProviderCodeTok);
+        CorpCardStatement.Get(CorpCardProvider."Last Statement Entry No.");
+        Assert.AreEqual(CorpCardStatement.Status::Failed, CorpCardStatement.Status, 'Missing card setup must fail the import.');
+        Assert.AreEqual(0, CorpCardStatement.Rejected, 'Missing card setup must be reported before rejecting individual rows.');
+        CorpCardException.SetRange("Statement Entry No.", CorpCardStatement."Statement Entry No.");
+        Assert.IsTrue(CorpCardException.IsEmpty(), 'Missing card setup must not create one exception per transaction.');
+        EACorpCardTestLib.AssertNoSourceFile(CorpCardStatement);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CsvImportWithoutCardsReturnsActionableSetupError()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardImportOrch: Codeunit "EA Corp Card Import Orch";
+        ImportErrorInfo: ErrorInfo;
+        ImportErrorText: Text;
+        HasStructuredErrorInfo: Boolean;
+    begin
+        Initialize();
+        CorpCard.DeleteAll(true);
+        CorpCardProvider.Get(CorpCardCsvProviderCodeTok);
+
+        BindSubscription(EACorpCardTestLib);
+        Assert.IsFalse(
+            CorpCardImportOrch.RunProvider(CorpCardProvider, false, ImportErrorText, ImportErrorInfo, HasStructuredErrorInfo),
+            'A provider without corporate cards must return a failed import outcome.');
+        UnbindSubscription(EACorpCardTestLib);
+
+        Assert.IsTrue(HasStructuredErrorInfo, 'Missing card setup must retain structured recovery information.');
+        Assert.AreEqual(StrSubstNo(NoCardsForProviderErr, CorpCardCsvProviderCodeTok), ImportErrorText, 'The error must identify the provider that needs corporate cards.');
+        Assert.AreEqual(ImportErrorText, ImportErrorInfo.Message, 'The structured error must retain the setup message.');
+        Assert.AreEqual(0, ImportErrorInfo.PageNo, 'Missing card setup must provide instructions without opening the corporate card list.');
+        CorpCardProvider.Get(CorpCardCsvProviderCodeTok);
+        CorpCardStatement.Get(CorpCardProvider."Last Statement Entry No.");
+        Assert.AreEqual(CorpCardStatement.Status::Failed, CorpCardStatement.Status, 'The statement must retain a failed import outcome.');
+        Assert.AreEqual(0, CorpCardStatement.Rejected, 'Missing card setup must not count as rejected transaction rows.');
+        EACorpCardTestLib.AssertNoSourceFile(CorpCardStatement);
+    end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
@@ -235,14 +298,19 @@ codeunit 148353 EACorpCardPhase3Tests
     procedure MappedImportWithDuplicatesAndRejectedRowsStillSucceeds()
     var
         CorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardException: Record "EA Corp Card Exception";
     begin
         // [SCENARIO] A repeated mapped import containing a duplicate and a rejected row still succeeds.
         // [GIVEN] Mapped input with one known-card transaction already imported and one unknown-card row rejected.
         Initialize();
         SetXmlCardValidationPayload();
         RunImportAndGetLastStatement(CorpCardXmlProviderCodeTok, CorpCardStatement);
+        Assert.AreEqual(CorpCardStatement.Status::Imported, CorpCardStatement.Status, 'Missing cards for some transactions must not block importing transactions with configured cards.');
         Assert.AreEqual(1, CorpCardStatement.Imported, 'The first mapped import must import the known card transaction.');
         Assert.AreEqual(1, CorpCardStatement.Rejected, 'The first mapped import must reject only the unknown card.');
+        CorpCardException.SetRange("Statement Entry No.", CorpCardStatement."Statement Entry No.");
+        CorpCardException.SetFilter(Message, 'No corporate card could be identified*');
+        Assert.AreEqual(1, CorpCardException.Count(), 'The transaction with a missing card must retain its individual import exception.');
         SetXmlCardValidationPayload();
 
         // [WHEN] The same mapped input is imported again.
@@ -1120,6 +1188,7 @@ codeunit 148353 EACorpCardPhase3Tests
     begin
         CorpCard.Init();
         CorpCard."Card Id" := CardId;
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
     end;
 
@@ -1129,6 +1198,7 @@ codeunit 148353 EACorpCardPhase3Tests
         CorpCard."Card Id" := CardId;
         CorpCard."Provider Code" := ProviderCode;
         CorpCard."Expense User No." := ExpenseUserNo;
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
     end;
 

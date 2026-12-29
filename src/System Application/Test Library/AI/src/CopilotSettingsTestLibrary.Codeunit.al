@@ -24,6 +24,21 @@ codeunit 132934 "Copilot Settings Test Library"
         exit(CopilotSettings."Capability");
     end;
 
+    /// <summary>
+    /// Gets the display name for a Copilot capability and app.
+    /// </summary>
+    /// <param name="Capability">The Copilot capability.</param>
+    /// <param name="AppId">The application ID that registered the capability.</param>
+    /// <returns>The display name of the Copilot capability.</returns>
+    procedure GetCapabilityDisplayName(Capability: Enum "Copilot Capability"; AppId: Guid): Text
+    var
+        TempCopilotSettings: Record "Copilot Settings" temporary;
+    begin
+        TempCopilotSettings.Capability := Capability;
+        TempCopilotSettings."App Id" := AppId;
+        exit(TempCopilotSettings.GetCapabilityDisplayName());
+    end;
+
     procedure GetAppId(): Guid
     begin
         exit(CopilotSettings."App ID");

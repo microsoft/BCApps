@@ -110,6 +110,7 @@ page 10074 "IRS 1099 Doc. Suppl. Lines"
         Clear(SupplementalBoxDescription);
         if Rec."Supplemental Box No." = '' then
             exit;
+        DocHeader.SetLoadFields("Period No.", "Form No.");
         DocHeader.Get(Rec."Document ID");
         SupplBox.Get(DocHeader."Period No.", DocHeader."Form No.", Rec."Supplemental Box No.");
         SupplementalBoxDescription := SupplBox.Description;
