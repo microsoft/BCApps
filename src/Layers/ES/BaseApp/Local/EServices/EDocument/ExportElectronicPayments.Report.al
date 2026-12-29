@@ -201,8 +201,6 @@ report 10721 "Export Electronic Payments"
                     }
 
                     trigger OnAfterGetRecord()
-                    var
-                        VendorBankAccount1: Record "Vendor Bank Account";
                     begin
                         if "Gen. Journal Line"."Applies-to ID" <> '' then begin
                             CalcFields("Remaining Amt. (LCY)");
@@ -228,22 +226,17 @@ report 10721 "Export Electronic Payments"
                                     AmountPaid := -ExportAmount;
                             end;
 
-                        VendorBankAccount1.Reset();
-                        VendorBankAccount1.SetRange("Vendor No.", "Gen. Journal Line"."Account No.");
-                        VendorBankAccount1.SetRange("Use For Electronic Payments", true);
-                        if VendorBankAccount1.FindFirst() then begin
-                            TempVendCCCControlDigits := VendorBankAccount1."CCC Control Digits";
-                            TempVendCCCAccNo := VendorBankAccount1."CCC Bank Account No.";
-                            TempUserText :=
-                              StrSubstNo(
-                                Text1100003,
-                                Format(VendorBankAccount1."CCC Bank No.") +
-                                Format(VendorBankAccount1."CCC Bank Branch No.") +
-                                Format(VendorBankAccount1."CCC Control Digits") +
-                                Format(VendorBankAccount1."CCC Bank Account No."),
-                                VendBankAccCode,
-                                Format(-ExportAmount, 0, 0));
-                        end;
+                        TempVendCCCControlDigits := VendorBankAccount."CCC Control Digits";
+                        TempVendCCCAccNo := VendorBankAccount."CCC Bank Account No.";
+                        TempUserText :=
+                          StrSubstNo(
+                            Text1100003,
+                            Format(VendorBankAccount."CCC Bank No.") +
+                            Format(VendorBankAccount."CCC Bank Branch No.") +
+                            Format(VendorBankAccount."CCC Control Digits") +
+                            Format(VendorBankAccount."CCC Bank Account No."),
+                            VendBankAccCode,
+                            Format(-ExportAmount, 0, 0));
                     end;
 
                     trigger OnPreDataItem()
@@ -296,10 +289,11 @@ report 10721 "Export Electronic Payments"
                 if Amount < 0 then
                     FieldError(Amount, StrSubstNo(Text1100002, FieldCaption("Bank Payment Type"), Format("Bank Payment Type")));
 
-                ElectPmtMgmt.GetPayeeInfo("Account No.", VendorCCCBankNo, VendCCCBankBranchNo, VendCCCControlDigits,
+                Vendor.Get("Account No.");
+                ElectPmtMgmt.GetJournalPaymentAccount("Gen. Journal Line", VendorBankAccount);
+                ElectPmtMgmt.GetPayeeInfo(Vendor, VendorBankAccount, VendorCCCBankNo, VendCCCBankBranchNo, VendCCCControlDigits,
                   VendCCCAccNo, PayeeAddress, PayeeCCC, IBAN, SwiftCode, "Transfer Type");
 
-                Vendor.Get("Account No.");
                 CalcAmountPaid("Gen. Journal Line");
 
                 if not CurrReport.Preview then begin

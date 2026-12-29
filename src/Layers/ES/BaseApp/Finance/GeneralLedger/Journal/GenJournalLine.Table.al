@@ -4141,7 +4141,7 @@ table 81 "Gen. Journal Line"
         InitVATDateIfEmpty();
 
         if ("Bank Payment Type" = "Bank Payment Type"::"Electronic Payment") and ("Account Type" = "Account Type"::Vendor) then
-            ElectPmtMgmt.GetTransferType("Account No.", Amount, "Transfer Type", false);
+            ElectPmtMgmt.SetJournalTransferType(Rec);
         if "Recurring Method" in ["Recurring Method"::"BD Balance by Dimension", "Recurring Method"::"RBD Reversing Balance by Dimension"] then
             ShowSetDimFiltersNotification();
     end;
@@ -4162,7 +4162,7 @@ table 81 "Gen. Journal Line"
             TestField("Check Printed", false);
 
         if ("Bank Payment Type" = "Bank Payment Type"::"Electronic Payment") and ("Account Type" = "Account Type"::Vendor) then begin
-            ElectPmtMgmt.GetTransferType("Account No.", Amount, "Transfer Type", false);
+            ElectPmtMgmt.SetJournalTransferType(Rec);
             Modify();
         end;
 
