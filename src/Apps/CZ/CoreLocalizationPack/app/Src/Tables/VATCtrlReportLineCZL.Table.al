@@ -56,7 +56,8 @@ table 31107 "VAT Ctrl. Report Line CZL"
         field(15; "Bill-to/Pay-to No."; Code[20])
         {
             Caption = 'Bill-to/Pay-to No.';
-            TableRelation = if (Type = const(Purchase)) Vendor else
+            TableRelation =
+            if (Type = const(Purchase)) Vendor else
             if (Type = const(Sale)) Customer;
             DataClassification = CustomerContent;
         }
@@ -146,8 +147,14 @@ table 31107 "VAT Ctrl. Report Line CZL"
         }
         field(43; "Corrections for Bad Receivable"; Enum "VAT Ctrl. Report Corect. CZL")
         {
-            Caption = 'Corrections for Bad Receivable';
+            Caption = 'Corrections';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                VATCtrlReportHeaderCZL.Get(Rec."VAT Ctrl. Report No.");
+                VATCtrlReportHeaderCZL.CheckVATCtrlReportCorrection(Rec."Corrections for Bad Receivable");
+            end;
         }
         field(45; "Ratio Use"; Boolean)
         {

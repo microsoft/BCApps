@@ -346,7 +346,7 @@ page 31108 "Statutory Reporting Setup CZL"
         Rec.Reset();
         if not Rec.Get() then begin
             Rec.Init();
-            Rec."VAT Control Report XML Format" := Rec."VAT Control Report XML Format"::"03_01_03";
+            Rec."VAT Control Report XML Format" := Rec."VAT Control Report XML Format"::"03_01_17";
             Rec."Simplified Tax Document Limit" := 10000;
             Rec."VIES Declaration Report No." := Report::"VIES Declaration CZL";
             Rec."VIES Declaration Export No." := Xmlport::"VIES Declaration CZL";
