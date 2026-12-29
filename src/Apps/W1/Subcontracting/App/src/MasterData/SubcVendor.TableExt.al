@@ -60,6 +60,9 @@ tableextension 20507 "Subc. Vendor" extends Vendor
             Caption = 'Work Center No.';
             DataClassification = CustomerContent;
             TableRelation = "Work Center" where("Subcontractor No." = field("No."));
+            ObsoleteState = Pending;
+            ObsoleteReason = 'Use Subcontractor No. on the work center to find all work centers for a vendor.';
+            ObsoleteTag = '30.0';
         }
     }
 

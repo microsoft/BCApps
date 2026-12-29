@@ -819,9 +819,18 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                 then
                     if JournalLine.OutputValuePosting() then
                         exit;
+        // BaseApp posts new output against Released. Corrections and valuations can refer to older orders.
+        if (JournalLine."Order Type" = JournalLine."Order Type"::Production) and
+           (JournalLine."Entry Type" = JournalLine."Entry Type"::Output) and
+           (JournalLine."Order No." = ProductionNo) and (JournalLine."Order Line No." = LineNo) and
+           not JournalLine.Correction and not JournalLine.Adjustment and
+           (JournalLine."Value Entry Type" <> JournalLine."Value Entry Type"::Revaluation) and
+           (JournalLine.Quantity >= 0) and (JournalLine."Output Quantity" >= 0) and
+           (JournalLine."Quantity (Base)" >= 0) and (JournalLine."Output Quantity (Base)" >= 0)
+        then
+            ProductionLine.SetRange(Status, ProductionLine.Status::Released);
         ProductionLine.SetRange("Prod. Order No.", ProductionNo);
         ProductionLine.SetRange("Line No.", LineNo);
-        // An order number without its incarnation is not permission to choose an arbitrary root.
         if ProductionLine.Count() <> 1 then
             Error(ConsumerContextErr);
         ProductionLine.FindFirst();

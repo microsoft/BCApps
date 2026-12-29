@@ -4816,6 +4816,39 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         VerifyAutomaticOutputEarlyRejection(Observer, ProductionOrder, ProductionLine, RoutingLine);
     end;
 
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure OrdinaryBuyerCanInsertAndEditLineAfterAssessment()
+    var
+        Header: Record "Purchase Header";
+        Line: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An ordinary buyer needs no subcontracting edit role to add a purchase line.
+        Initialize();
+
+        // [GIVEN] An ordinary purchase order P in an assessed company.
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Order, '');
+        CompleteCaptureEmpty();
+
+        // [WHEN] A buyer with only basic and purchase editing rights adds and edits a comment.
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet('D365 BASIC');
+        LibraryLowerPermissions.AddPurchDocsCreate();
+        Line."Document Type" := Header."Document Type";
+        Line."Document No." := Header."No.";
+        Line."Line No." := 10000;
+        Line.Insert(true);
+        Line.Validate(Description, 'Ordinary purchase');
+        Line.Modify(true);
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] The edit persisted and the new line still has its original identity.
+        Line.GetBySystemId(Line.SystemId);
+        Assert.AreEqual('Ordinary purchase', Line.Description, 'The buyer must be able to edit the line.');
+        VerifyFreshDraft(Line);
+    end;
+
     local procedure Initialize()
     var
         Setup: Record "Subc. WIP Provenance Setup";
@@ -6259,6 +6292,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         ObservedCopySourceNo: Code[20];

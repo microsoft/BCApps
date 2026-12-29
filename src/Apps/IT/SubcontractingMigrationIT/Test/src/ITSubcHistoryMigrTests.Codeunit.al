@@ -4689,6 +4689,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     var
         Worksheet: Record "Requisition Line";
         Source: Record "Purchase Line";
+        ArchivedHeader: Record "Purchase Header Archive";
+        ArchivedLine: Record "Purchase Line Archive";
         PostingSubscribers: Codeunit "IT Subc. History Migr. Tests";
     begin
         // [FEATURE] [AI test 1.0]
@@ -4702,12 +4704,208 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateActualLegacyOrder(Worksheet, Source, 1);
         UnbindSubscription(PostingSubscribers);
         VerifyRoutingCostInputs(Source);
+        CreateOriginalArchive(Source);
+        ArchivedHeader.Get(Source."Document Type", Source."Document No.", 1, 1);
+        ArchivedLine.Get(Source."Document Type", Source."Document No.", 1, 1, Source."Line No.");
 
         // [WHEN] Legacy subcontracting is disabled before the first posting.
         InvokePublicDisable();
 
-        // [THEN] P is recognized as subcontracting and its original line can be posted.
+        // [THEN] Both P and its exact archived version are subcontracting orders.
         VerifyRoutingCostOrder(Source);
+        VerifyMappedArchive(ArchivedHeader, ArchivedLine, Source."Subc. Purchase Line Type"::LastOperation, false);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure InventoryCannotChooseBetweenArchivedOperations()
+    var
+        Source: Record "Purchase Line";
+        Header: Record "Purchase Header Archive";
+        OtherHeader: Record "Purchase Header Archive";
+        FirstLine: Record "Purchase Line Archive";
+        OtherLine: Record "Purchase Line Archive";
+        Routing: Record "Prod. Order Routing Line";
+        Movement: Record "Item Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A movement without an operation must not claim two different archived operations.
+        Initialize();
+
+        // [GIVEN] A and B share every inventory reference but represent different steps.
+        CreateNativeOnlyPurchase(Source);
+        CreateTwoOriginalArchiveVersions(Source, Header, FirstLine, OtherHeader, OtherLine);
+        Routing.Get(Routing.Status::Released, Source."Prod. Order No.", Source."Routing Reference No.", Source."Routing No.", Source."Operation No.");
+        Routing."Operation No." := '20';
+        Routing.Insert(false);
+        OtherLine."Operation No." := Routing."Operation No.";
+        OtherLine.Modify(false);
+        Movement."Entry No." := Movement.GetLastEntryNo() + 1;
+        Movement."Item No." := Source."No.";
+        Movement."Variant Code" := Source."Variant Code";
+        Movement."Subcontr. Purch. Order No." := Source."Document No.";
+        Movement."Subcontr. Purch. Order Line" := Source."Line No.";
+        Movement."Prod. Order No." := Source."Prod. Order No.";
+        Movement."Prod. Order Line No." := Source."Prod. Order Line No.";
+        Movement.Insert(false);
+
+        // [WHEN] Migration tries to infer ownership from the shared movement.
+        Commit();
+        asserterror Migration.RunMigration();
+
+        // [THEN] Neither archived line loses its original classification or WIP flag.
+        Assert.ExpectedError('cannot be resolved uniquely');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyPreservedNativeArchive(FirstLine);
+        VerifyPreservedNativeArchive(OtherLine);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure ReleasedOutputIgnoresSimulatedOrderButCorrectionDoesNotGuess()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Simulated: Record "Production Order";
+        SimulatedLine: Record "Prod. Order Line";
+        Vendor: Record Vendor;
+        Journal: Record "Item Journal Line";
+        Manager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Normal output has a known status, unlike historical corrections.
+        Initialize();
+
+        // [GIVEN] Released order P and simulation S have identical line numbers.
+        CreateActualOrdinaryProduction(Production, ProductionLine, Routing);
+        Simulated.Status := Simulated.Status::Simulated;
+        Simulated."No." := Production."No.";
+        Simulated.Insert(false);
+        SimulatedLine.Status := Simulated.Status;
+        SimulatedLine."Prod. Order No." := Simulated."No.";
+        SimulatedLine."Line No." := ProductionLine."Line No.";
+        SimulatedLine."Item No." := ProductionLine."Item No.";
+        SimulatedLine.Insert(false);
+        CreateIndependentLegacyVendor(Vendor);
+        InvokePublicDisable();
+
+        // [WHEN] Normal output is posted and an ambiguous correction is attempted.
+        PostActualOrdinaryOutput(ProductionLine, 3);
+        Journal."Order Type" := Journal."Order Type"::Production;
+        Journal."Entry Type" := Journal."Entry Type"::Output;
+        Journal."Order No." := Production."No.";
+        Journal."Order Line No." := ProductionLine."Line No.";
+        Journal."Routing No." := Routing."Routing No.";
+        Journal."Routing Reference No." := Routing."Routing Reference No.";
+        Journal."Operation No." := Routing."Operation No.";
+        Journal.Correction := true;
+        Commit();
+        asserterror Manager.AssertJournalCanPost(Journal);
+
+        // [THEN] Only P received output. The ambiguous correction was rejected.
+        Assert.ExpectedError('exact production or source document identity');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 3, 1);
+        SimulatedLine.GetBySystemId(SimulatedLine.SystemId);
+        Assert.AreEqual(0, SimulatedLine."Finished Quantity", 'The simulation must not receive output.');
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure StaleLegacyJournalCannotInsertAfterDisable()
+    var
+        Original: Record "Item Ledger Entry";
+        Journal: Record "Item Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A legacy journal prepared before the switch cannot bypass conversion after it.
+        Initialize();
+
+        // [GIVEN] A writer prepared an unposted legacy line while the feature was enabled.
+        CreateItemLedgerEntry(Original);
+        CreatePublicJournal(Journal);
+        Journal."Line No." += 10000;
+        Journal."Subcontr. Purch. Order No." := Original."Subcontr. Purch. Order No.";
+
+        // [WHEN] The insert resumes after the switch completed.
+        InvokePublicDisable();
+        Commit();
+        asserterror Journal.Insert(false);
+
+        // [THEN] The unmapped line is refused even without running the table trigger.
+        Assert.ExpectedError('Legacy Subcontracting is disabled');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyPublicDisableComplete();
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure UnrelatedValueChangeStillRejectsMigration()
+    var
+        Original: Record "Item Ledger Entry";
+        Unrelated: Record "Value Entry";
+        Subscribers: Codeunit "IT Subc. History Migr. Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Verification covers unrelated costs even when no records are added or deleted.
+        Initialize();
+
+        // [GIVEN] V has no link to the item being migrated.
+        CreateItemLedgerEntry(Original);
+        Unrelated."Entry No." := Unrelated.GetLastEntryNo() + 1;
+        Unrelated."Cost Amount (Actual)" := 10;
+        Unrelated.Insert(false);
+        Subscribers.SetProtectedLedgerFault(Original."Entry No.", 4, Unrelated.SystemId);
+        BindSubscription(Subscribers);
+
+        // [WHEN] A subscriber changes V during migration.
+        Commit();
+        asserterror Migration.RunMigration();
+
+        // [THEN] The whole transaction rolls back.
+        Assert.ExpectedError('Preserved');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(Subscribers);
+        Unrelated.GetBySystemId(Unrelated.SystemId);
+        Assert.AreEqual(10, Unrelated."Cost Amount (Actual)", 'Unrelated costs must survive.');
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure ReplacedValueEntryWithSameKeyRejectsMigration()
+    var
+        Original: Record "Item Ledger Entry";
+        Cost: Record "Value Entry";
+        Subscribers: Codeunit "IT Subc. History Migr. Tests";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Replacing a cost row with an identical copy must not evade verification.
+        Initialize();
+
+        // [GIVEN] The original cost of I has a known identity.
+        CreateItemLedgerEntry(Original);
+        Cost.SetRange("Item Ledger Entry No.", Original."Entry No.");
+        Cost.FindFirst();
+        Subscribers.SetProtectedLedgerFault(Original."Entry No.", 5, Cost.SystemId);
+        BindSubscription(Subscribers);
+
+        // [WHEN] A subscriber deletes and reinserts the cost under the same key.
+        Commit();
+        asserterror Migration.RunMigration();
+
+        // [THEN] Verification rejects the replacement and restores the original identity.
+        Assert.ExpectedError('Preserved');
+        Assert.ExpectedErrorCode('Dialog');
+        UnbindSubscription(Subscribers);
+        Assert.IsTrue(Cost.GetBySystemId(Cost.SystemId), 'The original cost must survive.');
         RestorePremiumSetup();
     end;
 
@@ -4991,7 +5189,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Clear(ItemRowFaultEntryNo);
         Clear(ProtectedLedgerFault);
         Clear(ProtectedLedgerFaultEntryNo);
-        Clear(ProtectedReservationSystemId);
+        Clear(ProtectedLedgerSystemId);
         Clear(DisablePrerequisiteSubscribers);
         Clear(DisablePrerequisiteFault);
         Clear(ConfirmationCount);
@@ -5924,11 +6122,11 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ItemRowFault := Fault;
     end;
 
-    internal procedure SetProtectedLedgerFault(EntryNo: BigInteger; Fault: Integer; ReservationSystemId: Guid)
+    internal procedure SetProtectedLedgerFault(EntryNo: BigInteger; Fault: Integer; LedgerSystemId: Guid)
     begin
         ProtectedLedgerFaultEntryNo := EntryNo;
         ProtectedLedgerFault := Fault;
-        ProtectedReservationSystemId := ReservationSystemId;
+        ProtectedLedgerSystemId := LedgerSystemId;
     end;
 
     local procedure VerifyPublicDisableComplete()
@@ -7742,7 +7940,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ItemRowFaultEntryNo: BigInteger;
         ProtectedLedgerFaultEntryNo: BigInteger;
         ProtectedLedgerFault: Integer;
-        ProtectedReservationSystemId: Guid;
+        ProtectedLedgerSystemId: Guid;
         DisablePrerequisiteFault: Integer;
         ConfirmationCount: Integer;
         ReceiptFixtureTemplateName: Code[10];
@@ -7829,9 +8027,21 @@ codeunit 149957 "IT Subc. History Migr. Tests"
                 end;
             3:
                 begin
-                    Reservation.GetBySystemId(ProtectedReservationSystemId);
+                    Reservation.GetBySystemId(ProtectedLedgerSystemId);
                     Reservation."Quantity (Base)" += 1;
                     Reservation.Modify(false);
+                end;
+            4:
+                begin
+                    Cost.GetBySystemId(ProtectedLedgerSystemId);
+                    Cost."Cost Amount (Actual)" += 1;
+                    Cost.Modify(false);
+                end;
+            5:
+                begin
+                    Cost.GetBySystemId(ProtectedLedgerSystemId);
+                    Cost.Delete(false);
+                    Cost.Insert(false);
                 end;
         end;
     end;
