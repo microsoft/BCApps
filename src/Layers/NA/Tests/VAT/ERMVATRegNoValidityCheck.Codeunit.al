@@ -893,7 +893,7 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         VATRegistrationConfig: TestPage "VAT Registration Config";
     begin
         // [FEATURE] [UI]
-        // [SCENARIO 254093] System fills "Service Endpoint" with 'http://ec.europa.eu/taxation_customs/vies/services/checkVatService' url
+        // [SCENARIO 254093] System fills "Service Endpoint" with 'https://ec.europa.eu/taxation_customs/vies/services/checkVatService' url
         // [SCENARIO 254093] when Cassie calls "Set to Default" action
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(true);
         VATRegNoSrvConfig.DeleteAll();

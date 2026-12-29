@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Registration;
 
+using System.Utilities;
+
 /// <summary>
 /// Configuration settings for VAT registration number validation service integration.
 /// Controls service enablement, endpoint configuration, and default validation template selection.
@@ -37,6 +39,11 @@ table 248 "VAT Reg. No. Srv Config"
         {
             Caption = 'Service Endpoint';
             ToolTip = 'Specifies the endpoint of the VAT registration number validation service.';
+
+            trigger OnValidate()
+            begin
+                CheckServiceEndpointIsSecure();
+            end;
         }
         /// <summary>
         /// Default validation template used when no specific template is found for validation requests.
@@ -70,6 +77,9 @@ table 248 "VAT Reg. No. Srv Config"
     var
         VATRegNoVIESSettingIsNotEnabledErr: Label 'VAT Reg. No. Validation Setup is not enabled.';
         CannotInsertMultipleSettingsErr: Label 'You cannot insert multiple settings.';
+        ServiceEndpointNotSecureErr: Label '%1 must start with https:// when it points to the EU VAT registration number validation service (VIES).', Comment = '%1 - field caption';
+        EUVIESServiceHostTxt: Label 'ec.europa.eu', Locked = true;
+        SecureUriSchemeTxt: Label 'https', Locked = true;
 
     /// <summary>
     /// Determines whether VAT registration number validation service is currently enabled.
@@ -97,7 +107,72 @@ table 248 "VAT Reg. No. Srv Config"
 
         VATRegNoSrvConfig.TestField("Service Endpoint");
 
-        exit(VATRegNoSrvConfig."Service Endpoint");
+        exit(GetSecureServiceEndpoint(VATRegNoSrvConfig."Service Endpoint"));
+    end;
+
+    /// <summary>
+    /// Determines whether the service endpoint points to the EU VAT registration number validation service (VIES) host.
+    /// </summary>
+    /// <param name="ServiceEndpoint">Service endpoint URL to check</param>
+    /// <returns>True if the host of the service endpoint is the VIES host</returns>
+    internal procedure IsEUVIESServiceEndpoint(ServiceEndpoint: Text): Boolean
+    var
+        Uri: Codeunit Uri;
+    begin
+        if not Uri.IsValidUri(ServiceEndpoint) then
+            exit(false);
+
+        Uri.Init(ServiceEndpoint);
+        exit(DelChr(LowerCase(Uri.GetHost()), '>', '.') = EUVIESServiceHostTxt);
+    end;
+
+    internal procedure UpgradeServiceEndpointToSecureEUVIESUrl()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        if not VATRegNoSrvConfig.FindSet(true) then
+            exit;
+
+        repeat
+            if IsNonSecureEUVIESServiceEndpoint(VATRegNoSrvConfig."Service Endpoint") then begin
+                VATRegNoSrvConfig."Service Endpoint" :=
+                  CopyStr(GetSecureServiceEndpoint(VATRegNoSrvConfig."Service Endpoint"), 1, MaxStrLen(VATRegNoSrvConfig."Service Endpoint"));
+                VATRegNoSrvConfig.Modify();
+            end;
+        until VATRegNoSrvConfig.Next() = 0;
+    end;
+
+    local procedure CheckServiceEndpointIsSecure()
+    begin
+        if IsNonSecureEUVIESServiceEndpoint("Service Endpoint") then
+            Error(ServiceEndpointNotSecureErr, FieldCaption("Service Endpoint"));
+    end;
+
+    local procedure IsNonSecureEUVIESServiceEndpoint(ServiceEndpoint: Text): Boolean
+    var
+        Uri: Codeunit Uri;
+    begin
+        if not IsEUVIESServiceEndpoint(ServiceEndpoint) then
+            exit(false);
+
+        Uri.Init(ServiceEndpoint);
+        exit(Uri.GetScheme() <> SecureUriSchemeTxt);
+    end;
+
+    local procedure GetSecureServiceEndpoint(ServiceEndpoint: Text): Text
+    var
+        Uri: Codeunit Uri;
+        UriBuilder: Codeunit "Uri Builder";
+    begin
+        if not IsNonSecureEUVIESServiceEndpoint(ServiceEndpoint) then
+            exit(ServiceEndpoint);
+
+        UriBuilder.Init(ServiceEndpoint);
+        UriBuilder.SetScheme(SecureUriSchemeTxt);
+        // -1 selects the default port of the https scheme instead of keeping the http port.
+        UriBuilder.SetPort(-1);
+        UriBuilder.GetUri(Uri);
+        exit(Uri.GetAbsoluteUri());
     end;
 }
 
