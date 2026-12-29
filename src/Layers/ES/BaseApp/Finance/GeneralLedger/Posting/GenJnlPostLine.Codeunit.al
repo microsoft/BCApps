@@ -5649,9 +5649,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
                                         CalcAmountSrcCurr(GenJournalLine, -DetailedCVLedgEntryBuffer."Amount (LCY)"));
                                 end else
                                     if LedgEntryInserted or not IsInvoicestoCartera(GenJournalLine."Payment Method Code") or MultiplePostingGroups then
-                                        PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount);
+                                        PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount, LedgEntryInserted);
                             else
-                                PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount);
+                                PostDtldVendLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, AdjAmount, LedgEntryInserted);
                         end;
                 OnPostDtldVendLedgEntriesOnAfterPostDtldVendLedgEntry(DetailedCVLedgEntryBuffer, DetailedVendorLedgEntry, LedgEntryInserted);
             until DetailedCVLedgEntryBuffer.Next() = 0;
@@ -5659,6 +5659,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             ExistDtldCVLedgEntryBuf := not DetailedCVLedgEntryBuffer.IsEmpty();
             DtldLedgEntryInserted := not DetailedCVLedgEntryBuffer.IsEmpty();
 
+            ResetVendBillDocAmountForMultiplePostingGroups(LedgEntryInserted);
             CheckIfRealisedGainLossSettlement(AdjAmount);
             AccNo := GetVendCarteraAccountNo(GenJournalLine, VendPostingGr);
             BillSettlementGainLoss := false;
@@ -5758,13 +5759,16 @@ codeunit 12 "Gen. Jnl.-Post Line"
         OnAfterGetVendCarteraAccountNo(GenJnlLine, VendPostingGr, AccNo);
     end;
 
-    local procedure PostDtldVendLedgEntry(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; VendPostingGr: Record "Vendor Posting Group"; var AdjAmount: array[4] of Decimal)
+    local procedure PostDtldVendLedgEntry(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; VendPostingGr: Record "Vendor Posting Group"; var AdjAmount: array[4] of Decimal; LedgEntryInserted: Boolean)
     var
         AccNo: Code[20];
     begin
         if MultiplePostingGroups and (DetailedCVLedgEntryBuffer."Entry Type" = DetailedCVLedgEntryBuffer."Entry Type"::Application) then
             if DetailedCVLedgEntryBuffer."Initial Document Type" = DetailedCVLedgEntryBuffer."Initial Document Type"::Bill then
-                AccNo := VendPostingGr."Payables Account"
+                if IsVendBillApplnPostedPerEntry(LedgEntryInserted) then
+                    AccNo := GetVendBillsAccount(DetailedCVLedgEntryBuffer)
+                else
+                    AccNo := VendPostingGr."Payables Account"
             else
                 if (GenJournalLine."Document Type" = GenJournalLine."Document Type"::Payment) and (GenJournalLine."Applies-to Doc. No." <> '') and (DetailedCVLedgEntryBuffer."Document Type" = DetailedCVLedgEntryBuffer."Document Type"::Payment) and
                    (not IsApplnEntryForAppliedVendorDoc(GenJournalLine, DetailedCVLedgEntryBuffer))
@@ -5775,6 +5779,31 @@ codeunit 12 "Gen. Jnl.-Post Line"
         else
             AccNo := GetDtldVendLedgEntryAccNo(GenJournalLine, DetailedCVLedgEntryBuffer, VendPostingGr, 0, false);
         PostDtldCVLedgEntry(GenJournalLine, DetailedCVLedgEntryBuffer, AccNo, AdjAmount, false);
+    end;
+
+    local procedure GetVendBillsAccount(var DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"): Code[20]
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorPostingGroup: Record "Vendor Posting Group";
+    begin
+        VendorLedgerEntry.SetLoadFields("Vendor Posting Group");
+        VendorLedgerEntry.Get(DetailedCVLedgEntryBuffer."CV Ledger Entry No.");
+        VendorPostingGroup.SetLoadFields("Bills Account");
+        VendorPostingGroup.Get(VendorLedgerEntry."Vendor Posting Group");
+        exit(VendorPostingGroup.GetBillsAccount());
+    end;
+
+    local procedure IsVendBillApplnPostedPerEntry(LedgEntryInserted: Boolean): Boolean
+    begin
+        // Only a payment that is already posted and applied to bills outside a payment order is settled per entry on each posting group's accounts.
+        // Payments applied directly in the journal and payment order settlements keep the Cartera document postings.
+        exit(MultiplePostingGroups and IDBillSettlement and not IDInvoiceSettlement and not LedgEntryInserted and (CollDocAmountLCY = 0));
+    end;
+
+    local procedure ResetVendBillDocAmountForMultiplePostingGroups(LedgEntryInserted: Boolean)
+    begin
+        if IsVendBillApplnPostedPerEntry(LedgEntryInserted) then
+            DocAmountLCY := 0;
     end;
 
     local procedure PostDtldVendLedgEntryUnapply(GenJournalLine: Record "Gen. Journal Line"; DetailedCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer"; VendPostingGr: Record "Vendor Posting Group"; OriginalTransactionNo: BigInteger)
@@ -5794,7 +5823,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             exit;
         if MultiplePostingGroups and (DetailedCVLedgEntryBuffer."Entry Type" = DetailedCVLedgEntryBuffer."Entry Type"::Application) then
             if DetailedCVLedgEntryBuffer."Initial Document Type" = DetailedCVLedgEntryBuffer."Initial Document Type"::Bill then
-                AccNo := VendPostingGr."Payables Account"
+                AccNo := GetVendBillsAccount(DetailedCVLedgEntryBuffer)
             else
                 if (GenJournalLine."Document Type" = GenJournalLine."Document Type"::Payment) and (GenJournalLine."Applies-to Doc. No." <> '') and (DetailedCVLedgEntryBuffer."Document Type" = DetailedCVLedgEntryBuffer."Document Type"::Payment) and
                    (not IsApplnEntryForAppliedVendorDoc(GenJournalLine, DetailedCVLedgEntryBuffer))
@@ -6145,7 +6174,10 @@ codeunit 12 "Gen. Jnl.-Post Line"
                                 DetailedCVLedgEntryBuffer."Currency Code" = AddCurrencyCode, GenJournalLine),
                             DetailedCVLedgEntryBuffer."Currency Code" = AddCurrencyCode,
                             CalcAmountSrcCurr(GenJournalLine, DetailedCVLedgEntryBuffer."Amount (LCY)"));
-                    PostDtldCVApplicationEntry(GenJournalLine, DetailedCVLedgEntryBuffer);
+                    // With multiple posting groups each vendor application entry is posted to its own account, so the
+                    // Cartera transfer between payables and bills account would duplicate it when unapplying.
+                    if not (MultiplePostingGroups and Unapply and (GenJournalLine."Account Type" = GenJournalLine."Account Type"::Vendor)) then
+                        PostDtldCVApplicationEntry(GenJournalLine, DetailedCVLedgEntryBuffer);
                 end;
             DetailedCVLedgEntryBuffer."Entry Type"::"Unrealized Loss",
             DetailedCVLedgEntryBuffer."Entry Type"::"Unrealized Gain",

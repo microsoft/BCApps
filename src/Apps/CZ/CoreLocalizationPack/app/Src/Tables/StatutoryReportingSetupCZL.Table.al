@@ -520,9 +520,10 @@ table 31105 "Statutory Reporting Setup CZL"
         }
     }
 
-    internal procedure CheckVATControlReportXMLFormat(VATCtrlReportFormat: Enum "VAT Ctrl. Report Format CZL")
+    internal procedure CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL: Enum "VAT Ctrl. Report Corect. CZL")
+    var
+        VATCtrlReportMgtCZL: Codeunit "VAT Ctrl. Report Mgt. CZL";
     begin
-        Rec.Get();
-        Rec.TestField("VAT Control Report XML Format", VATCtrlReportFormat);
+        VATCtrlReportMgtCZL.CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL, Rec."VAT Control Report XML Format");
     end;
 }

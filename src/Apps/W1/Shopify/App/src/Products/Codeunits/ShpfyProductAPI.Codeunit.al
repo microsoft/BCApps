@@ -49,9 +49,9 @@ codeunit 30176 "Shpfy Product API"
             GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(Data));
             GraphQuery.Append('\"');
         end;
-        if ShopifyProduct."Product Type" <> '' then begin
+        if ShopifyProduct."Full Product Type" <> '' then begin
             GraphQuery.Append(', productType: \"');
-            GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(ShopifyProduct."Product Type"));
+            GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(ShopifyProduct."Full Product Type"));
             GraphQuery.Append('\"');
         end;
         GraphQuery.Append(', status: ');
@@ -518,9 +518,9 @@ codeunit 30176 "Shpfy Product API"
             GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(Data));
             GraphQuery.Append('\"');
         end;
-        if ShopifyProduct."Product Type" <> xShopifyProduct."Product Type" then begin
+        if ShopifyProduct."Full Product Type" <> xShopifyProduct."Full Product Type" then begin
             GraphQuery.Append(', productType: \"');
-            GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(ShopifyProduct."Product Type"));
+            GraphQuery.Append(CommunicationMgt.EscapeGraphQLData(ShopifyProduct."Full Product Type"));
             GraphQuery.Append('\"');
         end;
         if ShopifyProduct.Status <> xShopifyProduct.Status then begin
@@ -606,7 +606,7 @@ codeunit 30176 "Shpfy Product API"
 #pragma warning disable AA0139
         ShopifyProduct."Preview URL" := JsonHelper.GetValueAsText(JProduct, 'onlineStorePreviewUrl', MaxStrLen(ShopifyProduct."Preview URL"));
         ShopifyProduct.URL := JsonHelper.GetValueAsText(JProduct, 'onlineStoreUrl', MaxStrLen(ShopifyProduct.URL));
-        ShopifyProduct."Product Type" := JsonHelper.GetValueAsText(JProduct, 'productType', MaxStrLen(ShopifyProduct."Product Type"));
+        ShopifyProduct.Validate("Full Product Type", JsonHelper.GetValueAsText(JProduct, 'productType', MaxStrLen(ShopifyProduct."Full Product Type")));
 #pragma warning restore AA0139
         ShopifyProduct.UpdateTags(JsonHelper.GetArrayAsText(JProduct, 'tags'));
 #pragma warning disable AA0139        

@@ -327,7 +327,7 @@ report 10139 "Inventory Valuation"
         ItemLedgerEntry2.SetLoadFields("Posting Date");
         ItemApplicationEntry.SetLoadFields("Posting Date", "Outbound Item Entry No.", "Inbound Item Entry No.", "Item Ledger Entry No.", Quantity, "Cost Application", "Transferred-from Entry No.");
 
-        if ItemLedgerEntry.Positive then begin
+        if ItemLedgerEntry.Quantity > 0 then begin
             ItemApplicationEntry.SetCurrentKey("Inbound Item Entry No.", "Item Ledger Entry No.", "Outbound Item Entry No.", "Cost Application");
             ItemApplicationEntry.SetRange("Inbound Item Entry No.", ItemLedgerEntry."Entry No.");
             ItemApplicationEntry.SetRange("Posting Date", 0D, EndDate);
