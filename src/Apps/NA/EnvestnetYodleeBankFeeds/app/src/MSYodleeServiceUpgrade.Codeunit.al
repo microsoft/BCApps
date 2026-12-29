@@ -21,6 +21,7 @@ codeunit 1452 "MS - Yodlee Service Upgrade"
         CleanupYodleeBankAccountLink();
         UpdateDataExchangeDefinition();
         UpdateYodleeBankSession();
+        DeleteYodleeBankSessionTokens();
     end;
 
     procedure UpdateDataExchangeDefinition();
@@ -58,29 +59,42 @@ codeunit 1452 "MS - Yodlee Service Upgrade"
 
     procedure UpdateYodleeBankSession();
     var
-        MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
         UpgradeTag: Codeunit "Upgrade Tag";
     begin
+        // Session tokens are no longer stored in a table, so there is nothing to transfer.
         if UpgradeTag.HasUpgradeTag(GetYodleeUpdateBankSessionTableTag()) then
             exit;
 
-        if MSYodleeBankSession.GET() then
-            exit;
-
-        if not MSYodleeBankServiceSetup.GET() then
-            exit;
-
-        MSYodleeBankSession.INIT();
-        MSYodleeBankSession.TRANSFERFIELDS(MSYodleeBankServiceSetup);
-        MSYodleeBankSession.INSERT();
-
         UpgradeTag.SetUpgradeTag(GetYodleeUpdateBankSessionTableTag());
+    end;
+
+    local procedure DeleteYodleeBankSessionTokens();
+    var
+#if not CLEAN30
+#pragma warning disable AL0432
+        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+#pragma warning restore AL0432
+#endif
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetYodleeDeleteBankSessionTokensTag()) then
+            exit;
+
+#if not CLEAN30
+        MSYodleeBankSession.DeleteAll();
+#endif
+
+        UpgradeTag.SetUpgradeTag(GetYodleeDeleteBankSessionTokensTag());
     end;
 
     internal procedure GetYodleeUpdateBankSessionTableTag(): Code[250]
     begin
         exit('YodleeUpdateBankSession-20200221');
+    end;
+
+    internal procedure GetYodleeDeleteBankSessionTokensTag(): Code[250]
+    begin
+        exit('MS-665659-YodleeDeleteBankSessionTokens-20261217');
     end;
 
     internal procedure GetYodleeUpdateDataExchangeDefinitionTag(): Code[250]
@@ -95,6 +109,9 @@ codeunit 1452 "MS - Yodlee Service Upgrade"
     begin
         if not UpgradeTag.HasUpgradeTag(GetYodleeUpdateBankSessionTableTag()) then
             PerCompanyUpgradeTags.Add(GetYodleeUpdateBankSessionTableTag());
+
+        if not UpgradeTag.HasUpgradeTag(GetYodleeDeleteBankSessionTokensTag()) then
+            PerCompanyUpgradeTags.Add(GetYodleeDeleteBankSessionTokensTag());
 
         if not UpgradeTag.HasUpgradeTag(GetYodleeUpdateDataExchangeDefinitionTag()) then
             PerCompanyUpgradeTags.Add(GetYodleeUpdateDataExchangeDefinitionTag());

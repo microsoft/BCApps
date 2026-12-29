@@ -70,6 +70,18 @@ codeunit 1990 "Guided Experience"
             Keywords, SpotlighTourType::None, SpotlightTourTexts, true, IsPrimarySetup);
     end;
 
+    /// <summary>Moves all versions of a manual setup page registered by the calling app without removing checklist links.</summary>
+    /// <param name="PageID">The ID of the registered page.</param>
+    /// <param name="OldCategory">Only registrations in this category are moved.</param>
+    /// <param name="NewCategory">The destination category.</param>
+    procedure ChangeManualSetupCategory(PageID: Integer; OldCategory: Enum "Manual Setup Category"; NewCategory: Enum "Manual Setup Category")
+    var
+        CallerModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModuleInfo);
+        GuidedExperienceImpl.ChangeManualSetupCategory(CallerModuleInfo.Id, PageID, OldCategory, NewCategory);
+    end;
+
     /// <summary>Inserts an assisted setup page.</summary>
     /// <param name="Title">The title of the assisted setup.</param>
     /// <param name="ShortTitle">A short title used for the checklist.</param>

@@ -1,4 +1,6 @@
+﻿#pragma warning disable AA0247
 codeunit 139512 "SAF-T Tests Helper"
+#pragma warning restore AA0247
 {
     EventSubscriberInstance = Manual;
 
@@ -88,6 +90,7 @@ codeunit 139512 "SAF-T Tests Helper"
         GLAccountMappingHeader.Init();
         GLAccountMappingHeader.Validate(Code, DefaultSAFTLbl);
         GLAccountMappingHeader.Validate("Standard Account Type", StandardAccountType);
+        EnsureFiscalYearWithEndingDate(CalcDate('<-CY>', WorkDate()));
         GLAccountMappingHeader.Validate("Accounting Period", CalcDate('<-CY>', WorkDate()));
         GLAccountMappingHeader.Insert(true);
 
@@ -138,6 +141,37 @@ codeunit 139512 "SAF-T Tests Helper"
         AuditFileExportMgt.StartExport(AuditFileExportHeader);
     end;
 
+    /// <summary>
+    /// Makes sure that the fiscal year starting on the specified date has an ending date, so the test does not depend on the accounting periods in the demo data.
+    /// The ending date of a fiscal year is the day before the next fiscal year starts.
+    /// </summary>
+    procedure EnsureFiscalYearWithEndingDate(FiscalYearStartingDate: Date)
+    var
+        AccountingPeriod: Record "Accounting Period";
+    begin
+        if not AccountingPeriod.Get(FiscalYearStartingDate) then
+            InsertFiscalYearStart(FiscalYearStartingDate);
+
+        AccountingPeriod.Reset();
+        AccountingPeriod.SetRange("New Fiscal Year", true);
+        AccountingPeriod.SetFilter("Starting Date", '>%1', FiscalYearStartingDate);
+        if AccountingPeriod.IsEmpty() then
+            InsertFiscalYearStart(CalcDate('<1Y>', FiscalYearStartingDate));
+    end;
+
+    local procedure InsertFiscalYearStart(StartingDate: Date)
+    var
+        AccountingPeriod: Record "Accounting Period";
+    begin
+        if AccountingPeriod.Get(StartingDate) then
+            exit;
+        AccountingPeriod.Init();
+        AccountingPeriod."Starting Date" := StartingDate;
+        AccountingPeriod.Name := Format(StartingDate, 0, '<Month Text>');
+        AccountingPeriod."New Fiscal Year" := true;
+        AccountingPeriod.Insert();
+    end;
+
     procedure MockGLEntry(PostingDate: Date; DocNo: Code[20]; GLAccNo: Code[20]; TransactionNo: Integer; DimSetID: Integer; VATBusPostingGroupCode: Code[20]; VATProdPostingGroupCode: Code[20]; SourceType: Integer; SourceNo: Code[20]; SourceCode: Code[10]; DebitAmount: Decimal; CreditAmount: Decimal): Integer
     begin
         exit(MockGLEntryLocal(PostingDate, DocNo, GLAccNo, TransactionNo, DimSetID, 0, VATBusPostingGroupCode, VATProdPostingGroupCode, SourceType, SourceNo, SourceCode, DebitAmount, CreditAmount));
@@ -164,10 +198,14 @@ codeunit 139512 "SAF-T Tests Helper"
         GLEntry.Description := LibraryUtility.GenerateGUID();
         GLEntry."External Document No." := LibraryUtility.GenerateGUID();
         GLEntry."User ID" := copystr(UserId(), 1, MaxStrLen(GLEntry."User ID"));
+#pragma warning disable AL0603
         GLEntry."Source Type" := SourceType;
+#pragma warning restore AL0603
         GLEntry."Source No." := SourceNo;
         GLEntry."Source Code" := SourceCode;
+#pragma warning disable AL0603
         GLEntry."Gen. Posting Type" := GenPostingType;
+#pragma warning restore AL0603
         GLEntry."VAT Bus. Posting Group" := VATBusPostingGroupCode;
         GLEntry."VAT Prod. Posting Group" := VATProdPostingGroupCode;
         GLEntry."Debit Amount" := DebitAmount;

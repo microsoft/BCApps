@@ -136,6 +136,8 @@ report 30104 "Shpfy Sync Orders from Shopify"
             end else begin
                 SelectLatestVersion();
                 ShopifyOrderHeader.Get(ShopifyOrderHeader."Shopify Order Id");
+                if ShopifyOrderHeader."Has Error" then
+                    exit;
                 ShopifyOrderHeader."Has Error" := false;
                 ShopifyOrderHeader."Error Message" := '';
                 ShopifyOrderHeader.Processed := true;
@@ -153,7 +155,9 @@ report 30104 "Shpfy Sync Orders from Shopify"
     begin
         if Shop."Return and Refund Process" = "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo" then begin
             IReturnRefundProcess := Shop."Return and Refund Process";
+            RefundHeader.SetRange("Shop Code", Shop.Code);
             RefundHeader.SetRange("Is Processed", false);
+            RefundHeader.SetRange("On Hold", false);
             RefundHeader.SetLoadFields("Refund Id");
             if RefundHeader.FindSet(false) then begin
                 if GuiAllowed then begin

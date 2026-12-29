@@ -2,11 +2,13 @@ namespace System.Test.AI;
 
 using System.AI;
 using System.TestLibraries.AI;
+using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 132683 "Copilot Test"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     var
         CopilotCapability: Codeunit "Copilot Capability";
@@ -20,6 +22,7 @@ codeunit 132683 "Copilot Test"
         ConsumptionIdMustBeSpecifiedErr: Label 'The consumption ID must be specified.';
         TrialIdMustBeSpecifiedErr: Label 'The trial ID must be specified.';
         QuotaLimitsMustBeNonNegativeErr: Label 'All trial quota limits must be non-negative.';
+        NotAnAgentErr: Label 'The user with security ID %1 is not an agent.', Comment = '%1 = the user security ID';
 
     [Test]
     procedure TestRegisterCapability()
@@ -374,6 +377,85 @@ codeunit 132683 "Copilot Test"
         asserterror CopilotFeatureTrial.ReportMonthlyFeatureTrialQuota(ConsumptionId, 'Trial', Enum::"Copilot Capability"::"Text Capability", 0, 0, 0, -1, '');
         // [THEN] An error is thrown
         LibraryAssert.ExpectedError(QuotaLimitsMustBeNonNegativeErr);
+    end;
+
+    [Test]
+    procedure TestOtherAppsChatDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        AppId: Guid;
+        CapabilityDisplayName: Text;
+    begin
+        // [SCENARIO] Chat registered by another app keeps its enum caption.
+        // [GIVEN] An application ID other than the System Application.
+        AppId := CreateGuid();
+
+        // [WHEN] The display name for that app's Chat capability is retrieved.
+        CapabilityDisplayName := CopilotSettingsTestLibrary.GetCapabilityDisplayName(Enum::"Copilot Capability"::Chat, AppId);
+
+        // [THEN] The original enum caption is returned.
+        LibraryAssert.AreEqual(
+            Format(Enum::"Copilot Capability"::Chat),
+            CapabilityDisplayName,
+            'Chat capabilities registered by other apps must not be renamed.');
+    end;
+
+    [Test]
+    procedure TestOtherCapabilityDisplayName()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        Capability: Enum "Copilot Capability";
+        CapabilityDisplayName: Text;
+    begin
+        // [SCENARIO] Other capabilities keep their enum captions.
+        // [GIVEN] A capability other than Chat.
+        Capability := Enum::"Copilot Capability"::"Text Capability";
+
+        // [WHEN] Its display name is retrieved.
+        CapabilityDisplayName := CopilotSettingsTestLibrary.GetCapabilityDisplayName(Capability, CreateGuid());
+
+        // [THEN] The original enum caption is returned.
+        LibraryAssert.AreEqual(
+            Format(Capability),
+            CapabilityDisplayName,
+            'Other capabilities must keep their enum captions.');
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsNonAgent()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of a user that is not an agent fails with a clear error
+
+        // [GIVEN] A user security ID that does not belong to an agent
+        UserSecurityId := CreateGuid();
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
+    end;
+
+    [Test]
+    procedure TestCanAgentConsumeRejectsExistingNonAgentUser()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        UserPermissionsLibrary: Codeunit "User Permissions Library";
+        UserSecurityId: Guid;
+    begin
+        // [SCENARIO] Checking the quota of an existing user that is not an agent fails with a clear error
+
+        // [GIVEN] An existing user that is not an agent
+        UserSecurityId := UserPermissionsLibrary.CreateSuperUser('COPILOTQUOTANONAGENT');
+
+        // [WHEN] CanAgentConsume is called
+        asserterror CopilotQuota.CanAgentConsume(UserSecurityId);
+
+        // [THEN] An error is thrown
+        LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
     end;
 
     local procedure Initialize()

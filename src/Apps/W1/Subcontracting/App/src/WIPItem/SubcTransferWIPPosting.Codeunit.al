@@ -23,7 +23,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     Permissions = TableData "Subcontractor WIP Ledger Entry" = RIMD;
 
     var
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
@@ -33,7 +33,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Header", OnUpdateTransLinesOnAfterUpdateFromDirectTransfer, '', false, false)]
     local procedure OnUpdateTransLinesOnAfterUpdateFromDirectTransfer(var TransferLine: Record "Transfer Line"; TempTransferLine: Record "Transfer Line")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -42,6 +42,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         if TempTransferLine."Transfer WIP Item" then begin
             if not TransferLine."Transfer WIP Item" then
                 TransferLine.Validate("Transfer WIP Item", TempTransferLine."Transfer WIP Item");
+            TransferLine."Prev. Operation No." := TempTransferLine."Prev. Operation No.";
             TransferLine.UpdateDescriptions();
         end;
     end;
@@ -51,7 +52,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     var
         TransferRoute: Record "Transfer Route";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -67,7 +68,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnBeforeValidateQuantityShipIsBalanced, '', false, false)]
     local procedure HandleWipTransferOnBeforeValidateQuantityShipIsBalanced(var TransferLine: Record "Transfer Line"; xTransferLine: Record "Transfer Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -80,7 +81,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnBeforeValidateQuantityReceiveIsBalanced, '', false, false)]
     local procedure HandleWipTransferOnBeforeValidateQuantityReceiveIsBalanced(var TransferLine: Record "Transfer Line"; xTransferLine: Record "Transfer Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -93,7 +94,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"TransferOrder-Post Shipment", OnBeforeCheckItemInInventory, '', false, false)]
     local procedure HandleWipTransferOnBeforeCheckItemInInventory(TransferLine: Record "Transfer Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -106,7 +107,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"TransferOrder-Post Receipt", OnBeforePostItemJnlLine, '', false, false)]
     local procedure HandleWipTransferOnBeforePostItemJnlLine(var TransferReceiptHeader: Record "Transfer Receipt Header"; var IsHandled: Boolean; TransferReceiptLine: Record "Transfer Receipt Line")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -121,7 +122,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     var
         TransferLine: Record "Transfer Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -141,7 +142,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"TransferOrder-Post Transfer", OnPostItemJnlLineBeforeItemJnlPostLineRunWithCheck, '', false, false)]
     local procedure HandleWipTransferOnPostItemJnlLineBeforeItemJnlPostLineRunWithCheck(var ItemJournalLine: Record "Item Journal Line"; TransferLine: Record "Transfer Line"; DirectTransHeader: Record "Direct Trans. Header"; DirectTransLine: Record "Direct Trans. Line"; CommitIsSuppressed: Boolean; PreviewMode: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -157,7 +158,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Shipment Line", OnAfterCopyFromTransferLine, '', false, false)]
     local procedure HandleWipTransferShipmentLineOnAfterCopyFromTransferLine(var TransferShipmentLine: Record "Transfer Shipment Line"; TransferLine: Record "Transfer Line")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -170,7 +171,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Receipt Line", OnAfterCopyFromTransferLine, '', false, false)]
     local procedure HandleWipTransferReceiptLineOnAfterCopyFromTransferLine(var TransferReceiptLine: Record "Transfer Receipt Line"; TransferLine: Record "Transfer Line")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -183,7 +184,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Direct Trans. Line", OnAfterCopyFromTransferLine, '', false, false)]
     local procedure HandleWipDirectTransLineOnAfterCopyFromTransferLine(var DirectTransLine: Record "Direct Trans. Line"; TransferLine: Record "Transfer Line")
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -196,7 +197,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Undo Transfer Shipment", OnNoItemLedgerEntriesCheckIsNeeded, '', false, false)]
     local procedure HandleWipTransferOnNoItemLedgerEntriesCheckIsNeeded(TransShptLine: Record "Transfer Shipment Line"; var NoCheckNeeded: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -209,7 +210,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnBeforeShowReservation, '', false, false)]
     local procedure HandleWipTransferOnBeforeShowReservation(var TransferLine: Record "Transfer Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -223,7 +224,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     var
         TransferLine: Record "Transfer Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -239,7 +240,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Table, Database::"Transfer Line", OnBeforeOpenItemTrackingLines, '', false, false)]
     local procedure HandleWipTransferOnBeforeOpenItemTrackingLines(var TransferLine: Record "Transfer Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -253,7 +254,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     var
         Location: Record Location;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -275,7 +276,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Transfer Warehouse Mgt.", OnTransLine2ReceiptLineOnAfterInitNewLine, '', false, false)]
     local procedure HandleWipTransferOnTransLine2ReceiptLineOnAfterInitNewLine(var WarehouseReceiptLine: Record "Warehouse Receipt Line"; WarehouseReceiptHeader: Record "Warehouse Receipt Header"; TransferLine: Record "Transfer Line"; var QtyOnRcptLineSet: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -398,7 +399,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     var
         SubcontractorWIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -493,6 +494,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
     local procedure AssignFieldsFromTransferLine(var SubcontractorWIPLedgerEntry: Record "Subcontractor WIP Ledger Entry"; var TransferLine: Record "Transfer Line"; IsShipment: Boolean)
     var
         Item: Record Item;
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
         SubcontractorWIPLedgerEntry."Item No." := TransferLine."Item No.";
         Item.SetLoadFields("Base Unit of Measure");
@@ -505,10 +507,19 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         SubcontractorWIPLedgerEntry."Routing No." := TransferLine."Subc. Routing No.";
         SubcontractorWIPLedgerEntry."Routing Reference No." := TransferLine."Subc. Routing Reference No.";
         SubcontractorWIPLedgerEntry."Operation No." := TransferLine."Subc. Operation No.";
-        if IsShipment and not (SubcontractorWIPLedgerEntry."In Transit") then
-            if TransferLine."Prev. Operation No." <> '' then
-                SubcontractorWIPLedgerEntry."Operation No." := TransferLine."Prev. Operation No.";
         SubcontractorWIPLedgerEntry."Work Center No." := TransferLine."Subc. Work Center No.";
+        if not IsShipment and not SubcontractorWIPLedgerEntry."In Transit" then
+            SubcontractorWIPLedgerEntry."Prev. Operation No." := TransferLine."Prev. Operation No.";
+        if IsShipment and not (SubcontractorWIPLedgerEntry."In Transit") then
+            if TransferLine."Prev. Operation No." <> '' then begin
+                SubcontractorWIPLedgerEntry."Operation No." := TransferLine."Prev. Operation No.";
+                ProdOrderRoutingLine.SetLoadFields("Work Center No.");
+                ProdOrderRoutingLine.Get(
+                    SubcontractorWIPLedgerEntry."Prod. Order Status", SubcontractorWIPLedgerEntry."Prod. Order No.",
+                    SubcontractorWIPLedgerEntry."Routing Reference No.", SubcontractorWIPLedgerEntry."Routing No.",
+                    SubcontractorWIPLedgerEntry."Operation No.");
+                SubcontractorWIPLedgerEntry."Work Center No." := ProdOrderRoutingLine."Work Center No.";
+            end;
         SubcontractorWIPLedgerEntry.Description := TransferLine.Description;
         SubcontractorWIPLedgerEntry."Description 2" := TransferLine."Description 2";
     end;

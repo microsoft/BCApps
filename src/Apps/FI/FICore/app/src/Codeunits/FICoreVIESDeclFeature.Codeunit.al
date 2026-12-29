@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
-using System.Environment.Configuration;
+using Microsoft.Finance.Core;
 
 codeunit 13420 "FICore VIES Decl. Feature"
 {
@@ -12,20 +12,19 @@ codeunit 13420 "FICore VIES Decl. Feature"
     InherentEntitlements = X;
     InherentPermissions = X;
 
-    var
-        VIESDeclarationFeatureIdTok: Label 'FIVATVIESDeclaration', Locked = true, MaxLength = 50;
-
     procedure IsEnabled() FeatureEnabled: Boolean
     var
-        FeatureManagementFacade: Codeunit "Feature Management Facade";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
     begin
-        FeatureEnabled := FeatureManagementFacade.IsEnabled(GetFeatureKey(), false);
+        FeatureEnabled := FICoreFeatureManagement.IsVIESDeclarationEnabled();
         OnAfterIsEnabled(FeatureEnabled);
     end;
 
     procedure GetFeatureKey(): Text[50]
+    var
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
     begin
-        exit(VIESDeclarationFeatureIdTok);
+        exit(FICoreFeatureManagement.GetVIESDeclarationFeatureKey());
     end;
 
     [IntegrationEvent(false, false)]

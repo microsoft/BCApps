@@ -21,6 +21,290 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         WrongPostPreviewErr: Label 'Expected empty error from Preview. Actual error: ';
         UnexpectedTransferQtyErr: Label 'Unexpected transfer quantity at location %1 (Positive=%2).', Comment = '%1 = Location Code, %2 = Positive flag';
         InTransitCodeNotClearedErr: Label 'In-Transit Code must not be cleared when Direct Transfer Posting = "Shipment and Receipt".';
+        DirectTransferRequireReceiveErr: Label 'Direct transfers cannot be posted directly to location %1 because Require Receive is enabled.', Comment = '%1 = Location Code';
+        ShipmentReceiptRequirePutAwayErr: Label 'Direct transfers using Shipment and Receipt posting cannot use location %1 because Require Put-away is enabled. Use Direct Transfer posting with inventory put-away, or use a non-direct transfer.', Comment = '%1 = Location Code';
+
+    [Test]
+    procedure DirectRouteInsertRejectsRequireReceive()
+    var
+        TransferRoute: Record "Transfer Route";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Inserting a complete direct posting route rejects a receiving destination.
+        Initialize();
+
+        // [GIVEN] Route "R" uses Direct Transfer posting to receiving location "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, true, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+
+        // [WHEN] The complete route is inserted with triggers.
+        asserterror TransferRoute.Insert(true);
+
+        // [THEN] The receiving requirement is reported for "T".
+        VerifyRequireReceiveError(LocationTo.Code);
+    end;
+
+    [Test]
+    procedure DirectRouteModifyRejectsRequireReceive()
+    var
+        TransferRoute: Record "Transfer Route";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Route modification rechecks the complete combination after location settings change.
+        Initialize();
+
+        // [GIVEN] Valid direct posting route "R" whose destination "T" subsequently requires receipt.
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(true);
+        LocationTo.Validate("Require Receive", true);
+        LocationTo.Modify(true);
+
+        // [WHEN] The route is persisted without revalidating its individual fields.
+        asserterror TransferRoute.Modify(true);
+
+        // [THEN] The current receiving requirement is reported for "T".
+        VerifyRequireReceiveError(LocationTo.Code);
+    end;
+
+    [Test]
+    procedure ImportedDirectRouteRejectsReceiveFromFirst()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Selecting the destination rejects an invalid imported direct posting route.
+        Initialize();
+
+        // [GIVEN] Imported route "R" requires receipt at "T" and header "H" has source "F".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, true, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(false);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, '', '');
+
+        // [WHEN] Destination "T" applies the imported route.
+        asserterror TransferHeader.Validate("Transfer-to Code", LocationTo.Code);
+
+        // [THEN] The receiving requirement is reported for "T".
+        VerifyRequireReceiveError(LocationTo.Code);
+    end;
+
+    [Test]
+    procedure ImportedDirectRouteRejectsReceiveToFirst()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Selecting the source rejects an invalid imported direct posting route.
+        Initialize();
+
+        // [GIVEN] Imported route "R" requires receipt at "T" and header "H" has destination "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, true, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(false);
+        LibraryInventory.CreateTransferHeader(TransferHeader, '', LocationTo.Code, '');
+
+        // [WHEN] Source "F" applies the imported route.
+        asserterror TransferHeader.Validate("Transfer-from Code", LocationFrom.Code);
+
+        // [THEN] The receiving requirement is reported for "T".
+        VerifyRequireReceiveError(LocationTo.Code);
+    end;
+
+    [Test]
+    procedure DirectRouteReleaseRejectsChangedReceive()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Release rechecks a direct posting destination whose receiving requirement changed.
+        Initialize();
+
+        // [GIVEN] Valid direct header "H" with an item line, then receipt is enabled at "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(true);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, '');
+        CreateItemLineForRouteRelease(TransferHeader);
+        LocationTo.Validate("Require Receive", true);
+        LocationTo.Modify(true);
+
+        // [WHEN] The existing header is released.
+        asserterror LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
+        // [THEN] The receiving requirement is reported for "T".
+        VerifyRequireReceiveError(LocationTo.Code);
+    end;
+
+    [Test]
+    procedure DirectRoutePutAwayAppliesAndReleases()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Direct Transfer posting supports inventory put-away without warehouse receipt.
+        Initialize();
+
+        // [GIVEN] Direct posting route "R" to put-away-only destination "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, true, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(true);
+
+        // [GIVEN] Header "H" applies the route and has an item line.
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, '');
+        VerifyDirectPostingRouteApplied(TransferHeader, LocationTo.Code);
+        CreateItemLineForRouteRelease(TransferHeader);
+
+        // [WHEN] Header "H" is released.
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
+        // [THEN] The persisted header is released with Direct Transfer posting.
+        TransferHeader.Get(TransferHeader."No.");
+        VerifyDirectPostingRouteApplied(TransferHeader, LocationTo.Code);
+        Assert.AreEqual(TransferHeader.Status::Released, TransferHeader.Status, 'Inventory put-away must permit release.');
+    end;
+
+    [Test]
+    procedure ShipmentReceiptRouteRejectsPutAway()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Shipment and Receipt route application rejects inventory put-away.
+        Initialize();
+
+        // [GIVEN] Imported Shipment and Receipt route "R" to put-away destination "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, true, false, TransferRoute."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferRoute.Insert(false);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, '', '');
+
+        // [WHEN] Destination "T" applies the imported route.
+        asserterror TransferHeader.Validate("Transfer-to Code", LocationTo.Code);
+
+        // [THEN] The error explains the supported posting alternatives.
+        Assert.ExpectedError(StrSubstNo(ShipmentReceiptRequirePutAwayErr, LocationTo.Code));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure NonDirectRouteAllowsInboundRequirements()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Non-direct routes retain support for inbound warehouse requirements.
+        Initialize();
+
+        // [GIVEN] Non-direct route "R" uses transit location "I" and receiving/put-away destination "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, true, true, TransferRoute."Direct Transfer Posting"::" ");
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        TransferRoute."Direct Transfer" := false;
+        TransferRoute."In-Transit Code" := LocationInTransit.Code;
+        TransferRoute.Insert(true);
+
+        // [GIVEN] Header "H" applies the route and has an item line.
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, LocationInTransit.Code);
+        CreateItemLineForRouteRelease(TransferHeader);
+
+        // [WHEN] Header "H" is released.
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
+        // [THEN] Non-direct settings, transit and released status are retained.
+        TransferHeader.Get(TransferHeader."No.");
+        VerifyNonDirectInboundRouteReleased(TransferHeader, LocationInTransit.Code);
+    end;
+
+    [Test]
+    procedure DirectRouteApplicationClearsStaleTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Applying a Direct Transfer posting route does not retain stale transit on the header.
+        Initialize();
+
+        // [GIVEN] Imported direct route "R" and partial header "H" retain transit location "I".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, false, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        TransferRoute."In-Transit Code" := LocationInTransit.Code;
+        TransferRoute.Insert(false);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, '', LocationInTransit.Code);
+
+        // [WHEN] Destination "T" applies the direct posting route.
+        TransferHeader.Validate("Transfer-to Code", LocationTo.Code);
+        TransferHeader.Modify(true);
+
+        // [THEN] The persisted direct header has no transit location.
+        TransferHeader.Get(TransferHeader."No.");
+        VerifyDirectPostingRouteApplied(TransferHeader, LocationTo.Code);
+    end;
+
+    [Test]
+    procedure DirectRouteSwitchValidatesCandidateMode()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        OldLocationTo: Record Location;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649010] Switching routes validates the new Direct Transfer mode, not the old Shipment and Receipt mode.
+        Initialize();
+
+        // [GIVEN] Header "H" uses Shipment and Receipt to "O"; another route supports put-away at "T".
+        InitializeInboundTransferRoute(
+            TransferRoute, LocationFrom, LocationTo, true, false, TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Insert(true);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(OldLocationTo);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(TransferRoute, LocationFrom.Code, OldLocationTo.Code, '', '', '');
+        TransferRoute."Direct Transfer" := true;
+        TransferRoute."Direct Transfer Posting" := TransferRoute."Direct Transfer Posting"::"Shipment and Receipt";
+        TransferRoute.Modify(true);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, OldLocationTo.Code, '');
+        Assert.AreEqual(
+            TransferHeader."Direct Transfer Posting"::"Shipment and Receipt", TransferHeader."Direct Transfer Posting",
+            'The original route must use Shipment and Receipt.');
+        TransferHeader.SetHideValidationDialog(true);
+
+        // [WHEN] Destination "T" selects the new Direct Transfer posting route.
+        TransferHeader.Validate("Transfer-to Code", LocationTo.Code);
+        TransferHeader.Modify(true);
+
+        // [THEN] The supported candidate route is applied despite the old posting mode.
+        TransferHeader.Get(TransferHeader."No.");
+        VerifyDirectPostingRouteApplied(TransferHeader, LocationTo.Code);
+    end;
 
     [Test]
     [Scope('OnPrem')]
@@ -312,7 +596,7 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         // [WHEN] Create Direct Transfer Order with "TO" location requiring receive
         // [THEN] Creating Direct Transfer fails with validation error
         asserterror CreateDirectTransferOrder(TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", '', Quantity, TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
-        Assert.ExpectedError('Require Receive must be equal to ''No''');
+        VerifyRequireReceiveError(LocationTo.Code);
     end;
 
     [Test]
@@ -346,7 +630,61 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         // [WHEN] Create Direct Transfer Order with "TO" location requiring put-away
         // [THEN] Creating Direct Transfer fails with validation error
         asserterror CreateDirectTransferOrder(TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", '', Quantity, TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
-        Assert.ExpectedError('Require Put-away must be equal to ''No''');
+        Assert.ExpectedError(StrSubstNo(ShipmentReceiptRequirePutAwayErr, LocationTo.Code));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure DirectTransferRouteCreatesInboundInventoryPutaway()
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        TransferRoute: Record "Transfer Route";
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        Quantity: Decimal;
+    begin
+        // [FEATURE] [Direct Transfer] [Transfer Route] [Inventory Put-away]
+        // [SCENARIO 649163] A route-specific Direct Transfer posting mode creates an inbound inventory put-away
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Inventory Setup defaults direct transfer posting to "Shipment and Receipt"
+        SetDirectTransferPostingMode(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt");
+
+        // [GIVEN] Location "FROM" has no warehouse requirements and location "TO" requires put-away
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        CreateLocationWithWarehouseSetup(LocationTo, false, true, false, false, false);
+
+        // [GIVEN] A transfer route overrides the posting mode to "Direct Transfer"
+        LibraryWarehouse.CreateAndUpdateTransferRoute(TransferRoute, LocationFrom.Code, LocationTo.Code, '', '', '');
+        TransferRoute.Validate("Direct Transfer", true);
+        TransferRoute.Validate("Direct Transfer Posting", TransferRoute."Direct Transfer Posting"::"Direct Transfer");
+        TransferRoute.Modify(true);
+
+        // [GIVEN] A direct transfer order with available inventory
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, Quantity);
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, '');
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", Quantity);
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Direct Transfer");
+
+        // [GIVEN] The transfer order is released
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
+        // [WHEN] An inventory put-away is created
+        LibraryWarehouse.CreateInvtPutPickMovement(
+            "Warehouse Request Source Document"::"Inbound Transfer",
+            TransferHeader."No.", true, false, false);
+
+        // [THEN] The inventory put-away exists for the transfer order
+        FindWarehouseActivityHeader(
+            WarehouseActivityHeader, WarehouseActivityHeader.Type::"Invt. Put-away",
+            LocationTo.Code, TransferHeader."No.");
     end;
 
     [Test]
@@ -1449,6 +1787,392 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
 
     [Test]
     [Scope('OnPrem')]
+    procedure TransferFromNonDirectRouteChangeFlow()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A source-first route-change flow preserves non-direct line transit through an unmatched pair.
+        // [GIVEN] A non-direct order with an item line and a route for two replacement locations.
+        Initialize();
+        CreateRoutesWithExistingTransferLine(TransferHeader, TransferLine, TransferRoute, false);
+
+        // [WHEN] The source changes, leaving an unmatched location pair.
+        TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Header transit clears, but the non-direct line retains its transit.
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+
+        // [WHEN] The destination changes to complete the replacement route.
+        TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Both locations change without defaulting any unshipped quantity for receipt.
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferLine.TestField("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferLine.TestField("Direct Transfer", false);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Ship", 1);
+        TransferLine.TestField("Qty. to Receive", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferToNonDirectRouteChangeFlow()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A destination-first route-change flow preserves non-direct line transit through an unmatched pair.
+        // [GIVEN] A non-direct order with an item line and a route for two replacement locations.
+        Initialize();
+        CreateRoutesWithExistingTransferLine(TransferHeader, TransferLine, TransferRoute, false);
+
+        // [WHEN] The destination changes, leaving an unmatched location pair.
+        TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Header transit clears, but the non-direct line retains its transit.
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+
+        // [WHEN] The source changes to complete the replacement route.
+        TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Both locations change without defaulting any unshipped quantity for receipt.
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferLine.TestField("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferLine.TestField("Direct Transfer", false);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Ship", 1);
+        TransferLine.TestField("Qty. to Receive", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferFromDirectRouteChangeFlow()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A source-first route-change flow synchronizes direct mode through an unmatched pair.
+        // [GIVEN] A direct shipment-and-receipt order with an item line and a route for two replacement locations.
+        Initialize();
+        CreateRoutesWithExistingTransferLine(TransferHeader, TransferLine, TransferRoute, true);
+
+        // [WHEN] The source changes, leaving an unmatched location pair.
+        TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] The header and line become non-direct and no unshipped quantity defaults for receipt.
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Direct Transfer", false);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Receive", 0);
+        TransferLine.TestField("Qty. to Receive (Base)", 0);
+
+        // [WHEN] The destination changes to complete the replacement route.
+        TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Both locations change and the direct line again defaults matching shipment and receipt quantities.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferLine.TestField("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferLine.TestField("Direct Transfer", true);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Ship", 1);
+        TransferLine.TestField("Qty. to Receive", 1);
+        TransferLine.TestField("Qty. to Ship (Base)", 1);
+        TransferLine.TestField("Qty. to Receive (Base)", 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferToDirectRouteChangeFlow()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A destination-first route-change flow synchronizes direct mode through an unmatched pair.
+        // [GIVEN] A direct shipment-and-receipt order with an item line and a route for two replacement locations.
+        Initialize();
+        CreateRoutesWithExistingTransferLine(TransferHeader, TransferLine, TransferRoute, true);
+
+        // [WHEN] The destination changes, leaving an unmatched location pair.
+        TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] The header and line become non-direct and no unshipped quantity defaults for receipt.
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Direct Transfer", false);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Receive", 0);
+        TransferLine.TestField("Qty. to Receive (Base)", 0);
+
+        // [WHEN] The source changes to complete the replacement route.
+        TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferHeader.Modify(true);
+
+        // [THEN] Both locations change and the direct line again defaults matching shipment and receipt quantities.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Transfer-from Code", TransferRoute."Transfer-from Code");
+        TransferLine.TestField("Transfer-to Code", TransferRoute."Transfer-to Code");
+        TransferLine.TestField("Direct Transfer", true);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Ship", 1);
+        TransferLine.TestField("Qty. to Receive", 1);
+        TransferLine.TestField("Qty. to Ship (Base)", 1);
+        TransferLine.TestField("Qty. to Receive (Base)", 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferFromRouteSetsShipmentReceiptTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+    begin
+        // [SCENARIO 650215] Selecting the source last inherits the shipment-and-receipt route's in-transit code.
+        // [GIVEN] A shipment-and-receipt transfer route with an in-transit location.
+        Initialize();
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+
+        // [WHEN] The source location is selected last on the transfer order.
+        CreateTransferHeaderFromRoute(TransferHeader, TransferRoute, false);
+
+        // [THEN] The header is set to direct transfer with shipment-and-receipt posting and the route's in-transit code.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferToRouteSetsShipmentReceiptTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+    begin
+        // [SCENARIO 650215] Selecting the destination last inherits the shipment-and-receipt route's in-transit code.
+        // [GIVEN] A shipment-and-receipt transfer route with an in-transit location.
+        Initialize();
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+
+        // [WHEN] The destination location is selected last on the transfer order.
+        CreateTransferHeaderFromRoute(TransferHeader, TransferRoute, true);
+
+        // [THEN] The header is set to direct transfer with shipment-and-receipt posting and the route's in-transit code.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RouteShipmentReceiptTransitDefaultsQuantities()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Item: Record Item;
+    begin
+        // [SCENARIO 650215] A new direct shipment-and-receipt line with inherited transit defaults matching quantities.
+        Initialize();
+
+        // [GIVEN] A direct shipment-and-receipt order with transit and an item.
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+        LibraryInventory.CreateItem(Item);
+        CreateTransferHeaderFromRoute(TransferHeader, TransferRoute, true);
+
+        // [WHEN] An item line is created without overriding the route's transit or receipt quantity.
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 10);
+
+        // [THEN] Both ship and receipt quantities default to ten, including base quantities.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("Qty. to Ship", 10);
+        TransferLine.TestField("Qty. to Receive", 10);
+        TransferLine.TestField("Qty. to Ship (Base)", 10);
+        TransferLine.TestField("Qty. to Receive (Base)", 10);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RouteShipmentReceiptTransitAlignsQuantityChanges()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] Changing shipment quantity on a direct line with transit also changes receipt quantity.
+        Initialize();
+
+        // [GIVEN] A direct shipment-and-receipt order with transit and a line for ten items.
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+        CreateTransferHeaderFromRoute(TransferHeader, TransferRoute, true);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, LibraryInventory.CreateItemNo(), 10);
+
+        // [WHEN] The shipment quantity is reduced to five.
+        TransferLine.Validate("Qty. to Ship", 5);
+        TransferLine.Modify(true);
+
+        // [THEN] The read-only receipt quantity follows the shipment quantity.
+        TransferLine.TestField("Qty. to Ship", 5);
+        TransferLine.TestField("Qty. to Receive", 5);
+        TransferLine.TestField("Qty. to Ship (Base)", 5);
+        TransferLine.TestField("Qty. to Receive (Base)", 5);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RouteShipmentReceiptTransitPostsAlignedQuantities()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Item: Record Item;
+        TransferOrderPostYesNo: Codeunit "TransferOrder-Post (Yes/No)";
+    begin
+        // [SCENARIO 650215] A direct shipment-and-receipt order with inherited transit posts normally with a reduced shipment quantity.
+        Initialize();
+
+        // [GIVEN] An order with transit, ten items in stock, and an item line whose shipment quantity is reduced to five.
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+        CreateItemWithPositiveInventory(Item, TransferRoute."Transfer-from Code", 10);
+        CreateTransferHeaderFromRoute(TransferHeader, TransferRoute, true);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 10);
+        TransferLine.Validate("Qty. to Ship", 5);
+        TransferLine.Modify(true);
+
+        // [WHEN] The order is posted through the normal Post action.
+        TransferOrderPostYesNo.Run(TransferHeader);
+
+        // [THEN] Shipment and receipt documents are posted and five items reach the destination.
+        VerifyTransferShipmentAndReceiptPosted(TransferHeader."No.");
+        VerifyItemLedgerEntriesForTransfer(Item."No.", TransferRoute."Transfer-from Code", TransferRoute."Transfer-to Code", -5, 5);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferFromRouteUpdatesShipmentReceiptTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] Changing the source updates the header and existing line to the new route's in-transit code.
+        // [GIVEN] A transfer order with an existing line and a new shipment-and-receipt route.
+        Initialize();
+
+        // [WHEN] The source location is changed to use the new route.
+        ChangeTransferRouteWithExistingLine(
+            TransferHeader, TransferLine, TransferRoute, true, Enum::"Direct Transfer Posting Type"::"Shipment and Receipt");
+
+        // [THEN] The header and existing line use the new route's shipment-and-receipt settings.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferToRouteUpdatesShipmentReceiptTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] Changing the destination updates the header and existing line to the new route's in-transit code.
+        // [GIVEN] A transfer order with an existing line and a new shipment-and-receipt route.
+        Initialize();
+
+        // [WHEN] The destination location is changed to use the new route.
+        ChangeTransferRouteWithExistingLine(
+            TransferHeader, TransferLine, TransferRoute, false, Enum::"Direct Transfer Posting Type"::"Shipment and Receipt");
+
+        // [THEN] The header and existing line use the new route's shipment-and-receipt settings.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferFromRouteClearsDirectTransferTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A source change to Direct Transfer posting clears transit on the header and existing line.
+        // [GIVEN] A transfer order with an existing line and a new direct transfer route.
+        Initialize();
+
+        // [WHEN] The source location is changed to use the direct transfer route.
+        ChangeTransferRouteWithExistingLine(
+            TransferHeader, TransferLine, TransferRoute, true, Enum::"Direct Transfer Posting Type"::"Direct Transfer");
+
+        // [THEN] The header and existing line use direct transfer posting with no in-transit code.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Direct Transfer");
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.TestField("In-Transit Code", '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TransferToRouteClearsDirectTransferTransit()
+    var
+        TransferRoute: Record "Transfer Route";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [SCENARIO 650215] A destination change to Direct Transfer posting clears transit on the header and existing line.
+        // [GIVEN] A transfer order with an existing line and a new direct transfer route.
+        Initialize();
+
+        // [WHEN] The destination location is changed to use the direct transfer route.
+        ChangeTransferRouteWithExistingLine(
+            TransferHeader, TransferLine, TransferRoute, false, Enum::"Direct Transfer Posting Type"::"Direct Transfer");
+
+        // [THEN] The header and existing line use direct transfer posting with no in-transit code.
+        TransferHeader.TestField("Direct Transfer", true);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Direct Transfer");
+        TransferHeader.TestField("In-Transit Code", '');
+        TransferLine.TestField("In-Transit Code", '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ReceiptAndShipmentModeRequiresMatchingQuantities()
     var
         TransferHeader: Record "Transfer Header";
@@ -1985,6 +2709,699 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         Assert.ExpectedErrorCode('NCLCSRTS:TableErrorStr');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure EnableDirectTransferRetainsWarehouseLineProtection()
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        TransferHeader: Record "Transfer Header";
+        TransferHeaderBefore: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        TransferLineBefore: Record "Transfer Line";
+        OutboundReservationEntry: Record "Reservation Entry";
+        InventoryReservationEntry: Record "Reservation Entry";
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        WarehouseShipmentHeaderBefore: Record "Warehouse Shipment Header";
+        WarehouseShipmentLine: Record "Warehouse Shipment Line";
+        WarehouseShipmentLineBefore: Record "Warehouse Shipment Line";
+    begin
+        // [SCENARIO 652555] Enabling Direct Transfer rejects an actual warehouse shipment without losing alternate-UOM reservations.
+        Initialize();
+
+        // [GIVEN] Twenty base units of an untracked item, a shipment-required source and an ordinary destination.
+        SetDirectTransferPostingMode(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt");
+        CreateLocationWithWarehouseSetup(LocationFrom, false, false, false, false, true);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, 20);
+        Item.TestField("Item Tracking Code", '');
+        Item.TestField("Order Tracking Policy", Item."Order Tracking Policy"::None);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 2);
+
+        // [GIVEN] A non-direct transfer for ten boxes, with eight boxes (sixteen base units) reserved from inventory.
+        CreateTransferOrderHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, false);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 10);
+        TransferLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        TransferLine.Modify(true);
+        ReserveTransferLineFromInventory(TransferLine, 8, OutboundReservationEntry, InventoryReservationEntry);
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+        LibraryWarehouse.CreateWhseShipmentFromTO(TransferHeader);
+        LibraryInventory.ReopenTransferOrder(TransferHeader);
+
+        // [GIVEN] Fresh snapshots after reopening include an actual, unshipped warehouse line and the original reservation pair.
+        TransferHeader.Get(TransferHeader."No.");
+        TransferHeader.TestField(Status, TransferHeader.Status::Open);
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::" ");
+        TransferHeader.TestField("In-Transit Code");
+        TransferHeaderBefore := TransferHeader;
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        TransferLine.TestField("Qty. per Unit of Measure", 2);
+        TransferLine.TestField(Quantity, 10);
+        VerifyReservedTransferLine(TransferLine, false, 8);
+        TransferLineBefore := TransferLine;
+        VerifyReservationEntryUnchanged(OutboundReservationEntry);
+        VerifyReservationEntryUnchanged(InventoryReservationEntry);
+        OutboundReservationEntry.Get(OutboundReservationEntry."Entry No.", false);
+        InventoryReservationEntry.Get(InventoryReservationEntry."Entry No.", true);
+        WarehouseShipmentLine.SetSourceFilter(Database::"Transfer Line", 0, TransferHeader."No.", TransferLine."Line No.", true);
+        Assert.RecordCount(WarehouseShipmentLine, 1);
+        WarehouseShipmentLine.FindFirst();
+        WarehouseShipmentLine.TestField("Source Document", WarehouseShipmentLine."Source Document"::"Outbound Transfer");
+        WarehouseShipmentLine.TestField("Item No.", Item."No.");
+        WarehouseShipmentLine.TestField("Location Code", LocationFrom.Code);
+        WarehouseShipmentLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        WarehouseShipmentLine.TestField("Qty. per Unit of Measure", 2);
+        WarehouseShipmentLine.TestField(Quantity, 10);
+        WarehouseShipmentLine.TestField("Qty. (Base)", 20);
+        WarehouseShipmentLine.TestField("Qty. Outstanding", 10);
+        WarehouseShipmentLine.TestField("Qty. Outstanding (Base)", 20);
+        WarehouseShipmentLine.TestField("Qty. Shipped", 0);
+        WarehouseShipmentLine.TestField("Qty. Shipped (Base)", 0);
+        WarehouseShipmentLineBefore := WarehouseShipmentLine;
+        WarehouseShipmentHeader.Get(WarehouseShipmentLine."No.");
+        WarehouseShipmentHeaderBefore := WarehouseShipmentHeader;
+        // Preserve the fixture across ASSERTERROR rollback so fresh reads test the rejected operation's persisted effects.
+        Commit();
+
+        // [WHEN] Direct Transfer is enabled on the reopened order.
+        asserterror TransferHeader.Validate("Direct Transfer", true);
+
+        // [THEN] Standard warehouse source-line protection rejects the change.
+        Assert.ExpectedError('must not be changed when a Warehouse Shipment Line');
+        Assert.ExpectedErrorCode('NCLCSRTS:TableErrorStr');
+
+        // [THEN] The persisted header and line remain non-direct, retaining routing, UOM, quantities and both reservations.
+        TransferHeader.Get(TransferHeaderBefore."No.");
+        TransferHeader.TestField(SystemId, TransferHeaderBefore.SystemId);
+        TransferHeader.TestField(Status, TransferHeaderBefore.Status);
+        TransferHeader.TestField("Direct Transfer", false);
+        TransferHeader.TestField("Direct Transfer Posting", TransferHeaderBefore."Direct Transfer Posting");
+        TransferHeader.TestField("In-Transit Code", TransferHeaderBefore."In-Transit Code");
+        TransferHeader.TestField("Transfer-from Code", TransferHeaderBefore."Transfer-from Code");
+        TransferHeader.TestField("Transfer-to Code", TransferHeaderBefore."Transfer-to Code");
+        VerifyReservedTransferLine(TransferLineBefore, false, 8);
+        TransferLine.Get(TransferLineBefore."Document No.", TransferLineBefore."Line No.");
+        TransferLine.TestField(SystemId, TransferLineBefore.SystemId);
+        TransferLine.TestField(Status, TransferLineBefore.Status);
+        TransferLine.TestField("In-Transit Code", TransferLineBefore."In-Transit Code");
+        TransferLine.TestField("Transfer-from Code", TransferLineBefore."Transfer-from Code");
+        TransferLine.TestField("Transfer-to Code", TransferLineBefore."Transfer-to Code");
+        TransferLine.TestField("Dimension Set ID", TransferLineBefore."Dimension Set ID");
+        TransferLine.TestField("Qty. to Ship", TransferLineBefore."Qty. to Ship");
+        TransferLine.TestField("Qty. to Ship (Base)", TransferLineBefore."Qty. to Ship (Base)");
+        TransferLine.TestField("Qty. to Receive", TransferLineBefore."Qty. to Receive");
+        TransferLine.TestField("Qty. to Receive (Base)", TransferLineBefore."Qty. to Receive (Base)");
+        TransferLine.TestField("Qty. Shipped (Base)", TransferLineBefore."Qty. Shipped (Base)");
+        TransferLine.TestField("Qty. Received (Base)", TransferLineBefore."Qty. Received (Base)");
+        VerifyReservationEntryUnchanged(OutboundReservationEntry);
+        VerifyReservationEntryUnchanged(InventoryReservationEntry);
+
+        // [THEN] The same warehouse header and line retain their source, identity, status and unit/base quantities.
+        WarehouseShipmentHeader.Get(WarehouseShipmentHeaderBefore."No.");
+        WarehouseShipmentHeader.TestField(SystemId, WarehouseShipmentHeaderBefore.SystemId);
+        WarehouseShipmentHeader.TestField("Location Code", WarehouseShipmentHeaderBefore."Location Code");
+        WarehouseShipmentHeader.TestField(Status, WarehouseShipmentHeaderBefore.Status);
+        WarehouseShipmentHeader.TestField("Document Status", WarehouseShipmentHeaderBefore."Document Status");
+        Assert.RecordCount(WarehouseShipmentLine, 1);
+        WarehouseShipmentLine.Get(WarehouseShipmentLineBefore."No.", WarehouseShipmentLineBefore."Line No.");
+        WarehouseShipmentLine.TestField(SystemId, WarehouseShipmentLineBefore.SystemId);
+        WarehouseShipmentLine.TestField("Source Type", WarehouseShipmentLineBefore."Source Type");
+        WarehouseShipmentLine.TestField("Source Subtype", WarehouseShipmentLineBefore."Source Subtype");
+        WarehouseShipmentLine.TestField("Source No.", WarehouseShipmentLineBefore."Source No.");
+        WarehouseShipmentLine.TestField("Source Line No.", WarehouseShipmentLineBefore."Source Line No.");
+        WarehouseShipmentLine.TestField("Source Document", WarehouseShipmentLineBefore."Source Document");
+        WarehouseShipmentLine.TestField("Item No.", WarehouseShipmentLineBefore."Item No.");
+        WarehouseShipmentLine.TestField("Variant Code", WarehouseShipmentLineBefore."Variant Code");
+        WarehouseShipmentLine.TestField("Location Code", WarehouseShipmentLineBefore."Location Code");
+        WarehouseShipmentLine.TestField(Status, WarehouseShipmentLineBefore.Status);
+        WarehouseShipmentLine.TestField("Unit of Measure Code", WarehouseShipmentLineBefore."Unit of Measure Code");
+        WarehouseShipmentLine.TestField("Qty. per Unit of Measure", WarehouseShipmentLineBefore."Qty. per Unit of Measure");
+        WarehouseShipmentLine.TestField(Quantity, WarehouseShipmentLineBefore.Quantity);
+        WarehouseShipmentLine.TestField("Qty. (Base)", WarehouseShipmentLineBefore."Qty. (Base)");
+        WarehouseShipmentLine.TestField("Qty. Outstanding", WarehouseShipmentLineBefore."Qty. Outstanding");
+        WarehouseShipmentLine.TestField("Qty. Outstanding (Base)", WarehouseShipmentLineBefore."Qty. Outstanding (Base)");
+        WarehouseShipmentLine.TestField("Qty. to Ship", WarehouseShipmentLineBefore."Qty. to Ship");
+        WarehouseShipmentLine.TestField("Qty. to Ship (Base)", WarehouseShipmentLineBefore."Qty. to Ship (Base)");
+        WarehouseShipmentLine.TestField("Qty. Shipped", WarehouseShipmentLineBefore."Qty. Shipped");
+        WarehouseShipmentLine.TestField("Qty. Shipped (Base)", WarehouseShipmentLineBefore."Qty. Shipped (Base)");
+        WarehouseShipmentLine.TestField("Qty. Picked", WarehouseShipmentLineBefore."Qty. Picked");
+        WarehouseShipmentLine.TestField("Qty. Picked (Base)", WarehouseShipmentLineBefore."Qty. Picked (Base)");
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ToggleDirectTransferPreservesUOMDirectPosting()
+    begin
+        // [SCENARIO 652555] Disabling and enabling Direct Transfer preserves alternate and base units with Direct Transfer posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesUOM(Enum::"Direct Transfer Posting Type"::"Direct Transfer", 10, 0, 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ToggleDirectTransferPreservesUOMShipmentReceipt()
+    begin
+        // [SCENARIO 652555] Disabling and enabling Direct Transfer preserves alternate and base units with Shipment and Receipt posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesUOM(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt", 10, 0, 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ToggleDirectTransferPreservesUOMRoundingDirectPosting()
+    begin
+        // [SCENARIO 652555] Toggling Direct Transfer preserves fractional quantities and UOM rounding precisions with Direct Transfer posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesUOM(Enum::"Direct Transfer Posting Type"::"Direct Transfer", 10.5, 0.5, 0.1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ToggleDirectTransferPreservesUOMRoundingShipmentReceipt()
+    begin
+        // [SCENARIO 652555] Toggling Direct Transfer preserves fractional quantities and UOM rounding precisions with Shipment and Receipt posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesUOM(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt", 10.5, 0.5, 0.1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DisableDirectTransferPreservesReservationsDirectPosting()
+    begin
+        // [SCENARIO 652555] Disabling Direct Transfer preserves partial reservations in the selected UOM with Direct Transfer posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesReservations(Enum::"Direct Transfer Posting Type"::"Direct Transfer", true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure EnableDirectTransferPreservesReservationsDirectPosting()
+    begin
+        // [SCENARIO 652555] Enabling Direct Transfer preserves partial reservations in the selected UOM with Direct Transfer posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesReservations(Enum::"Direct Transfer Posting Type"::"Direct Transfer", false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DisableDirectTransferPreservesReservationsShipmentReceipt()
+    begin
+        // [SCENARIO 652555] Disabling Direct Transfer preserves partial reservations in the selected UOM with Shipment and Receipt posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesReservations(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt", true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure EnableDirectTransferPreservesReservationsShipmentReceipt()
+    begin
+        // [SCENARIO 652555] Enabling Direct Transfer preserves partial reservations in the selected UOM with Shipment and Receipt posting.
+        Initialize();
+        VerifyToggleDirectTransferPreservesReservations(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt", false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DirectShipmentAndReceiptWithInTransitSetBeforeLinesLocationMandatory()
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Quantity: Decimal;
+    begin
+        // [FEATURE] [Direct Transfer] [In-Transit] [Location Mandatory]
+        // [SCENARIO 660065] Direct transfer "Shipment and Receipt" with In-Transit Code set before lines posts through the in-transit location when Location Mandatory is on.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Locations "FROM", "TO" and in-transit location "TRANSIT"; item with inventory at "FROM".
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, Quantity);
+
+        // [GIVEN] Inventory Setup has "Location Mandatory" = true.
+        LibraryInventory.SetLocationMandatory(true);
+
+        // [GIVEN] Direct transfer order with "Shipment and Receipt" posting and In-Transit Code = "TRANSIT" set before adding lines.
+        CreateDirectTransferOrderHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.Validate("In-Transit Code", LocationInTransit.Code);
+        TransferHeader.Modify(true);
+        CreateDirectTransferLine(TransferHeader, TransferLine, Item."No.", '', Quantity);
+        TransferLine.TestField("Qty. to Ship", Quantity);
+        TransferLine.TestField("Qty. to Receive", Quantity);
+
+        // [WHEN] Post the transfer order.
+        LibraryInventory.PostDirectTransferOrder(TransferHeader);
+
+        // [THEN] Transfer shipment and receipt are posted.
+        VerifyTransferShipmentAndReceiptPosted(TransferHeader."No.");
+
+        // [THEN] Item ledger entries move the item "FROM" -> "TRANSIT" -> "TO".
+        VerifyItemLedgerEntriesViaInTransit(Item."No.", LocationFrom.Code, LocationInTransit.Code, LocationTo.Code, Quantity);
+
+        LibraryInventory.SetLocationMandatory(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DirectShipmentAndReceiptWithInTransitSetAfterLinesLocationMandatory()
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Quantity: Decimal;
+    begin
+        // [FEATURE] [Direct Transfer] [In-Transit] [Location Mandatory]
+        // [SCENARIO 660065] Direct transfer "Shipment and Receipt" with In-Transit Code set after lines posts through the in-transit location when Location Mandatory is on.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Locations "FROM", "TO" and in-transit location "TRANSIT"; item with inventory at "FROM".
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, Quantity);
+
+        // [GIVEN] Inventory Setup has "Location Mandatory" = true.
+        LibraryInventory.SetLocationMandatory(true);
+
+        // [GIVEN] Direct transfer order with "Shipment and Receipt" posting and a line.
+        CreateDirectTransferOrder(TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", '', Quantity, TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+
+        // [GIVEN] In-Transit Code = "TRANSIT" set after the line was added.
+        TransferHeader.Validate("In-Transit Code", LocationInTransit.Code);
+        TransferHeader.Modify(true);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("In-Transit Code", LocationInTransit.Code);
+        TransferLine.TestField("Qty. to Ship", Quantity);
+        TransferLine.TestField("Qty. to Receive", Quantity);
+
+        // [WHEN] Post the transfer order.
+        LibraryInventory.PostDirectTransferOrder(TransferHeader);
+
+        // [THEN] Transfer shipment and receipt are posted.
+        VerifyTransferShipmentAndReceiptPosted(TransferHeader."No.");
+
+        // [THEN] Item ledger entries move the item "FROM" -> "TRANSIT" -> "TO".
+        VerifyItemLedgerEntriesViaInTransit(Item."No.", LocationFrom.Code, LocationInTransit.Code, LocationTo.Code, Quantity);
+
+        LibraryInventory.SetLocationMandatory(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DirectShipmentAndReceiptWithoutInTransitLocationMandatory()
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        Item: Record Item;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Quantity: Decimal;
+    begin
+        // [FEATURE] [Direct Transfer] [Location Mandatory]
+        // [SCENARIO 660065] Direct transfer "Shipment and Receipt" without In-Transit Code still posts when Location Mandatory is on.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Locations "FROM" and "TO"; item with inventory at "FROM".
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, Quantity);
+
+        // [GIVEN] Inventory Setup has "Location Mandatory" = true.
+        LibraryInventory.SetLocationMandatory(true);
+
+        // [GIVEN] Direct transfer order with "Shipment and Receipt" posting and blank In-Transit Code.
+        CreateDirectTransferOrder(TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", '', Quantity, TransferHeader."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferHeader.TestField("In-Transit Code", '');
+
+        // [WHEN] Post the transfer order.
+        LibraryInventory.PostDirectTransferOrder(TransferHeader);
+
+        // [THEN] Transfer shipment and receipt are posted and the item moved from "FROM" to "TO".
+        VerifyTransferShipmentAndReceiptPosted(TransferHeader."No.");
+        VerifyItemLedgerEntriesForTransfer(Item."No.", LocationFrom.Code, LocationTo.Code, -Quantity, Quantity);
+
+        LibraryInventory.SetLocationMandatory(false);
+    end;
+
+    local procedure VerifyToggleDirectTransferPreservesReservations(PostingMode: Enum "Direct Transfer Posting Type"; InitialDirectTransfer: Boolean)
+    begin
+        SetDirectTransferPostingMode(PostingMode);
+        // Each case creates fresh inventory and a fresh order; neither direction relies on a previous toggle.
+        VerifyReservedTransferUOMAfterToggle(PostingMode, InitialDirectTransfer, 2, 5);
+        // Sixteen reserved base units exceed the transient quantity of ten when the factor is incorrectly reset to one.
+        VerifyReservedTransferUOMAfterToggle(PostingMode, InitialDirectTransfer, 2, 8);
+        VerifyReservedTransferUOMAfterToggle(PostingMode, InitialDirectTransfer, 1, 8);
+    end;
+
+    local procedure VerifyReservedTransferUOMAfterToggle(PostingMode: Enum "Direct Transfer Posting Type"; InitialDirectTransfer: Boolean; QtyPerUnitOfMeasure: Decimal; ReservedQuantity: Decimal)
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        OutboundReservationEntry: Record "Reservation Entry";
+        InventoryReservationEntry: Record "Reservation Entry";
+    begin
+        // [GIVEN] Ordinary locations and twenty posted base units of an untracked item, with no variant or warehouse documents.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        CreateItemWithPositiveInventory(Item, LocationFrom.Code, 20);
+        Item.TestField("Item Tracking Code", '');
+        Item.TestField("Order Tracking Policy", Item."Order Tracking Policy"::None);
+        if QtyPerUnitOfMeasure = 1 then
+            ItemUnitOfMeasure.Get(Item."No.", Item."Base Unit of Measure")
+        else
+            LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", QtyPerUnitOfMeasure);
+
+        // [GIVEN] Ten boxes of two base units (or twenty base units for the control), reserved outbound against actual inventory.
+        CreateTransferOrderHeader(TransferHeader, LocationFrom.Code, LocationTo.Code, InitialDirectTransfer);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 20 / QtyPerUnitOfMeasure);
+        TransferLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        TransferLine.Modify(true);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        TransferLine.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+        TransferLine.TestField(Quantity, 20 / QtyPerUnitOfMeasure);
+        TransferLine.TestField("Quantity (Base)", 20);
+        ReserveTransferLineFromInventory(TransferLine, ReservedQuantity, OutboundReservationEntry, InventoryReservationEntry);
+        VerifyReservedTransferLine(TransferLine, InitialDirectTransfer, ReservedQuantity);
+
+        // [WHEN] The header's normal validation toggles Direct Transfer once.
+        TransferHeader.Get(TransferHeader."No.");
+        TransferHeader.TestField("Direct Transfer", InitialDirectTransfer);
+        TransferHeader.Validate("Direct Transfer", not InitialDirectTransfer);
+
+        // [THEN] Fresh reads retain the selected UOM, quantity, displayed reservation and both original reservation entries.
+        TransferHeader.Get(TransferHeader."No.");
+        TransferHeader.TestField(Status, TransferHeader.Status::Open);
+        TransferHeader.TestField("Direct Transfer", not InitialDirectTransfer);
+        TransferHeader.TestField("In-Transit Code", '');
+        if InitialDirectTransfer then
+            TransferHeader.TestField("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::" ")
+        else
+            TransferHeader.TestField("Direct Transfer Posting", PostingMode);
+        VerifyReservedTransferLine(TransferLine, not InitialDirectTransfer, ReservedQuantity);
+        VerifyReservationEntryUnchanged(OutboundReservationEntry);
+        VerifyReservationEntryUnchanged(InventoryReservationEntry);
+    end;
+
+    local procedure ReserveTransferLineFromInventory(TransferLine: Record "Transfer Line"; ReservedQuantity: Decimal; var OutboundReservationEntry: Record "Reservation Entry"; var InventoryReservationEntry: Record "Reservation Entry")
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ReservationManagement: Codeunit "Reservation Management";
+        FullAutoReservation: Boolean;
+        ReservedQuantityBase: Decimal;
+    begin
+        ReservedQuantityBase := ReservedQuantity * TransferLine."Qty. per Unit of Measure";
+        ReservationManagement.SetReservSource(TransferLine, Enum::"Transfer Direction"::Outbound);
+        ReservationManagement.AutoReserve(
+            FullAutoReservation, TransferLine.Description, TransferLine."Shipment Date", ReservedQuantity, ReservedQuantityBase);
+        Assert.IsTrue(FullAutoReservation, 'The requested partial quantity must be reserved from posted inventory.');
+
+        TransferLine.SetReservationFilters(OutboundReservationEntry, Enum::"Transfer Direction"::Outbound);
+        Assert.RecordCount(OutboundReservationEntry, 1);
+        OutboundReservationEntry.FindFirst();
+        OutboundReservationEntry.TestField(Positive, false);
+        OutboundReservationEntry.TestField("Reservation Status", OutboundReservationEntry."Reservation Status"::Reservation);
+        OutboundReservationEntry.TestField(Quantity, -ReservedQuantity);
+        OutboundReservationEntry.TestField("Quantity (Base)", -ReservedQuantityBase);
+        OutboundReservationEntry.TestField("Qty. per Unit of Measure", TransferLine."Qty. per Unit of Measure");
+        OutboundReservationEntry.TestField("Qty. to Handle (Base)", -ReservedQuantityBase);
+        OutboundReservationEntry.TestField("Qty. to Invoice (Base)", -ReservedQuantityBase);
+
+        InventoryReservationEntry.Get(OutboundReservationEntry."Entry No.", true);
+        InventoryReservationEntry.TestField("Reservation Status", InventoryReservationEntry."Reservation Status"::Reservation);
+        InventoryReservationEntry.TestField("Source Type", Database::"Item Ledger Entry");
+        InventoryReservationEntry.TestField("Item No.", TransferLine."Item No.");
+        InventoryReservationEntry.TestField("Location Code", TransferLine."Transfer-from Code");
+        InventoryReservationEntry.TestField("Variant Code", '');
+        InventoryReservationEntry.TestField(Quantity, ReservedQuantityBase);
+        InventoryReservationEntry.TestField("Quantity (Base)", ReservedQuantityBase);
+        InventoryReservationEntry.TestField("Qty. per Unit of Measure", 1);
+        InventoryReservationEntry.TestField("Qty. to Handle (Base)", ReservedQuantityBase);
+        InventoryReservationEntry.TestField("Qty. to Invoice (Base)", ReservedQuantityBase);
+        ItemLedgerEntry.Get(InventoryReservationEntry."Source Ref. No.");
+        ItemLedgerEntry.TestField("Item No.", TransferLine."Item No.");
+        ItemLedgerEntry.TestField("Location Code", TransferLine."Transfer-from Code");
+        ItemLedgerEntry.TestField("Variant Code", '');
+        ItemLedgerEntry.TestField("Entry Type", ItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+        ItemLedgerEntry.TestField("Remaining Quantity", 20);
+        ItemLedgerEntry.CalcFields("Reserved Quantity");
+        ItemLedgerEntry.TestField("Reserved Quantity", ReservedQuantityBase);
+    end;
+
+    local procedure VerifyReservedTransferLine(ExpectedTransferLine: Record "Transfer Line"; ExpectedDirectTransfer: Boolean; ExpectedReservedQuantity: Decimal)
+    var
+        TransferLine: Record "Transfer Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        TransferLine.Get(ExpectedTransferLine."Document No.", ExpectedTransferLine."Line No.");
+        TransferLine.TestField("Direct Transfer", ExpectedDirectTransfer);
+        TransferLine.TestField("Item No.", ExpectedTransferLine."Item No.");
+        TransferLine.TestField("Unit of Measure Code", ExpectedTransferLine."Unit of Measure Code");
+        TransferLine.TestField("Qty. per Unit of Measure", ExpectedTransferLine."Qty. per Unit of Measure");
+        TransferLine.TestField("Qty. Rounding Precision", ExpectedTransferLine."Qty. Rounding Precision");
+        TransferLine.TestField("Qty. Rounding Precision (Base)", ExpectedTransferLine."Qty. Rounding Precision (Base)");
+        TransferLine.TestField(Quantity, ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Quantity (Base)", 20);
+        TransferLine.TestField("Outstanding Quantity", ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Outstanding Qty. (Base)", 20);
+        TransferLine.TestField("Quantity Shipped", 0);
+        TransferLine.TestField("Quantity Received", 0);
+        TransferLine.TestField("Variant Code", '');
+        TransferLine.CalcFields(
+            "Reserved Quantity Outbnd.", "Reserved Qty. Outbnd. (Base)", "Reserved Quantity Inbnd.", "Reserved Qty. Inbnd. (Base)");
+        TransferLine.TestField("Reserved Quantity Outbnd.", ExpectedReservedQuantity);
+        TransferLine.TestField("Reserved Qty. Outbnd. (Base)", ExpectedReservedQuantity * ExpectedTransferLine."Qty. per Unit of Measure");
+        TransferLine.TestField("Reserved Quantity Inbnd.", 0);
+        TransferLine.TestField("Reserved Qty. Inbnd. (Base)", 0);
+        ReservationEntry.SetRange("Item No.", TransferLine."Item No.");
+        Assert.RecordCount(ReservationEntry, 2);
+    end;
+
+    local procedure VerifyReservationEntryUnchanged(ExpectedReservationEntry: Record "Reservation Entry")
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.Get(ExpectedReservationEntry."Entry No.", ExpectedReservationEntry.Positive);
+        ReservationEntry.TestField(SystemId, ExpectedReservationEntry.SystemId);
+        ReservationEntry.TestField("Reservation Status", ExpectedReservationEntry."Reservation Status");
+        ReservationEntry.TestField("Source Type", ExpectedReservationEntry."Source Type");
+        ReservationEntry.TestField("Source Subtype", ExpectedReservationEntry."Source Subtype");
+        ReservationEntry.TestField("Source ID", ExpectedReservationEntry."Source ID");
+        ReservationEntry.TestField("Source Batch Name", ExpectedReservationEntry."Source Batch Name");
+        ReservationEntry.TestField("Source Prod. Order Line", ExpectedReservationEntry."Source Prod. Order Line");
+        ReservationEntry.TestField("Source Ref. No.", ExpectedReservationEntry."Source Ref. No.");
+        ReservationEntry.TestField("Item No.", ExpectedReservationEntry."Item No.");
+        ReservationEntry.TestField("Variant Code", ExpectedReservationEntry."Variant Code");
+        ReservationEntry.TestField("Location Code", ExpectedReservationEntry."Location Code");
+        ReservationEntry.TestField("Qty. per Unit of Measure", ExpectedReservationEntry."Qty. per Unit of Measure");
+        ReservationEntry.TestField(Quantity, ExpectedReservationEntry.Quantity);
+        ReservationEntry.TestField("Quantity (Base)", ExpectedReservationEntry."Quantity (Base)");
+        ReservationEntry.TestField("Qty. to Handle (Base)", ExpectedReservationEntry."Qty. to Handle (Base)");
+        ReservationEntry.TestField("Qty. to Invoice (Base)", ExpectedReservationEntry."Qty. to Invoice (Base)");
+    end;
+
+    local procedure VerifyToggleDirectTransferPreservesUOM(PostingMode: Enum "Direct Transfer Posting Type"; Quantity: Decimal; BaseRoundingPrecision: Decimal; AlternateRoundingPrecision: Decimal)
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        BaseItemUnitOfMeasure: Record "Item Unit of Measure";
+        AlternateItemUnitOfMeasure: Record "Item Unit of Measure";
+        DimensionValue: Record "Dimension Value";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        BaseTransferLine: Record "Transfer Line";
+        LibraryDimension: Codeunit "Library - Dimension";
+    begin
+        // [GIVEN] Ordinary locations and an item with an alternate UOM containing two base units.
+        SetDirectTransferPostingMode(PostingMode);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationTo);
+        LibraryInventory.CreateItem(Item);
+        BaseItemUnitOfMeasure.Get(Item."No.", Item."Base Unit of Measure");
+        BaseItemUnitOfMeasure.Validate("Qty. Rounding Precision", BaseRoundingPrecision);
+        BaseItemUnitOfMeasure.Modify(true);
+        LibraryInventory.CreateItemUnitOfMeasureCode(AlternateItemUnitOfMeasure, Item."No.", 2);
+        AlternateItemUnitOfMeasure.Validate("Qty. Rounding Precision", AlternateRoundingPrecision);
+        AlternateItemUnitOfMeasure.Modify(true);
+        LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+        LibraryDimension.CreateDimWithDimValue(DimensionValue);
+
+        // [GIVEN] An open, unposted, unreserved direct transfer with an alternate-UOM line and a base-UOM control line.
+        CreateDirectTransferOrder(
+            TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", ItemVariant.Code, Quantity, PostingMode);
+        TransferLine.Validate("Unit of Measure Code", AlternateItemUnitOfMeasure.Code);
+        TransferLine.Validate(
+            "Dimension Set ID", LibraryDimension.CreateDimSet(0, DimensionValue."Dimension Code", DimensionValue.Code));
+        TransferLine.Modify(true);
+        TransferLine.TestField("Qty. per Unit of Measure", 2);
+        TransferLine.TestField("Quantity (Base)", Quantity * 2);
+        LibraryInventory.CreateTransferLine(TransferHeader, BaseTransferLine, Item."No.", Quantity);
+        BaseTransferLine.TestField("Qty. per Unit of Measure", 1);
+        BaseTransferLine.TestField("Quantity (Base)", Quantity);
+        VerifyTransferUOMAfterToggle(TransferHeader, TransferLine, BaseTransferLine, true, PostingMode);
+
+        // [WHEN] Direct Transfer is disabled using the header's normal table validation.
+        TransferHeader.Validate("Direct Transfer", false);
+
+        // [THEN] Persisted lines retain their units, quantities, variant and dimensions, and are no longer direct.
+        VerifyTransferUOMAfterToggle(
+            TransferHeader, TransferLine, BaseTransferLine, false, Enum::"Direct Transfer Posting Type"::" ");
+
+        // [WHEN] Direct Transfer is enabled again.
+        TransferHeader.Validate("Direct Transfer", true);
+
+        // [THEN] The same values survive the roundtrip and both lines are direct again.
+        VerifyTransferUOMAfterToggle(TransferHeader, TransferLine, BaseTransferLine, true, PostingMode);
+    end;
+
+    local procedure VerifyTransferUOMAfterToggle(var TransferHeader: Record "Transfer Header"; ExpectedTransferLine: Record "Transfer Line"; ExpectedBaseTransferLine: Record "Transfer Line"; ExpectedDirectTransfer: Boolean; ExpectedPostingMode: Enum "Direct Transfer Posting Type")
+    begin
+        TransferHeader.Get(TransferHeader."No.");
+        TransferHeader.TestField(Status, TransferHeader.Status::Open);
+        TransferHeader.TestField("Direct Transfer", ExpectedDirectTransfer);
+        TransferHeader.TestField("Direct Transfer Posting", ExpectedPostingMode);
+        TransferHeader.TestField("In-Transit Code", '');
+        VerifyTransferLineUOMAfterToggle(ExpectedTransferLine, ExpectedDirectTransfer);
+        VerifyTransferLineUOMAfterToggle(ExpectedBaseTransferLine, ExpectedDirectTransfer);
+    end;
+
+    local procedure VerifyTransferLineUOMAfterToggle(ExpectedTransferLine: Record "Transfer Line"; ExpectedDirectTransfer: Boolean)
+    var
+        TransferLine: Record "Transfer Line";
+    begin
+        TransferLine.Get(ExpectedTransferLine."Document No.", ExpectedTransferLine."Line No.");
+        TransferLine.TestField("Direct Transfer", ExpectedDirectTransfer);
+        TransferLine.TestField("Item No.", ExpectedTransferLine."Item No.");
+        TransferLine.TestField("Unit of Measure Code", ExpectedTransferLine."Unit of Measure Code");
+        TransferLine.TestField("Qty. per Unit of Measure", ExpectedTransferLine."Qty. per Unit of Measure");
+        TransferLine.TestField(Quantity, ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Quantity (Base)", ExpectedTransferLine."Quantity (Base)");
+        TransferLine.TestField("Qty. Rounding Precision", ExpectedTransferLine."Qty. Rounding Precision");
+        TransferLine.TestField("Qty. Rounding Precision (Base)", ExpectedTransferLine."Qty. Rounding Precision (Base)");
+        TransferLine.TestField("Outstanding Quantity", ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Outstanding Qty. (Base)", ExpectedTransferLine."Quantity (Base)");
+        TransferLine.TestField("Qty. to Ship", ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Qty. to Ship (Base)", ExpectedTransferLine."Quantity (Base)");
+        TransferLine.TestField("Qty. to Receive", ExpectedTransferLine.Quantity);
+        TransferLine.TestField("Qty. to Receive (Base)", ExpectedTransferLine."Quantity (Base)");
+        TransferLine.TestField("Quantity Shipped", 0);
+        TransferLine.TestField("Qty. Shipped (Base)", 0);
+        TransferLine.TestField("Quantity Received", 0);
+        TransferLine.TestField("Qty. Received (Base)", 0);
+        TransferLine.TestField("Variant Code", ExpectedTransferLine."Variant Code");
+        TransferLine.TestField("Dimension Set ID", ExpectedTransferLine."Dimension Set ID");
+        TransferLine.CalcFields("Reserved Qty. Inbnd. (Base)", "Reserved Qty. Outbnd. (Base)");
+        TransferLine.TestField("Reserved Qty. Inbnd. (Base)", 0);
+        TransferLine.TestField("Reserved Qty. Outbnd. (Base)", 0);
+    end;
+
+    local procedure CreateRoutesWithExistingTransferLine(var TransferHeader: Record "Transfer Header"; var TransferLine: Record "Transfer Line"; var TransferRoute: Record "Transfer Route"; DirectTransfer: Boolean)
+    var
+        LocationFrom: array[2] of Record Location;
+        LocationTo: array[2] of Record Location;
+        LocationInTransit: Record Location;
+        Index: Integer;
+    begin
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        for Index := 1 to 2 do begin
+            LibraryWarehouse.CreateLocation(LocationFrom[Index]);
+            LibraryWarehouse.CreateLocation(LocationTo[Index]);
+            LibraryWarehouse.CreateAndUpdateTransferRoute(
+                TransferRoute, LocationFrom[Index].Code, LocationTo[Index].Code, LocationInTransit.Code, '', '');
+            if DirectTransfer then begin
+                TransferRoute.Validate("Direct Transfer", true);
+                TransferRoute.Validate("Direct Transfer Posting", TransferRoute."Direct Transfer Posting"::"Shipment and Receipt");
+                TransferRoute.Modify(true);
+            end;
+        end;
+        LibraryInventory.CreateTransferHeader(TransferHeader, LocationFrom[1].Code, LocationTo[1].Code, LocationInTransit.Code);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, LibraryInventory.CreateItemNo(), 1);
+        TransferHeader.SetHideValidationDialog(true);
+    end;
+
+    local procedure CreateShipmentReceiptRouteWithTransit(var TransferRoute: Record "Transfer Route")
+    var
+        LocationFrom: Record Location;
+        LocationTo: Record Location;
+        LocationInTransit: Record Location;
+    begin
+        LibraryWarehouse.CreateTransferLocations(LocationFrom, LocationTo, LocationInTransit);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(
+            TransferRoute, LocationFrom.Code, LocationTo.Code, LocationInTransit.Code, '', '');
+        TransferRoute.Validate("Direct Transfer", true);
+        TransferRoute.Validate("Direct Transfer Posting", TransferRoute."Direct Transfer Posting"::"Shipment and Receipt");
+        TransferRoute.Modify(true);
+    end;
+
+    local procedure CreateTransferHeaderFromRoute(var TransferHeader: Record "Transfer Header"; TransferRoute: Record "Transfer Route"; TransferFromFirst: Boolean)
+    begin
+        LibraryInventory.CreateTransferHeader(TransferHeader, '', '', '');
+        if TransferFromFirst then begin
+            TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+            TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+        end else begin
+            TransferHeader.Validate("Transfer-to Code", TransferRoute."Transfer-to Code");
+            TransferHeader.Validate("Transfer-from Code", TransferRoute."Transfer-from Code");
+        end;
+        TransferHeader.Modify(true);
+    end;
+
+    local procedure ChangeTransferRouteWithExistingLine(var TransferHeader: Record "Transfer Header"; var TransferLine: Record "Transfer Line"; var TransferRoute: Record "Transfer Route"; ChangeTransferFrom: Boolean; DirectTransferPosting: Enum "Direct Transfer Posting Type")
+    var
+        Location: Record Location;
+        LocationInTransit: Record Location;
+        Item: Record Item;
+    begin
+        // [GIVEN] A shipment-and-receipt transfer with an existing line using the original in-transit location.
+        CreateShipmentReceiptRouteWithTransit(TransferRoute);
+        LibraryInventory.CreateTransferHeader(
+            TransferHeader, TransferRoute."Transfer-from Code", TransferRoute."Transfer-to Code", TransferRoute."In-Transit Code");
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 1);
+        TransferLine.TestField("In-Transit Code", TransferRoute."In-Transit Code");
+
+        // [GIVEN] A route for a different source or destination, with a different in-transit location.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LibraryWarehouse.CreateInTransitLocation(LocationInTransit);
+        if ChangeTransferFrom then
+            LibraryWarehouse.CreateAndUpdateTransferRoute(
+                TransferRoute, Location.Code, TransferRoute."Transfer-to Code", LocationInTransit.Code, '', '')
+        else
+            LibraryWarehouse.CreateAndUpdateTransferRoute(
+                TransferRoute, TransferRoute."Transfer-from Code", Location.Code, LocationInTransit.Code, '', '');
+        TransferRoute.Validate("Direct Transfer", true);
+        TransferRoute.Validate("Direct Transfer Posting", DirectTransferPosting);
+        TransferRoute.Modify(true);
+
+        // [WHEN] The corresponding location on the existing transfer order is changed.
+        TransferHeader.SetHideValidationDialog(true);
+        if ChangeTransferFrom then
+            TransferHeader.Validate("Transfer-from Code", Location.Code)
+        else
+            TransferHeader.Validate("Transfer-to Code", Location.Code);
+        TransferHeader.Modify(true);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+    end;
+
     local procedure Initialize()
     var
         InventorySetup: Record "Inventory Setup";
@@ -2000,6 +3417,52 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         Commit();
     end;
 
+    local procedure CreateItemLineForRouteRelease(var TransferHeader: Record "Transfer Header")
+    var
+        Item: Record Item;
+        TransferLine: Record "Transfer Line";
+    begin
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 10);
+    end;
+
+    local procedure InitializeInboundTransferRoute(var TransferRoute: Record "Transfer Route"; var LocationFrom: Record Location; var LocationTo: Record Location; RequirePutAway: Boolean; RequireReceive: Boolean; PostingMode: Enum "Direct Transfer Posting Type")
+    begin
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
+        CreateLocationWithWarehouseSetup(LocationTo, false, RequirePutAway, false, RequireReceive, false);
+        TransferRoute.Init();
+        TransferRoute."Transfer-from Code" := LocationFrom.Code;
+        TransferRoute."Transfer-to Code" := LocationTo.Code;
+        TransferRoute."Direct Transfer" := true;
+        TransferRoute."Direct Transfer Posting" := PostingMode;
+    end;
+
+    local procedure VerifyDirectPostingRouteApplied(TransferHeader: Record "Transfer Header"; DestinationCode: Code[10])
+    begin
+        Assert.AreEqual(DestinationCode, TransferHeader."Transfer-to Code", 'The candidate destination must be retained.');
+        Assert.IsTrue(TransferHeader."Direct Transfer", 'The route must enable Direct Transfer.');
+        Assert.AreEqual(
+            TransferHeader."Direct Transfer Posting"::"Direct Transfer", TransferHeader."Direct Transfer Posting",
+            'The route must select Direct Transfer posting.');
+        Assert.AreEqual('', TransferHeader."In-Transit Code", 'Direct Transfer posting must clear stale transit.');
+    end;
+
+    local procedure VerifyNonDirectInboundRouteReleased(TransferHeader: Record "Transfer Header"; InTransitCode: Code[10])
+    begin
+        Assert.IsFalse(TransferHeader."Direct Transfer", 'Inbound requirements must not force a direct transfer.');
+        Assert.AreEqual(
+            TransferHeader."Direct Transfer Posting"::" ", TransferHeader."Direct Transfer Posting",
+            'A non-direct transfer must retain a blank direct posting mode.');
+        Assert.AreEqual(InTransitCode, TransferHeader."In-Transit Code", 'A non-direct transfer must retain transit.');
+        Assert.AreEqual(TransferHeader.Status::Released, TransferHeader.Status, 'Inbound requirements must permit non-direct release.');
+    end;
+
+    local procedure VerifyRequireReceiveError(LocationCode: Code[10])
+    begin
+        Assert.ExpectedError(StrSubstNo(DirectTransferRequireReceiveErr, LocationCode));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure CreateTransferForDeselection(var TransferHeader: Record "Transfer Header"; UseTransferRoute: Boolean; RequirePutaway: Boolean; RequireReceive: Boolean)
     var
         LocationFrom: Record Location;
@@ -2009,7 +3472,7 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         TransferRoute: Record "Transfer Route";
     begin
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(LocationFrom);
-        CreateLocationWithWarehouseSetup(LocationTo, false, RequirePutaway, false, RequireReceive, false);
+        CreateLocationWithWarehouseSetup(LocationTo, false, RequirePutaway, false, false, false);
         CreateItemWithPositiveInventory(Item, LocationFrom.Code, 100);
         if UseTransferRoute then begin
             LibraryWarehouse.CreateAndUpdateTransferRoute(TransferRoute, LocationFrom.Code, LocationTo.Code, '', '', '');
@@ -2023,6 +3486,9 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
                 TransferHeader, TransferLine, LocationFrom.Code, LocationTo.Code, Item."No.", '', 10,
                 TransferHeader."Direct Transfer Posting"::"Direct Transfer");
         LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 20);
+        // Model a pre-existing direct order before its destination starts requiring warehouse receipt.
+        LocationTo.Validate("Require Receive", RequireReceive);
+        LocationTo.Modify(true);
         TransferHeader.Get(TransferHeader."No.");
         Assert.AreEqual(TransferHeader.Status::Open, TransferHeader.Status, 'The transfer must be open.');
         Assert.AreEqual(true, TransferHeader."Direct Transfer", 'The transfer must initially be direct.');
@@ -2267,6 +3733,20 @@ codeunit 137108 "SCM Direct Transfer Warehouse"
         ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Transfer);
         ItemLedgerEntry.CalcSums(Quantity);
         Assert.AreEqual(ExpectedQtyTo, ItemLedgerEntry.Quantity, 'Item ledger quantity incorrect for TO location');
+    end;
+
+    local procedure VerifyItemLedgerEntriesViaInTransit(ItemNo: Code[20]; FromLocationCode: Code[10]; InTransitLocationCode: Code[10]; ToLocationCode: Code[10]; Quantity: Decimal)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Transfer);
+        Assert.RecordCount(ItemLedgerEntry, 4);
+
+        VerifyItemLedgerEntryByLocationAndSign(ItemNo, FromLocationCode, false, -Quantity);
+        VerifyItemLedgerEntryByLocationAndSign(ItemNo, InTransitLocationCode, true, Quantity);
+        VerifyItemLedgerEntryByLocationAndSign(ItemNo, InTransitLocationCode, false, -Quantity);
+        VerifyItemLedgerEntryByLocationAndSign(ItemNo, ToLocationCode, true, Quantity);
     end;
 
     local procedure VerifyItemLedgerEntriesForDirectTransfer(ItemNo: Code[20]; FromLocationCode: Code[10]; ToLocationCode: Code[10]; ExpectedQtyFrom: Decimal; ExpectedQtyTo: Decimal)

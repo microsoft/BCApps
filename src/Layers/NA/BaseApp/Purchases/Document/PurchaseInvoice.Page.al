@@ -518,6 +518,7 @@ page 51 "Purchase Invoice"
                     trigger OnValidate()
                     begin
                         SaveInvoiceDiscountAmount();
+                        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
                     end;
                 }
                 field("Tax Exemption No."; Rec."Tax Exemption No.")
@@ -763,8 +764,8 @@ page 51 "Purchase Invoice"
                         {
                             ApplicationArea = Basic, Suite;
                             Caption = 'Name 2';
-                            Editable = PayToOptions = PayToOptions::"Another Vendor";
-                            Enabled = PayToOptions = PayToOptions::"Another Vendor";
+                            Editable = (PayToOptions = PayToOptions::"Custom Address") or (Rec."Buy-from Vendor No." <> Rec."Pay-to Vendor No.");
+                            Enabled = (PayToOptions = PayToOptions::"Custom Address") or (Rec."Buy-from Vendor No." <> Rec."Pay-to Vendor No.");
                             Importance = Additional;
                             QuickEntry = false;
                             Visible = false;
@@ -1850,6 +1851,7 @@ page 51 "Purchase Invoice"
 
     trigger OnAfterGetCurrRecord()
     begin
+        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
         SetControlAppearance();
         CurrPage.IncomingDocAttachFactBox.PAGE.LoadDataFromRecord(Rec);
         CurrPage.ApprovalFactBox.PAGE.UpdateApprovalEntriesFromSourceRecord(Rec.RecordId);
@@ -1948,7 +1950,6 @@ page 51 "Purchase Invoice"
                     ICInboxOutboxMgt.ShowDuplicateICDocumentWarning(PurchaseHeader, ICIncomingInvoiceFromOriginalOrderMsg);
         end;
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
-        SalesTaxStatisticsVisible := Rec."Tax Area Code" <> '';
         IsVendorInvoiceEditable := not Rec."Self-Billing Invoice";
     end;
 

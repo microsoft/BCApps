@@ -151,10 +151,23 @@ page 31108 "Statutory Reporting Setup CZL"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the type of official company for reporting.';
                 }
+#if not CLEAN30
                 field("Official Name"; Rec."Official Name")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the name of official company for reporting.';
+                    Visible = false;
+
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'Replaced by "Official Full Name" field.';
+                }
+#endif
+
+                field("Official Full Name"; Rec."Official Full Name")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the full name of official company for reporting.';
                 }
                 field("Official First Name"; Rec."Official First Name")
                 {
@@ -333,7 +346,7 @@ page 31108 "Statutory Reporting Setup CZL"
         Rec.Reset();
         if not Rec.Get() then begin
             Rec.Init();
-            Rec."VAT Control Report XML Format" := Rec."VAT Control Report XML Format"::"03_01_03";
+            Rec."VAT Control Report XML Format" := Rec."VAT Control Report XML Format"::"03_01_17";
             Rec."Simplified Tax Document Limit" := 10000;
             Rec."VIES Declaration Report No." := Report::"VIES Declaration CZL";
             Rec."VIES Declaration Export No." := Xmlport::"VIES Declaration CZL";

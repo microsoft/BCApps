@@ -172,7 +172,7 @@ codeunit 324 "No. Series Copilot Impl."
         if not AzureOpenAI.IsEnabled(Enum::"Copilot Capability"::"No. Series Copilot") then
             exit;
 
-        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT41Latest());
+        AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", AOAIDeployments.GetGPT56CeresLatest());
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"No. Series Copilot");
         AOAIChatCompletionParams.SetMaxTokens(MaxOutputTokens());
         AOAIChatCompletionParams.SetTemperature(0);
@@ -259,9 +259,11 @@ codeunit 324 "No. Series Copilot Impl."
     var
         AOAIOperationResponse: Codeunit "AOAI Operation Response";
         AOAIFunctionResponse: Codeunit "AOAI Function Response";
+        InitialMessageCount: Integer;
         MaxAttempts: Integer;
         Attempt: Integer;
     begin
+        InitialMessageCount := AOAIChatMessages.GetHistory().Count();
         MaxAttempts := 3;
         for Attempt := 1 to MaxAttempts do begin
             NoSeriesCopilotTelemetry.ResetDurationTracking();
@@ -279,14 +281,27 @@ codeunit 324 "No. Series Copilot Impl."
                 Error(AOAIFunctionResponse.GetError());
 
             GeneratedNoSeriesArrayText := AOAIFunctionResponse.GetResult();
-            if CheckIfValidResult(GeneratedNoSeriesArrayText, AOAIFunctionResponse.GetFunctionName(), ExpectedNoSeriesCount) then begin
+            if ReviewToolCompletion(AOAIChatMessages, InitialMessageCount, GeneratedNoSeriesArrayText, AOAIFunctionResponse.GetFunctionName(), ExpectedNoSeriesCount) then begin
                 NoSeriesCopilotTelemetry.LogGenerationCompletion(ReadGeneratedNumberSeriesJArray(GeneratedNoSeriesArrayText).Count, ExpectedNoSeriesCount, Attempt);
                 exit(true);
             end;
 
-            AOAIChatMessages.DeleteMessage(AOAIChatMessages.GetHistory().Count); // remove the last message with wrong assistant response, as we need to regenerate the completion
             Sleep(500);
         end;
+
+        exit(false);
+    end;
+
+    procedure ReviewToolCompletion(AOAIChatMessages: Codeunit "AOAI Chat Messages"; InitialMessageCount: Integer; GeneratedNoSeriesArrayText: Text; FunctionName: Text; ExpectedNoSeriesCount: Integer): Boolean
+    var
+        MessageId: Integer;
+    begin
+        if CheckIfValidResult(GeneratedNoSeriesArrayText, FunctionName, ExpectedNoSeriesCount) then
+            exit(true);
+
+        // A retry must discard the assistant's tool calls together with all their responses.
+        for MessageId := AOAIChatMessages.GetHistory().Count() downto InitialMessageCount + 1 do
+            AOAIChatMessages.DeleteMessage(MessageId);
 
         exit(false);
     end;

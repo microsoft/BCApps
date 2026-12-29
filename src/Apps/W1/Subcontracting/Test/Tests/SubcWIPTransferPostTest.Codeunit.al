@@ -9,6 +9,7 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
@@ -23,16 +24,481 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Warehouse.Activity;
 using Microsoft.Warehouse.Document;
+using Microsoft.Warehouse.History;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Request;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
+using System.TestLibraries.Utilities;
 
 codeunit 149910 "Subc. WIP Transfer Post Test"
 {
     // [FEATURE] Subcontracting Warehouse Combined Scenarios Tests
     Subtype = Test;
     TestType = IntegrationTest;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryWIPDetailHandler')]
+    procedure SummaryWIPShipmentPartialAndFinalReceipt()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Actual shipment and partial/final receipts flow into the genuine card and exact ledger details.
+        Initialize();
+
+        // [GIVEN] A real first-operation subcontract transfer of ten.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+
+        // [WHEN] Ten are shipped and four are received.
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 0, 10);
+        VerifySummaryWIPDetails(ProductionOrder);
+        FindSummaryOriginal(TransferHeader, TransferLine);
+        TransferLine.Validate("Qty. to Receive", 4);
+        TransferLine.Modify(true);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+
+        // [THEN] The card is 4/6, then 10/0 after the remaining receipt; all signed source keys agree.
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 4, 6);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 10, 0);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryWIPDetailHandler')]
+    procedure SummaryWIPReturnTransit()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        ReturnHeader: Record "Transfer Header";
+        ReturnLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] A native return includes negative subcontractor balances and both return-transit signs.
+        Initialize();
+
+        // [GIVEN] A real completed forward transfer has ten at the subcontractor and a still-existing PO.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        SubcWarehouseLibrary.CreateSummaryReturn(PurchaseHeader, ReturnHeader);
+        FindSummaryOriginal(ReturnHeader, ReturnLine);
+        ReturnLine.Validate(Quantity, 3);
+        ReturnLine.Modify(true);
+
+        // [WHEN] The native return is shipped then received.
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, true, false);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 7, 3);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, false, true);
+
+        // [THEN] Seven remain at the subcontractor and transit nets to zero.
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 7, 0);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryWIPDetailHandler')]
+    procedure SummaryWIPDirectTransfer()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        DirectHeader: Record "Direct Trans. Header";
+        DirectPost: Codeunit "TransferOrder-Post Transfer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Native direct transfer contributes destination WIP without inventing transit entries.
+        Initialize();
+
+        // [GIVEN] A real linked transfer is validated into native direct-transfer mode before posting.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        TransferHeader.Validate("Direct Transfer", true);
+        TransferHeader.Validate("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Direct Transfer");
+        TransferHeader.Modify(true);
+
+        // [WHEN] The native direct-transfer posting codeunit persists the transfer.
+        DirectPost.SetHideValidationDialog(true);
+        DirectPost.Run(TransferHeader);
+
+        // [THEN] A real direct document exists and the card/detail balance is 10/0.
+        DirectHeader.SetRange("Transfer Order No.", TransferHeader."No.");
+        Assert.RecordIsNotEmpty(DirectHeader);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 10, 0);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryWIPDetailHandler')]
+    procedure SummaryFamilyMixedUOMWIP()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Every real family contributor posts numeric base quantities, not just UOM labels.
+        Initialize();
+
+        // [GIVEN] A factor-six contributor and a base-unit contributor in real refreshed families.
+        // [WHEN] Both are shipped and partially/finally received.
+        // [THEN] Raw heterogeneous base sums and each persisted contributor match the approved arithmetic.
+        RunSummaryFamilyWIP(0.06, 0.10, 0.02, 0.05);
+        RunSummaryFamilyWIP(0.10, 0.20, 0.02, 0.05);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryWIPDetailHandler')]
+    procedure SummaryWIPIgnoresCurrentVendorLocation()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        Vendor: Record Vendor;
+        Location: Record Location;
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+        OriginalLocation: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Current vendor setup never filters away historical WIP at its original location.
+        Initialize();
+
+        // [GIVEN] Ten were natively received at the original subcontractor location.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        Vendor.Get(WorkCenter."Subcontractor No.");
+        OriginalLocation := Vendor."Subc. Location Code";
+
+        // [WHEN] The vendor is reconfigured to a different valid location.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor.Validate("Subc. Location Code", Location.Code);
+        Vendor.Modify(true);
+
+        // [THEN] The real card and matching source keys still show the original ten.
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 10, 0);
+        VerifySummaryWIPDetails(ProductionOrder);
+        WIPEntry.SetProductionOrderFilter(ProductionOrder, true);
+        WIPEntry.SetRange("In Transit", false);
+        WIPEntry.SetRange("Location Code", OriginalLocation);
+        WIPEntry.CalcSums("Quantity (Base)");
+        Assert.AreEqual(10, WIPEntry."Quantity (Base)", 'Historical location balance must be retained.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryWIPDetailHandler')]
+    procedure SummarySignedWIPStatusAndOrderIsolation()
+    var
+        ProductionOrder: Record "Production Order";
+        OtherOrder: Record "Production Order";
+        FinishedIdentity: Record "Production Order";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Calculation-only signed WIP is isolated by both status and order, without a positivity floor.
+        Initialize();
+
+        // [GIVEN] Explicit persisted reader fixtures, not a status-transition or negative-target workflow.
+        SubcWarehouseLibrary.CreateSummaryOrder(10, ProductionOrder, WorkCenter);
+        SubcWarehouseLibrary.CreateSummaryOrder(10, OtherOrder, WorkCenter);
+        FinishedIdentity := ProductionOrder;
+        FinishedIdentity.Status := FinishedIdentity.Status::Finished;
+        InsertSummaryWIP(ProductionOrder, false, 5);
+        InsertSummaryWIP(ProductionOrder, false, -7);
+        InsertSummaryWIP(ProductionOrder, true, 3);
+        InsertSummaryWIP(ProductionOrder, true, -4);
+        InsertSummaryWIP(FinishedIdentity, false, 100);
+        InsertSummaryWIP(OtherOrder, false, 200);
+
+        // [WHEN] The actual Released consumer reads "A".
+        // [THEN] Only its signed current-status rows contribute.
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, -2, -1);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryReopenConfirmHandler,SummaryReopenedCardHandler')]
+    procedure SummaryWIPLateStatusAndReopen()
+    var
+        ProductionOrder: Record "Production Order";
+        OtherOrder: Record "Production Order";
+        FinishedOrder: Record "Production Order";
+        ReopenedOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        SummaryMgmt: Codeunit "Subc. Order Summary Mgmt.";
+        StatusManagement: Codeunit "Prod. Order Status Management";
+        FinishedCard: TestPage "Finished Production Order";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] Real finish and one-time reopen move persisted WIP identity without changing balances or another order.
+        Initialize();
+
+        // [GIVEN] Real completed WIP ten and real purchase-receipt output; another order has WIP four.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        PrepareSummaryWIPOrder(4, OtherOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+
+        // [WHEN] Native programmatic finish updates the actual resulting status and number.
+        StatusManagement.ChangeProdOrderStatus(ProductionOrder, FinishedOrder, FinishedOrder.Status::Finished, WorkDate(), false);
+
+        // [THEN] The old selection is empty; Finished has ten; the other order still has four.
+        Assert.AreEqual(0, SummaryMgmt.GetWIPQuantity(ProductionOrder, false), 'Old Released identity must no longer match.');
+        Assert.AreEqual(10, SummaryMgmt.GetWIPQuantity(FinishedOrder, false), 'New Finished identity must match all native relation updates.');
+        SubcWarehouseLibrary.VerifySummaryWIP(OtherOrder, 4, 0);
+        FinishedCard.OpenView();
+        FinishedCard.GoToRecord(FinishedOrder);
+        FinishedCard.ReopenFinishedProdOrder.Invoke();
+        ReopenedOrder.Get(ReopenedOrder.Status::Released, FinishedOrder."No.");
+        SubcWarehouseLibrary.VerifySummaryWIP(ReopenedOrder, 10, 0);
+        Assert.AreEqual(0, SummaryMgmt.GetWIPQuantity(FinishedOrder, false), 'Old Finished identity must no longer match after native reopen.');
+        SubcWarehouseLibrary.VerifySummaryWIP(OtherOrder, 4, 0);
+        Assert.AreEqual(10, LibraryVariableStorage.DequeueDecimal(), 'Native reopen must open the genuine Released card with ten.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder')]
+    procedure SummaryPreservesExistingFinishGate()
+    var
+        ProductionOrder: Record "Production Order";
+        AllowedOrder: Record "Production Order";
+        FinishedOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        StatusManagement: Codeunit "Prod. Order Status Management";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 636866] The existing open-transfer finish guard remains; Fully Invoiced No adds no finish prohibition.
+        Initialize();
+
+        // [GIVEN] A real order with posted output and a native original transfer still open.
+        PrepareSummaryWIPOrder(10, ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        // [WHEN] Finish is attempted with that original transfer.
+        asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, FinishedOrder, FinishedOrder.Status::Finished, WorkDate(), false);
+
+        // [THEN] The intended native guard, not an output/setup error, is raised.
+        Assert.ExpectedError('There is an open transfer order');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.IsTrue(ProductionOrder.Get(ProductionOrder.Status::Released, ProductionOrder."No."), 'Blocked order must remain Released.');
+
+        // [GIVEN] Another order has real output and a partially invoiced PO but no transfer.
+        SubcWarehouseLibrary.CreateSummaryOrder(10, AllowedOrder, WorkCenter);
+        SubcWarehouseLibrary.CreateSummaryPurchase(AllowedOrder, WorkCenter, PurchaseHeader, PurchaseLine);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        SubcWarehouseLibrary.PostSummaryInvoice(PurchaseHeader, PurchaseLine, 4);
+        SubcWarehouseLibrary.VerifySummaryCard(AllowedOrder, 1, 10, 10, 4, false, 0, 0, 0, 0);
+
+        // [WHEN] The otherwise eligible order is finished.
+        Clear(StatusManagement);
+        StatusManagement.ChangeProdOrderStatus(AllowedOrder, FinishedOrder, FinishedOrder.Status::Finished, WorkDate(), false);
+
+        // [THEN] The source No indicator has introduced no new finish gate.
+        Assert.IsTrue(FinishedOrder.Get(FinishedOrder.Status::Finished, FinishedOrder."No."), 'Native finish must succeed with No alone.');
+    end;
+
+    local procedure PrepareSummaryWIPOrder(Quantity: Decimal; var ProductionOrder: Record "Production Order"; var WorkCenter: Record "Work Center"; var PurchaseHeader: Record "Purchase Header"; var TransferHeader: Record "Transfer Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        SubcWarehouseLibrary.CreateSummaryOrder(Quantity, ProductionOrder, WorkCenter);
+        SubcWarehouseLibrary.CreateSummaryPurchase(ProductionOrder, WorkCenter, PurchaseHeader, PurchaseLine);
+        SubcWarehouseLibrary.CreateSummaryForward(ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+    end;
+
+    local procedure FindSummaryOriginal(TransferHeader: Record "Transfer Header"; var TransferLine: Record "Transfer Line")
+    begin
+        TransferLine.Reset();
+        TransferLine.SetRange("Document No.", TransferHeader."No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+        TransferLine.FindFirst();
+    end;
+
+    local procedure RunSummaryFamilyWIP(FirstQuantity: Decimal; SecondQuantity: Decimal; FirstPartial: Decimal; SecondPartial: Decimal)
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        Items: array[2] of Record Item;
+        ItemUOM: Record "Item Unit of Measure";
+        ProductionLine: Record "Prod. Order Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        SubcWarehouseLibrary.CreateSummaryFamily(FirstQuantity * 6, SecondQuantity, ProductionOrder, WorkCenter, Items);
+        ProductionLine.SetRange(Status, ProductionOrder.Status);
+        ProductionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        Assert.AreEqual(2, ProductionLine.Count(), 'Both family contributors must be real refreshed lines.');
+        ProductionLine.SetRange("Item No.", Items[1]."No.");
+        ProductionLine.FindFirst();
+        Assert.AreEqual(FirstQuantity * 6, ProductionLine."Quantity (Base)", 'First family output must support converted shipment.');
+        ProductionLine.SetRange("Item No.", Items[2]."No.");
+        ProductionLine.FindFirst();
+        Assert.AreEqual(SecondQuantity, ProductionLine."Quantity (Base)", 'Second family output must support shipment.');
+        SubcWarehouseLibrary.CreateSubcontractingOrdersViaWorksheet(ProductionOrder."No.", PurchaseHeader);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUOM, Items[1]."No.", 6);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange("No.", Items[1]."No.");
+        PurchaseLine.FindFirst();
+        PurchaseLine.Validate("Unit of Measure Code", ItemUOM.Code);
+        PurchaseLine.Validate(Quantity, FirstQuantity);
+        PurchaseLine.Modify(true);
+        SubcWarehouseLibrary.CreateSummaryForward(ProductionOrder, WorkCenter, PurchaseHeader, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, 0, FirstQuantity * 6 + SecondQuantity);
+        VerifySummaryItemWIP(ProductionOrder, Items[1], true, FirstQuantity * 6);
+        VerifySummaryItemWIP(ProductionOrder, Items[2], true, SecondQuantity);
+        VerifySummaryWIPDetails(ProductionOrder);
+        TransferLine.SetRange("Document No.", TransferHeader."No.");
+        TransferLine.SetRange("Derived From Line No.", 0);
+        TransferLine.SetRange("Item No.", Items[1]."No.");
+        TransferLine.FindFirst();
+        Assert.AreEqual(ItemUOM.Code, TransferLine."Unit of Measure Code", 'Forward creation must use purchase UOM.');
+        TransferLine.Validate("Qty. to Receive", FirstPartial);
+        TransferLine.Modify(true);
+        TransferLine.SetRange("Item No.", Items[2]."No.");
+        TransferLine.FindFirst();
+        TransferLine.Validate("Qty. to Receive", SecondPartial);
+        TransferLine.Modify(true);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, FirstPartial * 6 + SecondPartial, (FirstQuantity - FirstPartial) * 6 + SecondQuantity - SecondPartial);
+        VerifySummaryItemWIP(ProductionOrder, Items[1], false, FirstPartial * 6);
+        VerifySummaryItemWIP(ProductionOrder, Items[2], false, SecondPartial);
+        VerifySummaryItemWIP(ProductionOrder, Items[1], true, (FirstQuantity - FirstPartial) * 6);
+        VerifySummaryItemWIP(ProductionOrder, Items[2], true, SecondQuantity - SecondPartial);
+        VerifySummaryWIPDetails(ProductionOrder);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, false, true);
+        SubcWarehouseLibrary.VerifySummaryWIP(ProductionOrder, FirstQuantity * 6 + SecondQuantity, 0);
+        VerifySummaryItemWIP(ProductionOrder, Items[1], false, FirstQuantity * 6);
+        VerifySummaryItemWIP(ProductionOrder, Items[2], false, SecondQuantity);
+        VerifySummaryWIPDetails(ProductionOrder);
+    end;
+
+    local procedure VerifySummaryItemWIP(ProductionOrder: Record "Production Order"; Item: Record Item; InTransit: Boolean; Quantity: Decimal)
+    var
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+    begin
+        WIPEntry.SetProductionOrderFilter(ProductionOrder, true);
+        WIPEntry.SetRange("Item No.", Item."No.");
+#pragma warning disable AA0210 // WIP is already restricted to the test order and item.
+        WIPEntry.SetRange("In Transit", InTransit);
+#pragma warning restore AA0210
+        WIPEntry.CalcSums("Quantity (Base)");
+        Assert.AreEqual(Quantity, WIPEntry."Quantity (Base)", 'Every family contributor must have the expected numeric persisted balance.');
+        WIPEntry.FindSet();
+        repeat
+            Assert.AreEqual(Item."Base Unit of Measure", WIPEntry."Base Unit of Measure", 'Each movement must retain the item base UOM.');
+        until WIPEntry.Next() = 0;
+    end;
+
+    local procedure InsertSummaryWIP(ProductionOrder: Record "Production Order"; InTransit: Boolean; Quantity: Decimal)
+    var
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+        ProductionLine: Record "Prod. Order Line";
+        RoutingLine: Record "Prod. Order Routing Line";
+    begin
+        ProductionLine.SetRange(Status, ProductionLine.Status::Released);
+        ProductionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProductionLine.FindFirst();
+        RoutingLine.SetRange(Status, RoutingLine.Status::Released);
+        RoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        RoutingLine.FindFirst();
+        SubcontractingMgmtLibrary.CreateWIPLedgerEntry(
+            WIPEntry, ProductionLine."Item No.", ProductionLine."Location Code",
+            ProductionOrder, ProductionLine, RoutingLine, RoutingLine."Work Center No.", Quantity, InTransit);
+        if WIPEntry."Prod. Order Status" <> ProductionOrder.Status then begin
+            // The library creates Released entries; this reader fixture also exercises a same-number Finished identity.
+            WIPEntry."Prod. Order Status" := ProductionOrder.Status;
+            WIPEntry.Modify();
+        end;
+    end;
+
+    local procedure VerifySummaryWIPDetails(ProductionOrder: Record "Production Order")
+    var
+        ReleasedOrder: TestPage "Released Production Order";
+    begin
+        ReleasedOrder.OpenView();
+        ReleasedOrder.GoToRecord(ProductionOrder);
+        ReleasedOrder.SubcontractingSummary.WIPAtSubcontractor.DrillDown();
+        VerifySummaryWIPDetailRows(ProductionOrder, false);
+        ReleasedOrder.SubcontractingSummary.WIPInTransit.DrillDown();
+        VerifySummaryWIPDetailRows(ProductionOrder, true);
+        ReleasedOrder.Close();
+    end;
+
+    local procedure VerifySummaryWIPDetailRows(ProductionOrder: Record "Production Order"; InTransit: Boolean)
+    var
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+    begin
+        WIPEntry.SetProductionOrderFilter(ProductionOrder, true);
+        WIPEntry.SetRange("In Transit", InTransit);
+        Assert.AreEqual(WIPEntry.Count(), LibraryVariableStorage.DequeueInteger(), 'Ledger detail count must match the exact population.');
+        if WIPEntry.FindSet() then
+            repeat
+                Assert.AreEqual(WIPEntry."Entry No.", LibraryVariableStorage.DequeueInteger(), 'Ledger detail must return the exact persisted entry key.');
+                Assert.AreEqual(WIPEntry."Quantity (Base)", LibraryVariableStorage.DequeueDecimal(), 'Ledger detail must retain the signed movement.');
+            until WIPEntry.Next() = 0;
+    end;
+
+    [PageHandler]
+    procedure SummaryWIPDetailHandler(var Entries: TestPage "Subc. WIP Ledger Entries")
+    var
+        EntryNumbers: List of [Integer];
+        Quantities: List of [Decimal];
+        EntryNo: Integer;
+        Quantity: Decimal;
+        RowIndex: Integer;
+    begin
+        if Entries.First() then
+            repeat
+                Evaluate(EntryNo, Entries."Entry No.".Value());
+                EntryNumbers.Add(EntryNo);
+                Evaluate(Quantity, Entries."Quantity (Base)".Value());
+                Quantities.Add(Quantity);
+            until not Entries.Next();
+        LibraryVariableStorage.Enqueue(EntryNumbers.Count());
+        for RowIndex := 1 to EntryNumbers.Count() do begin
+            LibraryVariableStorage.Enqueue(EntryNumbers.Get(RowIndex));
+            LibraryVariableStorage.Enqueue(Quantities.Get(RowIndex));
+        end;
+        Entries.Close();
+    end;
+
+    [ConfirmHandler]
+    procedure SummaryReopenConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    [PageHandler]
+    procedure SummaryReopenedCardHandler(var ReleasedOrder: TestPage "Released Production Order")
+    var
+        Quantity: Decimal;
+    begin
+        Evaluate(Quantity, ReleasedOrder.SubcontractingSummary.WIPAtSubcontractor.Value());
+        LibraryVariableStorage.Enqueue(Quantity);
+        ReleasedOrder.Close();
+    end;
 
     [Test]
     procedure CreateTransferOrderWithWIPItemFlag_CreatesSimpleWIPTransferLine()
@@ -70,6 +536,31 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         Assert.AreEqual(TransferLine."Qty. to Ship (Base)", 0, 'Transfer Line should have 0 in Qty. to Ship (Base) for WIP Item');
         Assert.AreEqual(TransferLine."Qty. to Receive (Base)", 0, 'Transfer Line should have 0 in Qty. to Receive (Base) for WIP Item');
         Assert.AreEqual(TransferLine."Outstanding Qty. (Base)", 0, 'Transfer Line should have 0 in Outstanding Qty. (Base) for WIP Item');
+    end;
+
+    [Test]
+    procedure OnwardWIPShipmentAndReceiptUsesSourceWorkCenter()
+    begin
+        // [SCENARIO 660222] An onward WIP shipment identifies the source operation's work center.
+        Initialize();
+        VerifyOnwardWIPWorkCenters(false, "Direct Transfer Posting Type"::"Shipment and Receipt");
+    end;
+
+    [Test]
+    [HandlerFunctions('BinMessageHandler')]
+    procedure OnwardWIPDirectTransferUsesSourceWorkCenter()
+    begin
+        // [SCENARIO 660222] Direct WIP transfers retain both source and destination work centers.
+        Initialize();
+        VerifyOnwardWIPWorkCenters(false, "Direct Transfer Posting Type"::"Direct Transfer");
+    end;
+
+    [Test]
+    procedure OnwardWIPInTransitUsesDestinationWorkCenter()
+    begin
+        // [SCENARIO 660222] In-transit entries retain the destination work center while the source shipment uses its own.
+        Initialize();
+        VerifyOnwardWIPWorkCenters(true, "Direct Transfer Posting Type"::"Shipment and Receipt");
     end;
 
     [Test]
@@ -681,6 +1172,57 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         until WIPLedgerEntry.Next() = 0;
     end;
 
+    [Test]
+    procedure PostWhseShipment_WIPTransferLineBlankBin_BinMandatoryLocation_Posts()
+    var
+        FromLocation: Record Location;
+        InTransitLocation: Record Location;
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ToLocation: Record Location;
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        WarehouseEmployee: Record "Warehouse Employee";
+        WarehouseEntry: Record "Warehouse Entry";
+        WarehouseShipmentHeader: Record "Warehouse Shipment Header";
+        WarehouseShipmentLine: Record "Warehouse Shipment Line";
+        Quantity: Decimal;
+    begin
+        // [SCENARIO] Warehouse shipment for a WIP transfer line with blank Bin Code posts at a bin-mandatory, non-directed location
+        Initialize();
+
+        // [GIVEN] Bin-mandatory, non-directed location "L" with Require Shipment and no shipment or default bin
+        LibraryWarehouse.CreateLocationWMS(FromLocation, true, false, false, false, true);
+        LibraryWarehouse.CreateWarehouseEmployee(WarehouseEmployee, FromLocation.Code, false);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(ToLocation);
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        Quantity := LibraryRandom.RandIntInRange(10, 20);
+
+        // [GIVEN] Released WIP transfer order "TO" from "L" for item "I"
+        LibraryInventory.CreateItem(Item);
+        SubcWarehouseLibrary.CreateTransferOrderWithWIPItemFlagWithoutRoutingReference(
+            TransferHeader, TransferLine, FromLocation.Code, ToLocation.Code, InTransitLocation.Code, Item, Quantity);
+        LibraryWarehouse.ReleaseTransferOrder(TransferHeader);
+
+        // [GIVEN] Warehouse shipment "WS" created from "TO" with WIP line having blank Bin Code
+        LibraryWarehouse.CreateWhseShipmentFromTO(TransferHeader);
+        FindWarehouseShipmentLine(WarehouseShipmentLine, TransferLine);
+        Assert.IsTrue(WarehouseShipmentLine."Transfer WIP Item", 'Warehouse Shipment Line must be a WIP line.');
+        Assert.AreEqual('', WarehouseShipmentLine."Bin Code", 'Warehouse Shipment Line must have blank Bin Code.');
+
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        WarehouseEntry.SetRange("Item No.", Item."No.");
+
+        // [WHEN] Post warehouse shipment "WS"
+        WarehouseShipmentHeader.Get(WarehouseShipmentLine."No.");
+        LibraryWarehouse.PostWhseShipment(WarehouseShipmentHeader, false);
+
+        // [THEN] Transfer shipment is posted, full quantity is in transit and no item ledger or warehouse entries are created
+        VerifyWIPTransferShipmentPosted(TransferLine, Quantity);
+        Assert.RecordIsEmpty(ItemLedgerEntry);
+        Assert.RecordIsEmpty(WarehouseEntry);
+    end;
+
     [ConfirmHandler]
     procedure DoNotConfirmShowCreatedPurchOrderForSubcontracting(Question: Text[1024]; var Reply: Boolean)
     begin
@@ -725,6 +1267,8 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         LibraryPlanning: Codeunit "Library - Planning";
         LibrarySales: Codeunit "Library - Sales";
         LibraryWarehouse: Codeunit "Library - Warehouse";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
         SubcWarehouseLibrary: Codeunit "Subc. Warehouse Library";
         SubSetupLibrary: Codeunit "Subc. Setup Library";
@@ -733,6 +1277,7 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. WIP Transfer Post Test");
+        LibraryVariableStorage.Clear();
         LibrarySetupStorage.Restore();
 
         SubcontractingMgmtLibrary.Initialize();
@@ -766,6 +1311,140 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         if LotNo <> '' then
             LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, '', Quantity);
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure VerifyOnwardWIPWorkCenters(UseInTransit: Boolean; DirectTransferPosting: Enum "Direct Transfer Posting Type")
+    var
+        Item: Record Item;
+        Location: array[3] of Record Location;
+        InTransitLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProdOrderRoutingLine: array[2] of Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        TransferLine: Record "Transfer Line";
+        Vendor: Record Vendor;
+        WIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
+        WorkCenter: array[2] of Record "Work Center";
+        Index: Integer;
+    begin
+        // [GIVEN] Two subcontracting work centers whose vendors have distinct subcontracting locations
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
+
+        // [GIVEN] A certified routing with a WIP-transfer operation at each subcontractor
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        for Index := 1 to 2 do begin
+            LibraryManufacturing.CreateRoutingLine(
+                RoutingHeader, RoutingLine, '', Format(Index * 10), RoutingLine.Type::"Work Center", WorkCenter[Index]."No.");
+            RoutingLine."Transfer WIP Item" := true;
+            RoutingLine.Modify(true);
+            Vendor.Get(WorkCenter[Index]."Subcontractor No.");
+            Location[Index + 1].Get(Vendor."Subc. Location Code");
+        end;
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+
+        // [GIVEN] A released production order refreshed from that routing
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Validate("Routing No.", RoutingHeader."No.");
+        Item.Modify(true);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location[1]);
+        SubcWarehouseLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item, Item."No.", 10, Location[1].Code);
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        for Index := 1 to 2 do
+            ProdOrderRoutingLine[Index].Get(
+                ProductionOrder.Status, ProductionOrder."No.", ProdOrderLine."Routing Reference No.", ProdOrderLine."Routing No.", Format(Index * 10));
+
+        // [GIVEN] Ten pieces have been received at the first subcontractor, without a previous operation
+        CreateAndPostRoutingWIPTransfer(
+            TransferLine, Item, ProdOrderLine, ProdOrderRoutingLine[1], '',
+            Location[1].Code, Location[2].Code, '', "Direct Transfer Posting Type"::"Shipment and Receipt", 10);
+        WIPLedgerEntry.SetRange("Prod. Order No.", ProductionOrder."No.");
+        WIPLedgerEntry.SetRange("Location Code", Location[2].Code);
+        Assert.RecordCount(WIPLedgerEntry, 1);
+        WIPLedgerEntry.FindFirst();
+        WIPLedgerEntry.TestField("Operation No.", ProdOrderRoutingLine[1]."Operation No.");
+        WIPLedgerEntry.TestField("Work Center No.", ProdOrderRoutingLine[1]."Work Center No.");
+        WIPLedgerEntry.TestField("Quantity (Base)", 10);
+
+        // [WHEN] Five pieces move onward to the second subcontractor
+        if UseInTransit then
+            LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        CreateAndPostRoutingWIPTransfer(
+            TransferLine, Item, ProdOrderLine, ProdOrderRoutingLine[2], ProdOrderRoutingLine[1]."Operation No.",
+            Location[2].Code, Location[3].Code, InTransitLocation.Code, DirectTransferPosting, 5);
+
+        // [THEN] The source-negative entry identifies the source work center and leaves five pieces there
+        Assert.RecordCount(WIPLedgerEntry, 2);
+        WIPLedgerEntry.FindLast();
+        WIPLedgerEntry.TestField("Entry Type", "WIP Ledger Entry Type"::"Negative Adjustment");
+        WIPLedgerEntry.TestField("Operation No.", ProdOrderRoutingLine[1]."Operation No.");
+        WIPLedgerEntry.TestField("Work Center No.", ProdOrderRoutingLine[1]."Work Center No.");
+        WIPLedgerEntry.TestField("Quantity (Base)", -5);
+        WIPLedgerEntry.TestField("In Transit", false);
+        WIPLedgerEntry.CalcSums("Quantity (Base)");
+        Assert.AreEqual(5, WIPLedgerEntry."Quantity (Base)", 'Five pieces must remain at the source subcontractor.');
+
+        // [THEN] The destination-positive entry still identifies the destination operation and work center
+        WIPLedgerEntry.SetRange("Location Code", Location[3].Code);
+        Assert.RecordCount(WIPLedgerEntry, 1);
+        WIPLedgerEntry.FindFirst();
+        WIPLedgerEntry.TestField("Operation No.", ProdOrderRoutingLine[2]."Operation No.");
+        WIPLedgerEntry.TestField("Work Center No.", ProdOrderRoutingLine[2]."Work Center No.");
+        WIPLedgerEntry.TestField("Quantity (Base)", 5);
+        WIPLedgerEntry.TestField("In Transit", false);
+
+        if UseInTransit then begin
+            WIPLedgerEntry.SetRange("Location Code", InTransitLocation.Code);
+            Assert.RecordCount(WIPLedgerEntry, 2);
+            WIPLedgerEntry.FindSet();
+            repeat
+                WIPLedgerEntry.TestField("Operation No.", ProdOrderRoutingLine[2]."Operation No.");
+                WIPLedgerEntry.TestField("Work Center No.", ProdOrderRoutingLine[2]."Work Center No.");
+                WIPLedgerEntry.TestField("In Transit", true);
+            until WIPLedgerEntry.Next() = 0;
+            WIPLedgerEntry.CalcSums("Quantity (Base)");
+            Assert.AreEqual(0, WIPLedgerEntry."Quantity (Base)", 'No WIP must remain in transit.');
+        end;
+    end;
+
+    local procedure CreateAndPostRoutingWIPTransfer(var TransferLine: Record "Transfer Line"; Item: Record Item; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; PreviousOperationNo: Code[10]; FromLocationCode: Code[10]; ToLocationCode: Code[10]; InTransitCode: Code[10]; DirectTransferPosting: Enum "Direct Transfer Posting Type"; Quantity: Decimal)
+    var
+        TransferHeader: Record "Transfer Header";
+        TransferRoute: Record "Transfer Route";
+    begin
+        if InTransitCode = '' then begin
+            // Direct transfer must be set before lines are created; otherwise line validation requires an in-transit code.
+            LibraryWarehouse.CreateTransferRoute(TransferRoute, FromLocationCode, ToLocationCode);
+            LibraryWarehouse.CreateTransferHeader(TransferHeader, FromLocationCode, ToLocationCode, '');
+            TransferHeader.Validate("Direct Transfer", true);
+            TransferHeader.Validate("Direct Transfer Posting", DirectTransferPosting);
+            TransferHeader.Modify(true);
+            LibraryWarehouse.CreateTransferLine(TransferHeader, TransferLine, Item."No.", Quantity);
+            TransferLine.Validate("Transfer WIP Item", true);
+            TransferLine.Modify();
+        end else
+            SubcWarehouseLibrary.CreateTransferOrderWithWIPItemFlagWithoutRoutingReference(
+                TransferHeader, TransferLine, FromLocationCode, ToLocationCode, InTransitCode, Item, Quantity);
+        TransferLine."Subc. Prod. Order No." := ProdOrderLine."Prod. Order No.";
+        TransferLine."Subc. Prod. Order Line No." := ProdOrderLine."Line No.";
+        TransferLine."Subc. Routing No." := ProdOrderRoutingLine."Routing No.";
+        TransferLine."Subc. Routing Reference No." := ProdOrderRoutingLine."Routing Reference No.";
+        TransferLine."Subc. Operation No." := ProdOrderRoutingLine."Operation No.";
+        TransferLine."Subc. Work Center No." := ProdOrderRoutingLine."Work Center No.";
+        TransferLine."Prev. Operation No." := PreviousOperationNo;
+        TransferLine.Modify();
+
+        if (InTransitCode = '') and (DirectTransferPosting = DirectTransferPosting::"Direct Transfer") then
+            Codeunit.Run(Codeunit::"TransferOrder-Post Transfer", TransferHeader)
+        else
+            LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
     end;
 
     local procedure SetTransferWIPItemOnRoutingLine(RoutingNo: Code[20]; WorkCenterNo: Code[20]; TransferWIPItem: Boolean)
@@ -806,5 +1485,37 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         LibraryWarehouse.CreateInTransitLocation(Location);
         LibraryWarehouse.CreateAndUpdateTransferRoute(
             TransferRoute, FromLocationCode, ToLocationCode, Location.Code, '', '');
+    end;
+
+    local procedure FindWarehouseShipmentLine(var WarehouseShipmentLine: Record "Warehouse Shipment Line"; TransferLine: Record "Transfer Line")
+    begin
+        WarehouseShipmentLine.SetRange("Source Type", Database::"Transfer Line");
+        WarehouseShipmentLine.SetRange("Source No.", TransferLine."Document No.");
+        WarehouseShipmentLine.SetRange("Source Line No.", TransferLine."Line No.");
+        WarehouseShipmentLine.FindFirst();
+    end;
+
+    local procedure VerifyWIPTransferShipmentPosted(TransferLine: Record "Transfer Line"; ExpectedQuantity: Decimal)
+    var
+        PostedWhseShipmentLine: Record "Posted Whse. Shipment Line";
+        TransferShipmentHeader: Record "Transfer Shipment Header";
+        TransferShipmentLine: Record "Transfer Shipment Line";
+    begin
+#pragma warning disable AA0210
+        TransferShipmentHeader.SetRange("Transfer Order No.", TransferLine."Document No.");
+#pragma warning restore AA0210
+        TransferShipmentHeader.FindFirst();
+        TransferShipmentLine.Get(TransferShipmentHeader."No.", TransferLine."Line No.");
+        Assert.AreEqual(ExpectedQuantity, TransferShipmentLine.Quantity, 'Transfer Shipment Line Quantity is incorrect.');
+        Assert.AreEqual(0, TransferShipmentLine."Quantity (Base)", 'Transfer Shipment Line Quantity (Base) must be 0 for WIP transfer.');
+
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        Assert.AreEqual(ExpectedQuantity, TransferLine."Qty. in Transit", 'Qty. in Transit is incorrect.');
+
+        PostedWhseShipmentLine.SetRange("Source No.", TransferLine."Document No.");
+        PostedWhseShipmentLine.SetRange("Source Line No.", TransferLine."Line No.");
+        PostedWhseShipmentLine.FindFirst();
+        Assert.AreEqual(ExpectedQuantity, PostedWhseShipmentLine.Quantity, 'Posted Whse. Shipment Line Quantity is incorrect.');
+        Assert.AreEqual('', PostedWhseShipmentLine."Bin Code", 'Posted Whse. Shipment Line Bin Code must remain blank.');
     end;
 }

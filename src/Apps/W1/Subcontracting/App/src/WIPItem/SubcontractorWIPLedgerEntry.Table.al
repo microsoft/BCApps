@@ -164,6 +164,13 @@ table 20560 "Subcontractor WIP Ledger Entry"
             DataClassification = CustomerContent;
             ToolTip = 'Specifies whether the WIP quantity is currently in transit.';
         }
+        field(22; "Prev. Operation No."; Code[10])
+        {
+            Caption = 'Previous Operation No.';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the previous production operation on the transfer line when the WIP was received.';
+        }
     }
     keys
     {
@@ -186,7 +193,7 @@ table 20560 "Subcontractor WIP Ledger Entry"
         key(Key5; "Document No.", "Posting Date") { }
     }
 
-#if not CLEAN29
+#if not CLEAN28
     var
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
@@ -198,7 +205,7 @@ table 20560 "Subcontractor WIP Ledger Entry"
     /// </summary>
     procedure SetProductionOrderFilter(ProductionOrder: Record "Production Order"; SetKey: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -216,7 +223,7 @@ table 20560 "Subcontractor WIP Ledger Entry"
     /// </summary>
     procedure SetProductionOrderRoutingFilter(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; SetKey: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -238,7 +245,7 @@ table 20560 "Subcontractor WIP Ledger Entry"
     var
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432

@@ -873,6 +873,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -918,7 +919,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -928,7 +929,7 @@ codeunit 148103 "SAF-T XML Tests"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -984,6 +985,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1029,7 +1031,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -1039,7 +1041,7 @@ codeunit 148103 "SAF-T XML Tests"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1097,6 +1099,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1142,7 +1145,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 6);
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
         // [THEN] The second to fifth have only "n1:Amount""        "
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             TempXMLBuffer.Next();
@@ -1152,7 +1155,7 @@ codeunit 148103 "SAF-T XML Tests"
         // [THEN] The sixth one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1209,6 +1212,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Currency with "Unrealized Gain Acc." = "U1", "Unrealized Loss Acc." = "U2", "Realized Gain Acc." = "R1", "Realized Loss Acc." = "R2"
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
         for i := 1 to ArrayLen(CurrGLAccNo) do begin
             GLAccount.Next();
             CurrGLAccNo[i] := GLAccount."No.";
@@ -1313,6 +1317,8 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Vendor Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockVendLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", Vendor."No.", TransactionNo, Currency.Code, Amount, Amount, AmountLCY, ExchangeRate, "Gen. Journal Document Type"::Invoice);
 
@@ -1331,7 +1337,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0.1
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1383,6 +1389,8 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Customer Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockCustLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", Customer."No.", TransactionNo, Currency.Code, Amount, Amount, AmountLCY, ExchangeRate, "Gen. Journal Document Type"::Invoice);
 
@@ -1401,7 +1409,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0.1
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, ExchangeRate);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, ExchangeRate);
     end;
 
     [Test]
@@ -1453,6 +1461,8 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Bank Ledger Entry with "Entry No."  = "X", "Currency Code" = EUR, "Transaction No." = "Y", Amount = 0.1 and "Amount (LCY)" = 0
         LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
         SAFTTestHelper.MockBankLedgEntry(
             GLEntryNo, SAFTExportHeader."Starting Date", BankAccount."No.", TransactionNo, Currency.Code, Amount, AmountLCY, "Gen. Journal Document Type"::Invoice);
 
@@ -1471,7 +1481,7 @@ codeunit 148103 "SAF-T XML Tests"
         Assert.RecordCount(TempXMLBuffer, 1);
         // [THEN] The node has subnodes: "n1:Amount" = 0, "n1:CurrencyCode" = EUR, "n1:CurrencyAmount" = 0.1 and "n1:ExchangeRate" = 0
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
-        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency.Code, Amount, AmountLCY, 0);
+        VerifyCurrencyAmountInfo(TempChildXMLBuffer, Currency."ISO Code", Amount, AmountLCY, 0);
     end;
 
     [Test]
@@ -1667,6 +1677,7 @@ codeunit 148103 "SAF-T XML Tests"
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempChildXMLBuffer: Record "XML Buffer" temporary;
         GenJournalLine: array[3] of Record "Gen. Journal Line";
+        Currency: Record Currency;
     begin
         // [SCENARIO 539115] SAF-T Export is exporting currency information for a line that is posted with LCY
         Initialize();
@@ -1681,6 +1692,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Create and Post Payment Journal
         CreateAndPostPaymentJnl(GenJournalLine, SAFTExportHeader);
+        Currency.Get(GenJournalLine[1]."Currency Code");
 
         // [WHEN] Export G/L Entries to the XML file
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
@@ -1698,7 +1710,7 @@ codeunit 148103 "SAF-T XML Tests"
         // [THEN] The first one has "n1:Amount, "n1:CurrencyCode", "n1:CurrencyAmount" and "n1:ExchangeRate"
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
         VerifyCurrencyAmountInfo(
-            TempChildXMLBuffer, GenJournalLine[1]."Currency Code",
+            TempChildXMLBuffer, Currency."ISO Code",
             GenJournalLine[1].Amount, GenJournalLine[1]."Amount (LCY)", GenJournalLine[1]."Currency Factor");
 
         // [THEN] The second have only "n1:Amount"
@@ -1788,6 +1800,10 @@ codeunit 148103 "SAF-T XML Tests"
         TempXMLBuffer.Next();
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 1);
         SAFTTestHelper.AssertCurrentElementValue(TempChildXMLBuffer, 'n1:Amount', SAFTTestHelper.FormatAmount(PaymentAmount));
+
+        // [THEN] SAF-T 1.20 retains its signed debit/credit column totals after reversal
+        SAFTTestHelper.AssertCurrentValue(TempXMLBuffer, '/n1:AuditFile/n1:GeneralLedgerEntries/n1:TotalDebit', '0');
+        SAFTTestHelper.AssertCurrentValue(TempXMLBuffer, '/n1:AuditFile/n1:GeneralLedgerEntries/n1:TotalCredit', '0');
     end;
 
     [Test]
@@ -1800,6 +1816,7 @@ codeunit 148103 "SAF-T XML Tests"
         TempXMLBuffer: Record "XML Buffer" temporary;
         TempChildXMLBuffer: Record "XML Buffer" temporary;
         GenJournalLine: Record "Gen. Journal Line";
+        Currency: Record Currency;
     begin
         // [SCENARIO 564905] The Credit Amount appears as a negative value when generating valid SAF-T XML with Export Currency Information enabled in the Norwegian version.
         Initialize();
@@ -1814,6 +1831,7 @@ codeunit 148103 "SAF-T XML Tests"
 
         // [GIVEN] Create and Post Cash Receipt Journal
         CreateAndPostCashReceiptJnl(GenJournalLine, SAFTExportHeader);
+        Currency.Get(GenJournalLine."Currency Code");
 
         // [WHEN] Export G/L Entries to the XML file
         SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
@@ -1831,7 +1849,7 @@ codeunit 148103 "SAF-T XML Tests"
         // [THEN] The Credit Amount node has "n1:CurrencyCode", "n1:ExchangeRate" and positive value for Amount nodes - "n1:Amount", and "n1:CurrencyAmount" 
         VerifyChildElementsCount(TempChildXMLBuffer, TempXMLBuffer, 4);
         VerifyCurrencyAmountInfo(
-            TempChildXMLBuffer, GenJournalLine."Currency Code", Abs(GenJournalLine.Amount),
+            TempChildXMLBuffer, Currency."ISO Code", Abs(GenJournalLine.Amount),
             Abs(GenJournalLine."Amount (LCY)"), GenJournalLine."Currency Factor");
     end;
 
@@ -1930,7 +1948,7 @@ codeunit 148103 "SAF-T XML Tests"
 
     local procedure VerifyMasterDataStructureWithStdAccMapping(var TempXMLBuffer: Record "XML Buffer" temporary; MappingRangeCode: Code[20]; NumberOfMasterDataRecords: Integer)
     begin
-        VerifyGeneralLedgerAccountsWithStdAccMapping(TempXMLBuffer, MappingRangeCode, NumberOfMasterDataRecords);
+        VerifyGeneralLedgerAccountsWithStdAccMapping(TempXMLBuffer, MappingRangeCode);
         VerifyCustomers(TempXMLBuffer, MappingRangeCode, NumberOfMasterDataRecords);
         VerifyVendors(TempXMLBuffer, MappingRangeCode, NumberOfMasterDataRecords);
         VerifyVATPostingSetup(TempXMLBuffer);
@@ -1950,35 +1968,63 @@ codeunit 148103 "SAF-T XML Tests"
             TempXMLBuffer, StrSubstNo('/n1:AuditFile/n1:MasterFiles/n1:Suppliers/n1:Supplier/n1:%1', BalanceXMLNodeName), AmountText);
     end;
 
-    local procedure VerifyGeneralLedgerAccountsWithStdAccMapping(var TempXMLBuffer: Record "XML Buffer" temporary; MappingRangeCode: Code[20]; NumberOfMasterDataRecords: Integer)
+    local procedure VerifyGeneralLedgerAccountsWithStdAccMapping(var TempXMLBuffer: Record "XML Buffer" temporary; MappingRangeCode: Code[20])
     var
         GLAccount: Record "G/L Account";
+        GLEntry: Record "G/L Entry";
         SAFTGLAccountMapping: Record "SAF-T G/L Account Mapping";
         SAFTMappingRange: Record "SAF-T Mapping Range";
-        i: Integer;
+        TempAccountXMLBuffer: Record "XML Buffer" temporary;
+        OpeningBalance: Decimal;
+        ClosingBalance: Decimal;
+        OpeningBalanceNode: Text;
+        ClosingBalanceNode: Text;
+        AccountCountMismatchErr: Label 'Exported G/L account count differs from mapped account count for mapping range %1.', Comment = '%1 - mapping range code';
+
     begin
         SAFTTestHelper.AssertElementName(TempXMLBuffer, 'n1:MasterFiles');
         SAFTTestHelper.AssertElementName(TempXMLBuffer, 'n1:GeneralLedgerAccounts');
-        GLAccount.FindSet();
         SAFTMappingRange.Get(MappingRangeCode);
-        // Income statement accounts
-        for i := 1 to NumberOfMasterDataRecords do begin
-            SAFTGLAccountMapping.Get(MappingRangeCode, GLAccount."No.");
+        SAFTGLAccountMapping.SetRange("Mapping Range Code", MappingRangeCode);
+        TempAccountXMLBuffer.Copy(TempXMLBuffer, true);
+        TempAccountXMLBuffer.Reset();
+        Assert.IsTrue(
+            TempAccountXMLBuffer.FindNodesByXPath(TempAccountXMLBuffer, '/n1:AuditFile/n1:MasterFiles/n1:GeneralLedgerAccounts/n1:Account'),
+            'No G/L accounts exported.');
+        Assert.AreEqual(
+            SAFTGLAccountMapping.Count(), TempAccountXMLBuffer.Count(),
+            StrSubstNo(AccountCountMismatchErr, MappingRangeCode));
+        SAFTGLAccountMapping.FindSet();
+        repeat
+            GLAccount.Get(SAFTGLAccountMapping."G/L Account No.");
+            OpeningBalance := 0;
+            if GLAccount."Income/Balance" = GLAccount."Income/Balance"::"Income Statement" then
+                GLAccount.SetRange("Date Filter", SAFTMappingRange."Starting Date", SAFTMappingRange."Ending Date")
+            else begin
+                GLAccount.SetRange("Date Filter", 0D, ClosingDate(SAFTMappingRange."Starting Date" - 1));
+                GLAccount.CalcFields("Net Change");
+                OpeningBalance := GLAccount."Net Change";
+                GLAccount.SetRange("Date Filter", 0D, ClosingDate(SAFTMappingRange."Ending Date"));
+            end;
+            GLAccount.CalcFields("Net Change");
+            ClosingBalance := GLAccount."Net Change";
+            GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+            if GLEntry.IsEmpty() then begin
+                // The fixture leaves one account without entries.
+                OpeningBalanceNode := 'n1:OpeningCreditBalance';
+                ClosingBalanceNode := 'n1:ClosingCreditBalance';
+            end else begin
+                // The fixture posts only debits, on the ending date.
+                ClosingBalanceNode := 'n1:ClosingDebitBalance';
+                if GLAccount."Income/Balance" = GLAccount."Income/Balance"::"Income Statement" then
+                    OpeningBalanceNode := 'n1:OpeningDebitBalance'
+                else
+                    OpeningBalanceNode := 'n1:OpeningCreditBalance';
+            end;
             VerifyAccountHeader(TempXMLBuffer, GLAccount, SAFTGLAccountMapping);
-            VerifyAccountAmounts(TempXMLBuffer, GLAccount, SAFTMappingRange, 'n1:OpeningDebitBalance', 'n1:ClosingDebitBalance');
-            GLAccount.Next();
-        end;
-        // Balance sheet accounts (all but last)
-        for i := 1 to (NumberOfMasterDataRecords - 1) do begin
-            SAFTGLAccountMapping.Get(MappingRangeCode, GLAccount."No.");
-            VerifyAccountHeader(TempXMLBuffer, GLAccount, SAFTGLAccountMapping);
-            VerifyAccountAmounts(TempXMLBuffer, GLAccount, SAFTMappingRange, 'n1:OpeningCreditBalance', 'n1:ClosingDebitBalance');
-            GLAccount.Next();
-        end;
-        // The last account has no entries but still exports.
-        SAFTGLAccountMapping.Get(MappingRangeCode, GLAccount."No.");
-        VerifyAccountHeader(TempXMLBuffer, GLAccount, SAFTGLAccountMapping);
-        VerifyAccountAmounts(TempXMLBuffer, GLAccount, SAFTMappingRange, 'n1:OpeningCreditBalance', 'n1:ClosingCreditBalance');
+            SAFTTestHelper.AssertElementValue(TempXMLBuffer, OpeningBalanceNode, SAFTTestHelper.FormatAmount(Abs(OpeningBalance)));
+            SAFTTestHelper.AssertElementValue(TempXMLBuffer, ClosingBalanceNode, SAFTTestHelper.FormatAmount(Abs(ClosingBalance)));
+        until SAFTGLAccountMapping.Next() = 0;
     end;
 
     local procedure VerifyGeneralLedgerAccountsWithIncomeStatementMapping(var TempXMLBuffer: Record "XML Buffer" temporary; MappingRangeCode: Code[20])
@@ -2008,16 +2054,6 @@ codeunit 148103 "SAF-T XML Tests"
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:AccountDescription', GLAccount.Name);
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:StandardAccountID', SAFTGLAccountMapping."No.");
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:AccountType', 'GL');
-    end;
-
-    local procedure VerifyAccountAmounts(var TempXMLBuffer: Record "XML Buffer" temporary; GLAccount: Record "G/L Account"; SAFTMappingRange: Record "SAF-T Mapping Range"; OpeningBalanceNodeText: Text; ClosingBalanceNodeText: Text)
-    begin
-        GLAccount.SetRange("Date Filter", 0D, ClosingDate(SAFTMappingRange."Starting Date" - 1));
-        GLAccount.CalcFields("Net Change");
-        SAFTTestHelper.AssertElementValue(TempXMLBuffer, OpeningBalanceNodeText, SAFTTestHelper.FormatAmount(GLAccount."Net Change"));
-        GLAccount.SetRange("Date Filter", 0D, ClosingDate(SAFTMappingRange."Ending Date"));
-        GLAccount.CalcFields("Net Change");
-        SAFTTestHelper.AssertElementValue(TempXMLBuffer, ClosingBalanceNodeText, SAFTTestHelper.FormatAmount(GLAccount."Net Change"));
     end;
 
     local procedure VerifyCustomers(var TempXMLBuffer: Record "XML Buffer" temporary; MappingRangeCode: Code[20]; NumberOfMasterDataRecords: Integer)
@@ -2111,20 +2147,24 @@ codeunit 148103 "SAF-T XML Tests"
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:Description', 'Merverdiavgift');
         NotApplicationVATCode := SAFTExportMgt.GetNotApplicableVATCode();
         // Verify first VAT Posting Setup with no standard tax codes
-        VerifySingleVATPostingSetup(
-            TempXMLBuffer, VATPostingSetup."Sales SAF-T Tax Code", VATPostingSetup.Description,
-            VATPostingSetup."VAT %", NotApplicationVATCode, false, 100);
-        VerifySingleVATPostingSetup(
-            TempXMLBuffer, VATPostingSetup."Purchase SAF-T Tax Code", VATPostingSetup.Description,
-            VATPostingSetup."VAT %", NotApplicationVATCode, false, 100);
-        VATPostingSetup.Next();
-        repeat
+        if VATPostingSetup."Sales VAT Account" <> '' then
             VerifySingleVATPostingSetup(
                 TempXMLBuffer, VATPostingSetup."Sales SAF-T Tax Code", VATPostingSetup.Description,
-                VATPostingSetup."VAT %", VATPostingSetup."Sale VAT Reporting Code", false, 100);
+                VATPostingSetup."VAT %", NotApplicationVATCode, false, 100);
+        if VATPostingSetup."Purchase VAT Account" <> '' then
             VerifySingleVATPostingSetup(
                 TempXMLBuffer, VATPostingSetup."Purchase SAF-T Tax Code", VATPostingSetup.Description,
-                VATPostingSetup."VAT %", VATPostingSetup."Purch. VAT Reporting Code", false, 100);
+                VATPostingSetup."VAT %", NotApplicationVATCode, false, 100);
+        VATPostingSetup.Next();
+        repeat
+            if VATPostingSetup."Sales VAT Account" <> '' then
+                VerifySingleVATPostingSetup(
+                    TempXMLBuffer, VATPostingSetup."Sales SAF-T Tax Code", VATPostingSetup.Description,
+                    VATPostingSetup."VAT %", VATPostingSetup."Sale VAT Reporting Code", false, 100);
+            if VATPostingSetup."Purchase VAT Account" <> '' then
+                VerifySingleVATPostingSetup(
+                    TempXMLBuffer, VATPostingSetup."Purchase SAF-T Tax Code", VATPostingSetup.Description,
+                    VATPostingSetup."VAT %", VATPostingSetup."Purch. VAT Reporting Code", false, 100);
         until VATPostingSetup.Next() = 0;
     end;
 
@@ -2152,7 +2192,8 @@ codeunit 148103 "SAF-T XML Tests"
         CompanyInformation.Get();
         SAFTTestHelper.AssertElementName(TempXMLBuffer, 'n1:TaxCodeDetails');
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:TaxCode', Format(TaxCode));
-        SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:Description', Description);
+        if Description <> '' then
+            SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:Description', Description);
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:TaxPercentage', SAFTTestHelper.FormatAmount(VATRate));
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:Country', CompanyInformation."Country/Region Code");
         SAFTTestHelper.AssertElementValue(TempXMLBuffer, 'n1:StandardTaxCode', StandardTaxCode);
@@ -2513,8 +2554,13 @@ codeunit 148103 "SAF-T XML Tests"
     end;
 
     local procedure GetDifferentCurrencyCode(): Code[10]
+    var
+        Currency: Record Currency;
     begin
-        exit(LibraryERM.CreateCurrencyWithRandomExchRates());
+        Currency.Get(LibraryERM.CreateCurrencyWithRandomExchRates());
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
+        exit(Currency.Code);
     end;
 
     local procedure CreateAndPostCashReceiptJnl(

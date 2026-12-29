@@ -147,6 +147,7 @@ codeunit 137072 "SCM Production Orders II"
         UnitCostMustBeEqualErr: Label '%1 must be correct in %2', Comment = '%1 =Field Name %2 = Table Name';
         PostingReverseEntriesQst: Label 'To reverse these entries, correcting entries will be posted.\Do you want to reverse the entries?';
         QtyMustBeEqualErr: Label 'Quantity must be equal after reverse production entry';
+        TrackingInformationCannotBeDeterminedErr: Label 'The required tracking information cannot be determined automatically.';
         ReservedQtyErr: Label 'Reserved Qty. (Base) on component line %1 is incorrect.', Comment = '%1 = Prod. Order Component Line No.';
         InvtReservedQtyErr: Label 'Quantity reserved from inventory on component line %1 is incorrect.', Comment = '%1 = Prod. Order Component Line No.';
 
@@ -3602,7 +3603,7 @@ codeunit 137072 "SCM Production Orders II"
         // [SCENARIO 429057] Gen. Prod. Posting Group is not changed when validating Item No. for output journal filled in with Explode Routing
         Initialize();
 
-        // [GIVEN] Item with "Gen. Prod. Posting Group" = "X" 
+        // [GIVEN] Item with "Gen. Prod. Posting Group" = "X"
         LibraryInventory.CreateItem(Item);
 
         // [GIVEN] Mock output journal line with "Gen. Prod. Posting Group" = "Y"
@@ -3702,7 +3703,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Component item "C".
         LibraryInventory.CreateItem(CompItem);
 
-        // [GIVEN] Production BOM with two lines - 
+        // [GIVEN] Production BOM with two lines -
         // [GIVEN] 1st line: item = "C", quantity per = 2, calculation formula = <blank>.
         // [GIVEN] 2nd line: item = "C", quantity per = 100, calculation formula = "Fixed Quantity".
         LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, CompItem."Base Unit of Measure");
@@ -3760,7 +3761,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Component item "C".
         LibraryInventory.CreateItem(CompItem);
 
-        // [GIVEN] Production BOM with two lines - 
+        // [GIVEN] Production BOM with two lines -
         // [GIVEN] 1st line: item = "C", quantity per = 2, calculation formula = <blank>.
         // [GIVEN] 2nd line: item = "C", quantity per = 100, calculation formula = "Fixed Quantity".
         LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, CompItem."Base Unit of Measure");
@@ -4256,7 +4257,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Create and Certified Production BOM
         CreateCertifiedProductionBOM(ProductionBOMHeader, Level1Item);
 
-        // [GIVEN] Create and Certify Routing        
+        // [GIVEN] Create and Certify Routing
         CreateAndCertifiyRouting(RoutingHeader);
 
         // [GIVEN] Update Production BOM and Routing on Item
@@ -4272,7 +4273,7 @@ codeunit 137072 "SCM Production Orders II"
         // Set to calculate MPS
         LibraryVariableStorage.Enqueue(true);
 
-        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.        
+        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.
         CalcRegenPlanForPlanningWorksheetPage(PlanningWorksheet, Level0Item."No.", Level1Item."No.", false);
 
         // [GIVEN] Accept Action Message for Requisition Lines
@@ -5067,8 +5068,8 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         NewSetupTime: Decimal;
     begin
-        // [SCENARIO 532972] When Stan increases Setup Time which increases the total duration 
-        // Of setup-wait-move operations in Prod. Order Routing Line having "Schedule Manually" 
+        // [SCENARIO 532972] When Stan increases Setup Time which increases the total duration
+        // Of setup-wait-move operations in Prod. Order Routing Line having "Schedule Manually"
         // Set to true then no error occurs.
         Initialize();
 
@@ -5262,7 +5263,7 @@ codeunit 137072 "SCM Production Orders II"
         // [GIVEN] Create and Certified Production BOM
         CreateCertifiedProductionBOM(ProductionBOMHeader, Level1Item);
 
-        // [GIVEN] Create and Certify Routing        
+        // [GIVEN] Create and Certify Routing
         CreateAndCertifiyRouting(RoutingHeader);
 
         // [GIVEN] Update Production BOM and Routing on Item
@@ -5278,7 +5279,7 @@ codeunit 137072 "SCM Production Orders II"
         // Set to calculate MPS
         LibraryVariableStorage.Enqueue(true);
 
-        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.        
+        // [GIVEN] Carry Out Planning Worksheet as Firm Planned Production Order.
         CalcRegenPlanForPlanningWorksheetPage(PlanningWorksheet, Level0Item."No.", Level1Item."No.", false);
 
         // [GIVEN] Accept Action Message for Requisition Lines
@@ -5596,15 +5597,15 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderLine: Record "Prod. Order Line";
         WarehouseActivityHeader: Record "Warehouse Activity Header";
     begin
-        // [SCENARIO 561739] When run Get Warehouse Documents action from Put-away Worksheet, it shows 
-        // the Warehouse Put-away which is created by posting Production Journal from a Released 
+        // [SCENARIO 561739] When run Get Warehouse Documents action from Put-away Worksheet, it shows
+        // the Warehouse Put-away which is created by posting Production Journal from a Released
         // Production Order having no Location Code on its header and then deleted.
         Initialize();
 
         // [GIVEN] Create an Item.
         LibraryInventory.CreateItem(Item);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Bin Mandatory, Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
         Location.Validate("Bin Mandatory", true);
@@ -5643,7 +5644,7 @@ codeunit 137072 "SCM Production Orders II"
         LibraryVariableStorage.Enqueue(Format(ProductionOrder."No."));
         CreatePutawayFromPutawayWorksheet(Location);
 
-        // [THEN] Document No. in Whse. PutAway Doc Selection Page is equal 
+        // [THEN] Document No. in Whse. PutAway Doc Selection Page is equal
         // to Document No. of Prod. Order Line in WhsePutAwayDocSelectionPageHandler.
     end;
 
@@ -5656,21 +5657,21 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-        // [SCENARIO 563092] If a Location having Warehouse Put-away in Prod. Output Whse. Handling field is 
-        // selected on Prod. Order Line and Stan changes the Location Code on Production 
+        // [SCENARIO 563092] If a Location having Warehouse Put-away in Prod. Output Whse. Handling field is
+        // selected on Prod. Order Line and Stan changes the Location Code on Production
         // Order to another Location or as blank then it gives error and vice versa.
         Initialize();
 
         // [GIVEN] Create an Item.
         LibraryInventory.CreateItem(Item);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location[1]);
         Location[1].Validate("Prod. Output Whse. Handling", Location[1]."Prod. Output Whse. Handling"::"Warehouse Put-away");
         Location[1].Modify(true);
 
-        // [GIVEN] Create a Location with Inventory Posting Setup and 
+        // [GIVEN] Create a Location with Inventory Posting Setup and
         // Validate Prod. Output Whse. Handling.
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location[2]);
         Location[2].Validate("Prod. Output Whse. Handling", Location[2]."Prod. Output Whse. Handling"::"Warehouse Put-away");
@@ -5747,7 +5748,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         WhsePutAwayNo: Code[20];
     begin
-        // [SCENARIO 563074] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 563074] When Create Warehouse Put-away from Released Production Order page
         // then it displays confirm message and Warehouse Put-away No. has been created message.
         Initialize();
 
@@ -5825,7 +5826,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         FinishedProductionOrder: TestPage "Finished Production Order";
     begin
-        // [SCENARIO 562948] When Stan runs Reopen Finished Prod. Order action from a Finished Production Order having 
+        // [SCENARIO 562948] When Stan runs Reopen Finished Prod. Order action from a Finished Production Order having
         // Finished Quantity equal to 0 in any of its Prod. Order Line then it gives error that
         // this production order cannot be reopened.
         Initialize();
@@ -5938,7 +5939,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         Quantity: Decimal;
     begin
-        // [SCENARIO 321914] Quantity in Warehouse Pick Lines can be entered more than the Quantity of 
+        // [SCENARIO 321914] Quantity in Warehouse Pick Lines can be entered more than the Quantity of
         // Prod. Order Component if Allow Whse. Overpick in Component Item.
         Initialize();
 
@@ -6055,7 +6056,7 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderComponent: Record "Prod. Order Component";
         Quantity: Decimal;
     begin
-        // [SCENARIO 321914] Quantity in Consumption Entry Type Production Journal Line can be entered more than 
+        // [SCENARIO 321914] Quantity in Consumption Entry Type Production Journal Line can be entered more than
         // the Quantity of prod. Order Component if Allow Whse. Overpick is true in Component Item.
         Initialize();
 
@@ -6148,7 +6149,7 @@ codeunit 137072 "SCM Production Orders II"
         ReleasedProductionOrder: TestPage "Released Production Order";
         MovementWorksheet: TestPage "Movement Worksheet";
     begin
-        // [SCENARIO 321914] Quantity in Movement Worksheet Line is equal to difference of Quanity in Bin Content and 
+        // [SCENARIO 321914] Quantity in Movement Worksheet Line is equal to difference of Quanity in Bin Content and
         // Remaining Quantity of Prod. Order Component when Stan runs Return Over-Picked Quantity action.
         Initialize();
 
@@ -6445,7 +6446,7 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderLine: Record "Prod. Order Line";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564589] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 564589] When Create Warehouse Put-away from Released Production Order page
         // Without posting Output from Production Journal Page then 'There is nothing to create' error is thrown.
         Initialize();
 
@@ -6491,7 +6492,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564704] When Create Warehouse Put-away from Released Production Order page 
+        // [SCENARIO 564704] When Create Warehouse Put-away from Released Production Order page
         // Having only No. on header then 'There is nothing to create' error is thrown.
         Initialize();
 
@@ -6606,7 +6607,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionOrder: Record "Production Order";
         SalesOrder: TestPage "Sales Order";
     begin
-        // [SCENARIO 561768] Two different Locations having Prod. Output Whse. Handling as 
+        // [SCENARIO 561768] Two different Locations having Prod. Output Whse. Handling as
         // Warehouse Put-away gives error when Refresh Production Order if created from a Sales Order.
         Initialize();
 
@@ -6627,14 +6628,14 @@ codeunit 137072 "SCM Production Orders II"
         ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
         ProductionBOMHeader.Modify(true);
 
-        // [GIVEN] Validate Replenishment System, Manufacturing Policy and 
+        // [GIVEN] Validate Replenishment System, Manufacturing Policy and
         // Production BOM No. in Item [1].
         Item[1].Validate("Replenishment System", Item[1]."Replenishment System"::"Prod. Order");
         Item[1].Validate("Manufacturing Policy", Item[1]."Manufacturing Policy"::"Make-to-Order");
         Item[1].Validate("Production BOM No.", ProductionBOMHeader."No.");
         Item[1].Modify(true);
 
-        // [GIVEN] Validate Replenishment System, manufacturing Policy and 
+        // [GIVEN] Validate Replenishment System, manufacturing Policy and
         // Production BOM No. in Item [2].
         Item[2].Validate("Replenishment System", Item[2]."Replenishment System"::"Prod. Order");
         Item[2].Validate("Manufacturing Policy", Item[2]."Manufacturing Policy"::"Make-to-Order");
@@ -6688,6 +6689,70 @@ codeunit 137072 "SCM Production Orders II"
     end;
 
     [Test]
+    [HandlerFunctions('CreateOrderFromSalesPageHandler,MessageHandlerNoText')]
+    procedure CertifyProdBOMWhileSalesOrderPlanningIsOpenAndCreateProdOrder()
+    var
+        Item: Record Item;
+        CompItem: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProdOrderLine: Record "Prod. Order Line";
+        SalesOrder: TestPage "Sales Order";
+        SalesOrderPlanning: TestPage "Sales Order Planning";
+        ProductionBOM: TestPage "Production BOM";
+    begin
+        // [SCENARIO 661592] Production BOM can be certified while Sales Order Planning is open after the "Status must be Certified" error.
+        Initialize();
+
+        // [GIVEN] Item "I" replenished by Prod. Order with Production BOM "B" in status Under Development.
+        LibraryInventory.CreateItem(CompItem);
+        LibraryInventory.CreateItem(Item);
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, Item."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, CompItem."No.", 1);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::"Under Development");
+        ProductionBOMHeader.Modify(true);
+
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        Item.Modify(true);
+
+        // [GIVEN] Sales Order for item "I".
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", LibraryRandom.RandInt(10), '', WorkDate());
+        Commit(); // keep setup data after the asserterror rollback
+
+        // [GIVEN] Sales Order Planning opened from the Sales Order is not modal.
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrderPlanning.Trap();
+        SalesOrder."Pla&nning".Invoke();
+
+        // [GIVEN] Create Prod. Order fails because Production BOM "B" is not certified.
+        SalesOrderPlanning.First();
+        asserterror SalesOrderPlanning."&Create Prod. Order".Invoke();
+        Assert.ExpectedTestFieldError(ProductionBOMHeader.FieldCaption(Status), Format(ProductionBOMHeader.Status::Certified));
+
+        // [WHEN] Certify Production BOM "B" while Sales Order Planning is still open.
+        ProductionBOM.OpenEdit();
+        ProductionBOM.GoToRecord(ProductionBOMHeader);
+        ProductionBOM.Status.SetValue(ProductionBOMHeader.Status::Certified);
+        ProductionBOM.Close();
+
+        // [WHEN] Run Create Prod. Order again.
+        SalesOrderPlanning."&Create Prod. Order".Invoke();
+        SalesOrderPlanning.Close();
+        SalesOrder.Close();
+
+        // [THEN] Production BOM "B" is certified and a production order line for item "I" is created.
+        ProductionBOMHeader.Find();
+        ProductionBOMHeader.TestField(Status, ProductionBOMHeader.Status::Certified);
+        ProdOrderLine.SetRange("Item No.", Item."No.");
+        Assert.RecordIsNotEmpty(ProdOrderLine);
+    end;
+
+    [Test]
     [HandlerFunctions('ProductionJnlPageHandler,ChangeStatusOnProdOrderPageHandler,WhsePutAwayDocSelectionPageHandler,WhseSourceCreateDocumentPageHandler,ConfirmHandler,MessageHandlerNoText')]
     procedure WhsePutAwayIsCreatedFromWhsePutAwayWorksheetIfFinishReleasedProdOrder()
     var
@@ -6701,7 +6766,7 @@ codeunit 137072 "SCM Production Orders II"
         WarehouseActivityHeader: Record "Warehouse Activity Header";
         ReleasedProductionOrder: TestPage "Released Production Order";
     begin
-        // [SCENARIO 564940] Warehouse Put-away is created from Put-away Worksheet even if  
+        // [SCENARIO 564940] Warehouse Put-away is created from Put-away Worksheet even if
         // Stan finishes the Released Production Order.
         Initialize();
 
@@ -7010,8 +7075,8 @@ codeunit 137072 "SCM Production Orders II"
         ProdOrderComponent: Record "Prod. Order Component";
         UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
     begin
-        // [SCENARIO 565139] Cost Amount (Non-Invtbl.) is not equal to 0 in Reversed 
-        // Item Ledger Entry of the posted Consumption Type Item Ledger Entry 
+        // [SCENARIO 565139] Cost Amount (Non-Invtbl.) is not equal to 0 in Reversed
+        // Item Ledger Entry of the posted Consumption Type Item Ledger Entry
         // Having Non - Inventory Type Item.
         Initialize();
 
@@ -7085,7 +7150,7 @@ codeunit 137072 "SCM Production Orders II"
         Quantity: Decimal;
         i: Integer;
     begin
-        // [SCENARIO 578160] Verify Warehouse put-away is registered if it is created by a warehouse pick from a released production order, 
+        // [SCENARIO 578160] Verify Warehouse put-away is registered if it is created by a warehouse pick from a released production order,
         // and if 'Allow Whse. Overpick' is set to true for a lot-tracked component item.
         Initialize();
 
@@ -7490,7 +7555,7 @@ codeunit 137072 "SCM Production Orders II"
         ProductionBOMHeader: Record "Production BOM Header";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-        // [SCENARIO 563091] When Finished quantity is different than Prod. Order quantity, Unit Cost on 
+        // [SCENARIO 563091] When Finished quantity is different than Prod. Order quantity, Unit Cost on
         // Finished Prod. Order is calculated correctly
         Initialize();
 
@@ -7551,7 +7616,7 @@ codeunit 137072 "SCM Production Orders II"
         UnitOfMeasure3: Record "Unit of Measure";
         UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
     begin
-        // [SCENARIO 563091] Error when attempting to reverse production entries in their system.  
+        // [SCENARIO 563091] Error when attempting to reverse production entries in their system.
         // "Qty. Rounding Precision on Item-xxx causes the Quantity and Quantity (Base) to be out of balance. Rounding of the field Quantity (Base) results to 0."
         Initialize();
 
@@ -7615,6 +7680,302 @@ codeunit 137072 "SCM Production Orders II"
 
         // [THEN] Reversal item ledger entry uses the component unit of measure with the correct positive base quantity.
         VerifyReverseItemLedgerEntry(CompItem."No.", UnitOfMeasure2.Code);
+    end;
+
+    [Test]
+    [HandlerFunctions('ProductionJnlPageHandler2,ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionConsumptionIsBlockedAfterComponentChangedFromBlankToLotTracking()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        OriginalConsumptionEntryNo: BigInteger;
+    begin
+        // [FEATURE] [Item Tracking Code Change]
+        // [SCENARIO] Reverse production consumption is blocked after lot tracking is enabled for a historically untracked component.
+        Initialize();
+
+        // [GIVEN] An untracked component is fully consumed by a released production order.
+        LibraryInventory.CreateItem(CompItem);
+        CompItem.Validate("Unit Cost", 1);
+        CompItem.Modify(true);
+        CreateAndPostItemJournalLine(CompItem."No.", 1, '', '', false);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status::Released);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        CreateAndPostProductionJournal(ProductionOrder, ProdOrderLine."Line No.");
+
+        ItemLedgerEntry.SetRange("Item No.", CompItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.FindFirst();
+        OriginalConsumptionEntryNo := ItemLedgerEntry."Entry No.";
+        CompItem.CalcFields(Inventory);
+        CompItem.TestField(Inventory, 0);
+
+        // [GIVEN] Lot tracking is represented as enabled after the historical consumption was created.
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        CompItem.Get(CompItem."No.");
+        CompItem."Item Tracking Code" := ItemTrackingCode.Code;
+        CompItem.Modify();
+        CreateItemTrackingCodeChangeLog(CompItem."No.", ItemLedgerEntry.SystemCreatedAt + 1000, '', ItemTrackingCode.Code);
+
+        // [WHEN] The historical consumption entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", OriginalConsumptionEntryNo);
+        asserterror UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] Reversal is blocked before posting because the required lot cannot be determined.
+        Assert.ExpectedError(TrackingInformationCannotBeDeterminedErr);
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('ProductionJnlPageHandler,ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionOutputIsBlockedAfterProducedItemChangedFromBlankToLotTracking()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Reverse production output is blocked after lot tracking is enabled for the produced item.
+        Initialize();
+
+        // [GIVEN] An untracked item is produced by released production order "PO".
+        LibraryInventory.CreateItem(CompItem);
+        CreateAndPostItemJournalLine(CompItem."No.", 1, '', '', false);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status::Released);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        CreateAndPostProductionJournal(ProductionOrder, ProdOrderLine."Line No.");
+        ItemLedgerEntry.SetRange("Item No.", FGItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.FindFirst();
+
+        // [GIVEN] Lot tracking is enabled for the produced item without a historical change-log entry.
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        FGItem.Get(FGItem."No.");
+        FGItem."Item Tracking Code" := ItemTrackingCode.Code;
+        FGItem.Modify();
+
+        // [WHEN] The historical output entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        asserterror UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] Reversal is blocked before posting because the required lot cannot be determined.
+        Assert.ExpectedError(TrackingInformationCannotBeDeterminedErr);
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionOutputRemovesTrackingWhenTrackingCodeChangedToBlank()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ReservationEntry: Record "Reservation Entry";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Production output reversal removes tracking when the current tracking code is blank.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+
+        // [GIVEN] Lot-tracked item "I" is produced by released production order "PO".
+        LibraryInventory.CreateItem(CompItem);
+        CreateAndPostItemJournalLine(CompItem."No.", 1, '', '', false);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        FGItem.Validate("Item Tracking Code", ItemTrackingCode.Code);
+        FGItem.Modify(true);
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        CreateOutputJournalWithExlpodeRouting(ItemJournalLine, ProductionOrder."No.");
+        ItemJournalLine.Validate("Output Quantity", 1);
+        ItemJournalLine.Modify(true);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, 1);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+        ItemLedgerEntry.SetRange("Item No.", FGItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.FindFirst();
+
+        // [GIVEN] Item "I" has no current tracking code.
+        FGItem.Get(FGItem."No.");
+        FGItem."Item Tracking Code" := '';
+        FGItem.Modify();
+        CreateItemTrackingCodeChangeLog(
+            FGItem."No.", ItemLedgerEntry.SystemCreatedAt + 1000, ItemTrackingCode.Code, '');
+
+        // [WHEN] The historical output entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] An untracked output reversal is posted.
+        VerifyReversedItemLedgerEntryHasNoTracking(
+            FGItem."No.", "Item Ledger Entry Type"::Output, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingPageHandler,ItemTrackingSummaryPageHandler,ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionConsumptionRemovesTrackingWhenTrackingCodeChangedToBlank()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Production consumption reversal removes tracking when the current tracking code is blank.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+
+        // [GIVEN] Lot-tracked component "C" is fully consumed by released production order "PO".
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        LibraryItemTracking.CreateItemWithItemTrackingCode(CompItem, ItemTrackingCode);
+        CreateAndPostItemJournalLineWithManualLot(CompItem."No.", 1, '', '', LotNo, true);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        CreateAndPostConsumptionJournalWithItemTracking(ProductionOrder."No.", true);
+        ItemLedgerEntry.SetRange("Item No.", CompItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.FindFirst();
+
+        // [GIVEN] Component "C" has no current tracking code.
+        CompItem.Get(CompItem."No.");
+        CompItem."Item Tracking Code" := '';
+        CompItem.Modify();
+        CreateItemTrackingCodeChangeLog(
+            CompItem."No.", ItemLedgerEntry.SystemCreatedAt + 1000, ItemTrackingCode.Code, '');
+
+        // [WHEN] The historical consumption entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] An untracked consumption reversal is posted.
+        VerifyReversedItemLedgerEntryHasNoTracking(
+            CompItem."No.", "Item Ledger Entry Type"::Consumption, true);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionOutputWithUnchangedNonSpecificLotTracking()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ReservationEntry: Record "Reservation Entry";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: Code[50];
+    begin
+        // [SCENARIO 435436] Production output with operation-specific lot tracking can be reversed without changing its code.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+        LibraryInventory.CreateItem(CompItem);
+        CreateAndPostItemJournalLine(CompItem."No.", 1, '', '', false);
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, false);
+        ItemTrackingCode.Validate("Lot Manuf. Inbound Tracking", true);
+        ItemTrackingCode.Modify(true);
+        FGItem.Validate("Item Tracking Code", ItemTrackingCode.Code);
+        FGItem.Modify(true);
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        CreateOutputJournalWithExlpodeRouting(ItemJournalLine, ProductionOrder."No.");
+        ItemJournalLine.Validate("Output Quantity", 1);
+        ItemJournalLine.Modify(true);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, 1);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+        ItemLedgerEntry.SetRange("Item No.", FGItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField("Lot No.", LotNo);
+        ItemLedgerEntry.TestField(Quantity, 1);
+
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        ItemLedgerEntry.SetRange("Entry No.");
+        ItemLedgerEntry.SetRange(Positive, false);
+        Assert.RecordCount(ItemLedgerEntry, 1);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField("Lot No.", LotNo);
+        ItemLedgerEntry.TestField(Quantity, -1);
+        FGItem.CalcFields(Inventory);
+        FGItem.TestField(Inventory, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('ProductionJnlPageHandler2,ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseProductionConsumptionIsAllowedWhenTrackingChangedBeforePosting()
+    var
+        CompItem: Record Item;
+        FGItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Reverse production consumption remains allowed when the tracking change predates posting.
+        Initialize();
+
+        // [GIVEN] Untracked component "C" whose latest tracking change predates production posting.
+        LibraryInventory.CreateItem(CompItem);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        CreateItemTrackingCodeChangeLog(CompItem."No.", CurrentDateTime() - 1000, ItemTrackingCode.Code, '');
+        CreateAndPostItemJournalLine(CompItem."No.", 1, '', '', false);
+
+        // [GIVEN] Released production order "PO" consumes component "C".
+        LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, CompItem."No.", 1);
+        CreateItemWithProductionBOM(FGItem, ProductionBOMHeader."No.");
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, FGItem."No.", 1, '', '');
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status::Released);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        CreateAndPostProductionJournal(ProductionOrder, ProdOrderLine."Line No.");
+        ItemLedgerEntry.SetRange("Item No.", CompItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.FindFirst();
+
+        // [WHEN] The historical consumption entry is reversed.
+        ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+        UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+        // [THEN] A positive reversing consumption entry is posted.
+        VerifyReversedConsumption(CompItem."No.", 1);
     end;
 
     [Test]
@@ -8176,6 +8537,89 @@ codeunit 137072 "SCM Production Orders II"
     end;
 
     [Test]
+    procedure RefreshProductionOrderWithSmallComponentBaseQuantity()
+    var
+        ComponentItem: Record Item;
+        ParentItem: Record Item;
+        ComponentItemUnitOfMeasure: Record "Item Unit of Measure";
+        ParentItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProductionOrder: Record "Production Order";
+        ComponentBaseUnitOfMeasure: Record "Unit of Measure";
+        ComponentUnitOfMeasure: Record "Unit of Measure";
+        ParentBaseUnitOfMeasure: Record "Unit of Measure";
+        ParentUnitOfMeasure: Record "Unit of Measure";
+        ComponentQtyPer: Decimal;
+        ComponentQtyPerUOM: Decimal;
+        ExpectedBaseQuantity: Decimal;
+        ExpectedBaseQuantityPer: Decimal;
+        ExpectedQuantity: Decimal;
+        ExpectedQuantityPer: Decimal;
+        ItemRoundingPrecision: Decimal;
+        ParentQtyPerUOM: Decimal;
+        ProductionOrderQty: Decimal;
+    begin
+        // [SCENARIO 651340] A production order can be refreshed when a component quantity per has a base quantity below the rounding precision.
+        Initialize();
+        GetScenario651340TestValues(
+            ParentQtyPerUOM, ProductionOrderQty, ItemRoundingPrecision, ComponentQtyPerUOM, ComponentQtyPer);
+        ExpectedQuantityPer := ComponentQtyPer / ParentQtyPerUOM;
+        ExpectedBaseQuantityPer := ExpectedQuantityPer * ComponentQtyPerUOM;
+        ExpectedQuantity := Round(ExpectedQuantityPer * ProductionOrderQty);
+        ExpectedBaseQuantity := ExpectedQuantity * ComponentQtyPerUOM;
+
+        // [GIVEN] A parent item with base and alternate units of measure and a small rounding precision.
+        LibraryInventory.CreateUnitOfMeasureCode(ParentBaseUnitOfMeasure);
+        LibraryInventory.CreateUnitOfMeasureCode(ParentUnitOfMeasure);
+        LibraryInventory.CreateItem(ParentItem);
+        LibraryInventory.CreateItemUnitOfMeasure(ParentItemUnitOfMeasure, ParentItem."No.", ParentBaseUnitOfMeasure.Code, 1);
+        LibraryInventory.CreateItemUnitOfMeasure(
+            ParentItemUnitOfMeasure, ParentItem."No.", ParentUnitOfMeasure.Code, ParentQtyPerUOM);
+        ParentItem.Validate("Base Unit of Measure", ParentBaseUnitOfMeasure.Code);
+        ParentItem.Validate("Replenishment System", ParentItem."Replenishment System"::"Prod. Order");
+        ParentItem.Validate("Lot Size", ProductionOrderQty);
+        ParentItem.Validate("Rounding Precision", ItemRoundingPrecision);
+        ParentItem.Modify(true);
+
+        // [GIVEN] A component item whose alternate unit of measure is a fraction of its base unit of measure.
+        LibraryInventory.CreateUnitOfMeasureCode(ComponentBaseUnitOfMeasure);
+        LibraryInventory.CreateUnitOfMeasureCode(ComponentUnitOfMeasure);
+        LibraryInventory.CreateItem(ComponentItem);
+        LibraryInventory.CreateItemUnitOfMeasure(ComponentItemUnitOfMeasure, ComponentItem."No.", ComponentBaseUnitOfMeasure.Code, 1);
+        LibraryInventory.CreateItemUnitOfMeasure(
+            ComponentItemUnitOfMeasure, ComponentItem."No.", ComponentUnitOfMeasure.Code, ComponentQtyPerUOM);
+        ComponentItem.Validate("Base Unit of Measure", ComponentBaseUnitOfMeasure.Code);
+        ComponentItem.Validate("Replenishment System", ComponentItem."Replenishment System"::Purchase);
+        ComponentItem.Validate("Rounding Precision", ItemRoundingPrecision);
+        ComponentItem.Modify(true);
+
+        // [GIVEN] A production BOM in the parent's alternate unit of measure requiring a fractional component quantity.
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, ParentUnitOfMeasure.Code);
+        LibraryManufacturing.CreateProductionBOMLine(
+            ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, ComponentItem."No.", ComponentQtyPer);
+        ProductionBOMLine.Validate("Unit of Measure Code", ComponentUnitOfMeasure.Code);
+        ProductionBOMLine.Modify(true);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
+        ProductionBOMHeader.Modify(true);
+        ParentItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ParentItem.Modify(true);
+
+        // [WHEN] A firm planned production order is refreshed.
+        CreateAndRefreshProductionOrder(
+            ProductionOrder, ProductionOrder.Status::"Firm Planned", ParentItem."No.", ProductionOrderQty, '', '');
+
+        // [THEN] The component keeps its fractional base quantity per and calculates a nonzero expected base quantity.
+        FindProductionOrderComponent(ProdOrderComponent, ProductionOrder."No.");
+        ProdOrderComponent.TestField("Quantity per", ExpectedQuantityPer);
+        ProdOrderComponent.TestField(Quantity, ExpectedQuantityPer);
+        ProdOrderComponent.TestField("Quantity (Base)", ExpectedBaseQuantityPer);
+        ProdOrderComponent.TestField("Expected Quantity", ExpectedQuantity);
+        ProdOrderComponent.TestField("Expected Qty. (Base)", ExpectedBaseQuantity);
+    end;
+
+    [Test]
     [HandlerFunctions('ItemTrackingPageHandler,ItemTrackingSummaryPageHandler')]
     [Scope('OnPrem')]
     procedure FinishProdOrderWithPreciselyCalculatedTrackedBackwardFlushingComp()
@@ -8442,6 +8886,12 @@ codeunit 137072 "SCM Production Orders II"
         ItemLedgerEntry.TestField("Lot No.");
         LotNo := ItemLedgerEntry."Lot No.";
 
+        // [GIVEN] The alternate unit of measure is changed after posting.
+        ItemUnitOfMeasure.Get(Item."No.", UnitOfMeasure.Code);
+        ItemUnitOfMeasure.Validate("Qty. per Unit of Measure", QtyPerUnitOfMeasure + 100);
+        ItemUnitOfMeasure.Modify(true);
+        ItemUnitOfMeasure.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure + 100);
+
         // [WHEN] The production output entry is reversed.
         ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
         UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
@@ -8456,6 +8906,99 @@ codeunit 137072 "SCM Production Orders II"
         Assert.AreEqual(
             -1, ItemLedgerEntry.Quantity / ItemLedgerEntry."Qty. per Unit of Measure",
             ReversingOutputQuantityErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseSplitLotProductionOutputPostedInNonBaseUnitOfMeasure()
+    begin
+        ReverseSplitLotProductionOutput(1);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerNoText')]
+    procedure ReverseSplitLotProductionOutputWithZeroRoundedQuantity()
+    begin
+        ReverseSplitLotProductionOutput(0.001);
+    end;
+
+    local procedure ReverseSplitLotProductionOutput(SmallLotBaseQuantity: Decimal)
+    var
+        Item: Record Item;
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        OriginalItemLedgerEntry: Record "Item Ledger Entry";
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        ReservationEntry: Record "Reservation Entry";
+        UnitOfMeasure: Record "Unit of Measure";
+        UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
+        LotNo: array[2] of Code[50];
+        BaseQuantity: array[2] of Decimal;
+        QtyPerUnitOfMeasure: Decimal;
+        LotIndex: Integer;
+    begin
+        // [SCENARIO 651623] Split-lot output retains exact base quantities when reversed in a non-base unit of measure.
+        Initialize();
+        QtyPerUnitOfMeasure := 900;
+        BaseQuantity[1] := SmallLotBaseQuantity;
+        BaseQuantity[2] := QtyPerUnitOfMeasure - BaseQuantity[1];
+
+        // [GIVEN] A released production order for one alternate unit representing 900 base units.
+        CreateItemWithItemTrackingCode(Item, CreateItemTrackingCode());
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        LibraryInventory.CreateItemUnitOfMeasure(ItemUnitOfMeasure, Item."No.", UnitOfMeasure.Code, QtyPerUnitOfMeasure);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+        CreateAndRefreshProductionOrder(ProductionOrder, ProductionOrder.Status::Released, Item."No.", 1, '', '');
+        FindProductionOrderLine(ProdOrderLine, Item."No.");
+        ProdOrderLine.Validate("Unit of Measure Code", UnitOfMeasure.Code);
+        ProdOrderLine.Modify(true);
+
+        // [GIVEN] One alternate unit is posted with tracking split into two lots.
+        CreateOutputJournalWithExlpodeRouting(ItemJournalLine, ProductionOrder."No.");
+        ItemJournalLine.Validate("Output Quantity", 1);
+        ItemJournalLine.Modify(true);
+        for LotIndex := 1 to ArrayLen(LotNo) do begin
+            LotNo[LotIndex] := LibraryUtility.GenerateGUID();
+            LibraryItemTracking.CreateItemJournalLineItemTracking(
+                ReservationEntry, ItemJournalLine, '', LotNo[LotIndex], BaseQuantity[LotIndex]);
+        end;
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        for LotIndex := 1 to ArrayLen(LotNo) do begin
+            ItemLedgerEntry.Reset();
+            ItemLedgerEntry.SetRange("Item No.", Item."No.");
+            ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+            ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+            ItemLedgerEntry.SetRange("Lot No.", LotNo[LotIndex]);
+            ItemLedgerEntry.FindFirst();
+            ItemLedgerEntry.TestField(Quantity, BaseQuantity[LotIndex]);
+            ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+            OriginalItemLedgerEntry := ItemLedgerEntry;
+
+            // [WHEN] Each split output entry is reversed.
+            ItemLedgerEntry.SetRange("Entry No.", ItemLedgerEntry."Entry No.");
+            UndoProdPostingMgmt.ReverseProdItemLedgerEntry(ItemLedgerEntry);
+
+            // [THEN] The reversing entry has the exact opposite base quantity and lot, using the base unit if conversion rounds to zero.
+            ItemLedgerEntry.SetRange("Entry No.");
+            Assert.RecordCount(ItemLedgerEntry, 2);
+            ItemLedgerEntry.FindLast();
+            ItemLedgerEntry.TestField(Quantity, -BaseQuantity[LotIndex]);
+            if Round(BaseQuantity[LotIndex] / QtyPerUnitOfMeasure, 0.00001) = 0 then begin
+                ItemLedgerEntry.TestField("Unit of Measure Code", Item."Base Unit of Measure");
+                ItemLedgerEntry.TestField("Qty. per Unit of Measure", 1);
+            end else begin
+                ItemLedgerEntry.TestField("Unit of Measure Code", UnitOfMeasure.Code);
+                ItemLedgerEntry.TestField("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+            end;
+            ItemLedgerEntry.TestField("Lot No.", LotNo[LotIndex]);
+            ItemLedgerEntry.TestField("Remaining Quantity", 0);
+            OriginalItemLedgerEntry.Get(OriginalItemLedgerEntry."Entry No.");
+            OriginalItemLedgerEntry.TestField("Remaining Quantity", 0);
+        end;
     end;
 
     local procedure Initialize()
@@ -10853,6 +11396,46 @@ codeunit 137072 "SCM Production Orders II"
         Assert.AreEqual(0.001, ItemLedgerEntry.Quantity, QtyMustBeEqualErr);
     end;
 
+    local procedure CreateItemTrackingCodeChangeLog(ItemNo: Code[20]; ChangeDateTime: DateTime; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
+    var
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        ItemTrackingCodeChangeLog.Init();
+        ItemTrackingCodeChangeLog."Item No." := ItemNo;
+        ItemTrackingCodeChangeLog."Change DateTime" := ChangeDateTime;
+        ItemTrackingCodeChangeLog."Previous Item Tracking Code" := PreviousItemTrackingCode;
+        ItemTrackingCodeChangeLog."New Item Tracking Code" := NewItemTrackingCode;
+        ItemTrackingCodeChangeLog.Insert(true);
+    end;
+
+    local procedure VerifyReversedConsumption(ItemNo: Code[20]; ExpectedQuantity: Decimal)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.SetRange(Positive, true);
+        Assert.RecordCount(ItemLedgerEntry, 1);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField(Quantity, ExpectedQuantity);
+    end;
+
+    local procedure VerifyReversedItemLedgerEntryHasNoTracking(ItemNo: Code[20]; EntryType: Enum "Item Ledger Entry Type"; Positive: Boolean)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", EntryType);
+        ItemLedgerEntry.SetRange(Positive, Positive);
+        ItemLedgerEntry.FindFirst();
+
+        Assert.AreEqual('', ItemLedgerEntry."Serial No.", 'Serial number should be removed from the reversal entry.');
+        Assert.AreEqual('', ItemLedgerEntry."Lot No.", 'Lot number should be removed from the reversal entry.');
+        Assert.AreEqual('', ItemLedgerEntry."Package No.", 'Package number should be removed from the reversal entry.');
+        Assert.AreEqual(0D, ItemLedgerEntry."Warranty Date", 'Warranty date should be removed from the reversal entry.');
+        Assert.AreEqual(0D, ItemLedgerEntry."Expiration Date", 'Expiration date should be removed from the reversal entry.');
+    end;
+
     local procedure FindPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; ItemNo: Code[20])
     begin
         PurchRcptLine.SetRange(Type, PurchRcptLine.Type::Item);
@@ -10958,6 +11541,20 @@ codeunit 137072 "SCM Production Orders II"
         LibraryVariableStorage.Enqueue(PostingProductionJournalQst);
         LibraryVariableStorage.Enqueue(PostingProductionJournalTxt);
         ProductionJournal.Post.Invoke();
+    end;
+
+    local procedure GetScenario651340TestValues(
+       var ParentQtyPerUOM: Decimal;
+       var ProductionOrderQty: Decimal;
+       var ItemRoundingPrecision: Decimal;
+       var ComponentQtyPerUOM: Decimal;
+       var ComponentQtyPer: Decimal)
+    begin
+        ParentQtyPerUOM := 100;
+        ProductionOrderQty := 668;
+        ItemRoundingPrecision := 0.00001;
+        ComponentQtyPerUOM := 0.001;
+        ComponentQtyPer := 0.216;
     end;
 
     [ModalPageHandler]
@@ -11291,7 +11888,7 @@ codeunit 137072 "SCM Production Orders II"
         ReturnOverpickedQuantity.OK().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     [Scope('OnPrem')]
     procedure SalesOrderPlanningPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin

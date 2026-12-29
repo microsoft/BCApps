@@ -138,6 +138,7 @@ codeunit 149034 "AIT Test Suite Mgt."
     var
         AITTestSuite: Record "AIT Test Suite";
         TestRunnerProgressDialog: Codeunit "Test Runner - Progress Dialog";
+        AITTestRunIteration: Codeunit "AIT Test Run Iteration";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         AITEvalLimitProvider: Interface "AIT Eval Limit Provider";
         TelemetryCustomDimensions: Dictionary of [Text, Text];
@@ -161,7 +162,10 @@ codeunit 149034 "AIT Test Suite Mgt."
         Commit();
 
         BindSubscription(TestRunnerProgressDialog);
-        Codeunit.Run(Codeunit::"AIT Test Run Iteration", AITTestMethodLine);
+        if not Codeunit.Run(Codeunit::"AIT Test Run Iteration", AITTestMethodLine) then begin
+            AITTestRunIteration.ClearSuiteContext();
+            Error(GetLastErrorText());
+        end;
 
         if AITTestMethodLine.Find() then begin
             // Check if credit limit was reached during the test run
@@ -370,6 +374,8 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry: Record "AIT Log Entry";
         TestInput: Record "Test Input";
         AITTestRunIteration: Codeunit "AIT Test Run Iteration"; // single instance
+        AITTestContextImpl: Codeunit "AIT Test Context Impl."; // single instance
+        AITALTestSuiteMgt: Codeunit "AIT AL Test Suite Mgt";
         TestSuiteMgt: Codeunit "Test Suite Mgt.";
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
         ModifiedOperation: Text;
@@ -439,6 +445,8 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry."Test Method Line Accuracy" := AITTestRunIteration.GetAccuracyForLastTestMethodLine();
         AITLogEntry.Insert(true);
         AgentTestContextImpl.LogAgentTasks(AITLogEntry);
+        if Operation = AITALTestSuiteMgt.GetDefaultRunProcedureOperationLbl() then
+            AITTestContextImpl.GetEvalScores().LogEvaluationScores(AITLogEntry);
 
         Commit();
         AITTestRunIteration.AddToNoOfLogEntriesExecuted();

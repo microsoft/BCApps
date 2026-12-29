@@ -10,6 +10,7 @@ using System.MCP;
 codeunit 130131 "MCP Config Test Library"
 {
     var
+        MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
 
     procedure LookupAPIObjects(): Boolean
@@ -61,8 +62,34 @@ codeunit 130131 "MCP Config Test Library"
         exit(MCPConfigImplementation.EncodeForMCPHeaderIfNonAscii(Value));
     end;
 
-    procedure ConfirmDataQueryToolsOnImport(EnableDataQueryTools: Boolean): Boolean
+    /// <summary>
+    /// Returns whether MCP agent tools are available in the current environment, regardless of any configuration's opt-in.
+    /// </summary>
+    /// <returns>True if agent tools are available; otherwise, false.</returns>
+    procedure AreAgentToolsAvailable(): Boolean
     begin
-        exit(MCPConfigImplementation.ConfirmDataQueryToolsOnImport(EnableDataQueryTools));
+        exit(MCPAgentToolsFeature.IsAvailable());
+    end;
+
+    /// <summary>
+    /// Activates Agent Tools for the specified configuration through the same feature implementation as the Server Features page.
+    /// Raises an error if agent tools are unavailable in the current environment.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
+    procedure ActivateAgentToolsFeature(ConfigId: Guid)
+    begin
+        MCPAgentToolsFeature.SetActive(ConfigId, true);
+    end;
+
+    procedure GetAgentSystemTools(var SystemTools: Dictionary of [Text, Text])
+    var
+        TempMCPSystemTool: Record "MCP System Tool" temporary;
+    begin
+        Clear(SystemTools);
+        MCPAgentToolsFeature.LoadSystemTools(TempMCPSystemTool);
+        if TempMCPSystemTool.FindSet() then
+            repeat
+                SystemTools.Add(TempMCPSystemTool."Tool Name", TempMCPSystemTool."Tool Description");
+            until TempMCPSystemTool.Next() = 0;
     end;
 }
