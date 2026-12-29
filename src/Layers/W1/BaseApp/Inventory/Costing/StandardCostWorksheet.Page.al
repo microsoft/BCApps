@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.StandardCost;
 
+using System.Environment;
 using System.Environment.Configuration;
 using System.Integration;
 using System.Integration.Excel;
@@ -285,7 +286,7 @@ page 5841 "Standard Cost Worksheet"
                         ODataUtility: Codeunit "ODataUtility";
                     begin
                         EditinExcelFilters.AddFieldV2(ODataUtility.ExternalizeName(Rec.FieldName(Rec."Standard Cost Worksheet Name")), Enum::"Edit in Excel Filter Type"::Equal, CurrWkshName, Enum::"Edit in Excel Edm Type"::"Edm.String");
-                        EditinExcel.EditPageInExcel(CopyStr(CurrPage.Caption, 1, 240), Page::"Standard Cost Worksheet");
+                        EditinExcel.EditPageInExcel(CopyStr(CurrPage.Caption, 1, 240), Page::"Standard Cost Worksheet", EditinExcelFilters);
                     end;
                 }
             }
@@ -301,7 +302,9 @@ page 5841 "Standard Cost Worksheet"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
-        StdCostWkshName.Get(Rec."Standard Cost Worksheet Name");
+        // if called from API (such as edit-in-excel), the worksheet name is not known yet
+        if ClientTypeManagement.GetCurrentClientType() <> ClientType::ODataV4 then
+            StdCostWkshName.Get(Rec."Standard Cost Worksheet Name");
         Rec.Type := xRec.Type;
         Rec."Replenishment System" := Rec."Replenishment System"::Assembly;
     end;
@@ -311,6 +314,10 @@ page 5841 "Standard Cost Worksheet"
         ServerSetting: Codeunit "Server Setting";
     begin
         IsSaaSExcelAddinEnabled := ServerSetting.GetIsSaasExcelAddinEnabled();
+
+        // if called from API (such as edit-in-excel), do not filter
+        if ClientTypeManagement.GetCurrentClientType() = ClientType::ODataV4 then
+            exit;
 
         if Rec."Standard Cost Worksheet Name" <> '' then // called from batch
             CurrWkshName := Rec."Standard Cost Worksheet Name";
@@ -330,6 +337,7 @@ page 5841 "Standard Cost Worksheet"
 
     var
         StdCostWkshName: Record "Standard Cost Worksheet Name";
+        ClientTypeManagement: Codeunit "Client Type Management";
         DefaultNameTxt: Label 'Default';
         IsSaaSExcelAddinEnabled: Boolean;
 

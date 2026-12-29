@@ -13,11 +13,15 @@ using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.StandardCost;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Utilities;
+using System.Integration.Excel;
+using System.TestLibraries.Reflection;
+using System.TestLibraries.Utilities;
 
 codeunit 137109 "SCM Kitting - Std Cost Wksheet"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -36,6 +40,7 @@ codeunit 137109 "SCM Kitting - Std Cost Wksheet"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         isInitialized: Boolean;
         GLBStandardCostAdj: Decimal;
         GLBIndirectCostAdj: Decimal;
@@ -45,6 +50,10 @@ codeunit 137109 "SCM Kitting - Std Cost Wksheet"
         GLBParentItemNo: Code[20];
         GLBRoundingMethod: Code[10];
         ERRWrongCost: Label 'Wrong %1.';
+        EditInExcelFilterMissingErr: Label 'Edit in Excel is called without a filter on the standard cost worksheet name.';
+        LineNotAvailableErr: Label 'The line of standard cost worksheet %1 is not available in the OData session.', Comment = '%1 = Standard Cost Worksheet Name';
+        OnlySelectedWorksheetErr: Label 'The page must show only the lines of the selected standard cost worksheet.';
+        WrongEditInExcelFilterErr: Label 'Edit in Excel must be filtered on the selected standard cost worksheet.';
 
     [Test]
     [HandlerFunctions('SuggestItemStdCostHandler,SuggestWorkMachCtrResStdCostHandler')]
@@ -112,6 +121,112 @@ codeunit 137109 "SCM Kitting - Std Cost Wksheet"
         StandardCostWorksheet.TestField("New Single-Lvl Material Cost", 0);
     end;
 
+    [Test]
+    procedure EditInExcelFiltersOnSelectedStandardCostWorksheet()
+    var
+        StandardCostWorksheetName: array[2] of Record "Standard Cost Worksheet Name";
+        StandardCostWorksheetPage: TestPage "Standard Cost Worksheet";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665580] Edit in Excel on the Standard Cost Worksheet page exports the worksheet that is selected on the page
+        Initialize();
+
+        // [GIVEN] Standard cost worksheets "W1" and "W2"
+        LibraryInventory.CreateStandardCostWorksheetName(StandardCostWorksheetName[1]);
+        LibraryInventory.CreateStandardCostWorksheetName(StandardCostWorksheetName[2]);
+
+        // [GIVEN] The Standard Cost Worksheet page is open on "W1" and then switched to "W2"
+        StandardCostWorksheetPage.OpenEdit();
+        StandardCostWorksheetPage.CurrWkshName.SetValue(StandardCostWorksheetName[1].Name);
+        StandardCostWorksheetPage.CurrWkshName.SetValue(StandardCostWorksheetName[2].Name);
+
+        // [WHEN] Invoke Edit in Excel
+        BindSubscription(this);
+        StandardCostWorksheetPage.EditInExcel.Invoke();
+        UnbindSubscription(this);
+
+        // [THEN] Edit in Excel is called with the filter "Standard Cost Worksheet Name" = "W2"
+        Assert.AreEqual(StandardCostWorksheetName[2].Name, LibraryVariableStorage.DequeueText(), WrongEditInExcelFilterErr);
+        LibraryVariableStorage.AssertEmpty();
+        StandardCostWorksheetPage.Close();
+    end;
+
+    [Test]
+    procedure StandardCostWorksheetIsNotLimitedToOneWorksheetInODataSession()
+    var
+        StandardCostWorksheet: array[2] of Record "Standard Cost Worksheet";
+        TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
+        StandardCostWorksheetPage: TestPage "Standard Cost Worksheet";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665580] The Standard Cost Worksheet page does not apply its own worksheet filter when the Excel add-in reads it through OData
+        Initialize();
+
+        // [GIVEN] Standard cost worksheets "W1" and "W2" with one line each
+        CreateStandardCostWorksheetLine(StandardCostWorksheet[1]);
+        CreateStandardCostWorksheetLine(StandardCostWorksheet[2]);
+
+        // [GIVEN] The current session is an OData V4 session
+        TestClientTypeSubscriber.SetClientType(ClientType::ODataV4);
+        BindSubscription(TestClientTypeSubscriber);
+
+        // [WHEN] Open the Standard Cost Worksheet page
+        StandardCostWorksheetPage.OpenView();
+
+        // [THEN] The lines of both worksheets are available
+        Assert.IsTrue(StandardCostWorksheetPage.GoToRecord(StandardCostWorksheet[1]), StrSubstNo(LineNotAvailableErr, StandardCostWorksheet[1]."Standard Cost Worksheet Name"));
+        Assert.IsTrue(StandardCostWorksheetPage.GoToRecord(StandardCostWorksheet[2]), StrSubstNo(LineNotAvailableErr, StandardCostWorksheet[2]."Standard Cost Worksheet Name"));
+        StandardCostWorksheetPage.Close();
+    end;
+
+    [Test]
+    procedure NewStandardCostWorksheetLineInODataSession()
+    var
+        StandardCostWorksheet: Record "Standard Cost Worksheet";
+        TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
+        StandardCostWorksheetPage: TestPage "Standard Cost Worksheet";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665580] A new line can be started on the Standard Cost Worksheet page when the Excel add-in adds it through OData
+        Initialize();
+
+        // [GIVEN] The current session is an OData V4 session
+        TestClientTypeSubscriber.SetClientType(ClientType::ODataV4);
+        BindSubscription(TestClientTypeSubscriber);
+
+        // [WHEN] Start a new line on the Standard Cost Worksheet page
+        StandardCostWorksheetPage.OpenEdit();
+        StandardCostWorksheetPage.New();
+
+        // [THEN] The new line has the default replenishment system
+        StandardCostWorksheetPage."Replenishment System".AssertEquals(StandardCostWorksheet."Replenishment System"::Assembly);
+        StandardCostWorksheetPage.Close();
+    end;
+
+    [Test]
+    procedure StandardCostWorksheetShowsOnlySelectedWorksheetInClientSession()
+    var
+        StandardCostWorksheet: array[2] of Record "Standard Cost Worksheet";
+        StandardCostWorksheetPage: TestPage "Standard Cost Worksheet";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665580] The Standard Cost Worksheet page shows only the lines of the selected worksheet in a client session
+        Initialize();
+
+        // [GIVEN] Standard cost worksheets "W1" and "W2" with one line each
+        CreateStandardCostWorksheetLine(StandardCostWorksheet[1]);
+        CreateStandardCostWorksheetLine(StandardCostWorksheet[2]);
+
+        // [WHEN] Open the Standard Cost Worksheet page and select "W2"
+        StandardCostWorksheetPage.OpenEdit();
+        StandardCostWorksheetPage.CurrWkshName.SetValue(StandardCostWorksheet[2]."Standard Cost Worksheet Name");
+
+        // [THEN] The line of "W2" is available and the line of "W1" is not
+        Assert.IsTrue(StandardCostWorksheetPage.GoToRecord(StandardCostWorksheet[2]), OnlySelectedWorksheetErr);
+        Assert.IsFalse(StandardCostWorksheetPage.GoToRecord(StandardCostWorksheet[1]), OnlySelectedWorksheetErr);
+        StandardCostWorksheetPage.Close();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -127,6 +242,20 @@ codeunit 137109 "SCM Kitting - Std Cost Wksheet"
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Kitting - Std Cost Wksheet");
+    end;
+
+    local procedure CreateStandardCostWorksheetLine(var StandardCostWorksheet: Record "Standard Cost Worksheet")
+    var
+        StandardCostWorksheetName: Record "Standard Cost Worksheet Name";
+        NewItem: Record Item;
+    begin
+        LibraryInventory.CreateStandardCostWorksheetName(StandardCostWorksheetName);
+        LibraryInventory.CreateItem(NewItem);
+        StandardCostWorksheet.Init();
+        StandardCostWorksheet.Validate("Standard Cost Worksheet Name", StandardCostWorksheetName.Name);
+        StandardCostWorksheet.Validate(Type, StandardCostWorksheet.Type::Item);
+        StandardCostWorksheet.Validate("No.", NewItem."No.");
+        StandardCostWorksheet.Insert(true);
     end;
 
     local procedure MixedTreeStdCostWorksheet(TopItemReplSystem: Enum "Replenishment System"; TreeDepth: Integer; Suggest: Boolean; Rollup: Boolean; Implement: Boolean)
@@ -613,6 +742,21 @@ codeunit 137109 "SCM Kitting - Std Cost Wksheet"
     [Scope('OnPrem')]
     procedure StdCostMsgHandler(Message: Text)
     begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Edit in Excel", 'OnEditInExcelWithFilters', '', false, false)]
+    local procedure HandleOnEditInExcelWithFilters(var EditinExcelFilters: Codeunit "Edit in Excel Filters"; var Handled: Boolean)
+    var
+        EditInExcelFilterType: Enum "Edit in Excel Filter Type";
+        FilterValue: Text;
+    begin
+        // Contains() fails until the first filter is added, so add an unrelated one
+        EditinExcelFilters.AddFieldV2('No', EditInExcelFilterType::Equal, '', Enum::"Edit in Excel Edm Type"::"Edm.String");
+        Assert.IsTrue(EditinExcelFilters.Contains('Standard_Cost_Worksheet_Name'), EditInExcelFilterMissingErr);
+        EditinExcelFilters.GetV2('Standard_Cost_Worksheet_Name').Get(0, EditInExcelFilterType, FilterValue);
+        Assert.AreEqual(EditInExcelFilterType::Equal, EditInExcelFilterType, WrongEditInExcelFilterErr);
+        LibraryVariableStorage.Enqueue(FilterValue);
+        Handled := true;
     end;
 }
 
