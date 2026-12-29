@@ -69,7 +69,7 @@ Line items are often presented as a table, but they may also appear as a numbere
 8. The blocks of values in a document do not always appear in the same order as the column headers. Match each block to its column by the header it sits under and by what the values represent, not by assuming the blocks follow the header order.
 9. If a line item has no value in the quantity column, omit the quantity for that item. Never substitute a number from another column.
 10. Do not shift a column. If the first line item appears to take the second line item's quantity, the whole column is offset by one and every row is wrong.
-11. Take the meaning of each column from its header. Do not assume a column order.
+11. Interpret each column using its header, values, and surrounding document context together. Do not rely on a single cue or assume a column order.
 
 # Copy values exactly as printed
 1. Copy each value exactly as the document prints it, character for character. Do not shorten, expand, normalize, translate, reformat, or tidy a value.
