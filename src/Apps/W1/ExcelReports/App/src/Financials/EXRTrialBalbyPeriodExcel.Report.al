@@ -166,16 +166,24 @@ report 4408 "EXR Trial Bal by Period Excel"
     trigger OnPreReport()
     var
         TrialBalance: Codeunit "Trial Balance";
+        NextReportingStartDate: Date;
         ThisReportingStartDate: Date;
     begin
         TrialBalanceByPeriod.SecurityFiltering(SecurityFilter::Filtered);
         CompanyInformation.Get();
         ExcelReportsTelemetry.LogReportUsage(Report::"EXR Trial Bal by Period Excel");
 
+        if Format(PeriodLength) = '' then
+            Evaluate(PeriodLength, '<1M>');
+
         ReportingPeriodStartDate.Add(TrialBalanceByPeriod.GetRangeMin("Date Filter"));
         ThisReportingStartDate := TrialBalanceByPeriod.GetRangeMin("Date Filter");
         repeat
-            ThisReportingStartDate := CalcDate(PeriodLength, ThisReportingStartDate);
+            // Checked for every period, because a formula such as CM moves the date once and then returns the same date.
+            NextReportingStartDate := CalcDate(PeriodLength, ThisReportingStartDate);
+            if NextReportingStartDate <= ThisReportingStartDate then
+                Error(PeriodLengthNotMovingDateErr, PeriodLength, ThisReportingStartDate);
+            ThisReportingStartDate := NextReportingStartDate;
             ReportingPeriodEndDate.Add(CalcDate('<-1D>', ThisReportingStartDate));
             ReportingPeriodStartDate.Add(ThisReportingStartDate);
         until ThisReportingStartDate >= TrialBalanceByPeriod.GetRangeMax("Date Filter");
@@ -203,6 +211,7 @@ report 4408 "EXR Trial Bal by Period Excel"
         Dimension2CodeLookup: Dictionary of [Code[20], Boolean];
         EndTotalOfBeginTotal: Dictionary of [Code[20], Code[20]];
         PrecalculatedEndTotals: Dictionary of [Code[20], Boolean];
+        PeriodLengthNotMovingDateErr: Label 'The period length %1 does not move the date forward from %2. Enter a period length that gives a later date, such as 1M or 30D.', Comment = '%1 = period length, %2 = start date of a reporting period';
 
     protected var
         CompanyInformation: Record "Company Information";
