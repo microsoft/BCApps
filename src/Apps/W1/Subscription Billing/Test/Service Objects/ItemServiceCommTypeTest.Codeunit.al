@@ -122,7 +122,9 @@ codeunit 139885 "Item Service Comm. Type Test"
         AlternativeItem: Record Item;
         Candidate: Record Item;
         SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+        CandidateRef: RecordRef;
         ItemFilters: Dictionary of [Integer, Text];
+        SubscriptionOptionFieldNo: Integer;
     begin
         // [SCENARIO] The search provider can apply the published expression directly to the Item field.
         Initialize();
@@ -132,9 +134,12 @@ codeunit 139885 "Item Service Comm. Type Test"
         ContractTestLibrary.CreateItemWithServiceCommitmentOption(AlternativeItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
         Candidate.SetFilter("No.", '%1|%2', InvoicingItem."No.", AlternativeItem."No.");
 
-        // [WHEN] The subscription filter is applied without any substitution arguments.
+        // [WHEN] The provider applies the published expression by field number without substitution arguments.
         ItemFilters := SalesAvailabilityMgt.GetSalesQuoteItemFilters();
-        Candidate.SetFilter("Subscription Option", ItemFilters.Get(Candidate.FieldNo("Subscription Option")));
+        SubscriptionOptionFieldNo := Candidate.FieldNo("Subscription Option");
+        CandidateRef.GetTable(Candidate);
+        CandidateRef.Field(SubscriptionOptionFieldNo).SetFilter(ItemFilters.Get(SubscriptionOptionFieldNo));
+        CandidateRef.SetTable(Candidate);
 
         // [THEN] Only the ordinary alternative is eligible for ranking.
         AssertThat.RecordCount(Candidate, 1);
@@ -154,11 +159,11 @@ codeunit 139885 "Item Service Comm. Type Test"
 
         // [GIVEN] The exact match is unblocked but restricted to invoicing.
         ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
-        Candidate.SetLoadFields(SystemId);
+        Candidate.SetLoadFields(SystemId, Blocked, "Sales Blocked");
         Candidate.SetRange("No.", InvoicingItem."No.");
-        Candidate.SetRange(Blocked, false);
-        Candidate.SetRange("Sales Blocked", false);
         Candidate.FindFirst();
+        Candidate.TestField(Blocked, false);
+        Candidate.TestField("Sales Blocked", false);
 
         // [WHEN] The lookup adds the quote restrictions in a separate filter group.
         Candidate.FilterGroup(11);
@@ -166,7 +171,7 @@ codeunit 139885 "Item Service Comm. Type Test"
 
         // [THEN] The lookup has no exact match and the caller retains its filter group.
         AssertThat.AreEqual(11, Candidate.FilterGroup(), QuoteFilterGroupErr);
-        AssertThat.IsFalse(Candidate.FindFirst(), IneligibleMatchErr);
+        AssertThat.IsTrue(Candidate.IsEmpty(), IneligibleMatchErr);
     end;
 
     [Test]
