@@ -18,8 +18,8 @@ page 7790 "Copilot Chat Settings"
     PageType = Card;
     ApplicationArea = All;
     UsageCategory = Administration;
-    AdditionalSearchTerms = 'Copilot Chat settings,Copilot settings';
-    SourceTable = "Copilot Chat Env. Setting";
+    AdditionalSearchTerms = 'Microsoft Copilot settings,Microsoft Copilot setup,Copilot settings,Copilot Chat settings';
+    SourceTable = "Copilot Environment Settings";
     InsertAllowed = false;
     DeleteAllowed = false;
     DataCaptionExpression = '';
@@ -41,16 +41,17 @@ page 7790 "Copilot Chat Settings"
                 {
                     Caption = 'Interactions';
 
-                    field(Read; ReadAlwaysOn)
+                    field(Read; ReadAllowed)
                     {
                         Caption = 'Read';
                         Editable = false;
                         AboutTitle = 'Copilot capabilities';
                         AboutText = 'Choose how everyone''s Copilot behaves';
-                        ToolTip = 'When switched on, Copilot''s answers can be grounded in data from this environment. Reading with Copilot may use Copilot Credits.';
+                        ToolTip = 'When switched on, Copilot''s answers can be grounded in data from this environment. Read is always on while Microsoft Copilot is activated. Reading with Copilot may use Copilot Credits.';
                     }
                     field(EditAndAct; Rec.Edit)
                     {
+                        Caption = 'Edit (preview)';
                         ToolTip = 'When switched on, Copilot can create new records, update fields, delete records, or run actions within this environment. Editing with Copilot may use Copilot Credits.';
                     }
                 }
@@ -60,6 +61,7 @@ page 7790 "Copilot Chat Settings"
 
                     field(UseBusinessSkills; Rec."Business Skills")
                     {
+                        Caption = 'Use business skills (preview)';
                         ToolTip = 'Business skills describe how work should be done within your organization: when enabled, Copilot uses skills to guide processes and action within this environment.';
                     }
                 }
@@ -70,27 +72,23 @@ page 7790 "Copilot Chat Settings"
 
                     field(DeleteRecordBehavior; Rec."Delete Records")
                     {
+                        Caption = 'Delete records';
                         ToolTip = 'Determines Copilot''s behaviour when, as part of its task, it needs to use the Delete system action to delete one or more records. This excludes cases where Copilot triggers an action or workflow where Business Central is designed to delete records.';
                     }
                 }
             }
             group(UserPermissions)
             {
-                Caption = 'User permissions and entitlements';
-                InstructionalText = 'For users to get the most of Copilot, they must have a Copilot license, an eligible Business Central license, and multiple permissions for the companies they work with.';
-                AboutTitle = 'User access';
-                AboutText = 'Check users and their Copilot Chat permissions across all companies, and choose settings for individual users that are different from the settings for this environment.';
+                Caption = 'Settings for individual users';
+                InstructionalText = 'Users who aren''t listed use the settings for this environment. Add a line to choose different settings for a user, and delete the line to apply the settings for this environment again. For users to get the most of Copilot, they must also have a Copilot license, an eligible Business Central license, and permissions for the companies they work with.';
+                AboutTitle = 'Settings for individual users';
+                AboutText = 'Choose settings for individual users that are different from the settings for this environment, and check whether those users have an eligible Business Central license and permission to use Copilot Chat.';
 
-                field(ViewUserPermissions; ViewUserPermissionsLbl)
+                part(UserSettings; "Copilot Chat User Settings")
                 {
-                    ShowCaption = false;
-                    Editable = false;
-                    ToolTip = 'Opens an overview of user access to Copilot.';
-
-                    trigger OnDrillDown()
-                    begin
-                        Page.Run(Page::"Copilot Chat User Settings");
-                    end;
+                    ApplicationArea = All;
+                    Editable = SettingsEditable;
+                    ShowFilter = false;
                 }
             }
         }
@@ -102,24 +100,28 @@ page 7790 "Copilot Chat Settings"
     begin
         AgentUtilities.BlockPageFromBeingOpenedByAgent();
         CopilotChatSettingsImpl.CheckCanOpenSettings();
-
         if not Rec.Get() then begin
             Rec.Init();
-            // Only the product defaults are stored here, so the record is inserted without running the change validation.
+            // A missing record means the product defaults, which are stored the first time the page is opened.
             Rec.Insert();
         end;
 
         SettingsEditable := CopilotChatSettingsImpl.CanManageSettings();
-        // Read is always on while Microsoft Copilot is active.
-        ReadAlwaysOn := true;
+        // Read isn't stored: it follows whether Microsoft Copilot is activated.
+        ReadAllowed := CopilotChatSettingsImpl.IsChatMasterActive();
         CopilotChatSettingsImpl.SendPreviewNotification();
-        if not CopilotChatSettingsImpl.IsChatMasterActive() then
+        if not ReadAllowed then
             CopilotChatSettingsImpl.SendCopilotInactiveNotification();
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        CopilotChatSettingsImpl.CheckCanManageSettings();
+        exit(true);
     end;
 
     var
         CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
         SettingsEditable: Boolean;
-        ReadAlwaysOn: Boolean;
-        ViewUserPermissionsLbl: Label 'Get an overview of user access to Copilot';
+        ReadAllowed: Boolean;
 }

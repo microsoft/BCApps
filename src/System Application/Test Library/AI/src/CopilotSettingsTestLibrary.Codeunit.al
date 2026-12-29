@@ -9,8 +9,8 @@ using System.AI;
 codeunit 132934 "Copilot Settings Test Library"
 {
     Permissions = tabledata "Copilot Settings" = rimd,
-                  tabledata "Copilot Chat Env. Setting" = rimd,
-                  tabledata "Copilot Chat User Setting" = rimd;
+                  tabledata "Copilot Environment Settings" = rimd,
+                  tabledata "Copilot User Settings" = rimd;
 
     var
         CopilotSettings: Record "Copilot Settings";
@@ -108,189 +108,123 @@ codeunit 132934 "Copilot Settings Test Library"
     end;
 
     /// <summary>
-    /// Removes all environment and per-user Chat settings without running table validation triggers.
+    /// Removes the environment settings and all settings for individual users.
     /// </summary>
     procedure DeleteCopilotChatSettings()
     var
-        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+        CopilotEnvironmentSettings: Record "Copilot Environment Settings";
+        CopilotUserSettings: Record "Copilot User Settings";
     begin
-        CopilotChatEnvSetting.DeleteAll();
-        CopilotChatUserSetting.DeleteAll();
+        CopilotEnvironmentSettings.DeleteAll();
+        CopilotUserSettings.DeleteAll();
     end;
 
     /// <summary>
-    /// Builds the audit dimensions for a per-user settings change without emitting an audit event.
+    /// Creates or updates the environment's Edit and Business Skills settings.
     /// </summary>
-    /// <param name="PreviousTarget">The user security ID that owned the override before the change.</param>
-    /// <param name="Target">The user security ID that owns the override after the change.</param>
-    /// <param name="PreviousEdit">The previous Edit value.</param>
-    /// <param name="Edit">The new Edit value.</param>
-    /// <param name="PreviousSkills">The previous Business Skills value.</param>
-    /// <param name="Skills">The new Business Skills value.</param>
-    /// <param name="PreviousDelete">The previous ordinal of the internal Copilot Chat Pause Behavior enum.</param>
-    /// <param name="DeleteRecords">The new ordinal of the internal Copilot Chat Pause Behavior enum.</param>
-    /// <returns>The actor, operation, targets and previous and new settings used by the audit pipeline.</returns>
-    /// <remarks>The internal pause-behavior enum cannot appear in public test-library signatures; pass its named members converted with AsInteger().</remarks>
-    procedure GetCopilotChatAuditDimensions(PreviousTarget: Guid; Target: Guid; PreviousEdit: Boolean; Edit: Boolean; PreviousSkills: Boolean; Skills: Boolean; PreviousDelete: Integer; DeleteRecords: Integer): Dictionary of [Text, Text]
-    var
-        CopilotChatSettingsAudit: Codeunit "Copilot Chat Settings Audit";
-    begin
-        exit(CopilotChatSettingsAudit.BuildAuditDimensions('Modified', 'User',
-            Format(PreviousTarget, 0, 9), Format(Target, 0, 9),
-            CopilotChatSettingsAudit.SettingsSnapshot(PreviousEdit, PreviousSkills, Enum::"Copilot Chat Pause Behavior".FromInteger(PreviousDelete)),
-            CopilotChatSettingsAudit.SettingsSnapshot(Edit, Skills, Enum::"Copilot Chat Pause Behavior".FromInteger(DeleteRecords))));
-    end;
-
-    /// <summary>
-    /// Creates or updates the environment's Edit and Business Skills defaults without running table validation triggers.
-    /// </summary>
-    /// <param name="Edit">Whether editing is enabled by default.</param>
-    /// <param name="BusinessSkills">Whether business skills are enabled by default.</param>
+    /// <param name="Edit">Whether editing is enabled for the environment.</param>
+    /// <param name="BusinessSkills">Whether business skills are enabled for the environment.</param>
     /// <remarks>Preserves the existing Delete Records setting, or uses the product default when creating the record.</remarks>
     procedure SetCopilotChatEnvironmentDefaults(Edit: Boolean; BusinessSkills: Boolean)
     var
-        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+        CopilotEnvironmentSettings: Record "Copilot Environment Settings";
     begin
-        if not CopilotChatEnvSetting.Get() then begin
-            CopilotChatEnvSetting.Init();
-            CopilotChatEnvSetting.Insert();
+        if not CopilotEnvironmentSettings.Get() then begin
+            CopilotEnvironmentSettings.Init();
+            CopilotEnvironmentSettings.Insert();
         end;
-        CopilotChatEnvSetting.Edit := Edit;
-        CopilotChatEnvSetting."Business Skills" := BusinessSkills;
-        CopilotChatEnvSetting.Modify();
+        CopilotEnvironmentSettings.Edit := Edit;
+        CopilotEnvironmentSettings."Business Skills" := BusinessSkills;
+        CopilotEnvironmentSettings.Modify();
     end;
 
     /// <summary>
-    /// Creates or updates the environment's Delete Records default without running table validation triggers.
+    /// Creates or updates the environment's Delete Records setting.
     /// </summary>
-    /// <param name="DeleteRecords">A named member of the internal Copilot Chat Pause Behavior enum converted with AsInteger().</param>
+    /// <param name="DeleteRecords">What Copilot does when it needs to delete records.</param>
     /// <remarks>Preserves the existing Edit and Business Skills settings, or uses product defaults when creating the record.</remarks>
-    procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Integer)
+    procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Enum "Copilot Pause Behavior")
     var
-        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+        CopilotEnvironmentSettings: Record "Copilot Environment Settings";
     begin
-        if not CopilotChatEnvSetting.Get() then begin
-            CopilotChatEnvSetting.Init();
-            CopilotChatEnvSetting.Insert();
+        if not CopilotEnvironmentSettings.Get() then begin
+            CopilotEnvironmentSettings.Init();
+            CopilotEnvironmentSettings.Insert();
         end;
-        CopilotChatEnvSetting."Delete Records" := Enum::"Copilot Chat Pause Behavior".FromInteger(DeleteRecords);
-        CopilotChatEnvSetting.Modify();
+        CopilotEnvironmentSettings."Delete Records" := DeleteRecords;
+        CopilotEnvironmentSettings.Modify();
     end;
 
     /// <summary>
-    /// Creates or replaces a user's Chat setting values without running table validation triggers.
+    /// Creates or replaces the settings for an individual user.
     /// </summary>
-    /// <param name="UserSecurityId">The security ID of the user whose override is being prepared.</param>
+    /// <param name="UserSecurityId">The security ID of the user.</param>
     /// <param name="Edit">Whether editing is enabled for the user.</param>
     /// <param name="BusinessSkills">Whether business skills are enabled for the user.</param>
-    /// <param name="DeleteRecords">A named member of the internal Copilot Chat Pause Behavior enum converted with AsInteger().</param>
-    procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Edit: Boolean; BusinessSkills: Boolean; DeleteRecords: Integer)
+    /// <param name="DeleteRecords">What Copilot does for the user when it needs to delete records.</param>
+    procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Edit: Boolean; BusinessSkills: Boolean; DeleteRecords: Enum "Copilot Pause Behavior")
     var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+        CopilotUserSettings: Record "Copilot User Settings";
     begin
-        if not CopilotChatUserSetting.Get(UserSecurityId) then begin
-            CopilotChatUserSetting.Init();
-            CopilotChatUserSetting."User Security ID" := UserSecurityId;
-            CopilotChatUserSetting.Insert();
+        if not CopilotUserSettings.Get(UserSecurityId) then begin
+            CopilotUserSettings.Init();
+            CopilotUserSettings."User Security ID" := UserSecurityId;
+            CopilotUserSettings.Insert();
         end;
-        CopilotChatUserSetting.Edit := Edit;
-        CopilotChatUserSetting."Business Skills" := BusinessSkills;
-        CopilotChatUserSetting."Delete Records" := Enum::"Copilot Chat Pause Behavior".FromInteger(DeleteRecords);
-        CopilotChatUserSetting.Modify();
+        CopilotUserSettings.Edit := Edit;
+        CopilotUserSettings."Business Skills" := BusinessSkills;
+        CopilotUserSettings."Delete Records" := DeleteRecords;
+        CopilotUserSettings.Modify();
     end;
 
     /// <summary>
-    /// Removes a user's Chat override if it exists, without running table validation triggers.
+    /// Removes the settings for an individual user if they exist.
     /// </summary>
-    /// <param name="UserSecurityId">The security ID identifying the override to remove.</param>
+    /// <param name="UserSecurityId">The security ID of the user.</param>
     procedure DeleteCopilotChatUserSetting(UserSecurityId: Guid)
     var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+        CopilotUserSettings: Record "Copilot User Settings";
     begin
-        if CopilotChatUserSetting.Get(UserSecurityId) then
-            CopilotChatUserSetting.Delete();
+        if CopilotUserSettings.Get(UserSecurityId) then
+            CopilotUserSettings.Delete();
     end;
 
     /// <summary>
-    /// Reads the user's stored override rather than resolving effective settings.
+    /// Reads the stored settings for an individual user.
     /// </summary>
-    /// <param name="UserSecurityId">The security ID identifying the override to read.</param>
-    /// <param name="Edit">Receives the stored Edit value when the override exists; otherwise unchanged.</param>
-    /// <param name="BusinessSkills">Receives the stored Business Skills value when the override exists; otherwise unchanged.</param>
-    /// <param name="DeleteRecords">Receives the stored pause-behavior enum ordinal when the override exists; otherwise unchanged.</param>
-    /// <returns>True when an override exists; false when the user inherits environment defaults.</returns>
-    procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Integer): Boolean
+    /// <param name="UserSecurityId">The security ID of the user.</param>
+    /// <param name="Edit">Receives the stored Edit value when the user has settings; otherwise unchanged.</param>
+    /// <param name="BusinessSkills">Receives the stored Business Skills value when the user has settings; otherwise unchanged.</param>
+    /// <param name="DeleteRecords">Receives the stored Delete Records value when the user has settings; otherwise unchanged.</param>
+    /// <returns>True when the user has settings; false when the user uses the environment settings.</returns>
+    procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Pause Behavior"): Boolean
     var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
+        CopilotUserSettings: Record "Copilot User Settings";
     begin
-        if not CopilotChatUserSetting.Get(UserSecurityId) then
+        if not CopilotUserSettings.Get(UserSecurityId) then
             exit(false);
-        Edit := CopilotChatUserSetting.Edit;
-        BusinessSkills := CopilotChatUserSetting."Business Skills";
-        DeleteRecords := CopilotChatUserSetting."Delete Records".AsInteger();
+        Edit := CopilotUserSettings.Edit;
+        BusinessSkills := CopilotUserSettings."Business Skills";
+        DeleteRecords := CopilotUserSettings."Delete Records";
         exit(true);
     end;
 
     /// <summary>
-    /// Reads the stored environment defaults without creating a missing record.
+    /// Reads the stored environment settings without creating a missing record.
     /// </summary>
-    /// <param name="Edit">Receives the stored Edit default when the record exists; otherwise unchanged.</param>
-    /// <param name="BusinessSkills">Receives the stored Business Skills default when the record exists; otherwise unchanged.</param>
-    /// <param name="DeleteRecords">Receives the stored pause-behavior enum ordinal when the record exists; otherwise unchanged.</param>
-    /// <returns>True when environment defaults are stored; false when the record is missing.</returns>
-    procedure GetCopilotChatEnvironmentDefaults(var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Integer): Boolean
+    /// <param name="Edit">Receives the stored Edit value when the record exists; otherwise unchanged.</param>
+    /// <param name="BusinessSkills">Receives the stored Business Skills value when the record exists; otherwise unchanged.</param>
+    /// <param name="DeleteRecords">Receives the stored Delete Records value when the record exists; otherwise unchanged.</param>
+    /// <returns>True when environment settings are stored; false when the record is missing.</returns>
+    procedure GetCopilotChatEnvironmentDefaults(var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Pause Behavior"): Boolean
     var
-        CopilotChatEnvSetting: Record "Copilot Chat Env. Setting";
+        CopilotEnvironmentSettings: Record "Copilot Environment Settings";
     begin
-        if not CopilotChatEnvSetting.Get() then
+        if not CopilotEnvironmentSettings.Get() then
             exit(false);
-        Edit := CopilotChatEnvSetting.Edit;
-        BusinessSkills := CopilotChatEnvSetting."Business Skills";
-        DeleteRecords := CopilotChatEnvSetting."Delete Records".AsInteger();
+        Edit := CopilotEnvironmentSettings.Edit;
+        BusinessSkills := CopilotEnvironmentSettings."Business Skills";
+        DeleteRecords := CopilotEnvironmentSettings."Delete Records";
         exit(true);
-    end;
-
-    /// <summary>
-    /// Initializes a user setting in memory from environment defaults without inserting it.
-    /// </summary>
-    /// <param name="Edit">Receives the Edit value that a new user setting starts with.</param>
-    /// <param name="BusinessSkills">Receives the Business Skills value that a new user setting starts with.</param>
-    /// <param name="DeleteRecords">Receives the initial pause-behavior enum ordinal.</param>
-    /// <remarks>Uses product defaults when no environment setting is stored.</remarks>
-    procedure GetNewCopilotChatUserSettingValues(var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Integer)
-    var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
-        CopilotChatSettingsImpl: Codeunit "Copilot Chat Settings Impl.";
-    begin
-        CopilotChatUserSetting.Init();
-        CopilotChatSettingsImpl.InitUserSetting(CopilotChatUserSetting);
-        Edit := CopilotChatUserSetting.Edit;
-        BusinessSkills := CopilotChatUserSetting."Business Skills";
-        DeleteRecords := CopilotChatUserSetting."Delete Records".AsInteger();
-    end;
-
-    /// <summary>
-    /// Inserts a user override through the protected write path, including authorization and user validation.
-    /// </summary>
-    /// <param name="UserSecurityId">The nonempty security ID of an existing user without a stored override.</param>
-    /// <remarks>Raises an error when management is not allowed, the user is invalid, or an override already exists.</remarks>
-    procedure InsertCopilotChatUserSettingWithTrigger(UserSecurityId: Guid)
-    var
-        CopilotChatUserSetting: Record "Copilot Chat User Setting";
-    begin
-        CopilotChatUserSetting.Init();
-        CopilotChatUserSetting."User Security ID" := UserSecurityId;
-        CopilotChatUserSetting.Insert(true);
-    end;
-
-    /// <summary>
-    /// Runs install/upgrade initialization, creating missing environment defaults while preserving stored settings.
-    /// </summary>
-    procedure InitializeCopilotChatSettings()
-    var
-        CopilotCapabilityInstall: Codeunit "Copilot Capability Install";
-    begin
-        CopilotCapabilityInstall.InitializeCopilotChatSettings();
     end;
 }

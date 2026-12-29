@@ -302,7 +302,7 @@ page 7775 "Copilot AI Capabilities"
             action(CopilotChatSettings)
             {
                 ApplicationArea = All;
-                Caption = 'Copilot settings';
+                Caption = 'Microsoft Copilot settings';
                 Image = Setup;
                 ToolTip = 'Open Microsoft Copilot settings for this environment.';
                 Visible = CopilotChatSettingsVisible;
@@ -356,8 +356,8 @@ page 7775 "Copilot AI Capabilities"
         if EnvironmentInformation.IsSaaSInfrastructure() then begin
             CopilotNotifications.ShowBillingInTheFutureNotification();
             CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"Copilot Quota Impl.");
-            CopilotChatSettingsVisible := CopilotChatSettingsImpl.HasManageSettingsPermission();
         end;
+        CopilotChatSettingsVisible := CopilotChatSettingsImpl.HasManageSettingsPermission();
 
         BingOptIn := PrivacyNotice.GetPrivacyNoticeApprovalState(SystemPrivacyNoticeReg.GetBingPrivacyNoticeName(), true) = Enum::"Privacy Notice Approval State"::Agreed;
     end;
