@@ -18,7 +18,6 @@ permissionset 8350 "MCP - Objects"
 #pragma warning restore AL0432
 #endif
                   page "MCP Client Config. Mappings" = X,
-                  page "MCP Client Mapping Editor" = X,
                   table "MCP API Publisher Group" = X,
                   table "MCP API Version" = X,
                   table "MCP Client Config. Mapping" = X,

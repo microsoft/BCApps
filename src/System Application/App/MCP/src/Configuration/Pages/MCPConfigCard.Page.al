@@ -212,11 +212,11 @@ page 8351 "MCP Config Card"
 
                     trigger OnAction()
                     var
-                        MappingEditor: Page "MCP Client Mapping Editor";
+                        ClientMappings: Page "MCP Client Config. Mappings";
                     begin
                         CurrPage.SaveRecord();
-                        MappingEditor.SetConfiguration(Rec.SystemId);
-                        MappingEditor.RunModal();
+                        ClientMappings.SetConfiguration(Rec.SystemId);
+                        ClientMappings.RunModal();
                         CurrPage.Update(false);
                     end;
                 }

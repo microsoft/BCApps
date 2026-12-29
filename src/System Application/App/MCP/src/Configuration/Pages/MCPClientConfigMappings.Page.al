@@ -8,7 +8,7 @@ namespace System.MCP;
 page 8380 "MCP Client Config. Mappings"
 {
     Caption = 'MCP Client Configuration Mappings';
-    PageType = ListPart;
+    PageType = List;
     ApplicationArea = All;
     SourceTable = "MCP Client Config. Mapping";
     PopulateAllFields = true;
@@ -47,81 +47,95 @@ page 8380 "MCP Client Config. Mappings"
                             MCPConfigImplementation.ConfirmCopilotClientMappingChange(xRec);
                     end;
                 }
+                field(ConfigurationName; ConfigurationName)
+                {
+                    Caption = 'Configuration Name';
+                    ToolTip = 'Specifies the configuration selected by this mapping. Choose a configuration or open its card.';
+                    TableRelation = "MCP Configuration".Name where(Name = filter(<> ''));
+                    NotBlank = true;
+                    Lookup = true;
+                    DrillDown = true;
+
+                    trigger OnValidate()
+                    begin
+                        ValidateConfigurationName();
+                    end;
+
+                    trigger OnLookup(var Text: Text): Boolean
+                    var
+                        Configuration: Record "MCP Configuration";
+                        ConfigurationList: Page "MCP Config List";
+                    begin
+                        Configuration.SetFilter(Name, '<>%1', '');
+                        ConfigurationList.SetTableView(Configuration);
+                        ConfigurationList.LookupMode(true);
+                        if ConfigurationList.RunModal() <> Action::LookupOK then
+                            exit(false);
+                        ConfigurationList.GetRecord(Configuration);
+                        ConfigurationName := Configuration.Name;
+                        ValidateConfigurationName();
+                        Text := ConfigurationName;
+                        exit(true);
+                    end;
+
+                    trigger OnDrillDown()
+                    var
+                        Configuration: Record "MCP Configuration";
+                    begin
+                        if Configuration.GetBySystemId(Rec."Configuration ID") then begin
+                            Page.RunModal(Page::"MCP Config Card", Configuration);
+                            CurrPage.Update(false);
+                        end;
+                    end;
+                }
+                field("Configuration ID"; Rec."Configuration ID")
+                {
+                    Visible = false;
+                    Editable = false;
+                }
             }
         }
     }
 
-    actions
-    {
-        area(Processing)
-        {
-            action(RemoveMapping)
-            {
-                Caption = 'Remove';
-                ToolTip = 'Remove the selected client mapping from this MCP configuration.';
-                Image = RemoveLine;
-                AccessByPermission = tabledata "MCP Client Config. Mapping" = D;
-                Enabled = Rec."Entry No." <> 0;
-
-                trigger OnAction()
-                begin
-                    CheckScope();
-                    if MCPConfigImplementation.IsProtectedCopilotClientMapping(Rec) then
-                        MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec)
-                    else
-                        if not Confirm(StrSubstNo(RemoveMappingQst, Rec.Pattern), false) then
-                            exit;
-                    Rec.Delete(true);
-                    CurrPage.Update(false);
-                end;
-            }
-        }
-    }
+    trigger OnAfterGetRecord()
+    begin
+        UpdateConfigurationName();
+    end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
-        if IsNullGuid(ConfigurationId) then
-            ConfigurationId := Rec."Configuration ID";
-        Rec.Validate("Configuration ID", ConfigurationId);
-    end;
-
-    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
-    begin
-        CheckScope();
-    end;
-
-    trigger OnModifyRecord(): Boolean
-    begin
-        CheckScope();
+        UpdateConfigurationName();
     end;
 
     trigger OnDeleteRecord(): Boolean
     begin
-        CheckScope();
         MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec);
     end;
 
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
-        ConfigurationId: Guid;
-        RemoveMappingQst: Label 'Remove the client mapping for %1?', Comment = '%1 = client identifier pattern';
+        ConfigurationName: Text[100];
 
     internal procedure SetConfiguration(ConfigSystemId: Guid)
     begin
-        ConfigurationId := ConfigSystemId;
-        Rec.FilterGroup(2);
         Rec.SetRange("Configuration ID", ConfigSystemId);
-        Rec.FilterGroup(0);
-        if not Rec.FindFirst() then begin
-            Rec.Init();
-            Rec."Entry No." := 0;
-            Rec."Configuration ID" := ConfigSystemId;
-        end;
-        CurrPage.Update(false);
     end;
 
-    local procedure CheckScope()
+    local procedure ValidateConfigurationName()
+    var
+        Configuration: Record "MCP Configuration";
     begin
-        Rec.TestField("Configuration ID", ConfigurationId);
+        Configuration.Get(ConfigurationName);
+        Configuration.TestField(Name);
+        if (Rec."Entry No." <> 0) and (Rec."Configuration ID" <> Configuration.SystemId) then
+            MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec);
+        Rec.Validate("Configuration ID", Configuration.SystemId);
+        UpdateConfigurationName();
+    end;
+
+    local procedure UpdateConfigurationName()
+    begin
+        Rec.CalcFields("Configuration Name");
+        ConfigurationName := Rec."Configuration Name";
     end;
 }
