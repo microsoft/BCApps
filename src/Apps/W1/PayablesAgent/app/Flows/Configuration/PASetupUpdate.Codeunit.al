@@ -44,6 +44,9 @@ codeunit 3344 "PA Setup Update"
         PASetupUpdateParameters.CopyProposal(DesiredSetup);
         DesiredSetup.PrepareForApply(PASetupUpdateParameters.Activating());
 
+        if PASetupUpdateParameters.Activating() then
+            ShowApprovalWarnings(PASetupUpdateParameters);
+
         PATelemetry.LogSetupStarted();
 
         // Ask for email monitoring consent before any write transaction, since the consent dialog runs modally.
@@ -76,6 +79,18 @@ codeunit 3344 "PA Setup Update"
         PAAgentAccess.InsertAccessControlForEligibleUsers(DesiredSetup.GetUserSecurityId());
 
         ProcessTrialUploadIfPending(PASetupUpdateParameters);
+    end;
+
+    local procedure ShowApprovalWarnings(var Parameters: Codeunit "PA Setup Update Parameters")
+    var
+        TempAgentSetupBuffer: Record "Agent Setup Buffer";
+        ApprovalSafety: Codeunit "PA Approval Safety";
+        Version: Codeunit "PA V1V2 Flag";
+    begin
+        if not Version.IsV2Active() then
+            exit;
+        Parameters.GetAgentSetupBuffer(TempAgentSetupBuffer);
+        ApprovalSafety.ShowWarnings(ApprovalSafety.GetSender(TempAgentSetupBuffer."User Name"));
     end;
 
     internal procedure EnsureActivated(var AlreadyActivated: Boolean)
