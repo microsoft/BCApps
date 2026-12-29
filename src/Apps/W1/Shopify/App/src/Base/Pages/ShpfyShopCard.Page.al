@@ -10,6 +10,7 @@ using Microsoft.Foundation.NoSeries;
 using Microsoft.Sales.Setup;
 using System.DateTime;
 using System.Environment;
+using System.Environment.Configuration;
 using System.Telemetry;
 
 /// <summary>
@@ -38,6 +39,30 @@ page 30101 "Shpfy Shop Card"
                     ShowMandatory = true;
                     AboutTitle = 'Name your shop';
                     AboutText = 'Give your shop a name that will make it easy to find in Business Central. For example, a name might reflect what a shop sells, such as Furniture or Coffee, or the country or region it serves.';
+
+                    trigger OnValidate()
+                    var
+                        Shop: Record "Shpfy Shop";
+                        SignupContextValues: Record "Signup Context Values";
+                        AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
+                        ShopUrl: Text[250];
+                    begin
+                        if Rec."Shopify URL" <> '' then
+                            exit;
+                        if not SignupContextValues.Get() then
+                            exit;
+                        if SignupContextValues."Signup Context" <> SignupContextValues."Signup Context"::Shopify then
+                            exit;
+
+                        ShopUrl := SignupContextValues."Shpfy Signup Shop Url";
+                        if ShopUrl = '' then
+                            exit;
+
+                        AuthenticationMgt.CorrectShopUrl(ShopUrl);
+                        Shop.SetRange("Shopify URL", ShopUrl);
+                        if Shop.IsEmpty() then
+                            Rec.Validate("Shopify URL", ShopUrl);
+                    end;
                 }
                 field("Shopify URL"; Rec."Shopify URL")
                 {

@@ -374,6 +374,8 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry: Record "AIT Log Entry";
         TestInput: Record "Test Input";
         AITTestRunIteration: Codeunit "AIT Test Run Iteration"; // single instance
+        AITTestContextImpl: Codeunit "AIT Test Context Impl."; // single instance
+        AITALTestSuiteMgt: Codeunit "AIT AL Test Suite Mgt";
         TestSuiteMgt: Codeunit "Test Suite Mgt.";
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
         ModifiedOperation: Text;
@@ -443,6 +445,8 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry."Test Method Line Accuracy" := AITTestRunIteration.GetAccuracyForLastTestMethodLine();
         AITLogEntry.Insert(true);
         AgentTestContextImpl.LogAgentTasks(AITLogEntry);
+        if Operation = AITALTestSuiteMgt.GetDefaultRunProcedureOperationLbl() then
+            AITTestContextImpl.GetEvalScores().LogEvaluationScores(AITLogEntry);
 
         Commit();
         AITTestRunIteration.AddToNoOfLogEntriesExecuted();

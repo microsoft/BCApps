@@ -8,7 +8,6 @@ namespace System.Test.Agents.Designer.CustomAgent;
 using System.Agents;
 using System.Agents.Designer;
 using System.Agents.Designer.CustomAgent;
-using System.Agents.Internal;
 using System.Test.Agents.Designer;
 using System.TestLibraries.Utilities;
 
@@ -391,15 +390,15 @@ codeunit 133754 "Custom Agent Test"
     var
         CustomAgentSetup: Record "Custom Agent Setup";
         MetadataProvider: Enum "Agent Metadata Provider";
-        AgentExperimental: Interface IAgentExperimental;
+        AgentTaskExecution: Interface IAgentTaskExecution;
     begin
         // [SCENARIO] New agents use Business Skills by default and honor independent saved settings.
         // [GIVEN] Two new custom agents
         Initialize();
         MetadataProvider := MetadataProvider::"Custom Agent";
-        AgentExperimental := MetadataProvider;
-        Assert.IsTrue(AgentExperimental.IsOptInFeatureEnabled(TestAgentId1, Enum::"Agent Opt In Feature"::BusinessIQ), 'Business Skills must be enabled by default for new agents.');
-        Assert.IsTrue(AgentExperimental.IsOptInFeatureEnabled(TestAgentId2, Enum::"Agent Opt In Feature"::BusinessIQ), 'Business Skills must be enabled by default for each new agent.');
+        AgentTaskExecution := MetadataProvider;
+        Assert.IsTrue(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(TestAgentId1), 'Business Skills must be enabled by default for new agents.');
+        Assert.IsTrue(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(TestAgentId2), 'Business Skills must be enabled by default for each new agent.');
 
         // [WHEN] Business Skills are disabled for the first agent
         CustomAgentSetup.Get(TestAgentId1);
@@ -407,16 +406,16 @@ codeunit 133754 "Custom Agent Test"
         CustomAgentSetup.Modify(true);
 
         // [THEN] The saved value is used without affecting other agents
-        Assert.IsFalse(AgentExperimental.IsOptInFeatureEnabled(TestAgentId1, Enum::"Agent Opt In Feature"::BusinessIQ), 'The saved disabled setting must override the default.');
-        Assert.IsTrue(AgentExperimental.IsOptInFeatureEnabled(TestAgentId2, Enum::"Agent Opt In Feature"::BusinessIQ), 'Disabling Business Skills must not affect other agents.');
+        Assert.IsFalse(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(TestAgentId1), 'The saved disabled setting must override the default.');
+        Assert.IsTrue(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(TestAgentId2), 'Disabling Business Skills must not affect other agents.');
 
         // [WHEN] Business Skills are enabled again
         CustomAgentSetup."Use Business Skills" := true;
         CustomAgentSetup.Modify(true);
 
         // [THEN] The configured agent opts in, while missing agents do not
-        Assert.IsTrue(AgentExperimental.IsOptInFeatureEnabled(TestAgentId1, Enum::"Agent Opt In Feature"::BusinessIQ), 'Enabling Business Skills must opt the configured agent in.');
-        Assert.IsFalse(AgentExperimental.IsOptInFeatureEnabled(CreateGuid(), Enum::"Agent Opt In Feature"::BusinessIQ), 'Agents without configuration must not opt in to Business Skills.');
+        Assert.IsTrue(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(TestAgentId1), 'Enabling Business Skills must opt the configured agent in.');
+        Assert.IsFalse(AgentTaskExecution.IsBusinessSkillsEnabledForAgent(CreateGuid()), 'Agents without configuration must not opt in to Business Skills.');
     end;
 
     [Test]

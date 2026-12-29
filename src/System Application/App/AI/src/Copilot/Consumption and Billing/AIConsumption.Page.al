@@ -204,8 +204,10 @@ page 7776 "AI Consumption"
 
                 trigger OnAction()
                 begin
-                    if EndDate >= CalcDate('<CM>', Today()) then begin
-                        Message(TheEndDateIsTodayMsg);
+                    if (StartDate >= CalcDate('<-CM>', Today())) or
+                       (EndDate >= CalcDate('<CM>', Today()))
+                    then begin
+                        Message(CannotMoveBeyondCurrentMonthMsg);
                         exit;
                     end;
 
@@ -293,16 +295,12 @@ page 7776 "AI Consumption"
     end;
 
     /// <summary>
-    /// Totals follow all filters the user sets on the page and are only recalculated when the filters change.
+    /// Recalculates totals for the current filters when the current record is refreshed.
     /// </summary>
     local procedure UpdateTotals()
     var
         AIConsumptionSummary: Record "AI Consumption Summary";
     begin
-        if Rec.GetView() = TotalsView then
-            exit;
-
-        TotalsView := Rec.GetView();
         AIConsumptionSummary.Copy(Rec);
         AIConsumptionSummary.CalcSums("AI Credits");
         TotalAICredits := AIConsumptionSummary."AI Credits";
@@ -385,12 +383,11 @@ page 7776 "AI Consumption"
         CausedByTxt: Text;
         BilledUserTxt: Text;
         DateRangeTxt: Text;
-        TotalsView: Text;
         TotalAICredits: Decimal;
         StartDateTok: Label '<-CM>', Locked = true;
         NotActiveNotificationIdTok: Label '70cd290b-51ab-4475-8a4d-70f5c7a06d00', Locked = true;
         EverythingTxt: Label 'Everything';
-        TheEndDateIsTodayMsg: Label 'The end date is already set to today. You cannot move the date range filter further.';
+        CannotMoveBeyondCurrentMonthMsg: Label 'You cannot move the date range filter beyond the current month.';
         NotActiveMsg: Label 'The new AI consumption model is not active for your environment yet, so no consumption is shown here. Consumption under the previous model is available on the Agent consumption overview page.';
         NoPermissionErr: Label 'You do not have permission to view AI consumption for the environment. Ask your administrator to assign you the AI Consumption View permission set.';
 }
