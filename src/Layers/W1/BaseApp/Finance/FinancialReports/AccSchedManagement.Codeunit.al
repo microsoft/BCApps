@@ -1830,6 +1830,9 @@ codeunit 8 AccSchedManagement
             exit;
 
         ValueAsText := MatrixMgt.FormatAmount(Value, ColumnLayout2."Rounding Factor", CalcAddCurr);
+        // FormatAmount returns an empty text when a non-zero value rounds to zero at the rounding factor.
+        if (ValueAsText = '') and (Value <> 0) then
+            ValueAsText := FormatAmountRoundedToZero(Value, ColumnLayout2."Rounding Factor", CalcAddCurr);
 
         if (ValueAsText <> '') and
            (ColumnLayout2."Column Type" = ColumnLayout2."Column Type"::Formula) and
@@ -1838,6 +1841,17 @@ codeunit 8 AccSchedManagement
             ValueAsText := ValueAsText + '%';
 
         OnAfterFormatCellAsText(ColumnLayout2, ValueAsText, Value);
+    end;
+
+    local procedure FormatAmountRoundedToZero(Value: Decimal; RoundingFactor: Enum "Analysis Rounding Factor"; CalcAddCurr: Boolean) ValueAsText: Text[30]
+    var
+        ZeroDecimal: Decimal;
+    begin
+        ZeroDecimal := 0;
+        ValueAsText := CopyStr(Format(ZeroDecimal, 0, MatrixMgt.FormatRoundingFactor(RoundingFactor, CalcAddCurr)), 1, MaxStrLen(ValueAsText));
+        // Keep the minus sign so that the negative amount format is applied as for any other negative amount.
+        if Value < 0 then
+            ValueAsText := CopyStr('-' + ValueAsText, 1, MaxStrLen(ValueAsText));
     end;
 
     /// <summary>
