@@ -442,7 +442,7 @@ codeunit 148108 "Purchase Advance Payments CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('ModalVATDocumentHandler,ConfirmHandler')]
+    [HandlerFunctions('ModalVATDocumentHandler,AdvanceLetterApplicationHandler,ConfirmHandler')]
     procedure AdditionalLinkPurchaseAdvLetterToInvoice()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -1159,7 +1159,7 @@ codeunit 148108 "Purchase Advance Payments CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmHandler')]
+    [HandlerFunctions('AdvanceLetterApplicationHandler,ConfirmHandler')]
     procedure CancelApplicationOfVendLedgerEntryForRelinkedAdvanceLetterToInvoice()
     var
         PurchAdvLetterHeaderCZZ: Record "Purch. Adv. Letter Header CZZ";
@@ -3000,6 +3000,12 @@ codeunit 148108 "Purchase Advance Payments CZZ"
     local procedure SetExpectedConfirm(Question: Text; Reply: Boolean)
     begin
         LibraryDialogHandler.SetExpectedConfirm(Question, Reply);
+    end;
+
+    [ModalPageHandler]
+    procedure AdvanceLetterApplicationHandler(var AdvanceLetterApplEditCZZ: TestPage "Advance Letter Appl. Edit CZZ")
+    begin
+        AdvanceLetterApplEditCZZ.OK().Invoke();
     end;
 
     [ModalPageHandler]

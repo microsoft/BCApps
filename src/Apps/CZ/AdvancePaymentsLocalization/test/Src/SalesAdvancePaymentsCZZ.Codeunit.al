@@ -428,7 +428,7 @@ codeunit 148109 "Sales Advance Payments CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmHandler')]
+    [HandlerFunctions('AdvanceLetterApplicationHandler,ConfirmHandler')]
     procedure AdditionalLinkSalesAdvLetterToInvoice()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -1170,7 +1170,7 @@ codeunit 148109 "Sales Advance Payments CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmHandler')]
+    [HandlerFunctions('AdvanceLetterApplicationHandler,ConfirmHandler')]
     procedure CancelApplicationOfCustLedgerEntryForRelinkedAdvanceLetterToInvoice()
     var
         SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
@@ -3209,5 +3209,11 @@ codeunit 148109 "Sales Advance Payments CZZ"
     procedure ConfirmHandler(Question: Text[1024]; var Reply: Boolean)
     begin
         LibraryDialogHandler.HandleConfirm(Question, Reply);
+    end;
+
+    [ModalPageHandler]
+    procedure AdvanceLetterApplicationHandler(var AdvanceLetterApplEditCZZ: TestPage "Advance Letter Appl. Edit CZZ")
+    begin
+        AdvanceLetterApplEditCZZ.OK().Invoke();
     end;
 }

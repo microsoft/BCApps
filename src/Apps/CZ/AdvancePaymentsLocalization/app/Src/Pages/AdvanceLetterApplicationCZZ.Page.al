@@ -29,11 +29,14 @@ page 31174 "Advance Letter Application CZZ"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies posting date.';
                 }
-                field(Amount; Rec.Amount)
+                field(Amount; Rec.GetAssignedAmount())
                 {
+                    Caption = 'Amount';
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies amount.';
                     MinValue = 0;
+                    AutoFormatType = 1;
+                    AutoFormatExpression = Rec."Currency Code";
                 }
                 field("Job No."; Rec."Job No.")
                 {

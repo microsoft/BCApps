@@ -1078,7 +1078,7 @@ codeunit 148123 "Purch. Adv. Payments FCY CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('ModalVATDocumentHandler,RequestPageAdjustExchangeRatesHandler,MessageHandler,ConfirmHandler')]
+    [HandlerFunctions('ModalVATDocumentHandler,AdvanceLetterApplicationHandler,RequestPageAdjustExchangeRatesHandler,MessageHandler,ConfirmHandler')]
     procedure ReapplyAdvanceLetterInFCYAndAdjustedPayment()
     var
         CurrencyExchangeRate: Record "Currency Exchange Rate";
@@ -1354,6 +1354,12 @@ codeunit 148123 "Purch. Adv. Payments FCY CZZ"
         LibraryVariableStorage.Dequeue(FieldVariant);
         AdjustAdvExchRatesCZZ."Purch. Adv. Letter Header CZZ".SetFilter("No.", FieldVariant);
         AdjustAdvExchRatesCZZ.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure AdvanceLetterApplicationHandler(var AdvanceLetterApplEditCZZ: TestPage "Advance Letter Appl. Edit CZZ")
+    begin
+        AdvanceLetterApplEditCZZ.OK().Invoke();
     end;
 
     [ModalPageHandler]

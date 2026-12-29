@@ -41,7 +41,8 @@ pageextension 31039 "Purchase Invoice CZZ" extends "Purchase Invoice"
                     var
                         PurchAdvLetterManagementCZZ: Codeunit "PurchAdvLetterManagement CZZ";
                     begin
-                        PurchAdvLetterManagementCZZ.LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Purchase Invoice", Rec."No.", Rec."Pay-to Vendor No.", Rec."Posting Date", Rec."Currency Code");
+                        PurchAdvLetterManagementCZZ.LinkAdvanceLetter(
+                            Rec.GetAdvLetterUsageDocTypeCZZ(), Rec."No.", Rec."Pay-to Vendor No.", Rec."Posting Date", Rec."Currency Code");
                     end;
                 }
             }
