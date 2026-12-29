@@ -102,14 +102,14 @@ page 1351 "Posted Purch. Invoice - Update"
     trigger OnOpenPage()
 #if not CLEAN30
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         xPurchInvHeader := Rec;
         GLSetup.Get();
         IsPaymentMethodCodeVisible := not GLSetup."Hide Payment Method Code";
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

@@ -596,14 +596,14 @@ page 5164 "Purchase Quote Archive"
     trigger OnOpenPage()
 #if not CLEAN30
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         IsBuyFromCountyVisible := FormatAddress.UseCounty(Rec."Buy-from Country/Region Code");
         IsPayToCountyVisible := FormatAddress.UseCounty(Rec."Pay-to Country/Region Code");
         IsShipToCountyVisible := FormatAddress.UseCounty(Rec."Ship-to Country/Region Code");
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

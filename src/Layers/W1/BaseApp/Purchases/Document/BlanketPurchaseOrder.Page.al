@@ -1232,7 +1232,7 @@ page 509 "Blanket Purchase Order"
     trigger OnOpenPage()
 #if not CLEAN30
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
@@ -1241,7 +1241,7 @@ page 509 "Blanket Purchase Order"
 
         ActivateFields();
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

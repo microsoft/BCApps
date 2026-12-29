@@ -140,7 +140,7 @@ report 393 "Suggest Vendor Payments"
                     Error(Text001);
 
                 BankPmtType := GenJnlLine2."Bank Payment Type";
-                UsePaymentBankAccount := VendorBankAccountMgt.UsePaymentBankAccount(BankPmtType);
+                UsePaymentBankAccount := VendorBankAccount.UsePaymentBankAccount(BankPmtType);
                 if SummarizeByBankAccount() and (AmountAvailable < 0) then
                     Error(NegativeAvailableAmountErr);
                 Clear(SelectedRemainingAmounts);
@@ -540,7 +540,7 @@ report 393 "Suggest Vendor Payments"
         VendBankAcc: Record "Vendor Bank Account";
         DimMgt: Codeunit DimensionManagement;
         DimBufMgt: Codeunit "Dimension Buffer Management";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         Window: Dialog;
         Window2: Dialog;
         OriginalAmtAvailable: Decimal;
@@ -922,7 +922,7 @@ report 393 "Suggest Vendor Payments"
 
                         TempVendorPaymentBuffer.CopyFieldsFromVendorLedgerEntry(VendLedgEntry);
                         if UsePaymentBankAccount then
-                            TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccountMgt.GetPaymentBankAccount(VendLedgEntry, BankPmtType);
+                            TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccount.GetPaymentBankAccount(VendLedgEntry, BankPmtType);
                         OnUpdateVendorPaymentBufferFromVendorLedgerEntry(TempVendorPaymentBuffer, VendLedgEntry);
                         SetTempPaymentBufferDims(DimBuf);
 
@@ -1148,7 +1148,7 @@ report 393 "Suggest Vendor Payments"
 
         GenJnlLine."Applies-to Bill No." := VendorLedgerEntry."Bill No.";
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
             if VendorLedgerEntry."Recipient Bank Account" <> '' then
                 GenJnlLine."Recipient Bank Account" := VendorLedgerEntry."Recipient Bank Account";
 #endif

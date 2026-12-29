@@ -441,9 +441,9 @@ page 6623 "Blanket Purchase Order Archive"
 #if not CLEAN30
     trigger OnOpenPage()
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
     end;
 #endif
 

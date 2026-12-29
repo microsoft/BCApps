@@ -203,7 +203,7 @@ table 475 "Vendor Payment Buffer"
     var
         PurchInvHeader: Record "Purch. Inv. Header";
         SourceEntry: Record "Vendor Ledger Entry";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         AccountChangedErr: Label 'The recipient bank account for vendor ledger entry %1 has changed. Create the payment again.', Comment = '%1 = vendor ledger entry number';
     begin
         // Match Vend. Entry-Edit's lock order: posted invoice before ledger entry.
@@ -222,7 +222,7 @@ table 475 "Vendor Payment Buffer"
         EntryToApply.TestField("Applying Entry", false);
         EntryToApply.CalcFields("Remaining Amount");
         EntryToApply.TestField("Remaining Amount", RemainingAmount);
-        if VendorBankAccountMgt.GetPaymentBankAccount(EntryToApply, BankPaymentType) <> "Recipient Bank Account" then
+        if VendorBankAccount.GetPaymentBankAccount(EntryToApply, BankPaymentType) <> "Recipient Bank Account" then
             Error(AccountChangedErr, EntryNo);
         EntryToApply."Applies-to ID" := "Document No.";
     end;

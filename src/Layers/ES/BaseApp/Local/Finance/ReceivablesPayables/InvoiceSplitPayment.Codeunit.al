@@ -304,7 +304,7 @@ codeunit 7000005 "Invoice-Split Payment"
     procedure SplitPurchInv(var PurchHeader: Record "Purchase Header"; var VendLedgEntry: Record "Vendor Ledger Entry"; var Window: Dialog; SourceCode: Code[10]; GenJnlLineExtDocNo: Code[35]; GenJnlLineDocNo: Code[20]; VATAmount: Decimal)
     var
         VATPostingSetup: Record "VAT Posting Setup";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         RecipientBankAccount: Code[20];
         BillNo: Integer;
         IsHandled: Boolean;
@@ -355,7 +355,7 @@ codeunit 7000005 "Invoice-Split Payment"
         TotalAmountLCY := VendLedgEntry."Remaining Amt. (LCY)";
         RemainingAmount := VendLedgEntry."Remaining Amount";
         RemainingAmountLCY := VendLedgEntry."Remaining Amt. (LCY)";
-        RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        RecipientBankAccount := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
 
         // close invoice entry
         if PaymentMethod."Create Bills" then begin

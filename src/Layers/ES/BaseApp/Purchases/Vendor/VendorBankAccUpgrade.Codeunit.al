@@ -41,7 +41,7 @@ codeunit 1388 "Vendor Bank Acc. Upgrade"
     procedure UpdateData()
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         UpgradeTag: Codeunit "Upgrade Tag";
         UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
         CountryDefault: Enum "Default Vendor Bank Account";
@@ -51,7 +51,7 @@ codeunit 1388 "Vendor Bank Acc. Upgrade"
         if UpgradeTag.HasUpgradeTag(Tag) then
             exit;
 
-        CountryDefault := VendorBankAccountMgt.GetCountryDefaultVendorBankAccount();
+        CountryDefault := VendorBankAccount.GetCountryDefaultVendorBankAccount();
         if PurchasesPayablesSetup.Get() then
             if PurchasesPayablesSetup."Default Vendor Bank Account" <> CountryDefault then begin
                 PurchasesPayablesSetup."Default Vendor Bank Account" := CountryDefault;

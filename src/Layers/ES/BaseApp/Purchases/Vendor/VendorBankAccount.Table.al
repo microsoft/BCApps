@@ -343,7 +343,7 @@ table 288 "Vendor Bank Account"
     var
         PurchaseHeader: Record "Purchase Header";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -356,7 +356,7 @@ table 288 "Vendor Bank Account"
         if not VendorLedgerEntry.IsEmpty() then
             Error(BankAccDeleteErr);
 #if not CLEAN30
-        if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then begin
+        if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then begin
 #endif
             PurchaseHeader.SetRange("Pay-to Vendor No.", "Vendor No.");
             PurchaseHeader.SetRange("Vendor Bank Account Code", Code);

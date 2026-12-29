@@ -1858,7 +1858,7 @@ page 51 "Purchase Invoice"
         ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         DocAmountEnable := PurchSetup.ShouldDocumentTotalAmountsBeChecked(Rec);
@@ -1900,7 +1900,7 @@ page 51 "Purchase Invoice"
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
         IsVendorInvoiceEditable := not Rec."Self-Billing Invoice";
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

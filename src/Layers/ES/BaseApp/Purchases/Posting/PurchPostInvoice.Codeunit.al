@@ -744,7 +744,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PurchHeader: Record "Purchase Header";
         GenJnlLine: Record "Gen. Journal Line";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         IsHandled: Boolean;
     begin
@@ -779,8 +779,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
 
         InitGenJnlLineAmountFieldsFromTotalLines(GenJnlLine, PurchHeader);
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
-            GenJnlLine."Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            GenJnlLine."Recipient Bank Account" := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
 #endif
         GenJnlLine."Generate AutoInvoices" := PurchHeader."Generate Autoinvoices" or PurchHeader."Generate Autocredit Memo";
         GenJnlLine."AutoDoc. No." := InvoicePostingParameters."Auto Document No.";

@@ -230,7 +230,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -273,7 +273,7 @@ table 38 "Purchase Header"
                 "Price Calculation Method" := Vend.GetPriceCalculationMethod();
                 "Transaction Mode Code" := Vend."Transaction Mode Code";
 #if not CLEAN30
-                if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
                     "Bank Account Code" := Vend."Preferred Bank Account Code";
 #endif
 
@@ -303,9 +303,9 @@ table 38 "Purchase Header"
                 Validate("Creditor No.", Vend."Creditor No.");
                 if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
 #if not CLEAN30
-                    if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
 #endif
-                        "Vendor Bank Account Code" := VendorBankAccountMgt.GetDefaultVendorBankAccount(Rec);
+                        "Vendor Bank Account Code" := VendorBankAccount.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then

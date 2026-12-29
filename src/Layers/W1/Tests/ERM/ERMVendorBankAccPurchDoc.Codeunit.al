@@ -47,20 +47,20 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
     procedure FeatureSwitchOnAndOff()
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] The feature check follows the same bound switch from enabled to disabled.
         Initialize();
 
         // [GIVEN] The bound switch enables the feature.
-        Assert.IsTrue(VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled(), '');
+        Assert.IsTrue(VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled(), '');
 
         // [WHEN] The switch is turned off without rebinding.
         LibraryVendorBankAccFeat.SetEnabled(false);
 
         // [THEN] The feature is disabled.
-        Assert.IsFalse(VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled(), '');
+        Assert.IsFalse(VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled(), '');
         UnbindSubscription(LibraryVendorBankAccFeat);
     end;
 
@@ -1599,7 +1599,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     var
         GenJournalLine: Record "Gen. Journal Line";
         MyNotifications: Record "My Notifications";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         AccountNotification: Notification;
         WasEnabled: Boolean;
     begin
@@ -1608,7 +1608,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Initialize();
         AccountNotification.Id := '0f2a12c0-53c4-4e78-9520-31d0643947e6';
         WasEnabled := MyNotifications.IsEnabled(AccountNotification.Id);
-        VendorBankAccountMgt.DisableAccountNotification(AccountNotification);
+        VendorBankAccount.DisableAccountNotification(AccountNotification);
 
         ApplyPaymentById(GenJournalLine, 'BANK2', 'BANK3');
 
@@ -1806,7 +1806,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure SetVendorBankAccountSetsField()
     var
         PurchaseHeader: Record "Purchase Header";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] A caller can select the pay-to vendor's non-preferred account on an open invoice.
@@ -1816,7 +1816,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
 
         // [WHEN] Set the invoice account programmatically.
-        VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+        VendorBankAccount.SetVendorBankAccount(PurchaseHeader, 'BANK2');
 
         // [THEN] The account is saved without a separate Modify call.
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
@@ -1829,7 +1829,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure SetVendorBankAccountKeyOffFails()
     var
         PurchaseHeader: Record "Purchase Header";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] A caller cannot silently set an account that posting will ignore.
@@ -1840,7 +1840,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
 
         // [WHEN] Try to select BANK2.
-        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+        asserterror VendorBankAccount.SetVendorBankAccount(PurchaseHeader, 'BANK2');
 
         // [THEN] The caller is directed to Feature Management.
         Assert.ExpectedError('Turn on the feature update "Invoice-specific vendor bank accounts" on the Feature Management page to store a vendor bank account on purchase documents.');
@@ -1852,7 +1852,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure SetVendorBankAccountReleasedFails()
     var
         PurchaseHeader: Record "Purchase Header";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] The public setter requires an open document.
@@ -1863,7 +1863,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
 
         // [WHEN] Try to select BANK2.
-        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'BANK2');
+        asserterror VendorBankAccount.SetVendorBankAccount(PurchaseHeader, 'BANK2');
 
         // [THEN] The document status prevents the change.
         Assert.ExpectedError(PurchaseHeader.FieldCaption(Status));
@@ -1874,7 +1874,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     procedure SetVendorBankAccountOtherVendorsAccountFails()
     var
         PurchaseHeader: Record "Purchase Header";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 665597] The bank account must belong to the pay-to vendor.
@@ -1885,7 +1885,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         CreateVendorBankAccount(LibraryPurchase.CreateVendorNo(), 'ONLYW');
 
         // [WHEN] Try to select W's account.
-        asserterror VendorBankAccountMgt.SetVendorBankAccount(PurchaseHeader, 'ONLYW');
+        asserterror VendorBankAccount.SetVendorBankAccount(PurchaseHeader, 'ONLYW');
 
         // [THEN] The pay-to vendor relation rejects the code.
         Assert.ExpectedError('ONLYW');

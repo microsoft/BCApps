@@ -104,7 +104,7 @@ codeunit 113 "Vend. Entry-Edit"
     local procedure UpdatePurchInvHeader(var PurchInvHeader: Record "Purch. Inv. Header"; UpdatePurchaseInvoiceVendLedgEntry: Record "Vendor Ledger Entry"; OldRecipientBankAccount: Code[20])
     var
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         IsHandled: Boolean;
     begin
@@ -117,7 +117,7 @@ codeunit 113 "Vend. Entry-Edit"
         PurchInvHeader."Payment Method Code" := UpdatePurchaseInvoiceVendLedgEntry."Payment Method Code";
         if OldRecipientBankAccount <> UpdatePurchaseInvoiceVendLedgEntry."Recipient Bank Account" then
 #if not CLEAN30
-            if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+            if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
 #endif
                 PurchInvHeader."Vendor Bank Account Code" := UpdatePurchaseInvoiceVendLedgEntry."Recipient Bank Account";
         PurchInvHeader."Creditor No." := UpdatePurchaseInvoiceVendLedgEntry."Creditor No.";

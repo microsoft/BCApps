@@ -1369,7 +1369,7 @@ codeunit 444 "Purchase-Post Prepayments"
     var
         GenJnlLine: Record "Gen. Journal Line";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         IsHandled: Boolean;
     begin
@@ -1406,8 +1406,8 @@ codeunit 444 "Purchase-Post Prepayments"
 
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
-            GenJnlLine."Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            GenJnlLine."Recipient Bank Account" := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
 #endif
         GenJnlLine."Deductible %" := TotalPrepmtInvLineBuffer."Deductible %";
 

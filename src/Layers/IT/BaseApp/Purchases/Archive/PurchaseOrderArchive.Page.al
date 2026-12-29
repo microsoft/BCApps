@@ -628,7 +628,7 @@ page 5167 "Purchase Order Archive"
     var
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         IsBuyFromCountyVisible := FormatAddress.UseCounty(Rec."Buy-from Country/Region Code");
@@ -636,7 +636,7 @@ page 5167 "Purchase Order Archive"
         IsShipToCountyVisible := FormatAddress.UseCounty(Rec."Ship-to Country/Region Code");
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

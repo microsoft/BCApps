@@ -11,7 +11,7 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using System.Environment.Configuration;
 
-codeunit 1384 "Vendor Bank Account Mgt."
+codeunit 1384 "Vendor Bank Account"
 {
     Access = Public;
 
@@ -52,7 +52,7 @@ codeunit 1384 "Vendor Bank Account Mgt."
 
     procedure GetCountryDefaultVendorBankAccount(): Enum "Default Vendor Bank Account"
     begin
-        exit("Default Vendor Bank Account"::"Preferred or First Account");
+        exit("Default Vendor Bank Account"::Blank);
     end;
 
     procedure GetDefaultVendorBankAccount(PurchaseHeader: Record "Purchase Header"): Code[20]
@@ -108,7 +108,7 @@ codeunit 1384 "Vendor Bank Account Mgt."
     begin
 #if not CLEAN30
         if not IsInvoiceSpecificVendorBankAccountEnabled() then
-            exit(PurchaseHeader."Bank Account");
+            exit('');
 #endif
         exit(PurchaseHeader."Vendor Bank Account Code");
     end;
@@ -202,8 +202,6 @@ codeunit 1384 "Vendor Bank Account Mgt."
         else begin
             VendorLedgerEntry.SetRange("Document Type", GenJournalLine."Applies-to Doc. Type");
             VendorLedgerEntry.SetRange("Document No.", GenJournalLine."Applies-to Doc. No.");
-            if GenJournalLine."Applies-to Occurrence No." <> 0 then
-                VendorLedgerEntry.SetRange("Document Occurrence", GenJournalLine."Applies-to Occurrence No.");
         end;
     end;
 
@@ -226,7 +224,7 @@ codeunit 1384 "Vendor Bank Account Mgt."
         AccountNotification.Id := NotificationId;
         AccountNotification.Scope := NotificationScope::LocalScope;
         AccountNotification.Message := MessageText;
-        AccountNotification.AddAction(DontShowAgainLbl, Codeunit::"Vendor Bank Account Mgt.", 'DisableAccountNotification');
+        AccountNotification.AddAction(DontShowAgainLbl, Codeunit::"Vendor Bank Account", 'DisableAccountNotification');
         NotificationLifecycleMgt.SendNotification(AccountNotification, GenJournalLine.RecordId());
     end;
 

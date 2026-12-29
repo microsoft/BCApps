@@ -18,7 +18,7 @@ codeunit 1405 "Purch. Inv. Header - Edit"
     var
         PurchInvHeader: Record "Purch. Inv. Header";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         BankAccountChanged: Boolean;
         BankAccountChangedErr: Label 'The vendor bank account has changed since you opened this invoice. Reopen the invoice and try again.';
@@ -32,7 +32,7 @@ codeunit 1405 "Purch. Inv. Header - Edit"
                               (not HasOriginalVendorBankAccount or (OriginalVendorBankAccount <> Rec."Vendor Bank Account Code"));
 #if not CLEAN30
         if BankAccountChanged then
-            BankAccountChanged := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+            BankAccountChanged := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
         if BankAccountChanged then begin
             if HasOriginalVendorBankAccount and (OriginalVendorBankAccount <> PurchInvHeader."Vendor Bank Account Code") then

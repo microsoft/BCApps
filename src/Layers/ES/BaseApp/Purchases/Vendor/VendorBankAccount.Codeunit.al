@@ -11,7 +11,7 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using System.Environment.Configuration;
 
-codeunit 1384 "Vendor Bank Account Mgt."
+codeunit 1384 "Vendor Bank Account"
 {
     Access = Public;
 
@@ -225,7 +225,7 @@ codeunit 1384 "Vendor Bank Account Mgt."
         AccountNotification.Id := NotificationId;
         AccountNotification.Scope := NotificationScope::LocalScope;
         AccountNotification.Message := MessageText;
-        AccountNotification.AddAction(DontShowAgainLbl, Codeunit::"Vendor Bank Account Mgt.", 'DisableAccountNotification');
+        AccountNotification.AddAction(DontShowAgainLbl, Codeunit::"Vendor Bank Account", 'DisableAccountNotification');
         NotificationLifecycleMgt.SendNotification(AccountNotification, GenJournalLine.RecordId());
     end;
 

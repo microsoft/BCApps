@@ -2774,12 +2774,12 @@ table 81 "Gen. Journal Line"
 
             trigger OnValidate()
             var
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
             begin
                 if not HideValidationDialog and
                    ("Recipient Bank Account" <> xRec."Recipient Bank Account")
                 then
-                    VendorBankAccountMgt.CheckRecipientBankAccountMismatch(Rec);
+                    VendorBankAccount.CheckRecipientBankAccountMismatch(Rec);
             end;
         }
         /// <summary>
@@ -4164,12 +4164,12 @@ table 81 "Gen. Journal Line"
 
             trigger OnValidate()
             var
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
             begin
                 if ("Applies-to Occurrence No." <> xRec."Applies-to Occurrence No.") and
                    ("Applies-to Doc. No." <> '') and ("Applies-to ID" = '')
                 then
-                    VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
+                    VendorBankAccount.SetRecipientBankAccountFromApplication(Rec);
             end;
         }
         field(12172; "Bank Receipt"; Boolean)
@@ -7229,7 +7229,7 @@ table 81 "Gen. Journal Line"
 
     procedure SetJournalLineFieldsFromApplication()
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         AccType: Enum "Gen. Journal Account Type";
         AccNo: Code[20];
     begin
@@ -7283,7 +7283,7 @@ table 81 "Gen. Journal Line"
            (("Applies-to Doc. No." <> '') or ("Applies-to ID" <> '') or
             (xRec."Applies-to Doc. No." <> '') or (xRec."Applies-to ID" <> ''))
         then
-            VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
+            VendorBankAccount.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;
 
@@ -8026,14 +8026,14 @@ table 81 "Gen. Journal Line"
 
     local procedure CopyPurchHeaderRecipientBankAccount(PurchHeader: Record "Purchase Header")
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         RecipientBankAccount: Code[20];
     begin
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
             exit;
 #endif
-        RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        RecipientBankAccount := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
         if RecipientBankAccount <> '' then
             "Recipient Bank Account" := RecipientBankAccount;
     end;

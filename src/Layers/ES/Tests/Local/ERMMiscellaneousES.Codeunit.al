@@ -1973,7 +1973,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         Vendor: Record Vendor;
         PurchaseHeader: Record "Purchase Header";
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #if not CLEAN30
         LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
 #endif
@@ -1988,7 +1988,7 @@ codeunit 144072 "ERM Miscellaneous ES"
 
         // [GIVEN] The country default and a vendor V with two accounts.
         PurchasesPayablesSetup.Get();
-        PurchasesPayablesSetup.Validate("Default Vendor Bank Account", VendorBankAccountMgt.GetCountryDefaultVendorBankAccount());
+        PurchasesPayablesSetup.Validate("Default Vendor Bank Account", VendorBankAccount.GetCountryDefaultVendorBankAccount());
         PurchasesPayablesSetup.Modify(true);
         LibraryPurchase.CreateVendor(Vendor);
         CreateInvoiceBankAccount(Vendor."No.", 'BANK2');

@@ -151,7 +151,7 @@ page 1351 "Posted Purch. Invoice - Update"
     var
         SIIManagement: Codeunit "SII Management";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         xPurchInvHeader := Rec;
@@ -159,7 +159,7 @@ page 1351 "Posted Purch. Invoice - Update"
         GLSetup.Get();
         IsPaymentMethodCodeVisible := not GLSetup."Hide Payment Method Code";
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

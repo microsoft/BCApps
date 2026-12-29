@@ -218,7 +218,7 @@ page 1190 "Create Payment"
         GenJnlLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
         TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary;
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]];
         UsePaymentBankAccount: Boolean;
         DocumentsToApply: List of [Text];
@@ -231,7 +231,7 @@ page 1190 "Create Payment"
         TempVendorPaymentBuffer.Reset();
         TempVendorPaymentBuffer.DeleteAll();
 
-        UsePaymentBankAccount := VendorBankAccountMgt.UsePaymentBankAccount(BankPaymentType);
+        UsePaymentBankAccount := VendorBankAccount.UsePaymentBankAccount(BankPaymentType);
         VendorLedgerEntryView := VendorLedgerEntry.GetView(false);
         VendorLedgerEntry.SetCurrentKey("Entry No.");
         if VendorLedgerEntry.Find('-') then
@@ -259,7 +259,7 @@ page 1190 "Create Payment"
 
                     TempVendorPaymentBuffer.CopyFieldsFromVendorLedgerEntry(VendorLedgerEntry);
                     if UsePaymentBankAccount then
-                        TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccountMgt.GetPaymentBankAccount(VendorLedgerEntry, BankPaymentType);
+                        TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccount.GetPaymentBankAccount(VendorLedgerEntry, BankPaymentType);
                     OnUpdateVendorPaymentBufferFromVendorLedgerEntry(TempVendorPaymentBuffer, VendorLedgerEntry);
                     TempVendorPaymentBuffer."Dimension Entry No." := 0;
                     TempVendorPaymentBuffer."Global Dimension 1 Code" := '';

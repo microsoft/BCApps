@@ -1576,12 +1576,12 @@ page 49 "Purchase Quote"
     trigger OnOpenPage()
     var
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         IsHandled: Boolean;
     begin
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
         IsHandled := false;
         OnBeforeOpenPage(IsHandled);

@@ -728,7 +728,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PurchHeader: Record "Purchase Header";
         GenJnlLine: Record "Gen. Journal Line";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
         IsHandled: Boolean;
     begin
@@ -762,8 +762,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Payment Reference" := PurchHeader."Payment Reference";
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
-            GenJnlLine."Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            GenJnlLine."Recipient Bank Account" := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
 #endif
         GenJnlLine."Related Entry No." := PurchHeader."Related Entry No.";
         GenJnlLine."Spend Request No." := PurchHeader."Spend Request No.";

@@ -314,7 +314,7 @@ codeunit 2 "Company-Initialize"
         TrialBalanceSetup: Record "Trial Balance Setup";
         ICSetup: Record "IC Setup";
         VATSetup: Record "VAT Setup";
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
     begin
         if not GLSetup.FindFirst() then begin
             GLSetup.Init();
@@ -338,7 +338,7 @@ codeunit 2 "Company-Initialize"
 
         if not PurchSetup.FindFirst() then begin
             PurchSetup.Init();
-            PurchSetup."Default Vendor Bank Account" := VendorBankAccountMgt.GetCountryDefaultVendorBankAccount();
+            PurchSetup."Default Vendor Bank Account" := VendorBankAccount.GetCountryDefaultVendorBankAccount();
             PurchSetup.Insert();
         end;
 

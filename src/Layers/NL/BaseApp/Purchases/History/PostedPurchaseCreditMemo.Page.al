@@ -869,7 +869,7 @@ page 140 "Posted Purchase Credit Memo"
         OfficeMgt: Codeunit "Office Management";
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
@@ -878,7 +878,7 @@ page 140 "Posted Purchase Credit Memo"
         ActivateFields();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
 #if not CLEAN30
-        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
 #endif
     end;
 

@@ -22,7 +22,7 @@ codeunit 130501 "Library - Vendor Bank Acc Feat"
         Enabled := NewEnabled;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Vendor Bank Account Mgt.", OnAfterIsInvoiceSpecificVendorBankAccountEnabled, '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Vendor Bank Account", OnAfterIsInvoiceSpecificVendorBankAccountEnabled, '', false, false)]
     local procedure SetFeatureEnabled(var IsEnabled: Boolean)
     begin
         IsEnabled := Enabled;

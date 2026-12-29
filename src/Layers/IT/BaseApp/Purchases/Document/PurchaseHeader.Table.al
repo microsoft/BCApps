@@ -94,7 +94,7 @@ table 38 "Purchase Header"
                 LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
 #if not CLEAN30
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
                 MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
                 IsHandled: Boolean;
@@ -210,7 +210,7 @@ table 38 "Purchase Header"
                 OnValidateBuyFromVendorNoOnAfterRecreateLines(Rec, xRec, CurrFieldNo);
 
 #if not CLEAN30
-                if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then begin
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then begin
                     VendBankAccount.Reset();
                     VendBankAccount.SetRange("Vendor No.", "Pay-to Vendor No.");
                     if Vend."Preferred Bank Account Code" <> '' then
@@ -265,7 +265,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -341,9 +341,9 @@ table 38 "Purchase Header"
                 Validate("Creditor No.", Vend."Creditor No.");
                 if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
 #if not CLEAN30
-                    if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
 #endif
-                        "Vendor Bank Account Code" := VendorBankAccountMgt.GetDefaultVendorBankAccount(Rec);
+                        "Vendor Bank Account Code" := VendorBankAccount.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then

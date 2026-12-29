@@ -2720,12 +2720,12 @@ table 81 "Gen. Journal Line"
 
             trigger OnValidate()
             var
-                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+                VendorBankAccount: Codeunit "Vendor Bank Account";
             begin
                 if not HideValidationDialog and
                    ("Recipient Bank Account" <> xRec."Recipient Bank Account")
                 then
-                    VendorBankAccountMgt.CheckRecipientBankAccountMismatch(Rec);
+                    VendorBankAccount.CheckRecipientBankAccountMismatch(Rec);
             end;
         }
         /// <summary>
@@ -6595,7 +6595,7 @@ table 81 "Gen. Journal Line"
 
     procedure SetJournalLineFieldsFromApplication()
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         AccType: Enum "Gen. Journal Account Type";
         AccNo: Code[20];
     begin
@@ -6623,7 +6623,7 @@ table 81 "Gen. Journal Line"
                         VendLedgEntry.SetRange("Exported to Payment File", true);
                         "Exported to Payment File" := VendLedgEntry.FindFirst();
 #if not CLEAN30
-                        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
                             SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
 #endif
                     end
@@ -6634,7 +6634,7 @@ table 81 "Gen. Journal Line"
                             "Exported to Payment File" := VendLedgEntry."Exported to Payment File";
                             "Applies-to Ext. Doc. No." := VendLedgEntry."External Document No.";
 #if not CLEAN30
-                            if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                            if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
                                 SetRecipientBankAccount(VendLedgEntry."Recipient Bank Account");
 #endif
                         end;
@@ -6657,7 +6657,7 @@ table 81 "Gen. Journal Line"
            (("Applies-to Doc. No." <> '') or ("Applies-to ID" <> '') or
             (xRec."Applies-to Doc. No." <> '') or (xRec."Applies-to ID" <> ''))
         then
-            VendorBankAccountMgt.SetRecipientBankAccountFromApplication(Rec);
+            VendorBankAccount.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;
 
@@ -7316,7 +7316,7 @@ table 81 "Gen. Journal Line"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         "Account Type" := "Account Type"::Vendor;
@@ -7346,7 +7346,7 @@ table 81 "Gen. Journal Line"
             "Payment Discount %" := PurchHeader."Prepmt. Payment Discount %";
         end;
 #if not CLEAN30
-        if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+        if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
 #endif
             CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
@@ -7367,7 +7367,7 @@ table 81 "Gen. Journal Line"
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
 #if not CLEAN30
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
     begin
         "Due Date" := PurchHeader."Due Date";
@@ -7386,8 +7386,8 @@ table 81 "Gen. Journal Line"
         "Payment Method Code" := PurchHeader."Payment Method Code";
         "Transaction Mode Code" := PurchHeader."Transaction Mode Code";
 #if not CLEAN30
-        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
-            "Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader)
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            "Recipient Bank Account" := VendorBankAccount.GetRecipientBankAccount(PurchHeader)
         else
 #endif
             CopyPurchHeaderRecipientBankAccount(PurchHeader);
@@ -7397,10 +7397,10 @@ table 81 "Gen. Journal Line"
 
     local procedure CopyPurchHeaderRecipientBankAccount(PurchHeader: Record "Purchase Header")
     var
-        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         RecipientBankAccount: Code[20];
     begin
-        RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        RecipientBankAccount := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
         if RecipientBankAccount <> '' then
             "Recipient Bank Account" := RecipientBankAccount;
     end;
