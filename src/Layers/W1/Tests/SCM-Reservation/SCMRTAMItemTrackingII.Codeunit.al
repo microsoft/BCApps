@@ -4570,9 +4570,11 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         AddLotNoToSalesLineReservationEntries(SalesLine, Item, LibraryUtility.GenerateGUID());
         UnbindSubscription(SCMRTAMItemTrackingII);
 
+        // [THEN] 20 action messages are issued, one for each of the 10 sales and 10 purchase surplus entries.
         // [THEN] Every action message issued during the change still exists: none is deleted and issued again.
         SCMRTAMItemTrackingII.GetIssuedActionMessageCounts(NoOfIssued, NoOfKept);
-        Assert.AreEqual(NoOfKept, NoOfIssued, StrSubstNo(ActionMessageIssuedOnceErr, NoOfIssued, NoOfKept));
+        Assert.AreEqual(20, NoOfIssued, StrSubstNo(ActionMessageIssuedOnceErr, NoOfIssued, NoOfKept));
+        Assert.AreEqual(NoOfIssued, NoOfKept, StrSubstNo(ActionMessageIssuedOnceErr, NoOfIssued, NoOfKept));
     end;
 
     [Test]
@@ -7048,7 +7050,7 @@ codeunit 137059 "SCM RTAM Item Tracking-II"
         ItemTrackingLines.OK().Invoke();
     end;
 
-    procedure GetIssuedActionMessageCounts(var NoOfIssued: Integer; var NoOfKept: Integer)
+    internal procedure GetIssuedActionMessageCounts(var NoOfIssued: Integer; var NoOfKept: Integer)
     var
         ActionMessageEntry: Record "Action Message Entry";
     begin
