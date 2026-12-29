@@ -131,7 +131,7 @@ codeunit 99000848 "Mfg. Supply What-If Plan. Eng."
         IsHandled := true;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnSetImpactUnitOfMeasureOnElseCase, '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnSetImpactUnitOfMeasureDescriptionOnElseCase, '', false, false)]
     local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
     var
         ProdOrderLine: Record "Prod. Order Line";

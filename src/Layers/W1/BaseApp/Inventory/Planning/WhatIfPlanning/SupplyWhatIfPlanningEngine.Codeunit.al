@@ -284,6 +284,7 @@ codeunit 5455 "Supply What-If Planning Engine"
 
         TempWhatIfImpact."Impacted Item No." := ImpactedItemNo;
         TempWhatIfImpact."Document Quantity (Base)" := ReservationEntry."Quantity (Base)";
+        TempWhatIfImpact.Description := ReservationEntry.Description;
         SetImpactUnitOfMeasureDescription(TempWhatIfImpact);
 
         TempWhatIfImpact.Insert();
@@ -318,7 +319,7 @@ codeunit 5455 "Supply What-If Planning Engine"
                     WhatIfImpact.Description := TransferLine.Description;
                 end;
             else
-                OnSetImpactUnitOfMeasureOnElseCase(WhatIfImpact);
+                OnSetImpactUnitOfMeasureDescriptionOnElseCase(WhatIfImpact);
         end;
     end;
 
@@ -396,7 +397,7 @@ codeunit 5455 "Supply What-If Planning Engine"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
+    local procedure OnSetImpactUnitOfMeasureDescriptionOnElseCase(var WhatIfImpact: Record "What-If Impact")
     begin
     end;
 
