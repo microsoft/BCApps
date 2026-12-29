@@ -1868,6 +1868,79 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
+    procedure TestImportConfigurationWithNullBooleanFlags()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        DefaultConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Configuration Import]
+        // [SCENARIO] Null Boolean flags retain the same defaults as omitted flags.
+        // [GIVEN] A configuration imported without any optional Boolean flags
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Default configuration');
+        DefaultConfiguration.GetBySystemId(ImportedConfigId);
+
+        // [WHEN] A configuration is imported with all optional Boolean flags set to null
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","enableDynamicToolMode":null,"discoverReadOnlyObjects":null,"allowProdChanges":null,"enableApiTools":null,"enableAlQueryTools":null,"enableAgents":null,"enablePageTools":null,"tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Null flags configuration');
+
+        // [THEN] Every flag matches the default from the configuration with omitted flags
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.AreEqual(DefaultConfiguration.EnableDynamicToolMode, MCPConfiguration.EnableDynamicToolMode, 'Dynamic Tool Mode default mismatch');
+        Assert.AreEqual(DefaultConfiguration.DiscoverReadOnlyObjects, MCPConfiguration.DiscoverReadOnlyObjects, 'Read-only discovery default mismatch');
+        Assert.AreEqual(DefaultConfiguration.AllowProdChanges, MCPConfiguration.AllowProdChanges, 'Production changes default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableApiTools, MCPConfiguration.EnableApiTools, 'API Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableAlQueryTools, MCPConfiguration.EnableAlQueryTools, 'Data Query Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableAgents, MCPConfiguration.EnableAgents, 'Agent Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnablePageTools, MCPConfiguration.EnablePageTools, 'Page Tools default mismatch');
+    end;
+
+    [Test]
+    procedure TestImportConfigurationWithMixedBooleanAndNullFlags()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        DefaultConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Configuration Import]
+        // [SCENARIO] Null flags retain defaults without changing explicit Boolean values.
+        // [GIVEN] Configuration JSON with true, false, and null Boolean flags
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","enableDynamicToolMode":true,"discoverReadOnlyObjects":false,"allowProdChanges":true,"enableApiTools":false,"enableAlQueryTools":null,"enableAgents":true,"enablePageTools":null,"tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+
+        // [WHEN] The configuration is imported
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Mixed flags configuration');
+
+        // [THEN] Explicit values are preserved and null flags retain the platform table defaults
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'Dynamic Tool Mode should remain enabled');
+        Assert.IsFalse(MCPConfiguration.DiscoverReadOnlyObjects, 'Read-only discovery should remain disabled');
+        Assert.IsTrue(MCPConfiguration.AllowProdChanges, 'Production changes should remain allowed');
+        Assert.IsFalse(MCPConfiguration.EnableApiTools, 'API Tools should remain disabled');
+        Assert.AreEqual(DefaultConfiguration.EnableAlQueryTools, MCPConfiguration.EnableAlQueryTools, 'Null Data Query Tools should retain the platform table default');
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'Agent Tools should remain enabled');
+        Assert.AreEqual(DefaultConfiguration.EnablePageTools, MCPConfiguration.EnablePageTools, 'Null Page Tools should retain the platform table default');
+    end;
+
+    [Test]
     procedure TestImportConfigurationWithoutPageTools()
     var
         MCPConfiguration: Record "MCP Configuration";
