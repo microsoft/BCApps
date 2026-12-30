@@ -6,7 +6,8 @@ permissionset 149951 "ITSubcMigration-Objs"
     Assignable = true;
     Caption = 'IT Subcontracting Migration - Objects';
     Access = Internal;
-    Permissions = codeunit "IT Subc. Migration" = X;
+    Permissions = codeunit "IT Subc. Migration" = X,
+                  codeunit "IT Subc. WIP Capture" = X;
 
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';

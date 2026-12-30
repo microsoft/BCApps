@@ -185,6 +185,7 @@ codeunit 5407 "Prod. Order Status Management"
     var
         ProdOrderLine: Record "Prod. Order Line";
     begin
+        OnBeforeProcessProdOrderForReopen(ProdOrder);
         ValidateProdOrderHeaderForReopen(ProdOrder);
         TransferReopenProdOrder(ProdOrder);
 
@@ -255,12 +256,16 @@ codeunit 5407 "Prod. Order Status Management"
     local procedure TransferReopenProdOrder(FromProdOrder: Record "Production Order")
     var
         ProductionOrder: Record "Production Order";
+        InsertWithSystemId: Boolean;
     begin
         ProductionOrder.Init();
         ProductionOrder := FromProdOrder;
         ProductionOrder.Status := ProductionOrder.Status::Released;
         ProductionOrder."Reopened" := true;
-        ProductionOrder.Insert();
+        OnBeforeReopenProdOrderInsert(FromProdOrder, ProductionOrder);
+        // Validate the prepared relationship after mutable preparation subscribers have run.
+        OnTransferReopenProdOrderOnBeforeInsert(FromProdOrder, ProductionOrder, InsertWithSystemId);
+        ProductionOrder.Insert(false, InsertWithSystemId);
 
         ToProdOrder := ProductionOrder;
 
@@ -534,6 +539,7 @@ codeunit 5407 "Prod. Order Status Management"
     procedure TransProdOrder(var FromProdOrder: Record "Production Order")
     var
         ToProdOrderLine: Record "Prod. Order Line";
+        InsertWithSystemId: Boolean;
     begin
         OnBeforeTransProdOrder(FromProdOrder, NewStatus);
 
@@ -565,7 +571,9 @@ codeunit 5407 "Prod. Order Status Management"
         end;
 
         OnTransProdOrderOnBeforeToProdOrderInsert(ToProdOrder, FromProdOrder, NewPostingDate);
-        ToProdOrder.Insert(true);
+        // Validate the prepared relationship after mutable preparation subscribers have run.
+        OnTransProdOrderOnBeforeInsert(FromProdOrder, ToProdOrder, InsertWithSystemId);
+        ToProdOrder.Insert(true, InsertWithSystemId);
         ToProdOrder."Starting Time" := FromProdOrder."Starting Time";
         ToProdOrder."Starting Date" := FromProdOrder."Starting Date";
         ToProdOrder."Ending Time" := FromProdOrder."Ending Time";
@@ -1000,6 +1008,106 @@ codeunit 5407 "Prod. Order Status Management"
             until ProdOrderLine.Next() = 0;
     end;
 
+    [CommitBehavior(CommitBehavior::Error)]
+    procedure CheckPlannedFlush(ProductionOrder: Record "Production Order"; Status: Enum "Production Order Status"; PostingDate: Date)
+    var
+        ProductionLine: Record "Prod. Order Line";
+        RoutingLine: Record "Prod. Order Routing Line";
+        TempJournalLine: Record "Item Journal Line" temporary;
+        ActualOutputQty: Decimal;
+        ActualOutputQtyBase: Decimal;
+        PutawayQty: Decimal;
+        OutputQty: Decimal;
+        OutputQtyBase: Decimal;
+        IsLastOperation: Boolean;
+    begin
+        if IsStatusSimulatedOrPlanned(Status) then
+            exit;
+        ProductionLine.SetRange(Status, ProductionOrder.Status);
+        ProductionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        if ProductionLine.FindSet() then
+            repeat
+                RoutingLine.Reset();
+                RoutingLine.SetCurrentKey("Prod. Order No.", Status, "Flushing Method");
+                RoutingLine.SetRange(Status, ProductionLine.Status);
+                RoutingLine.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");
+                RoutingLine.SetRange("Routing Reference No.", ProductionLine."Routing Reference No.");
+                RoutingLine.SetRange("Routing No.", ProductionLine."Routing No.");
+                if Status = Status::Released then
+                    RoutingLine.SetRange("Flushing Method", RoutingLine."Flushing Method"::Forward)
+                else begin
+                    RoutingLine.Ascending(false);
+                    RoutingLine.SetRange("Flushing Method", RoutingLine."Flushing Method"::Backward);
+                end;
+                if RoutingLine.Find('-') then begin
+                    GetFlushOutputQuantities(ProductionLine, RoutingLine, RoutingLine."Next Operation No." = '', ActualOutputQty, ActualOutputQtyBase,
+                        PutawayQty, OutputQty, OutputQtyBase);
+                    repeat
+                        IsLastOperation := RoutingLine."Next Operation No." = '';
+                        Clear(TempJournalLine);
+                        TempJournalLine."Entry Type" := TempJournalLine."Entry Type"::Output;
+                        TempJournalLine."Order Type" := TempJournalLine."Order Type"::Production;
+                        TempJournalLine."Order No." := ProductionLine."Prod. Order No.";
+                        TempJournalLine."Order Line No." := ProductionLine."Line No.";
+                        TempJournalLine."Item No." := ProductionLine."Item No.";
+                        TempJournalLine."Variant Code" := ProductionLine."Variant Code";
+                        TempJournalLine."Routing Reference No." := ProductionLine."Routing Reference No.";
+                        TempJournalLine."Routing No." := ProductionLine."Routing No.";
+                        TempJournalLine."Operation No." := RoutingLine."Operation No.";
+                        TempJournalLine.Type := RoutingLine.Type;
+                        TempJournalLine."No." := RoutingLine."No.";
+                        TempJournalLine."Work Center No." := RoutingLine."Work Center No.";
+                        TempJournalLine."Posting Date" := PostingDate;
+                        TempJournalLine."Qty. per Unit of Measure" := ProductionLine."Qty. per Unit of Measure";
+                        TempJournalLine."Unit of Measure Code" := ProductionLine."Unit of Measure Code";
+                        TempJournalLine."Location Code" := ProductionLine."Location Code";
+                        TempJournalLine."Bin Code" := ProductionLine."Bin Code";
+                        if RoutingLine."Concurrent Capacities" = 0 then
+                            RoutingLine."Concurrent Capacities" := 1;
+                        if not TempJournalLine.SubcontractingWorkCenterUsed() then begin
+                            GetFlushOutputValues(RoutingLine, OutputQtyBase,
+                                GetOutputQtyForProdOrderRoutingLine(ProductionLine, RoutingLine, IsLastOperation, OutputQty),
+                                PutawayQty, TempJournalLine."Setup Time", TempJournalLine."Run Time", TempJournalLine."Output Quantity");
+                            TempJournalLine."Output Quantity (Base)" := TempJournalLine."Output Quantity" * ProductionLine."Qty. per Unit of Measure";
+                        end;
+                        if ProductionOrder.Reopened then
+                            TempJournalLine."Setup Time" := GetRemainingSetupTime(TempJournalLine."Setup Time", RoutingLine);
+                        // Zero default work is not proof of safety: an actual callback can add output.
+                        OnCheckPlannedFlushOnAfterCalculateOutput(ProductionOrder, ProductionLine, RoutingLine, TempJournalLine);
+                        if (RoutingLine."Flushing Method" = RoutingLine."Flushing Method"::Backward) and
+                           IsLastOperation
+                        then begin
+                            OutputQty += ActualOutputQty;
+                            OutputQtyBase += ActualOutputQtyBase;
+                            PutawayQty := 0;
+                        end;
+                    until RoutingLine.Next() = 0;
+                end;
+            until ProductionLine.Next() = 0;
+    end;
+
+    local procedure GetFlushOutputQuantities(ProductionLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; IsLastOperation: Boolean; var ActualOutputQty: Decimal; var ActualOutputQtyBase: Decimal; var PutawayQty: Decimal; var OutputQty: Decimal; var OutputQtyBase: Decimal)
+    begin
+        Clear(ActualOutputQty);
+        Clear(ActualOutputQtyBase);
+        Clear(PutawayQty);
+        Clear(OutputQty);
+        Clear(OutputQtyBase);
+        if RoutingLine."Flushing Method" = RoutingLine."Flushing Method"::Backward then begin
+            ActualOutputQtyBase := MfgCostCalcMgt.CalcActOperOutputAndScrap(ProductionLine, RoutingLine);
+            ActualOutputQty := ActualOutputQtyBase / ProductionLine."Qty. per Unit of Measure";
+            PutawayQty := MfgCostCalcMgt.CalcActualOutputQtyWithNoCapacity(ProductionLine, RoutingLine);
+        end;
+        if (RoutingLine."Flushing Method" = RoutingLine."Flushing Method"::Forward) or IsLastOperation then begin
+            OutputQty := ProductionLine."Remaining Quantity";
+            OutputQtyBase := ProductionLine."Remaining Qty. (Base)";
+        end else begin
+            OutputQty := ActualOutputQty;
+            OutputQtyBase := ActualOutputQtyBase;
+            PutawayQty := 0;
+        end;
+    end;
+
     procedure FlushProdOrder(ProdOrder: Record "Production Order"; NewStatus: Enum "Production Order Status"; PostingDate: Date)
     var
         Item: Record Item;
@@ -1147,25 +1255,10 @@ codeunit 5407 "Prod. Order Status Management"
             exit;
 
         if ProdOrderRtngLine.Find('-') then begin
-            // First found operation
             IsLastOperation := ProdOrderRtngLine."Next Operation No." = '';
             OnFlushProdOrderOnAfterFindProdOrderRtngLine(ProdOrderRtngLine, IsLastOperation);
-            if ProdOrderRtngLine."Flushing Method" = ProdOrderRtngLine."Flushing Method"::Backward then begin
-                ActualOutputAndScrapQtyBase :=
-                  MfgCostCalcMgt.CalcActOperOutputAndScrap(ProdOrderLine, ProdOrderRtngLine);
-                ActualOutputAndScrapQty := ActualOutputAndScrapQtyBase / ProdOrderLine."Qty. per Unit of Measure";
-                PutawayQtyBaseToCalc := MfgCostCalcMgt.CalcActualOutputQtyWithNoCapacity(ProdOrderLine, ProdOrderRtngLine);
-            end;
-
-            if (ProdOrderRtngLine."Flushing Method" = ProdOrderRtngLine."Flushing Method"::Forward) or IsLastOperation then begin
-                OutputQty := ProdOrderLine."Remaining Quantity";
-                OutputQtyBase := ProdOrderLine."Remaining Qty. (Base)";
-            end else
-                if not IsLastOperation then begin // Not Last Operation
-                    OutputQty := ActualOutputAndScrapQty;
-                    OutputQtyBase := ActualOutputAndScrapQtyBase;
-                    PutawayQtyBaseToCalc := 0;
-                end;
+            GetFlushOutputQuantities(ProdOrderLine, ProdOrderRtngLine, IsLastOperation, ActualOutputAndScrapQty,
+                ActualOutputAndScrapQtyBase, PutawayQtyBaseToCalc, OutputQty, OutputQtyBase);
             OnFlushProdOrderProcessProdOrderRtngLineOnAfterCalcOutputQty(ProdOrderLine, ProdOrderRtngLine, OutputQty, OutputQtyBase);
 
             repeat
@@ -1185,6 +1278,7 @@ codeunit 5407 "Prod. Order Status Management"
                 ItemJnlLine."Concurrent Capacity" := ProdOrderRtngLine."Concurrent Capacities";
                 ItemJnlLine."Source Code" := SourceCodeSetup.Flushing;
                 if not (ItemJnlLine.TimeIsEmpty() and (ItemJnlLine."Output Quantity" = 0)) then begin
+                    OnFlushProdOrderProcessProdOrderRtngLineOnBeforePostOutput(ProdOrder, ProdOrderLine, ProdOrderRtngLine, ItemJnlLine);
                     DimMgt.UpdateGlobalDimFromDimSetID(
                       ItemJnlLine."Dimension Set ID", ItemJnlLine."Shortcut Dimension 1 Code", ItemJnlLine."Shortcut Dimension 2 Code");
                     OnAfterUpdateGlobalDim(ItemJnlLine, ProdOrderRtngLine, ProdOrderLine);
@@ -1509,33 +1603,49 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     procedure SetTimeAndQuantityOmItemJnlLine(var ItemJnlLine: Record "Item Journal Line"; ProdOrderRtngLine: Record "Prod. Order Routing Line"; OutputQtyBase: Decimal; OutputQty: Decimal; PutawayQtyBaseToCalc: Decimal)
+    var
+        SetupTime: Decimal;
+        RunTime: Decimal;
+        OutputQuantity: Decimal;
     begin
         if ItemJnlLine.SubcontractingWorkCenterUsed() then begin
             ItemJnlLine.Validate("Output Quantity", 0);
             ItemJnlLine.Validate("Run Time", 0);
             ItemJnlLine.Validate("Setup Time", 0)
         end else begin
-            ItemJnlLine.Validate(
-              "Setup Time",
-              Round(
-                ProdOrderRtngLine."Setup Time" *
-                ProdOrderRtngLine."Concurrent Capacities" *
-                CalendarMgt.QtyperTimeUnitofMeasure(
-                  ProdOrderRtngLine."Work Center No.",
-                  ProdOrderRtngLine."Setup Time Unit of Meas. Code"),
-                UOMMgt.TimeRndPrecision()));
-            ItemJnlLine.Validate(
-              "Run Time",
-              MfgCostCalcMgt.CalculateCostTime(
-                OutputQtyBase + PutawayQtyBaseToCalc,
-                ProdOrderRtngLine."Setup Time", ProdOrderRtngLine."Setup Time Unit of Meas. Code",
-                ProdOrderRtngLine."Run Time", ProdOrderRtngLine."Run Time Unit of Meas. Code",
-                ProdOrderRtngLine."Lot Size",
-                ProdOrderRtngLine."Scrap Factor % (Accumulated)", ProdOrderRtngLine."Fixed Scrap Qty. (Accum.)",
-                ProdOrderRtngLine."Work Center No.", Enum::"Unit Cost Calculation Type"::Time, false, 0));
-            ItemJnlLine.Validate("Output Quantity", OutputQty);
+            GetFlushOutputValues(ProdOrderRtngLine, OutputQtyBase, OutputQty, PutawayQtyBaseToCalc,
+                SetupTime, RunTime, OutputQuantity);
+            ItemJnlLine.Validate("Setup Time", SetupTime);
+            ItemJnlLine.Validate("Run Time", RunTime);
+            ItemJnlLine.Validate("Output Quantity", OutputQuantity);
             OnAfterSetTimeAndQuantityOmItemJnlLine(ItemJnlLine, ProdOrderRtngLine, OutputQtyBase, OutputQty);
         end;
+    end;
+
+    local procedure GetFlushOutputValues(RoutingLine: Record "Prod. Order Routing Line"; OutputQtyBase: Decimal; OutputQty: Decimal; PutawayQty: Decimal; var SetupTime: Decimal; var RunTime: Decimal; var OutputQuantity: Decimal)
+    begin
+        Clear(SetupTime);
+        Clear(RunTime);
+        Clear(OutputQuantity);
+        SetupTime := Round(RoutingLine."Setup Time" * RoutingLine."Concurrent Capacities" *
+            CalendarMgt.QtyperTimeUnitofMeasure(RoutingLine."Work Center No.", RoutingLine."Setup Time Unit of Meas. Code"),
+            UOMMgt.TimeRndPrecision());
+        RunTime := MfgCostCalcMgt.CalculateCostTime(OutputQtyBase + PutawayQty,
+            RoutingLine."Setup Time", RoutingLine."Setup Time Unit of Meas. Code",
+            RoutingLine."Run Time", RoutingLine."Run Time Unit of Meas. Code", RoutingLine."Lot Size",
+            RoutingLine."Scrap Factor % (Accumulated)", RoutingLine."Fixed Scrap Qty. (Accum.)",
+            RoutingLine."Work Center No.", Enum::"Unit Cost Calculation Type"::Time, false, 0);
+        OutputQuantity := OutputQty;
+    end;
+
+    local procedure GetRemainingSetupTime(SetupTime: Decimal; RoutingLine: Record "Prod. Order Routing Line"): Decimal
+    begin
+        if SetupTime = 0 then
+            exit(0);
+        RoutingLine.CalcFields("Posted Setup Time");
+        if SetupTime < RoutingLine."Posted Setup Time" then
+            exit(0);
+        exit(SetupTime - RoutingLine."Posted Setup Time");
     end;
 
     local procedure ExcludePostedSetupTimeForReopenedProdOrder(var ItemJnlLine: Record "Item Journal Line"; ProdOrderRtngLine: Record "Prod. Order Routing Line")
@@ -1545,10 +1655,7 @@ codeunit 5407 "Prod. Order Status Management"
         if ItemJnlLine."Setup Time" = 0 then
             exit;
 
-        ProdOrderRtngLine.CalcFields("Posted Setup Time");
-        RemainingSetupTime := ItemJnlLine."Setup Time" - ProdOrderRtngLine."Posted Setup Time";
-        if RemainingSetupTime < 0 then
-            RemainingSetupTime := 0;
+        RemainingSetupTime := GetRemainingSetupTime(ItemJnlLine."Setup Time", ProdOrderRtngLine);
         if RemainingSetupTime <> ItemJnlLine."Setup Time" then
             ItemJnlLine.Validate("Setup Time", RemainingSetupTime);
     end;
@@ -1779,6 +1886,26 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnBeforeProcessProdOrderForReopen(ProductionOrder: Record "Production Order")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeReopenProdOrderInsert(FromProductionOrder: Record "Production Order"; var ToProductionOrder: Record "Production Order")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCheckPlannedFlushOnAfterCalculateOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnFlushProdOrderProcessProdOrderRtngLineOnBeforePostOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnBeforeChangeStatusOnProdOrder(var ProductionOrder: Record "Production Order"; NewStatus: Option Quote,Planned,"Firm Planned",Released,Finished; var IsHandled: Boolean; NewPostingDate: Date; NewUpdateUnitCost: Boolean)
     begin
     end;
@@ -1980,6 +2107,16 @@ codeunit 5407 "Prod. Order Status Management"
 
     [IntegrationEvent(false, false)]
     local procedure OnTransProdOrderOnBeforeToProdOrderInsert(var ToProdOrder: Record "Production Order"; FromProdOrder: Record "Production Order"; NewPostingDate: Date)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnTransProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnTransferReopenProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     begin
     end;
 

@@ -633,6 +633,7 @@ codeunit 99000836 "Transfer Line-Reserve"
         ItemTrackingLines: Page "Item Tracking Lines";
         AvalabilityDate: Date;
     begin
+        OnBeforeCallItemTracking(TransferLine);
         InitFromTransLine(TrackingSpecification, TransferLine, AvalabilityDate, Direction);
         if DirectTransfer then
             ItemTrackingLines.SetDirectTransfer(true);
@@ -649,6 +650,7 @@ codeunit 99000836 "Transfer Line-Reserve"
         ItemTrackingLines: Page "Item Tracking Lines";
         AvailabilityDate: Date;
     begin
+        OnBeforeCallItemTracking(TransferLine);
         InitFromTransLine(TrackingSpecification, TransferLine, AvailabilityDate, Direction);
         if SecondSourceQuantityArray[1] = Database::"Warehouse Shipment Line" then
             TrackingSpecification."Bin Code" := '';
@@ -1067,6 +1069,11 @@ codeunit 99000836 "Transfer Line-Reserve"
 
     [IntegrationEvent(false, false)]
     local procedure OnVerifyChangeOnBeforeHasError(NewTransLine: Record "Transfer Line"; OldTransLine: Record "Transfer Line"; var HasErrorInbnd: Boolean; var HasErrorOutbnd: Boolean; var ShowErrorInbnd: Boolean; var ShowErrorOutbnd: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCallItemTracking(var TransferLine: Record "Transfer Line")
     begin
     end;
 
