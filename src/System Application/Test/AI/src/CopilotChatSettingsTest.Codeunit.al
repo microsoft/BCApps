@@ -143,6 +143,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         DeleteRecords: Enum "Copilot Del. Rec. Behavior";
     begin
         // [SCENARIO] An administrator can change the settings for the environment and for a user outside online when Copilot is active.
+        // [GIVEN] Copilot is active in an environment outside online, and no settings are stored.
         Initialize();
 
         // [WHEN] The administrator turns off Edit for the environment and adds settings for a user with Business skills turned off.
@@ -172,9 +173,13 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotAICapabilities: TestPage "Copilot AI Capabilities";
     begin
         // [SCENARIO] An administrator can find the settings action outside online.
+        // [GIVEN] Copilot is active in an environment outside online.
         Initialize();
 
+        // [WHEN] The administrator opens the Copilot & AI capabilities page.
         CopilotAICapabilities.OpenView();
+
+        // [THEN] The Microsoft Copilot settings action is visible.
         LibraryAssert.IsTrue(CopilotAICapabilities.CopilotChatSettings.Visible(), 'The settings action should be visible outside online');
         CopilotAICapabilities.Close();
     end;

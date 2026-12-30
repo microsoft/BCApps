@@ -170,6 +170,7 @@ page 7791 "Copilot Chat User Settings"
             exit;
 
         if not EligibleLicenses.Get(Rec."User Security ID", HasEligibleBusinessCentralLicense) then begin
+            User.SetLoadFields("License Type");
             if User.Get(Rec."User Security ID") then
                 HasEligibleBusinessCentralLicense := CopilotChatUserAccess.HasEligibleBusinessCentralLicense(User);
             EligibleLicenses.Add(Rec."User Security ID", HasEligibleBusinessCentralLicense);
