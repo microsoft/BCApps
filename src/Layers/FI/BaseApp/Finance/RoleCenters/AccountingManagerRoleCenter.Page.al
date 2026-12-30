@@ -199,14 +199,21 @@ page 9001 "Accounting Manager Role Center"
                 RunObject = Report "Balance Comp. - Prev. Year";
                 ToolTip = 'View a report that shows your company''s assets, liabilities, and equity compared to the previous year.';
             }
+#if not CLEAN30
+#pragma warning disable AL0432
             action("G/L &Register FI")
             {
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
+                ObsoleteReason = 'Moved to FI Core app.';
                 ApplicationArea = Basic, Suite;
                 Caption = 'G/L &Register FI';
                 Image = GLRegisters;
                 RunObject = Report "G/L Register FI";
                 ToolTip = 'View posted general ledger entries sorted and divided by each register. You can use filters to define the fields to include in the report.';
             }
+#pragma warning restore AL0432
+#endif
             action("&Detail Trial Balance")
             {
                 ApplicationArea = Basic, Suite;

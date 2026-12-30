@@ -982,6 +982,7 @@ page 490 "Acc. Schedule Overview"
                         AccSched.SetColumnLayoutName(TempFinancialReport."Financial Report Column Group");
                     if TempFinancialReport.DimPerspective <> '' then
                         AccSched.SetDimPerspectiveName(TempFinancialReport.DimPerspective);
+                    AccSched.SetUseAmtsInAddCurr(TempFinancialReport.UseAmountsInAddCurrency);
                     DateFilter2 := Rec.GetFilter("Date Filter");
                     GLBudgetFilter2 := Rec.GetFilter("G/L Budget Filter");
                     CostBudgetFilter2 := Rec.GetFilter("Cost Budget Filter");
@@ -1649,6 +1650,7 @@ page 490 "Acc. Schedule Overview"
                 Clear(AnalysisView);
                 AnalysisView."Dimension 1 Code" := GLSetup."Global Dimension 1 Code";
                 AnalysisView."Dimension 2 Code" := GLSetup."Global Dimension 2 Code";
+                OnLoadPageStateOnAfterAssignDefaultAnalysisViewDimensions(AnalysisView, GLSetup);
             end;
             RowDefinitionBlocked := AccSchedName."Status Blocked";
         end;
@@ -2055,30 +2057,14 @@ page 490 "Acc. Schedule Overview"
 
     protected procedure UpdateColumnCaptions()
     var
-#if not CLEAN27
-        ColumnCaptions80: array[15] of Text[80];
-#endif
         ColumnNo: Integer;
         i: Integer;
         IsHandled: Boolean;
     begin
-#if not CLEAN27
-#pragma warning disable AL0432
-        for i := 1 to ArrayLen(ColumnCaptions) do
-            ColumnCaptions80[i] := CopyStr(ColumnCaptions[i], 1, MaxStrLen(ColumnCaptions80[i]));
-        OnBeforeUpdateColumnCaptions(ColumnCaptions80, ColumnOffset, TempColumnLayout, NoOfColumns, IsHandled);
-        if IsHandled then begin
-            for i := 1 to ArrayLen(ColumnCaptions80) do
-                ColumnCaptions[i] := ColumnCaptions80[i];
-            exit;
-        end;
-#pragma warning restore AL0432
-#else
         IsHandled := false;
         OnBeforeUpdateColumnCaptions(ColumnCaptions, ColumnOffset, TempColumnLayout, NoOfColumns, IsHandled);
         if IsHandled then
             exit;
-#endif
 
         Clear(ColumnCaptions);
         if TempColumnLayout.FindSet() then
@@ -2566,12 +2552,7 @@ page 490 "Acc. Schedule Overview"
     /// <param name="NoOfColumns">Number of columns to process for caption update</param>
     /// <param name="IsHandled">Set to true to skip standard caption update processing</param>
     [IntegrationEvent(false, false)]
-#if not CLEAN27
-    [Obsolete('The ColumnCaptions parameter will be changed to array[15] of Text in a future release.', '27.0')]
-    local procedure OnBeforeUpdateColumnCaptions(var ColumnCaptions: array[15] of Text[80]; ColumnOffset: Integer; var TempColumnLayout: Record "Column Layout" temporary; NoOfColumns: Integer; var IsHandled: Boolean)
-#else
     local procedure OnBeforeUpdateColumnCaptions(var ColumnCaptions: array[15] of Text; ColumnOffset: Integer; var TempColumnLayout: Record "Column Layout" temporary; NoOfColumns: Integer; var IsHandled: Boolean)
-#endif
     begin
     end;
 
@@ -2628,6 +2609,17 @@ page 490 "Acc. Schedule Overview"
     /// <param name="IsHandled">Set to true to skip standard column copying processing</param>
     [IntegrationEvent(false, false)]
     local procedure OnLoadPageStateOnBeforeCopyColumnsToTemp(CurrentColumnName: Code[10]; var TempColumnLayout: Record "Column Layout" temporary; var CurrentSchedName: Code[10]; var AccScheduleLine: Record "Acc. Schedule Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Integration event raised after assigning the default dimensions to the analysis view during page state loading.
+    /// Enables assigning additional dimensions when no analysis view is selected.
+    /// </summary>
+    /// <param name="AnalysisView">Analysis view record containing the default dimensions</param>
+    /// <param name="GeneralLedgerSetup">General ledger setup record providing dimension context</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnLoadPageStateOnAfterAssignDefaultAnalysisViewDimensions(var AnalysisView: Record "Analysis View"; GeneralLedgerSetup: Record "General Ledger Setup")
     begin
     end;
 }

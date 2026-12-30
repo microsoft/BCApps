@@ -246,6 +246,10 @@ codeunit 1100 "Cost Account Mgt"
 
         if not ShouldNotUpdate then
             ShouldNotUpdate :=
+                CostAccSetup."Align G/L Account" = CostAccSetup."Align G/L Account"::"No Alignment";
+
+        if not ShouldNotUpdate then
+            ShouldNotUpdate :=
                 (CostType.Get(GLAcc."No.") and (GLAcc."Cost Type No." = '')) or
                 (not CheckAlignment(GLAcc, CallingTrigger));
 
@@ -867,7 +871,7 @@ codeunit 1100 "Cost Account Mgt"
         OnAfterCopyDimValueToCostObject(DimValue, CostObject);
     end;
 
-    procedure InsertCostBudgetRegister(CostBudgetEntryNo: Integer; CostBudgetName: Code[10]; CostBudgetAmount: Decimal): Integer
+    procedure InsertCostBudgetRegister(CostBudgetEntryNo: BigInteger; CostBudgetName: Code[10]; CostBudgetAmount: Decimal): BigInteger
     var
         CostBudgetReg: Record "Cost Budget Register";
     begin
@@ -890,7 +894,7 @@ codeunit 1100 "Cost Account Mgt"
         exit(CostBudgetReg."No.");
     end;
 
-    procedure UpdateCostBudgetRegister(CostBudgetRegNo: Integer; CostBudgetEntryNo: Integer; CostBudgetAmount: Decimal)
+    procedure UpdateCostBudgetRegister(CostBudgetRegNo: BigInteger; CostBudgetEntryNo: BigInteger; CostBudgetAmount: Decimal)
     var
         CostBudgetReg: Record "Cost Budget Register";
         CostBudgetEntry: Record "Cost Budget Entry";

@@ -2,552 +2,662 @@
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgBackwardProduction"
+    "method": "AvgBackwardProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgBackwardRndCostFullPurchase"
+    "method": "AvgBackwardRndCostFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdAutoOutputAndInvoice"
+    "method": "AvgFwdAutoOutputAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdAutoOutputInvoiceProd"
+    "method": "AvgFwdAutoOutputInvoiceProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdAutoProduction"
+    "method": "AvgFwdAutoProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdAutoProductionAndInvoice"
+    "method": "AvgFwdAutoProductionAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdAutoUseNewComponentProd"
+    "method": "AvgFwdAutoUseNewComponentProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgFwdInvoiceAndProduction"
+    "method": "AvgFwdInvoiceAndProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoDiffConsmpOutputProd"
+    "method": "AvgManAutoDiffConsmpOutputProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoFxdCostAddlCurrFull"
+    "method": "AvgManAutoFxdCostAddlCurrFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoFxdCostAddlCurrPart"
+    "method": "AvgManAutoFxdCostAddlCurrPart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoFxdCostFullPurchase"
+    "method": "AvgManAutoFxdCostFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoFxdCostPartPurchase"
+    "method": "AvgManAutoFxdCostPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoLessOutputProduction"
+    "method": "AvgManAutoLessOutputProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoProductionNoAdj"
+    "method": "AvgManAutoProductionNoAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoRndCostAddlCurrFull"
+    "method": "AvgManAutoRndCostAddlCurrFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoRndCostAddlCurrPart"
+    "method": "AvgManAutoRndCostAddlCurrPart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoRndCostFullPurchase"
+    "method": "AvgManAutoRndCostFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoRndCostPartPurchase"
+    "method": "AvgManAutoRndCostPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManAutoUseNewRoutingProd"
+    "method": "AvgManAutoUseNewRoutingProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManConsumption"
+    "method": "AvgManConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManConsumptionAndOutput"
+    "method": "AvgManConsumptionAndOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManCostRndOutputInvoiceProd"
+    "method": "AvgManCostRndOutputInvoiceProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManFxdCostAddlCurrFull"
+    "method": "AvgManFxdCostAddlCurrFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManFxdCostAddlCurrPart"
+    "method": "AvgManFxdCostAddlCurrPart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManFxdCostFullPurchase"
+    "method": "AvgManFxdCostFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManFxdCostOutputInvoiceProd"
+    "method": "AvgManFxdCostOutputInvoiceProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManFxdCostPartPurchase"
+    "method": "AvgManFxdCostPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManLessProdAndInvoice"
+    "method": "AvgManLessProdAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManLessProdInvoiceNoAdj"
+    "method": "AvgManLessProdInvoiceNoAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManOutputAndInvoice"
+    "method": "AvgManOutputAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManProduction"
+    "method": "AvgManProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManProductionAndInvoice"
+    "method": "AvgManProductionAndInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManProductionInvoiceNoAdj"
+    "method": "AvgManProductionInvoiceNoAdj",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManRndCostAddlCurrFull"
+    "method": "AvgManRndCostAddlCurrFull",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManRndCostAddlCurrPart"
+    "method": "AvgManRndCostAddlCurrPart",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManRndCostFullPurchase"
+    "method": "AvgManRndCostFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "AvgManRndCostPartPurchase"
+    "method": "AvgManRndCostPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "CheckRoundedMaterialCostAfterAdjustCostItemEntries"
+    "method": "CheckRoundedMaterialCostAfterAdjustCostItemEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "ComplexProdOrderTopItemLastDirectCostUpdate"
+    "method": "ComplexProdOrderTopItemLastDirectCostUpdate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "LastDirectCostAutomaticallyUpdatedWhenAvgCompRevldAndNoAccountingPeriods"
+    "method": "LastDirectCostAutomaticallyUpdatedWhenAvgCompRevldAndNoAccountingPeriods",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "LastDirectCostUpdatedOnOutputInvoiceWhenCompRevldAfterCostAdjmt"
+    "method": "LastDirectCostUpdatedOnOutputInvoiceWhenCompRevldAfterCostAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "LastDirectCostUpdatedOnOutputInvoiceWhenCompRevldBeforeCostAdjmt"
+    "method": "LastDirectCostUpdatedOnOutputInvoiceWhenCompRevldBeforeCostAdjmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardBackwardProduction"
+    "method": "StandardBackwardProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardFwdAutoInvoiceProd"
+    "method": "StandardFwdAutoInvoiceProd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardManAutoFullPurchase"
+    "method": "StandardManAutoFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardManAutoPartPurchase"
+    "method": "StandardManAutoPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardManFullPurchase"
+    "method": "StandardManFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardManPartPurchase"
+    "method": "StandardManPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StandardManProduction"
+    "method": "StandardManProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdFwdAutoAddlCurrNewComponent"
+    "method": "StdFwdAutoAddlCurrNewComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdFwdAutoAddlCurrProduction"
+    "method": "StdFwdAutoAddlCurrProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAddlCurrFullPurchase"
+    "method": "StdManAddlCurrFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAddlCurrPartPurchase"
+    "method": "StdManAddlCurrPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrDiffConsmp"
+    "method": "StdManAutoAddlCurrDiffConsmp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrDiffOutput"
+    "method": "StdManAutoAddlCurrDiffOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrFullPurchase"
+    "method": "StdManAutoAddlCurrFullPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrNewRouting"
+    "method": "StdManAutoAddlCurrNewRouting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrPartPurchase"
+    "method": "StdManAutoAddlCurrPartPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137003,
     "codeunitName": "SCM WIP Costing Production-I",
-    "method": "StdManAutoAddlCurrProduction"
+    "method": "StdManAutoAddlCurrProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AdjustCostItemProducedAndConsumedInDifferentProdOrderLines"
+    "method": "AdjustCostItemProducedAndConsumedInDifferentProdOrderLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AdjustCostProdOrderWithOutputPrecedingConsumptionForSameItem"
+    "method": "AdjustCostProdOrderWithOutputPrecedingConsumptionForSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgForwardAddCurr"
+    "method": "AvgForwardAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgForwardProdOrderCompAddCurr"
+    "method": "AvgForwardProdOrderCompAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgManCapCostDiffAddCurr"
+    "method": "AvgManCapCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgManualRoutingDiffAddCurr"
+    "method": "AvgManualRoutingDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgSubconBackward"
+    "method": "AvgSubconBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgSubconBackwardAddCurr"
+    "method": "AvgSubconBackwardAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgSubconManCostDiff"
+    "method": "AvgSubconManCostDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "AvgSubconManCostDiffAddCurr"
+    "method": "AvgSubconManCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOForward"
+    "method": "FIFOForward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOForwardAddCurr"
+    "method": "FIFOForwardAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOForwardNewComponentAddCurr"
+    "method": "FIFOForwardNewComponentAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOForwardProductionComponent"
+    "method": "FIFOForwardProductionComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOManCapConsCostDiffAddCurr"
+    "method": "FIFOManCapConsCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOManCapCostDiff"
+    "method": "FIFOManCapCostDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOManCapCostDiffAddCurr"
+    "method": "FIFOManCapCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOSubconBackCostDiffAddCurr"
+    "method": "FIFOSubconBackCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOSubconBackward"
+    "method": "FIFOSubconBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOSubconBackwardAddCurr"
+    "method": "FIFOSubconBackwardAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOSubconManCostDiff"
+    "method": "FIFOSubconManCostDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "FIFOSubconManCostDiffAddCurr"
+    "method": "FIFOSubconManCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "PostConsumptionAfterOutputLaterOutputNotAffected"
+    "method": "PostConsumptionAfterOutputLaterOutputNotAffected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "PostConusmptionAfterOutputUpdatesValuationDate"
+    "method": "PostConusmptionAfterOutputUpdatesValuationDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "PostOutputEarlierThanConsumptionValuationDateUpdated"
+    "method": "PostOutputEarlierThanConsumptionValuationDateUpdated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StandardCostItemRoundingCost"
+    "method": "StandardCostItemRoundingCost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdForwardProdOrderComp"
+    "method": "StdForwardProdOrderComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdManualCostDiff"
+    "method": "StdManualCostDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdSubconBackward"
+    "method": "StdSubconBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdSubconBackwardAddCurr"
+    "method": "StdSubconBackwardAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdSubconMan"
+    "method": "StdSubconMan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdSubconManCostDiff"
+    "method": "StdSubconManCostDiff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137004,
     "codeunitName": "SCM WIP Costing Production-II",
-    "method": "StdSubconManCostDiffAddCurr"
+    "method": "StdSubconManCostDiffAddCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "BOMFixedQtyPostRelProdOrderWithBackFlushing"
+    "method": "BOMFixedQtyPostRelProdOrderWithBackFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "FamilyProductionJnlWithPosting"
+    "method": "FamilyProductionJnlWithPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "ItemProdJnlDimensionsPosting"
+    "method": "ItemProdJnlDimensionsPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "ItemProdJnlNoRoutingPosting"
+    "method": "ItemProdJnlNoRoutingPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "ItemProductionJnlWithPosting"
+    "method": "ItemProductionJnlWithPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "SalesProductionJnlNoPosting"
+    "method": "SalesProductionJnlNoPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "SalesProductionJnlWithPosting"
+    "method": "SalesProductionJnlWithPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "codeunitName": "SCM Production Journal",
-    "method": "TestReserveFromInventoryActionProdOrderComponent"
+    "method": "TestReserveFromInventoryActionProdOrderComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "AttentionMessageWhenPlanningMinimalSupplyForMissingLocation"
+    "method": "AttentionMessageWhenPlanningMinimalSupplyForMissingLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "AttentionMessageWhenPlanningMinimalSupplyForMissingSKU"
+    "method": "AttentionMessageWhenPlanningMinimalSupplyForMissingSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "AvailableToPromiseEarliestShipmentDate"
+    "method": "AvailableToPromiseEarliestShipmentDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B29178_OrderComponentWithDim"
+    "method": "B29178_OrderComponentWithDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B29289_ReplanProductionOrderWithVariant"
+    "method": "B29289_ReplanProductionOrderWithVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B30656_TransferOrderWithTracking"
+    "method": "B30656_TransferOrderWithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B32771_CapableToPromiseOnSalesOrder"
+    "method": "B32771_CapableToPromiseOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B42752_CalcPlanForChildItem"
+    "method": "B42752_CalcPlanForChildItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B42752_CalcPlanForParentItem"
+    "method": "B42752_CalcPlanForParentItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -562,32 +672,38 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B45291_CalcCarryOutActionMsgPlan"
+    "method": "B45291_CalcCarryOutActionMsgPlan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B45291_CalcPlanForMultipleItems"
+    "method": "B45291_CalcPlanForMultipleItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B7419_RefreshPlanningLine"
+    "method": "B7419_RefreshPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "B7615_ChangeFlushingMethodOnProdComponent"
+    "method": "B7615_ChangeFlushingMethodOnProdComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "BOMComponentCommentsAreCopiedToProdOrderComponentOnCarryOutMessage"
+    "method": "BOMComponentCommentsAreCopiedToProdOrderComponentOnCarryOutMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "BOMVersionBasedOnProductionOrderDueDate"
+    "method": "BOMVersionBasedOnProductionOrderDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -612,27 +728,32 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "CalculateSubContractsShouldSkipThoseItemsIfProductionBlockedIsOutputOnItem"
+    "method": "CalculateSubContractsShouldSkipThoseItemsIfProductionBlockedIsOutputOnItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "CalculateSubContractsShouldSkipThoseItemsIfProductionBlockedIsOutputOnItemVariant"
+    "method": "CalculateSubContractsShouldSkipThoseItemsIfProductionBlockedIsOutputOnItemVariant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "CapableToPromiseWhenQueueTimeUOMAsDay"
+    "method": "CapableToPromiseWhenQueueTimeUOMAsDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "CapableToPromiseWithReservedProductionOrder"
+    "method": "CapableToPromiseWithReservedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "ChangeProductionOrderStatusUtilizeSelectFunctionality"
+    "method": "ChangeProductionOrderStatusUtilizeSelectFunctionality",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -642,17 +763,20 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "ComponentWithNegativeAndZeroQuantityPerInPlannedProdOrder"
+    "method": "ComponentWithNegativeAndZeroQuantityPerInPlannedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "ConsumptionJournalWithProductionOrderStatusFinished"
+    "method": "ConsumptionJournalWithProductionOrderStatusFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "DateConflictWhenOrderToOrderLink"
+    "method": "DateConflictWhenOrderToOrderLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -662,47 +786,56 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "DueDateRespectedForProductionOrderToOrderLink"
+    "method": "DueDateRespectedForProductionOrderToOrderLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "DueDatesEqualForProductionOrderToOrderLink"
+    "method": "DueDatesEqualForProductionOrderToOrderLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "EarliestShipmentDateAfterPurchaseOrderReleased"
+    "method": "EarliestShipmentDateAfterPurchaseOrderReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "FirmPlannedProdOrderFromSalesOrderUsesLocationSKURouting"
+    "method": "FirmPlannedProdOrderFromSalesOrderUsesLocationSKURouting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "OrderDateIsCalculatedCorrectlyIfLeadTimeCalculationIsGreaterThanOneYearForItemOnCalcPlanFromReqWorksheet"
+    "method": "OrderDateIsCalculatedCorrectlyIfLeadTimeCalculationIsGreaterThanOneYearForItemOnCalcPlanFromReqWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "OutputJournalForReleasedProdOrderFlushingBackward"
+    "method": "OutputJournalForReleasedProdOrderFlushingBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "PlanningComponentWithZeroQuantityPer"
+    "method": "PlanningComponentWithZeroQuantityPer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "PostingOutputJournalDifferentBOM"
+    "method": "PostingOutputJournalDifferentBOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "RoutingVersionIsBasedOnTheDueDateField"
+    "method": "RoutingVersionIsBasedOnTheDueDateField",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -712,12 +845,14 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "UTProductionBOMVersionNoSeries"
+    "method": "UTProductionBOMVersionNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "UTRoutingVersionNoSeries"
+    "method": "UTRoutingVersionNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -742,7 +877,8 @@
   {
     "codeunitId": 137063,
     "codeunitName": "SCM Manufacturing 7.0",
-    "method": "VerifyQtyOnConsumptionLedgerEntryForComponentWithDifferentUoM"
+    "method": "VerifyQtyOnConsumptionLedgerEntryForComponentWithDifferentUoM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137063,
@@ -752,1891 +888,2269 @@
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "AssignItemTrackingToNegativeConsumption"
+    "method": "AssignItemTrackingToNegativeConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CancelReservationOnProdOrderFromSalesOrderPlanning"
+    "method": "CancelReservationOnProdOrderFromSalesOrderPlanning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CapacityConsumptionWithoutOutputFlushesComponentConsumption"
+    "method": "CapacityConsumptionWithoutOutputFlushesComponentConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CapacityCostIsCalculatedOnFinishingProdOrderAfterPutaway"
+    "method": "CapacityCostIsCalculatedOnFinishingProdOrderAfterPutaway",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CapacityCostIsCalculatedWhenPostingMultipleRoutingLinesViaFlushing"
+    "method": "CapacityCostIsCalculatedWhenPostingMultipleRoutingLinesViaFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CapacityCostIsCalculatedWhenProdOrderPartiallyPutAwayAndPartiallyFlushed"
+    "method": "CapacityCostIsCalculatedWhenProdOrderPartiallyPutAwayAndPartiallyFlushed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CapacityCostQtyAndDirectCostOnBackwardFlushingAfterPostOutputWithRunTime"
+    "method": "CapacityCostQtyAndDirectCostOnBackwardFlushingAfterPostOutputWithRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ConsumptionPostingForFinishedProdOrderError"
+    "method": "ConsumptionPostingForFinishedProdOrderError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ConsumptionQtyOfFlushedCompCalcByActualOutputWhenCalcDiffGreaterThanPrecision"
+    "method": "ConsumptionQtyOfFlushedCompCalcByActualOutputWhenCalcDiffGreaterThanPrecision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ConsumptionQtyOfFlushedCompNormalAfterOutputFullyPosted"
+    "method": "ConsumptionQtyOfFlushedCompNormalAfterOutputFullyPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ConsumptionQtyOfFlushedCompSetEqualToRemQtyWhenOutputFullyPosted"
+    "method": "ConsumptionQtyOfFlushedCompSetEqualToRemQtyWhenOutputFullyPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CreateProductionOrderFromSalesOrderWithDimensions"
+    "method": "CreateProductionOrderFromSalesOrderWithDimensions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "CreatingProductionOrderfromSalesOrder_SkipItemThatIsBlockedOrProductionBlockedOutput"
+    "method": "CreatingProductionOrderfromSalesOrder_SkipItemThatIsBlockedOrProductionBlockedOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "DimsLackingInProdOrderCompAreAddedToFlushedCompFromProdOrderLine"
+    "method": "DimsLackingInProdOrderCompAreAddedToFlushedCompFromProdOrderLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "FirmPlannedProdOrderWithTrackingOnComponentAndChangeStatus"
+    "method": "FirmPlannedProdOrderWithTrackingOnComponentAndChangeStatus",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "FirmPlannedProductionOrderFromSalesOrderPlanningWithTrackedItem"
+    "method": "FirmPlannedProductionOrderFromSalesOrderPlanningWithTrackedItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "FlushedComponentDoesNotInheritOutputItemTrackingRequirements"
+    "method": "FlushedComponentDoesNotInheritOutputItemTrackingRequirements",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ItemTrackingOfFlushedComponentIsNotMixedWithItemTrackingOfOutput"
+    "method": "ItemTrackingOfFlushedComponentIsNotMixedWithItemTrackingOfOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ItemTrackingOnPurchaseLineWithCalcRegenPlanTwice"
+    "method": "ItemTrackingOnPurchaseLineWithCalcRegenPlanTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ItemTrackingOnRequisitionLineForSalesOrder"
+    "method": "ItemTrackingOnRequisitionLineForSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "LotTrackingOnProductionOrderComponent"
+    "method": "LotTrackingOnProductionOrderComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "PostZeroQtyProdJournalWithLocationSilverAndEmptyBinCode"
+    "method": "PostZeroQtyProdJournalWithLocationSilverAndEmptyBinCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "PrintLabelReportFromFinishedProductionOrder"
+    "method": "PrintLabelReportFromFinishedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProdOrderFromSalesOrderWithReplenishmentAsProdOrderOnSKU"
+    "method": "ProdOrderFromSalesOrderWithReplenishmentAsProdOrderOnSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProdOrderFromSalesOrderWithReplenishmentAsPurchaseOnSKUError"
+    "method": "ProdOrderFromSalesOrderWithReplenishmentAsPurchaseOnSKUError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProdOrderLineBinCopiedFromLocationIfPickRequired"
+    "method": "ProdOrderLineBinCopiedFromLocationIfPickRequired",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProdOrderLineBinCopiedFromSalesLineWhenFromProdBinCodeBlank"
+    "method": "ProdOrderLineBinCopiedFromSalesLineWhenFromProdBinCodeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProdOrderRoutingWithTwoShopCalendars"
+    "method": "ProdOrderRoutingWithTwoShopCalendars",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProductrionOrderFromSalesOrderWithBinCodeCheck"
+    "method": "ProductrionOrderFromSalesOrderWithBinCodeCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ProductrionOrderFromSalesOrderWithEmptyBinCodeCheck"
+    "method": "ProductrionOrderFromSalesOrderWithEmptyBinCodeCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "PurchaseOrderWithTrackingUsingPurchaseUnitOfMeasure"
+    "method": "PurchaseOrderWithTrackingUsingPurchaseUnitOfMeasure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RefreshProdOrderRoutingLineWaitTimeBackOneDay"
+    "method": "RefreshProdOrderRoutingLineWaitTimeBackOneDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ReleasedProdOrderWithNewDimensionOnComponentLineAndPostConsumptionJournal"
+    "method": "ReleasedProdOrderWithNewDimensionOnComponentLineAndPostConsumptionJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RemainingQuantityOnProdOrderComponentWithRoutingLink"
+    "method": "RemainingQuantityOnProdOrderComponentWithRoutingLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ReservationFromMultipleSalesOrderUsingProductionOrder"
+    "method": "ReservationFromMultipleSalesOrderUsingProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ReservationFromSalesOrderUsingProductionOrderWithDifferentVariantCode"
+    "method": "ReservationFromSalesOrderUsingProductionOrderWithDifferentVariantCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ReservationFromSalesOrderUsingProductionOrderWithSameVariantCode"
+    "method": "ReservationFromSalesOrderUsingProductionOrderWithSameVariantCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "ReservationFromSalesOrderUsingPurchaseOrderPosting"
+    "method": "ReservationFromSalesOrderUsingPurchaseOrderPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RFH360420_CheckStockkeepingUnitReplenishmentSystemPriority"
+    "method": "RFH360420_CheckStockkeepingUnitReplenishmentSystemPriority",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RFH360420_CheckStockkeepingUnitReplenishmentSystemPriority2"
+    "method": "RFH360420_CheckStockkeepingUnitReplenishmentSystemPriority2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RoundingPrecisionOfProdOrderComponentOnFinishProdOrder"
+    "method": "RoundingPrecisionOfProdOrderComponentOnFinishProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "RoundingPrecisionOfProdOrderComponentOnPostOutputAndEnabledFlushing"
+    "method": "RoundingPrecisionOfProdOrderComponentOnPostOutputAndEnabledFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "SalesOrderPlanningWithTrackedItem"
+    "method": "SalesOrderPlanningWithTrackedItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "SerialNoTrackingOnProductionLineWithCalcRegenPlan"
+    "method": "SerialNoTrackingOnProductionLineWithCalcRegenPlan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "SkippingConsumptionMissingMessageWhenRoutingLinkCodesOnManuallyFlushedComponent"
+    "method": "SkippingConsumptionMissingMessageWhenRoutingLinkCodesOnManuallyFlushedComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "UpdateDimensionOnReleasedProdOrderLineByProdLine"
+    "method": "UpdateDimensionOnReleasedProdOrderLineByProdLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "UpdateDimensionOnReleasedProdOrderLineByProdOrder"
+    "method": "UpdateDimensionOnReleasedProdOrderLineByProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "UpdateDimensionOnReleasedProdOrderLineByShowDimensionsOnLine"
+    "method": "UpdateDimensionOnReleasedProdOrderLineByShowDimensionsOnLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "VerifyProdOrderComponentWithVariantUpdatedCorrectly"
+    "method": "VerifyProdOrderComponentWithVariantUpdatedCorrectly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137069,
     "codeunitName": "SCM Production Orders",
-    "method": "VerifyProductionBOMPCompletelyPicked"
+    "method": "VerifyProductionBOMPCompletelyPicked",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ActualCapactiyNeedOnFinishedProductionOrderCalculatedCorrectly"
+    "method": "ActualCapactiyNeedOnFinishedProductionOrderCalculatedCorrectly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ActualCostOnFinishedProductionOrderStatisticsPageForFamily"
+    "method": "ActualCostOnFinishedProductionOrderStatisticsPageForFamily",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "AdjustCostItemEntriesSeparatesItems"
+    "method": "AdjustCostItemEntriesSeparatesItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "BinCodeOnChildMakeToOrderProdOrderLineEqualsBinCodeOnSuppliedProdOrderComp"
+    "method": "BinCodeOnChildMakeToOrderProdOrderLineEqualsBinCodeOnSuppliedProdOrderComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "BinCodeOnChildPlanningLineInMakeToOrderStructureEqualsBinCodeOnPlanningComp"
+    "method": "BinCodeOnChildPlanningLineInMakeToOrderStructureEqualsBinCodeOnPlanningComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "CalcConsumptionCreatesItemJnlLineOfQtySameAsExpectedQtyOfProdOrderComponent"
+    "method": "CalcConsumptionCreatesItemJnlLineOfQtySameAsExpectedQtyOfProdOrderComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "CarryOutActionMessageShouldThrowErrorIfProductionBlockedIsOutputOnItem"
+    "method": "CarryOutActionMessageShouldThrowErrorIfProductionBlockedIsOutputOnItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ConsumptionPostFromReleasedProductionOrderWithoutLocation"
+    "method": "ConsumptionPostFromReleasedProductionOrderWithoutLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "FinishProdOrderWithExistingItemTrackingEntry"
+    "method": "FinishProdOrderWithExistingItemTrackingEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "FinishProdOrderWithItemTrackingForBackwardFlushingComp"
+    "method": "FinishProdOrderWithItemTrackingForBackwardFlushingComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "FirmPlannedProductionOrderWithParentAndChild"
+    "method": "FirmPlannedProductionOrderWithParentAndChild",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "FlushingQtyThatDiffersFromRemQtyByLessThanRoundingPrec"
+    "method": "FlushingQtyThatDiffersFromRemQtyByLessThanRoundingPrec",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ILEQuantityWhenFlushingMethodIsBackwardandCalculationFormulaUsed"
+    "method": "ILEQuantityWhenFlushingMethodIsBackwardandCalculationFormulaUsed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ItemLedgerEntryForConsumptionAfterAdjustCostWithProductionOrder"
+    "method": "ItemLedgerEntryForConsumptionAfterAdjustCostWithProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ItemLedgerEntryForOutputAfterAdjustCostWithReleasedProductionOrder"
+    "method": "ItemLedgerEntryForOutputAfterAdjustCostWithReleasedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ItemScrapPercentForPlanningComponentCalculationWhenRefresh"
+    "method": "ItemScrapPercentForPlanningComponentCalculationWhenRefresh",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "MultipleLinedProdOrderKeepsItsStructureAfterReplan"
+    "method": "MultipleLinedProdOrderKeepsItsStructureAfterReplan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "NegativeOutputPostedForProductionOrderWithMultipleComponents"
+    "method": "NegativeOutputPostedForProductionOrderWithMultipleComponents",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OrderTrackingForFirmPlannedProductionOrderAfterCalculatePlanAndCarryOutAction"
+    "method": "OrderTrackingForFirmPlannedProductionOrderAfterCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OrderTrackingForPlannedProductionOrder"
+    "method": "OrderTrackingForPlannedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OutputPostFromReleasedProductionOrderWithLocation"
+    "method": "OutputPostFromReleasedProductionOrderWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OutputPostFromReleasedProductionOrderWithoutLocation"
+    "method": "OutputPostFromReleasedProductionOrderWithoutLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OutputQuantityOnFinishWithBackwardFlushingLastOperation"
+    "method": "OutputQuantityOnFinishWithBackwardFlushingLastOperation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "OutputQuantityOnFinishWithBackwardFlushingNotLastOperation"
+    "method": "OutputQuantityOnFinishWithBackwardFlushingNotLastOperation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PartialAutoReservationOnSalesOrder"
+    "method": "PartialAutoReservationOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PickingMTOItemAfterPlanning"
+    "method": "PickingMTOItemAfterPlanning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PlanningComponentsWithDifferentCalculationFormulaNotCombined"
+    "method": "PlanningComponentsWithDifferentCalculationFormulaNotCombined",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PlanningRoutingLineAfterCalculateRegenPlan"
+    "method": "PlanningRoutingLineAfterCalculateRegenPlan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PlanningRoutingLineWithUpdatedReqLineAfterCalculateRegenPlan"
+    "method": "PlanningRoutingLineWithUpdatedReqLineAfterCalculateRegenPlan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PostConsumptionForReleasedProductionOrderWithFamily"
+    "method": "PostConsumptionForReleasedProductionOrderWithFamily",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PostingRemainingQtyWhenRoundedCalculatedAndRemQtyToConsumeAreNearlyEqual"
+    "method": "PostingRemainingQtyWhenRoundedCalculatedAndRemQtyToConsumeAreNearlyEqual",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PostOutputForReleasedProductionOrderWithFamily"
+    "method": "PostOutputForReleasedProductionOrderWithFamily",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PreviewPostingOfProductionJournalPostsCorrectConsumptionILE"
+    "method": "PreviewPostingOfProductionJournalPostsCorrectConsumptionILE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ProdOrderLineWithAlternateUOMReplan"
+    "method": "ProdOrderLineWithAlternateUOMReplan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ProdOrderRoutingLineFirmPlannedProdOrderAfterCalcRegenPlanAndCarryOut"
+    "method": "ProdOrderRoutingLineFirmPlannedProdOrderAfterCalcRegenPlanAndCarryOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ProductionOrderStatusToFinishedWhenLastOutputJournalLineForFamilyIsPosted"
+    "method": "ProductionOrderStatusToFinishedWhenLastOutputJournalLineForFamilyIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "PurchaseLineAfterCalcPlanReqWkshWithLocationAndSKUMaximumQuantityItem"
+    "method": "PurchaseLineAfterCalcPlanReqWkshWithLocationAndSKUMaximumQuantityItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RegisterPickFromReleasedProductionOrderAfterCalculatePlanAndCarryOutAction"
+    "method": "RegisterPickFromReleasedProductionOrderAfterCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReplanProdOrderWithAddedProdOrderCompRecalculatesMTOStructure"
+    "method": "ReplanProdOrderWithAddedProdOrderCompRecalculatesMTOStructure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReplanProdOrderWithChildLineWithInboundWhseHandlingTime"
+    "method": "ReplanProdOrderWithChildLineWithInboundWhseHandlingTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReplanTwoLevelProdOrderWithChildLineNotReserved"
+    "method": "ReplanTwoLevelProdOrderWithChildLineNotReserved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReplanTwoLevelProdOrderWithChildLineReservedForExternalDemand"
+    "method": "ReplanTwoLevelProdOrderWithChildLineReservedForExternalDemand",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReplanTwoLevelProdOrderWithChildLineReservedToParentLineComponent"
+    "method": "ReplanTwoLevelProdOrderWithChildLineReservedToParentLineComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RequisitionLineAfterCalcPlanReqWkshWithLocationAndSKUMaximumQuantityItem"
+    "method": "RequisitionLineAfterCalcPlanReqWkshWithLocationAndSKUMaximumQuantityItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RequisitionLineComponentItemAfterCalcRegenPlanOnPlanningWkshWithMRP"
+    "method": "RequisitionLineComponentItemAfterCalcRegenPlanOnPlanningWkshWithMRP",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReservationEntryAfterAssignTrackingOnProdOrderWithCalculatePlanAndCarryOutAction"
+    "method": "ReservationEntryAfterAssignTrackingOnProdOrderWithCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReservationEntryAfterCalculateRegenPlan"
+    "method": "ReservationEntryAfterCalculateRegenPlan",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReservationEntryForPickAndReleasedProductionOrderAfterCalculatePlanAndCarryOutAction"
+    "method": "ReservationEntryForPickAndReleasedProductionOrderAfterCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReservationEntryForProdOrderReservationAfterCalculatePlanAndCarryOutAction"
+    "method": "ReservationEntryForProdOrderReservationAfterCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "ReservationOnPlannedProductionOrderComponent"
+    "method": "ReservationOnPlannedProductionOrderComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RoutingCanBeShiftedForwardWhenThisDoesNotLeadToDateConflictInReservation"
+    "method": "RoutingCanBeShiftedForwardWhenThisDoesNotLeadToDateConflictInReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RoutingCannotBeShiftedForwardWhenThisLeadsToDateConflictInReservation"
+    "method": "RoutingCannotBeShiftedForwardWhenThisLeadsToDateConflictInReservation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "RoutingOnAllocatedCapacityForFirmPlannedProductionOrderAfterCalcPlanAndCarryOut"
+    "method": "RoutingOnAllocatedCapacityForFirmPlannedProductionOrderAfterCalcPlanAndCarryOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "SendAheadQuantityForFirmPlannedProdOrderAfterCalcPlanAndCarryOut"
+    "method": "SendAheadQuantityForFirmPlannedProdOrderAfterCalcPlanAndCarryOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "TwoDiffWhsePutAwayLocationsOnWhenRefreshProdOrderGivesErrorIfCreatedFromSO"
+    "method": "TwoDiffWhsePutAwayLocationsOnWhenRefreshProdOrderGivesErrorIfCreatedFromSO",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "UnitCostCorrectlyCalculatedWhenFinishedQtyDiffersFromProdOrderQty"
+    "method": "UnitCostCorrectlyCalculatedWhenFinishedQtyDiffersFromProdOrderQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "UsingRemainingQtyOnFlushingConsumptionInMakeToOrder"
+    "method": "UsingRemainingQtyOnFlushingConsumptionInMakeToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifyILEQuantityWhenFlushingMethodIsBackward"
+    "method": "VerifyILEQuantityWhenFlushingMethodIsBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifyPlannedProdOrderForOptimizeLowLevelCodeCalculationWithCompLocationSortedBeforeSalesLocation"
+    "method": "VerifyPlannedProdOrderForOptimizeLowLevelCodeCalculationWithCompLocationSortedBeforeSalesLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifyProdOrderWithItemCardDifferentManufacturingPolicy"
+    "method": "VerifyProdOrderWithItemCardDifferentManufacturingPolicy",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifyProdOrderWithVariantBasedBOMStructure"
+    "method": "VerifyProdOrderWithVariantBasedBOMStructure",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifyRefreshReleasedProductionOrderForAddtionalItemUoMWithRoudingPrecision"
+    "method": "VerifyRefreshReleasedProductionOrderForAddtionalItemUoMWithRoudingPrecision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "VerifySuccessfulReverseProductionEntryFromILE"
+    "method": "VerifySuccessfulReverseProductionEntryFromILE",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "WarehousePickWithBinsAndLotTrackingForProduction"
+    "method": "WarehousePickWithBinsAndLotTrackingForProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137072,
     "codeunitName": "SCM Production Orders II",
-    "method": "WhseActivityLineForReleasedProductionOrderAfterCalculatePlanAndCarryOutAction"
+    "method": "WhseActivityLineForReleasedProductionOrderAfterCalculatePlanAndCarryOutAction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeAccountingPeriodAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeAccountingPeriodAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeDayAndCapacityUOMHours"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeDayAndCapacityUOMHours",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeDayAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeDayAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeMonthAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeMonthAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeQuarterAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeQuarterAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeWeekAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeWeekAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137076,
     "codeunitName": "SCM Manuf Calendars",
-    "method": "WorkCenterGroupCalendarWithPeriodTypeYearAndCapacityUOMMinutes"
+    "method": "WorkCenterGroupCalendarWithPeriodTypeYearAndCapacityUOMMinutes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ActualCapacityCostOnReleasedProductionOrderStatisticsPage"
+    "method": "ActualCapacityCostOnReleasedProductionOrderStatisticsPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "AddingNewComponentDoesNotCheckActualConsumedQty"
+    "method": "AddingNewComponentDoesNotCheckActualConsumedQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "AdjustCostItemEntriesCreatesValueEntryWithSourceTypeTakenFromoItemJournalLine"
+    "method": "AdjustCostItemEntriesCreatesValueEntryWithSourceTypeTakenFromoItemJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "AdjustCostItemEntriesCreatesValueEntryWithSourceTypeTakenFromoItemLedgerEntryDuringSubcontracting"
+    "method": "AdjustCostItemEntriesCreatesValueEntryWithSourceTypeTakenFromoItemLedgerEntryDuringSubcontracting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CalcSubcontractOrderForReleasedProdOrderWithTracking"
+    "method": "CalcSubcontractOrderForReleasedProdOrderWithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CalcSubcontractOrderForReleasedProductionOrderWithLocationAndTracking"
+    "method": "CalcSubcontractOrderForReleasedProductionOrderWithLocationAndTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CapacityOverheadValueEntriesHaveLocationCode"
+    "method": "CapacityOverheadValueEntriesHaveLocationCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CarryOutProductionOrderByPlanningWorksheet"
+    "method": "CarryOutProductionOrderByPlanningWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CheckProdOrderLineGetsBinCodeFromWorkCenterThroughPlanningRoutingLine"
+    "method": "CheckProdOrderLineGetsBinCodeFromWorkCenterThroughPlanningRoutingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CheckReservationEntryStatusWhenPlannedProdOrderConvertToReleasedProdOrder"
+    "method": "CheckReservationEntryStatusWhenPlannedProdOrderConvertToReleasedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ConsiderQtyPerUnitOfMeasureForUnitCostInSubcontracting"
+    "method": "ConsiderQtyPerUnitOfMeasureForUnitCostInSubcontracting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ConsumptionJournalForZeroExpectedQuantity"
+    "method": "ConsumptionJournalForZeroExpectedQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CostAmountActualAfterPostConsumptionAndOutputForReleasedProductionOrder"
+    "method": "CostAmountActualAfterPostConsumptionAndOutputForReleasedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CostAmountActualAfterPostConsumptionForReleasedProductionOrder"
+    "method": "CostAmountActualAfterPostConsumptionForReleasedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CostAmountActualAfterPostNegativeOutputForProdOrderWithComponentBackwardFlushing"
+    "method": "CostAmountActualAfterPostNegativeOutputForProdOrderWithComponentBackwardFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "CostAmountActualAfterPostOutputAndFinishReleasedProdOrderWithComponentBackwardFlushing"
+    "method": "CostAmountActualAfterPostOutputAndFinishReleasedProdOrderWithComponentBackwardFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ErrorAssignTrackingOnPurchLineAfterCalcSubcontractOrderAndCarryOutForProdOrderWithTracking"
+    "method": "ErrorAssignTrackingOnPurchLineAfterCalcSubcontractOrderAndCarryOutForProdOrderWithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ErrorPostConsumptionForAlreadyConsumedComponentItemWithoutLocation"
+    "method": "ErrorPostConsumptionForAlreadyConsumedComponentItemWithoutLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "FinishProdOrderWhenBackFlushingConsumptionAndManualOutputWithError"
+    "method": "FinishProdOrderWhenBackFlushingConsumptionAndManualOutputWithError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "FinishProdOrderWhenBackFlushingConsumptionAndManualOutputWithUpdateTracking"
+    "method": "FinishProdOrderWhenBackFlushingConsumptionAndManualOutputWithUpdateTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ItemRdngPrecisionOnMultipleCalcConsumptionAfterPickInConsumptionJnl"
+    "method": "ItemRdngPrecisionOnMultipleCalcConsumptionAfterPickInConsumptionJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ModifyingExistingComponentChecksActualConsumedQtyIsZero"
+    "method": "ModifyingExistingComponentChecksActualConsumedQtyIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "NegativeConsumptionWithItemTracking"
+    "method": "NegativeConsumptionWithItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "NewUnitOfMeasureOnRegisteredWhsePutAwayWithProductionBOM"
+    "method": "NewUnitOfMeasureOnRegisteredWhsePutAwayWithProductionBOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "NewUnitOfMeasureOnWhsePickForReleasedProdOrder"
+    "method": "NewUnitOfMeasureOnWhsePickForReleasedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "OrderTrackingForMultiLineSalesWithFirmPlannedProdOrder"
+    "method": "OrderTrackingForMultiLineSalesWithFirmPlannedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "OrderTrackingForMultiLineSalesWithFirmPlannedProdOrderCalcRegenPlanAndCarryOut"
+    "method": "OrderTrackingForMultiLineSalesWithFirmPlannedProdOrderCalcRegenPlanAndCarryOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PlannedProdOrderRoutingGetsOpenShopFloorBinFromWorkCenter"
+    "method": "PlannedProdOrderRoutingGetsOpenShopFloorBinFromWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PlannedProdOrderRoutingGetsToProdBinFromWorkCenter"
+    "method": "PlannedProdOrderRoutingGetsToProdBinFromWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PlanningComponentBinCopiedFromFirstWorkCenterProdBinWhenNoRoutingLink"
+    "method": "PlanningComponentBinCopiedFromFirstWorkCenterProdBinWhenNoRoutingLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PlanningComponentBinCopiedFromWorkCenterProductionBinWithRoutingLink"
+    "method": "PlanningComponentBinCopiedFromWorkCenterProductionBinWithRoutingLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputAndFinishReleasedProdOrderWithComponentBackwardFlushing"
+    "method": "PostOutputAndFinishReleasedProdOrderWithComponentBackwardFlushing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenLotNotMatch"
+    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenLotNotMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenLotNotSuffice"
+    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenLotNotSuffice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenProdOrderLineNotMatch"
+    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenProdOrderLineNotMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenSeveralEntriesMatch"
+    "method": "PostOutputCorrectionWithItemTrackingDoesNotFindEntryToApplyWhenSeveralEntriesMatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingLooksForSoleOpenOriginalOutputEntryWithSameLotToApply"
+    "method": "PostOutputCorrectionWithItemTrackingLooksForSoleOpenOriginalOutputEntryWithSameLotToApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostOutputCorrectionWithItemTrackingLooksForSoleOpenOriginalOutputEntryWithSameSNToApply"
+    "method": "PostOutputCorrectionWithItemTrackingLooksForSoleOpenOriginalOutputEntryWithSameSNToApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostPartialProductionJournalWithItemFlushingPickAndBackward"
+    "method": "PostPartialProductionJournalWithItemFlushingPickAndBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostProductionJournalWithItemFlushingPickAndBackward"
+    "method": "PostProductionJournalWithItemFlushingPickAndBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PostPurchOrderWithCalcSubcontractOrderAndCarryOutForProdOrderWithTracking"
+    "method": "PostPurchOrderWithCalcSubcontractOrderAndCarryOutForProdOrderWithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ProdOrderLineAfterAcceptAndCarryOutPlanWkshForDemandFromBlanketOrderWithLocation"
+    "method": "ProdOrderLineAfterAcceptAndCarryOutPlanWkshForDemandFromBlanketOrderWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PurchaseLineAfterCalcPlanReqWkshWithMaximumQuantityItemForEqualDemand"
+    "method": "PurchaseLineAfterCalcPlanReqWkshWithMaximumQuantityItemForEqualDemand",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PurchaseLineAfterCalcSubcontractOrderAndCarryOutForProdOrderWithTracking"
+    "method": "PurchaseLineAfterCalcSubcontractOrderAndCarryOutForProdOrderWithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "PurchaseLineAfterUpdatingVATBusPostingGroupFromHeader"
+    "method": "PurchaseLineAfterUpdatingVATBusPostingGroupFromHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "QtyRndingPrecisionRespectedOnPurchLineFromSubcontracting"
+    "method": "QtyRndingPrecisionRespectedOnPurchLineFromSubcontracting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RegisterPartialPutAwayAfterSortingWhseActivityLine"
+    "method": "RegisterPartialPutAwayAfterSortingWhseActivityLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RequisitionLineAfterCalcPlanOnPlanWkshForDemandFromBlanketOrderWithLocation"
+    "method": "RequisitionLineAfterCalcPlanOnPlanWkshForDemandFromBlanketOrderWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RequisitionLineAfterCalcPlanOnPlanWkshForSalesOrderWithUpdatedBlanketOrderNoWithLocation"
+    "method": "RequisitionLineAfterCalcPlanOnPlanWkshForSalesOrderWithUpdatedBlanketOrderNoWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RequisitionLineAfterCalcPlanReqWkshWithMaximumQuantityItemForEqualDemand"
+    "method": "RequisitionLineAfterCalcPlanReqWkshWithMaximumQuantityItemForEqualDemand",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RequisitionLineAfterCalcPlanTwiceOnPlanWkshForDemandFromBlanketOrderWithLocation"
+    "method": "RequisitionLineAfterCalcPlanTwiceOnPlanWkshForDemandFromBlanketOrderWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RoundingInCostAmountAfterPostingSubcontractingPOWithUoM"
+    "method": "RoundingInCostAmountAfterPostingSubcontractingPOWithUoM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "RoundingIsIgnoredOnNonLastLineOnProductionJournal"
+    "method": "RoundingIsIgnoredOnNonLastLineOnProductionJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "StartAndEndingTimeIsAlignedWhenManufacturingSetupHasNoNormalTimeSetup"
+    "method": "StartAndEndingTimeIsAlignedWhenManufacturingSetupHasNoNormalTimeSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "StartingEndingDatesOnFirmPlannedProductionOrderCard"
+    "method": "StartingEndingDatesOnFirmPlannedProductionOrderCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ThrowRoundingErrorOnProdOrdCompRemainingQty"
+    "method": "ThrowRoundingErrorOnProdOrdCompRemainingQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "TotalCostOnFinishedProductionOrderStatisticsPageForFamily"
+    "method": "TotalCostOnFinishedProductionOrderStatisticsPageForFamily",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder"
+    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder_WithTracking"
+    "method": "UndoFirstReceiptInSubcontractingPurchaseOrder_WithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoPurchReceiptWithProductionSubcontracting_ErrorInvoiced"
+    "method": "UndoPurchReceiptWithProductionSubcontracting_ErrorInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoPurchReceiptWithProductionSubcontracting_ErrorOutputUsed"
+    "method": "UndoPurchReceiptWithProductionSubcontracting_ErrorOutputUsed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoPurchReceiptWithProductionSubcontracting_NoTracking"
+    "method": "UndoPurchReceiptWithProductionSubcontracting_NoTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UndoSecondReceiptInSubcontractingPurchaseOrder_WithTracking"
+    "method": "UndoSecondReceiptInSubcontractingPurchaseOrder_WithTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "UnitOfMeasureOnWhsePutAwayWithLocation"
+    "method": "UnitOfMeasureOnWhsePutAwayWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ValidatePurchaseLinePriceUpdateWithPurchasePriceListFunctionality"
+    "method": "ValidatePurchaseLinePriceUpdateWithPurchasePriceListFunctionality",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ValueEntriesForFinishedProdOrderWithNewUOM"
+    "method": "ValueEntriesForFinishedProdOrderWithNewUOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyACYCalculatedCorrectlyForNonInventoryOutputInProduction"
+    "method": "VerifyACYCalculatedCorrectlyForNonInventoryOutputInProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyCostAmountActualShouldBeUpdatedBasedOnComponentAndNonInventoryItemInProductionItem"
+    "method": "VerifyCostAmountActualShouldBeUpdatedBasedOnComponentAndNonInventoryItemInProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyCostIsAdjustedAndIsFinishedChangedToFalseInInventoryAdjustmentUsingReopenFinishProdOrder"
+    "method": "VerifyCostIsAdjustedAndIsFinishedChangedToFalseInInventoryAdjustmentUsingReopenFinishProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyCostMustBeUpdatedInNonInvAppliedAccountWhenPostInvtCostToGLIsExecutedForFinishedProductionOrder"
+    "method": "VerifyCostMustBeUpdatedInNonInvAppliedAccountWhenPostInvtCostToGLIsExecutedForFinishedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyCostMustBeUpdatedInNonInventoryAppliedAccountWithAutomaticCostPostingForFinishedProductionOrder"
+    "method": "VerifyCostMustBeUpdatedInNonInventoryAppliedAccountWithAutomaticCostPostingForFinishedProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyDirectCostNonInventoryAppliedAccountIsMissingWhenStatusIsChanged"
+    "method": "VerifyDirectCostNonInventoryAppliedAccountIsMissingWhenStatusIsChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyFinishedProdOrderLineDataForFamilySourceTypeAndRoutingWithBackwardFlushingOnWorkCenter"
+    "method": "VerifyFinishedProdOrderLineDataForFamilySourceTypeAndRoutingWithBackwardFlushingOnWorkCenter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyFinishedProductionOrderCannotBeReopenedMoreThanOnce"
+    "method": "VerifyFinishedProductionOrderCannotBeReopenedMoreThanOnce",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyMaterialNonInventoryVarianceAccountIsMissingWhenStatusIsChanged"
+    "method": "VerifyMaterialNonInventoryVarianceAccountIsMissingWhenStatusIsChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyOnlyFinishedProductionOrderCanBeReopened"
+    "method": "VerifyOnlyFinishedProductionOrderCanBeReopened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyProductionOrderMovedFromFinishedToReleasedUsingReopenFinishProdOrder"
+    "method": "VerifyProductionOrderMovedFromFinishedToReleasedUsingReopenFinishProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyProductionOrderMovedFromFinishedToReleasedUsingReopenFinishProdOrderWithRelatedRecords"
+    "method": "VerifyProductionOrderMovedFromFinishedToReleasedUsingReopenFinishProdOrderWithRelatedRecords",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReversalConsumptionWithLotTrackingShouldBeAppliedCorrectly"
+    "method": "VerifyReversalConsumptionWithLotTrackingShouldBeAppliedCorrectly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryCannotBeReversedMultipleTime"
+    "method": "VerifyReverseCapacityLedgerEntryCannotBeReversedMultipleTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecuted"
+    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecuted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedFromItemLedgerEntries"
+    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedFromItemLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedWithOutputQuantity"
+    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedWithOutputQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedWithStopTime"
+    "method": "VerifyReverseCapacityLedgerEntryShouldBeCreatedWhenReverseIsExecutedWithStopTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldBeUpdatedWhenReverseIsExecutedFromItemLedgerEntries"
+    "method": "VerifyReverseCapacityLedgerEntryShouldBeUpdatedWhenReverseIsExecutedFromItemLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseItemLedgerEntryShouldBeCreatedForConsumptionWhenReverseIsExecuted"
+    "method": "VerifyReverseItemLedgerEntryShouldBeCreatedForConsumptionWhenReverseIsExecuted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseItemLedgerEntryShouldBeCreatedForConsumptionWithSamePostedValue"
+    "method": "VerifyReverseItemLedgerEntryShouldBeCreatedForConsumptionWithSamePostedValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifySalesOrderShippedSucessfullyWhenItemWasLotTrackedAndPlannedProdOrderCreatedFromSalesOrder"
+    "method": "VerifySalesOrderShippedSucessfullyWhenItemWasLotTrackedAndPlannedProdOrderCreatedFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifySingleLvlMaterialNonInventoryCostMustBeUpdatedInProductionItem"
+    "method": "VerifySingleLvlMaterialNonInventoryCostMustBeUpdatedInProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyStandardCostMustBeUpdatedInProductionItem"
+    "method": "VerifyStandardCostMustBeUpdatedInProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithCostEntryTypeDirectCostNonInventoryWhenStatusIsChangedFromReleasedToFinished"
+    "method": "VerifyValueEntryShouldBeCreatedWithCostEntryTypeDirectCostNonInventoryWhenStatusIsChangedFromReleasedToFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithCostEntryTypeDirectCostNonInventoryWithPartialConsumption"
+    "method": "VerifyValueEntryShouldBeCreatedWithCostEntryTypeDirectCostNonInventoryWithPartialConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenPostInvtCostToGLIsExecutedForFinishedProdOrder"
+    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenPostInvtCostToGLIsExecutedForFinishedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenStatusIsChangedForPartialConsumptionQuantity"
+    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenStatusIsChangedForPartialConsumptionQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenStatusIsChangedFromReleasedToFinished"
+    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWhenStatusIsChangedFromReleasedToFinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWithAutomaticCostPostingIsEnabled"
+    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryWithAutomaticCostPostingIsEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "WhseEntriesAfterRegisterPutAwayForReleasedProductionOrderWithItemFlushingBackward"
+    "method": "WhseEntriesAfterRegisterPutAwayForReleasedProductionOrderWithItemFlushingBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "WhseEntryAfterPutAwayForReleasedProductionOrderWithItemFlushingBackward"
+    "method": "WhseEntryAfterPutAwayForReleasedProductionOrderWithItemFlushingBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "WhsePickRequestExistsWhenAddingNewCompAfterFullyConsumpedComp"
+    "method": "WhsePickRequestExistsWhenAddingNewCompAfterFullyConsumpedComp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "WhseRequestExistsWhenAddingNewCompWithZeroQty"
+    "method": "WhseRequestExistsWhenAddingNewCompWithZeroQty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ActiveRoutingVersionBinCodesReorderPoint"
+    "method": "ActiveRoutingVersionBinCodesReorderPoint",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ActiveRoutingVersionBinCodesSalesOrderBlankLocation"
+    "method": "ActiveRoutingVersionBinCodesSalesOrderBlankLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ActiveRoutingVersionBinCodesSalesOrderSameLocation"
+    "method": "ActiveRoutingVersionBinCodesSalesOrderSameLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "CalcRegenPlanErrorDoesNotInfluenceRest"
+    "method": "CalcRegenPlanErrorDoesNotInfluenceRest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "CalcRegenPlanWithProdOrderReplenishmentSystem"
+    "method": "CalcRegenPlanWithProdOrderReplenishmentSystem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "CalcRegenPlanWithPurchaseReplenishmentSystem"
+    "method": "CalcRegenPlanWithPurchaseReplenishmentSystem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "CarryOutActionMsgWithProdOrderReplenishmentSystem"
+    "method": "CarryOutActionMsgWithProdOrderReplenishmentSystem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "CheckNestedBOMIsCertifiedOnAddingPlanningComponent"
+    "method": "CheckNestedBOMIsCertifiedOnAddingPlanningComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ComponentForecastWithBlankLocationCodeForProdOrderItemWhenComponentsAtLocation"
+    "method": "ComponentForecastWithBlankLocationCodeForProdOrderItemWhenComponentsAtLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ComponentsAtLocationAtSKULevelConsideredForForecastWithLocationMandatory"
+    "method": "ComponentsAtLocationAtSKULevelConsideredForForecastWithLocationMandatory",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "DueDateOnProdOrderLineMatchesOneOnProdOrderHeaderAfterReschedule"
+    "method": "DueDateOnProdOrderLineMatchesOneOnProdOrderHeaderAfterReschedule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ErrorIllegalMessageRelationOnGetActionMessages"
+    "method": "ErrorIllegalMessageRelationOnGetActionMessages",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "FinishedRoutingStatusAfterPostUnfinishedOutput"
+    "method": "FinishedRoutingStatusAfterPostUnfinishedOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "GetActionMessagesAfterIllegalActionMessage"
+    "method": "GetActionMessagesAfterIllegalActionMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "GetActionMessagesWithUpdatedQuantity"
+    "method": "GetActionMessagesWithUpdatedQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "LinesOnOneProdOrderPlannedSeparatelyForItemWithReorderingPolicyOrder"
+    "method": "LinesOnOneProdOrderPlannedSeparatelyForItemWithReorderingPolicyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "OrderTrackDataIsCorrectlyRebuiltWhenChangeQuantityActionIsCarriedOut"
+    "method": "OrderTrackDataIsCorrectlyRebuiltWhenChangeQuantityActionIsCarriedOut",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "OutputJournalAfterExplodeRouting"
+    "method": "OutputJournalAfterExplodeRouting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayOverlappedPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayOverlappedPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayOverlappedZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayOverlappedZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceBeginningDayZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayOverlappedPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayOverlappedPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayOverlappedZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayOverlappedZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceEndDayZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceMiddleDayPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceMiddleDayPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceMiddleDayZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceMiddleDayZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayOverlappedPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayOverlappedPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayOverlappedZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayOverlappedZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingAbsenceWholeDayZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingPositiveRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingPositiveRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingZeroRunTime"
+    "method": "PlanningRouteBackwardForwardConstrainedNotConstrainedMatchingZeroRunTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PostFinishedOutputAfterDeleteOutputJournalLine"
+    "method": "PostFinishedOutputAfterDeleteOutputJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PostOutputJournalForMultipleExplodeRoutingUsingLot"
+    "method": "PostOutputJournalForMultipleExplodeRoutingUsingLot",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PostProductionJournalUsingLotItemTracking"
+    "method": "PostProductionJournalUsingLotItemTracking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "PostUnfinishedOutputAfterDeleteOutputJournalLine"
+    "method": "PostUnfinishedOutputAfterDeleteOutputJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ProductionOrderCapacityNeedWithoutWaitTime"
+    "method": "ProductionOrderCapacityNeedWithoutWaitTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ProductionOrderCapacityNeedWithWaitTime"
+    "method": "ProductionOrderCapacityNeedWithWaitTime",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ReducedQtyInSalesPlannedAsOrderToOrderLeadsToReducingQtyInBoundProdOrderRespectPlanParamsOn"
+    "method": "ReducedQtyInSalesPlannedAsOrderToOrderLeadsToReducingQtyInBoundProdOrderRespectPlanParamsOn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ReducedQtyInSalesPlannedAsOrderToOrderLeadsToReducingQtyInBoundProductionOrder"
+    "method": "ReducedQtyInSalesPlannedAsOrderToOrderLeadsToReducingQtyInBoundProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "ReplanReservedPlanningComponent"
+    "method": "ReplanReservedPlanningComponent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "RescheduleLowerLevelItemInMakeToOrderProductionOrder"
+    "method": "RescheduleLowerLevelItemInMakeToOrderProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "SalesForecastWithBlankLocationCodeForProdOrderItemWhenComponentsAtLocation"
+    "method": "SalesForecastWithBlankLocationCodeForProdOrderItemWhenComponentsAtLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "SecondPlanningRunForMakeToOrderProductionOrder"
+    "method": "SecondPlanningRunForMakeToOrderProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "StartingEndingDateTimePlanningRoutingLineToProdOrderRoutingLineCorresponding"
+    "method": "StartingEndingDateTimePlanningRoutingLineToProdOrderRoutingLineCorresponding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "StartingEndingDateTimeShouldBeRecalculatedForPlanningRoutingLinesWhenLotSizeChanges"
+    "method": "StartingEndingDateTimeShouldBeRecalculatedForPlanningRoutingLinesWhenLotSizeChanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "TrackingProdOrderComponentByPlanningEngine"
+    "method": "TrackingProdOrderComponentByPlanningEngine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "VerifyAssemblyOrderIsCreatedForBothItemsUsingGetActionMessage"
+    "method": "VerifyAssemblyOrderIsCreatedForBothItemsUsingGetActionMessage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137080,
     "codeunitName": "SCM Planning And Manufacturing",
-    "method": "VerifyBinCodesOnPlanningComponentsForComponentsWithRoutingLinkCode"
+    "method": "VerifyBinCodesOnPlanningComponentsForComponentsWithRoutingLinkCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137082,
     "codeunitName": "SCM Manufacturing - Routings",
-    "method": "ChangingDueDateNotGivingAnyErrorWhenReleasedProductionOrderWithParallelRouting"
+    "method": "ChangingDueDateNotGivingAnyErrorWhenReleasedProductionOrderWithParallelRouting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137082,
     "codeunitName": "SCM Manufacturing - Routings",
-    "method": "VerifyQueueTimeOnProdOrderRoutingWCQueueTimeForParallelRoutingSingleNextOperation"
+    "method": "VerifyQueueTimeOnProdOrderRoutingWCQueueTimeForParallelRoutingSingleNextOperation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfDueDateGreatThanEndDateIsEnteredOnProdOrderThanEndDateRemainsSameIfManualSchedulingIsTrue"
+    "method": "IfDueDateGreatThanEndDateIsEnteredOnProdOrderThanEndDateRemainsSameIfManualSchedulingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfDueDateLessThanEndDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfDueDateLessThanEndDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfDueDateLessThanEndDateIsEnteredOnProdOrderThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue"
+    "method": "IfDueDateLessThanEndDateIsEnteredOnProdOrderThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfDueDateSameAsEndDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfDueDateSameAsEndDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfDueDateSameAsEndDateIsEnteredOnProdOrderThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue"
+    "method": "IfDueDateSameAsEndDateIsEnteredOnProdOrderThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderSrcTypeSalesThanEndDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue"
+    "method": "IfEndDateGreatThanDueDateIsEnteredOnProdOrderThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateLessThanDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue"
+    "method": "IfEndDateLessThanDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateLessThanDueDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue"
+    "method": "IfEndDateLessThanDueDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateLessThanOldEndDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue"
+    "method": "IfEndDateLessThanOldEndDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateLessThanOldEndDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue"
+    "method": "IfEndDateLessThanOldEndDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateRemainsSameIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderLineSrcTypeSalesThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue"
+    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderSrcTypeSalesThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue"
+    "method": "IfEndDateSameAsDueDateIsEnteredOnProdOrderThanDueDateIsCalcBySafetyLeadTimeForManSchIfManualSchedulingIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyActualCostFieldsMustBeUpdatedInItemLedgerEntryWhenLoadSKUCostOnManufacturingIsEnabledIfSKUNotExist"
+    "method": "VerifyActualCostFieldsMustBeUpdatedInItemLedgerEntryWhenLoadSKUCostOnManufacturingIsEnabledIfSKUNotExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyAdjustmentEntryShouldAlsoBeCreatedForItemCharge"
+    "method": "VerifyAdjustmentEntryShouldAlsoBeCreatedForItemCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyConsumptionMustBePostedIfComponentHaveBackwardFlushingWhenReopenProductionOrder"
+    "method": "VerifyConsumptionMustBePostedIfComponentHaveBackwardFlushingWhenReopenProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyConsumptionMustNotBePostedIfComponentHaveBackwardFlushingWhenReopenProductionOrder"
+    "method": "VerifyConsumptionMustNotBePostedIfComponentHaveBackwardFlushingWhenReopenProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostAmountFieldsInProductionOrderStatistics"
+    "method": "VerifyCostAmountFieldsInProductionOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostAmountInBOMCostSharesDistributionReportForProductionItem"
+    "method": "VerifyCostAmountInBOMCostSharesDistributionReportForProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostFieldsMustBePopulatedInSKUFromProductionItem"
+    "method": "VerifyCostFieldsMustBePopulatedInSKUFromProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostFieldsMustBeUpdatedInSKUIfNonInventoryItemExistInProdBOMWhenRevaluationJournalIsPosted"
+    "method": "VerifyCostFieldsMustBeUpdatedInSKUIfNonInventoryItemExistInProdBOMWhenRevaluationJournalIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostFieldsMustBeUpdatedInSKUWhenRevaluationJournalIsPosted"
+    "method": "VerifyCostFieldsMustBeUpdatedInSKUWhenRevaluationJournalIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostFieldsMustBeUpdatedInSKUWhenStockKeepingUnitIsManuallyCreated"
+    "method": "VerifyCostFieldsMustBeUpdatedInSKUWhenStockKeepingUnitIsManuallyCreated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyCostIsAdjustedMustBeFalseInInventoryAdjmtEntryOrderWhenReopenProductionOrder"
+    "method": "VerifyCostIsAdjustedMustBeFalseInInventoryAdjmtEntryOrderWhenReopenProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyFinishOrderWithoutOutputMustBeEditableInChangeStatusOnProdOrderPage"
+    "method": "VerifyFinishOrderWithoutOutputMustBeEditableInChangeStatusOnProdOrderPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyFinishOrderWithoutOutputMustNotBeEditableInChangeStatusOnProdOrderPage"
+    "method": "VerifyFinishOrderWithoutOutputMustNotBeEditableInChangeStatusOnProdOrderPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyInventoryAdjustAccountIsMissingWhenStatusIsChanged"
+    "method": "VerifyInventoryAdjustAccountIsMissingWhenStatusIsChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItem"
+    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItemWithThreeComponents"
+    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItemWithThreeComponents",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItemWithTwoComponents"
+    "method": "VerifyMaterialCostNonInventoryValueMustBeShownInBOMCostSharesForProductionItemWithTwoComponents",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyNonInventoryMaterialCostValueMustBeShownInProductionOrderStatistics"
+    "method": "VerifyNonInventoryMaterialCostValueMustBeShownInProductionOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyProductionOrderPostedWithConsumptionAndOutputWhenFinishOrderWithoutOutputIsEnabled"
+    "method": "VerifyProductionOrderPostedWithConsumptionAndOutputWhenFinishOrderWithoutOutputIsEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyReleasedProdOrderCannotBeFinishedWithoutOutputWhenScrapPostingIsNotEnabled"
+    "method": "VerifyReleasedProdOrderCannotBeFinishedWithoutOutputWhenScrapPostingIsNotEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifySingleAndRolledCostFieldsWithIndirectPercentageForProductionItem"
+    "method": "VerifySingleAndRolledCostFieldsWithIndirectPercentageForProductionItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifySingleLevelAndRolledUpCostFieldsWithIndirectPercentageForStockKeepingUnit"
+    "method": "VerifySingleLevelAndRolledUpCostFieldsWithIndirectPercentageForStockKeepingUnit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyStandardCostMustBeUpdatedInSKUIfNonInventoryExistInProductionBOM"
+    "method": "VerifyStandardCostMustBeUpdatedInSKUIfNonInventoryExistInProductionBOM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyUndoProductionOrderWithConsumptionAndPostInventoryCostToGLIsExecutedForFinishedProdOrder"
+    "method": "VerifyUndoProductionOrderWithConsumptionAndPostInventoryCostToGLIsExecutedForFinishedProdOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyUndoProductionOrderWithConsumptionWithAutomaticCostPosting"
+    "method": "VerifyUndoProductionOrderWithConsumptionWithAutomaticCostPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyUndoProductionOrderWithConsumptionWithoutAutomaticCostPosting"
+    "method": "VerifyUndoProductionOrderWithConsumptionWithoutAutomaticCostPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryForItemAndSKU"
+    "method": "VerifyValueEntryShouldBeCreatedWithVarianceTypeMaterialNonInventoryForItemAndSKU",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137083,
     "codeunitName": "SCM Production Orders IV",
-    "method": "VerifyVarianceTypeMaterialNonInventoryValueInPageInventoryGLReconciliation"
+    "method": "VerifyVarianceTypeMaterialNonInventoryValueInPageInventoryGLReconciliation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137084,
     "codeunitName": "SCM Production Orders V",
-    "method": "VerifyWarehousePutAwayMustBeCreatedForFamilyAndFlushingMethodForwardWhenStatusIsChanged"
+    "method": "VerifyWarehousePutAwayMustBeCreatedForFamilyAndFlushingMethodForwardWhenStatusIsChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137084,
     "codeunitName": "SCM Production Orders V",
-    "method": "VerifyWarehousePutAwayMustBeCreatedForFamilyAndFlushingMethodForwardWhenStatusIsChangedFromFirmPlannedToReleased"
+    "method": "VerifyWarehousePutAwayMustBeCreatedForFamilyAndFlushingMethodForwardWhenStatusIsChangedFromFirmPlannedToReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137086,
     "codeunitName": "Cost Adjustment Features Mfg.",
-    "method": "T21_AdjustSelectedOrders_Production"
+    "method": "T21_AdjustSelectedOrders_Production",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137086,
     "codeunitName": "Cost Adjustment Features Mfg.",
-    "method": "T23_AdjustSelectedOrders_SeveralProduction"
+    "method": "T23_AdjustSelectedOrders_SeveralProduction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137086,
     "codeunitName": "Cost Adjustment Features Mfg.",
-    "method": "T24_AdjustSelectedOrders_AlreadyAdjusted"
+    "method": "T24_AdjustSelectedOrders_AlreadyAdjusted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137086,
     "codeunitName": "Cost Adjustment Features Mfg.",
-    "method": "T25_AdjustSelectedOrders_Unfinished"
+    "method": "T25_AdjustSelectedOrders_Unfinished",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137210,
     "codeunitName": "SCM Copy Production BOM",
-    "method": "FirmedProdOrderStatisticsCheckOverhead"
+    "method": "FirmedProdOrderStatisticsCheckOverhead",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137210,
     "codeunitName": "SCM Copy Production BOM",
-    "method": "ReleasedProductionOrderStatisticsCorrectExpectedCosts"
+    "method": "ReleasedProductionOrderStatisticsCorrectExpectedCosts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137304,
     "codeunitName": "SCM Manufacturing Reports",
-    "method": "ReleasedProdOrderShortageListWithMaketoOrderChilditem"
+    "method": "ReleasedProdOrderShortageListWithMaketoOrderChilditem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137304,
     "codeunitName": "SCM Manufacturing Reports",
-    "method": "SalesProdOrderRefresh"
+    "method": "SalesProdOrderRefresh",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "InventoryValuationWIPReportForProductionOrderWithPostOutput"
+    "method": "InventoryValuationWIPReportForProductionOrderWithPostOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "InventoryValuationWIPReportTotals"
+    "method": "InventoryValuationWIPReportTotals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "ProductionOrderStatisticsWithConsumption"
+    "method": "ProductionOrderStatisticsWithConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "ProductionOrderStatisticsWithoutConsumption"
+    "method": "ProductionOrderStatisticsWithoutConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "ReplanProductionOrderReportTwiceOnProductionOrder"
+    "method": "ReplanProductionOrderReportTwiceOnProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "ReplanProductionOrderReportWithAllLevels"
+    "method": "ReplanProductionOrderReportWithAllLevels",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137310,
     "codeunitName": "SCM Manufacturing Reports -II",
-    "method": "ReplanProductionOrderReportWithOneLevel"
+    "method": "ReplanProductionOrderReportWithOneLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ApplicationWorkSheetUndoManualChanges"
+    "method": "ApplicationWorkSheetUndoManualChanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CalculateConsumptionAfterRefreshProductionOrder"
+    "method": "CalculateConsumptionAfterRefreshProductionOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CalculateProdOrderCapactiyNeedWithWorkShiftEndAtMidnightInPlanningRoutingLine"
+    "method": "CalculateProdOrderCapactiyNeedWithWorkShiftEndAtMidnightInPlanningRoutingLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CalculateWaitingTimeIncludingWeekendWithMultipleCalendars"
+    "method": "CalculateWaitingTimeIncludingWeekendWithMultipleCalendars",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CalculateWaitingTimeWithMultipleCalendars"
+    "method": "CalculateWaitingTimeWithMultipleCalendars",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CheckBackwardCalculatedWaitTimeOnPlanningRtngLnWithoutCapConstrained"
+    "method": "CheckBackwardCalculatedWaitTimeOnPlanningRtngLnWithoutCapConstrained",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CheckDateTimeIsUpdatedOnProdOrderAfterCarryingOutPlanningWorksheet"
+    "method": "CheckDateTimeIsUpdatedOnProdOrderAfterCarryingOutPlanningWorksheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CheckEndingDateTimeAfterRefreshingPOBackwardWhenOperationDoesNotHaveAnyTimeDefined"
+    "method": "CheckEndingDateTimeAfterRefreshingPOBackwardWhenOperationDoesNotHaveAnyTimeDefined",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CheckWaitTimeOnPlanningRoutingLineWithoutCapacityConstrained"
+    "method": "CheckWaitTimeOnPlanningRoutingLineWithoutCapacityConstrained",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "CheckWaitTimeStartingOnWeekendOnPlanningRtngLnWithoutCapConstrained"
+    "method": "CheckWaitTimeStartingOnWeekendOnPlanningRtngLnWithoutCapConstrained",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ConsideringAbsenceForConstrainedCapacityCalculateBackward"
+    "method": "ConsideringAbsenceForConstrainedCapacityCalculateBackward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ConsideringAbsenceForConstrainedCapacityCalculateForward"
+    "method": "ConsideringAbsenceForConstrainedCapacityCalculateForward",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ConsumeCapacityOnCCRWorkCenterBetweenAllocatedTimeForwardPlanning"
+    "method": "ConsumeCapacityOnCCRWorkCenterBetweenAllocatedTimeForwardPlanning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ConsumptionPostedByProductionJournal"
+    "method": "ConsumptionPostedByProductionJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "DateTimeAfterPlanningProdOrderBackwardWhenOperationTimeIsBlank"
+    "method": "DateTimeAfterPlanningProdOrderBackwardWhenOperationTimeIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "DateTimeAfterPlanningProdOrderForwardWhenOperationTimeIsBlank"
+    "method": "DateTimeAfterPlanningProdOrderForwardWhenOperationTimeIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "DocumentNoOnItemLedgerEntry"
+    "method": "DocumentNoOnItemLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ExpectedCapacityNeedOnProductionOrderStatistics"
+    "method": "ExpectedCapacityNeedOnProductionOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ExpectedQuantityOnProductionOrderComponenent"
+    "method": "ExpectedQuantityOnProductionOrderComponenent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "GLEntryAfterPostOutputJournal"
+    "method": "GLEntryAfterPostOutputJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "OutputJournalAfterCalculateConsumption"
+    "method": "OutputJournalAfterCalculateConsumption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "OutputJournalApplyUnapply"
+    "method": "OutputJournalApplyUnapply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ParentItemInProductionBOMLineError"
+    "method": "ParentItemInProductionBOMLineError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "QuantityOnAppliedEntriesAfterApplicationWorkSheet"
+    "method": "QuantityOnAppliedEntriesAfterApplicationWorkSheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "QuantityOnProductionOrderLine"
+    "method": "QuantityOnProductionOrderLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "RefreshingPlanningLinesWithMultipleBOMVersions"
+    "method": "RefreshingPlanningLinesWithMultipleBOMVersions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "RefreshPlanningLine"
+    "method": "RefreshPlanningLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "RefreshProductionOrderMultiLevelStructureCollapsingWithSourceTypeSalesHeaderMultipleLinesAtOneLocation"
+    "method": "RefreshProductionOrderMultiLevelStructureCollapsingWithSourceTypeSalesHeaderMultipleLinesAtOneLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "RefreshProductionOrderMultiLevelStructureWithSourceTypeSalesHeaderMultipleLinesAtDifferentLocations"
+    "method": "RefreshProductionOrderMultiLevelStructureWithSourceTypeSalesHeaderMultipleLinesAtDifferentLocations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "RefreshProductionOrderWithSourceTypeSalesHeaderTwoLinesDifferentLocations"
+    "method": "RefreshProductionOrderWithSourceTypeSalesHeaderTwoLinesDifferentLocations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "SalesOrderPlanningCreatesSeparateProdOrderLinesForLocations"
+    "method": "SalesOrderPlanningCreatesSeparateProdOrderLinesForLocations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "SalesOrderPlanningCreatesSeparateProdOrderLinesForVariants"
+    "method": "SalesOrderPlanningCreatesSeparateProdOrderLinesForVariants",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "WhsePickRequestUpdatedOnUpdatingProdOrderCompLine"
+    "method": "WhsePickRequestUpdatedOnUpdatingProdOrderCompLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "VerifyReverseCapacityLedgerEntryShouldNotBeCreatedWhenReverseIsExecuted"
+    "method": "VerifyReverseCapacityLedgerEntryShouldNotBeCreatedWhenReverseIsExecuted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137079,
     "codeunitName": "SCM Production Order III",
-    "method": "ReverseCapacityLedgerEntryLastOperationWithoutOutput"
+    "method": "ReverseCapacityLedgerEntryLastOperationWithoutOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ProdOrderCompDueDateBeforeComponentReceiptDateIsNotAllowed"
+    "method": "ProdOrderCompDueDateBeforeComponentReceiptDateIsNotAllowed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ProdOrderEndingDateBeforeComponentReceiptDateAllowedWithWarning"
+    "method": "ProdOrderEndingDateBeforeComponentReceiptDateAllowedWithWarning",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "DeleteProdOrdLnWithPostedOutput"
+    "method": "DeleteProdOrdLnWithPostedOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ChangeRtngOnProdOrdLnWithPostedOutput"
+    "method": "ChangeRtngOnProdOrdLnWithPostedOutput",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ModifyReleasedProdOrderConsumptionPosted"
+    "method": "ModifyReleasedProdOrderConsumptionPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137404,
     "codeunitName": "SCM Manufacturing",
-    "method": "ProductionJournalMultiLevelItemTrackingWorkflow"
+    "method": "ProductionJournalMultiLevelItemTrackingWorkflow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "method": "OrphanReservEntryDeletedWhenReopeningProductionJournal",
-    "codeunitName": "SCM Production Journal"
+    "codeunitName": "SCM Production Journal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 137034,
     "method": "MultipleOrphanReservEntriesDeletedWhenReopeningProductionJournal",
-    "codeunitName": "SCM Production Journal"
+    "codeunitName": "SCM Production Journal",
+    "scope": "BCApps"
   }
 ]

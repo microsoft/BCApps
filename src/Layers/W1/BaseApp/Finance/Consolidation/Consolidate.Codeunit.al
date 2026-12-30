@@ -527,7 +527,7 @@ codeunit 432 Consolidate
     /// <returns>Entry number assigned to the temporary consolidation entry</returns>
     procedure InsertGLEntry(NewGLEntry: Record "G/L Entry"): Integer
     var
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         NextEntryNo := TempSubsidGLEntry.GetLastEntryNo() + 1;
 
@@ -549,7 +549,7 @@ codeunit 432 Consolidate
     /// </summary>
     /// <param name="NewDimBuf">Dimension buffer containing dimension values for the G/L Entry</param>
     /// <param name="GLEntryNo">Entry number of the G/L Entry to associate dimensions with</param>
-    procedure InsertEntryDim(NewDimBuf: Record "Dimension Buffer"; GLEntryNo: Integer)
+    procedure InsertEntryDim(NewDimBuf: Record "Dimension Buffer"; GLEntryNo: BigInteger)
     begin
         if TempSubsidDimBuf.Get(NewDimBuf."Table ID", GLEntryNo, NewDimBuf."Dimension Code") then begin
             if NewDimBuf."Dimension Value Code" <> TempSubsidDimBuf."Dimension Value Code" then
@@ -1204,12 +1204,12 @@ codeunit 432 Consolidate
 
     local procedure UpdateTempGLEntry(var GLEntry: Record "G/L Entry")
     var
-        DimEntryNo: Integer;
+        DimEntryNo: BigInteger;
         Found: Boolean;
         IsHandled: Boolean;
     begin
         IsHandled := false;
-        OnBeforeUpdateTempGLEntryProcedure(TempGLEntry, GLEntry, IsHandled, TempDimBufIn);
+        OnBeforeUpdateTempGLEntryProcedure(TempGLEntry, GLEntry, IsHandled, TempDimBufIn, DimBufMgt);
         if IsHandled then
             exit;
 
@@ -1882,8 +1882,9 @@ codeunit 432 Consolidate
     /// <param name="GLEntry">Source G/L Entry record for data copying</param>
     /// <param name="IsHandled">Set to true to bypass standard G/L entry update processing</param>
     /// <param name="TempDimensionBufferIn">Dimension Buffer record for dimension processing</param>
+    /// <param name="DimensionBufferManagement">Dimension Buffer Management codeunit used during consolidation</param>
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeUpdateTempGLEntryProcedure(var TempGLEntry: Record "G/L Entry"; GLEntry: Record "G/L Entry"; var IsHandled: Boolean; TempDimensionBufferIn: Record "Dimension Buffer")
+    local procedure OnBeforeUpdateTempGLEntryProcedure(var TempGLEntry: Record "G/L Entry"; GLEntry: Record "G/L Entry"; var IsHandled: Boolean; TempDimensionBufferIn: Record "Dimension Buffer"; var DimensionBufferManagement: Codeunit "Dimension Buffer Management")
     begin
     end;
 

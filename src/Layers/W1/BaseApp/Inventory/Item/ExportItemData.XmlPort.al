@@ -7,6 +7,7 @@ namespace Microsoft.Inventory.Item;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
+using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Period;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Costing;
@@ -14,6 +15,7 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
+using System.Environment;
 
 xmlport 5801 "Export Item Data"
 {
@@ -2143,6 +2145,9 @@ xmlport 5801 "Export Item Data"
 
     trigger OnPreXmlPort()
     begin
+        if currXMLport.ImportFile() then
+            CheckImportAllowed();
+
         StartTime := CurrentDateTime();
 
         ItemRecRef.Open(Database::Item);
@@ -2218,7 +2223,7 @@ xmlport 5801 "Export Item Data"
         until InventoryPostingSetup.Next() = 0;
     end;
 
-    procedure CollectItemApplnEntry(ItemLedgEntryNo: Integer)
+    procedure CollectItemApplnEntry(ItemLedgEntryNo: BigInteger)
     var
         ItemApplnEntry: Record "Item Application Entry";
     begin
@@ -2231,7 +2236,7 @@ xmlport 5801 "Export Item Data"
             until ItemApplnEntry.Next() = 0;
     end;
 
-    procedure CollectItemApplnEntryHist(ItemLedgEntryNo: Integer)
+    procedure CollectItemApplnEntryHist(ItemLedgEntryNo: BigInteger)
     var
         ItemApplnEntryHistory: Record "Item Application Entry History";
     begin
@@ -2243,7 +2248,16 @@ xmlport 5801 "Export Item Data"
             until ItemApplnEntryHistory.Next() = 0;
     end;
 
-    procedure CollectCapValueEntry(CapEntryNo: Integer)
+#if not CLEAN27
+    [Obsolete('Use xml port MfgExportItemData instead', '27.0')]
+    procedure CollectProdOrder(ProdOrderNo: Code[20])
+    begin
+        if ProdOrderNo = '' then
+            exit;
+    end;
+#endif
+
+    procedure CollectCapValueEntry(CapEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2254,5 +2268,19 @@ xmlport 5801 "Export Item Data"
                 TempCapValueEntry := ValueEntry;
                 TempCapValueEntry.Insert();
             until ValueEntry.Next() = 0;
+    end;
+
+    local procedure CheckImportAllowed()
+    var
+        CompanyInformation: Record "Company Information";
+        EnvironmentInformation: Codeunit "Environment Information";
+        NotTestEnvironmentErr: Label 'This function is only available in the demo company or in a sandbox environment.';
+    begin
+        if EnvironmentInformation.IsSandbox() then
+            exit;
+
+        CompanyInformation.Get();
+        if not CompanyInformation."Demo Company" then
+            Error(NotTestEnvironmentErr);
     end;
 }

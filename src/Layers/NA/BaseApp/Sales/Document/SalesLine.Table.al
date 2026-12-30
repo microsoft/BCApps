@@ -62,6 +62,7 @@ using Microsoft.Warehouse.Request;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
 using System.Environment.Configuration;
+using System.Security.User;
 using System.Utilities;
 
 /// <summary>
@@ -209,7 +210,8 @@ table 37 "Sales Line"
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
             ValidateTableRelation = false;
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account" where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
@@ -482,7 +484,8 @@ table 37 "Sales Line"
         {
             Caption = 'Posting Group';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group"
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group"
             else
             if (Type = const("Fixed Asset")) "FA Posting Group";
         }
@@ -547,7 +550,8 @@ table 37 "Sales Line"
         {
             Caption = 'Description';
             ToolTip = 'Specifies a description of the entry of the product to be sold. To add a non-transactional text line, fill in the Description field only.';
-            TableRelation = if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
+            TableRelation =
+            if (Type = const("G/L Account"), "System-Created Entry" = const(false)) "G/L Account".Name where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
             if (Type = const("G/L Account"), "System-Created Entry" = const(true)) "G/L Account".Name
             else
@@ -668,7 +672,8 @@ table 37 "Sales Line"
         {
             Caption = 'Unit of Measure';
             ToolTip = 'Specifies the unit of measure for the item or resource on the sales line.';
-            TableRelation = if (Type = filter(<> " ")) "Unit of Measure".Description;
+            TableRelation =
+            if (Type = filter(<> " ")) "Unit of Measure".Description;
             ValidateTableRelation = false;
 
             trigger OnValidate()
@@ -1531,7 +1536,8 @@ table 37 "Sales Line"
             AccessByPermission = TableData "Sales Shipment Header" = R;
             Caption = 'Purchase Order No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Purchase Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Purchase Header"."No." where("Document Type" = const(Order));
 
             trigger OnValidate()
             begin
@@ -1549,7 +1555,8 @@ table 37 "Sales Line"
             AccessByPermission = TableData "Sales Shipment Header" = R;
             Caption = 'Purch. Order Line No.';
             Editable = false;
-            TableRelation = if ("Drop Shipment" = const(true)) "Purchase Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Drop Shipment" = const(true)) "Purchase Line"."Line No." where("Document Type" = const(Order),
                                                                                                "Document No." = field("Purchase Order No."));
 
             trigger OnValidate()
@@ -2861,7 +2868,8 @@ table 37 "Sales Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Sales Blocked" = const(false))
+            TableRelation =
+            if (Type = const(Item), "Document Type" = filter(<> "Credit Memo" & <> "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false), "Sales Blocked" = const(false))
             else
             if (Type = const(Item), "Document Type" = filter("Credit Memo" | "Return Order")) "Item Variant".Code where("Item No." = field("No."), Blocked = const(false));
 
@@ -2930,7 +2938,8 @@ table 37 "Sales Line"
         {
             Caption = 'Bin Code';
             ToolTip = 'Specifies the bin where the items are picked or put away.';
-            TableRelation = if ("Document Type" = filter(Order | Invoice),
+            TableRelation =
+            if ("Document Type" = filter(Order | Invoice),
                                 Quantity = filter(>= 0),
                                 "Qty. to Asm. to Order (Base)" = const(0)) "Bin Content"."Bin Code" where("Location Code" = field("Location Code"),
                                                                                                          "Item No." = field("No."),
@@ -3041,7 +3050,8 @@ table 37 "Sales Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item),
+            TableRelation =
+            if (Type = const(Item),
                                 "No." = filter(<> '')) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource),
@@ -3361,7 +3371,8 @@ table 37 "Sales Line"
         {
             AccessByPermission = TableData "Item Substitution" = R;
             Caption = 'Originally Ordered No.';
-            TableRelation = if (Type = const(Item)) Item;
+            TableRelation =
+            if (Type = const(Item)) Item;
         }
         /// <summary>
         /// Specifies the original variant code before substitution occurred.
@@ -3370,7 +3381,8 @@ table 37 "Sales Line"
         {
             AccessByPermission = TableData "Item Substitution" = R;
             Caption = 'Originally Ordered Var. Code';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("Originally Ordered No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("Originally Ordered No."));
         }
         /// <summary>
         /// Specifies the item category code for classification purposes.
@@ -3481,7 +3493,8 @@ table 37 "Sales Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Purchase No.';
-            TableRelation = if ("Special Order" = const(true)) "Purchase Header"."No." where("Document Type" = const(Order));
+            TableRelation =
+            if ("Special Order" = const(true)) "Purchase Header"."No." where("Document Type" = const(Order));
         }
         /// <summary>
         /// Specifies the purchase order line number linked to this special order line.
@@ -3490,7 +3503,8 @@ table 37 "Sales Line"
         {
             AccessByPermission = TableData "Drop Shpt. Post. Buffer" = R;
             Caption = 'Special Order Purch. Line No.';
-            TableRelation = if ("Special Order" = const(true)) "Purchase Line"."Line No." where("Document Type" = const(Order),
+            TableRelation =
+            if ("Special Order" = const(true)) "Purchase Line"."Line No." where("Document Type" = const(Order),
                                                                                                "Document No." = field("Special Order Purchase No."));
         }
         /// <summary>
@@ -3525,7 +3539,8 @@ table 37 "Sales Line"
         {
             AccessByPermission = TableData "Item Reference" = R;
             Caption = 'Reference Unit of Measure';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         /// <summary>
         /// Specifies the type of item reference such as customer, vendor, or barcode.
@@ -3997,11 +4012,25 @@ table 37 "Sales Line"
             trigger OnValidate()
             var
                 ItemLedgEntry: Record "Item Ledger Entry";
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                SalesLineReserve: Codeunit "Sales Line-Reserve";
+                SynchronizeApplication: Boolean;
             begin
                 if "Appl.-from Item Entry" <> 0 then begin
                     CheckApplFromItemLedgEntry(ItemLedgEntry);
                     Validate("Unit Cost (LCY)", CalcUnitCost(ItemLedgEntry));
                 end;
+                if "Appl.-from Item Entry" <> xRec."Appl.-from Item Entry" then
+                    if IsCreditDocType() then begin
+                        SynchronizeApplication :=
+                            ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", "Appl.-from Item Entry");
+                        if not SynchronizeApplication then
+                            SynchronizeApplication :=
+                                ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", xRec."Appl.-from Item Entry");
+                    end;
+                if SynchronizeApplication then
+                    SalesLineReserve.SynchronizeApplFromItemEntry(
+                        Rec, xRec."Appl.-from Item Entry");
             end;
         }
         /// <summary>
@@ -4154,13 +4183,7 @@ table 37 "Sales Line"
             Editable = false;
             FieldClass = FlowField;
         }
-#if not CLEAN27
-#pragma warning disable AS0086
-#endif
         field(10000; "Package Tracking No."; Text[50])
-#if not CLEAN27
-#pragma warning restore AS0086
-#endif
         {
             Caption = 'Package Tracking No.';
         }
@@ -5483,7 +5506,8 @@ table 37 "Sales Line"
         if IsHandled then
             exit(Result);
 
-        if "Blanket Order Line No." = 0 then exit;
+        if "Blanket Order Line No." = 0 then
+            exit;
         BlanketOrderSalesLine.SetLoadFields("Unit Price", "Line Discount %");
         OnBlanketOrderIsRelatedOnAfterSetLoadFields(BlanketOrderSalesLine);
         if BlanketOrderSalesLine.Get("Document Type"::"Blanket Order", "Blanket Order No.", "Blanket Order Line No.") then
@@ -5812,10 +5836,14 @@ table 37 "Sales Line"
         if SalesHeader."Document Type" <> SalesHeader."Document Type"::Invoice then begin
             OutstandingAmountExclTax := CalculateOutstandingAmountExclTax();
             "Prepayment VAT Difference" := 0;
-            if not PrePaymentLineAmountEntered then begin
-                "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
-                "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
-            end;
+            if not PrePaymentLineAmountEntered then
+                if IsFullyPrepaidWithUnchangedAmount() then
+                    "Prepmt. Line Amount" := "Prepmt. Amt. Inv."
+                else begin
+                    "Prepmt. Line Amount" := Round((OutstandingAmountExclTax) * "Prepayment %" / 100, Currency."Amount Rounding Precision");
+                    "Prepmt. Line Amount" := "Prepmt. Line Amount" + "Prepmt Amt Deducted";
+                    CapPrepmtLineAmountAfterOverDeduction();
+                end;
             PrePaymentLineAmountEntered := false;
         end;
 
@@ -8486,7 +8514,9 @@ table 37 "Sales Line"
         ItemLedgEntry.TestField(Positive, false);
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-from Item Entry"));
+        ItemLedgEntry.CheckTrackingDoesNotExist(
+            RecordId, FieldCaption("Appl.-from Item Entry"), "No.",
+            "Appl.-from Item Entry", IsCreditDocType());
 
         if Abs("Quantity (Base)") > -ItemLedgEntry.Quantity then
             Error(
@@ -9230,7 +9260,7 @@ table 37 "Sales Line"
     /// </summary>
     /// <param name="ItemTrackingSetup">The item tracking setup to filter the item ledger entry with.</param>
     /// <returns>The item ledger entry no. if found, otherwise zero.</returns>
-    procedure FindOpenATOEntry(ItemTrackingSetup: Record "Item Tracking Setup"): Integer
+    procedure FindOpenATOEntry(ItemTrackingSetup: Record "Item Tracking Setup"): BigInteger
     var
         PostedATOLink: Record "Posted Assemble-to-Order Link";
         ItemLedgEntry: Record "Item Ledger Entry";
@@ -9763,6 +9793,16 @@ table 37 "Sales Line"
     procedure ExcludeDefaultItemQuantity(DefaultItemQuantity: Boolean)
     begin
         SkipDefaultItemQuantity := DefaultItemQuantity;
+    end;
+
+    /// <summary>
+    /// Determines whether the sales line is excluded from the document totals.
+    /// </summary>
+    /// <returns>True if the line must not be included in the document totals.</returns>
+    procedure IsExcludedFromDocumentTotals() Result: Boolean
+    begin
+        Result := false;
+        OnAfterIsExcludedFromDocumentTotals(Rec, Result);
     end;
 
     local procedure ReduceInvoiceDiscValueOnHeader(InvDiscountAmount: Decimal)
@@ -11076,6 +11116,26 @@ table 37 "Sales Line"
     end;
 
     /// <summary>
+    /// Applies a security filter based on the user's responsibility center setup.
+    /// </summary>
+    procedure SetSecurityFilterOnRespCenter()
+    var
+        UserSetupMgt: Codeunit "User Setup Management";
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnBeforeSetSecurityFilterOnRespCenter(Rec, IsHandled);
+        if IsHandled then
+            exit;
+
+        if UserSetupMgt.GetSalesFilter() <> '' then begin
+            FilterGroup(2);
+            SetRange("Responsibility Center", UserSetupMgt.GetSalesFilter());
+            FilterGroup(0);
+        end;
+    end;
+
+    /// <summary>
     /// Gets the date to use in calculations for the sales line. Used in finding item references and price calculations.
     /// </summary>
     /// <returns>The date for calculations.</returns>
@@ -11407,6 +11467,32 @@ table 37 "Sales Line"
     local procedure CheckReceiptOrderStatus()
     begin
         OnCheckReceiptOrderStatus(Rec);
+    end;
+
+    local procedure IsFullyPrepaidWithUnchangedAmount(): Boolean
+    begin
+        exit(
+          ("Prepayment %" = 100) and ("Prepmt. Amt. Inv." <> 0) and
+          ("Line Amount" - "Inv. Discount Amount" = "Prepmt. Amt. Inv."));
+    end;
+
+    local procedure CapPrepmtLineAmountAfterOverDeduction()
+    var
+        TotalPrepmtLineAmount: Decimal;
+    begin
+        if "Prepmt Amt Deducted" = 0 then
+            exit;
+        if "Prepmt. Line Amount" <= "Prepmt. Amt. Inv." then
+            exit;
+
+        TotalPrepmtLineAmount := Round(("Line Amount" - "Inv. Discount Amount") * "Prepayment %" / 100, Currency."Amount Rounding Precision");
+        if "Prepmt. Line Amount" <= TotalPrepmtLineAmount then
+            exit;
+
+        if TotalPrepmtLineAmount > "Prepmt. Amt. Inv." then
+            "Prepmt. Line Amount" := TotalPrepmtLineAmount
+        else
+            "Prepmt. Line Amount" := "Prepmt. Amt. Inv.";
     end;
 
     /// <summary>
@@ -15512,6 +15598,11 @@ table 37 "Sales Line"
     begin
     end;
 
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterIsExcludedFromDocumentTotals(SalesLine: Record "Sales Line"; var Result: Boolean)
+    begin
+    end;
+
     /// <summary>
     /// Raised after initializing amounts when validating quantity.
     /// </summary>
@@ -15803,6 +15894,16 @@ table 37 "Sales Line"
     /// <param name="SalesLine">The sales line being processed.</param>
     [IntegrationEvent(false, false)]
     local procedure OnAfterClearVATDifference(var SalesLine: Record "Sales Line")
+    begin
+    end;
+
+    /// <summary>
+    /// Raised before setting the security filter on responsibility center for the sales line.
+    /// </summary>
+    /// <param name="SalesLine">The sales line record.</param>
+    /// <param name="IsHandled">Set to true to skip the default logic.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeSetSecurityFilterOnRespCenter(var SalesLine: Record "Sales Line"; var IsHandled: Boolean)
     begin
     end;
 

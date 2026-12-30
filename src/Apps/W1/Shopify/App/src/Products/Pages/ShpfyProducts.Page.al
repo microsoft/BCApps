@@ -146,7 +146,7 @@ page 30126 "Shpfy Products"
                     ApplicationArea = All;
                     ToolTip = 'Specifies when the product was updated in Shopify.';
                 }
-                field(ProductType; Rec."Product Type")
+                field(ProductType; Rec."Full Product Type")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the product type in Shopify.';

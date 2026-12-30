@@ -57,6 +57,12 @@ page 6951 "Expense Users"
                     DrillDown = false;
                     Editable = false;
                 }
+                field(ExpRepInterimApproverName; Rec."Exp. Rep. Interim Appr. Name")
+                {
+                    DrillDown = false;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Welcome Email Status"; Rec."Welcome Email Status")
                 {
                     ToolTip = 'Specifies whether a welcome email has been queued, sent, or failed for the expense user.';
@@ -70,6 +76,24 @@ page 6951 "Expense Users"
     {
         area(Processing)
         {
+            action(AddMyself)
+            {
+                Caption = 'Add myself';
+                ApplicationArea = All;
+                Image = User;
+                Enabled = IsAddMyselfEnabled;
+                ToolTip = 'Adds you as an expense user with the name and email of your Business Central user. When Create Employees for Expense Users is turned on in the Expense Agent Setup, you are also linked to the employee with the same email, or an employee is created. The action is not available when you are already an expense user.';
+
+                trigger OnAction()
+                var
+                    ExpenseUser: Record "Expense User";
+                begin
+                    ExpenseUser.AddCurrentUser(ExpenseUser);
+                    Message(AddedMyselfMsg, ExpenseUser."No.");
+                    CurrPage.SetRecord(ExpenseUser);
+                    CurrPage.Update(false);
+                end;
+            }
             action(AddExistingEmployees)
             {
                 Caption = 'Add all employees';
@@ -85,7 +109,7 @@ page 6951 "Expense Users"
             }
             action(ImportExpenseUsers)
             {
-                Caption = 'Import Expense Users';
+                Caption = 'Import expense users';
                 ApplicationArea = All;
                 Image = Import;
                 ToolTip = 'Imports employees from your organization as expense users.';
@@ -101,7 +125,7 @@ page 6951 "Expense Users"
             action(CreateEmployee)
             {
                 ApplicationArea = Basic, Suite;
-                Caption = 'Create Employee';
+                Caption = 'Create employee';
                 Image = Create;
                 ToolTip = 'Checks for an existing employee by email and creates an employee if no match exists.';
                 Visible = IsCreateEmployeeVisible;
@@ -116,7 +140,7 @@ page 6951 "Expense Users"
             }
             action("Send Welcome Email")
             {
-                Caption = 'Send Welcome Email';
+                Caption = 'Send welcome email';
                 ApplicationArea = Basic, Suite;
                 Image = Email;
                 ToolTip = 'Sends a welcome email to the selected expense user.';
@@ -157,13 +181,29 @@ page 6951 "Expense Users"
                 Visible = Rec."Can Approve";
                 ToolTip = 'Configure planned alternate approvers and their coverage dates.';
             }
+            action(CorporateCards)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Corporate Cards';
+                Image = Card;
+                AccessByPermission = tabledata "EA Corp Card" = R;
+                Enabled = Rec."No." <> '';
+                RunObject = Page "EA Corp Card Cards";
+                RunPageLink = "Expense User No." = field("No.");
+                RunPageView = sorting("Expense User No.");
+                RunPageMode = View;
+                ToolTip = 'Opens the Corporate Cards page filtered to this expense user.';
+            }
         }
         area(Promoted)
         {
             group(Category_Process)
             {
-                Caption = 'Create Expense Users';
+                Caption = 'Process';
 
+                actionref(AddMyself_Promoted; AddMyself)
+                {
+                }
                 actionref(AddExistingEmployees_Promo; AddExistingEmployees)
                 {
                 }
@@ -174,6 +214,9 @@ page 6951 "Expense Users"
                 {
                 }
                 actionref(SendWelcomeEmail_Promoted; "Send Welcome Email")
+                {
+                }
+                actionref(CorporateCards_Promoted; CorporateCards)
                 {
                 }
 
@@ -194,7 +237,9 @@ page 6951 "Expense Users"
     }
     var
         IsCreateEmployeeVisible: Boolean;
+        IsAddMyselfEnabled: Boolean;
         NoUsersQst: Label 'There are no registered expense users. Do you want to automatically create them for all employees?';
+        AddedMyselfMsg: Label 'You have been added as expense user %1.', Comment = '%1 = Expense User No.';
 
     trigger OnDeleteRecord(): Boolean
     begin
@@ -231,5 +276,6 @@ page 6951 "Expense Users"
         ExpenseAgentSetup.GetRecordOnce();
 
         IsCreateEmployeeVisible := ExpenseAgentSetup."Create Emp. for Expense Users";
+        IsAddMyselfEnabled := Rec.FindExpenseUserNoForCurrentUser() = '';
     end;
 }

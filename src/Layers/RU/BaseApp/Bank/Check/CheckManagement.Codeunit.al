@@ -56,7 +56,7 @@ codeunit 367 CheckManagement
         GLSetup: Record "General Ledger Setup";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         UpdateAnalysisView: Codeunit "Update Analysis View";
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
         AppliesIDCounter: Integer;
 
         CheckAlreadyExistsErr: Label 'Check %1 already exists for this %2.', Comment = '%1=The check number., %2=The Bank Account table name.';
@@ -295,6 +295,8 @@ codeunit 367 CheckManagement
                                 GenJnlLine2."Agreement No." := CustLedgEntry."Agreement No.";
                                 GenJnlLine2."Journal Template Name" := BankAccLedgEntry2."Journal Templ. Name";
                                 GenJnlLine2."Journal Batch Name" := BankAccLedgEntry2."Journal Batch Name";
+                                if GenJnlLine2."Posting Group" <> CustLedgEntry."Customer Posting Group" then
+                                    GenJnlLine2."Posting Group" := CustLedgEntry."Customer Posting Group";
                                 OnFinancialVoidCheckOnBeforePostBalAccLine(GenJnlLine2, CheckLedgEntry);
                                 GenJnlPostLine.RunWithCheck(GenJnlLine2);
                                 OnFinancialVoidCheckOnAfterPostBalAccLine(GenJnlLine2, CheckLedgEntry, GenJnlPostLine);
@@ -396,6 +398,8 @@ codeunit 367 CheckManagement
                                   GenJnlLine2, -EmployeeLedgerEntry."Original Amount", EmployeeLedgerEntry."Currency Code", CheckLedgEntry."Document No.",
                                   EmployeeLedgerEntry."Global Dimension 1 Code", EmployeeLedgerEntry."Global Dimension 2 Code", EmployeeLedgerEntry."Dimension Set ID");
                                 BalanceAmountLCY := BalanceAmountLCY + GenJnlLine2."Amount (LCY)";
+                                if GenJnlLine2."Posting Group" <> EmployeeLedgerEntry."Employee Posting Group" then
+                                    GenJnlLine2."Posting Group" := EmployeeLedgerEntry."Employee Posting Group";
                                 OnFinancialVoidCheckOnBeforePostBalAccLine(GenJnlLine2, CheckLedgEntry);
                                 GenJnlLine2."Journal Template Name" := BankAccLedgEntry2."Journal Templ. Name";
                                 GenJnlLine2."Journal Batch Name" := BankAccLedgEntry2."Journal Batch Name";

@@ -26,6 +26,7 @@ codeunit 265 "Feature Key Management"
         ReportsFRTok: Label 'FRReports', Locked = true;
         ReportsFRAppIdTok: Label '6f93dbc5-c674-430e-b5f4-232449d55c20', Locked = true;
         ReportsFRAppNotInstalledErr: Label 'The Reports FR feature requires the Reports FR app. Install the app on the Extension Management page before enabling or using the feature.';
+        DepreciationDifferencesFITok: Label 'DepreciationDifferencesFI', Locked = true, MaxLength = 50;
 #endif
 #if not CLEAN28
         PaymentTok: Label 'Payment', Locked = true;
@@ -88,15 +89,13 @@ codeunit 265 "Feature Key Management"
         if not NAVAppInstalledApp.Get(ReportsFRAppId) then
             Error(ReportsFRAppNotInstalledErr);
     end;
-#endif
 
-#if not CLEAN27
-    [Obsolete('This function is deprecated. Concurrent warehouse posting is always on.', '27.0')]
-    procedure IsConcurrentWarehousingPostingEnabled(): Boolean
+    procedure IsDepreciationDifferencesFIEnabled(): Boolean
     begin
-        exit(true);
+        exit(FeatureManagementFacade.IsEnabled(DepreciationDifferencesFITok, false));
     end;
 #endif
+
 
     procedure IsConcurrentInventoryPostingEnabled(): Boolean
     begin

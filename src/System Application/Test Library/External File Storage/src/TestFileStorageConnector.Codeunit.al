@@ -15,14 +15,11 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
     procedure ListFiles(AccountId: Guid; Path: Text; FilePaginationData: Codeunit "File Pagination Data"; var TempFileAccountContent: Record "File Account Content" temporary);
     begin
         TempFileAccountContent.Init();
-        TempFileAccountContent.Type := TempFileAccountContent.Type::Directory;
-        TempFileAccountContent.Name := 'Test Folder';
-        TempFileAccountContent.Insert();
-
-        TempFileAccountContent.Init();
         TempFileAccountContent.Type := TempFileAccountContent.Type::File;
         TempFileAccountContent.Name := 'Test.pdf';
+        TempFileAccountContent."Parent Directory" := CopyStr(Path, 1, MaxStrLen(TempFileAccountContent."Parent Directory"));
         TempFileAccountContent.Insert();
+        FilePaginationData.SetEndOfListing(true);
     end;
 
     procedure GetFile(AccountId: Guid; Path: Text; Stream: InStream);
@@ -124,16 +121,48 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
         Clear(StoredFileIndexes);
     end;
 
+    internal procedure ResetDirectoryPaths()
+    begin
+        Clear(LastCreatedDirectoryPath);
+        Clear(LastDirectoryExistsPath);
+        Clear(DirectoryListCallCount);
+    end;
+
+    internal procedure GetLastCreatedDirectoryPath(): Text
+    begin
+        exit(LastCreatedDirectoryPath);
+    end;
+
+    internal procedure GetLastDirectoryExistsPath(): Text
+    begin
+        exit(LastDirectoryExistsPath);
+    end;
+
     procedure ListDirectories(AccountId: Guid; Path: Text; FilePaginationData: Codeunit "File Pagination Data"; var TempFileAccountContent: Record "File Account Content" temporary);
     begin
+        DirectoryListCallCount += 1;
+        TempFileAccountContent.Init();
+        TempFileAccountContent.Type := TempFileAccountContent.Type::Directory;
+        TempFileAccountContent.Name := 'Test Folder';
+        TempFileAccountContent."Parent Directory" := CopyStr(Path, 1, MaxStrLen(TempFileAccountContent."Parent Directory"));
+        TempFileAccountContent.Insert();
+        FilePaginationData.SetEndOfListing(true);
+    end;
+
+    /// <summary>Returns the number of directory listings since the mock was initialized.</summary>
+    procedure GetDirectoryListCallCount(): Integer
+    begin
+        exit(DirectoryListCallCount);
     end;
 
     procedure CreateDirectory(AccountId: Guid; Path: Text);
     begin
+        LastCreatedDirectoryPath := Path;
     end;
 
     procedure DirectoryExists(AccountId: Guid; Path: Text): Boolean;
     begin
+        LastDirectoryExistsPath := Path;
     end;
 
     procedure DeleteDirectory(AccountId: Guid; Path: Text);
@@ -190,7 +219,10 @@ codeunit 135814 "Test File Storage Connector" implements "External File Storage 
         FailOnGetFile: Boolean;
         StoreFileContent: Boolean;
         FileExistsCallCount: Integer;
+        DirectoryListCallCount: Integer;
         LastDeletedFilePath: Text;
+        LastCreatedDirectoryPath: Text;
+        LastDirectoryExistsPath: Text;
         FailedToGetFileErr: Label 'Failed to get file.';
         FailedToCreateFileErr: Label 'Failed to create file.';
         FileNotFoundErr: Label 'The file %1 does not exist.', Comment = '%1 = File path';

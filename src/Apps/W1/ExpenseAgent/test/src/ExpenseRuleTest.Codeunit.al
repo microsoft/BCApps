@@ -43,6 +43,7 @@ codeunit 148301 "Expense Rule Test"
         RuleValidationSuccessMsg: Label 'Expense has been successfully validated against your organization''s rules.';
         CannotAddItemizationErr: Label 'Cannot add Itemizations to Expense No. %1 as there is no applicable Expense Rule that requires itemizations.', Comment = '%1 - Expense No.';
         FieldShouldBeEditableErr: Label '%1 should be editable in Page %2', Comment = '%1 = Field Caption , %2 = Page Caption';
+        TokyoTimeZoneTxt: Label 'Tokyo Standard Time', Locked = true;
         RuleRestrictOnlyItemizationErr: Label 'Your organization''s rule requires only Itemization details for this expense. Please remove the extra %1 and try again.', Comment = '%1 = Extra detail types found (e.g., Participants, Per Diem, Mileage)';
         ParticipantsItemizationLbl: Label 'Participants/Itemization';
         PerDiemLbl: Label 'Per Diem';
@@ -53,7 +54,10 @@ codeunit 148301 "Expense Rule Test"
         MissingExpenseSubCategoryErr: Label 'Expense Subcategories is required in order to add Itemization detail(s) for expense category code %1.', Comment = '%1 = Expense Category Code';
         SubcategoryBlankedMsg: Label 'The expense category of expense %1 was changed, so the subcategories on its itemizations were cleared. Review the itemizations and select a subcategory that matches the new category.', Comment = '%1 = Expense No.';
         ReportLineSubcategoryBlankedMsg: Label 'The expense category of expense report %1, Line No. %2 was changed, so the subcategories on its itemizations were cleared. Review the itemizations and select a subcategory that matches the new category.', Comment = '%1 = Expense Report No., %2 = Line No.';
-        RequiredSpecificMerchantNotAllowedForMileageErr: Label 'You cannot set %1 because %2 is %3 in %4 %5.', Comment = '%1 = Required Specific Merchant field caption, %2 = Expense Detail Required field caption, %3 = Mileage value, %4 = Expense Category table caption, %5 = Expense Category Code';
+        RequiredSpecificMerchantNotAllowedErr: Label 'You cannot set %1 because %2 is %3 in %4 %5.', Comment = '%1 = Required Specific Merchant field caption, %2 = Expense Detail Required field caption, %3 = Expense Detail Required value, %4 = Expense Category table caption, %5 = Expense Category Code';
+        MerchantNameMandatoryFilterTok: Label 'Merchant Name is mandatory*', Locked = true;
+        ReceiptNoMandatoryFilterTok: Label 'Receipt No. is mandatory*', Locked = true;
+        PartialDayPerDiemAmountErr: Label 'The calculated per diem amount is incorrect.';
         RequiredSpecificMerchantEnabledMsg: Label 'Required Specific Merchant should be enabled for a non-mileage category.';
         ExpenseSubCategoryMustBeRequiredInExpenseErr: Label '%1 must be required in Expense No.=%2, Line No.=%3.', Comment = '%1 = Field Caption, %2 = Expense No., %3 = Line No.';
         ExpenseSubCategoryMustBeRequiredInExpenseReportErr: Label '%1 must be required in Expense Report No.=%2, Expense Report Line No.=%3, Line No.=%4.', Comment = '%1 = Field Caption, %2 = Expense Report No., %3 = Expense Report Line No., %4 = Line No.';
@@ -1818,9 +1822,9 @@ codeunit 148301 "Expense Rule Test"
             ExpenseReportLinePerDiem."Expense Location",
             StrSubstNo(ValueMustBeEqualErr, ExpenseReportLinePerDiem.FieldCaption("Expense Location"), Expense."Expense Location", ExpenseReportLinePerDiem.TableCaption()));
         Assert.AreEqual(
-            DT2Date(Expense."Starting Date and Time"),
+            LibraryExpense.GetTripDate(Expense."Starting Date and Time"),
             ExpenseReportLinePerDiem.Date,
-            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLinePerDiem.FieldCaption("Date"), DT2Date(Expense."Starting Date and Time"), ExpenseReportLinePerDiem.TableCaption()));
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLinePerDiem.FieldCaption("Date"), LibraryExpense.GetTripDate(Expense."Starting Date and Time"), ExpenseReportLinePerDiem.TableCaption()));
         Assert.AreEqual(
             Expense.Amount,
             ExpenseReportLinePerDiem."Per Diem Amount",
@@ -2313,7 +2317,7 @@ codeunit 148301 "Expense Rule Test"
         Expense.Validate("Payment Method Code", ExpensePaymentMethod.Code);
 
         // [GIVEN] Update Ending Date and Time to next day.
-        Expense.Validate("Ending Date and Time", CreateDateTime(WorkDate() + 1, Time));
+        Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate() + 1, Time));
         Expense.Modify();
 
         // [GIVEN] Get "Expense Category".
@@ -2404,7 +2408,7 @@ codeunit 148301 "Expense Rule Test"
 
         // [GIVEN] Update "Currency Code" and "Ending Date and Time" to next day.
         Expense.Validate("Currency Code", '');
-        Expense.Validate("Ending Date and Time", CreateDateTime(WorkDate() + 1, Time));
+        Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate() + 1, Time));
         Expense.Modify();
 
         // [GIVEN] Get "Expense Category".
@@ -2959,6 +2963,36 @@ codeunit 148301 "Expense Rule Test"
 
         // [THEN] Verify that Expense is released successfully.
         ExpensePage.Status.AssertEquals(Format(Expense.Status::Released));
+    end;
+
+    [Test]
+    procedure ExpensePageDefaultsTimeZonesFromUserSettings()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseLocation: Record "Expense Location";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        ExpensePage: TestPage Expense;
+    begin
+        // [SCENARIO] A per diem expense created on the page starts and ends in the time zone from the user's settings, shown by display name.
+        Initialize();
+
+        // [GIVEN] The user's settings have the time zone Tokyo Standard Time.
+        LibraryExpense.SetCurrentUserTimeZone(TokyoTimeZoneTxt);
+
+        // [GIVEN] A per diem category with a rule for an expense location.
+        CreatePerDiemCategoryWithRule(ExpenseUser, ExpenseCategory, ExpenseLocation);
+
+        // [WHEN] Create a per diem expense on the page, which prefills the starting and ending date and time.
+        ExpensePage.OpenNew();
+        ExpensePage."Expense User No.".SetValue(ExpenseUser."No.");
+        ExpensePage."Expense Category".SetValue(ExpenseCategory.Code);
+        ExpensePage."Expense Location".SetValue(ExpenseLocation."No.");
+
+        // [THEN] The start and end time zones are the user's time zone, shown by display name.
+        ExpensePage."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        ExpensePage."End Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
+        ExpensePage.Close();
     end;
 
     [Test]
@@ -3880,8 +3914,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue * 3;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 235900T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -3972,8 +4006,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue * 3;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 235900T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4054,8 +4088,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + (ConditionValue * 0.5) + (ConditionValue * 0.5);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Partial Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 143000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 101500T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 143000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 101500T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4146,8 +4180,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + (ConditionValue * 0.5) + (ConditionValue * 0.5);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Partial Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 143000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 101500T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 143000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 101500T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4228,8 +4262,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := (ConditionValue * 0.5);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Single Partial Day.
-        StartingDateTime := CreateDateTime(WorkDate(), 090000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 170000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 090000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 170000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4314,8 +4348,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := (ConditionValue * 0.5);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Single Partial Day.
-        StartingDateTime := CreateDateTime(WorkDate(), 090000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 170000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 090000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 170000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4389,8 +4423,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 090000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 120000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 090000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 120000T);
 
         // [WHEN] Create Expense with Rule "Per Diem".
         CreateAndReleaseExpenseWithPerDiemRule(
@@ -4470,8 +4504,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 090000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 120000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 090000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 120000T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -4543,8 +4577,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full 24 Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 100000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 140000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 100000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 140000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4635,8 +4669,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full 24 Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 100000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 140000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 100000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 140000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4714,8 +4748,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 150000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 210000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 150000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 210000T);
 
         // [WHEN] Create Expense with Rule "Per Diem".
         CreateAndReleaseExpenseWithPerDiemRule(
@@ -4795,8 +4829,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 150000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 210000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 150000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 210000T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -4868,8 +4902,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for above Minimum Hours Short Trip.
-        StartingDateTime := CreateDateTime(WorkDate(), 020000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 230000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 020000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 230000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -4954,8 +4988,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for above Minimum Hours Short Trip.
-        StartingDateTime := CreateDateTime(WorkDate(), 020000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 230000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 020000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 230000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5032,8 +5066,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue * 0.6;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for above Minimum Hours Short Trip.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 160000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 160000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5118,8 +5152,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue * 0.6;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for above Minimum Hours Short Trip.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 160000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 160000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5196,8 +5230,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 080000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 080000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5288,8 +5322,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 080000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 080000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5370,8 +5404,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + (ConditionValue * 0.6);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days Above Partial And Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 190000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 190000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5462,8 +5496,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + (ConditionValue * 0.6);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days Above Partial And Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 060000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 190000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 060000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 190000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5544,8 +5578,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days Above Partial and Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 030000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 233000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 030000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 233000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5636,8 +5670,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days Above Partial and Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 030000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 233000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 030000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 233000T);
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
@@ -5717,8 +5751,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 160000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 110000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 160000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 110000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5809,8 +5843,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Multiple Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 160000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 110000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 160000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 110000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5891,8 +5925,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Same Day Trip with No Over Night.
-        StartingDateTime := CreateDateTime(WorkDate(), 080000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 200000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 080000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 200000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -5975,8 +6009,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Same Day Trip with No Over Night.
-        StartingDateTime := CreateDateTime(WorkDate(), 080000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 200000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 080000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 200000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6051,8 +6085,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 180000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 100000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 180000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 100000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6140,8 +6174,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 180000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 100000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 180000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 100000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6220,8 +6254,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + (ConditionValue * 0.4);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 080000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 160000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 080000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 160000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6309,8 +6343,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := ConditionValue + (ConditionValue * 0.4);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 080000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 160000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 080000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 160000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6389,8 +6423,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 230000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 040000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 230000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 040000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6476,8 +6510,8 @@ codeunit 148301 "Expense Rule Test"
         ExpectedAmount := 0;
 
         // [GIVEN] Create Starting DateTime and Ending DateTime.
-        StartingDateTime := CreateDateTime(WorkDate(), 230000T);
-        EndingDateTime := CreateDateTime(CalcDate('<1D>', WorkDate()), 040000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 230000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 040000T);
 
         // [GIVEN] Generate Expected "Amount (LCY)".
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(ExpectedAmount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
@@ -6551,8 +6585,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 150000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 210000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 150000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 210000T);
 
         // [WHEN] Create Expense with Rule "Per Diem".
         CreateAndReleaseExpenseWithPerDiemRule(
@@ -6632,8 +6666,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Below Minimum Hours.
-        StartingDateTime := CreateDateTime(WorkDate(), 150000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 210000T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 150000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 210000T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -6708,8 +6742,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 235900T);
 
         // [GIVEN] Create Expense with Rule "Per Diem".
         CreateAndReleaseExpenseWithPerDiemRule(
@@ -6813,8 +6847,8 @@ codeunit 148301 "Expense Rule Test"
         ConditionValue := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(CalcDate('<2D>', WorkDate()), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(CalcDate('<2D>', WorkDate()), 235900T);
 
         // [GIVEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -7971,7 +8005,7 @@ codeunit 148301 "Expense Rule Test"
         ExpensePage."Rule Violations".AssertEquals(true);
         ExpensePage.RuleViolations.Description.AssertEquals(JustificationRequiredErr);
         ExpensePage.RuleViolations.Next();
-        ExpensePage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, ExpectedAmountFCY - 1));
+        ExpensePage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, FormatRuleConditionValue(ExpectedAmountFCY - 1)));
         ExpensePage.Close();
 
         // [GIVEN] Create Refundable and Non-Refundable Itemizations for the Expense.
@@ -8038,7 +8072,7 @@ codeunit 148301 "Expense Rule Test"
         ExpensePage."Rule Violations".AssertEquals(true);
         ExpensePage.RuleViolations.Description.AssertEquals(JustificationRequiredErr);
         ExpensePage.RuleViolations.Next();
-        ExpensePage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, ExpectedAmountFCY - 1));
+        ExpensePage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, FormatRuleConditionValue(ExpectedAmountFCY - 1)));
         ExpensePage.Close();
     end;
 
@@ -8091,7 +8125,7 @@ codeunit 148301 "Expense Rule Test"
         ExpenseReportPage.GoToRecord(ExpenseReportHeader);
         ExpenseReportPage.RuleViolations.Description.AssertEquals(JustificationRequiredErr);
         ExpenseReportPage.RuleViolations.Next();
-        ExpenseReportPage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, ExpectedAmountFCY - 1));
+        ExpenseReportPage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, FormatRuleConditionValue(ExpectedAmountFCY - 1)));
         ExpenseReportPage.Close();
 
         // [GIVEN] Find expense report line.
@@ -8164,7 +8198,7 @@ codeunit 148301 "Expense Rule Test"
         ExpenseReportPage.GoToRecord(ExpenseReportHeader);
         ExpenseReportPage.RuleViolations.Description.AssertEquals(JustificationRequiredErr);
         ExpenseReportPage.RuleViolations.Next();
-        ExpenseReportPage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, ExpectedAmountFCY - 1));
+        ExpenseReportPage.RuleViolations.Description.AssertEquals(StrSubstNo(MaxAmountErr, FormatRuleConditionValue(ExpectedAmountFCY - 1)));
         ExpenseReportPage.Close();
     end;
 
@@ -8315,12 +8349,84 @@ codeunit 148301 "Expense Rule Test"
         // [THEN] Validation fails because merchant requirements do not apply to mileage.
         Assert.ExpectedError(
             StrSubstNo(
-                RequiredSpecificMerchantNotAllowedForMileageErr,
+                RequiredSpecificMerchantNotAllowedErr,
                 ExpenseRuleHeader.FieldCaption("Required Specific Merchant"),
                 ExpenseCategory.FieldCaption("Expense Detail Required"),
                 ExpenseCategory."Expense Detail Required"::Mileage,
                 ExpenseCategory.TableCaption(),
                 ExpenseCategory.Code));
+    end;
+
+    [Test]
+    procedure RequiredSpecificMerchantFailsForPerDiemCategory()
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpenseRuleHeader: Record "Expense Rule Header";
+    begin
+        // [SCENARIO] Required Specific Merchant cannot be enabled on an expense rule for a per diem category.
+        Initialize();
+
+        // [GIVEN] An expense rule for a per diem category.
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Company Paid", ExpenseCategory."Expense Detail Required"::"Per Diem");
+        CreateExpenseRuleHeaderForCategory(ExpenseRuleHeader, ExpenseCategory.Code);
+
+        // [WHEN] Required Specific Merchant is enabled.
+        asserterror ExpenseRuleHeader.Validate("Required Specific Merchant", true);
+
+        // [THEN] Validation fails because merchant requirements do not apply to per diem.
+        Assert.ExpectedError(
+            StrSubstNo(
+                RequiredSpecificMerchantNotAllowedErr,
+                ExpenseRuleHeader.FieldCaption("Required Specific Merchant"),
+                ExpenseCategory.FieldCaption("Expense Detail Required"),
+                ExpenseCategory."Expense Detail Required"::"Per Diem",
+                ExpenseCategory.TableCaption(),
+                ExpenseCategory.Code));
+    end;
+
+    [Test]
+    procedure PerDiemExpenseRequiresNoMerchantOrReceipt()
+    var
+        Expense: Record Expense;
+        PostCode: Record "Post Code";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseRuleHeader: Record "Expense Rule Header";
+        ExpenseRuleCondition: Record "Expense Rule Condition";
+        ExpenseRuleViolation: Record "Expense Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+        Amount: Decimal;
+    begin
+        // [SCENARIO] Receipt No. and Merchant Name are not mandatory for a per diem expense when they are mandatory in Expense Agent Setup.
+        Initialize();
+
+        // [GIVEN] Receipt No. and Merchant Name are mandatory in Expense Agent Setup.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Receipt No. Mandatory", true);
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", true);
+        ExpenseAgentSetup.Modify();
+
+        // [GIVEN] A per diem expense with a Daily Rate rule and without merchant name and receipt no.
+        LibraryERM.FindPostCode(PostCode);
+        Amount := LibraryRandom.RandInt(100);
+        CreateExpenseWithRule(
+            Expense, ExpenseRuleHeader, ExpenseRuleCondition, PostCode."Country/Region Code", PostCode.City, '', Amount, WorkDate(),
+            "Expense Detail Needed"::"Per Diem", ExpenseRuleHeader."Justification Required"::" ", '', ExpenseRuleCondition."Condition Type"::"Daily Rate", true, Amount);
+        Expense.Validate("Merchant Name", '');
+        Expense.Validate("Expense Ext. Doc. No.", '');
+        Expense.Modify();
+
+        // [WHEN] The expense is validated against the rules.
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+
+        // [THEN] No merchant name or receipt no. rule violation is raised for the per diem expense.
+        ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
+        ExpenseRuleViolation.SetFilter(Description, '%1|%2', MerchantNameMandatoryFilterTok, ReceiptNoMandatoryFilterTok);
+        Assert.RecordIsEmpty(ExpenseRuleViolation);
+
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Receipt No. Mandatory", false);
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", false);
+        ExpenseAgentSetup.Modify();
     end;
 
     [Test]
@@ -8369,7 +8475,7 @@ codeunit 148301 "Expense Rule Test"
         // [THEN] Validation fails because merchant requirements do not apply to mileage.
         Assert.ExpectedError(
             StrSubstNo(
-                RequiredSpecificMerchantNotAllowedForMileageErr,
+                RequiredSpecificMerchantNotAllowedErr,
                 ExpenseRuleHeader.FieldCaption("Required Specific Merchant"),
                 MileageCategory.FieldCaption("Expense Detail Required"),
                 MileageCategory."Expense Detail Required"::Mileage,
@@ -8517,6 +8623,60 @@ codeunit 148301 "Expense Rule Test"
         Assert.AreEqual(false, ItemizedExpense.IsEnforcedItemizationRequired(), 'The Itemize detail setting is not policy enforcement.');
         Assert.AreEqual(true, ItemizedReportLine.IsItemizationRequired(), 'An Itemize report-line category must require itemization without policy enforcement.');
         Assert.AreEqual(false, ItemizedReportLine.IsEnforcedItemizationRequired(), 'The Itemize report-line detail setting is not policy enforcement.');
+    end;
+
+    [Test]
+    procedure MissingItemizationViolationRequiresExplicitItemizeDetail()
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpenseSubCategory: Record "Expense Subcategory";
+        ExpensePolicy: Record "Expense Policy";
+        ExpenseUser: Record "Expense User";
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseRuleViolation: Record "Expense Rule Violation";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // [SCENARIO] Missing itemization is a rule violation only for explicit Itemize detail, not policy enforcement.
+        Initialize();
+
+        // [GIVEN] An expense and a report line with an enabled category policy and no itemization.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpensePolicy(ExpensePolicy, ExpenseCategory.Code, 'Itemize expenses for this category.');
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(
+            ExpenseReportLine, ExpenseReportHeader, ExpenseCategory.Code, false, '',
+            ExpenseReportLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo());
+
+        // [WHEN] Both documents have a policy but no itemization.
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] Policy enforcement alone doesn't raise a missing-itemization violation.
+        ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
+        ExpenseRuleViolation.SetRange(Description, ItemizationRequiredErr);
+        Assert.RecordIsEmpty(ExpenseRuleViolation);
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, ItemizationRequiredErr);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+
+        // [WHEN] The document detail explicitly requires itemization, with a policy still enabled.
+        LibraryExpense.CreateExpenseSubCategory(ExpenseSubCategory, ExpenseCategory.Code, true);
+        Expense."Expense Detail Required" := Expense."Expense Detail Required"::Itemize;
+        Expense.Modify();
+        ExpenseReportLine."Expense Detail Required" := ExpenseReportLine."Expense Detail Required"::Itemize;
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] Missing itemization remains a violation on both documents.
+        Assert.RecordIsNotEmpty(ExpenseRuleViolation);
+        Assert.RecordIsNotEmpty(ExpenseReportRuleViolation);
     end;
 
     [Test]
@@ -9032,6 +9192,139 @@ codeunit 148301 "Expense Rule Test"
         Assert.RecordIsEmpty(ExpenseReportLineItem);
     end;
 
+    [Test]
+    procedure PartialDayPerDiemIsRoundedForFullCalendarDay()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        PartialDayAmount: Decimal;
+    begin
+        // [SCENARIO 659462] Partial-day per diem is rounded using Partial Day Rounding Precision for Full Calendar Day calculation.
+        Initialize();
+
+        // [GIVEN] Full Calendar Day with flat 46.30 % for partial day and Partial Day Rounding Precision = 1.
+        SetupPerDiemCalculation(ExpenseAgentSetup, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 46.3, 0, 0, 1);
+        ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+
+        // [WHEN] Per diem is calculated for a partial day with a full-day rate of 54.
+        PartialDayAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(WorkDate(), 54, LibraryExpense.CreateTripDateTime(WorkDate(), 100000T), LibraryExpense.CreateTripDateTime(WorkDate(), 200000T));
+
+        // [THEN] 54 * 46.30 % = 25.002 is rounded to 25.
+        Assert.AreEqual(25, PartialDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    [Test]
+    procedure PartialDayPerDiemIsNotRoundedWhenPrecisionIsEmpty()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        PartialDayAmount: Decimal;
+    begin
+        // [SCENARIO 659462] Partial-day per diem keeps the existing calculation when Partial Day Rounding Precision is empty.
+        Initialize();
+
+        // [GIVEN] Full Calendar Day with flat 46.30 % for partial day and no Partial Day Rounding Precision.
+        SetupPerDiemCalculation(ExpenseAgentSetup, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 46.3, 0, 0, 0);
+        ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+
+        // [WHEN] Per diem is calculated for a partial day with a full-day rate of 54.
+        PartialDayAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(WorkDate(), 54, LibraryExpense.CreateTripDateTime(WorkDate(), 100000T), LibraryExpense.CreateTripDateTime(WorkDate(), 200000T));
+
+        // [THEN] The unrounded amount 25.002 is returned.
+        Assert.AreEqual(25.002, PartialDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    [Test]
+    procedure PartialDayRoundingPrecisionDoesNotAffectFullDayPerDiem()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        FullDayAmount: Decimal;
+    begin
+        // [SCENARIO 659462] Partial Day Rounding Precision is not applied to full-day per diem.
+        Initialize();
+
+        // [GIVEN] Full Calendar Day with Partial Day Rounding Precision = 1.
+        SetupPerDiemCalculation(ExpenseAgentSetup, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 50, 0, 0, 1);
+        ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+
+        // [WHEN] Per diem is calculated for a full calendar day with a full-day rate of 54.37.
+        FullDayAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(WorkDate(), 54.37, LibraryExpense.CreateTripDateTime(WorkDate(), 000000T), LibraryExpense.CreateTripDateTime(WorkDate(), 235900T));
+
+        // [THEN] The full-day rate is returned without rounding.
+        Assert.AreEqual(54.37, FullDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    [Test]
+    procedure PartialDayPerDiemIsRoundedFor24HourRollingPeriod()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        PartialDayAmount: Decimal;
+    begin
+        // [SCENARIO 659462] Partial-day per diem is rounded using Partial Day Rounding Precision for 24-hour Rolling Period calculation.
+        Initialize();
+
+        // [GIVEN] 24-hour Rolling Period, 47 % for partial day, min. 20 hours for full and 4 hours for partial per diem, Partial Day Rounding Precision = 0.1.
+        SetupPerDiemCalculation(ExpenseAgentSetup, "Exp. Full Per Diem Calculation"::"24-hour Rolling Period", "Expense Partial Day Rules"::"Based On Eligible Hours", 47, 20, 4, 0.1);
+        ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+
+        // [WHEN] Per diem is calculated for an 8-hour trip with a full-day rate of 54.
+        PartialDayAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(WorkDate(), 54, LibraryExpense.CreateTripDateTime(WorkDate(), 080000T), LibraryExpense.CreateTripDateTime(WorkDate(), 160000T));
+
+        // [THEN] 54 * 47 % = 25.38 is rounded to 25.4.
+        Assert.AreEqual(25.4, PartialDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    [Test]
+    procedure PartialDayPerDiemIsRoundedForOvernightStay()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        PartialDayAmount: Decimal;
+    begin
+        // [SCENARIO 659462] Partial-day per diem is rounded using Partial Day Rounding Precision for Overnight Stay calculation.
+        Initialize();
+
+        // [GIVEN] Overnight Stay, 47 % for partial day, min. 20 hours for full and 4 hours for partial per diem, Partial Day Rounding Precision = 0.5.
+        SetupPerDiemCalculation(ExpenseAgentSetup, "Exp. Full Per Diem Calculation"::"Overnight Stay", "Expense Partial Day Rules"::"Based On Eligible Hours", 47, 20, 4, 0.5);
+        ExpensePerDiemCalculation.SetExpenseAgentSetup(ExpenseAgentSetup);
+
+        // [WHEN] Per diem is calculated for an 8-hour overnight trip with a full-day rate of 54.
+        PartialDayAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(WorkDate(), 54, LibraryExpense.CreateTripDateTime(WorkDate(), 200000T), LibraryExpense.CreateTripDateTime(CalcDate('<1D>', WorkDate()), 040000T));
+
+        // [THEN] 54 * 47 % = 25.38 is rounded to 25.5.
+        Assert.AreEqual(25.5, PartialDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    local procedure CreatePerDiemCategoryWithRule(var ExpenseUser: Record "Expense User"; var ExpenseCategory: Record "Expense Category"; var ExpenseLocation: Record "Expense Location")
+    var
+        PostCode: Record "Post Code";
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseRuleHeader: Record "Expense Rule Header";
+        ExpenseRuleCondition: Record "Expense Rule Condition";
+    begin
+        LibraryERM.FindPostCode(PostCode);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Company Paid");
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Company Paid", ExpenseCategory."Expense Detail Required"::"Per Diem", ExpensePaymentMethod.Code);
+        LibraryExpense.CreateExpenseLocation(ExpenseLocation, PostCode."Country/Region Code", PostCode.City);
+        LibraryExpense.CreateExpenseRuleWithCondition(
+            ExpenseRuleHeader, ExpenseRuleCondition, ExpenseCategory.Code, ExpenseLocation."No.", WorkDate(),
+            ExpenseRuleHeader."Justification Required"::" ", '', '', ExpenseRuleCondition."Condition Type"::"Daily Rate", LibraryRandom.RandInt(100));
+    end;
+
+    local procedure SetupPerDiemCalculation(var ExpenseAgentSetup: Record "Expense Agent Setup"; FullPerDiemCalculation: Enum "Exp. Full Per Diem Calculation"; PartialDayRules: Enum "Expense Partial Day Rules"; PercentageForPartialDay: Decimal; MinimumHoursForPerDiem: Decimal; MinimumHoursForPartialPerDiem: Decimal; PartialDayRoundingPrecision: Decimal)
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Full Per-Diem Calculation" := FullPerDiemCalculation;
+        ExpenseAgentSetup."Partial Day Rules" := PartialDayRules;
+        ExpenseAgentSetup."Percentage For Partial Day" := PercentageForPartialDay;
+        ExpenseAgentSetup."Minimum Hours for Per Diem" := MinimumHoursForPerDiem;
+        ExpenseAgentSetup."Min Hours for Partial Per Diem" := MinimumHoursForPartialPerDiem;
+        ExpenseAgentSetup."Partial Day Rounding Precision" := PartialDayRoundingPrecision;
+    end;
+
     local procedure Initialize()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -9045,6 +9338,7 @@ codeunit 148301 "Expense Rule Test"
         ExpenseAgentSetup."Default VAT Bus. Posting Group" := '';
         ExpenseAgentSetup.Modify();
         LibraryVariableStorage.Clear();
+        LibraryExpense.SetCurrentUserTimeZone('');
         if IsInitialized then
             exit;
 
@@ -9107,8 +9401,8 @@ codeunit 148301 "Expense Rule Test"
                 ExpenseRuleHeader, ExpenseRuleCondition, ExpenseCategory.Code, ExpenseLocation."No.", EffectiveDate,
                 JustificationRequired, CurrencyCode, UnitOfMeasureCode, ConditionType, Value);
             LibraryExpense.CreateExpenseWithZeroVATPostingSetup(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, ExpenseLocation."No.", Refundable, CurrencyCode, Amount);
-            Expense.Validate("Starting Date and Time", CreateDateTime(EffectiveDate, Time));
-            Expense.Validate("Ending Date and Time", CreateDateTime(EffectiveDate, Time));
+            Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
+            Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
             Expense.Modify();
         end else begin
             LibraryExpense.CreateExpenseRuleWithCondition(
@@ -9932,9 +10226,14 @@ codeunit 148301 "Expense Rule Test"
         ExpenseItemization.SetRange("Expense No.", Expense."No.");
         ExpenseItemization.SetRange("Refundable", true);
         if ExpenseItemization.FindFirst() then begin
-            ExpenseItemization.Amount := Amount;
+            ExpenseItemization.Validate("Daily Rate", Amount / ExpenseItemization.Quantity);
             ExpenseItemization.Modify();
         end;
+    end;
+
+    local procedure FormatRuleConditionValue(Value: Decimal): Text
+    begin
+        exit(Format(Value, 0, '<Precision,2:5><Standard Format,0>'));
     end;
 
     local procedure CreateNonRefundableItemizationForExpenseReportLine(ExpenseReportLine: Record "Expense Report Line"; Amount: Decimal)
@@ -9954,7 +10253,7 @@ codeunit 148301 "Expense Rule Test"
         ExpenseReportLineItemization.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
         ExpenseReportLineItemization.SetRange("Refundable", true);
         if ExpenseReportLineItemization.FindFirst() then begin
-            ExpenseReportLineItemization.Amount := Amount;
+            ExpenseReportLineItemization.Validate("Daily Rate", Amount / ExpenseReportLineItemization.Quantity);
             ExpenseReportLineItemization.Modify();
         end;
     end;

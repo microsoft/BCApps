@@ -71,5 +71,10 @@ tableextension 18003 "GST General Ledger Setup Ext" extends "General Ledger Setu
             TableRelation = "No. Series";
             DataClassification = CustomerContent;
         }
+        field(18015; "Generate E-Inv. on Purch. Post"; Boolean)
+        {
+            Caption = 'Generate E-Inv. on Purch. Post';
+            DataClassification = CustomerContent;
+        }
     }
 }

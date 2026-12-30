@@ -9,8 +9,10 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Planning;
 using Microsoft.Manufacturing.Document;
-using Microsoft.Manufacturing.Setup;
 #endif
+using Microsoft.Manufacturing.Setup;
+using System.Environment.Configuration;
+using System.Upgrade;
 
 codeunit 104062 "Mfg. Upgrade BaseApp"
 {
@@ -33,6 +35,31 @@ codeunit 104062 "Mfg. Upgrade BaseApp"
 #endif
 
         UpgradeProdDefinitionDisplaySetup();
+        UpgradeQtyReadyToStart();
+        UpgradeProdOrderManualSetupCategory();
+    end;
+
+    local procedure UpgradeProdOrderManualSetupCategory()
+    var
+        GuidedExperience: Codeunit "Guided Experience";
+        UpgradeTagLocal: Codeunit System.Upgrade."Upgrade Tag";
+    begin
+        if UpgradeTagLocal.HasUpgradeTag(GetProdOrderManualSetupCategoryTag()) then
+            exit;
+
+        GuidedExperience.ChangeManualSetupCategory(Page::"Report Selection - Prod. Order", "Manual Setup Category"::General, "Manual Setup Category"::Manufacturing);
+        UpgradeTagLocal.SetUpgradeTag(GetProdOrderManualSetupCategoryTag());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', true, false)]
+    local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
+    begin
+        PerCompanyUpgradeTags.Add(GetProdOrderManualSetupCategoryTag());
+    end;
+
+    local procedure GetProdOrderManualSetupCategoryTag(): Code[250]
+    begin
+        exit('MS-574064-ProdOrderManualSetupCategory-20261216');
     end;
 
 #if not CLEANSCHEMA29
@@ -87,6 +114,20 @@ codeunit 104062 "Mfg. Upgrade BaseApp"
         end;
 
         UpgradeTagLocal.SetUpgradeTag(UpgradeTagDefinitionsLocal.GetProdDefinitionDisplaySetupUpgradeTag());
+    end;
+
+    local procedure UpgradeQtyReadyToStart()
+    var
+        QtyReadyToStartMgt: Codeunit Microsoft.Manufacturing.Document."Qty. Ready to Start Mgt.";
+        UpgradeTagLocal: Codeunit System.Upgrade."Upgrade Tag";
+        UpgradeTagDefinitionsLocal: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTagLocal.HasUpgradeTag(UpgradeTagDefinitionsLocal.GetQtyReadyToStartUpgradeTag()) then
+            exit;
+
+        QtyReadyToStartMgt.UpdateQtyReadyToStartForOpenProdOrders();
+
+        UpgradeTagLocal.SetUpgradeTag(UpgradeTagDefinitionsLocal.GetQtyReadyToStartUpgradeTag());
     end;
 
 #if not CLEANSCHEMA29

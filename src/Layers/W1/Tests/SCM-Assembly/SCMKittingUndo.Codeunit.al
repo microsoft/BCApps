@@ -61,6 +61,8 @@ codeunit 137097 "SCM Kitting - Undo"
         LibrarySales: Codeunit "Library - Sales";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryAssembly: Codeunit "Library - Assembly";
+        LibraryCosting: Codeunit "Library - Costing";
+        LibraryPostInventoryToGL: Codeunit "Library - Post Inventory To GL";
         LibraryItemTracking: Codeunit "Library - Item Tracking";
         LibraryRandom: Codeunit "Library - Random";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -86,6 +88,7 @@ codeunit 137097 "SCM Kitting - Undo"
         MSG_WANT_UNDO: Label 'Do you want to undo posting of the posted assembly order?';
         WhseItemTrackingLinesShouldBeDeletedErr: Label 'Whse. Item Tracking Lines should be deleted after undo and recreate';
         WhseItemTrackingLinesShouldExistErr: Label 'Whse. Item Tracking Lines should exist after registering inventory movement';
+        TrackingInformationCannotBeDeterminedErr: Label 'The required tracking information cannot be determined automatically.';
 
     [Normal]
     local procedure Initialize()
@@ -2106,6 +2109,310 @@ codeunit 137097 "SCM Kitting - Undo"
     end;
 
     [Test]
+    [HandlerFunctions('CostPostingMessageHandler')]
+    procedure UndoAssemblyIsBlockedWhenComponentChangedFromBlankToLotTracking()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        AssemblyHeader: Record "Assembly Header";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+        PostingDate: Date;
+    begin
+        // [FEATURE] [Item Tracking Code Change]
+        // [SCENARIO] Undo assembly is blocked when lot tracking is enabled for a historically untracked component.
+        Initialize();
+        PostingDate := WorkDate() - 1;
+
+        // [GIVEN] An untracked component is consumed by a posted assembly order.
+        LibraryInventory.CreateItem(AsmItem);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryInventory.CreateItem(CompItem);
+        CompItem.Validate("Unit Cost", 1);
+        CompItem.Modify(true);
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
+        ItemJournalLine.Validate("Posting Date", PostingDate);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', PostingDate, 1);
+        AssemblyHeader.Validate("Posting Date", PostingDate);
+        AssemblyHeader.Modify(true);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+        CompItem.CalcFields(Inventory);
+        CompItem.TestField(Inventory, 0);
+        LibraryCosting.AdjustCostItemEntries(CompItem."No.", '');
+        LibraryPostInventoryToGL.PostInvtCostToGL(CompItem."No.", PostingDate);
+
+        // [GIVEN] Lot tracking is enabled for the component after it has zero inventory.
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        CompItem.Get(CompItem."No.");
+        CompItem.Validate("Item Tracking Code", ItemTrackingCode.Code);
+        CompItem.Modify(true);
+
+        // [WHEN] The posted assembly order is undone.
+        // [THEN] Undo is blocked before posting because the required lot cannot be determined.
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, TrackingInformationCannotBeDeterminedErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('AssemblyDueDateMessageHandler')]
+    procedure UndoAssemblyIsBlockedWhenProducedItemTrackingCodeChanged()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        AssemblyHeader: Record "Assembly Header";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+        PostingDate: Date;
+    begin
+        // [FEATURE] [Item Tracking Code Change]
+        // [SCENARIO] Undo assembly is blocked when the produced item's tracking code changed after posting.
+        Initialize();
+        PostingDate := WorkDate() - 1;
+
+        // [GIVEN] An untracked item is produced by a posted assembly order.
+        LibraryInventory.CreateItem(AsmItem);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryInventory.CreateItem(CompItem);
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
+        ItemJournalLine.Validate("Posting Date", PostingDate);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', PostingDate, 1);
+        AssemblyHeader.Validate("Posting Date", PostingDate);
+        AssemblyHeader.Modify(true);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+
+        // [GIVEN] Lot tracking is enabled for the produced item without a historical change-log entry.
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        AsmItem.Get(AsmItem."No.");
+        AsmItem."Item Tracking Code" := ItemTrackingCode.Code;
+        AsmItem.Modify(true);
+
+        // [WHEN] The posted assembly order is undone.
+        // [THEN] Undo is blocked before posting because the required lot cannot be determined.
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, TrackingInformationCannotBeDeterminedErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('AssemblyDueDateMessageHandler')]
+    procedure UndoAssemblyRemovesTrackingWhenProducedItemTrackingCodeChangedToBlank()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        AssemblyHeader: Record "Assembly Header";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Assembly undo removes tracking when the produced item's current tracking code is blank.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+
+        // [GIVEN] Lot-tracked assembled item "A" is produced by posted assembly order "AO".
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        LibraryItemTracking.CreateItemWithItemTrackingCode(AsmItem, ItemTrackingCode);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryInventory.CreateItem(CompItem);
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 1);
+        LibraryItemTracking.CreateAssemblyHeaderItemTracking(ReservationEntry, AssemblyHeader, '', LotNo, 1);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+
+        // [GIVEN] The current tracking code of item "A" is blank after posting.
+        AsmItem.Get(AsmItem."No.");
+        AsmItem."Item Tracking Code" := '';
+        AsmItem.Modify(true);
+        CreateItemTrackingCodeChangeLog(AsmItem."No.", CurrentDateTime() + 1000, ItemTrackingCode.Code, '');
+
+        // [WHEN] Posted assembly order "AO" is undone.
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, '');
+
+        // [THEN] The order is reversed with an untracked output reversal and no restored tracking.
+        PostedAssemblyHeader.Get(PostedAssemblyHeader."No.");
+        Assert.IsTrue(PostedAssemblyHeader.Reversed, 'The posted assembly order should be reversed.');
+        VerifyUndoItemLedgerEntryHasNoTracking(
+            AsmItem."No.", "Item Ledger Entry Type"::"Assembly Output", false);
+        VerifyNoItemTrackingRestored(AsmItem."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CostPostingMessageHandler')]
+    procedure UndoAssemblyRemovesTrackingWhenComponentTrackingCodeChangedToBlank()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Assembly undo removes tracking when a component's current tracking code is blank.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+
+        // [GIVEN] Lot-tracked component "C" is fully consumed by posted assembly order "AO".
+        LibraryInventory.CreateItem(AsmItem);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        LibraryItemTracking.CreateItemWithItemTrackingCode(CompItem, ItemTrackingCode);
+        CompItem.Validate("Unit Cost", 1);
+        CompItem.Modify(true);
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, 1);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 1);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader."Document Type", AssemblyHeader."No.");
+        LibraryItemTracking.CreateAssemblyLineItemTracking(ReservationEntry, AssemblyLine, '', LotNo, 1);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+        CompItem.CalcFields(Inventory);
+        CompItem.TestField(Inventory, 0);
+        LibraryCosting.AdjustCostItemEntries(CompItem."No.", '');
+        LibraryPostInventoryToGL.PostInvtCostToGL(CompItem."No.", WorkDate());
+
+        // [GIVEN] Component "C" has no current tracking code.
+        CompItem.Get(CompItem."No.");
+        CompItem.Validate("Item Tracking Code", '');
+        CompItem.Modify(true);
+
+        // [WHEN] Posted assembly order "AO" is undone.
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, '');
+
+        // [THEN] The order is reversed with an untracked consumption reversal and no restored tracking.
+        PostedAssemblyHeader.Get(PostedAssemblyHeader."No.");
+        Assert.IsTrue(PostedAssemblyHeader.Reversed, 'The posted assembly order should be reversed.');
+        VerifyUndoItemLedgerEntryHasNoTracking(
+            CompItem."No.", "Item Ledger Entry Type"::"Assembly Consumption", true);
+        VerifyNoItemTrackingRestored(CompItem."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('AssemblyDueDateMessageHandler')]
+    procedure UndoAssemblyWithUnchangedNonSpecificLotTracking()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+        AssemblyHeader: Record "Assembly Header";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        LotNo: Code[50];
+    begin
+        // [SCENARIO 435436] Assembly output with operation-specific lot tracking can be undone without changing its code.
+        Initialize();
+        LotNo := LibraryUtility.GenerateGUID();
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, false);
+        ItemTrackingCode.Validate("Lot Assembly Inbound Tracking", true);
+        ItemTrackingCode.Modify(true);
+        LibraryItemTracking.CreateItemWithItemTrackingCode(AsmItem, ItemTrackingCode);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryInventory.CreateItem(CompItem);
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 5);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 5);
+        LibraryItemTracking.CreateAssemblyHeaderItemTracking(ReservationEntry, AssemblyHeader, '', LotNo, 5);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+        ItemLedgerEntry.SetRange("Item No.", AsmItem."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::"Assembly Output");
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField("Lot No.", LotNo);
+        ItemLedgerEntry.TestField(Quantity, 5);
+
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, '');
+
+        PostedAssemblyHeader.Get(PostedAssemblyHeader."No.");
+        Assert.IsTrue(PostedAssemblyHeader.Reversed, 'The posted assembly order should be reversed.');
+        ItemLedgerEntry.SetRange(Positive, false);
+        Assert.RecordCount(ItemLedgerEntry, 1);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField("Lot No.", LotNo);
+        ItemLedgerEntry.TestField(Quantity, -5);
+        AsmItem.CalcFields(Inventory);
+        AsmItem.TestField(Inventory, 0);
+        CompItem.CalcFields(Inventory);
+        CompItem.TestField(Inventory, 5);
+    end;
+
+    [Test]
+    [HandlerFunctions('AssemblyDueDateMessageHandler')]
+    procedure UndoAssemblyIsAllowedWhenComponentTrackingChangedBeforePosting()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        AsmItem: Record Item;
+        CompItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        AssemblyHeader: Record "Assembly Header";
+        PostedAssemblyHeader: Record "Posted Assembly Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 435436] Assembly undo remains allowed when the component tracking change predates posting.
+        Initialize();
+
+        // [GIVEN] Untracked component "C" whose latest tracking change predates assembly posting.
+        LibraryInventory.CreateItem(AsmItem);
+        AsmItem.Validate("Replenishment System", AsmItem."Replenishment System"::Assembly);
+        AsmItem.Modify(true);
+        LibraryInventory.CreateItem(CompItem);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        CreateItemTrackingCodeChangeLog(CompItem."No.", CurrentDateTime() - 1000, ItemTrackingCode.Code, '');
+        AddComponentToAssemblyList(
+            BOMComponent, "BOM Component Type"::Item, CompItem."No.", AsmItem."No.", '', 0, CompItem."Base Unit of Measure", 1);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, CompItem."No.", '', '', 1);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [GIVEN] Posted assembly order "AO" consumes component "C".
+        CreateAssemblyOrder(AssemblyHeader, AsmItem, '', '', '', WorkDate(), 1);
+        LibraryAssembly.PostAssemblyHeader(AssemblyHeader, '');
+        FindPostedAssemblyHeaderNotReversed(PostedAssemblyHeader, AssemblyHeader."No.");
+
+        // [WHEN] Posted assembly order "AO" is undone.
+        LibraryAssembly.UndoPostedAssembly(PostedAssemblyHeader, false, '');
+
+        // [THEN] The posted assembly order is marked as reversed.
+        PostedAssemblyHeader.Get(PostedAssemblyHeader."No.");
+        Assert.IsTrue(PostedAssemblyHeader.Reversed, 'The posted assembly order should be reversed.');
+    end;
+
+    [Test]
     [HandlerFunctions('ItemTrackingLinesModalPageHandler')]
     procedure ItemTrackingLinesForFullyPostedAndUndoneAssembly()
     var
@@ -2422,5 +2729,51 @@ codeunit 137097 "SCM Kitting - Undo"
         WhseItemTrackingLine.SetSourceFilter(Database::"Assembly Line", "Assembly Document Type"::Order.AsInteger(), AssemblyHeader."No.", -1, true);
         Assert.IsTrue(WhseItemTrackingLine.IsEmpty(), WhseItemTrackingLinesShouldBeDeletedErr);
     end;
-}
 
+    local procedure CreateItemTrackingCodeChangeLog(ItemNo: Code[20]; ChangeDateTime: DateTime; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
+    var
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        ItemTrackingCodeChangeLog.Init();
+        ItemTrackingCodeChangeLog."Item No." := ItemNo;
+        ItemTrackingCodeChangeLog."Change DateTime" := ChangeDateTime;
+        ItemTrackingCodeChangeLog."Previous Item Tracking Code" := PreviousItemTrackingCode;
+        ItemTrackingCodeChangeLog."New Item Tracking Code" := NewItemTrackingCode;
+        ItemTrackingCodeChangeLog.Insert(true);
+    end;
+
+    local procedure VerifyNoItemTrackingRestored(ItemNo: Code[20])
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.SetRange("Item No.", ItemNo);
+        Assert.RecordIsEmpty(ReservationEntry);
+    end;
+
+    local procedure VerifyUndoItemLedgerEntryHasNoTracking(ItemNo: Code[20]; EntryType: Enum "Item Ledger Entry Type"; Positive: Boolean)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", EntryType);
+        ItemLedgerEntry.SetRange(Positive, Positive);
+        ItemLedgerEntry.FindFirst();
+
+        Assert.AreEqual('', ItemLedgerEntry."Serial No.", 'Serial number should be removed from the undo entry.');
+        Assert.AreEqual('', ItemLedgerEntry."Lot No.", 'Lot number should be removed from the undo entry.');
+        Assert.AreEqual('', ItemLedgerEntry."Package No.", 'Package number should be removed from the undo entry.');
+        Assert.AreEqual(0D, ItemLedgerEntry."Warranty Date", 'Warranty date should be removed from the undo entry.');
+        Assert.AreEqual(0D, ItemLedgerEntry."Expiration Date", 'Expiration date should be removed from the undo entry.');
+    end;
+
+    [MessageHandler]
+    procedure AssemblyDueDateMessageHandler(Message: Text[1024])
+    begin
+        Assert.ExpectedMessage('is before work date', Message);
+    end;
+
+    [MessageHandler]
+    procedure CostPostingMessageHandler(Message: Text[1024])
+    begin
+    end;
+}

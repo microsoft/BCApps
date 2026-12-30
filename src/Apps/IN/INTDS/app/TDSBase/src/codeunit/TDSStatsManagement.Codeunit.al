@@ -5,6 +5,8 @@
 namespace Microsoft.Finance.TDS.TDSBase;
 
 using Microsoft.Finance.TaxEngine.UseCaseBuilder;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 
 codeunit 18695 "TDS Stats Management"
 {
@@ -33,5 +35,25 @@ codeunit 18695 "TDS Stats Management"
     procedure ClearSessionVariable()
     begin
         TDSStatsAmount := 0;
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnAfterGetStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnAfterGetPartialPurchaseInvStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnAfterGetPartialPurchaseRcptStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnAfterGetStatisticsPostedAmount(PurchInvHeader: Record "Purch. Inv. Header"; var TDSAmount: Decimal)
+    begin
     end;
 }

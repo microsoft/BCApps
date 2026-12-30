@@ -289,7 +289,7 @@ report 11736 "Posted Rcpt. Cash Document CZP"
                     column(CashRegisterCode_EETEntry; "Cash Register Code")
                     {
                     }
-                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesId())
+                    column(BusinessPremissesId_EETEntry; GetBusinessPremisesUnitId())
                     {
                     }
                     column(SalesRegimeText_EETEntry; GetSalesRegimeText())
@@ -302,6 +302,9 @@ report 11736 "Posted Rcpt. Cash Document CZP"
                     {
                     }
                     column(FiscalIdentificationCode_EETEntry; "Fiscal Identification Code")
+                    {
+                    }
+                    column(AcknowledgementCode_EETEntry; "Acknowledgement Code")
                     {
                     }
                 }
@@ -423,6 +426,7 @@ report 11736 "Posted Rcpt. Cash Document CZP"
         BKPLbl = 'BKP:';
         FIKLbl = 'FIK:';
         PKPLbl = 'PKP:';
+        POKLbl = 'POK:';
         CopyLbl = 'Copy';
         PostingDateLbl = 'Posting Date';
         DocumentNoLbl = 'Document No.';

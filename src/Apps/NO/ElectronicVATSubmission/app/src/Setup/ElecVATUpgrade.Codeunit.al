@@ -18,6 +18,7 @@ codeunit 10691 "Elec. VAT Upgrade"
     begin
         UpgradeReportVATNoteInVATReportSetup();
         UpgradeElecVATSetupWith2024Endpoints();
+        UpgradeElecVATOAuthSetupWithAltinn3Scopes();
     end;
 
     local procedure UpgradeReportVATNoteInVATReportSetup()
@@ -55,6 +56,19 @@ codeunit 10691 "Elec. VAT Upgrade"
         UpgradeTag.SetUpgradeTag(GetUpgradeElecVATSetupWith2024EndpointsSetupTag());
     end;
 
+    local procedure UpgradeElecVATOAuthSetupWithAltinn3Scopes()
+    var
+        ElecVATOAuthMgt: Codeunit "Elec. VAT OAuth Mgt.";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetUpgradeElecVATOAuthSetupWithAltinn3ScopesTag()) then
+            exit;
+
+        ElecVATOAuthMgt.UpdateElecVATOAuthSetupRecordsWithScope();
+
+        UpgradeTag.SetUpgradeTag(GetUpgradeElecVATOAuthSetupWithAltinn3ScopesTag());
+    end;
+
     local procedure GetReportVATNoteInVATReportSetupTag(): Code[250];
     begin
         exit('MS-433237-ReportVATNoteInVATReportSetupTag-20220418');
@@ -65,12 +79,18 @@ codeunit 10691 "Elec. VAT Upgrade"
         exit('MS-498271-ElecVATSetupWith2024EndpointsSetupTag-20240219');
     end;
 
+    local procedure GetUpgradeElecVATOAuthSetupWithAltinn3ScopesTag(): Code[250];
+    begin
+        exit('MS-652807-ElecVATOAuthSetupWithAltinn3ScopesTag-20261207');
+    end;
+
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
         PerCompanyUpgradeTags.Add(GetReportVATNoteInVATReportSetupTag());
         PerCompanyUpgradeTags.Add(GetUpgradeElecVATSetupWith2024EndpointsSetupTag());
+        PerCompanyUpgradeTags.Add(GetUpgradeElecVATOAuthSetupWithAltinn3ScopesTag());
     end;
 
 }

@@ -14,7 +14,7 @@ codeunit 4002 "SOA Prompt Builder"
     var
         SOAInstructions: Codeunit "SOA Instructions";
     begin
-        InstructionsSecret := SOAInstructions.GetSOAInstructions();
+        InstructionsSecret := SOAInstructions.GetSOAInstructions(SOASetup."Use Business IQ");
         BuildPromptBasedOnSetup(InstructionsSecret, SOASetup);
         BuildSignature(InstructionsSecret, SOASetup);
     end;
@@ -182,8 +182,12 @@ codeunit 4002 "SOA Prompt Builder"
                 exit(not SOASetup."Create Order from Quote" and SOASetup."Sales Doc. Configuration");
             ReviewQuoteBeforeSendLbl:
                 exit(SOASetup."Quote Review" and SOASetup."Sales Doc. Configuration");
+            DoNotReviewQuoteLbl:
+                exit(not (SOASetup."Quote Review" and SOASetup."Sales Doc. Configuration"));
             ReviewOrderBeforeSendLbl:
                 exit(SOASetup."Order Review" and SOASetup."Sales Doc. Configuration");
+            DoNotReviewOrderLbl:
+                exit(not (SOASetup."Order Review" and SOASetup."Sales Doc. Configuration"));
             ItemAvailabilityLbl:
                 exit(SOASetup."Search Only Available Items");
             ItemAvailabilityOffLbl:
@@ -219,7 +223,9 @@ codeunit 4002 "SOA Prompt Builder"
         DoNotSendSalesQuoteLbl: Label 'do_not_send_sales_quote', Locked = true;
         NoSalesOrderLbl: Label 'no_sales_order', Locked = true;
         ReviewQuoteBeforeSendLbl: Label 'review_quote_before_send', Locked = true;
+        DoNotReviewQuoteLbl: Label 'do_not_review_quote', Locked = true;
         ReviewOrderBeforeSendLbl: Label 'review_order_before_send', Locked = true;
+        DoNotReviewOrderLbl: Label 'do_not_review_order', Locked = true;
         ItemAvailabilityLbl: Label 'item_availability', Locked = true;
         ItemAvailabilityOffLbl: Label 'item_availability_off', Locked = true;
         CapableToPromiseLbl: Label 'capable_to_promise', Locked = true;

@@ -2,1366 +2,1639 @@
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithoutTDSCertReceiAndAssignTDSCertificate"
+    "method": "BankReceiptVoucherWithoutTDSCertReceiAndAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithoutTDSCertReceiAndUpdateTDSCertificate"
+    "method": "BankReceiptVoucherWithoutTDSCertReceiAndUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithTDSCertReceiAndAssignTDSCertificate"
+    "method": "BankReceiptVoucherWithTDSCertReceiAndAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithTDSCertReceiAndUpdateTDSCertificate"
+    "method": "BankReceiptVoucherWithTDSCertReceiAndUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithTDSOnCustomer"
+    "method": "BankReceiptVoucherWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithTDSOnCustomerAndWithConcessionalCode"
+    "method": "BankReceiptVoucherWithTDSOnCustomerAndWithConcessionalCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "BankReceiptVoucherWithTDSOnCustomerAndWithThresholdOverlook"
+    "method": "BankReceiptVoucherWithTDSOnCustomerAndWithThresholdOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithoutTDSCertReceiAndAssignTDSCertificate"
+    "method": "CashReceiptVoucherWithoutTDSCertReceiAndAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithoutTDSCertReceiAndUpdateTDSCertificate"
+    "method": "CashReceiptVoucherWithoutTDSCertReceiAndUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithTDSCertReceiAndAssignTDSCertificate"
+    "method": "CashReceiptVoucherWithTDSCertReceiAndAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithTDSCertReceiAndUpdateTDSCertificate"
+    "method": "CashReceiptVoucherWithTDSCertReceiAndUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithTDSOnCustomer"
+    "method": "CashReceiptVoucherWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CashReceiptVoucherWithTDSOnCustomerAndWithConcessionalCode"
+    "method": "CashReceiptVoucherWithTDSOnCustomerAndWithConcessionalCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "CreateBankReceiptVoucherWithTDSReceivable"
+    "method": "CreateBankReceiptVoucherWithTDSReceivable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "GeneralJournalWithTDSOnCustomer"
+    "method": "GeneralJournalWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "GeneralJournalWithTDSOnCustomerAndWithConcessionalCode"
+    "method": "GeneralJournalWithTDSOnCustomerAndWithConcessionalCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "JournalVoucherWithTDSOnCustomer"
+    "method": "JournalVoucherWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesCrMemoWithTDSOnCustomer"
+    "method": "SalesCrMemoWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesInvoiceWithTDSOnCustomer"
+    "method": "SalesInvoiceWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesInvoiceWithTDSOnCustomerToCheckTDSCertificateReceivable"
+    "method": "SalesInvoiceWithTDSOnCustomerToCheckTDSCertificateReceivable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesOrderWithoutTDSCertReceWithUpdateTDSCertificate"
+    "method": "SalesOrderWithoutTDSCertReceWithUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesOrderWithTDSCertReceWithAssignTDSCertificate"
+    "method": "SalesOrderWithTDSCertReceWithAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesOrderWithTDSCertReceWithUpdateTDSCertificate"
+    "method": "SalesOrderWithTDSCertReceWithUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesOrderWithTDSOnCustomer"
+    "method": "SalesOrderWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesOrderWithTDSOnCustomerToCheckTDSCertificateReceivable"
+    "method": "SalesOrderWithTDSOnCustomerToCheckTDSCertificateReceivable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18682,
     "codeunitName": "TDS On Customer Tests",
-    "method": "SalesReturnOrderWithTDSOnCustomer"
+    "method": "SalesReturnOrderWithTDSOnCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "AssingCertificateIfCheckMarkRemovedFromUpdateDetials"
+    "method": "AssingCertificateIfCheckMarkRemovedFromUpdateDetials",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckIfSystemIsDeletingEntryInUpdateWindow"
+    "method": "CheckIfSystemIsDeletingEntryInUpdateWindow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckIfSystemIsGeneratingEntryInUpdateTDSCertficateWindow"
+    "method": "CheckIfSystemIsGeneratingEntryInUpdateTDSCertficateWindow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInAssingTDSCaseOfCertificateReceivableIsFalseInCashReceiptJournal"
+    "method": "CheckInAssingTDSCaseOfCertificateReceivableIsFalseInCashReceiptJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInAssingTDSCaseOfCertificateReceivableIsTrueInCashReceiptJournal"
+    "method": "CheckInAssingTDSCaseOfCertificateReceivableIsTrueInCashReceiptJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableIsFalseInCashReceiptJournal"
+    "method": "CheckInCaseOfCertificateReceivableIsFalseInCashReceiptJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableIsFalseInJournalVoucher"
+    "method": "CheckInCaseOfCertificateReceivableIsFalseInJournalVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableIsFalseInJournalVoucherAssignPage"
+    "method": "CheckInCaseOfCertificateReceivableIsFalseInJournalVoucherAssignPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableISFlase"
+    "method": "CheckInCaseOfCertificateReceivableISFlase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableIsTrue"
+    "method": "CheckInCaseOfCertificateReceivableIsTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableISTrueInCashReceiptJournal"
+    "method": "CheckInCaseOfCertificateReceivableISTrueInCashReceiptJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableISTrueInJournalVoucher"
+    "method": "CheckInCaseOfCertificateReceivableISTrueInJournalVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckInCaseOfCertificateReceivableIsTrueInJournalVoucherAssignPage"
+    "method": "CheckInCaseOfCertificateReceivableIsTrueInJournalVoucherAssignPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckRectifyTDSCertificateWhenTDSCertificateSetFalse"
+    "method": "CheckRectifyTDSCertificateWhenTDSCertificateSetFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckTDSCertificateReceivableInCustomerLedger"
+    "method": "CheckTDSCertificateReceivableInCustomerLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CheckTDSCertificateReceivableInGeneralJournal"
+    "method": "CheckTDSCertificateReceivableInGeneralJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "CreateCashReceiptVoucherWithTDSReceivable"
+    "method": "CreateCashReceiptVoucherWithTDSReceivable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "IncaseofFalseAssignCertificateTrue"
+    "method": "IncaseofFalseAssignCertificateTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "IncaseofFalseCheckVisibleinAssignPageofCertificate"
+    "method": "IncaseofFalseCheckVisibleinAssignPageofCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "IncaseofTrueCheckVisibleinAssignPageofCertificate"
+    "method": "IncaseofTrueCheckVisibleinAssignPageofCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "SalesInvoiceWithoutTDSCertReceWithAssignTDSCertificate"
+    "method": "SalesInvoiceWithoutTDSCertReceWithAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "SalesInvoiceWithoutTDSCertReceWithUpdateTDSCertificate"
+    "method": "SalesInvoiceWithoutTDSCertReceWithUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "SalesInvoiceWithTDSCertReceWithAssignTDSCertificate"
+    "method": "SalesInvoiceWithTDSCertReceWithAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "SalesInvoiceWithTDSCertReceWithUpdateTDSCertificate"
+    "method": "SalesInvoiceWithTDSCertReceWithUpdateTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18683,
     "codeunitName": "TDS On Sales Tests",
-    "method": "SalesOrderWithTDSCertReceFlaseWithAssignTDSCertificate"
+    "method": "SalesOrderWithTDSCertReceFlaseWithAssignTDSCertificate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18790,
     "codeunitName": "TDS RegF On Journals",
-    "method": "PostFromTDSPaymentInJournalWithoutPANWithConRegF"
+    "method": "PostFromTDSPaymentInJournalWithoutPANWithConRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18790,
     "codeunitName": "TDS RegF On Journals",
-    "method": "PostFromTDSPaymentInJournalWithoutPANWithoutConRegF"
+    "method": "PostFromTDSPaymentInJournalWithoutPANWithoutConRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18790,
     "codeunitName": "TDS RegF On Journals",
-    "method": "PostFromTDSPaymentInJournalWithPANWithConRegF"
+    "method": "PostFromTDSPaymentInJournalWithPANWithConRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18790,
     "codeunitName": "TDS RegF On Journals",
-    "method": "PostFromTDSPaymentInJournalWithPANWithoutConRegF"
+    "method": "PostFromTDSPaymentInJournalWithPANWithoutConRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "CheckTDSSectionOnPurchaseInvoice"
+    "method": "CheckTDSSectionOnPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromForeignVendorPurchInvwithChargeItemWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchInvwithChargeItemWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromForeignVendorPurchInvWithFAWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchInvWithFAWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromForeignVendorPurchInvwithItemWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchInvwithItemWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvofForeignVendorWithGLAccWithPANWithoutConCode"
+    "method": "PostFromPurchInvofForeignVendorWithGLAccWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvofForeignVendorWithItemWithSurchargeandThresholdOverlook"
+    "method": "PostFromPurchInvofForeignVendorWithItemWithSurchargeandThresholdOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithChargeItemAndInvoiceDiscount"
+    "method": "PostFromPurchInvWithChargeItemAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithChargeItemWithMultipleline"
+    "method": "PostFromPurchInvWithChargeItemWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithChargeItemWithoutAccountingPeriod"
+    "method": "PostFromPurchInvwithChargeItemWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithChargeItemWithoutPANWithConCode"
+    "method": "PostFromPurchInvwithChargeItemWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithChargeItemWithoutSurchargeandThresholdOverlook"
+    "method": "PostFromPurchInvwithChargeItemWithoutSurchargeandThresholdOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithChargeItemWithoutTANNo"
+    "method": "PostFromPurchInvwithChargeItemWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithChargeItemWithPANWithConCode"
+    "method": "PostFromPurchInvwithChargeItemWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithChargeItemWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchInvWithChargeItemWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithMultipleline"
+    "method": "PostFromPurchInvWithFAWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithoutAccountingPeriod"
+    "method": "PostFromPurchInvWithFAWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithoutPANWithConCode"
+    "method": "PostFromPurchInvWithFAWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithoutPANWithoutConCode"
+    "method": "PostFromPurchInvWithFAWithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithoutTANNo"
+    "method": "PostFromPurchInvWithFAWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithoutThresholdandSurchargeOverlook"
+    "method": "PostFromPurchInvWithFAWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithPANWithConCode"
+    "method": "PostFromPurchInvWithFAWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithPANWithoutConCode"
+    "method": "PostFromPurchInvWithFAWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchInvWithFAWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithFAAndInvoiceDiscount"
+    "method": "PostFromPurchInvWithFAAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccIncludingThresholdandSurchargeOverlook"
+    "method": "PostFromPurchInvWithGLAccIncludingThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithMultipleline"
+    "method": "PostFromPurchInvWithGLAccWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithMultiplelineWithMultipleTDSSectionCode"
+    "method": "PostFromPurchInvWithGLAccWithMultiplelineWithMultipleTDSSectionCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithMultiplelineWithPaymentMethodCodeBank"
+    "method": "PostFromPurchInvWithGLAccWithMultiplelineWithPaymentMethodCodeBank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithoutAccountingPeriod"
+    "method": "PostFromPurchInvWithGLAccWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithoutPANWithConCode"
+    "method": "PostFromPurchInvWithGLAccWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithoutPANWithoutConCode"
+    "method": "PostFromPurchInvWithGLAccWithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithoutTANNo"
+    "method": "PostFromPurchInvWithGLAccWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithPANWithConCode"
+    "method": "PostFromPurchInvWithGLAccWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithPANWithConCodeAndCertificateValue"
+    "method": "PostFromPurchInvWithGLAccWithPANWithConCodeAndCertificateValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithPANWithConCodeAndCrossedCertificateValue"
+    "method": "PostFromPurchInvWithGLAccWithPANWithConCodeAndCrossedCertificateValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithPANWithoutConCode"
+    "method": "PostFromPurchInvWithGLAccWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLAccWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchInvWithGLAccWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLandInvoiceDiscount"
+    "method": "PostFromPurchInvWithGLandInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLandLineDiscount"
+    "method": "PostFromPurchInvWithGLandLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithGLWithoutThresholdandSurchargeOverlook"
+    "method": "PostFromPurchInvWithGLWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemAndInvoiceDiscount"
+    "method": "PostFromPurchInvWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemandLineDiscount"
+    "method": "PostFromPurchInvWithItemandLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemWithMultipleline"
+    "method": "PostFromPurchInvWithItemWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithItemWithoutAccountingPeriod"
+    "method": "PostFromPurchInvwithItemWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithItemWithoutPANWithoutConCode"
+    "method": "PostFromPurchInvwithItemWithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithItemWithoutTANNo"
+    "method": "PostFromPurchInvwithItemWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemWithoutThresholdandandSurchargeOverlook"
+    "method": "PostFromPurchInvWithItemWithoutThresholdandandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemWithPANWithConCode"
+    "method": "PostFromPurchInvWithItemWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvwithItemWithPANWithoutConCode"
+    "method": "PostFromPurchInvwithItemWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithItemWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchInvWithItemWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "PostFromPurchInvWithTDSApplicableOnSelectedLines"
+    "method": "PostFromPurchInvWithTDSApplicableOnSelectedLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchaseInvoiceStatisticsWithChargeItem"
+    "method": "VerifyPurchaseInvoiceStatisticsWithChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchaseInvoiceStatisticsWithFixedAsset"
+    "method": "VerifyPurchaseInvoiceStatisticsWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchaseInvoiceStatisticsWithGLAccount"
+    "method": "VerifyPurchaseInvoiceStatisticsWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchaseInvoiceStatisticsWithItem"
+    "method": "VerifyPurchaseInvoiceStatisticsWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchInvoiceStatisticsWithChargeItem"
+    "method": "VerifyPurchInvoiceStatisticsWithChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchInvoiceStatisticsWithFixedAsset"
+    "method": "VerifyPurchInvoiceStatisticsWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchInvoiceStatisticsWithGLAccount"
+    "method": "VerifyPurchInvoiceStatisticsWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18791,
     "codeunitName": "TDS On Purchase Invoice",
-    "method": "VerifyPurchInvoiceStatisticsWithItem"
+    "method": "VerifyPurchInvoiceStatisticsWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "CopyFromPurchOrdWithItemWithMultipleline"
+    "method": "CopyFromPurchOrdWithItemWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromForeignVendorPurchOrdWithFAWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchOrdWithFAWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromForeignVendorPurchOrdWithGLAccWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchOrdWithGLAccWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromForeignVendorPurchOrdwithItemWithPANWithoutConCode"
+    "method": "PostFromForeignVendorPurchOrdwithItemWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdofForeignVendorWithGLAccWithPANWithoutConCode"
+    "method": "PostFromPurchOrdofForeignVendorWithGLAccWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdofForeignVendorWithItemIncludingSurchargeandThresholdOverlook"
+    "method": "PostFromPurchOrdofForeignVendorWithItemIncludingSurchargeandThresholdOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithChargeItemAndInvoiceDiscount"
+    "method": "PostFromPurchOrdWithChargeItemAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithChargeItemWithMultipleline"
+    "method": "PostFromPurchOrdWithChargeItemWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithChargeItemWithoutAccountingPeriod"
+    "method": "PostFromPurchOrdwithChargeItemWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithChargeItemWithoutPANWithConCode"
+    "method": "PostFromPurchOrdwithChargeItemWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithChargeItemWithoutSurchargeandThresholdOverlook"
+    "method": "PostFromPurchOrdwithChargeItemWithoutSurchargeandThresholdOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithChargeItemWithoutTANNo"
+    "method": "PostFromPurchOrdwithChargeItemWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithChargeItemWithPANWithConCode"
+    "method": "PostFromPurchOrdwithChargeItemWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithChargeItemWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithChargeItemWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAithoutPANWithoutConCode"
+    "method": "PostFromPurchOrdWithFAithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithMultipleline"
+    "method": "PostFromPurchOrdWithFAWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithoutAccountingPeriod"
+    "method": "PostFromPurchOrdWithFAWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithoutPANWithConCode"
+    "method": "PostFromPurchOrdWithFAWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithoutTANNo"
+    "method": "PostFromPurchOrdWithFAWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithoutThresholdandSurchargeOverlook"
+    "method": "PostFromPurchOrdWithFAWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithPANWithConCode"
+    "method": "PostFromPurchOrdWithFAWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithPANWithoutConCode"
+    "method": "PostFromPurchOrdWithFAWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithFAWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithFAAndInvoiceDiscount"
+    "method": "PostFromPurchOrdWithFAAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithMultipleline"
+    "method": "PostFromPurchOrdWithGLAccWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithoutAccountingPeriod"
+    "method": "PostFromPurchOrdWithGLAccWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithoutPANWithConCode"
+    "method": "PostFromPurchOrdWithGLAccWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithoutPANWithoutConCode"
+    "method": "PostFromPurchOrdWithGLAccWithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithoutTANNo"
+    "method": "PostFromPurchOrdWithGLAccWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithoutThresholdandSurchargeOverlook"
+    "method": "PostFromPurchOrdWithGLAccWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithPANWithConCode"
+    "method": "PostFromPurchOrdWithGLAccWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithPANWithoutConCode"
+    "method": "PostFromPurchOrdWithGLAccWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLAccWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithGLAccWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLandInvoiceDiscount"
+    "method": "PostFromPurchOrdWithGLandInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLandLineDiscount"
+    "method": "PostFromPurchOrdWithGLandLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithGLWithoutThresholdandSurchargeOverlook"
+    "method": "PostFromPurchOrdWithGLWithoutThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemAndInvoiceDiscount"
+    "method": "PostFromPurchOrdWithItemAndInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemWithMultipleline"
+    "method": "PostFromPurchOrdWithItemWithMultipleline",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithItemWithoutAccountingPeriod"
+    "method": "PostFromPurchOrdwithItemWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithItemWithoutPANWithoutConCode"
+    "method": "PostFromPurchOrdwithItemWithoutPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithItemWithoutTANNo"
+    "method": "PostFromPurchOrdwithItemWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemWithoutThresholdandandSurchargeOverlook"
+    "method": "PostFromPurchOrdWithItemWithoutThresholdandandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemWithPANWithConCode"
+    "method": "PostFromPurchOrdWithItemWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemWithPANWithConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithItemWithPANWithConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdwithItemWithPANWithoutConCode"
+    "method": "PostFromPurchOrdwithItemWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithItemWithPANWithoutConCodeWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithItemWithPANWithoutConCodeWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "PostFromPurchOrdWithTDSApplicableOnSelectedLines"
+    "method": "PostFromPurchOrdWithTDSApplicableOnSelectedLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchaseOrderStatisticsWithChargeItem"
+    "method": "VerifyPurchaseOrderStatisticsWithChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchaseOrderStatisticsWithFixedAsset"
+    "method": "VerifyPurchaseOrderStatisticsWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchaseOrderStatisticsWithGLAccount"
+    "method": "VerifyPurchaseOrderStatisticsWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchaseOrderStatisticsWithItem"
+    "method": "VerifyPurchaseOrderStatisticsWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchOrderStatisticsWithChargeItem"
+    "method": "VerifyPurchOrderStatisticsWithChargeItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchOrderStatisticsWithFixedAsset"
+    "method": "VerifyPurchOrderStatisticsWithFixedAsset",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchOrderStatisticsWithGLAccount"
+    "method": "VerifyPurchOrderStatisticsWithGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18792,
     "codeunitName": "TDS On Purchase Order",
-    "method": "VerifyPurchOrderStatisticsWithItem"
+    "method": "VerifyPurchOrderStatisticsWithItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvofForeignVendorWithResWithoutSurchargeOverlook"
+    "method": "PostFromPurchInvofForeignVendorWithResWithoutSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvofForeignVendorWithResWithPANWithoutConCode"
+    "method": "PostFromPurchInvofForeignVendorWithResWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceandLineDiscount"
+    "method": "PostFromPurchInvWithResourceandLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceInvDiscount"
+    "method": "PostFromPurchInvWithResourceInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithDifferentEffectiveDates"
+    "method": "PostFromPurchInvWithResourceWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithMultipleNOD"
+    "method": "PostFromPurchInvWithResourceWithMultipleNOD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvwithResourceWithoutAccountingPeriod"
+    "method": "PostFromPurchInvwithResourceWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithoutPANWithConCode"
+    "method": "PostFromPurchInvWithResourceWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvwithResourceWithoutTANNo"
+    "method": "PostFromPurchInvwithResourceWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithoutThresholdandSurcharge"
+    "method": "PostFromPurchInvWithResourceWithoutThresholdandSurcharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithPANWithConCode"
+    "method": "PostFromPurchInvWithResourceWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithRoundOff"
+    "method": "PostFromPurchInvWithResourceWithRoundOff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResourceWithThresholdLimit"
+    "method": "PostFromPurchInvWithResourceWithThresholdLimit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchInvWithResWithoutPANWithoutConCodeFCY"
+    "method": "PostFromPurchInvWithResWithoutPANWithoutConCodeFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrderWithResourceWithoutPANWithConCode"
+    "method": "PostFromPurchOrderWithResourceWithoutPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrderWithResourceWithPANWithConCode"
+    "method": "PostFromPurchOrderWithResourceWithPANWithConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdofForeignVendorWithResWithoutSurchargeOverlook"
+    "method": "PostFromPurchOrdofForeignVendorWithResWithoutSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdofForeignVendorWithResWithPANWithoutConCode"
+    "method": "PostFromPurchOrdofForeignVendorWithResWithPANWithoutConCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceandLineDiscount"
+    "method": "PostFromPurchOrdWithResourceandLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceInvDiscount"
+    "method": "PostFromPurchOrdWithResourceInvDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceWithDifferentEffectiveDates"
+    "method": "PostFromPurchOrdWithResourceWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceWithMultipleNOD"
+    "method": "PostFromPurchOrdWithResourceWithMultipleNOD",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceWithoutThresholdandSurcharge"
+    "method": "PostFromPurchOrdWithResourceWithoutThresholdandSurcharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceWithRoundOff"
+    "method": "PostFromPurchOrdWithResourceWithRoundOff",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResourceWithThresholdLimit"
+    "method": "PostFromPurchOrdWithResourceWithThresholdLimit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18793,
     "codeunitName": "TDS Purchase Resource",
-    "method": "PostFromPurchOrdWithResWithoutPANWithoutConCodeFCY"
+    "method": "PostFromPurchOrdWithResWithoutPANWithoutConCodeFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "CheckTDSAmountWhenPurhaseAmtLessThanThresholdAmt"
+    "method": "CheckTDSAmountWhenPurhaseAmtLessThanThresholdAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchInvWithItemWithoutPANWithConCodeRegF"
+    "method": "PostFromPurchInvWithItemWithoutPANWithConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchInvWithItemWithoutPANWithoutConCodeRegF"
+    "method": "PostFromPurchInvWithItemWithoutPANWithoutConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchInvWithItemWithPANWithConCodeRegF"
+    "method": "PostFromPurchInvWithItemWithPANWithConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchInvWithItemWithPANWithoutConCodeRegF"
+    "method": "PostFromPurchInvWithItemWithPANWithoutConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchOrdWithItemWithoutPANWithoutConCodeRegF"
+    "method": "PostFromPurchOrdWithItemWithoutPANWithoutConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18794,
     "codeunitName": "TDS RegF On Purchases",
-    "method": "PostFromPurchOrdWithItemWithPANWithoutConCodeRegF"
+    "method": "PostFromPurchOrdWithItemWithPANWithoutConCodeRegF",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PaySelectedTDSEntriesUsingBankPaymentVoucher"
+    "method": "PaySelectedTDSEntriesUsingBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PayTDSEntriesUsingBankPaymentVoucher"
+    "method": "PayTDSEntriesUsingBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PayTDSEntriesUsingCashPaymentVoucher"
+    "method": "PayTDSEntriesUsingCashPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostFromGenJournalandVerifyTDSEntryandGLEntryReversal"
+    "method": "PostFromGenJournalandVerifyTDSEntryandGLEntryReversal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostPayTDSEntriesInGenJournalAlreadyDeducted"
+    "method": "PostPayTDSEntriesInGenJournalAlreadyDeducted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostPayTDSEntriesUsingPaymentJournalAlreadyDeducted"
+    "method": "PostPayTDSEntriesUsingPaymentJournalAlreadyDeducted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostPayTDSEntriesUsingPaymentJournalAlreadyPaid"
+    "method": "PostPayTDSEntriesUsingPaymentJournalAlreadyPaid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostTDSAdjustmentForTDSEntriesAlreadyDeductedandPaid"
+    "method": "PostTDSAdjustmentForTDSEntriesAlreadyDeductedandPaid",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostTDSEntriesAndAdjustment"
+    "method": "PostTDSEntriesAndAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18797,
     "codeunitName": "TDS Adjustment Jnl Automation",
-    "method": "PostTDSEntriesAndAdjustmentWithTDSSurchargeIsZero"
+    "method": "PostTDSEntriesAndAdjustmentWithTDSSurchargeIsZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18800,
     "codeunitName": "TDS Section Test",
-    "method": "TestAddTDSSubSection"
+    "method": "TestAddTDSSubSection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "CheckTDSSectionOnGeneralJouranlLine"
+    "method": "CheckTDSSectionOnGeneralJouranlLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "CreateTDSInvoiceinJournalWithoutThresholdOverlookSelected"
+    "method": "CreateTDSInvoiceinJournalWithoutThresholdOverlookSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "CreateTDSInvoiceinJournalWithThresholdOverlookandSurchargeOverlookSelected"
+    "method": "CreateTDSInvoiceinJournalWithThresholdOverlookandSurchargeOverlookSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromGeneralJornalWithoutAccountingPeriod"
+    "method": "PostFromGeneralJornalWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromGeneralJournalWithoutTANNo"
+    "method": "PostFromGeneralJournalWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceInGenJournalOfForeignVendorWithoutThresholdandSurcharge"
+    "method": "PostFromTDSInvoiceInGenJournalOfForeignVendorWithoutThresholdandSurcharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceInGenJournalOfForeignVendorWithThresholdandSurchargeSelected"
+    "method": "PostFromTDSInvoiceInGenJournalOfForeignVendorWithThresholdandSurchargeSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithoutPANWithConcessional"
+    "method": "PostFromTDSInvoiceinJournalWithoutPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithoutPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinJournalWithoutPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithoutPANWithoutConcessional"
+    "method": "PostFromTDSInvoiceinJournalWithoutPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithPANWithConcessional"
+    "method": "PostFromTDSInvoiceinJournalWithPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinJournalWithPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessional"
+    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessionalWithMultiLine"
+    "method": "PostFromTDSInvoiceinJournalWithPANWithoutConcessionalWithMultiLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSInvoiceUsingGeneralJournalOfForeignVendor"
+    "method": "PostFromTDSInvoiceUsingGeneralJournalOfForeignVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
-    "method": "PostFromTDSPaymentinJournal"
+    "method": "PostFromTDSPaymentinJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "CheckTDSEntryApplyProvisionalEntryGenJournal"
+    "method": "CheckTDSEntryApplyProvisionalEntryGenJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromPaymentJournalWithoutTANNo"
+    "method": "PostFromPaymentJournalWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithoutThresholdOverlookandSurchargeOverlookSelected"
+    "method": "PostFromTDSInvoiceinJournalWithoutThresholdOverlookandSurchargeOverlookSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSInvoiceinJournalWithThresholdOverlookandSurchargeOverlookSelected"
+    "method": "PostFromTDSInvoiceinJournalWithThresholdOverlookandSurchargeOverlookSelected",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSInvoiceinPaymentJournalWithPANWithoutConcessionalWithMultiLine"
+    "method": "PostFromTDSInvoiceinPaymentJournalWithPANWithoutConcessionalWithMultiLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinJournals"
+    "method": "PostFromTDSPaymentinJournals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinJournalsWithoutPANWithConcessional"
+    "method": "PostFromTDSPaymentinJournalsWithoutPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinJournalsWithoutPANWithoutConcessional"
+    "method": "PostFromTDSPaymentinJournalsWithoutPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinJournalsWithPANWithConcessional"
+    "method": "PostFromTDSPaymentinJournalsWithPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinJournalsWithPANWithoutConcessional"
+    "method": "PostFromTDSPaymentinJournalsWithPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinPaymentJournalWithoutPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSPaymentinPaymentJournalWithoutPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinPaymentJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSPaymentinPaymentJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinPaymentJournalWithPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSPaymentinPaymentJournalWithPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentinPaymentJournalWithPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSPaymentinPaymentJournalWithPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentUsingPaymentJournalOfForeignVendorWithoutThresholdandSurcharge"
+    "method": "PostFromTDSPaymentUsingPaymentJournalOfForeignVendorWithoutThresholdandSurcharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostFromTDSPaymentUsingPaymentJournalOfForeignVendorWithThresholdandSurcharge"
+    "method": "PostFromTDSPaymentUsingPaymentJournalOfForeignVendorWithThresholdandSurcharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "PostTDSProvisionalEntryGenJournal"
+    "method": "PostTDSProvisionalEntryGenJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18803,
     "codeunitName": "TDS On Payment Jnl",
-    "method": "TDSVendorWithRecurringGeneralMethodBlank"
+    "method": "TDSVendorWithRecurringGeneralMethodBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromPurchJornalWithoutAccountingPeriod"
+    "method": "PostFromPurchJornalWithoutAccountingPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromPurchJournalWithoutTANNo"
+    "method": "PostFromPurchJournalWithoutTANNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinJournalsWithoutPANWithConcessional"
+    "method": "PostFromTDSInvoiceinJournalsWithoutPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinJournalsWithoutPANWithoutConcessional"
+    "method": "PostFromTDSInvoiceinJournalsWithoutPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinJournalsWithPANWithConcessional"
+    "method": "PostFromTDSInvoiceinJournalsWithPANWithConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinJournalsWithPANWithoutConcessional"
+    "method": "PostFromTDSInvoiceinJournalsWithPANWithoutConcessional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPaymentJournalWithPANWithoutConcessionalWithMultiLine"
+    "method": "PostFromTDSInvoiceinPaymentJournalWithPANWithoutConcessionalWithMultiLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithoutPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinPurchJournalWithoutPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinPurchJournalWithoutPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithoutThresholdOverlookandSurchargeOverlook"
+    "method": "PostFromTDSInvoiceinPurchJournalWithoutThresholdOverlookandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithPANWithConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinPurchJournalWithPANWithConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithPANWithoutConcessionalWithDifferentEffectiveDates"
+    "method": "PostFromTDSInvoiceinPurchJournalWithPANWithoutConcessionalWithDifferentEffectiveDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceinPurchJournalWithThresholdOverlookandSurchargeOverlook"
+    "method": "PostFromTDSInvoiceinPurchJournalWithThresholdOverlookandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceUsingPurchJournalOfForeignVendor"
+    "method": "PostFromTDSInvoiceUsingPurchJournalOfForeignVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18804,
     "codeunitName": "TDS On Purchase Jnl",
-    "method": "PostFromTDSInvoiceUsingPurchJournalOfForeignVendorWithThresholdandSurchargeOverlook"
+    "method": "PostFromTDSInvoiceUsingPurchJournalOfForeignVendorWithThresholdandSurchargeOverlook",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18805,
     "codeunitName": "TDS On Application",
-    "method": "PostFromPurchInvWithExceedAdvancePaymentt"
+    "method": "PostFromPurchInvWithExceedAdvancePaymentt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18805,
     "codeunitName": "TDS On Application",
-    "method": "PostFromPurchInvWithFullAdvancePayemnt"
+    "method": "PostFromPurchInvWithFullAdvancePayemnt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18805,
     "codeunitName": "TDS On Application",
-    "method": "PostFromPurchInvWithPartialAdvancePayment"
+    "method": "PostFromPurchInvWithPartialAdvancePayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "PostFromGeneralJournalWithTDSCustomerSectionLookup"
+    "method": "PostFromGeneralJournalWithTDSCustomerSectionLookup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "PostFromGeneralJournalWithTDSOnCustomerSection"
+    "method": "PostFromGeneralJournalWithTDSOnCustomerSection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "PostFromGeneralJournalWithTDSSectionLookUp"
+    "method": "PostFromGeneralJournalWithTDSSectionLookUp",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "VerifyForeignVendorValidationOnGeneralJournal"
+    "method": "VerifyForeignVendorValidationOnGeneralJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "VerifyIncludeGSTInTDSBaseValidationOnGeneralJnlForTDS"
+    "method": "VerifyIncludeGSTInTDSBaseValidationOnGeneralJnlForTDS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18806,
     "codeunitName": "TDS Validations Tests",
-    "method": "VerifyLocationCodeValidationOnGeneralJnlForTDS"
+    "method": "VerifyLocationCodeValidationOnGeneralJnlForTDS",
+    "scope": "BCApps"
   }
 ]

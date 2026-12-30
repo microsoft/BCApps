@@ -2,16 +2,19 @@
   {
     "codeunitId": 139770,
     "codeunitName": "Master Data Mgt. Setup Tests",
-    "method": "DisableSetupDeleteCouplingTable"
+    "method": "DisableSetupDeleteCouplingTable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139770,
     "codeunitName": "Master Data Mgt. Setup Tests",
-    "method": "ResetConfigurationResetsDefaults"
+    "method": "ResetConfigurationResetsDefaults",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139770,
     "codeunitName": "Master Data Mgt. Setup Tests",
-    "method": "SynchronizeAdditionalTable"
+    "method": "SynchronizeAdditionalTable",
+    "scope": "BCApps"
   }
 ]

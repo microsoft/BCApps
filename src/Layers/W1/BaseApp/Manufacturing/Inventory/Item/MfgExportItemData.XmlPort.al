@@ -7,6 +7,7 @@ namespace Microsoft.Inventory.Item;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
+using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Period;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Costing;
@@ -16,6 +17,7 @@ using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
+using System.Environment;
 
 xmlport 99000751 "Mfg. Export Item Data"
 {
@@ -2556,6 +2558,9 @@ xmlport 99000751 "Mfg. Export Item Data"
 
     trigger OnPreXmlPort()
     begin
+        if currXMLport.ImportFile() then
+            CheckImportAllowed();
+
         StartTime := CurrentDateTime();
 
         ItemRecRef.Open(Database::Item);
@@ -2631,7 +2636,7 @@ xmlport 99000751 "Mfg. Export Item Data"
         until InventoryPostingSetup.Next() = 0;
     end;
 
-    procedure CollectItemApplnEntry(ItemLedgEntryNo: Integer)
+    procedure CollectItemApplnEntry(ItemLedgEntryNo: BigInteger)
     var
         ItemApplnEntry: Record "Item Application Entry";
     begin
@@ -2644,7 +2649,7 @@ xmlport 99000751 "Mfg. Export Item Data"
             until ItemApplnEntry.Next() = 0;
     end;
 
-    procedure CollectItemApplnEntryHist(ItemLedgEntryNo: Integer)
+    procedure CollectItemApplnEntryHist(ItemLedgEntryNo: BigInteger)
     var
         ItemApplnEntryHistory: Record "Item Application Entry History";
     begin
@@ -2680,7 +2685,7 @@ xmlport 99000751 "Mfg. Export Item Data"
             until ProdOrderLine.Next() = 0;
     end;
 
-    procedure CollectCapValueEntry(CapEntryNo: Integer)
+    procedure CollectCapValueEntry(CapEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -2691,5 +2696,19 @@ xmlport 99000751 "Mfg. Export Item Data"
                 TempCapValueEntry := ValueEntry;
                 TempCapValueEntry.Insert();
             until ValueEntry.Next() = 0;
+    end;
+
+    local procedure CheckImportAllowed()
+    var
+        CompanyInformation: Record "Company Information";
+        EnvironmentInformation: Codeunit "Environment Information";
+        NotTestEnvironmentErr: Label 'This function is only available in the demo company or in a sandbox environment.';
+    begin
+        if EnvironmentInformation.IsSandbox() then
+            exit;
+
+        CompanyInformation.Get();
+        if not CompanyInformation."Demo Company" then
+            Error(NotTestEnvironmentErr);
     end;
 }
