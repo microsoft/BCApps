@@ -132,6 +132,9 @@ codeunit 3010541 DtaMgt
     procedure ProcessPurchHeader(var PurchHeader: Record "Purchase Header"; CodingLine: Text[70])
     var
         CurrExch: Record "Currency Exchange Rate";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
         ESRTransactionCode: Integer;
     begin
         if CodingLine = '' then
@@ -153,7 +156,14 @@ codeunit 3010541 DtaMgt
             Commit();
         end;
 
-        PurchHeader.Validate("Bank Code", VendBank.Code);
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            PurchHeader.Validate("Bank Code", VendBank.Code)
+        else
+#pragma warning restore AL0432
+#endif
+            PurchHeader.Validate("Vendor Bank Account Code", VendBank.Code);
         PurchHeader.Validate("Reference No.", RefNo);
         PurchHeader.Validate(Checksum, ChkDig);
         PurchHeader.Validate("ESR Amount", EsrAmt);
@@ -342,19 +352,36 @@ codeunit 3010541 DtaMgt
         GLL."Reference No." := NewRefNo;
     end;
 
+    local procedure GetPaymentBankAccountCode(PurchHead: Record "Purchase Header"): Code[20]
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
+    begin
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            exit(PurchHead."Bank Code");
+#pragma warning restore AL0432
+#endif
+        exit(PurchHead."Vendor Bank Account Code");
+    end;
+
     [Scope('OnPrem')]
     procedure PurchHeadRefNoProcess(var PurchHead: Record "Purchase Header")
     var
+        PaymentBankAccountCode: Code[20];
         NewRefNo: Text[35];
     begin
         if PurchHead."Reference No." = '' then
             exit;
 
-        if not VendBank.Get(PurchHead."Pay-to Vendor No.", PurchHead."Bank Code") then
-            Error(Text020Err, PurchHead."Bank Code", PurchHead."Pay-to Vendor No.");
+        PaymentBankAccountCode := GetPaymentBankAccountCode(PurchHead);
+        if not VendBank.Get(PurchHead."Pay-to Vendor No.", PaymentBankAccountCode) then
+            Error(Text020Err, PaymentBankAccountCode, PurchHead."Pay-to Vendor No.");
         // Ref. No only for ESR and ESR+
         if VendBank."Payment Form" > 1 then
-            Error(Text024Err, PurchHead."Pay-to Vendor No.", PurchHead."Bank Code", VendBank."Payment Form");
+            Error(Text024Err, PurchHead."Pay-to Vendor No.", PaymentBankAccountCode, VendBank."Payment Form");
         // CHeck Digit only for ESR 5/15
         if (PurchHead.Checksum <> '') and
            ((VendBank."Payment Form" <> VendBank."Payment Form"::ESR) or (VendBank."ESR Type" <> VendBank."ESR Type"::"5/15"))
@@ -572,6 +599,8 @@ codeunit 3010541 DtaMgt
 
     [Scope('OnPrem')]
     procedure TransferPurchHeadGLL(var PurchHead: Record "Purchase Header"; var GLL: Record "Gen. Journal Line")
+    var
+        PaymentBankAccountCode: Code[20];
     begin
         // Transfer of PurchHead in GlLine in C90. ESR Info Transfer to GlLine
         if not PurchHead.Invoice then
@@ -580,22 +609,23 @@ codeunit 3010541 DtaMgt
         if not (PurchHead."Document Type" in [PurchHead."Document Type"::Order, PurchHead."Document Type"::Invoice]) then
             exit;
 
-        if PurchHead."Bank Code" = '' then
+        PaymentBankAccountCode := GetPaymentBankAccountCode(PurchHead);
+        if PaymentBankAccountCode = '' then
             exit;
 
-        if not VendBank.Get(PurchHead."Pay-to Vendor No.", PurchHead."Bank Code") then
-            Error(Text076Err, PurchHead."Bank Code", PurchHead."Pay-to Vendor No.");
+        if not VendBank.Get(PurchHead."Pay-to Vendor No.", PaymentBankAccountCode) then
+            Error(Text076Err, PaymentBankAccountCode, PurchHead."Pay-to Vendor No.");
 
         // Ref no. defined for ESR?
         if VendBank."Payment Form" in [VendBank."Payment Form"::ESR, VendBank."Payment Form"::"ESR+"] then
             if PurchHead."Reference No." = '' then
-                Error(Text077Err, PurchHead."Document Type", PurchHead."No.", PurchHead."Bank Code", VendBank."Payment Form");
+                Error(Text077Err, PurchHead."Document Type", PurchHead."No.", PaymentBankAccountCode, VendBank."Payment Form");
 
         if VendBank."Payment Form" = VendBank."Payment Form"::ESR then
             if -GLL.Amount <> PurchHead."ESR Amount" then
                 Error(Text079Err, PurchHead."No.", -GLL.Amount, PurchHead."ESR Amount");
 
-        GLL."Recipient Bank Account" := PurchHead."Bank Code";
+        GLL."Recipient Bank Account" := PaymentBankAccountCode;
         GLL."Reference No." := PurchHead."Reference No.";
         GLL.Checksum := PurchHead.Checksum;
     end;

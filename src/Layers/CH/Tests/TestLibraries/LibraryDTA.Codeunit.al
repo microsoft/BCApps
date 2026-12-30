@@ -295,13 +295,12 @@ codeunit 143002 "Library - DTA"
         PurchaseLine.Modify(true);
 
         if PaymentMethod <> TestOption::None then begin
+            ValidatePaymentBankAccountCode(PurchaseHeader, VendorBankAccount.Code);
             if GenerateESRISRCodingLine then begin
                 GetEntityESRISRCodingLine(ESRISRCodingLine, UpdateAmount, PaymentMethod, PurchaseLine."Amount Including VAT");
                 PurchaseHeader.Validate("ESR/ISR Coding Line", ESRISRCodingLine);
             end else
                 PurchaseHeader.Validate("Reference No.", '112123917450010481291000004');
-
-            PurchaseHeader.Validate("Bank Code", VendorBankAccount.Code);
             PurchaseHeader.Modify(true);
         end;
 
@@ -311,6 +310,37 @@ codeunit 143002 "Library - DTA"
             // Create General Journal Batch for Payment.
             CreateGeneralJournalBatch(GenJournalBatch, GenJournalTemplate.Type::Payments, true);
         end;
+    end;
+
+    procedure ValidatePaymentBankAccountCode(var PurchaseHeader: Record "Purchase Header"; BankAccountCode: Code[20])
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
+    begin
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            PurchaseHeader.Validate("Bank Code", BankAccountCode)
+        else
+#pragma warning restore AL0432
+#endif
+            PurchaseHeader.Validate("Vendor Bank Account Code", BankAccountCode);
+    end;
+
+    procedure GetPaymentBankAccountCode(PurchaseHeader: Record "Purchase Header"): Code[20]
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
+    begin
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            exit(PurchaseHeader."Bank Code");
+#pragma warning restore AL0432
+#endif
+        exit(PurchaseHeader."Vendor Bank Account Code");
     end;
 
     [Scope('OnPrem')]

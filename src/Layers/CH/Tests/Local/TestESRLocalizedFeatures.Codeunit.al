@@ -11,6 +11,10 @@ codeunit 144061 "Test ESR Localized Features"
     var
         Assert: Codeunit Assert;
         LibraryCH: Codeunit "Library - CH";
+        LibraryDTA: Codeunit "Library - DTA";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryRandom: Codeunit "Library - Random";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -53,16 +57,57 @@ codeunit 144061 "Test ESR Localized Features"
           'The Bank account No. field should be enabled when the IBAN field is not set');
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
     procedure UpdateFromESRFromBankCodeIsNotAllowed()
+    var
+        PurchaseOrder: TestPage "Purchase Order";
+        VendorNo: Code[20];
+    begin
+        Init();
+        VendorNo := ScanESRPurchaseOrder(PurchaseOrder, false);
+#pragma warning disable AL0432
+        PurchaseOrder."Bank Code".AssertEquals('ESR');
+        asserterror PurchaseOrder."Bank Code".SetValue('BANK');
+#pragma warning restore AL0432
+        VerifyESRBankAccountChangeError(VendorNo);
+    end;
+#endif
+
+    [Test]
+    procedure ESRReferencePreventsChangingVendorBankAccountToNonESR()
+    var
+        PurchaseOrder: TestPage "Purchase Order";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Scanning a coding line selects the W1 account and prevents switching to a non-ESR bank.
+        Init();
+
+        // [GIVEN] An order for vendor "V" with a scanned ESR reference.
+        VendorNo := ScanESRPurchaseOrder(PurchaseOrder, true);
+        PurchaseOrder."Vendor Bank Account Code".AssertEquals('ESR');
+
+        // [WHEN] Select a non-ESR account without clearing the reference.
+        asserterror PurchaseOrder."Vendor Bank Account Code".SetValue('BANK');
+
+        // [THEN] The Swiss validation rejects the change.
+        VerifyESRBankAccountChangeError(VendorNo);
+    end;
+
+    local procedure ScanESRPurchaseOrder(var PurchaseOrder: TestPage "Purchase Order"; FeatureEnabled: Boolean): Code[20]
     var
         Vendor: Record Vendor;
         VATPostingSetup: Record "VAT Posting Setup";
         GeneralPostingSetup: Record "General Posting Setup";
-        PurchaseOrder: TestPage "Purchase Order";
     begin
-        Init();
+#if not CLEAN30
+        Clear(LibraryVendorBankAccFeat);
+        LibraryVendorBankAccFeat.SetEnabled(FeatureEnabled);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
 
         // Setup PostingSetup and VAT PostingSetup.
         LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
@@ -74,24 +119,32 @@ codeunit 144061 "Test ESR Localized Features"
 
         // Open the new purchase orders page
         PurchaseOrder.OpenNew();
+        Assert.AreEqual(FeatureEnabled, PurchaseOrder."Vendor Bank Account Code".Visible(), 'Unexpected vendor bank account visibility.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        Assert.AreEqual(not FeatureEnabled, PurchaseOrder."Bank Code".Visible(), 'Unexpected bank code visibility.');
+#pragma warning restore AL0432
+#endif
         PurchaseOrder."Buy-from Vendor Name".SetValue(Vendor."No.");
         PurchaseOrder."Posting Date".SetValue(WorkDate());
         PurchaseOrder."Vendor Invoice No.".SetValue(Format(LibraryRandom.RandIntInRange(11111, 99999)));
 
         PurchaseOrder."ESR/ISR Coding Line".SetValue('0100000400689>331459012023430000000000001+010033140>');
 
-        // We should get ESR and ESR Amount 400.68
-        PurchaseOrder."Bank Code".AssertEquals('ESR');
+        PurchaseOrder."Reference No.".AssertEquals('331459012023430000000000001');
         Assert.IsTrue(PurchaseOrder."ESR Amount".AsDecimal() = 400.68, 'Wrong value for the ESR Amount Field');
 
-        // Now try to change ESR to Bank
-        asserterror PurchaseOrder."Bank Code".SetValue('BANK');
+        exit(Vendor."No.");
+    end;
 
-        // We should get the expected error message containing the words ESR and ESR+ and the vendor no.
-        Assert.IsTrue(
-          (StrPos(GetLastErrorText, 'ESR') > 0) and
-          (StrPos(GetLastErrorText, 'ESR+') > 0) and
-          (StrPos(GetLastErrorText, Vendor."No.") > 0), 'Unexpected error message');
+    local procedure VerifyESRBankAccountChangeError(VendorNo: Code[20])
+    begin
+        Assert.ExpectedError('Reference numbers are only permitted for ESR and ESR+.');
+        Assert.ExpectedError(VendorNo);
+        Assert.ExpectedErrorCode('TestValidation');
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
     end;
 
     [Test]
@@ -113,7 +166,7 @@ codeunit 144061 "Test ESR Localized Features"
         LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
         VendorLedgerEntry.CalcFields("Remaining Amount");
         CreateVendorPayment(
-            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", PurchaseHeader."Bank Code",
+            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", LibraryDTA.GetPaymentBankAccountCode(PurchaseHeader),
             -VendorLedgerEntry."Remaining Amount", PurchaseHeader."Reference No.", '', LibraryUtility.GenerateGUID());
         VendorLedgerEntry.Validate("Amount to Apply", VendorLedgerEntry."Remaining Amount");
         VendorLedgerEntry.Validate("Applies-to ID", GenJournalLine."Applies-to ID");
@@ -146,7 +199,7 @@ codeunit 144061 "Test ESR Localized Features"
         LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
         VendorLedgerEntry.CalcFields("Remaining Amount");
         CreateVendorPayment(
-            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", PurchaseHeader."Bank Code",
+            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", LibraryDTA.GetPaymentBankAccountCode(PurchaseHeader),
             -VendorLedgerEntry."Remaining Amount", PurchaseHeader."Reference No.", InvoiceNo, '');
 
         // [WHEN] Post the journal
@@ -178,7 +231,7 @@ codeunit 144061 "Test ESR Localized Features"
 
         // [WHEN] Vendor payment Journal line is created manually and applies-to doc. no. is updated.
         CreateVendorPayment(
-            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", PurchaseHeader."Bank Code",
+            GenJournalLine, PurchaseHeader."Buy-from Vendor No.", LibraryDTA.GetPaymentBankAccountCode(PurchaseHeader),
             -VendorLedgerEntry."Remaining Amount", PurchaseHeader."Reference No.", '', LibraryUtility.GenerateGUID());
 
         // [THEN] Payment reference no. is also updated from vendord ledger entry.
@@ -197,11 +250,16 @@ codeunit 144061 "Test ESR Localized Features"
         IsInitialized := true;
     end;
 
+    local procedure SetESRVendorBankAccount(var PurchaseHeader: Record "Purchase Header")
+    begin
+        LibraryDTA.ValidatePaymentBankAccountCode(PurchaseHeader, CreateESRVendorBankAccount(PurchaseHeader."Pay-to Vendor No."));
+    end;
+
     local procedure PostPurchaseInvoiceWithESRReferenceNo(var PurchaseHeader: Record "Purchase Header"): Code[20]
     begin
         LibraryPurchase.CreatePurchaseInvoice(PurchaseHeader);
         PurchaseHeader.CalcFields("Amount Including VAT");
-        PurchaseHeader.Validate("Bank Code", CreateESRVendorBankAccount(PurchaseHeader."Buy-from Vendor No."));
+        SetESRVendorBankAccount(PurchaseHeader);
         PurchaseHeader.Validate("Reference No.", '000000000000000000000000058');
         PurchaseHeader.Validate("ESR Amount", PurchaseHeader."Amount Including VAT");
         PurchaseHeader.Modify(true);
@@ -251,7 +309,7 @@ codeunit 144061 "Test ESR Localized Features"
     begin
         LibraryPurchase.CreatePurchaseInvoice(PurchaseHeader);
         PurchaseHeader.CalcFields("Amount Including VAT");
-        PurchaseHeader.Validate("Bank Code", CreateESRVendorBankAccount(PurchaseHeader."Buy-from Vendor No."));
+        SetESRVendorBankAccount(PurchaseHeader);
         PurchaseHeader.Validate("Reference No.", '000000000000000000000000058');
         LibraryVariableStorage.Enqueue(PurchaseHeader."Payment Reference");
         PurchaseHeader.Validate("ESR Amount", PurchaseHeader."Amount Including VAT");

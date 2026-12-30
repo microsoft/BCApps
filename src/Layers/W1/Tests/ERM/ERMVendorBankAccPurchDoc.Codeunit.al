@@ -1909,7 +1909,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [GIVEN] The company has not run this update.
         RemoveVendorBankAccountUpgradeTag();
         case EnvironmentInformation.GetApplicationFamily() of
-            'ES', 'NL':
+            'CH', 'ES', 'NL':
                 ExpectedDefault := ExpectedDefault::"Preferred Account";
             'IT':
                 ExpectedDefault := ExpectedDefault::"Preferred or First Account";
@@ -2000,11 +2000,17 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     var
         GLAccount: Record "G/L Account";
         PurchaseLine: Record "Purchase Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         EnvironmentInformation: Codeunit "Environment Information";
         PurchaseHeaderRef: RecordRef;
         VendorNo: Code[20];
         PrepaymentTotal: Decimal;
     begin
+        PurchasesPayablesSetup.Get();
+        if PurchasesPayablesSetup."Posted Prepmt. Inv. Nos." = '' then begin
+            PurchasesPayablesSetup.Validate("Posted Prepmt. Inv. Nos.", LibraryERM.CreateNoSeriesCode());
+            PurchasesPayablesSetup.Modify(true);
+        end;
         LibraryPurchase.CreatePrepaymentVATSetup(GLAccount, PurchaseLine."VAT Calculation Type"::"Normal VAT");
         VendorNo := LibraryPurchase.CreateVendorWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
         CreateVendorBankAccount(VendorNo, 'BANK2');
@@ -2029,7 +2035,15 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     local procedure CreateVendorBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
     var
         VendorBankAccount: Record "Vendor Bank Account";
+        EnvironmentInformation: Codeunit "Environment Information";
+        VendorBankAccountRef: RecordRef;
     begin
+        if EnvironmentInformation.GetApplicationFamily() = 'CH' then begin
+            // Match the preferred account's Bank Payment Domestic form; the Swiss ESR default requires a reference.
+            VendorBankAccountRef.GetTable(VendorBankAccount);
+            VendorBankAccountRef.Field(3010542).Validate(3);
+            VendorBankAccountRef.SetTable(VendorBankAccount);
+        end;
         VendorBankAccount.Validate("Vendor No.", VendorNo);
         VendorBankAccount.Validate(Code, AccountCode);
         VendorBankAccount.Insert(true);
@@ -2559,7 +2573,13 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 
     [SendNotificationHandler]
     procedure AccountNotificationHandler(var TheNotification: Notification): Boolean
+    var
+        SwissReferenceCollisionId: Guid;
     begin
+        // CH also notifies about reference numbers when multiple ledger entries are applied.
+        SwissReferenceCollisionId := '957D62D7-3D00-4C8F-A3B0-D14DBC9EC4FD';
+        if TheNotification.Id = SwissReferenceCollisionId then
+            exit(true);
         LibraryVariableStorage.Enqueue(Format(TheNotification.Id));
         LibraryVariableStorage.Enqueue(TheNotification.Message);
         exit(true);
