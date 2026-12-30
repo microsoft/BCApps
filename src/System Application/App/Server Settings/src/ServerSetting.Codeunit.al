@@ -43,15 +43,6 @@ codeunit 6723 "Server Setting"
         exit(ServerSettingImpl.GetEnableEntraGroupsOnPrem());
     end;
 
-    /// <summary>Checks whether the Microsoft Copilot settings are turned on. While they are off, Copilot Chat is blocked for users and personal agents.</summary>
-    /// <returns>True if enabled; otherwise, false.</returns>
-    /// <remarks>Gets the value of the server setting EnableCopilotChatSettingsEnforcement.</remarks>
-    [Scope('OnPrem')]
-    procedure GetEnableCopilotChatSettingsEnforcement(): Boolean
-    begin
-        exit(ServerSettingImpl.GetEnableCopilotChatSettingsEnforcement());
-    end;
-
     /// <summary>Checks whether the API Services are enabled.</summary>
     /// <returns>True if enabled; otherwise, false.</returns>
     /// <remarks>Gets the value of the server setting ApiServicesEnabled.</remarks>

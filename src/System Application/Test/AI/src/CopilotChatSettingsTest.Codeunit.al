@@ -25,8 +25,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         OtherUserNameTxt: Label 'COPILOTCHATSETTINGSTEST2', Locked = true;
         AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         PreviewNotificationTxt: Label 'One or more settings affect preview features.', Locked = true;
-        InactiveNotificationTxt: Label 'Copilot can''t work with this environment until an administrator activates Microsoft Copilot and agrees to its privacy notice on the Copilot & agent capabilities page.', Locked = true;
-        DisabledNotificationTxt: Label 'Copilot can''t work with this environment because the Microsoft Copilot settings are turned off on the server. Contact your administrator.', Locked = true;
+        InactiveNotificationTxt: Label 'The Copilot pane will not show on this environment because Microsoft Copilot is deactivated in the Copilot & agent capabilities page.', Locked = true;
         NotificationMessages: List of [Text];
 
     [Test]
@@ -207,58 +206,6 @@ codeunit 132694 "Copilot Chat Settings Test"
 
     [Test]
     [HandlerFunctions('SettingsNotificationHandler')]
-    procedure SettingsCannotBeChangedWhenNotApprovedByAdministrator()
-    var
-        PrivacyNotice: Codeunit "Privacy Notice";
-        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
-        CopilotChatSettings: TestPage "Copilot Chat Settings";
-    begin
-        // [SCENARIO] Copilot Chat needs an administrator to agree to the Microsoft Copilot privacy notice for the organization.
-        // [GIVEN] Copilot is active, but the organization doesn't agree to the Microsoft Copilot privacy notice.
-        Initialize();
-        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::Disagreed);
-
-        // [WHEN] The settings page is opened.
-        CopilotChatSettings.OpenEdit();
-
-        // [THEN] Read is off and the settings can't be changed.
-        LibraryAssert.AreEqual(Format(false), CopilotChatSettings.Read.Value(), 'Read should be off until an administrator approves');
-        LibraryAssert.IsFalse(CopilotChatSettings.EditAndAct.Editable(), 'Environment settings should not be editable until an administrator approves');
-        CopilotChatSettings.Close();
-
-        // [THEN] The page explains that an administrator needs to approve.
-        LibraryAssert.AreEqual(2, NotificationMessages.Count(), 'Expected preview and inactive notifications');
-        LibraryAssert.AreEqual(InactiveNotificationTxt, NotificationMessages.Get(2), 'Expected the administrator approval explanation');
-    end;
-
-    [Test]
-    [HandlerFunctions('SettingsNotificationHandler')]
-    procedure SettingsTurnedOffOnServerMakePageReadOnly()
-    var
-        CopilotChatSettings: TestPage "Copilot Chat Settings";
-    begin
-        // [SCENARIO] While the settings are turned off on the server, Copilot Chat is blocked and the page is read-only.
-        // [GIVEN] Copilot is active, but the settings are turned off on the server.
-        Initialize();
-        CopilotSettingsTestLibrary.SetCopilotChatSettingsEnabled(false);
-
-        // [WHEN] The settings page is opened.
-        CopilotChatSettings.OpenEdit();
-
-        // [THEN] Read is off and neither the environment settings nor the settings for individual users can be changed.
-        LibraryAssert.AreEqual(Format(false), CopilotChatSettings.Read.Value(), 'Read should be off while the settings are turned off');
-        LibraryAssert.IsFalse(CopilotChatSettings.EditAndAct.Editable(), 'Environment settings should not be editable while the settings are turned off');
-        LibraryAssert.IsFalse(CopilotChatSettings.UserSettings.EditAndAct.Editable(), 'User settings should not be editable while the settings are turned off');
-        CopilotChatSettings.Close();
-
-        // [THEN] The page explains that the settings are turned off on the server.
-        LibraryAssert.AreEqual(2, NotificationMessages.Count(), 'Expected preview and disabled notifications');
-        LibraryAssert.AreEqual(PreviewNotificationTxt, NotificationMessages.Get(1), 'Unexpected preview notification');
-        LibraryAssert.AreEqual(DisabledNotificationTxt, NotificationMessages.Get(2), 'Expected the disabled settings explanation');
-    end;
-
-    [Test]
-    [HandlerFunctions('SettingsNotificationHandler')]
     procedure UserListShowsOnlyUsersWithUserSettings()
     var
         CopilotChatSettings: TestPage "Copilot Chat Settings";
@@ -342,11 +289,6 @@ codeunit 132694 "Copilot Chat Settings Test"
         SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
     begin
         Clear(NotificationMessages);
-
-        // The EnableCopilotChatSettingsEnforcement server setting is off by default, so the tests turn the settings on.
-        if UnbindSubscription(CopilotSettingsTestLibrary) then;
-        CopilotSettingsTestLibrary.SetCopilotChatSettingsEnabled(true);
-        BindSubscription(CopilotSettingsTestLibrary);
 
         // The settings are tested outside online, where the Copilot Chat master check doesn't depend on the service.
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);

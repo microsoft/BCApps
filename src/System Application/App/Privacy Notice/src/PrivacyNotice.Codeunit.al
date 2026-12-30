@@ -134,19 +134,6 @@ codeunit 1563 "Privacy Notice"
     end;
 
     /// <summary>
-    /// Returns the organization-level state of the privacy notice, which only an administrator decides, without showing any privacy notice.
-    /// The result does not depend on the current session user or company, and a user's own approval is ignored.
-    /// </summary>
-    /// <param name="Id">Identification of a privacy notice.</param>
-    /// <returns>The organization-level state of the privacy notice.</returns>
-    internal procedure GetPrivacyNoticeApprovalStateForOrganization(Id: Code[50]): Enum "Privacy Notice Approval State"
-    var
-        PrivacyNoticeImpl: Codeunit "Privacy Notice Impl.";
-    begin
-        exit(PrivacyNoticeImpl.CheckPrivacyNoticeApprovalStateForOrganization(Id));
-    end;
-
-    /// <summary>
     /// Shows a Privacy Notice for the specified integration name.
     /// This call does not require any Privacy Notice to exist, nor will it create one or store the content.
     /// This function is purely to show a privacy notice and let the caller handle the consent flow.

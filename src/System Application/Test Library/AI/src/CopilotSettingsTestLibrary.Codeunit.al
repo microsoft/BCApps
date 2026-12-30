@@ -8,14 +8,12 @@ using System.AI;
 
 codeunit 132934 "Copilot Settings Test Library"
 {
-    EventSubscriberInstance = Manual;
     Permissions = tabledata "Copilot Settings" = rimd,
                   tabledata "Copilot Environment Settings" = rimd,
                   tabledata "Copilot User Settings" = rimd;
 
     var
         CopilotSettings: Record "Copilot Settings";
-        SettingsEnabled: Boolean;
 
     procedure FindFirst(): Boolean
     begin
@@ -107,23 +105,6 @@ codeunit 132934 "Copilot Settings Test Library"
             ChatCopilotSettings.Status := Status;
             ChatCopilotSettings.Modify();
         end;
-    end;
-
-    /// <summary>
-    /// Sets whether the Microsoft Copilot settings are turned on, instead of reading the EnableCopilotChatSettingsEnforcement server setting.
-    /// Takes effect while this instance is bound with BindSubscription.
-    /// </summary>
-    /// <param name="Enabled">Whether the settings are turned on.</param>
-    procedure SetCopilotChatSettingsEnabled(Enabled: Boolean)
-    begin
-        SettingsEnabled := Enabled;
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copilot Chat Settings Impl.", 'OnBeforeIsSettingsEnabled', '', false, false)]
-    local procedure HandleOnBeforeIsSettingsEnabled(var IsEnabled: Boolean; var IsHandled: Boolean)
-    begin
-        IsEnabled := SettingsEnabled;
-        IsHandled := true;
     end;
 
     /// <summary>

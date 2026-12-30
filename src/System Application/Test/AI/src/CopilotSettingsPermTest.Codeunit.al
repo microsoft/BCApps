@@ -97,11 +97,6 @@ codeunit 132695 "Copilot Settings Perm. Test"
     begin
         PermissionsMock.ClearAssignments();
 
-        // The EnableCopilotChatSettingsEnforcement server setting is off by default, so the tests turn the settings on.
-        if UnbindSubscription(CopilotSettingsTestLibrary) then;
-        CopilotSettingsTestLibrary.SetCopilotChatSettingsEnabled(true);
-        BindSubscription(CopilotSettingsTestLibrary);
-
         // The settings are tested outside online, where the Copilot Chat master check doesn't depend on the service.
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
 

@@ -45,13 +45,6 @@ codeunit 3703 "Server Setting Impl."
         exit(EnableEntraGroupsOnPrem);
     end;
 
-    procedure GetEnableCopilotChatSettingsEnforcement() Enabled: Boolean
-    begin
-        InitializeConfigSettings();
-        Enabled := ALConfigSettings.EnableCopilotChatSettingsEnforcement();
-        exit(Enabled);
-    end;
-
     procedure GetApiServicesEnabled() ApiEnabled: Boolean
     begin
         InitializeConfigSettings();
