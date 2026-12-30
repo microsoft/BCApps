@@ -12,6 +12,13 @@
   "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-testing-application/",
   "logo": "ExtensionLogo.png",
   "dependencies": [],
+  "internalsVisibleTo": [
+    {
+      "id": "5d86850b-0d76-4eca-bd7b-951ad998e997",
+      "name": "Tests-TestLibraries",
+      "publisher": "Microsoft"
+    }
+  ],
   "screenshots": [],
   "platform": "30.0.0.0",
   "idRanges": [

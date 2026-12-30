@@ -46,7 +46,7 @@ codeunit 137918 "SCM Transfer Trace Tests"
         LibrarySales.PostSalesOrder(SalesHeader, Item, Destination.Code, '', 10, WorkDate() + 1, 20, true, true);
 
         // [WHEN] Adjust with the independently built traces, checking the cutoff against both standard walks.
-        AdjustWithCandidate(Item, true);
+        AdjustAndVerifyTraces(Item, true);
 
         // [THEN] Each movement carries 100, all sites are empty and a second adjustment has nothing to do.
         Quantities.AddRange(10, -10, 10, -10, 10, -10, 10, -10, 10, -10);
@@ -95,7 +95,7 @@ codeunit 137918 "SCM Transfer Trace Tests"
         ValueEntry.FindFirst();
         ValueEntry.TestField("Item Ledger Entry Type", ValueEntry."Item Ledger Entry Type"::Purchase);
         ValueEntry.TestField("Cost Amount (Actual)", 10);
-        AdjustWithCandidate(Item, false);
+        AdjustAndVerifyTraces(Item, false);
 
         // [THEN] Each transfer leg carries 66 and the sales carry 44, 22 and 44, without a residual.
         VerifyMovements(Item, Quantities, 6, 11);
@@ -136,17 +136,81 @@ codeunit 137918 "SCM Transfer Trace Tests"
         LibraryPurchase.PostPurchaseOrder(PurchaseHeader, Item, Source.Code, '', 10, WorkDate(), 10, true, true);
     end;
 
-    local procedure AdjustWithCandidate(Item: Record Item; ExpectCutoff: Boolean)
+    local procedure AdjustAndVerifyTraces(Item: Record Item; ExpectCutoff: Boolean)
     var
-        Candidate: Codeunit "SCM Transfer Trace Candidate";
+        TempEvidence: Record "Item Application Trace";
+        Root: Record "Item Ledger Entry";
+        Monitor: Codeunit "Adjustment Trace Monitor";
+        ConsumedRoots: List of [BigInteger];
+        Retained, Excluded: Integer;
     begin
         Item.Get(Item."No.");
         Item.TestField("Cost is Adjusted", false);
-        Candidate.Initialize(Item, ExpectCutoff);
-        BindSubscription(Candidate);
+        Monitor.Capture(Item."No.", TempEvidence, ConsumedRoots);
         AdjustItem(Item);
-        UnbindSubscription(Candidate);
-        Candidate.VerifyDelivery();
+        Assert.IsTrue(ConsumedRoots.Count() > 0, 'Average cost exclusion must consume a nonempty candidate chain.');
+
+        Root.SetRange("Item No.", Item."No.");
+        Root.SetRange(Positive, false);
+        Assert.RecordCount(Root, 5);
+        Root.FindSet();
+        repeat
+            TempEvidence.Get(Root."Entry No.", Root."Entry No.");
+            TempEvidence.TestField(Level, 0);
+            VerifyTrace(Root, TempEvidence, ExpectCutoff, Retained, Excluded);
+        until Root.Next() = 0;
+        Assert.RecordCount(TempEvidence, Root.Count() + Retained);
+        if ExpectCutoff then begin
+            Assert.AreEqual(10, Retained, 'The later roots must retain their own same-day children, including the sale.');
+            Assert.AreEqual(10, Excluded, 'Both early roots must exclude the second transfer and sale.');
+        end else
+            Assert.AreEqual(8, Retained, 'Both transfer roots must reach both destination sales.');
+    end;
+
+    local procedure VerifyTrace(Root: Record "Item Ledger Entry"; var TempEvidence: Record "Item Application Trace"; ExpectCutoff: Boolean; var Retained: Integer; var Excluded: Integer)
+    var
+        Application: Record "Item Application Entry";
+        TempBounded, TempAll: Record "Item Ledger Entry" temporary;
+        ValueEntry: Record "Value Entry";
+        Resolver: Codeunit "Avg. Cost Entry Point Handler";
+        Limit: Date;
+    begin
+        // These reference walks run after adjustment and cannot populate its cache.
+        ValueEntry.SetCurrentKey("Item Ledger Entry No.", "Valuation Date");
+        ValueEntry.SetRange("Item Ledger Entry No.", Root."Entry No.");
+        ValueEntry.FindLast();
+        Limit := Resolver.GetMaxValuationDate(Root, ValueEntry);
+        Assert.AreEqual(Root."Posting Date", Limit, 'Expected the Day limit for this transfer or sale.');
+        Application.GetVisitedEntries(Root, TempBounded, true);
+        if TempBounded.FindSet() then
+            repeat
+                TempEvidence.Get(Root."Entry No.", TempBounded."Entry No.");
+                TempEvidence.TestField(Level, 1);
+                TempEvidence.TestField("Item No.", TempBounded."Item No.");
+                TempEvidence.TestField("Variant Code", TempBounded."Variant Code");
+                TempEvidence.TestField("Location Code", TempBounded."Location Code");
+                TempEvidence.TestField(Positive, TempBounded.Positive);
+                TempEvidence.TestField("Order Type", TempBounded."Order Type");
+                TempEvidence.TestField("Order No.", TempBounded."Order No.");
+                TempEvidence.TestField("Order Line No.", TempBounded."Order Line No.");
+                Retained += 1;
+            until TempBounded.Next() = 0;
+
+        if not ExpectCutoff then
+            exit;
+        Application.GetVisitedEntries(Root, TempAll, false);
+        if TempAll.FindSet() then
+            repeat
+                ValueEntry.SetRange("Item Ledger Entry No.", TempAll."Entry No.");
+                ValueEntry.FindLast();
+                if ValueEntry."Valuation Date" = Limit then
+                    TempBounded.Get(TempAll."Entry No.")
+                else begin
+                    Assert.IsTrue(ValueEntry."Valuation Date" > Limit, 'Expected a later-valued descendant.');
+                    Assert.IsFalse(TempBounded.Get(TempAll."Entry No."), 'A later edge must stop descent.');
+                    Excluded += 1;
+                end;
+            until TempAll.Next() = 0;
     end;
 
     local procedure AdjustItem(Item: Record Item)

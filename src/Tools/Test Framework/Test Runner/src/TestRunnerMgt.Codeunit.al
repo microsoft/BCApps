@@ -47,7 +47,7 @@ codeunit 130454 "Test Runner - Mgt"
                 CurrentTestFilter := TestSuiteMgt.GetLineNoFilterForTestCodeunit(TestMethodLine);
                 TestMethodLine.SetFilter("Line No.", CurrentTestFilter);
                 OnBeforeCodeunitRun(TestMethodLine);
-                CODEUNIT.Run(TestMethodLine."Test Codeunit");
+                RunTestCodeunit(TestMethodLine."Test Codeunit");
                 OnAfterCodeunitRun(TestMethodLine);
                 TestMethodLine.SetFilter("Line No.", BackupTestFilter);
                 TestMethodLine.Find();
@@ -61,7 +61,29 @@ codeunit 130454 "Test Runner - Mgt"
     procedure RunTestsWithoutLoggingResults(var TestMethodLine: Record "Test Method Line")
     begin
         SkipLoggingResults := true;
-        CODEUNIT.Run(TestMethodLine."Test Codeunit");
+        RunTestCodeunit(TestMethodLine."Test Codeunit");
+    end;
+
+    local procedure RunTestCodeunit(TestCodeunitId: Integer)
+    var
+        CodeunitMetadata: Record "Codeunit Metadata";
+        Scopes: List of [Interface "Test Codeunit Scope"];
+        RunScope: Interface "Test Codeunit Scope";
+    begin
+        // Keep the subscriber owners local to this invocation, including when Codeunit.Run raises an error.
+        CodeunitMetadata.Get(TestCodeunitId);
+        if CodeunitMetadata.Subtype = CodeunitMetadata.Subtype::Test then
+            OnCollectTestCodeunitScopes(Scopes);
+        foreach RunScope in Scopes do
+            RunScope.BindSubscribers();
+        Codeunit.Run(TestCodeunitId);
+        foreach RunScope in Scopes do
+            RunScope.UnbindSubscribers();
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnCollectTestCodeunitScopes(var Scopes: List of [Interface "Test Codeunit Scope"])
+    begin
     end;
 
     procedure GetDefaultTestRunner(): Integer
