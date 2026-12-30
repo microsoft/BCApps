@@ -608,9 +608,18 @@ codeunit 149932 "Subc. WIP Ownership Test"
         Initialize();
         Fixture.InitializeSetup();
 
-        // [GIVEN] A4 and B8 share one location and a successor has spent two from that mixed pool.
+        // [GIVEN] A4 and B8 share one location and a successor reserves two from that mixed pool.
         PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
         Fixture.SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
+        BeforeState := Fixture.VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] B tries to return stock while the mixed-source commitment is still open.
+        asserterror Fixture.CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] The refusal identifies the purchase and preserves the commitment for posting.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, Purchase."No.");
+        SuccessorForward.Get(SuccessorForward."No.");
         LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
         Shipment.SetRange("Transfer Order No.", SuccessorForward."No.");
         Shipment.SetRange("Transfer WIP Item", true);
@@ -623,34 +632,6 @@ codeunit 149932 "Subc. WIP Ownership Test"
 
         // [THEN] Planning stops before creating any return artifacts.
         VerifyVendorRoutingOwnershipRefusal(BeforeState, Shipment."Document No.");
-        Fixture.Finish();
-    end;
-
-    [Test]
-    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
-    procedure AmbiguousSplitVendorCommitmentRefusesReturn()
-    var
-        Purchase: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        SuccessorForward: Record "Transfer Header";
-        BeforeState: Text;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] An unposted successor claim against mixed purchase stock has no unambiguous owner.
-        Initialize();
-        Fixture.InitializeSetup();
-
-        // [GIVEN] A4 and B8 share one location and a successor reserves two from that mixed pool.
-        PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
-        Fixture.SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
-        BeforeState := Fixture.VendorRoutingArtifactState();
-        Commit();
-
-        // [WHEN] B tries to return stock while the mixed-source commitment is still open.
-        asserterror Fixture.CreateVendorRoutingReturn(Purchase);
-
-        // [THEN] Planning stops before any return is inserted.
-        VerifyVendorRoutingOwnershipRefusal(BeforeState, Purchase."No.");
         Fixture.Finish();
     end;
 
@@ -1066,10 +1047,9 @@ codeunit 149932 "Subc. WIP Ownership Test"
         for Moved := 0 to 1 do begin
             for Variant := 1 to 3 do
                 RunVendorRoutingCoverageBoundary(Variant, Moved = 1);
-            RunVendorRoutingCoverageBoundary(6, Moved = 1);
+            RunVendorRoutingCoverageBoundary(5, Moved = 1);
         end;
         RunVendorRoutingCoverageBoundary(4, true);
-        RunVendorRoutingCoverageBoundary(5, true);
         // [THEN] K/R is 4/8, 16/0, 12/0 or 0/12 as appropriate, never a lifetime or outstanding-only substitute.
     end;
 
@@ -1180,6 +1160,7 @@ codeunit 149932 "Subc. WIP Ownership Test"
         TransferHeader: Record "Transfer Header";
         ReturnHeader: Record "Transfer Header";
         SourceLocation: Code[10];
+        RegisteredLocation: Code[10];
         ExpectedOpen: Decimal;
     begin
         Fixture.PrepareVendorRoutingSerial(24, 24, PrecursorPurchase, SuccessorPurchase, PrecursorTransfer);
@@ -1202,22 +1183,33 @@ codeunit 149932 "Subc. WIP Ownership Test"
                     Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '10', SourceLocation, 12);
                     Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), TransferHeader."In-Transit Code", true, 8);
                 end;
-            5, 6:
+            5:
                 LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
         end;
-        if Variant = 6 then begin
+        if (Variant = 5) and MovePhysicalSource then begin
+            // Prove full coverage before and after relocation, then restore the native return route.
+            ExpectVendorRoutingNoCreation(SuccessorPurchase);
+            RegisteredLocation := Fixture.GetVendor(2)."Subc. Location Code";
+            Fixture.MoveVendorRoutingLocation(2, SourceLocation);
+            Fixture.MoveVendorRoutingLocation(1, Fixture.GetVendor(3)."Subc. Location Code");
+            ExpectVendorRoutingNoCreation(SuccessorPurchase);
+            Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 12);
+            Fixture.MoveVendorRoutingLocation(1, SourceLocation);
+            Fixture.MoveVendorRoutingLocation(2, RegisteredLocation);
+        end;
+        if Variant = 5 then begin
             Fixture.CreateVendorRoutingReturn(SuccessorPurchase);
             Fixture.FindVendorRoutingTransfer(SuccessorPurchase, SuccessorPurchase."Subc. Location Code", true, ReturnHeader);
             LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
         end;
         // A covered request leaves the originals intact for the same check after relocation.
-        if Variant in [4, 5] then
+        if Variant = 4 then
             ExpectVendorRoutingNoCreation(SuccessorPurchase);
         if MovePhysicalSource then begin
             Fixture.MoveVendorRoutingLocation(2, SourceLocation);
             Fixture.MoveVendorRoutingLocation(1, Fixture.GetVendor(3)."Subc. Location Code");
         end;
-        if Variant in [4, 5] then
+        if Variant = 4 then
             ExpectVendorRoutingNoCreation(SuccessorPurchase)
         else begin
             Fixture.CreateVendorRoutingForward(SuccessorPurchase);
@@ -1230,8 +1222,6 @@ codeunit 149932 "Subc. WIP Ownership Test"
             3, 4:
                 Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 4);
             5:
-                Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 12);
-            6:
                 begin
                     Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(4), SuccessorPurchase."Subc. Location Code", false, 0);
                     Fixture.VerifyVendorRoutingWIP(Fixture.GetRouting(1), SourceLocation, false, 12);

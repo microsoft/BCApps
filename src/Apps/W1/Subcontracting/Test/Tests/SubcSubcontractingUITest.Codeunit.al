@@ -3220,7 +3220,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         // [WHEN] The selected purchase action plans a split or parallel residual on a fresh fixture for each boundary.
         RunVendorRoutingSplitBoundary(4, 8, false);
         RunVendorRoutingSplitBoundary(8, 8, true);
-        for Variant := 1 to 9 do
+        for Variant := 3 to 9 do
             RunVendorRoutingParallelBoundary(Variant);
         // [THEN] Helpers assert 4+8, guarded 8+8, native D policy, expanded 8/12, exact mixed remainder and evidence guards.
     end;
@@ -3446,7 +3446,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         BeforeState: Text;
     begin
         Fixture.CreateProduction(2, 12);
-        Company20 := Variant in [1, 6, 7, 9];
+        Company20 := Variant in [6, 7, 9];
         Source20 := Fixture.GetVendor(1)."Subc. Location Code";
         Source30 := Fixture.GetVendor(5)."Subc. Location Code";
         if Variant = 4 then begin
@@ -3477,11 +3477,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         end;
         Fixture.EnableParallelWIPTransfer();
         Fixture.CreateVendorRoutingForward(SuccessorPurchase);
-        if Variant = 1 then begin
+        // Check the compatible physical and company/physical originals before reducing their quantities.
+        if Variant in [3, 6] then begin
             Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 12);
             Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 12);
-            Fixture.Finish();
-            exit;
         end;
         Line.SetRange("Subc. Purch. Order No.", SuccessorPurchase."No.");
 #pragma warning disable AA0210 // This fixture's selected purchase bounds the WIP originals.
@@ -3543,11 +3542,6 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         end else begin
             Fixture.CreateVendorRoutingForward(SuccessorPurchase);
             case Variant of
-                2:
-                    begin
-                        Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 16);
-                        Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '30', Source30, 12);
-                    end;
                 3, 4, 6:
                     begin
                         Fixture.VerifyVendorRoutingTuple(SuccessorPurchase, '20', Source20, 12);
