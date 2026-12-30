@@ -349,12 +349,18 @@ table 220 "Business Unit"
             DataClassification = OrganizationIdentifiableInformation;
 
             trigger OnValidate()
+            var
+                ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
             begin
-                if "BC API URL" <> xRec."BC API URL" then
+                if "BC API URL" <> xRec."BC API URL" then begin
                     Session.LogSecurityAudit(
                         FinancialConsolidationServiceNameTxt, SecurityOperationResult::Success,
                         StrSubstNo(SecurityAuditBCApiUrlChangedTxt, Rec.Code, xRec."BC API URL", "BC API URL"),
                         AuditCategory::ApplicationManagement);
+                    ImportConsolidationFromAPI.LogBCApiUrlChange("BC API URL");
+                    ImportConsolidationFromAPI.DeleteStoredTokenForTenant(xRec."AAD Tenant ID");
+                    ImportConsolidationFromAPI.DeleteStoredTokenForTenant("AAD Tenant ID");
+                end;
             end;
         }
         /// <summary>
@@ -366,12 +372,17 @@ table 220 "Business Unit"
             DataClassification = OrganizationIdentifiableInformation;
 
             trigger OnValidate()
+            var
+                ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
             begin
-                if "AAD Tenant ID" <> xRec."AAD Tenant ID" then
+                if "AAD Tenant ID" <> xRec."AAD Tenant ID" then begin
                     Session.LogSecurityAudit(
                         FinancialConsolidationServiceNameTxt, SecurityOperationResult::Success,
                         StrSubstNo(SecurityAuditAadTenantIdChangedTxt, Rec.Code, xRec."AAD Tenant ID", "AAD Tenant ID"),
                         AuditCategory::ApplicationManagement);
+                    ImportConsolidationFromAPI.DeleteStoredTokenForTenant(xRec."AAD Tenant ID");
+                    ImportConsolidationFromAPI.DeleteStoredTokenForTenant("AAD Tenant ID");
+                end;
             end;
         }
         /// <summary>
