@@ -36,7 +36,7 @@ codeunit 132695 "Copilot Settings Perm. Test"
         CopilotChatSettings: TestPage "Copilot Chat Settings";
         Edit: Boolean;
         BusinessSkills: Boolean;
-        DeleteRecords: Enum "Copilot Del. Rec. Behavior";
+        DeleteRecords: Enum "Copilot Delete Rec. Behavior";
     begin
         // [SCENARIO] A user with the Copilot - Admin permission set can change the settings for the environment and for individual users.
         Initialize();

@@ -143,7 +143,7 @@ codeunit 132934 "Copilot Settings Test Library"
     /// </summary>
     /// <param name="DeleteRecords">What Copilot does when it needs to delete records.</param>
     /// <remarks>Preserves the existing Edit and Business Skills settings, or uses product defaults when creating the record.</remarks>
-    procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Enum "Copilot Del. Rec. Behavior")
+    procedure SetCopilotChatEnvironmentDeleteRecords(DeleteRecords: Enum "Copilot Delete Rec. Behavior")
     var
         CopilotEnvironmentSettings: Record "Copilot Environment Settings";
     begin
@@ -162,7 +162,7 @@ codeunit 132934 "Copilot Settings Test Library"
     /// <param name="Edit">Whether editing is enabled for the user.</param>
     /// <param name="BusinessSkills">Whether business skills are enabled for the user.</param>
     /// <param name="DeleteRecords">What Copilot does for the user when it needs to delete records.</param>
-    procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Edit: Boolean; BusinessSkills: Boolean; DeleteRecords: Enum "Copilot Del. Rec. Behavior")
+    procedure SetCopilotChatUserSetting(UserSecurityId: Guid; Edit: Boolean; BusinessSkills: Boolean; DeleteRecords: Enum "Copilot Delete Rec. Behavior")
     var
         CopilotUserSettings: Record "Copilot User Settings";
     begin
@@ -197,7 +197,7 @@ codeunit 132934 "Copilot Settings Test Library"
     /// <param name="BusinessSkills">Receives the stored Business Skills value when the user has settings; otherwise unchanged.</param>
     /// <param name="DeleteRecords">Receives the stored Delete Records value when the user has settings; otherwise unchanged.</param>
     /// <returns>True when the user has settings; false when the user uses the environment settings.</returns>
-    procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Del. Rec. Behavior"): Boolean
+    procedure GetCopilotChatUserSetting(UserSecurityId: Guid; var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Delete Rec. Behavior"): Boolean
     var
         CopilotUserSettings: Record "Copilot User Settings";
     begin
@@ -216,7 +216,7 @@ codeunit 132934 "Copilot Settings Test Library"
     /// <param name="BusinessSkills">Receives the stored Business Skills value when the record exists; otherwise unchanged.</param>
     /// <param name="DeleteRecords">Receives the stored Delete Records value when the record exists; otherwise unchanged.</param>
     /// <returns>True when environment settings are stored; false when the record is missing.</returns>
-    procedure GetCopilotChatEnvironmentDefaults(var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Del. Rec. Behavior"): Boolean
+    procedure GetCopilotChatEnvironmentDefaults(var Edit: Boolean; var BusinessSkills: Boolean; var DeleteRecords: Enum "Copilot Delete Rec. Behavior"): Boolean
     var
         CopilotEnvironmentSettings: Record "Copilot Environment Settings";
     begin
