@@ -339,7 +339,7 @@ codeunit 134055 "ERM VAT Reporting - Codeunit"
         VATEntry: Record "VAT Entry";
         VATReportLine: Record "VAT Report Line";
         i: Integer;
-        NextVATEntryNo: Integer;
+        NextVATEntryNo: BigInteger;
     begin
         VATReportLine.Init();
         VATReportLine."VAT Report No." := VATReportNo;

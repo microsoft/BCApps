@@ -2244,7 +2244,7 @@ codeunit 134102 "ERM Prepayment III"
           StrSubstNo(AmountError, VATEntry.FieldCaption("Unrealized Base"), UnrealizedBase, VATEntry.TableCaption()));
     end;
 
-    local procedure VerifyGLEntryVATEntryLink(VATEntryNo: Integer)
+    local procedure VerifyGLEntryVATEntryLink(VATEntryNo: BigInteger)
     var
         GLEntryVATEntryLink: Record "G/L Entry - VAT Entry Link";
     begin

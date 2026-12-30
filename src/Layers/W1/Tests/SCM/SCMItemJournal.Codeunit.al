@@ -1329,7 +1329,7 @@
         Item: Record Item;
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         NextValue: Boolean;
         DocumentNo: Code[20];
     begin
@@ -1378,7 +1378,7 @@
         Item: Record Item;
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         NextValue: Boolean;
         DocumentNo: Code[20];
     begin
@@ -1426,7 +1426,7 @@
         Item: Record Item;
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         NextValue: Boolean;
         DocumentNo: Code[20];
     begin
@@ -2288,7 +2288,7 @@
         ValueEntry: Record "Value Entry";
         ItemRegister: Record "Item Register";
         SequenceNoMgt: codeunit "Sequence No. Mgt.";
-        CurrentItemLedgerEntryNo: Integer;
+        CurrentItemLedgerEntryNo: BigInteger;
     begin
         if InventorySetup.UseLegacyPosting() then
             exit; // Test is not applicable for legacy posting.
@@ -3290,7 +3290,7 @@
         Item.TestField(Inventory, Qty);
     end;
 
-    local procedure VerifyItemLedgerEntryPositive(EntryNo: Integer; ExpectedValue: Boolean)
+    local procedure VerifyItemLedgerEntryPositive(EntryNo: BigInteger; ExpectedValue: Boolean)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

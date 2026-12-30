@@ -1126,10 +1126,10 @@ report 10478 "Elec. Service Cr Memo MX"
         ShowShippingAddr: Boolean;
         DimText: Text[120];
         ShowInternalInfo: Boolean;
-        FirstValueEntryNo: Integer;
+        FirstValueEntryNo: BigInteger;
         Position: Integer;
         PostedReceiptDate: Date;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         TotalAmount: Decimal;
         TotalAmountInclVAT: Decimal;
         TotalInvDiscAmount: Decimal;

@@ -27,7 +27,7 @@ codeunit 10340 "EFT Values"
         NoOfRecords: Integer;
         NumberOfCustInfoRec: Integer;
         Transactions: Integer;
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
         IsParent: Boolean;
         ParentDefCode: Code[20];
         EFTFileIsCreated: Boolean;

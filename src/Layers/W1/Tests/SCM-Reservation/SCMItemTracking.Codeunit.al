@@ -5906,7 +5906,7 @@ codeunit 137405 "SCM Item Tracking"
         PickQty: Integer;
         ProductionOrderLineNo: Integer;
         ComponentLineNo: Integer;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         // [Bug 638344] Production component source pointers must net the pick reservation once
         // [SCENARIO] A production component reservation and its unregistered pick represent one allocation
@@ -5979,7 +5979,7 @@ codeunit 137405 "SCM Item Tracking"
     local procedure CreateOutboundLotReservationForSalesLine(ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; SourceNo: Code[20]; SourceLineNo: Integer; Qty: Decimal)
     var
         ReservationEntry: Record "Reservation Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         ReservationEntry.LockTable();
         if ReservationEntry.FindLast() then
@@ -7142,7 +7142,7 @@ codeunit 137405 "SCM Item Tracking"
         TransferLine.OpenItemTrackingLines("Transfer Direction"::Outbound);
     end;
 
-    local procedure DoubleQtyOnItemTracking(TransferLine: Record "Transfer Line"; EntryNo: Integer)
+    local procedure DoubleQtyOnItemTracking(TransferLine: Record "Transfer Line"; EntryNo: BigInteger)
     begin
         LibraryVariableStorage.Enqueue(HandlingTypeStr::"Double Quantities");
         LibraryVariableStorage.Enqueue(EntryNo);
@@ -7199,7 +7199,7 @@ codeunit 137405 "SCM Item Tracking"
             LotNos[i] := LibraryUtility.GenerateGUID();
     end;
 
-    local procedure MockTrackingSpecification(var TrackingSpecification: Record "Tracking Specification"; EntryNo: Integer; LotNo: Code[50]; SerialNo: Code[50]; ExpirationDate: Date)
+    local procedure MockTrackingSpecification(var TrackingSpecification: Record "Tracking Specification"; EntryNo: BigInteger; LotNo: Code[50]; SerialNo: Code[50]; ExpirationDate: Date)
     begin
         TrackingSpecification."Entry No." := EntryNo;
         TrackingSpecification."Item No." :=
@@ -7224,7 +7224,7 @@ codeunit 137405 "SCM Item Tracking"
         TrackingSpecification.Insert();
     end;
 
-    local procedure MockTrackingSpecificationForItemJnlLine(var TrackingSpecification: Record "Tracking Specification"; ItemJnlLine: Record "Item Journal Line"; EntryNo: Integer; SerialNo: Code[50]; LotNo: Code[50]; ExpirationDate: Date)
+    local procedure MockTrackingSpecificationForItemJnlLine(var TrackingSpecification: Record "Tracking Specification"; ItemJnlLine: Record "Item Journal Line"; EntryNo: BigInteger; SerialNo: Code[50]; LotNo: Code[50]; ExpirationDate: Date)
     var
         ItemJnlLineReserve: Codeunit "Item Jnl. Line-Reserve";
     begin

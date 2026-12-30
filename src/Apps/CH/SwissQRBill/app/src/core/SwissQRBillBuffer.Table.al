@@ -177,7 +177,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(24; "Creditor Postal Code"; Code[16])
         {
             Caption = 'Postal Code';
-            TableRelation = if ("Creditor Country" = const('')) "Post Code"
+            TableRelation =
+            if ("Creditor Country" = const('')) "Post Code"
             else
             "Post Code" where("Country/Region Code" = field("Creditor Country"));
             ValidateTableRelation = false;
@@ -190,7 +191,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(25; "Creditor City"; Text[30])
         {
             Caption = 'City';
-            TableRelation = if ("Creditor Country" = const('')) "Post Code".City
+            TableRelation =
+            if ("Creditor Country" = const('')) "Post Code".City
             else
             "Post Code".City where("Country/Region Code" = field("Creditor Country"));
             ValidateTableRelation = false;
@@ -251,7 +253,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(34; "UCreditor Postal Code"; Code[16])
         {
             Caption = 'Postal Code';
-            TableRelation = if ("UCreditor Country" = const('')) "Post Code"
+            TableRelation =
+            if ("UCreditor Country" = const('')) "Post Code"
             else
             "Post Code" where("Country/Region Code" = field("UCreditor Country"));
             ValidateTableRelation = false;
@@ -264,7 +267,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(35; "UCreditor City"; Text[30])
         {
             Caption = 'City';
-            TableRelation = if ("UCreditor Country" = const('')) "Post Code".City
+            TableRelation =
+            if ("UCreditor Country" = const('')) "Post Code".City
             else
             "Post Code".City where("Country/Region Code" = field("UCreditor Country"));
             ValidateTableRelation = false;
@@ -325,7 +329,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(44; "UDebtor Postal Code"; Code[16])
         {
             Caption = 'Postal Code';
-            TableRelation = if ("UDebtor Country" = const('')) "Post Code"
+            TableRelation =
+            if ("UDebtor Country" = const('')) "Post Code"
             else
             "Post Code" where("Country/Region Code" = field("UDebtor Country"));
             ValidateTableRelation = false;
@@ -338,7 +343,8 @@ table 11510 "Swiss QR-Bill Buffer"
         field(45; "UDebtor City"; Text[30])
         {
             Caption = 'City';
-            TableRelation = if ("UDebtor Country" = const('')) "Post Code".City
+            TableRelation =
+            if ("UDebtor Country" = const('')) "Post Code".City
             else
             "Post Code".City where("Country/Region Code" = field("UDebtor Country"));
             ValidateTableRelation = false;
@@ -381,7 +387,7 @@ table 11510 "Swiss QR-Bill Buffer"
         {
             Caption = 'Source Record Printed';
         }
-        field(106; "Customer Ledger Entry No."; Integer)
+        field(106; "Customer Ledger Entry No."; BigInteger)
         {
             Caption = 'Customer Ledger Entry';
         }
@@ -678,7 +684,7 @@ table 11510 "Swiss QR-Bill Buffer"
         SourceDocRecRef := RecRef;
     end;
 
-    procedure SetSourceRecord(CustomerLedgerEntryNo: Integer)
+    procedure SetSourceRecord(CustomerLedgerEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         PaymentMethod: Record "Payment Method";

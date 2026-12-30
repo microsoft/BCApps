@@ -33,7 +33,7 @@ codeunit 12101 "Withholding - Contribution"
         WithholdingTax: Record "Withholding Tax";
         SocialSecurity: Record Contributions;
         CurrencyExchRate: Record "Currency Exchange Rate";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         InsertRec: Boolean;
         IsHandled: Boolean;
     begin

@@ -4146,7 +4146,7 @@
     local procedure VerifyTransactionNoOnGLEntries(DocumentNo: Code[20])
     var
         GLEntry: Record "G/L Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         GLEntry.SetRange("Document No.", DocumentNo);
         GLEntry.FindLast();
@@ -4162,7 +4162,7 @@
     local procedure VerifyTransactionNoCalculation(DocumentNo: Code[20])
     var
         GLEntry: Record "G/L Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         FindGLEntry(GLEntry, DocumentNo);
         TransactionNo := GLEntry."Transaction No.";

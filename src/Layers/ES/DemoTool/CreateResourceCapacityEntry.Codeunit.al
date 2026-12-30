@@ -38,7 +38,7 @@ codeunit 101160 "Create Resource Capacity Entry"
 
     var
         "Res. Capacity Entry": Record "Res. Capacity Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         XLina: Label 'Lina';
         XMarty: Label 'Marty';
         XTerry: Label 'Terry';

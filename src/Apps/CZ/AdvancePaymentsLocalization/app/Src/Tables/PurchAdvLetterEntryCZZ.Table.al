@@ -119,19 +119,19 @@ table 31009 "Purch. Adv. Letter Entry CZZ"
             Caption = 'Original Document VAT Date';
             DataClassification = CustomerContent;
         }
-        field(35; "VAT Entry No."; Integer)
+        field(35; "VAT Entry No."; BigInteger)
         {
             Caption = 'VAT Entry No.';
             DataClassification = CustomerContent;
             TableRelation = "VAT Entry";
         }
-        field(38; "Vendor Ledger Entry No."; Integer)
+        field(38; "Vendor Ledger Entry No."; BigInteger)
         {
             Caption = 'Vendor Ledger Entry No.';
             DataClassification = CustomerContent;
             TableRelation = "Vendor Ledger Entry";
         }
-        field(39; "Det. Vendor Ledger Entry No."; Integer)
+        field(39; "Det. Vendor Ledger Entry No."; BigInteger)
         {
             Caption = 'Detailed Vendor Ledger Entry No.';
             DataClassification = CustomerContent;
@@ -355,7 +355,7 @@ table 31009 "Purch. Adv. Letter Entry CZZ"
         OnAfterInitVendorLedgerEntry(VendorLedgerEntry, Rec);
     end;
 
-    procedure InitDetailedVendorLedgerEntry(DetailedVendorLedgEntryNo: Integer)
+    procedure InitDetailedVendorLedgerEntry(DetailedVendorLedgEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

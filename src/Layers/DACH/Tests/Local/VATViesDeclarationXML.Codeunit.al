@@ -245,7 +245,7 @@ codeunit 142077 "VAT - Vies Declaration XML"
     local procedure CreateVATEntry(Customer: Record Customer; PostingDate: Date; EU3Party: Boolean; EUService: Boolean)
     var
         VATEntry: Record "VAT Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         EntryNo := VATEntry."Entry No.";

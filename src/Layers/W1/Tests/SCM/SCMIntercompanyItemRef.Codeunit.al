@@ -720,7 +720,7 @@ codeunit 137630 "SCM Intercompany Item Ref."
         PurchaseHeader.FindFirst();
     end;
 
-    local procedure FindICOutboxSalesHeader(var ICOutboxSalesHeader: Record "IC Outbox Sales Header"; TransactionNo: Integer; DocumentNo: Code[20]; DocumentType: Enum "IC Sales Document Type")
+    local procedure FindICOutboxSalesHeader(var ICOutboxSalesHeader: Record "IC Outbox Sales Header"; TransactionNo: BigInteger; DocumentNo: Code[20]; DocumentType: Enum "IC Sales Document Type")
     begin
         ICOutboxSalesHeader.SetRange("IC Transaction No.", TransactionNo);
         ICOutboxSalesHeader.SetRange("No.", DocumentNo);
@@ -728,7 +728,7 @@ codeunit 137630 "SCM Intercompany Item Ref."
         ICOutboxSalesHeader.FindFirst();
     end;
 
-    local procedure FindICOutboxSalesLine(var ICOutboxSalesLine: Record "IC Outbox Sales Line"; TransactionNo: Integer; DocumentNo: Code[20]; DocumentType: Enum "IC Outbox Sales Document Type")
+    local procedure FindICOutboxSalesLine(var ICOutboxSalesLine: Record "IC Outbox Sales Line"; TransactionNo: BigInteger; DocumentNo: Code[20]; DocumentType: Enum "IC Outbox Sales Document Type")
     begin
         ICOutboxSalesLine.SetRange("IC Transaction No.", TransactionNo);
         ICOutboxSalesLine.SetRange("Document No.", DocumentNo);
@@ -736,7 +736,7 @@ codeunit 137630 "SCM Intercompany Item Ref."
         ICOutboxSalesLine.FindFirst();
     end;
 
-    local procedure FindICOutboxPurchaseHeader(var ICOutboxPurchaseHeader: Record "IC Outbox Purchase Header"; TransactionNo: Integer; DocumentNo: Code[20]; DocumentType: Enum "IC Purchase Document Type")
+    local procedure FindICOutboxPurchaseHeader(var ICOutboxPurchaseHeader: Record "IC Outbox Purchase Header"; TransactionNo: BigInteger; DocumentNo: Code[20]; DocumentType: Enum "IC Purchase Document Type")
     begin
         ICOutboxPurchaseHeader.SetRange("IC Transaction No.", TransactionNo);
         ICOutboxPurchaseHeader.SetRange("No.", DocumentNo);
@@ -744,7 +744,7 @@ codeunit 137630 "SCM Intercompany Item Ref."
         ICOutboxPurchaseHeader.FindFirst();
     end;
 
-    local procedure FindICOutboxPurchaseLine(var ICOutboxPurchaseLine: Record "IC Outbox Purchase Line"; TransactionNo: Integer; DocumentNo: Code[20]; DocumentType: Enum "IC Outbox Purchase Document Type")
+    local procedure FindICOutboxPurchaseLine(var ICOutboxPurchaseLine: Record "IC Outbox Purchase Line"; TransactionNo: BigInteger; DocumentNo: Code[20]; DocumentType: Enum "IC Outbox Purchase Document Type")
     begin
         ICOutboxPurchaseLine.SetRange("IC Transaction No.", TransactionNo);
         ICOutboxPurchaseLine.SetRange("Document No.", DocumentNo);

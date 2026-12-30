@@ -521,7 +521,7 @@ codeunit 144018 "SCM Inventory Reports"
         exit(SalesLine."Line Amount");
     end;
 
-    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: Integer)
+    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
     begin

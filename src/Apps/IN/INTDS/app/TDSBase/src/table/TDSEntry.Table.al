@@ -217,7 +217,8 @@ table 18689 "TDS Entry"
             Caption = 'Account No.';
             Editable = false;
             DataClassification = CustomerContent;
-            TableRelation = if ("Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Account Type" = const(Vendor)) Vendor;
         }
@@ -443,7 +444,7 @@ table 18689 "TDS Entry"
             DataClassification = CustomerContent;
             Caption = 'Surcharge Base Amount';
         }
-        field(87; "G/L Entry No."; Integer)
+        field(87; "G/L Entry No."; BigInteger)
         {
             DataClassification = CustomerContent;
             Caption = 'G/L Entry No.';

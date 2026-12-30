@@ -134,7 +134,7 @@ codeunit 10031 "IRS 1099 Form Document"
         Page.Run(0, IRS1099FormDocLineDetail);
     end;
 
-    procedure CheckIfVendLedgEntryAllowed(EntryNo: Integer)
+    procedure CheckIfVendLedgEntryAllowed(EntryNo: BigInteger)
     var
         IRS1099FormDocLineDetail: Record "IRS 1099 Form Doc. Line Detail";
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";

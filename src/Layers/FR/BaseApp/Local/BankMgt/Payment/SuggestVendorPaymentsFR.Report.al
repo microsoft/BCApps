@@ -229,7 +229,7 @@ report 10862 "Suggest Vendor Payments FR"
         UsePriority: Boolean;
         SummarizePer: Option " ",Vendor,"Due date";
         LastLineNo: Integer;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         StopPayments: Boolean;
         MessageText: Text;
         GenPayLineInserted: Boolean;

@@ -9,7 +9,7 @@ using Microsoft.FixedAssets.Journal;
 using Microsoft.FixedAssets.Ledger;
 using Microsoft.FixedAssets.Posting;
 using Microsoft.Foundation.AuditCodes;
-
+  
 codeunit 144027 "UT COD FA Derogatory Depr."
 {
     // Test for feature FADD - Fixed Asset Derogatory Depreciation.

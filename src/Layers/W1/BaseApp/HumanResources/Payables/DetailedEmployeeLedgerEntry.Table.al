@@ -278,7 +278,7 @@ table 5223 "Detailed Employee Ledger Entry"
         OnAfterUpdateDebitCredit(Rec, Correction);
     end;
 
-    procedure SetZeroTransNo(TransactionNo: Integer)
+    procedure SetZeroTransNo(TransactionNo: BigInteger)
     var
         DetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
         ApplicationNo: BigInteger;

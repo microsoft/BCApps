@@ -70,6 +70,7 @@ codeunit 137025 "SCM Purchase Correct Invoice"
             StrSubstNo(TrackingCodeChangedCancelCorrectErr, Item."No.", PurchInvHeader."No."));
         Assert.ExpectedErrorCode('Dialog');
     end;
+
     [Test]
     [Scope('OnPrem')]
     procedure TestCorrectInvoiceCostReversing()
@@ -1460,7 +1461,7 @@ codeunit 137025 "SCM Purchase Correct Invoice"
         Assert.AreEqual(-OriginalCost, ReversedCost, ItemChargeMustBeReversedErr);
     end;
 
-    local procedure GetPostedItemChargeCost(ItemLedgerEntryNo: Integer; ItemChargeNo: Code[20]; DocumentType: Enum "Item Ledger Document Type"; DocumentNo: Code[20]; Inventoriable: Boolean): Decimal
+    local procedure GetPostedItemChargeCost(ItemLedgerEntryNo: BigInteger; ItemChargeNo: Code[20]; DocumentType: Enum "Item Ledger Document Type"; DocumentNo: Code[20]; Inventoriable: Boolean): Decimal
     var
         ValueEntry: Record "Value Entry";
     begin

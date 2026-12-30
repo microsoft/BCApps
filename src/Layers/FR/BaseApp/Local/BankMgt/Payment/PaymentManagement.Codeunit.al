@@ -673,7 +673,7 @@ codeunit 10860 "Payment Management"
         Difference: Decimal;
         TotalDebit: Decimal;
         TotalCredit: Decimal;
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         if InvPostingBuffer[1].Find('+') then
             repeat

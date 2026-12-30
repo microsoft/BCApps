@@ -253,7 +253,7 @@ codeunit 137402 "SCM Costing Batch"
         PurchaseUnitAmount: Decimal;
         PurchaseUnitAmount2: Decimal;
         SalesUnitAmount: Decimal;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // Validate G/L Entry after running Adjust Cost Item Entries.
 
@@ -1006,7 +1006,7 @@ codeunit 137402 "SCM Costing Batch"
         GLEntry: Record "G/L Entry";
         InvtPostToGL: Codeunit "Inventory Posting To G/L";
         CurrencyCode: Code[10];
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.4]
         // [FEATURE] [Post Inventory Cost to G/L] [Manufacturing] [Source Currency]
@@ -1084,7 +1084,7 @@ codeunit 137402 "SCM Costing Batch"
         PurchaseLine: Record "Purchase Line";
         GLEntry: Record "G/L Entry";
         CurrencyCode: Code[10];
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.4]
         // [FEATURE] [Post Inventory Cost to G/L] [Purchase] [Source Currency]
@@ -2285,7 +2285,7 @@ codeunit 137402 "SCM Costing Batch"
         StockkeepingUnit.FindFirst();
     end;
 
-    local procedure GetGLEntryNo(DocumentNo: Code[20]): Integer
+    local procedure GetGLEntryNo(DocumentNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -2462,7 +2462,7 @@ codeunit 137402 "SCM Costing Batch"
         StandardCostWorksheet.TestField("No.", No);
     end;
 
-    local procedure VerifyGLEntry(DocumentNo: Code[20]; EntryNo: Integer; Amount: Decimal)
+    local procedure VerifyGLEntry(DocumentNo: Code[20]; EntryNo: BigInteger; Amount: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin

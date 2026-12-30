@@ -158,7 +158,7 @@ codeunit 134226 "ERM TestMultipleGenJnlLines"
     var
         GLEntry: Record "G/L Entry";
         GeneralJournal: TestPage "General Journal";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Create General Journal line, Post with NO and Verify Entry No of G/L Entry has not increased.
 
@@ -184,7 +184,7 @@ codeunit 134226 "ERM TestMultipleGenJnlLines"
     var
         GLEntry: Record "G/L Entry";
         GeneralJournal: TestPage "General Journal";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // Create General Journal line, Post with YES and Verify Entry No of G/L Entry has increased.
 
@@ -1995,7 +1995,7 @@ codeunit 134226 "ERM TestMultipleGenJnlLines"
         StandardGeneralJournalLine.FindSet();
     end;
 
-    local procedure GetLastGLEntryNumber(): Integer
+    local procedure GetLastGLEntryNumber(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

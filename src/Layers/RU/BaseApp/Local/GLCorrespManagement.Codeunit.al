@@ -132,7 +132,7 @@ codeunit 12404 "G/L Corresp. Management"
         CorrAmount: Decimal;
         AmountACY: Decimal;
         Sign: Integer;
-        GLCorrespEntryNo: Integer;
+        GLCorrespEntryNo: BigInteger;
     begin
         Sign := SignEntry(GLEntry1, true);
         AmountACY := Sign * Min(Abs(GLEntry1."Additional-Currency Amount"), Abs(GLEntry2."Additional-Currency Amount"));
@@ -279,7 +279,7 @@ codeunit 12404 "G/L Corresp. Management"
         exit(Value2);
     end;
 
-    local procedure UpdateBuffer(EntryNo: Integer; CorAmount: Decimal)
+    local procedure UpdateBuffer(EntryNo: BigInteger; CorAmount: Decimal)
     var
         GLEntry: Record "G/L Entry";
         DoubleEntryBuffer: Record "G/L Corresp. Posting Buffer";

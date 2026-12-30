@@ -383,7 +383,7 @@ codeunit 147111 "SCM Item Documents"
         Item: Record Item;
         InvtDocumentHeader: Record "Invt. Document Header";
         InvtDocumentLine: Record "Invt. Document Line";
-        ApplyToEntryNo: Integer;
+        ApplyToEntryNo: BigInteger;
     begin
         // [FEATURE] [Item Tracking] [Inventory Receipt] [Red Storno]
         // [SCENARIO 415530] Item Tracking Lines page works in outbound mode when opened for inventory receipt with red storno.

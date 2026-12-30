@@ -498,7 +498,7 @@ codeunit 144169 "UT REP Company Information"
         exit(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(EntryNo: Integer)
+    local procedure CreateDetailedCustomerLedgerEntry(EntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
@@ -514,7 +514,7 @@ codeunit 144169 "UT REP Company Information"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(EntryNo: Integer)
+    local procedure CreateDetailedVendorLedgerEntry(EntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";
@@ -543,7 +543,7 @@ codeunit 144169 "UT REP Company Information"
     var
         GLBookEntry: Record "GL Book Entry";
         GLBookEntry2: Record "GL Book Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         GLBookEntry2.FindLast();
         EntryNo := GLBookEntry2."Entry No." + 1;
@@ -647,7 +647,7 @@ codeunit 144169 "UT REP Company Information"
 
     local procedure MockCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; CurrencyCode: Code[10])
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if CustLedgerEntry.FindLast() then
             LastEntryNo := CustLedgerEntry."Entry No.";
@@ -664,7 +664,7 @@ codeunit 144169 "UT REP Company Information"
     local procedure MockDetailedCustLedgerEntry(CustLedgerEntry: Record "Cust. Ledger Entry"; EntryType: Enum "Detailed CV Ledger Entry Type"; NewAmount: Decimal; NewAmountLCY: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if DetailedCustLedgEntry.FindLast() then
             LastEntryNo := DetailedCustLedgEntry."Entry No.";

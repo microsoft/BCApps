@@ -227,7 +227,7 @@ codeunit 134914 "ERM Payment Disc Application"
         CrMemoLineAmount: Decimal;
         InvLineAmount: Decimal;
         PmtAmount: Decimal;
-        ApplTransactionNo: Integer;
+        ApplTransactionNo: BigInteger;
         CrMemoLinesCount: Integer;
         InvLinesCount: Integer;
     begin
@@ -297,7 +297,7 @@ codeunit 134914 "ERM Payment Disc Application"
         CrMemoLineAmount: Decimal;
         InvLineAmount: Decimal;
         PmtAmount: Decimal;
-        ApplTransactionNo: Integer;
+        ApplTransactionNo: BigInteger;
         CrMemoLinesCount: Integer;
         InvLinesCount: Integer;
     begin
@@ -364,7 +364,7 @@ codeunit 134914 "ERM Payment Disc Application"
         VendorNo: Code[20];
         InvoiceNo: array[3] of Code[20];
         PaymentNo: Code[20];
-        ApplTransactionNo: Integer;
+        ApplTransactionNo: BigInteger;
     begin
         // [FEATURE] [Unapply] [Payment Tolerance] [Rounding] [Purchase]
         // [SCENARIO 271401] Several VAT entries have been created for Apply\Unapply vendor payment to several invoices
@@ -420,7 +420,7 @@ codeunit 134914 "ERM Payment Disc Application"
         CustomerNo: Code[20];
         InvoiceNo: array[3] of Code[20];
         PaymentNo: Code[20];
-        ApplTransactionNo: Integer;
+        ApplTransactionNo: BigInteger;
     begin
         // [FEATURE] [Unapply] [Payment Tolerance] [Rounding] [Sales]
         // [SCENARIO 271401] Several VAT entries have been created for Apply\Unapply customer payment to several invoices
@@ -990,7 +990,7 @@ codeunit 134914 "ERM Payment Disc Application"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure GetVendApplTransactionNo(VendorNo: Code[20]; PaymentNo: Code[20]): Integer
+    local procedure GetVendApplTransactionNo(VendorNo: Code[20]; PaymentNo: Code[20]): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1001,7 +1001,7 @@ codeunit 134914 "ERM Payment Disc Application"
         exit(DetailedVendorLedgEntry."Transaction No.");
     end;
 
-    local procedure GetCustApplTransactionNo(CustomerNo: Code[20]; PaymentNo: Code[20]): Integer
+    local procedure GetCustApplTransactionNo(CustomerNo: Code[20]; PaymentNo: Code[20]): BigInteger
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1175,7 +1175,7 @@ codeunit 134914 "ERM Payment Disc Application"
         until DetailedVendorLedgEntry.Next() = 0;
     end;
 
-    local procedure VerifyVATEntriesCountByTransactionNo(TransactionNo: Integer; ExpectedCount: Integer)
+    local procedure VerifyVATEntriesCountByTransactionNo(TransactionNo: BigInteger; ExpectedCount: Integer)
     var
         DummyVATEntry: Record "VAT Entry";
     begin
@@ -1184,7 +1184,7 @@ codeunit 134914 "ERM Payment Disc Application"
         Assert.RecordCount(DummyVATEntry, ExpectedCount);
     end;
 
-    local procedure VerifyVATEntriesCountAndBalanceByTransactionNo(TransactionNo: Integer; ExpectedCount: Integer; ExpectedBase: Decimal; ExpectedAmount: Decimal)
+    local procedure VerifyVATEntriesCountAndBalanceByTransactionNo(TransactionNo: BigInteger; ExpectedCount: Integer; ExpectedBase: Decimal; ExpectedAmount: Decimal)
     var
         DummyVATEntry: Record "VAT Entry";
     begin

@@ -917,7 +917,7 @@ codeunit 139031 "Change Log"
 
     local procedure CreateItem(var CVLedgerEntryBuffer: Record "CV Ledger Entry Buffer")
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if CVLedgerEntryBuffer.FindLast() then
             LastEntryNo := CVLedgerEntryBuffer."Entry No.";

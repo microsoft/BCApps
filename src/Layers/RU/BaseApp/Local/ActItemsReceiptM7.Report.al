@@ -493,7 +493,7 @@ report 14917 "Act Items Receipt M-7"
         HeaderBuffer.Insert();
     end;
 
-    local procedure FillLineBuffer(LineNo: Integer; ItemNo: Code[20]; ItemName: Text[250]; UnitOfMeasureCode: Code[10]; Qty: Decimal; Price: Decimal; Amount: Decimal; FactQty: Decimal; FactPrice: Decimal; FactAmount: Decimal; ItemEntryNo: Integer; DeficitQty: Decimal; DeficitAmount: Decimal; SurplusQty: Decimal; SurplusAmount: Decimal)
+    local procedure FillLineBuffer(LineNo: Integer; ItemNo: Code[20]; ItemName: Text[250]; UnitOfMeasureCode: Code[10]; Qty: Decimal; Price: Decimal; Amount: Decimal; FactQty: Decimal; FactPrice: Decimal; FactAmount: Decimal; ItemEntryNo: BigInteger; DeficitQty: Decimal; DeficitAmount: Decimal; SurplusQty: Decimal; SurplusAmount: Decimal)
     begin
         LineBuffer."Line No." := LineNo;
         LineBuffer."No." := ItemNo;
@@ -515,7 +515,7 @@ report 14917 "Act Items Receipt M-7"
         LineBuffer.Insert();
     end;
 
-    local procedure FillDocumentLine(ItemNo: Code[20]; ItemName: Text[250]; UnitOfMeasureCode: Code[10]; UnitOfMeasureName: Text[50]; Qty: Decimal; Price: Decimal; Amount: Decimal; FactQty: Decimal; FactPrice: Decimal; FactAmount: Decimal; ItemEntryNo: Integer; DeficitQty: Decimal; DeficitAmount: Decimal; SurplusQty: Decimal; SurplusAmount: Decimal)
+    local procedure FillDocumentLine(ItemNo: Code[20]; ItemName: Text[250]; UnitOfMeasureCode: Code[10]; UnitOfMeasureName: Text[50]; Qty: Decimal; Price: Decimal; Amount: Decimal; FactQty: Decimal; FactPrice: Decimal; FactAmount: Decimal; ItemEntryNo: BigInteger; DeficitQty: Decimal; DeficitAmount: Decimal; SurplusQty: Decimal; SurplusAmount: Decimal)
     begin
         if not ExcelReportBuilderMgr.TryAddSection('BODY') then begin
             ExcelReportBuilderMgr.AddPagebreak();

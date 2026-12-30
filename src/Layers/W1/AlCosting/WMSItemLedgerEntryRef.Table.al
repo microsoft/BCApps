@@ -66,7 +66,7 @@ table 103311 "WMS Item Ledger Entry Ref"
             DecimalPlaces = 0 : 5;
             AutoFormatType = 0;
         }
-        field(28; "Applies-to Entry"; Integer)
+        field(28; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
         }

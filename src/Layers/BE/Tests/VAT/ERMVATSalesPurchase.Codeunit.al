@@ -3236,7 +3236,7 @@
         SalesInvHeader: Record "Sales Invoice Header";
         DocNo: Code[20];
         VATDate, NewVATDate : Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3272,7 +3272,7 @@
         PurchInvHeader: Record "Purch. Inv. Header";
         DocNo: Code[20];
         VATDate, NewVATDate : Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3308,7 +3308,7 @@
         DocHeader: Record "Sales Cr.Memo Header";
         DocNo: Code[20];
         VATDate, NewVATDate : Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3344,7 +3344,7 @@
         DocHeader: Record "Purch. Cr. Memo Hdr.";
         DocNo: Code[20];
         VATDate, NewVATDate : Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3488,7 +3488,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3528,7 +3528,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3575,7 +3575,7 @@
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
         DocNo: Code[20];
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
     begin
         // [FEATURE] [VAT]
         // [SCENARIO 466417] Blocking change From and To if there is VAT Return Period
@@ -3745,7 +3745,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3787,7 +3787,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3830,7 +3830,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -3871,7 +3871,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -4002,7 +4002,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -4083,7 +4083,7 @@
         VATEntryPage: TestPage "VAT Entries";
         DocNo: Code[20];
         NewVATDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocType: Enum "Gen. Journal Document Type";
         PostType: Enum "General Posting Type";
     begin
@@ -4134,7 +4134,7 @@
         GLSetup: Record "General Ledger Setup";
         VATEntry: Record "VAT Entry";
         VATEntryPage: TestPage "VAT Entries";
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocNo: Code[20];
         NewVATDate: Date;
         DocType: Enum "Gen. Journal Document Type";
@@ -4178,7 +4178,7 @@
         GLSetup: Record "General Ledger Setup";
         VATEntry: Record "VAT Entry";
         VATEntryPage: TestPage "VAT Entries";
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocNo: Code[20];
         NewVATDate: Date;
         DocType: Enum "Gen. Journal Document Type";
@@ -4222,7 +4222,7 @@
         GLSetup: Record "General Ledger Setup";
         VATEntry: Record "VAT Entry";
         VATEntryPage: TestPage "VAT Entries";
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         DocNo: Code[20];
         NewVATDate: Date;
         DocType: Enum "Gen. Journal Document Type";
@@ -5635,7 +5635,7 @@
         VATReturnPeriod.Insert();
     end;
 
-    local procedure CorrectVATDateAndVerifyChange(VATEntryNo: Integer; VATDate: Date)
+    local procedure CorrectVATDateAndVerifyChange(VATEntryNo: BigInteger; VATDate: Date)
     var
         VATEntryPage: TestPage "VAT Entries";
     begin
@@ -5646,7 +5646,7 @@
         Assert.AreEqual(VATDate, VATEntryPage."VAT Reporting Date".AsDate(), VATDateOnRecordErr);
     end;
 
-    local procedure CorrectVATDateAndVerifyError(VATEntryNo: Integer; VATDate: Date; Error: Text)
+    local procedure CorrectVATDateAndVerifyError(VATEntryNo: BigInteger; VATDate: Date; Error: Text)
     var
         VATEntryPage: TestPage "VAT Entries";
     begin

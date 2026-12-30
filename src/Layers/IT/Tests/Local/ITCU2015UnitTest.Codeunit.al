@@ -64,7 +64,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
         Filename: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         NonTaxableAmountByTreaty: Decimal;
     begin
         // [SCENARIO 228176] Export Withholding Tax should correctly fill all fields
@@ -96,7 +96,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
         Filename: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         NonTaxableAmountByTreaty: Decimal;
     begin
         // [SCENARIO 228176] Export Withholding Tax with Non-Resident Vendor should not write "Non Taxable Amount By Treaty" in the 'AU001005' field
@@ -195,7 +195,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         WithholdingTax: Record "Withholding Tax";
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
-        WHTEntryNo: Integer;
+        WHTEntryNo: BigInteger;
     begin
         // [SCENARIO 376054] Export Withholdind Tax in current and previous periods with empty Reason should generate an error for the current period only
         Initialize();
@@ -280,7 +280,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
         Filename: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 380480] If Related Date of withholding tax entries is not equal to the year specified in Certificazione Unica declatation export, then these entries should not be included in AU001018 and AU001019 parameters of line H
 
@@ -451,7 +451,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         WithholdingTax: Record "Withholding Tax";
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
-        WHTEntryNo: Integer;
+        WHTEntryNo: BigInteger;
     begin
         // [SCENARIO 233814] Error when export file with empty "Non-Taxable Income Type" in "Withholding Tax"
         Initialize();
@@ -881,7 +881,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         WithholdingTax: Record "Withholding Tax";
         VendorNo: Code[20];
         Filename: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 416538] Withholding tax export groups empty non-taxable income type entries with the first non-empty one
         Initialize();
@@ -1374,7 +1374,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         WithholdingTax: Record "Withholding Tax";
         SigningCompanyOfficialNo: Code[20];
         VendorNo: Code[20];
-        WHTEntryNo: Integer;
+        WHTEntryNo: BigInteger;
     begin
         // [SCENARIO] Error when "Non Taxable Amount" is nonzero and "Non-Taxable Income Type" is blank
         Initialize();
@@ -1446,7 +1446,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         IsInitialized := true;
     end;
 
-    local procedure CreateBaseExcludedSplit(var WithholdingTaxLine: array[2] of Record "Withholding Tax Line"; WHTEntryNo: Integer)
+    local procedure CreateBaseExcludedSplit(var WithholdingTaxLine: array[2] of Record "Withholding Tax Line"; WHTEntryNo: BigInteger)
     var
         WithholdingTax: Record "Withholding Tax";
     begin
@@ -1460,7 +1460,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
           WithholdingTax."Non-Taxable Income Type"::"7");
     end;
 
-    local procedure CalculateContributions(var WithholdingTax: Record "Withholding Tax"; EntryNo: Integer; var TempContributions: Record Contributions temporary)
+    local procedure CalculateContributions(var WithholdingTax: Record "Withholding Tax"; EntryNo: BigInteger; var TempContributions: Record Contributions temporary)
     var
         Contributions: Record Contributions;
     begin
@@ -1479,7 +1479,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         TempContributions.Modify();
     end;
 
-    local procedure CreateWithholdingTaxLine(var WithholdingTaxLine: Record "Withholding Tax Line"; WithholdingTaxEntryNo: Integer; WithholdingTaxLineNo: Integer; BaseExcludedAmount: Decimal; NonTaxableIncomeType: Enum "Non-Taxable Income Type")
+    local procedure CreateWithholdingTaxLine(var WithholdingTaxLine: Record "Withholding Tax Line"; WithholdingTaxEntryNo: BigInteger; WithholdingTaxLineNo: Integer; BaseExcludedAmount: Decimal; NonTaxableIncomeType: Enum "Non-Taxable Income Type")
     begin
         WithholdingTaxLine.Init();
         WithholdingTaxLine."Base - Excluded Amount" := BaseExcludedAmount;
@@ -1547,7 +1547,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
     local procedure CreateWithholdingTaxAndContributionEntry(VendorNo: Code[20]; WithholdingTaxReason: Enum "Withholding Tax Reason"; CalcYear: Integer; Date: Date; RelatedDate: Date): Integer
     var
         WithholdingTax: Record "Withholding Tax";
-        WHTEntryNo: Integer;
+        WHTEntryNo: BigInteger;
     begin
         WHTEntryNo :=
           CreateWithholdingTaxWithAU001006(
@@ -1559,7 +1559,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
 
     local procedure CreateWithholdingTaxWithAU001006AndContributionEntry(VendorNo: Code[20]; WithholdingTaxReason: Enum "Withholding Tax Reason"; CalcYear: Integer; Date: Date; RelatedDate: Date; NonTaxableIncomeType: Enum "Non-Taxable Income Type"): Integer
     var
-        WHTEntryNo: Integer;
+        WHTEntryNo: BigInteger;
     begin
         WHTEntryNo := CreateWithholdingTaxWithAU001006(VendorNo, WithholdingTaxReason, CalcYear, Date, RelatedDate, NonTaxableIncomeType);
         CreateContributions();
@@ -1570,7 +1570,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
     local procedure CreateWithholdingTaxInCurrentAndPreviousYears(var WithholdingTax: Record "Withholding Tax")
     var
         VendorNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VendorNo := CreateVendor();
         CreateWithholdingTaxAndContributionEntry(VendorNo, "Withholding Tax Reason"::A, 0, WorkDate(), WorkDate());
@@ -1615,7 +1615,7 @@ codeunit 144021 "IT - CU 2015 Unit Test"
         exit(WithholdingTax."Entry No.");
     end;
 
-    local procedure SetWithholdingTaxNonTaxableAmountByTreaty(EntryNo: Integer; NonTaxableAmountByTreaty: Decimal)
+    local procedure SetWithholdingTaxNonTaxableAmountByTreaty(EntryNo: BigInteger; NonTaxableAmountByTreaty: Decimal)
     var
         WithholdingTax: Record "Withholding Tax";
     begin

@@ -212,7 +212,7 @@ table 18005 "GST Ledger Entry"
             Caption = 'POS Out Of India';
             DataClassification = CustomerContent;
         }
-        field(43; "G/L Entry No."; Integer)
+        field(43; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             DataClassification = CustomerContent;

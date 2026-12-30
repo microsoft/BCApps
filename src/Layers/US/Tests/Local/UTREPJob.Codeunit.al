@@ -1146,7 +1146,7 @@ codeunit 144006 "UT REP Job"
         JobLedgerEntry."Total Price (LCY)" := LibraryRandom.RandDec(10, 2);
     end;
 
-    local procedure CreateJobRegister(JobLedgerEntryEntryNo: Integer)
+    local procedure CreateJobRegister(JobLedgerEntryEntryNo: BigInteger)
     var
         JobRegister: Record "Job Register";
         JobRegister2: Record "Job Register";

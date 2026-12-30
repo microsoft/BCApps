@@ -2204,7 +2204,7 @@ codeunit 103519 "Test - Severity 1 issues"
     end;
 
     [Scope('OnPrem')]
-    procedure ModifyRevalJnlLine(ItemLedgEntryNo: Integer; UnitCostRevald: Decimal)
+    procedure ModifyRevalJnlLine(ItemLedgEntryNo: BigInteger; UnitCostRevald: Decimal)
     var
         ItemJnlLine: Record "Item Journal Line";
     begin

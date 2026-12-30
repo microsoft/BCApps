@@ -84,7 +84,8 @@ table 901 "Assembly Line"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(Item)) Item where(Type = filter(Inventory | "Non-Inventory"))
+            TableRelation =
+            if (Type = const(Item)) Item where(Type = filter(Inventory | "Non-Inventory"))
             else
             if (Type = const(Resource)) Resource;
 
@@ -128,7 +129,8 @@ table 901 "Assembly Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."), Code = field("Variant Code"));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."), Code = field("Variant Code"));
 
             trigger OnValidate()
             var
@@ -303,7 +305,7 @@ table 901 "Assembly Line"
         {
             Caption = 'Position 3';
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -332,7 +334,7 @@ table 901 "Assembly Line"
                 end;
             end;
         }
-        field(39; "Appl.-from Item Entry"; Integer)
+        field(39; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';
@@ -656,7 +658,8 @@ table 901 "Assembly Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             if (Type = const(Resource)) "Resource Unit of Measure".Code where("Resource No." = field("No."));
 

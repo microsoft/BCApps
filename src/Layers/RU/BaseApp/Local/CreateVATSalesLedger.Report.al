@@ -576,7 +576,7 @@ report 12456 "Create VAT Sales Ledger"
         TotalDetails: Boolean;
         TransNo: Integer;
         RealVATEntryDate: Date;
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         PaymentDate: Date;
         Partial: Boolean;
         PartialText: Text[30];
@@ -889,7 +889,7 @@ report 12456 "Create VAT Sales Ledger"
     end;
 
     [Scope('OnPrem')]
-    procedure GetLineProperties(VATEntryNo: Integer)
+    procedure GetLineProperties(VATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";
@@ -1005,7 +1005,7 @@ report 12456 "Create VAT Sales Ledger"
             end;
     end;
 
-    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: Integer)
+    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: BigInteger)
     begin
         LedgerConnBuffer.Init();
         LedgerConnBuffer."Connection Type" := LedgerConnBuffer."Connection Type"::Sales;

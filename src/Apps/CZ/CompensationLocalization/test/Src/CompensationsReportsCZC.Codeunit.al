@@ -222,7 +222,7 @@ codeunit 148091 "Compensations Reports CZC"
     end;
 
     local procedure CreateCompensationLine(var CompensationLineCZC: Record "Compensation Line CZC"; CompensationHeaderCZC: Record "Compensation Header CZC";
-                                           CompensationSourceTypeCZC: Enum "Compensation Source Type CZC"; SourceEntryNo: Integer)
+                                           CompensationSourceTypeCZC: Enum "Compensation Source Type CZC"; SourceEntryNo: BigInteger)
     begin
         LibraryCompensationCZC.CreateCompensationLine(CompensationLineCZC, CompensationHeaderCZC, CompensationSourceTypeCZC, SourceEntryNo);
     end;

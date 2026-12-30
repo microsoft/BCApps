@@ -5904,7 +5904,7 @@ WarehouseActivityLinePlace."Action Type"::Place);
     var
         WarehouseEntry: Record "Warehouse Entry";
         Bin: Record Bin;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         Bin.Get(LocationWhite.Code, LocationWhite."Adjustment Bin Code");
         WarehouseEntry.FindLast();

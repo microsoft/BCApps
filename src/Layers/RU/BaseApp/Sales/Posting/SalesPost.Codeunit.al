@@ -8189,7 +8189,7 @@ codeunit 80 "Sales-Post"
     end;
 
     [Scope('OnPrem')]
-    procedure FAProcessing2(var SalesLine: Record "Sales Line"; InvEntryNo: Integer)
+    procedure FAProcessing2(var SalesLine: Record "Sales Line"; InvEntryNo: BigInteger)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         FAPostingGroup: Record "FA Posting Group";

@@ -984,8 +984,8 @@ codeunit 137301 "SCM Inventory Reports - I"
         PurchaseHeader: Record "Purchase Header";
         ItemRegister: Record "Item Register";
         ItemLedgerEntry: Record "Item Ledger Entry";
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         // Setup: Create Item with costing method as standard.Create Purchase order with Two Item Lines.
         Initialize();
@@ -1882,7 +1882,7 @@ codeunit 137301 "SCM Inventory Reports - I"
         ItemJournalLine.FindFirst();
     end;
 
-    local procedure FindItemRegister(var ItemRegister: Record "Item Register"; var FromEntryNo: Integer; var ToEntryNo: Integer; ItemNo: Code[20])
+    local procedure FindItemRegister(var ItemRegister: Record "Item Register"; var FromEntryNo: BigInteger; var ToEntryNo: BigInteger; ItemNo: Code[20])
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

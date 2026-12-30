@@ -15,7 +15,7 @@ codeunit 17301 "Tax Diff.-Post Jnl. Line"
         TaxDiffEntry: Record "Tax Diff. Ledger Entry";
         FE: Record "Fixed Asset";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1003: Label '=%1 can not be less than %2=%3';

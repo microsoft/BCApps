@@ -137,7 +137,7 @@ codeunit 103540 "Test - Hotfix Scenarios"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'DE-155-33-RCCC';
 
@@ -644,8 +644,8 @@ codeunit 103540 "Test - Hotfix Scenarios"
         SalesLine: Record "Sales Line";
         ValueEntry: Record "Value Entry";
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
-        SalesEntryNo: Integer;
-        SalesCreditEntryNo: Integer;
+        SalesEntryNo: BigInteger;
+        SalesCreditEntryNo: BigInteger;
     begin
         CurrTest := 'Adjd Avg Costed Sales Credit';
 
@@ -966,7 +966,7 @@ codeunit 103540 "Test - Hotfix Scenarios"
         ItemJnlLine: Record "Item Journal Line";
         ProdOrder: Record "Production Order";
         ItemLedgerEntry: Record "Item Ledger Entry";
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
     begin
         CurrTest := 'NL-697-699-NF6E';
 

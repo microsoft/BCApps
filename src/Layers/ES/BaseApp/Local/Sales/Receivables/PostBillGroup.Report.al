@@ -710,7 +710,7 @@ report 7000099 "Post Bill Group"
     end;
 
     [Scope('OnPrem')]
-    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer)
+    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -781,7 +781,7 @@ report 7000099 "Post Bill Group"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer; var TempBankAccPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
+    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger; var TempBankAccPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
     begin
     end;
 }

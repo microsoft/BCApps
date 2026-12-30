@@ -99,7 +99,7 @@ codeunit 14939 "Torg-16 Document Helper"
     end;
 
     [Scope('OnPrem')]
-    procedure FillWriteOffReasonBody(AppliesToEntry: Integer; ReasonCodeValue: Code[10]; ItemDocDate: Date)
+    procedure FillWriteOffReasonBody(AppliesToEntry: BigInteger; ReasonCodeValue: Code[10]; ItemDocDate: Date)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
         ReasonCode: Record "Reason Code";

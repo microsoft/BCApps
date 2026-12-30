@@ -148,7 +148,7 @@ codeunit 139351 "Day Book Reports"
         CustLedgerEntry.Modify();
     end;
 
-    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure MockDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; TransactionNo: BigInteger): Integer
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -198,7 +198,7 @@ codeunit 139351 "Day Book Reports"
         VendorLedgerEntry.Modify();
     end;
 
-    local procedure MockDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure MockDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: BigInteger): Integer
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -236,7 +236,7 @@ codeunit 139351 "Day Book Reports"
         GLEntry.Insert();
     end;
 
-    local procedure MockVATEntry(var VATEntry: Record "VAT Entry"; TransactionNo: Integer)
+    local procedure MockVATEntry(var VATEntry: Record "VAT Entry"; TransactionNo: BigInteger)
     begin
         VATEntry.Init();
         VATEntry."Entry No." := LibraryUtility.GetNewRecNo(VATEntry, VATEntry.FieldNo("Entry No."));

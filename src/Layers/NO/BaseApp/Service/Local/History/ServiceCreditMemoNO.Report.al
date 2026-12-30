@@ -760,9 +760,9 @@ report 10632 "Service - Credit Memo (NO)"
         ShowShippingAddr: Boolean;
         DimText: Text[120];
         ShowInternalInfo: Boolean;
-        FirstValueEntryNo: Integer;
+        FirstValueEntryNo: BigInteger;
         PostedReceiptDate: Date;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         TotalAmount: Decimal;
         TotalAmountInclVAT: Decimal;
         TotalInvDiscAmount: Decimal;

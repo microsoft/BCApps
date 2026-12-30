@@ -18,7 +18,7 @@ codeunit 18436 "GST Reverse Trans. Handler"
 
     local procedure ReverseGST(
         var GSTLedgerEntry: Record "GST Ledger Entry";
-        NextTransactionNo: Integer)
+        NextTransactionNo: BigInteger)
     var
         SourceCodeSetup: Record "Source Code Setup";
         GSTLedgerEntryToModify: Record "GST Ledger Entry";
@@ -55,7 +55,7 @@ codeunit 18436 "GST Reverse Trans. Handler"
 
     local procedure ReverseDetailedGST(
         var DetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
-        NextTransactionNo: Integer)
+        NextTransactionNo: BigInteger)
     var
         DetailedGSTLedgerEntryToModify: Record "Detailed GST Ledger Entry";
         NewDetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
@@ -124,7 +124,7 @@ codeunit 18436 "GST Reverse Trans. Handler"
         GSTLedgerEntry: Record "GST Ledger Entry";
         GSTTdsTcsEntry: Record "GST TDS/TCS Entry";
         GSTReverseTransSessionMgt: Codeunit "GST Reverse Trans. Session Mgt";
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
     begin
         GSTReverseTransSessionMgt.GetReversalEntry(TempReversalEntry, NextTransactionNo);
         TempReversalEntry.Reset();
@@ -146,7 +146,7 @@ codeunit 18436 "GST Reverse Trans. Handler"
             until TempReversalEntry.Next() = 0;
     end;
 
-    local procedure ReverseGSTTDSTCS(var GSTTdsTcsEntry: Record "GST TDS/TCS Entry"; NextTransactionNo: Integer)
+    local procedure ReverseGSTTDSTCS(var GSTTdsTcsEntry: Record "GST TDS/TCS Entry"; NextTransactionNo: BigInteger)
     var
         NewGSTTdsTcsEntry: Record "GST TDS/TCS Entry";
         GSTTdsTcsEntrytoModify: Record "GST TDS/TCS Entry";

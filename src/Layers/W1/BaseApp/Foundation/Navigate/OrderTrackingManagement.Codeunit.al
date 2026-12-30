@@ -108,7 +108,7 @@ codeunit 99000778 OrderTrackingManagement
         ItemLedgEntry2.Mark(true);
     end;
 
-    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
+    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger)
     var
         ItemTrackingMgt: Codeunit "Item Tracking Management";
     begin

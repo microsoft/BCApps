@@ -156,10 +156,10 @@ codeunit 147558 "SII Recreate Entries Test"
         SIIMissingEntriesState: Record "SII Missing Entries State";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        CustLedgEntryNo: Integer;
-        VendLedgEntryNo: Integer;
-        DtldCustLedgEntryNo: Integer;
-        DtldVendLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
+        VendLedgEntryNo: BigInteger;
+        DtldCustLedgEntryNo: BigInteger;
+        DtldVendLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 263060] Only entries with "Posting Date" from "Starting Date" of SII Setup considers for missing entries detection when running codeunit "SII Recreate Missing Entries"
@@ -229,7 +229,7 @@ codeunit 147558 "SII Recreate Entries Test"
     var
         SIISetup: Record "SII Setup";
         SIIMissingEntriesState: Record "SII Missing Entries State";
-        LedgEntryNo: Integer;
+        LedgEntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 263060] No missing entries detects from documents posted during enabled SII Setup
@@ -262,10 +262,10 @@ codeunit 147558 "SII Recreate Entries Test"
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         RecreateMissingSIIEntries: TestPage "Recreate Missing SII Entries";
-        CustLedgEntryNo: Integer;
-        VendLedgEntryNo: Integer;
-        DtldCustLedgEntryNo: Integer;
-        DtldVendLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
+        VendLedgEntryNo: BigInteger;
+        DtldCustLedgEntryNo: BigInteger;
+        DtldVendLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [UT] [UI]
         // [SCENARIO 263060] Only entries with "Entry No." after "Last Ledger Entry No." from "SII Missing Entries Tracking" table considers for missing entries detections
@@ -322,10 +322,10 @@ codeunit 147558 "SII Recreate Entries Test"
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         RecreateMissingSIIEntries: TestPage "Recreate Missing SII Entries";
-        CustLedgEntryNo: Integer;
-        VendLedgEntryNo: Integer;
-        DtldCustLedgEntryNo: Integer;
-        DtldVendLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
+        VendLedgEntryNo: BigInteger;
+        DtldCustLedgEntryNo: BigInteger;
+        DtldVendLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [UT] [UI]
         // [SCENARIO 263060] Stan can consider all entries for missing entry detection if he select "Scan All" option on "Recreate Missing SII Entries Page"
@@ -515,7 +515,7 @@ codeunit 147558 "SII Recreate Entries Test"
         VATEntry.Insert();
     end;
 
-    local procedure UpdateMissingEntriesTracking(CustLedgEntryNo: Integer; VendLedgEntryNo: Integer; DtldCustLedgEntryNo: Integer; DtldVendLedgEntryNo: Integer)
+    local procedure UpdateMissingEntriesTracking(CustLedgEntryNo: BigInteger; VendLedgEntryNo: BigInteger; DtldCustLedgEntryNo: BigInteger; DtldVendLedgEntryNo: BigInteger)
     var
         SIIMissingEntriesState: Record "SII Missing Entries State";
     begin

@@ -134,7 +134,7 @@ table 4812 "Intrastat Report Line"
                 "Country/Region of Origin Code" := GetCountryOfOriginCode();
             end;
         }
-        field(11; "Source Entry No."; Integer)
+        field(11; "Source Entry No."; BigInteger)
         {
             Caption = 'Source Entry No.';
             TableRelation = if ("Source Type" = const("Item Entry")) "Item Ledger Entry" else

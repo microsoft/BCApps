@@ -2880,7 +2880,7 @@ codeunit 137305 "SCM Warehouse Reports"
           SalesLineItem."Document No.", SalesLineItem."Line No.", SalesLineItem."No.");
     end;
 
-    local procedure CreateAndPostSalesReturnOrder(CustomerNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; ApplicationFromItemEntryNo: Integer) PostedDocumentNo: Code[20]
+    local procedure CreateAndPostSalesReturnOrder(CustomerNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; ApplicationFromItemEntryNo: BigInteger) PostedDocumentNo: Code[20]
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -2948,7 +2948,7 @@ codeunit 137305 "SCM Warehouse Reports"
         WarehouseShipmentLine.CreatePickDoc(WhseShptLine, WhseShptHeader);
     end;
 
-    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]) EntryNo: Integer
+    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]) EntryNo: BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -2974,7 +2974,7 @@ codeunit 137305 "SCM Warehouse Reports"
         exit(NoSeries.PeekNextNo(WarehouseSetup."Whse. Ship Nos."));
     end;
 
-    local procedure FindWarehouseEntryNo(ItemNo: Code[20]) FromEntryNo: Integer
+    local procedure FindWarehouseEntryNo(ItemNo: Code[20]) FromEntryNo: BigInteger
     var
         WarehouseEntry: Record "Warehouse Entry";
     begin

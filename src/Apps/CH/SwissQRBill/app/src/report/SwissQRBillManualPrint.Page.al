@@ -393,7 +393,7 @@ page 11511 "Swiss QR-Bill Manual Print"
         exit('2eba8e6f-551e-43dc-a7b7-86168393513e');
     end;
 
-    local procedure LoadFromCustLedgerEntry(EntryNo: Integer)
+    local procedure LoadFromCustLedgerEntry(EntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

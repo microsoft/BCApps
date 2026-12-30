@@ -83,8 +83,8 @@ codeunit 134400 "ERM Incoming Documents"
     var
         IncomingDocument: Record "Incoming Document";
         DummyRecordID: RecordID;
-        PrevEntryNo: Integer;
-        NewEntryNo: Integer;
+        PrevEntryNo: BigInteger;
+        NewEntryNo: BigInteger;
     begin
         // Init
         CreateNewIncomingDocument(IncomingDocument);
@@ -2066,7 +2066,7 @@ codeunit 134400 "ERM Incoming Documents"
     var
         IncomingDocument: Record "Incoming Document";
         DocumentNo: Text;
-        IncomingDocumentEntryNo: Integer;
+        IncomingDocumentEntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 407834] "Incoming Document".FindByDocumentNoAndPostingDate must return record if Document No. filter is max length and contains escape symbols
@@ -2859,7 +2859,7 @@ codeunit 134400 "ERM Incoming Documents"
         Customer.Modify(true);
     end;
 
-    local procedure OpenSalesInvoiceAndAssignIncomingDoc(EntryNo: Integer; CustomerNo: Code[20])
+    local procedure OpenSalesInvoiceAndAssignIncomingDoc(EntryNo: BigInteger; CustomerNo: Code[20])
     var
         SalesInvoice: TestPage "Sales Invoice";
     begin

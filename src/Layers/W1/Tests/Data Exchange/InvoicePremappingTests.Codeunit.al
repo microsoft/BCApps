@@ -2087,8 +2087,8 @@ codeunit 139157 "Invoice Premapping Tests"
     var
         IncomingDocument: Record "Incoming Document";
         DataExchDef: Record "Data Exch. Def";
-        EntryNo: Integer;
-        IncomingDocEntryNo: Integer;
+        EntryNo: BigInteger;
+        IncomingDocEntryNo: BigInteger;
     begin
         IncomingDocEntryNo := 1;
         if IncomingDocument.FindLast() then
@@ -2340,7 +2340,7 @@ codeunit 139157 "Invoice Premapping Tests"
         OCRDataCorrection.OK().Invoke();
     end;
 
-    local procedure VerifyNoErrorMessages(EntryNo: Integer; TableNo: Integer; FieldNo: Integer)
+    local procedure VerifyNoErrorMessages(EntryNo: BigInteger; TableNo: Integer; FieldNo: Integer)
     var
         ErrorMessage: Record "Error Message";
         IncomingDocument: Record "Incoming Document";

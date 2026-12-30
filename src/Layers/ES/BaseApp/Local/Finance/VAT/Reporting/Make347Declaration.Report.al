@@ -1079,7 +1079,7 @@ report 10707 "Make 347 Declaration"
             until CustLedgerEntry.Next() = 0;
     end;
 
-    local procedure CreateCashTotals(CustLedgerEntryNo: Integer; VATRegistrationNo: Text[20]; DocumentPostingDate: Date)
+    local procedure CreateCashTotals(CustLedgerEntryNo: BigInteger; VATRegistrationNo: Text[20]; DocumentPostingDate: Date)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";

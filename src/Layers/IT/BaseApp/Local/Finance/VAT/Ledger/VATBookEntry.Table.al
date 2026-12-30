@@ -20,7 +20,7 @@ table 12142 "VAT Book Entry"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             Editable = false;
@@ -118,11 +118,12 @@ table 12142 "VAT Book Entry"
             Caption = 'Sell-to/Buy-from No.';
             Editable = false;
             FieldClass = FlowField;
-            TableRelation = if (Type = const(Purchase)) Vendor
+            TableRelation =
+            if (Type = const(Purchase)) Vendor
             else
             if (Type = const(Sale)) Customer;
         }
-        field(21; "Transaction No."; Integer)
+        field(21; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             Editable = false;
@@ -315,7 +316,7 @@ table 12142 "VAT Book Entry"
             Caption = 'Unrealized VAT';
             Editable = false;
         }
-        field(67; "Unrealized VAT Entry No."; Integer)
+        field(67; "Unrealized VAT Entry No."; BigInteger)
         {
             Caption = 'Unrealized VAT Entry No.';
             Editable = false;

@@ -4701,7 +4701,7 @@ codeunit 137152 "SCM Warehouse - Receiving"
         UpdateQuantityOnWarehouseReceiptLineFromPurchaseOrder(PurchaseHeader."No.", Item."No.", LocationCode, '', Quantity / 4);  // Value required for the test.
     end;
 
-    local procedure CreateAndPostProductionJournal(ProductionOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; EntryNo: Integer)
+    local procedure CreateAndPostProductionJournal(ProductionOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; EntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";

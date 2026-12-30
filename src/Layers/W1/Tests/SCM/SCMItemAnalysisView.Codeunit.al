@@ -27,7 +27,7 @@ codeunit 137229 "SCM Item Analysis View"
     procedure CheckUpdateOnPosting()
     var
         ItemAnalysisView: Record "Item Analysis View";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // 5. Check Update on Posting for GL
         Initialize();

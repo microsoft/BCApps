@@ -97,7 +97,7 @@ codeunit 2626 "Stat. Acc. Post. Batch"
     var
         DoNotShowUI: Boolean;
         NextEntryNo: Integer;
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
         JournalLinesWereSuccesfullyRegisteredMsg: Label 'The journal lines were successfully registered.';
         NotingToPostErr: Label 'There is nothing to register.';
 }

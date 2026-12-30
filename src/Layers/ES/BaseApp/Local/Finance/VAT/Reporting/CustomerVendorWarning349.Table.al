@@ -92,7 +92,7 @@ table 10732 "Customer/Vendor Warning 349"
         {
             Caption = 'Exported';
         }
-        field(14; "VAT Entry No."; Integer)
+        field(14; "VAT Entry No."; BigInteger)
         {
             Caption = 'VAT Entry No.';
             TableRelation = "VAT Entry";

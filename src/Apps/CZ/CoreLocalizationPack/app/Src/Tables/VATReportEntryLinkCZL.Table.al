@@ -18,7 +18,7 @@ table 11722 "VAT Report Entry Link CZL"
             TableRelation = "VAT Report Header";
             DataClassification = CustomerContent;
         }
-        field(2; "VAT Entry No."; Integer)
+        field(2; "VAT Entry No."; BigInteger)
         {
             Caption = 'VAT Entry No.';
             TableRelation = "VAT Entry"."Entry No.";

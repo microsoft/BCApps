@@ -1855,13 +1855,13 @@ codeunit 137292 "SCM Inventory Costing Orders"
         LibraryPlanning.CarryOutReqWksh(RequisitionLine, WorkDate(), WorkDate(), WorkDate(), WorkDate(), '');
     end;
 
-    local procedure ModifyServiceLine(var ServiceLine: Record "Service Line"; EntryNo: Integer)
+    local procedure ModifyServiceLine(var ServiceLine: Record "Service Line"; EntryNo: BigInteger)
     begin
         ServiceLine.Validate("Appl.-from Item Entry", EntryNo);
         ServiceLine.Modify(true);
     end;
 
-    local procedure ModifyPurchaseLine(var PurchaseLine: Record "Purchase Line"; EntryNo: Integer)
+    local procedure ModifyPurchaseLine(var PurchaseLine: Record "Purchase Line"; EntryNo: BigInteger)
     begin
         PurchaseLine.Validate("Appl.-to Item Entry", EntryNo);
         PurchaseLine.Modify(true);
@@ -2157,7 +2157,7 @@ codeunit 137292 "SCM Inventory Costing Orders"
         ItemLedgerEntry.TestField("Cost Amount (Actual)", CostAmountActual);
     end;
 
-    local procedure VerifyItemApplicationEntry(EntryNo: Integer; Quantity: Decimal)
+    local procedure VerifyItemApplicationEntry(EntryNo: BigInteger; Quantity: Decimal)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

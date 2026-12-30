@@ -256,7 +256,7 @@ report 15000001 "Suggest Remittance Payments"
         OriginalAmtAvailable: Decimal;
         UsePriority: Boolean;
         LastLineNo: Integer;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         StopPayments: Boolean;
         BankPmtType: Enum "Bank Payment Type";
         BalAccType: Enum "Gen. Journal Account Type";

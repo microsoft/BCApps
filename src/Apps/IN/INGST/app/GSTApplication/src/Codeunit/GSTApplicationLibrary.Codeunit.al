@@ -394,7 +394,7 @@ codeunit 18433 "GST Application Library"
         GSTApplicationBuffer.DeleteAll(true);
     end;
 
-    procedure DeletePaymentAplicationBuffer(TransactionType: Enum "Detail Ledger Transaction Type"; EntryNo: Integer)
+    procedure DeletePaymentAplicationBuffer(TransactionType: Enum "Detail Ledger Transaction Type"; EntryNo: BigInteger)
     var
         GSTApplicationBuffer: Record "GST Application Buffer";
     begin

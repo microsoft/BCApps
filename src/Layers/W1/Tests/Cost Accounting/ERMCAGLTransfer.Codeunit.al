@@ -76,7 +76,7 @@ codeunit 134812 "ERM CA GL Transfer"
     [Scope('OnPrem')]
     procedure GLTransferWithCCAndCODimension()
     var
-        CostEntryNo: Integer;
+        CostEntryNo: BigInteger;
     begin
         // Post a Gen. Journal Line for an account which has default dimensions corresponding to Cost Centers and Cost Objects and
         // verify that the cost center code takes precedence during the transfer
@@ -529,7 +529,7 @@ codeunit 134812 "ERM CA GL Transfer"
     end;
 
     [Normal]
-    local procedure ValidateCostEntryFields(CostEntryNo: Integer)
+    local procedure ValidateCostEntryFields(CostEntryNo: BigInteger)
     var
         GLEntry: Record "G/L Entry";
         CostCenter: Record "Cost Center";

@@ -1235,7 +1235,7 @@ table 37 "Sales Line"
         /// <summary>
         /// Specifies a specific item ledger entry to apply this transaction to for cost application.
         /// </summary>
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -3963,7 +3963,7 @@ table 37 "Sales Line"
         /// <summary>
         /// Specifies a specific item ledger entry to apply this return to for cost application.
         /// </summary>
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';

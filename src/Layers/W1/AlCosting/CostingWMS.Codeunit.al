@@ -468,7 +468,7 @@ codeunit 137180 "Costing WMS"
     end;
 
     [Normal]
-    local procedure WMSBWExecuteTC(EntryNo: Integer)
+    local procedure WMSBWExecuteTC(EntryNo: BigInteger)
     var
         TestCase: Record "Whse. Test Case";
         TestscriptWMS: Codeunit "WMS Testscript";
@@ -476,17 +476,17 @@ codeunit 137180 "Costing WMS"
         WMSBWInitialize();
 
         TestCase.Reset();
-        TestCase.SetRange("Entry No.",EntryNo);
-        TestCase.SetRange("Project Code",WMS_Tok);
+        TestCase.SetRange("Entry No.", EntryNo);
+        TestCase.SetRange("Project Code", WMS_Tok);
 
         if TestCase.FindFirst() then begin
-          TestscriptWMS.SetLastIteration(TestCase."Use Case No.",TestCase."Test Case No.",0,0,TestCase."Project Code");
-          TestscriptWMS.SetKeepUseCases(true);
-          TestscriptWMS.SetShowTestResults(false);
-          TestscriptWMS.Run();
-          RunManager.ValidateWMSBWRun(TestCase);
+            TestscriptWMS.SetLastIteration(TestCase."Use Case No.", TestCase."Test Case No.", 0, 0, TestCase."Project Code");
+            TestscriptWMS.SetKeepUseCases(true);
+            TestscriptWMS.SetShowTestResults(false);
+            TestscriptWMS.Run();
+            RunManager.ValidateWMSBWRun(TestCase);
         end else
-         Error(Text0001_Err,EntryNo,WMS_Tok);
+            Error(Text0001_Err, EntryNo, WMS_Tok);
     end;
 
     [Normal]
@@ -495,7 +495,7 @@ codeunit 137180 "Costing WMS"
         RunManager.ClearTestResultTable();
 
         if WMSBWInitialized then
-          exit;
+            exit;
 
         RunManager.PrepareWMSBW();
         WMSBWInitialized := true;

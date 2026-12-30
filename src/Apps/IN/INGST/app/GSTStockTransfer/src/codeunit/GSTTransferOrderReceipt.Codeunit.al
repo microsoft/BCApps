@@ -41,7 +41,7 @@ codeunit 18390 "GST Transfer Order Receipt"
         ItemJournalCustom: Decimal;
         RoundDiffAmt: Decimal;
         TransReceiptHeaderNo: Code[20];
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         LineNo: Integer;
         TotalQuantity: Decimal;
         FirstExecution: Boolean;
@@ -1188,7 +1188,7 @@ codeunit 18390 "GST Transfer Order Receipt"
             until ItemLedgerEntry.Next() = 0;
     end;
 
-    local procedure InitRevaluationEntry(var ItemJournalLine: Record "Item Journal Line"; UnitCostRevalued: Decimal; EntryNo: Integer)
+    local procedure InitRevaluationEntry(var ItemJournalLine: Record "Item Journal Line"; UnitCostRevalued: Decimal; EntryNo: BigInteger)
     var
         SourceCodeSetup: Record "Source Code Setup";
     begin

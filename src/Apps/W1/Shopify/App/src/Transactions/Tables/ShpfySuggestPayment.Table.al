@@ -36,7 +36,7 @@ table 30154 "Shpfy Suggest Payment"
             DataClassification = SystemMetadata;
             TableRelation = "Shpfy Order Transaction";
         }
-        field(4; "Customer Ledger Entry No."; Integer)
+        field(4; "Customer Ledger Entry No."; BigInteger)
         {
             DataClassification = SystemMetadata;
             TableRelation = "Cust. Ledger Entry";

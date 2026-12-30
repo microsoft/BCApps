@@ -130,7 +130,7 @@ codeunit 5802 "Inventory Posting To G/L"
         OnAfterSetRunOnlyCheck(CalledFromItemPosting, RunOnlyCheck, CalledFromTestReport);
     end;
 
-    procedure GetGLRegister(var GLRegister: Record "G/L Register"; var NextVATEntryNo: BigInteger; var NextTransactionNo: Integer)
+    procedure GetGLRegister(var GLRegister: Record "G/L Register"; var NextVATEntryNo: BigInteger; var NextTransactionNo: BigInteger)
     begin
         GenJnlPostLine.GetGLReg(GLRegister);
         NextVATEntryNo := GenJnlPostLine.GetNextVATEntryNo();

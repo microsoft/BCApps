@@ -1303,7 +1303,7 @@ report 393 "Suggest Vendor Payments"
         end;
     end;
 
-    local procedure GetDomesticPaymentDate(EntryNo: Integer): Date
+    local procedure GetDomesticPaymentDate(EntryNo: BigInteger): Date
     var
         RefPaymentExported: Record "Ref. Payment - Exported";
     begin

@@ -490,11 +490,11 @@ codeunit 5600 "FA Insert Ledger Entry"
         FAInsertGLAcc.CorrectEntries();
     end;
 
-    procedure InsertReverseEntry(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: Integer)
+    procedure InsertReverseEntry(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: BigInteger)
     var
         OriginalFALedgerEntry: Record "FA Ledger Entry";
         OriginalMaintenanceLedgerEntry: Record "Maintenance Ledger Entry";
-        DerogatorySourceEntryNo: Integer;
+        DerogatorySourceEntryNo: BigInteger;
     begin
         case FAEntryType of
             FAEntryType::"Fixed Asset":
@@ -513,7 +513,7 @@ codeunit 5600 "FA Insert Ledger Entry"
             NewGLEntryNo, FAEntryType, FAEntryNo, NewFAEntryNo, TransactionNo, DerogatorySourceEntryNo, true);
     end;
 
-    local procedure InsertReverseEntryWithLink(NewGLEntryNo: Integer; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: Integer; var NewFAEntryNo: Integer; TransactionNo: Integer; DerogatorySourceEntryNo: Integer; ReverseAutomaticSalvage: Boolean)
+    local procedure InsertReverseEntryWithLink(NewGLEntryNo: BigInteger; FAEntryType: Option " ","Fixed Asset",Maintenance; FAEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: BigInteger; DerogatorySourceEntryNo: BigInteger; ReverseAutomaticSalvage: Boolean)
     var
         SourceCodeSetup: Record "Source Code Setup";
         FALedgEntry3: Record "FA Ledger Entry";
@@ -678,7 +678,7 @@ codeunit 5600 "FA Insert Ledger Entry"
         end;
     end;
 
-    local procedure InsertSalvageReverseEntryWithLink(var FALedgerEntry: Record "FA Ledger Entry"; FAEntryType: Option " ","Fixed Asset",Maintenance; NewGLEntryNo: Integer; var NewFAEntryNo: Integer; TransactionNo: Integer; DerogatorySourceEntryNo: Integer)
+    local procedure InsertSalvageReverseEntryWithLink(var FALedgerEntry: Record "FA Ledger Entry"; FAEntryType: Option " ","Fixed Asset",Maintenance; NewGLEntryNo: BigInteger; var NewFAEntryNo: BigInteger; TransactionNo: BigInteger; DerogatorySourceEntryNo: BigInteger)
     var
         SourceCodeSetup: Record "Source Code Setup";
     begin
@@ -714,12 +714,12 @@ codeunit 5600 "FA Insert Ledger Entry"
         InsertFARevEntryForDerog(FAEntryType, FALedgerEntry);
     end;
 
-    local procedure ReverseAutomaticSalvageEntries(FAEntryType: Option " ","Fixed Asset",Maintenance; OriginalFALedgerEntry: Record "FA Ledger Entry"; TransactionNo: Integer)
+    local procedure ReverseAutomaticSalvageEntries(FAEntryType: Option " ","Fixed Asset",Maintenance; OriginalFALedgerEntry: Record "FA Ledger Entry"; TransactionNo: BigInteger)
     var
         AutomaticSalvageFALedgerEntry: Record "FA Ledger Entry";
         OriginalAcquisitionFALedgerEntry: Record "FA Ledger Entry";
         OriginalSalvageFALedgerEntry: Record "FA Ledger Entry";
-        NewAutomaticSalvageEntryNo: Integer;
+        NewAutomaticSalvageEntryNo: BigInteger;
     begin
         AutomaticSalvageFALedgerEntry.SetLoadFields(
             "FA No.", "Depreciation Book Code", "FA Posting Category", "FA Posting Type", "Automatic Entry", "Transaction No.",
@@ -878,17 +878,17 @@ codeunit 5600 "FA Insert Ledger Entry"
 
     procedure InsertFARevEntryForDerog(FAEntryType: Option " ","Fixed Asset",Maintenance; ReversingFALedgerEntry: Record "FA Ledger Entry")
     var
-        NewDerogatoryEntryNo: Integer;
+        NewDerogatoryEntryNo: BigInteger;
     begin
         InsertFARevEntryForDerogWithResult(FAEntryType, NewDerogatoryEntryNo, ReversingFALedgerEntry);
     end;
 
-    procedure InsertFARevEntryForDerog(FAEntryType: Option " ","Fixed Asset",Maintenance; var NewFAEntryNo: Integer; FALedgEntry: Record "FA Ledger Entry")
+    procedure InsertFARevEntryForDerog(FAEntryType: Option " ","Fixed Asset",Maintenance; var NewFAEntryNo: BigInteger; FALedgEntry: Record "FA Ledger Entry")
     begin
         InsertFARevEntryForDerogWithResult(FAEntryType, NewFAEntryNo, FALedgEntry);
     end;
 
-    local procedure InsertFARevEntryForDerogWithResult(FAEntryType: Option " ","Fixed Asset",Maintenance; var NewDerogatoryEntryNo: Integer; ReversingFALedgerEntry: Record "FA Ledger Entry")
+    local procedure InsertFARevEntryForDerogWithResult(FAEntryType: Option " ","Fixed Asset",Maintenance; var NewDerogatoryEntryNo: BigInteger; ReversingFALedgerEntry: Record "FA Ledger Entry")
     var
         FADepreciationBook: Record "FA Depreciation Book";
         FALedgEntryForDerog: Record "FA Ledger Entry";
@@ -966,17 +966,17 @@ codeunit 5600 "FA Insert Ledger Entry"
 
     procedure InsertMaintRevEntryForDerog(FAEntryType: Option; ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry")
     var
-        NewDerogatoryEntryNo: Integer;
+        NewDerogatoryEntryNo: BigInteger;
     begin
         InsertMaintRevEntryForDerogWithResult(FAEntryType, NewDerogatoryEntryNo, ReversingMaintenanceLedgerEntry);
     end;
 
-    procedure InsertMaintRevEntryForDerog(FAEntryType: Option; var NewFAEntryNo: Integer; MaintenanceLedgEntry: Record "Maintenance Ledger Entry")
+    procedure InsertMaintRevEntryForDerog(FAEntryType: Option; var NewFAEntryNo: BigInteger; MaintenanceLedgEntry: Record "Maintenance Ledger Entry")
     begin
         InsertMaintRevEntryForDerogWithResult(FAEntryType, NewFAEntryNo, MaintenanceLedgEntry);
     end;
 
-    local procedure InsertMaintRevEntryForDerogWithResult(FAEntryType: Option; var NewDerogatoryEntryNo: Integer; ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry")
+    local procedure InsertMaintRevEntryForDerogWithResult(FAEntryType: Option; var NewDerogatoryEntryNo: BigInteger; ReversingMaintenanceLedgerEntry: Record "Maintenance Ledger Entry")
     var
         FADepreciationBook: Record "FA Depreciation Book";
         MaintLedgEntryForDerog: Record "Maintenance Ledger Entry";

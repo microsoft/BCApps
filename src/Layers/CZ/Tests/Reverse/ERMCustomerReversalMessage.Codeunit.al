@@ -454,7 +454,7 @@
         exit(GenJournalLine."Document No.")
     end;
 
-    local procedure CommonReversalSetup(var Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; BlockedType: Enum "Customer Blocked"; Amount: Decimal): Integer
+    local procedure CommonReversalSetup(var Customer: Record Customer; DocumentType: Enum "Gen. Journal Document Type"; BlockedType: Enum "Customer Blocked"; Amount: Decimal): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -631,7 +631,7 @@
         DateCompressCustomerLedger.Run();
     end;
 
-    local procedure VerifyCustLedgerEntry(CustLedgerEntryNo: Integer; RemainingAmount: Decimal)
+    local procedure VerifyCustLedgerEntry(CustLedgerEntryNo: BigInteger; RemainingAmount: Decimal)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

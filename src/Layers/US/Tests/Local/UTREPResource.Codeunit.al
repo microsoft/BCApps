@@ -165,7 +165,7 @@ codeunit 144001 "UT REP Resource"
         ResLedgerEntry.Insert();
     end;
 
-    local procedure CreateResourceRegister(var ResourceRegister: Record "Resource Register"; EntryNo: Integer)
+    local procedure CreateResourceRegister(var ResourceRegister: Record "Resource Register"; EntryNo: BigInteger)
     begin
         ResourceRegister."No." := SelectResourceRegisterNo();
         ResourceRegister."From Entry No." := EntryNo;

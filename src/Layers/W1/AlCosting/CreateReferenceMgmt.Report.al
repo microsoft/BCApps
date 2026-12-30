@@ -146,7 +146,7 @@ report 103402 "Create Reference Mgmt"
         ExitText: Text[50];
         TableText: Text[250];
         RefTableID: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         MaxLineLength: Integer;
         MinIndention: Integer;
         Indention: Text[50];
@@ -1005,7 +1005,7 @@ report 103402 "Create Reference Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: Integer; NewTestString: Text[200])
+    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: BigInteger; NewTestString: Text[200])
     begin
         TempRefData."Table ID" := NewTableID;
         TempRefData."Use Case No." := NewUseCaseNo;

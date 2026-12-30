@@ -158,7 +158,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
     var
         GenJournalLine: Record "Gen. Journal Line";
         ReversalEntry: Record "Reversal Entry";
-        EmplLedgEntryNo: Integer;
+        EmplLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [Applies-To Doc. No] [Reverse Register]
         // [SCENARIO 274734] When trying to Reverse Register for Employee Payment Gen. Journal Line posted with application then Error is shown
@@ -191,7 +191,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
     var
         GenJournalLine: Record "Gen. Journal Line";
         ReversalEntry: Record "Reversal Entry";
-        EmplLedgEntryNo: Integer;
+        EmplLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [UI] [Reverse Register]
         // [SCENARIO 274734] When Reverse Register for posted Employee Payment then Reversal Entry with "Employee" Entry Type is shown on page Reverse Entries
@@ -261,7 +261,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
     var
         GenJournalLine: Record "Gen. Journal Line";
         ReversalEntry: Record "Reversal Entry";
-        EmplLedgEntryNo: Integer;
+        EmplLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [Reverse Register]
         // [SCENARIO 274734] Verifies reversal of Employee Ledger Entry when Employee Payment Gen. Journal Line is posted
@@ -306,7 +306,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
     var
         GenJournalLine: Record "Gen. Journal Line";
         ReversalEntry: Record "Reversal Entry";
-        EmplLedgEntryNo: Integer;
+        EmplLedgEntryNo: BigInteger;
     begin
         // [FEATURE] [Reverse Register]
         // [SCENARIO 274734] Verifies reversal of Employee Ledger Entry when Employee Gen. Journal Line is posted with <negative> Amount
@@ -388,7 +388,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         exit(SourceCodeSetup.Reversal);
     end;
 
-    local procedure FindEmplLedgEntryByEmployeeNoAndDocNo(EmployeeNo: Code[20]; DocNo: Code[20]): Integer
+    local procedure FindEmplLedgEntryByEmployeeNoAndDocNo(EmployeeNo: Code[20]; DocNo: Code[20]): BigInteger
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
     begin
@@ -398,7 +398,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         exit(EmployeeLedgerEntry."Entry No.");
     end;
 
-    local procedure FindReversalEmployeeLedgerEntryNoByOriginalEntryNo(OriginalEmployeeLedgerEntryNo: Integer): Integer
+    local procedure FindReversalEmployeeLedgerEntryNoByOriginalEntryNo(OriginalEmployeeLedgerEntryNo: BigInteger): BigInteger
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
     begin
@@ -407,7 +407,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         exit(EmployeeLedgerEntry."Entry No.");
     end;
 
-    local procedure FindGLRegisterByEmplLedgEntry(EmplLedgEntryNo: Integer): BigInteger
+    local procedure FindGLRegisterByEmplLedgEntry(EmplLedgEntryNo: BigInteger): BigInteger
     var
         GLRegister: Record "G/L Register";
     begin
@@ -416,7 +416,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         exit(GLRegister."No.");
     end;
 
-    local procedure FindEmployeeLedgerEntriesAndCalcFields(var OriginalEmployeeLedgerEntry: Record "Employee Ledger Entry"; var ReversalEmployeeLedgerEntry: Record "Employee Ledger Entry"; OriginalEntryNo: Integer)
+    local procedure FindEmployeeLedgerEntriesAndCalcFields(var OriginalEmployeeLedgerEntry: Record "Employee Ledger Entry"; var ReversalEmployeeLedgerEntry: Record "Employee Ledger Entry"; OriginalEntryNo: BigInteger)
     begin
         OriginalEmployeeLedgerEntry.Get(OriginalEntryNo);
         ReversalEmployeeLedgerEntry.SetRange("Closed by Entry No.", OriginalEntryNo);
@@ -425,7 +425,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         CalcFieldsEmplLedgEntry(ReversalEmployeeLedgerEntry);
     end;
 
-    local procedure FindDetailedEmployeeLedgerEntry(var DetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry"; EntryType: Enum "Detailed CV Ledger Entry Type"; EmployeeLedgerEntryNo: Integer)
+    local procedure FindDetailedEmployeeLedgerEntry(var DetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry"; EntryType: Enum "Detailed CV Ledger Entry Type"; EmployeeLedgerEntryNo: BigInteger)
     begin
         DetailedEmployeeLedgerEntry.SetRange("Employee Ledger Entry No.", EmployeeLedgerEntryNo);
         DetailedEmployeeLedgerEntry.SetRange("Entry Type", EntryType);
@@ -439,7 +439,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
           "Original Amount", "Original Amt. (LCY)", "Remaining Amount", "Remaining Amt. (LCY)");
     end;
 
-    local procedure VerifyReversalEmployeeLedgerEntry(OriginalEntryNo: Integer)
+    local procedure VerifyReversalEmployeeLedgerEntry(OriginalEntryNo: BigInteger)
     var
         ReversalEmployeeLedgerEntry: Record "Employee Ledger Entry";
         OriginalEmployeeLedgerEntry: Record "Employee Ledger Entry";
@@ -490,7 +490,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         ReversalEmployeeLedgerEntry.TestField(Open, false);
     end;
 
-    local procedure VerifyOriginalEmployeeLedgerEntryAppliedFields(OriginalEntryNo: Integer)
+    local procedure VerifyOriginalEmployeeLedgerEntryAppliedFields(OriginalEntryNo: BigInteger)
     var
         OriginalEmployeeLedgerEntry: Record "Employee Ledger Entry";
         ReversalEmployeeLedgerEntry: Record "Employee Ledger Entry";
@@ -503,7 +503,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         OriginalEmployeeLedgerEntry.TestField(Open, false);
     end;
 
-    local procedure VerifyReversalDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: Integer)
+    local procedure VerifyReversalDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: BigInteger)
     var
         OriginalDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
         ReversalDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
@@ -522,7 +522,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         ReversalDetailedEmployeeLedgerEntry.TestField("Entry No.", OriginalDetailedEmployeeLedgerEntry."Entry No." + 1);
     end;
 
-    local procedure VerifyBalancingDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: Integer)
+    local procedure VerifyBalancingDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: BigInteger)
     var
         OriginalDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
         BalancingDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
@@ -542,7 +542,7 @@ codeunit 134124 "ERM Reverse Employee Ledger"
         BalancingDetailedEmployeeLedgerEntry.TestField("Entry No.", OriginalDetailedEmployeeLedgerEntry."Entry No." + 2);
     end;
 
-    local procedure VerifyBalancingReversalDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: Integer)
+    local procedure VerifyBalancingReversalDetailedEmployeeLedgerEntry(OriginalEmployeeLedgerEntryNo: BigInteger)
     var
         ReversalDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
         BalancingDetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";

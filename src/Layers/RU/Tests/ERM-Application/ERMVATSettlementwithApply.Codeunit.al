@@ -316,7 +316,7 @@ codeunit 134008 "ERM VAT Settlement with Apply"
         VATBase: Decimal;
         VATAmount: Decimal;
         OldAdjustForPaymentDiscount: Boolean;
-        InvUnrealVATEntryNo: Integer;
+        InvUnrealVATEntryNo: BigInteger;
     begin
         // [FEATURE] [Unrealized VAT] [Adjust For Payment Discount]
         // [SCENARIO 371480] Single corrective VAT Entry for Invoice should be created when unapply payment with Unrealized VAT and Adjust For Payment Discount
@@ -768,7 +768,7 @@ codeunit 134008 "ERM VAT Settlement with Apply"
         exit(CustLedgerEntry."Remaining Amount" - CustLedgerEntry."Remaining Pmt. Disc. Possible");
     end;
 
-    local procedure FindVATEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure FindVATEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -948,7 +948,7 @@ codeunit 134008 "ERM VAT Settlement with Apply"
         until GLEntry.Next() = 0;
     end;
 
-    local procedure VerifySingleCorrectiveVATEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; UnrealVATEntryNo: Integer; VATBase: Decimal; VATAmount: Decimal)
+    local procedure VerifySingleCorrectiveVATEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; UnrealVATEntryNo: BigInteger; VATBase: Decimal; VATAmount: Decimal)
     var
         VATEntry: Record "VAT Entry";
     begin

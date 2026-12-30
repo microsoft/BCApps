@@ -559,7 +559,7 @@ codeunit 144003 "UT REP Purchase Process Doc"
         exit(VendorLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer): Decimal
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger): Decimal
     var
         DetailedVendorLedgerEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgerEntry2: Record "Detailed Vendor Ledg. Entry";

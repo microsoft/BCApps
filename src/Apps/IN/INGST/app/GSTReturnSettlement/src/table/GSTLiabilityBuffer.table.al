@@ -100,7 +100,7 @@ table 18320 "GST Liability Buffer"
             Caption = 'GST Group Type';
             DataClassification = CustomerContent;
         }
-        field(17; "CLE/VLE Entry No."; Integer)
+        field(17; "CLE/VLE Entry No."; BigInteger)
         {
             Caption = 'CLE/VLE Entry No.';
             DataClassification = CustomerContent;
@@ -110,7 +110,8 @@ table 18320 "GST Liability Buffer"
             Caption = 'Account No.';
             DataClassification = CustomerContent;
             Editable = false;
-            TableRelation = if ("Transaction Type" = const(Purchase)) Vendor."No."
+            TableRelation =
+            if ("Transaction Type" = const(Purchase)) Vendor."No."
             else
             if ("Transaction Type" = const(Sales)) Customer."No.";
         }

@@ -843,7 +843,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         ValidateAccounts(DeferralCount, DeferralSum, GLCount, GLSum);
     end;
 
-    local procedure GLCalcSum(DocNo: Code[20]; AccNo: Code[20]; StartPostDate: Date; EndPostDate: Date; var RecCount: Integer; var AccAmt: Decimal; var NonDeferralAmt: Decimal): Integer
+    local procedure GLCalcSum(DocNo: Code[20]; AccNo: Code[20]; StartPostDate: Date; EndPostDate: Date; var RecCount: Integer; var AccAmt: Decimal; var NonDeferralAmt: Decimal): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

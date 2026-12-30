@@ -473,7 +473,7 @@ page 31287 "Apply Gen. Ledger Entries CZA"
         ShowAppliedEntries: Boolean;
         AppliesToID: Code[50];
         Remaining: Decimal;
-        ApplyingEntryNo: Integer;
+        ApplyingEntryNo: BigInteger;
         GenJnlLineApply: Boolean;
         AppEntryNeedErr: Label 'You must select an applying entry before posting the application.';
         AppFromWindowErr: Label 'You must post the application from the window where you entered the applying entry.';
@@ -487,7 +487,7 @@ page 31287 "Apply Gen. Ledger Entries CZA"
         ApplyingRemainingAmount: Decimal;
         AvailableAmount: Decimal;
 
-    procedure SetApplyingEntry(NewApplyingEntryNo: Integer)
+    procedure SetApplyingEntry(NewApplyingEntryNo: BigInteger)
     begin
         ApplyingEntryNo := NewApplyingEntryNo;
     end;
@@ -549,7 +549,7 @@ page 31287 "Apply Gen. Ledger Entries CZA"
         CalcApplyingAmount();
     end;
 
-    local procedure SetApplyingGLEntry(EntryNo: Integer)
+    local procedure SetApplyingGLEntry(EntryNo: BigInteger)
     begin
         Rec.Get(EntryNo);
         GLEntryPostApplicationCZA.SetApplyingGLEntry(Rec, true, AppliesToID);
@@ -671,7 +671,7 @@ page 31287 "Apply Gen. Ledger Entries CZA"
             until TempModifiedGLEntry.Next() = 0;
     end;
 
-    local procedure WriteToDatabase(EntryNo: Integer)
+    local procedure WriteToDatabase(EntryNo: BigInteger)
     begin
         Rec.Get(EntryNo);
         Codeunit.Run(Codeunit::"G/L Entry-Edit", Rec);

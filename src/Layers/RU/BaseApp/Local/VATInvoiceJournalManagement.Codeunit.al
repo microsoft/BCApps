@@ -7,7 +7,7 @@ codeunit 12424 "VAT Invoice Journal Management"
     end;
 
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
 
     [Scope('OnPrem')]
     procedure GetVendVATList(var TempVendorLedgerEntry: Record "Vendor Ledger Entry"; var Vendor: Record Vendor; ReportType: Option Received,Issued; DatePeriod: Record Date; ShowCorrection: Boolean)
@@ -257,7 +257,7 @@ codeunit 12424 "VAT Invoice Journal Management"
             TempVendorLedgerEntry.Insert();
     end;
 
-    local procedure GetInitialVendAmounts(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: Integer; VendorNo: Code[20]): Decimal
+    local procedure GetInitialVendAmounts(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: BigInteger; VendorNo: Code[20]): Decimal
     var
         DetailedVendLedgerEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -271,7 +271,7 @@ codeunit 12424 "VAT Invoice Journal Management"
         end;
     end;
 
-    local procedure CalcVendAppliedEntriesAmount(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: Integer; VendorNo: Code[20]; PostingDate: Date; ReportType: Option Received,Issued; ShowCorrection: Boolean)
+    local procedure CalcVendAppliedEntriesAmount(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: BigInteger; VendorNo: Code[20]; PostingDate: Date; ReportType: Option Received,Issued; ShowCorrection: Boolean)
     var
         DetailedVendLedgerEntry: Record "Detailed Vendor Ledg. Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -301,7 +301,7 @@ codeunit 12424 "VAT Invoice Journal Management"
             until DetailedVendLedgerEntry.Next() = 0;
     end;
 
-    local procedure GetInitialCustAmounts(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: Integer; VendorNo: Code[20]): Decimal
+    local procedure GetInitialCustAmounts(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: BigInteger; VendorNo: Code[20]): Decimal
     var
         DetailedCustLedgerEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -316,7 +316,7 @@ codeunit 12424 "VAT Invoice Journal Management"
         end;
     end;
 
-    local procedure CalcCustAppliedEntriesAmount(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: Integer; VendorNo: Code[20]; PostingDate: Date; ReportType: Option Received,Issued; ShowCorrection: Boolean)
+    local procedure CalcCustAppliedEntriesAmount(var AmountLCY: Decimal; var AmountFCY: Decimal; EntryNo: BigInteger; VendorNo: Code[20]; PostingDate: Date; ReportType: Option Received,Issued; ShowCorrection: Boolean)
     var
         DetailedCustLedgerEntry: Record "Detailed Cust. Ledg. Entry";
         CustomerLedgerEntry: Record "Cust. Ledger Entry";
@@ -379,7 +379,7 @@ codeunit 12424 "VAT Invoice Journal Management"
             exit(PurchInvHeader."No.");
     end;
 
-    local procedure IsVATAgent(EntryNo: Integer): Boolean
+    local procedure IsVATAgent(EntryNo: BigInteger): Boolean
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -568,7 +568,7 @@ codeunit 12424 "VAT Invoice Journal Management"
         exit(CurrencyDescription);
     end;
 
-    local procedure GetCorrVendVATInvNo(var OrigVATInvNo: Code[30]; var CorrVATInvNo: Code[30]; VendLedgEntryNo: Integer; EntryType: Option Purchase,Sale; PrintRevision: Boolean)
+    local procedure GetCorrVendVATInvNo(var OrigVATInvNo: Code[30]; var CorrVATInvNo: Code[30]; VendLedgEntryNo: BigInteger; EntryType: Option Purchase,Sale; PrintRevision: Boolean)
     var
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";

@@ -29,7 +29,7 @@ codeunit 179 "Reversal-Post"
         GenJnlPostReverse: Codeunit "Gen. Jnl.-Post Reverse";
         Txt: Text[1024];
         WarningText: Text[250];
-        Number: Integer;
+        Number: BigInteger;
         IsTransactionReversal: Boolean;
         Handled: Boolean;
     begin
@@ -163,7 +163,7 @@ codeunit 179 "Reversal-Post"
     /// <param name="ReversalEntry">Reversal entry record being deleted</param>
     /// <param name="Number">Transaction or register number being reversed</param>
     [IntegrationEvent(false, false)]
-    local procedure OnRunOnBeforeDeleteAll(var ReversalEntry: Record "Reversal Entry"; Number: Integer)
+    local procedure OnRunOnBeforeDeleteAll(var ReversalEntry: Record "Reversal Entry"; Number: BigInteger)
     begin
     end;
 

@@ -12,7 +12,7 @@ codeunit 18437 "GST Reverse Trans. Session Mgt"
 
     var
         TempReversalEntry: Record "Reversal Entry" temporary;
-        ReversalNextTransactionNo: Integer;
+        ReversalNextTransactionNo: BigInteger;
 
     procedure SetReversalEntry(var ReversalEntry: Record "Reversal Entry")
     begin
@@ -32,14 +32,14 @@ codeunit 18437 "GST Reverse Trans. Session Mgt"
             until ReversalEntry.Next() = 0;
     end;
 
-    procedure SetReversalNextTransactionNo(NextTransactionNo: Integer)
+    procedure SetReversalNextTransactionNo(NextTransactionNo: BigInteger)
     begin
         ReversalNextTransactionNo := NextTransactionNo;
     end;
 
     procedure GetReversalEntry(
         var ReversalEntry: Record "Reversal Entry" temporary;
-        var NextTransactionNo: Integer)
+        var NextTransactionNo: BigInteger)
     begin
         TempReversalEntry.Reset();
         if TempReversalEntry.FindSet() then

@@ -504,7 +504,7 @@ codeunit 144102 "SCM Inventory reports"
         InvtShipmentHeader.Insert();
     end;
 
-    local procedure MockItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; PostingDate: Date; DocumentNo: Code[20]; AppliesToEntry: Integer; LotNo: Code[50])
+    local procedure MockItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; PostingDate: Date; DocumentNo: Code[20]; AppliesToEntry: BigInteger; LotNo: Code[50])
     begin
         ItemLedgerEntry.Init();
         ItemLedgerEntry."Entry No." := LibraryUtility.GetNewRecNo(ItemLedgerEntry, ItemLedgerEntry.FieldNo("Entry No."));
@@ -532,7 +532,7 @@ codeunit 144102 "SCM Inventory reports"
         InvtShipmentLine.Insert();
     end;
 
-    local procedure MockValueEntryWithRelation(InvtShipmentLine: Record "Invt. Shipment Line"; ItemEntryNo: Integer)
+    local procedure MockValueEntryWithRelation(InvtShipmentLine: Record "Invt. Shipment Line"; ItemEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
         ValueEntryRelation: Record "Value Entry Relation";
@@ -550,7 +550,7 @@ codeunit 144102 "SCM Inventory reports"
         ValueEntryRelation.Insert();
     end;
 
-    local procedure MockReservationEntry(ReservationEntry: Record "Reservation Entry"; InvtDocumentLine: Record "Invt. Document Line"; AppliesToEntry: Integer)
+    local procedure MockReservationEntry(ReservationEntry: Record "Reservation Entry"; InvtDocumentLine: Record "Invt. Document Line"; AppliesToEntry: BigInteger)
     begin
         ReservationEntry.Init();
         ReservationEntry."Entry No." := LibraryUtility.GetNewRecNo(ReservationEntry, ReservationEntry.FieldNo("Entry No."));

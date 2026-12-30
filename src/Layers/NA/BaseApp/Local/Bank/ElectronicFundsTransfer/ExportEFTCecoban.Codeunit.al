@@ -70,7 +70,7 @@ codeunit 10096 "Export EFT (Cecoban)"
     end;
 
     [Scope('OnPrem')]
-    procedure StartExportBatch(SettleDate: Date; DataExchEntryNo: Integer)
+    procedure StartExportBatch(SettleDate: Date; DataExchEntryNo: BigInteger)
     var
         ACHCecobanHeader: Record "ACH Cecoban Header";
     begin
@@ -106,7 +106,7 @@ codeunit 10096 "Export EFT (Cecoban)"
     end;
 
     [Scope('OnPrem')]
-    procedure ExportElectronicPayment(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: Integer; DataExchLineDefCode: Code[20]): Code[30]
+    procedure ExportElectronicPayment(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; PaymentAmount: Decimal; SettleDate: Date; DataExchEntryNo: BigInteger; DataExchLineDefCode: Code[20]): Code[30]
     var
         ACHCecobanDetail: Record "ACH Cecoban Detail";
         Vendor: Record Vendor;
@@ -233,7 +233,7 @@ codeunit 10096 "Export EFT (Cecoban)"
     end;
 
     [Scope('OnPrem')]
-    procedure EndExportBatch(DataExchEntryNo: Integer)
+    procedure EndExportBatch(DataExchEntryNo: BigInteger)
     var
         ACHCecobanFooter: Record "ACH Cecoban Footer";
     begin
@@ -258,7 +258,7 @@ codeunit 10096 "Export EFT (Cecoban)"
         EFTValues.SetFileEntryAddendaCount(EFTValues.GetFileEntryAddendaCount() + EFTValues.GetEntryAddendaCount());
     end;
 
-    internal procedure PopulateACHCecobanHeaderWithEFTExportWorkset(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; DataExchEntryNo: Integer)
+    internal procedure PopulateACHCecobanHeaderWithEFTExportWorkset(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; DataExchEntryNo: BigInteger)
     var
         ACHCecobanHeader: Record "ACH Cecoban Header";
     begin

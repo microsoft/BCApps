@@ -251,7 +251,7 @@ codeunit 137420 "Prod. Def. Wiz. Library"
     procedure CreatePartialReservationForSalesLine(var SalesLine: Record "Sales Line"; QtyToReserve: Decimal)
     var
         ReservEntry: Record "Reservation Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         if ReservEntry.FindLast() then
             NextEntryNo := ReservEntry."Entry No." + 1

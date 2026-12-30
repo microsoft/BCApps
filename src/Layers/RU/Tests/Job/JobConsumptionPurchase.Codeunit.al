@@ -6358,7 +6358,7 @@ codeunit 136302 "Job Consumption Purchase"
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
     end;
 
-    local procedure VerifyNoNegativeAdjmtValueEntryOnILE(ItemLedgerEntryNo: Integer)
+    local procedure VerifyNoNegativeAdjmtValueEntryOnILE(ItemLedgerEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -6770,7 +6770,7 @@ codeunit 136302 "Job Consumption Purchase"
 
     local procedure MockUpILE(var ItemLedgEntry: Record "Item Ledger Entry")
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ItemLedgEntry.FindLast();
         EntryNo := ItemLedgEntry."Entry No.";
@@ -6782,9 +6782,9 @@ codeunit 136302 "Job Consumption Purchase"
         ItemLedgEntry.Insert();
     end;
 
-    local procedure MockUpVE(ItemLedgEntryNo: Integer; var ValueEntry: Record "Value Entry")
+    local procedure MockUpVE(ItemLedgEntryNo: BigInteger; var ValueEntry: Record "Value Entry")
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         ValueEntry.FindLast();
         EntryNo := ValueEntry."Entry No.";
@@ -7528,7 +7528,7 @@ codeunit 136302 "Job Consumption Purchase"
     var
         GLEntry: Record "G/L Entry";
         JobLedgerEntry: Record "Job Ledger Entry";
-        PrevLinkedGLEntryNo: Integer;
+        PrevLinkedGLEntryNo: BigInteger;
     begin
         GLEntry.SetRange("Document No.", DocumentNo);
         GLEntry.SetRange("G/L Account No.", GLAccountNo);

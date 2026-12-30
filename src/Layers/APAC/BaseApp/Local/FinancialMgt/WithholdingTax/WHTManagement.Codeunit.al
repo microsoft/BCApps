@@ -82,12 +82,12 @@ codeunit 28040 WHTManagement
         "Applies-toID": Code[20];
         PostingDate: Date;
         UnrealizedWHT: Boolean;
-        NextWHTEntryNo: Integer;
+        NextWHTEntryNo: BigInteger;
         TType: Option Purchase,Sale;
         ApplyDocType: Enum "Gen. Journal Document Type";
         ApplyDocNo: Code[20];
         TotAmt: Decimal;
-        NextEntry: Integer;
+        NextEntry: BigInteger;
         TempRemBase: Decimal;
         Text1500000: Label 'Currency Code should be same for Payment and Invoice.';
         ExitLoop: Boolean;
@@ -103,7 +103,7 @@ codeunit 28040 WHTManagement
         MissingRevenueTypeErr: Label 'The WHT Entry you are trying to process contains WHT Revenue Type `%1`. Please add this value to your WHT Revenue Types and post again.', Comment = '%1 = WHT Revenue Type';
 
     [Scope('OnPrem')]
-    procedure ApplyVendInvoiceWHT(var VendLedgerEntry: Record "Vendor Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
+    procedure ApplyVendInvoiceWHT(var VendLedgerEntry: Record "Vendor Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") EntryNo: BigInteger
     var
         Currency: Option Vendor,Customer;
         RemainingAmt: Decimal;
@@ -263,7 +263,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyCustInvoiceWHT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
+    procedure ApplyCustInvoiceWHT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") EntryNo: BigInteger
     var
         Currency: Option Vendor,Customer;
         RemainingAmt: Decimal;
@@ -447,7 +447,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyManualCustInvoiceWHT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") NextEntry: Integer
+    procedure ApplyManualCustInvoiceWHT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line") NextEntry: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         Currency: Option Vendor,Customer;
@@ -976,7 +976,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ProcessPayment(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: Integer; EntryNo: Integer; Source: Option Vendor,Customer; AmountWithDisc: Boolean) PaymentNo: Integer
+    procedure ProcessPayment(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: BigInteger; EntryNo: BigInteger; Source: Option Vendor,Customer; AmountWithDisc: Boolean) PaymentNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry2: Record "WHT Entry";
@@ -1413,7 +1413,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ProcessManualReceipt(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: Integer; EntryNo: Integer; Source: Option Vendor,Customer) PaymentNo: Integer
+    procedure ProcessManualReceipt(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: BigInteger; EntryNo: BigInteger; Source: Option Vendor,Customer) PaymentNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry2: Record "WHT Entry";
@@ -1679,7 +1679,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure NextEntryNo(): Integer
+    procedure NextEntryNo(): BigInteger
     var
         NewWHTEntry: Record "WHT Entry";
     begin
@@ -1688,7 +1688,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure NextTempEntryNo(): Integer
+    procedure NextTempEntryNo(): BigInteger
     var
         NewWHTEntry: Record "Temp WHT Entry";
     begin
@@ -1715,8 +1715,8 @@ codeunit 28040 WHTManagement
         BatchPostingPrintMgt: Codeunit "Batch Posting Print Mgt.";
         NoSeries: Codeunit "No. Series";
         GLRegFilter: Text[250];
-        StartTrans: Integer;
-        EndTrans: Integer;
+        StartTrans: BigInteger;
+        EndTrans: BigInteger;
         x: Integer;
         PrintSlips: Integer;
         WHTSlipBuffer2: Code[20];
@@ -1838,7 +1838,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure InsertVendJournalWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
+    procedure InsertVendJournalWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: BigInteger
     begin
         if ((GenJnlLine."Document Type" <> GenJnlLine."Document Type"::Invoice) and
             (GenJnlLine."Document Type" <> GenJnlLine."Document Type"::"Credit Memo") and
@@ -1910,7 +1910,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure InsertCustJournalWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
+    procedure InsertCustJournalWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: BigInteger
     begin
         SourceCodeSetup.Get();
         if GenJnlLine."Source Code" = SourceCodeSetup.Sales then
@@ -1970,7 +1970,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure InsertWHT(TransType: Option Purchase,Sale) EntryNo: Integer
+    procedure InsertWHT(TransType: Option Purchase,Sale) EntryNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         TempWHTEntry: Record "WHT Entry";
@@ -4745,7 +4745,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyTempWHTEntry(var GenJnlLine: Record "Gen. Journal Line"; Source: Option Vendor,Customer) PaymentNo: Integer
+    procedure ApplyTempWHTEntry(var GenJnlLine: Record "Gen. Journal Line"; Source: Option Vendor,Customer) PaymentNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry3: Record "Temp WHT Entry";
@@ -5026,7 +5026,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyTempVendInvoiceWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
+    procedure ApplyTempVendInvoiceWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: BigInteger
     var
         Currency: Option Vendor,Customer;
         GenJnlLineTemp: Record "Gen. Journal Line";
@@ -5200,7 +5200,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyVendInvoiceWHTPosted(var VendLedgerEntry: Record "Vendor Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line"; TransNo: Integer) EntryNo: Integer
+    procedure ApplyVendInvoiceWHTPosted(var VendLedgerEntry: Record "Vendor Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line"; TransNo: BigInteger) EntryNo: BigInteger
     var
         Currency: Option Vendor,Customer;
         RemainingAmt: Decimal;
@@ -5390,7 +5390,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ApplyCustInvoiceWHTPosted(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line"; TransNo: Integer; AppliedEntryTransNo: Integer) EntryNo: Integer
+    procedure ApplyCustInvoiceWHTPosted(var CustLedgerEntry: Record "Cust. Ledger Entry"; var GenJnlLine: Record "Gen. Journal Line"; TransNo: BigInteger; AppliedEntryTransNo: BigInteger) EntryNo: BigInteger
     var
         Currency: Option Vendor,Customer;
         RemainingAmt: Decimal;
@@ -5615,7 +5615,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure ProcessPaymentPosted(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: Integer; EntryNo: Integer; Source: Option Vendor,Customer) PaymentNo: Integer
+    procedure ProcessPaymentPosted(var GenJnlLine: Record "Gen. Journal Line"; TransactionNo: BigInteger; EntryNo: BigInteger; Source: Option Vendor,Customer) PaymentNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry2: Record "WHT Entry";
@@ -7043,7 +7043,7 @@ codeunit 28040 WHTManagement
     end;
 
     [Scope('OnPrem')]
-    procedure InsertPrepaymentUnrealizedWHT(TransType: Option Purchase,Sale) EntryNo: Integer
+    procedure InsertPrepaymentUnrealizedWHT(TransType: Option Purchase,Sale) EntryNo: BigInteger
     var
         WHTEntry: Record "WHT Entry";
     begin
@@ -7509,7 +7509,7 @@ codeunit 28040 WHTManagement
     procedure CalcAppliedWHTAmount(var VendorLedgerEntry: Record "Vendor Ledger Entry"; AppliedAmountWHT: Decimal; WHTPercent: Decimal; ExitLoop: Boolean): Decimal
     var
         Result: Decimal;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         TotalAmountToApply: Decimal;
         AppliedAmount: Decimal;
     begin

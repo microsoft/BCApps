@@ -1129,7 +1129,7 @@ codeunit 134500 "ERM Cash Manager"
         GenJournalLine: Record "Gen. Journal Line";
         CheckLedgerEntry: Record "Check Ledger Entry";
         LastCheckNo: Code[20];
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
     begin
         Initialize();
         LastCheckNo := CreateBankAccountLastCheckNo(BankAccount);
@@ -1741,8 +1741,8 @@ codeunit 134500 "ERM Cash Manager"
     [PageHandler]
     procedure CountCheckLedgerEntries(var CheckLedgerEntriesPage: TestPage "Check Ledger Entries")
     var
-        FirstEntry: Integer;
-        SecondEntry: Integer;
+        FirstEntry: BigInteger;
+        SecondEntry: BigInteger;
         HasFirstEntry: Boolean;
         HasSecondEntry: Boolean;
     begin

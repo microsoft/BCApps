@@ -44,7 +44,7 @@ report 98 "Date Compress General Ledger"
             trigger OnAfterGetRecord()
             var
                 SummarizedGLEntryCount: Integer;
-                SkippedEntryNos: Dictionary of [Integer, Boolean];
+                SkippedEntryNos: Dictionary of [BigInteger, Boolean];
                 LastProcessedAccountNo: Code[20];
             begin
                 if Amount <> "Remaining Amount" then
@@ -534,7 +534,7 @@ report 98 "Date Compress General Ledger"
             DataArchive.SaveRecord(GLEntry);
     end;
 
-    local procedure DeleteCompressedEntries(var GLEntry: Record "G/L Entry"; SkippedEntryNos: Dictionary of [Integer, Boolean]; SummarizedGLEntryCount: Integer)
+    local procedure DeleteCompressedEntries(var GLEntry: Record "G/L Entry"; SkippedEntryNos: Dictionary of [BigInteger, Boolean]; SummarizedGLEntryCount: Integer)
     begin
         if SkippedEntryNos.Count() > 0 then begin
             // remove one by one if some entries were not summarized due to different non-global dimensions

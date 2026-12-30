@@ -495,7 +495,7 @@ report 12116 "Vendor Account Bills List"
     protected var
         OnlyOpened: Boolean;
 
-    local procedure FindAppliedDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer)
+    local procedure FindAppliedDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntryApplied: Record "Detailed Vendor Ledg. Entry";

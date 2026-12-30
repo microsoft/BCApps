@@ -464,7 +464,7 @@ codeunit 141020 "ERM Miscellaneous Features"
 
     local procedure MockPaymentVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry")
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         VendorLedgerEntry.Reset();
         if VendorLedgerEntry.FindLast() then;

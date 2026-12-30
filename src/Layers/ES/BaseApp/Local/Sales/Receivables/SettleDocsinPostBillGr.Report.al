@@ -378,8 +378,8 @@ report 7000098 "Settle Docs. in Post. Bill Gr."
         TotalDisctdAmt: Decimal;
         ExistVATEntry: Boolean;
         IsRedrawn: Boolean;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         TempCurrCode: Code[10];
         ExistsNoRealVAT: Boolean;
         HidePrintDialog: Boolean;
@@ -537,7 +537,7 @@ report 7000098 "Settle Docs. in Post. Bill Gr."
     end;
 
     [Scope('OnPrem')]
-    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer)
+    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -575,7 +575,7 @@ report 7000098 "Settle Docs. in Post. Bill Gr."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
+    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
     begin
     end;
 

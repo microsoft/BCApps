@@ -511,8 +511,8 @@ codeunit 144004 "ERM RU SE Fixes"
         EarlierThanReportingDate: Date;
         LaterThanReportingDate: Date;
         GLAccountNo: Code[20];
-        WithinReportingPeriodEntryNo: Integer;
-        OutOfReportingPeriodEntryNo: Integer;
+        WithinReportingPeriodEntryNo: BigInteger;
+        OutOfReportingPeriodEntryNo: BigInteger;
     begin
         // [FEATURE] [G/L Correspondence]
         // [SCENARIO 362820] Ending balance for G/L Correspondence is calculated up to the closing date of the calculation period:
@@ -1035,7 +1035,7 @@ codeunit 144004 "ERM RU SE Fixes"
         VendLedgEntry.CalcFields(Amount);
     end;
 
-    local procedure CreateDtldVendLedgEntry(VendLedgEntryNo: Integer; VendorPostingGroupCode: Code[20])
+    local procedure CreateDtldVendLedgEntry(VendLedgEntryNo: BigInteger; VendorPostingGroupCode: Code[20])
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         RecRef: RecordRef;

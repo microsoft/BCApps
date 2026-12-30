@@ -653,7 +653,7 @@ codeunit 136208 "Marketing Interaction"
     var
         Attachment: Record Attachment;
         InteractionLogEntry: Record "Interaction Log Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Attachment]
         // [SCENARIO 285790] Attachment is not removed when delete one of canceled Interaction Log Entries
@@ -3193,7 +3193,7 @@ codeunit 136208 "Marketing Interaction"
         InteractionTemplate.Modify(true);
     end;
 
-    local procedure CreateInteractionLogEntryComment(var InterLogEntryCommentLine: Record "Inter. Log Entry Comment Line"; EntryNo: Integer)
+    local procedure CreateInteractionLogEntryComment(var InterLogEntryCommentLine: Record "Inter. Log Entry Comment Line"; EntryNo: BigInteger)
     begin
         InterLogEntryCommentLine.Init();
         InterLogEntryCommentLine."Entry No." := EntryNo;
@@ -3336,7 +3336,7 @@ codeunit 136208 "Marketing Interaction"
         InteractionLogEntry.FindFirst();
     end;
 
-    local procedure FindIntLogEntryCommentLine(EntryNo: Integer; var InterLogEntryCommentLine: Record "Inter. Log Entry Comment Line")
+    local procedure FindIntLogEntryCommentLine(EntryNo: BigInteger; var InterLogEntryCommentLine: Record "Inter. Log Entry Comment Line")
     begin
         InterLogEntryCommentLine.SetRange("Entry No.", EntryNo);
         InterLogEntryCommentLine.FindFirst();
@@ -3621,7 +3621,7 @@ codeunit 136208 "Marketing Interaction"
         InteractionLogEntry.TestField("Duration (Min.)", InteractionTemplate."Unit Duration (Min.)");
     end;
 
-    local procedure VerifyInteractionLogEntryDetails(ExpectedEntryNo: Integer; SegmentLine: Record "Segment Line")
+    local procedure VerifyInteractionLogEntryDetails(ExpectedEntryNo: BigInteger; SegmentLine: Record "Segment Line")
     var
         InteractionLogEntry: Record "Interaction Log Entry";
     begin
@@ -3991,7 +3991,7 @@ codeunit 136208 "Marketing Interaction"
         InteractionLogEntry.TestField("Document No.", DocumentNo);
     end;
 
-    local procedure VerifyInterLogEntry(EntryNo: Integer; ExpectedDocNo: Code[20]; ExpectedDocType: Enum "Interaction Log Entry Document Type")
+    local procedure VerifyInterLogEntry(EntryNo: BigInteger; ExpectedDocNo: Code[20]; ExpectedDocType: Enum "Interaction Log Entry Document Type")
     var
         InteractionLogEntry: Record "Interaction Log Entry";
     begin
@@ -4181,7 +4181,7 @@ codeunit 136208 "Marketing Interaction"
         Assert.AreNotEqual('', Format(Attachment."Attachment File"), AttachmentFileShouldNotBeBlankErr);
     end;
 
-    local procedure VerifyInterLogEntryCommentCount(InteractionLogEntryNo: Integer)
+    local procedure VerifyInterLogEntryCommentCount(InteractionLogEntryNo: BigInteger)
     var
         InterLogEntryCommentLine: Record "Inter. Log Entry Comment Line";
     begin

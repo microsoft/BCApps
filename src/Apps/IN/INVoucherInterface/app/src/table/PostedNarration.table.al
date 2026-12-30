@@ -12,11 +12,11 @@ table 18933 "Posted Narration"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             DataClassification = EndUserIdentifiableInformation;
         }
-        field(2; "Transaction No."; Integer)
+        field(2; "Transaction No."; BigInteger)
         {
             DataClassification = EndUserIdentifiableInformation;
         }

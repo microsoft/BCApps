@@ -1736,7 +1736,7 @@
         Assert.AreNotEqual(VATEntry."VAT Reporting Date", '', 'VAT Reporting Date in VATEntry is Empty');
     end;
 
-    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: Integer; RealizedTransactionNo: Integer)
+    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: BigInteger; RealizedTransactionNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         UnrealVATEntry: Record "VAT Entry";

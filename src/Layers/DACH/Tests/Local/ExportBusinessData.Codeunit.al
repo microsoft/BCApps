@@ -2529,7 +2529,7 @@ codeunit 142006 "Export Business Data"
     local procedure InsertParentEntry(): Integer
     var
         CVLedgEntryBuffer: Record "CV Ledger Entry Buffer";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         DummyEntryFound: Boolean;
     begin
         DummyEntryFound := CVLedgEntryBuffer.FindLast();
@@ -2545,8 +2545,8 @@ codeunit 142006 "Export Business Data"
     local procedure InsertChildEntries(NoOfEntries: Integer): Integer
     var
         DtldCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer";
-        ParentEntryNo: Integer;
-        LastEntryNo: Integer;
+        ParentEntryNo: BigInteger;
+        LastEntryNo: BigInteger;
         DummyEntryFound: Boolean;
         i: Integer;
     begin
@@ -2570,7 +2570,7 @@ codeunit 142006 "Export Business Data"
         CVLedgEntryBuffer: Record "CV Ledger Entry Buffer";
         DtldCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer";
         NewDtldCVLedgEntryBuffer: Record "Detailed CV Ledg. Entry Buffer";
-        NewChildEntryNo: Integer;
+        NewChildEntryNo: BigInteger;
     begin
         CVLedgEntryBuffer.FindLast();
         CVLedgEntryBuffer."Entry No." += 1;
@@ -2698,7 +2698,7 @@ codeunit 142006 "Export Business Data"
         ExtractedFileOutStream: OutStream;
         ExtractedFileInStream: InStream;
         NoOfLinesInFile: Integer;
-        ActualEntryNo: Integer;
+        ActualEntryNo: BigInteger;
         NoOfLinesExpected: Integer;
         DataLine: Text;
     begin
@@ -2722,7 +2722,7 @@ codeunit 142006 "Export Business Data"
         end;
     end;
 
-    local procedure ReadEntryNo(DataLine: Text) EntryNo: Integer
+    local procedure ReadEntryNo(DataLine: Text) EntryNo: BigInteger
     begin
         DataLine := CopyStr(DataLine, 1, StrPos(DataLine, ';') - 1);
         if DataLine = '' then
@@ -3017,7 +3017,7 @@ codeunit 142006 "Export Business Data"
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         DetCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         if CustLedgEntry.FindLast() then
             NextEntryNo := CustLedgEntry."Entry No." + 1

@@ -467,8 +467,8 @@ codeunit 103538 "Test - Non-Inventoriable Cost"
         ReturnRcptLine: Record "Return Receipt Line";
         ItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)";
         ReleaseSalesDoc: Codeunit "Release Sales Document";
-        SalesOrderEntryNo: Integer;
-        ReturnOrderEntryNo: Integer;
+        SalesOrderEntryNo: BigInteger;
+        ReturnOrderEntryNo: BigInteger;
         ShptNo: array[2] of Code[20];
         RetRcptNo: array[2] of Code[20];
     begin
@@ -1042,7 +1042,7 @@ codeunit 103538 "Test - Non-Inventoriable Cost"
     end;
 
     [Scope('OnPrem')]
-    procedure TestLedgerEntries(LedgerEntryNo: Integer; NonInvCost: Decimal)
+    procedure TestLedgerEntries(LedgerEntryNo: BigInteger; NonInvCost: Decimal)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -1070,7 +1070,7 @@ codeunit 103538 "Test - Non-Inventoriable Cost"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateValueEntry(EntryNo: Integer; ItemLedgEntryNo: Integer; ValuedQty: Integer; CostAmtNonInvt: Decimal; Invt: Boolean)
+    procedure ValidateValueEntry(EntryNo: BigInteger; ItemLedgEntryNo: BigInteger; ValuedQty: Integer; CostAmtNonInvt: Decimal; Invt: Boolean)
     var
         ValueEntry: Record "Value Entry";
     begin

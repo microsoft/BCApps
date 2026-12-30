@@ -833,7 +833,7 @@ codeunit 18350 "Service Transfer Post"
     local procedure InsertGSTLedgerEntryServiceTransfer(
         GSTPostingBuffer: Record "GST Posting Buffer";
         ServiceTransferHeader: Record "Service Transfer Header";
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
         DocumentType: Text;
         DocumentNo: Code[20];
         SourceCode: Code[10];

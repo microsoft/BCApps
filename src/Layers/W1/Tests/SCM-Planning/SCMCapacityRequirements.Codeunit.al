@@ -5595,7 +5595,7 @@ codeunit 137074 "SCM Capacity Requirements"
         exit('');
     end;
 
-    local procedure FindLastItemLedgEntryForOutput(ItemNo: Code[20]; IsPositive: Boolean): Integer
+    local procedure FindLastItemLedgEntryForOutput(ItemNo: Code[20]; IsPositive: Boolean): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

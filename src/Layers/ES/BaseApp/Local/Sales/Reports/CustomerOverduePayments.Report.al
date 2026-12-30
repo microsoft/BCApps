@@ -409,7 +409,7 @@ report 10747 "Customer - Overdue Payments"
         StartDate: Date;
         EndDate: Date;
 
-    local procedure FindAppliedPayments(CustLedgEntryNo: Integer)
+    local procedure FindAppliedPayments(CustLedgEntryNo: BigInteger)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         InvCustLedgEntry: Record "Cust. Ledger Entry";
@@ -432,7 +432,7 @@ report 10747 "Customer - Overdue Payments"
             until DtldCustLedgEntry.Next() = 0;
     end;
 
-    local procedure FindAppPaymToInv(AppliedCustLedgEntryNo: Integer; InvCustLedgEntry: Record "Cust. Ledger Entry")
+    local procedure FindAppPaymToInv(AppliedCustLedgEntryNo: BigInteger; InvCustLedgEntry: Record "Cust. Ledger Entry")
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         PayCustLedgEntry: Record "Cust. Ledger Entry";
@@ -528,7 +528,7 @@ report 10747 "Customer - Overdue Payments"
         ShowPayments := NewShowPayments;
     end;
 
-    local procedure FindOpenInvoices(CustLedgEntryNo: Integer)
+    local procedure FindOpenInvoices(CustLedgEntryNo: BigInteger)
     var
         InvCustLedgEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -554,7 +554,7 @@ report 10747 "Customer - Overdue Payments"
             end;
     end;
 
-    local procedure IsPaymentEntry(CustLedgEntryNo: Integer; var PayCustLedgEntry: Record "Cust. Ledger Entry"): Boolean
+    local procedure IsPaymentEntry(CustLedgEntryNo: BigInteger; var PayCustLedgEntry: Record "Cust. Ledger Entry"): Boolean
     begin
         if not (PayCustLedgEntry.Get(CustLedgEntryNo) and
                 (PayCustLedgEntry."Document Type" = PayCustLedgEntry."Document Type"::Payment))

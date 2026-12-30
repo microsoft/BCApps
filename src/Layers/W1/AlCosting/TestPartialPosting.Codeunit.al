@@ -32,8 +32,8 @@ codeunit 103511 "Test - Partial Posting"
         GLUtil: Codeunit GLUtil;
         INVTUtil: Codeunit INVTUtil;
         SRUtil: Codeunit SRUtil;
-        LastGLEntryNo: Integer;
-        LastItemLedgEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
+        LastItemLedgEntryNo: BigInteger;
 
     [Scope('OnPrem')]
     procedure SetPreconditions()

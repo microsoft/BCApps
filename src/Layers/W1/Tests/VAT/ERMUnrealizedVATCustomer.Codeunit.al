@@ -2017,7 +2017,7 @@ codeunit 134025 "ERM Unrealized VAT Customer"
         VATPostingSetup.Modify(true);
     end;
 
-    local procedure VerifyDetailedCustomerEntry(CustLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; Amount: Decimal; AmountLCY: Decimal)
+    local procedure VerifyDetailedCustomerEntry(CustLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; DocumentType: Enum "Gen. Journal Document Type"; Amount: Decimal; AmountLCY: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -2098,7 +2098,7 @@ codeunit 134025 "ERM Unrealized VAT Customer"
           UnrealizedVATAmount, GLEntry.Amount, LibraryERM.GetAmountRoundingPrecision(), GLEntry.FieldCaption(Amount));
     end;
 
-    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: Integer; RealizedTransactionNo: Integer)
+    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: BigInteger; RealizedTransactionNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         UnrealVATEntry: Record "VAT Entry";

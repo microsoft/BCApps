@@ -21,7 +21,7 @@ report 14962 "Create VAT Purch. Led. Ad. Sh."
                     VendLedgEntry: Record "Vendor Ledger Entry";
                     DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
                     FA: Record "Fixed Asset";
-                    VATEntryNo: Integer;
+                    VATEntryNo: BigInteger;
                 begin
                     if Reversed then
                         if not ReversedByCorrection(PurchVATEntryAdd) then
@@ -171,7 +171,7 @@ report 14962 "Create VAT Purch. Led. Ad. Sh."
                 trigger OnAfterGetRecord()
                 var
                     ReversedVATEntry: Record "VAT Entry";
-                    VATEntryNo: Integer;
+                    VATEntryNo: BigInteger;
                 begin
                     if (Base = 0) and (Amount = 0) then
                         CurrReport.Skip();
@@ -1011,7 +1011,7 @@ report 14962 "Create VAT Purch. Led. Ad. Sh."
     end;
 
     [Scope('OnPrem')]
-    procedure GetLineProperties(VATEntry: Record "VAT Entry"; VATEntryNo: Integer)
+    procedure GetLineProperties(VATEntry: Record "VAT Entry"; VATEntryNo: BigInteger)
     var
         VATEntry1: Record "VAT Entry";
         Date1: Date;
@@ -1119,7 +1119,7 @@ report 14962 "Create VAT Purch. Led. Ad. Sh."
             end;
     end;
 
-    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: Integer)
+    local procedure InsertLedgerConnBuffer(VATLedgerLine: Record "VAT Ledger Line"; VATEntryNo: BigInteger)
     begin
         VATLedgerConnBuffer.Init();
         VATLedgerConnBuffer."Connection Type" := VATLedgerConnection."Connection Type"::Purchase;

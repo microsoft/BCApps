@@ -1435,7 +1435,7 @@ codeunit 144051 "ERM EVAT"
 
     local procedure CreateReverseChargeSalesVATEntry(var VATEntry: Record "VAT Entry"; DocumentType: Enum "Gen. Journal Document Type"; BaseValue: Decimal; AmountValue: Decimal; EUTrade: Boolean; EUService: Boolean)
     var
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         NextEntryNo := 0;
         VATEntry.Reset();

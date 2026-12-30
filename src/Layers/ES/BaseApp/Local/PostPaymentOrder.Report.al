@@ -415,7 +415,7 @@ report 7000080 "Post Payment Order"
         PmtOrd.Delete();
     end;
 
-    local procedure InsertGenJournalLine(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; Amount2: Decimal; Dep: Code[20]; Proj: Code[20]; DimSetID: Integer; EntryNo: Integer; CurrFactor: Decimal)
+    local procedure InsertGenJournalLine(AccType: Enum "Gen. Journal Account Type"; AccNo: Code[20]; Amount2: Decimal; Dep: Code[20]; Proj: Code[20]; DimSetID: Integer; EntryNo: BigInteger; CurrFactor: Decimal)
     var
         VendLedgEntry2: Record "Vendor Ledger Entry";
     begin
@@ -519,7 +519,7 @@ report 7000080 "Post Payment Order"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var VendorLedgerEntry2: Record "Vendor Ledger Entry"; var EntryNo: Integer)
+    local procedure OnBeforeGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var VendorLedgerEntry2: Record "Vendor Ledger Entry"; var EntryNo: BigInteger)
     begin
     end;
 

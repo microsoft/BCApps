@@ -686,7 +686,7 @@ report 10103 "Vendor Account Detail"
         Text004: Label 'Amounts are in %1';
         Text005: Label 'Report Totals (%1)';
         NewPagePerGroupNo: Integer;
-        VendorClosedbyEntryNo: Integer;
+        VendorClosedbyEntryNo: BigInteger;
         BalanceToPrintTemp: Decimal;
         DocNoTemp: Code[50];
         VendorNoTemp: Code[20];

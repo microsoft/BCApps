@@ -2075,7 +2075,7 @@ codeunit 148151 "FR E-Invoice Message Tests"
         EDocumentServiceStatus.Insert();
     end;
 
-    local procedure CreateDetailedLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; InvoiceEntryNo: Integer; PaymentEntryNo: Integer; Amount: Decimal)
+    local procedure CreateDetailedLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; InvoiceEntryNo: BigInteger; PaymentEntryNo: BigInteger; Amount: Decimal)
     begin
         DetailedCustLedgEntry.Init();
         DetailedCustLedgEntry."Entry No." := GetNextDetailedLedgerEntryNo();
@@ -2125,7 +2125,7 @@ codeunit 148151 "FR E-Invoice Message Tests"
         Codeunit.Run(Codeunit::"E-Doc. Payment Occurrence Mgt.", JobQueueEntry);
     end;
 
-    local procedure GetNextDetailedLedgerEntryNo(): Integer
+    local procedure GetNextDetailedLedgerEntryNo(): BigInteger
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -2134,7 +2134,7 @@ codeunit 148151 "FR E-Invoice Message Tests"
         exit(1);
     end;
 
-    local procedure GetNextCustLedgerEntryNo(): Integer
+    local procedure GetNextCustLedgerEntryNo(): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -2144,7 +2144,7 @@ codeunit 148151 "FR E-Invoice Message Tests"
         exit(-1);
     end;
 
-    local procedure GetNextVATEntryNo(): Integer
+    local procedure GetNextVATEntryNo(): BigInteger
     var
         VATEntry: Record "VAT Entry";
     begin

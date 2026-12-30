@@ -254,7 +254,7 @@ codeunit 139126 "O365 Activites Tests"
         VendLedgerEntry: Record "Vendor Ledger Entry";
         VendorLedgerEntries: TestPage "Vendor Ledger Entries";
         PreviousRemainingAmtLCY: Decimal;
-        CurrentEntryNo: Integer;
+        CurrentEntryNo: BigInteger;
     begin
         // Setup
         Initialize();
@@ -296,7 +296,7 @@ codeunit 139126 "O365 Activites Tests"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustomerLedgerEntries: TestPage "Customer Ledger Entries";
         PreviousRemainingAmtLCY: Decimal;
-        CurrentEntryNo: Integer;
+        CurrentEntryNo: BigInteger;
     begin
         // Setup
         Initialize();

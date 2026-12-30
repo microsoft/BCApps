@@ -7033,7 +7033,7 @@ codeunit 137054 "SCM Supply Planning"
 
     local procedure InsertTempItemLedgerEntry(var TempItemLedgerEntry: Record "Item Ledger Entry" temporary; Qty: Decimal; Date: Date)
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if TempItemLedgerEntry.FindLast() then
             EntryNo := TempItemLedgerEntry."Entry No." + 1

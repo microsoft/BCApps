@@ -629,13 +629,13 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
     begin
     end;
 
-    procedure InsertGST(SalesHeader: Record "Sales Header"; InvoicePostingBuffer: Record "Invoice Posting Buffer"; VATEntryNo: Integer)
+    procedure InsertGST(SalesHeader: Record "Sales Header"; InvoicePostingBuffer: Record "Invoice Posting Buffer"; VATEntryNo: BigInteger)
     var
         GSTSalesEntry: Record "GST Sales Entry";
         SalesLine3: Record "Sales Line";
         SalesInvLine3: Record "Sales Invoice Line";
         SalesCrMemoLine3: Record "Sales Cr.Memo Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if not GLSetup."GST Report" then
             exit;

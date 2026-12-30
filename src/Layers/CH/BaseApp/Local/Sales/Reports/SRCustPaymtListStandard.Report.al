@@ -293,7 +293,7 @@ report 11568 "SR Cust. Paymt List Standard"
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DetailedCustLedgerEntry: Record "Detailed Cust. Ledg. Entry";
         Counter: Integer;
-        CustLedgerEntryNo: Integer;
+        CustLedgerEntryNo: BigInteger;
         SumAmount: Decimal;
     begin
         TempCustLedgerEntry.DeleteAll();

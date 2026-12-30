@@ -439,7 +439,7 @@ codeunit 144007 "ERM VAT Reinstatement"
         VATEntry: Record "VAT Entry";
         GLAccountNo: Code[20];
         VATPostingDate: Date;
-        ReinstatedVATEntryNo: Integer;
+        ReinstatedVATEntryNo: BigInteger;
     begin
         // [SCENARIO 364285] VAT Entry which is already reinstated not included into VAT Reinstatement calculation
 
@@ -907,7 +907,7 @@ codeunit 144007 "ERM VAT Reinstatement"
         GenJnlLine.SetRange("Document No.", DocumentNo);
     end;
 
-    local procedure FilterVATReinstGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; VendNo: Code[20]; ReinstatedVATEntryNo: Integer)
+    local procedure FilterVATReinstGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; VendNo: Code[20]; ReinstatedVATEntryNo: BigInteger)
     begin
         GenJnlLine.SetRange("Account No.", VendNo);
         GenJnlLine.SetRange("Reinstatement VAT Entry No.", ReinstatedVATEntryNo);
@@ -1088,7 +1088,7 @@ codeunit 144007 "ERM VAT Reinstatement"
           GenJournalLine.FieldCaption("Reinstatement VAT Entry No."));
     end;
 
-    local procedure VerifyVATReinstatementGLCorrEntry(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: Integer)
+    local procedure VerifyVATReinstatementGLCorrEntry(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         GLCorrespondenceEntry: Record "G/L Correspondence Entry";
@@ -1106,7 +1106,7 @@ codeunit 144007 "ERM VAT Reinstatement"
           -VATEntry.Amount, GLCorrespondenceEntry.Amount, GLCorrespondenceEntry.FieldCaption(Amount));
     end;
 
-    local procedure VerifyVATReinstatementGLCorrEntryRedStorno(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: Integer)
+    local procedure VerifyVATReinstatementGLCorrEntryRedStorno(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         GLCorrespondenceEntry: Record "G/L Correspondence Entry";
@@ -1124,7 +1124,7 @@ codeunit 144007 "ERM VAT Reinstatement"
           VATEntry.Amount, GLCorrespondenceEntry.Amount, GLCorrespondenceEntry.FieldCaption(Amount));
     end;
 
-    local procedure VerifyGenJnlLineWithReinstVATEntryNoDoesNotExist(VendNo: Code[20]; ReinstatedVATEntryNo: Integer)
+    local procedure VerifyGenJnlLineWithReinstVATEntryNoDoesNotExist(VendNo: Code[20]; ReinstatedVATEntryNo: BigInteger)
     var
         GenJnlLine: Record "Gen. Journal Line";
     begin

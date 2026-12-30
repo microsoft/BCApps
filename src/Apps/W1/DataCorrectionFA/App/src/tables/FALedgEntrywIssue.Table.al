@@ -18,7 +18,7 @@ table 6090 "FA Ledg. Entry w. Issue"
         {
             Caption = 'Entry No.';
         }
-        field(2; "G/L Entry No."; Integer)
+        field(2; "G/L Entry No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'G/L Entry No.';

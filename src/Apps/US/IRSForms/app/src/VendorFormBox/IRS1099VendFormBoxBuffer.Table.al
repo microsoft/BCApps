@@ -67,7 +67,7 @@ table 10044 "IRS 1099 Vend. Form Box Buffer"
         field(16; "Parent Entry No."; Integer)
         {
         }
-        field(17; "Vendor Ledger Entry No."; Integer)
+        field(17; "Vendor Ledger Entry No."; BigInteger)
         {
         }
         field(18; "Calculated Amount"; Decimal)

@@ -65,7 +65,7 @@ codeunit 130502 "Library - Item Tracking"
         ItemLedgerEntry.Reset();
     end;
 
-    procedure CheckReservationEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; ItemNo: Code[20]; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Qty: Decimal; ResStatus: Enum "Reservation Status"): Boolean
+    procedure CheckReservationEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; ItemNo: Code[20]; LocationCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Qty: Decimal; ResStatus: Enum "Reservation Status"): Boolean
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -595,8 +595,8 @@ codeunit 130502 "Library - Item Tracking"
         InvtDocumentLine: Record "Invt. Document Line";
         Job: Record Job;
         Item: Record Item;
-        OutgoingEntryNo: Integer;
-        IncomingEntryNo: Integer;
+        OutgoingEntryNo: BigInteger;
+        IncomingEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         // remove leading spaces
@@ -781,12 +781,12 @@ codeunit 130502 "Library - Item Tracking"
         end;
     end;
 
-    procedure InsertItemTracking(var ReservEntry: Record "Reservation Entry"; Positive2: Boolean; Item: Code[20]; Location: Code[10]; Variant: Code[10]; QtyBase: Decimal; QtyperUOM: Decimal; ItemTrackingSetup: Record "Item Tracking Setup"; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; DueDate: Date)
+    procedure InsertItemTracking(var ReservEntry: Record "Reservation Entry"; Positive2: Boolean; Item: Code[20]; Location: Code[10]; Variant: Code[10]; QtyBase: Decimal; QtyperUOM: Decimal; ItemTrackingSetup: Record "Item Tracking Setup"; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger; DueDate: Date)
     var
         SalesLine: Record "Sales Line";
         PurchLine: Record "Purchase Line";
         ItemJnlLine: Record "Item Journal Line";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if (ItemTrackingSetup."Serial No." <> '') and (Abs(QtyBase) > 1) then
             Error(Text002, ItemTrackingSetup."Serial No.", QtyBase);
@@ -889,7 +889,7 @@ codeunit 130502 "Library - Item Tracking"
         SourceType: Integer;
         SourceID: Code[20];
         SourceBatchName: Code[10];
-        SourceRefNo: Integer;
+        SourceRefNo: BigInteger;
     begin
         // remove leading spaces
         WhseItemTrackingSetup."Serial No." := DelChr(WhseItemTrackingSetup."Serial No.", '<', ' ');
@@ -1038,9 +1038,9 @@ codeunit 130502 "Library - Item Tracking"
         end;
     end;
 
-    local procedure WhseInsertItemTracking(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; Item: Code[20]; Location: Code[10]; Variant: Code[10]; QtyBase: Decimal; QtyperUOM: Decimal; WhseItemTrackingSetup: Record "Item Tracking Setup"; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
+    local procedure WhseInsertItemTracking(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; Item: Code[20]; Location: Code[10]; Variant: Code[10]; QtyBase: Decimal; QtyperUOM: Decimal; WhseItemTrackingSetup: Record "Item Tracking Setup"; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: BigInteger)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if (WhseItemTrackingSetup."Serial No." <> '') and (Abs(QtyBase) > 1) then
             Error(Text002, WhseItemTrackingSetup."Serial No.", QtyBase);

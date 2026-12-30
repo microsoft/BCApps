@@ -157,7 +157,7 @@ table 336 "Tracking Specification"
             MaxValue = 1;
             Editable = false;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             Caption = 'Appl.-to Item Entry';
             ToolTip = 'Specifies the number of the item ledger entry that the document or journal line is applied to.';
@@ -402,7 +402,7 @@ table 336 "Tracking Specification"
             Caption = 'Bin Code';
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
         }
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             Caption = 'Appl.-from Item Entry';
             ToolTip = 'Specifies the number of the item ledger entry that the document or journal line is applied from.';
@@ -711,7 +711,7 @@ table 336 "Tracking Specification"
         end;
     end;
 
-    procedure InitTrackingSpecification(FromType: Integer; FromSubtype: Integer; FromID: Code[20]; FromBatchName: Code[10]; FromProdOrderLine: Integer; FromRefNo: Integer; FromVariantCode: Code[10]; FromLocationCode: Code[10]; FromQtyPerUOM: Decimal)
+    procedure InitTrackingSpecification(FromType: Integer; FromSubtype: Integer; FromID: Code[20]; FromBatchName: Code[10]; FromProdOrderLine: Integer; FromRefNo: BigInteger; FromVariantCode: Code[10]; FromLocationCode: Code[10]; FromQtyPerUOM: Decimal)
     begin
         SetSource(FromType, FromSubtype, FromID, FromRefNo, FromBatchName, FromProdOrderLine);
         "Variant Code" := FromVariantCode;
@@ -869,7 +869,7 @@ table 336 "Tracking Specification"
         SetRange("Source Prod. Order Line");
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
     begin
         "Source Type" := SourceType;
         "Source Subtype" := SourceSubtype;
@@ -913,7 +913,7 @@ table 336 "Tracking Specification"
         "Source Ref. No." := ReservEntry."Source Ref. No.";
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
         if SourceKey then
             SetCurrentKey(
@@ -1493,7 +1493,7 @@ table 336 "Tracking Specification"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var TrackingSpecification: Record "Tracking Specification"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var TrackingSpecification: Record "Tracking Specification"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
     end;
 

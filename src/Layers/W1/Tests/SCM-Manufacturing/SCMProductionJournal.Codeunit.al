@@ -2546,7 +2546,7 @@ codeunit 137034 "SCM Production Journal"
         Initialize();
 
         // [GIVEN] Item "I" with SN-specific item tracking code and a routing with two operations
-        Qty := LibraryRandom.RandIntInRange(2, 3); 
+        Qty := LibraryRandom.RandIntInRange(2, 3);
         LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, true, false);
         LibraryInventory.CreateItem(ChildItem);
         LibraryManufacturing.CreateCertifiedProductionBOM(ProductionBOMHeader, ChildItem."No.", 1);
@@ -2941,7 +2941,7 @@ codeunit 137034 "SCM Production Journal"
     local procedure InsertOrphanReservationEntry(var ReservEntry: Record "Reservation Entry"; TemplateName: Code[10]; BatchName: Code[10]; ItemNo: Code[20]; LineNo: Integer; SourceSubtype: Integer)
     var
         LastReservEntry: Record "Reservation Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
     begin
         LastReservEntry.Reset();
         if LastReservEntry.FindLast() then

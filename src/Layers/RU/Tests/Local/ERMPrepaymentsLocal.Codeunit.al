@@ -481,7 +481,7 @@ codeunit 144014 "ERM Prepayments Local"
           0, CustLedgEntry."Remaining Amount", StrSubstNo(EntryNotAppliedErr, CustLedgEntry.TableCaption(), CustLedgEntry."Entry No.", CustLedgEntry."Remaining Amount"));
     end;
 
-    local procedure RunReturnPrepaymentReport(EntryNo: Integer; EntryType: Option)
+    local procedure RunReturnPrepaymentReport(EntryNo: BigInteger; EntryType: Option)
     var
         ReturnPrepayment: Report "Return Prepayment";
     begin

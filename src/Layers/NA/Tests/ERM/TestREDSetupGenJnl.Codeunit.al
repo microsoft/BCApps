@@ -911,7 +911,7 @@ codeunit 134803 "Test RED Setup Gen. Jnl."
     procedure DeferralHeaderIsDeletedWhenGLTrxIsReversed()
     var
         GenJournalLine: Record "Gen. Journal Line";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 

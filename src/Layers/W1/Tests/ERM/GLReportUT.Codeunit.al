@@ -54,8 +54,8 @@ codeunit 134774 "G/L Report UT"
         SalesLine: Record "Sales Line";
         VATPostingGroup: Code[20];
         PostedDoc: Code[20];
-        FirstEntry: Integer;
-        LastEntry: Integer;
+        FirstEntry: BigInteger;
+        LastEntry: BigInteger;
         ExpectedNoOfRows: Integer;
         ShowDetailsTxt: Text;
     begin

@@ -710,7 +710,7 @@ codeunit 134920 "ERM General Journal UT"
         Vendor: Record Vendor;
         GenJournalLine: Record "Gen. Journal Line";
         OldDocNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -739,7 +739,7 @@ codeunit 134920 "ERM General Journal UT"
         NoSeries: Codeunit "No. Series";
         NoSeriesCode: Code[20];
         NewDocNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -770,7 +770,7 @@ codeunit 134920 "ERM General Journal UT"
         Customer: Record Customer;
         GenJournalLine: Record "Gen. Journal Line";
         OldDocNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -799,7 +799,7 @@ codeunit 134920 "ERM General Journal UT"
         NoSeries: Codeunit "No. Series";
         NoSeriesCode: Code[20];
         NewDocNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         Initialize();
 
@@ -1012,7 +1012,7 @@ codeunit 134920 "ERM General Journal UT"
         NoSeries: Codeunit "No. Series";
         NoSeriesCode: Code[20];
         NewDocNo: Code[20];
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         LineNoToDelete: Integer;
         LastLineNo: Integer;
     begin
@@ -6503,7 +6503,7 @@ codeunit 134920 "ERM General Journal UT"
         CreateVendLedgEntry(VendLedgerEntry, VendorNo, GenJournalLine."Document No.")
     end;
 
-    local procedure CreateGenJournalLineWithVendEntry(var GenJournalLine: Record "Gen. Journal Line"; NoSeriesCode: Code[20]; VendorNo: Code[20]; GLAccountNo: Code[20]): Integer
+    local procedure CreateGenJournalLineWithVendEntry(var GenJournalLine: Record "Gen. Journal Line"; NoSeriesCode: Code[20]; VendorNo: Code[20]; GLAccountNo: Code[20]): BigInteger
     var
         VendLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -6553,7 +6553,7 @@ codeunit 134920 "ERM General Journal UT"
         GenJournalBatch.Modify(true);
     end;
 
-    local procedure CreateGenJournalLineWithCustEntry(var GenJournalLine: Record "Gen. Journal Line"; NoSeriesCode: Code[20]; CustomerNo: Code[20]; GLAccountNo: Code[20]): Integer
+    local procedure CreateGenJournalLineWithCustEntry(var GenJournalLine: Record "Gen. Journal Line"; NoSeriesCode: Code[20]; CustomerNo: Code[20]; GLAccountNo: Code[20]): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -6838,7 +6838,7 @@ codeunit 134920 "ERM General Journal UT"
         GenJournalLine.TestField("Applies-to Doc. No.", AppliesToDocNo)
     end;
 
-    local procedure VerifyGenJnlDocNoAndAppliesToIDVend(GenJournalLine: Record "Gen. Journal Line"; LineNo: Integer; EntryNo: Integer; DocNo: Code[20])
+    local procedure VerifyGenJnlDocNoAndAppliesToIDVend(GenJournalLine: Record "Gen. Journal Line"; LineNo: Integer; EntryNo: BigInteger; DocNo: Code[20])
     begin
         VerifyGenJnlLineDocNo(GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name",
           LineNo, DocNo);
@@ -6847,7 +6847,7 @@ codeunit 134920 "ERM General Journal UT"
         VerifyVendLedgerEntry(EntryNo, DocNo)
     end;
 
-    local procedure VerifyGenJnlDocNoAndAppliesToIDCust(GenJournalLine: Record "Gen. Journal Line"; LineNo: Integer; EntryNo: Integer; DocNo: Code[20])
+    local procedure VerifyGenJnlDocNoAndAppliesToIDCust(GenJournalLine: Record "Gen. Journal Line"; LineNo: Integer; EntryNo: BigInteger; DocNo: Code[20])
     begin
         VerifyGenJnlLineDocNo(GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name",
           LineNo, DocNo);
@@ -6864,7 +6864,7 @@ codeunit 134920 "ERM General Journal UT"
         GenJournalLine.TestField("Applies-to ID", AppliesToID)
     end;
 
-    local procedure VerifyVendLedgerEntry(EntryNo: Integer; AppliesToID: Code[50])
+    local procedure VerifyVendLedgerEntry(EntryNo: BigInteger; AppliesToID: Code[50])
     var
         VendLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -6872,7 +6872,7 @@ codeunit 134920 "ERM General Journal UT"
         VendLedgerEntry.TestField("Applies-to ID", AppliesToID)
     end;
 
-    local procedure VerifyCustLedgerEntry(EntryNo: Integer; AppliesToID: Code[50])
+    local procedure VerifyCustLedgerEntry(EntryNo: BigInteger; AppliesToID: Code[50])
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

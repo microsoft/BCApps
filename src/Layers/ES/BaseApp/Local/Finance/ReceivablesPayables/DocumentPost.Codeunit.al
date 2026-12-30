@@ -828,7 +828,7 @@ codeunit 7000006 "Document-Post"
     procedure InsertDtldCustLedgEntry(CustLedgEntry2: Record "Cust. Ledger Entry"; Amount2: Decimal; Amount2LCY: Decimal; EntryType: Option " ","Initial Entry",Application,"Unrealized Loss","Unrealized Gain","Realized Loss","Realized Gain","Payment Discount","Payment Discount (VAT Excl.)","Payment Discount (VAT Adjustment)","Appln. Rounding","Correction of Remaining Amount",,,,,,,,,Settlement,Rejection,Redrawal,Expenses; PostingDate: Date)
     var
         DtldCVLedgEntryBuf: Record "Detailed Cust. Ledg. Entry";
-        NextDtldBufferEntryNo: Integer;
+        NextDtldBufferEntryNo: BigInteger;
     begin
         Clear(DtldCVLedgEntryBuf);
         DtldCVLedgEntryBuf.Reset();
@@ -866,7 +866,7 @@ codeunit 7000006 "Document-Post"
     procedure InsertDtldVendLedgEntry(VendLedgEntry2: Record "Vendor Ledger Entry"; Amount2: Decimal; Amount2LCY: Decimal; EntryType: Option " ","Initial Entry",Application,"Unrealized Loss","Unrealized Gain","Realized Loss","Realized Gain","Payment Discount","Payment Discount (VAT Excl.)","Payment Discount (VAT Adjustment)","Appln. Rounding","Correction of Remaining Amount",,,,,,,,,Settlement,Rejection,Redrawal,Expenses; PostingDate: Date)
     var
         DtldCVLedgEntryBuf: Record "Detailed Vendor Ledg. Entry";
-        NextDtldBufferEntryNo: Integer;
+        NextDtldBufferEntryNo: BigInteger;
     begin
         Clear(DtldCVLedgEntryBuf);
         DtldCVLedgEntryBuf.Reset();

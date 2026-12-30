@@ -135,7 +135,7 @@ codeunit 103347 "WMS Reserv. Entry Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(EntryNo: Integer; LocationCode: Code[10]; ShptDate: Date; SrcType: Integer; SourceID: Code[20]; SrcRefNo: Integer; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal; QuantityBase: Decimal; QtyToHandleBase: Decimal; QtyToInvoiceBase: Decimal; QtyInvoicedBase: Decimal; SerialNo: Code[20]; LotNo: Code[20]; Positive: Text[3])
+    procedure Test(EntryNo: BigInteger; LocationCode: Code[10]; ShptDate: Date; SrcType: Integer; SourceID: Code[20]; SrcRefNo: Integer; ItemNo: Code[20]; VariantCode: Code[10]; Quantity: Decimal; QuantityBase: Decimal; QtyToHandleBase: Decimal; QtyToInvoiceBase: Decimal; QtyInvoicedBase: Decimal; SerialNo: Code[20]; LotNo: Code[20]; Positive: Text[3])
     var
         ReservationEntry: Record "Reservation Entry";
         Positiv: Boolean;

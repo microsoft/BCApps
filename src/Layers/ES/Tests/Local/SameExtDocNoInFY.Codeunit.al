@@ -195,7 +195,7 @@ codeunit 147560 "Same Ext. Doc. No. In FY"
         VendorMgt: Codeunit "Vendor Mgt.";
         VendNo: Code[20];
         ExtDocNo: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [UT]
         // [SCENARIO 295702] A document Date of Vendor Ledger Entry considers when calling function SetFilterForExternalDocNoFunction

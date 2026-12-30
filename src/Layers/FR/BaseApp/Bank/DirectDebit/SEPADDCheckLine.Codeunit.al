@@ -151,7 +151,7 @@ codeunit 1233 "SEPA DD-Check Line"
 
 #if not CLEAN28
     [Scope('OnPrem')]
-    procedure CheckPaymentLine(DirectDebitCollectionEntry: Record "Direct Debit Collection Entry"; PaymentLine: Record "Payment Line"; var AppliesToEntryNo: Integer) Result: Boolean
+    procedure CheckPaymentLine(DirectDebitCollectionEntry: Record "Direct Debit Collection Entry"; PaymentLine: Record "Payment Line"; var AppliesToEntryNo: BigInteger) Result: Boolean
     var
         SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
         CustLedgerEntry: Record "Cust. Ledger Entry";

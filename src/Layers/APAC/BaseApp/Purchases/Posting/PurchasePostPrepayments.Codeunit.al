@@ -1891,12 +1891,12 @@ codeunit 444 "Purchase-Post Prepayments"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertGST(PurchHeader: Record "Purchase Header"; PrepmtInvLineBuf2: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20]; VATEntryNo: Integer)
+    procedure InsertGST(PurchHeader: Record "Purchase Header"; PrepmtInvLineBuf2: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20]; VATEntryNo: BigInteger)
     var
         GSTPurchEntry: Record "GST Purchase Entry";
         PurchCrmemoLine3: Record "Purch. Cr. Memo Line";
         PurchInvLine3: Record "Purch. Inv. Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if PrepmtInvLineBuf2.Adjustment or (VATEntryNo = 0) then
             exit;
@@ -2531,7 +2531,7 @@ codeunit 444 "Purchase-Post Prepayments"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCodeOnAfterUpdateHeaderAndLines(var PurchaseHeader: Record "Purchase Header"; var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";DocumentType: Option Invoice,"Credit Memo"; PreviewMode: Boolean)
+    local procedure OnCodeOnAfterUpdateHeaderAndLines(var PurchaseHeader: Record "Purchase Header"; var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; DocumentType: Option Invoice,"Credit Memo"; PreviewMode: Boolean)
     begin
     end;
 

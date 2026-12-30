@@ -186,7 +186,7 @@ codeunit 46940 "BC14 Old Cust. Ledger Migr." implements "BC14 Migrator"
     /// Sums the total ledger entry amount from the detailed buffer, mirroring the "Amount" FlowField
     /// on "Cust. Ledger Entry" (detailed entries flagged as the ledger entry amount).
     /// </summary>
-    local procedure CalcLedgerEntryAmount(CustLedgerEntryNo: Integer): Decimal
+    local procedure CalcLedgerEntryAmount(CustLedgerEntryNo: BigInteger): Decimal
     var
         BC14DetailedCustLE: Record "BC14 Detailed Cust. LE";
     begin
@@ -202,7 +202,7 @@ codeunit 46940 "BC14 Old Cust. Ledger Migr." implements "BC14 Migrator"
     /// detailed entries equals its outstanding (remaining) balance, mirroring the "Remaining Amount"
     /// FlowField on "Cust. Ledger Entry".
     /// </summary>
-    local procedure CalcRemainingAmount(CustLedgerEntryNo: Integer): Decimal
+    local procedure CalcRemainingAmount(CustLedgerEntryNo: BigInteger): Decimal
     var
         BC14DetailedCustLE: Record "BC14 Detailed Cust. LE";
     begin

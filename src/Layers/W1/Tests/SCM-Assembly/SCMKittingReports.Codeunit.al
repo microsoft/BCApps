@@ -2359,7 +2359,7 @@ codeunit 137390 "SCM Kitting -  Reports"
         InventoryReportEntry.FindFirst();
     end;
 
-    local procedure MockGLEntry(GLAccountNo: Code[20]): Integer
+    local procedure MockGLEntry(GLAccountNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -2396,7 +2396,7 @@ codeunit 137390 "SCM Kitting -  Reports"
         InventoryReportEntry.Insert();
     end;
 
-    local procedure MockValueEntry(ItemNo: Code[20]; ItemLedgerEntryType: Enum "Item Ledger Document Type"; EntryType: Enum "Cost Entry Type"): Integer
+    local procedure MockValueEntry(ItemNo: Code[20]; ItemLedgerEntryType: Enum "Item Ledger Document Type"; EntryType: Enum "Cost Entry Type"): BigInteger
     var
         ValueEntry: Record "Value Entry";
     begin

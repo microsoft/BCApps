@@ -28,7 +28,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         IRS1099Form: Record "IRS 1099 Form";
         TempIRS1099Form: Record "IRS 1099 Form" temporary;
         TempIRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if IRS1099CalcParameters."Period No." = '' then
             exit;
@@ -78,7 +78,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
     local procedure GetAppliedVendorEntriesFromtPmtEntry(var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var TempIRS1099Form: Record "IRS 1099 Form" temporary; var TempInteger: Record "Integer" temporary; PmtVendLedgEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20])
     var
         PmtDtldVendLedgEntry, InvDtldVendLedgEntry : Record "Detailed Vendor Ledg. Entry";
-        PaymentDiscountEntries: List of [Integer];
+        PaymentDiscountEntries: List of [BigInteger];
     begin
         if (VendorNo <> '') and (PmtVendLedgEntry."Vendor No." <> VendorNo) then
             exit;
@@ -125,7 +125,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         DtldVendLedgEntry.FindSet();
     end;
 
-    local procedure UpdateTempVendLedgEntryBuffer(var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var TempIRS1099Form: Record "IRS 1099 Form" temporary; var PaymentDiscountEntries: List of [Integer]; InvDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; PmtVendLedgEntry: Record "Vendor Ledger Entry")
+    local procedure UpdateTempVendLedgEntryBuffer(var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var TempIRS1099Form: Record "IRS 1099 Form" temporary; var PaymentDiscountEntries: List of [BigInteger]; InvDtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; PmtVendLedgEntry: Record "Vendor Ledger Entry")
     var
         InvVendLedgEntry: Record "Vendor Ledger Entry";
         ClosingVendLedgEntry: Record "Vendor Ledger Entry";
@@ -174,7 +174,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         end;
     end;
 
-    local procedure TransferVengLedgEntryBufferToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var EntryNo: Integer; PeriodNo: Code[20]; CollectDetails: Boolean)
+    local procedure TransferVengLedgEntryBufferToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; var EntryNo: BigInteger; PeriodNo: Code[20]; CollectDetails: Boolean)
     var
         CalculatedAmount: Decimal;
     begin
@@ -194,7 +194,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         until IRS1099VendEntryBuffer.Next() = 0;
     end;
 
-    local procedure AddAdjustmentsToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; IRS1099CalcParameters: Record "IRS 1099 Calc. Params"): Boolean
+    local procedure AddAdjustmentsToVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: BigInteger; IRS1099CalcParameters: Record "IRS 1099 Calc. Params"): Boolean
     var
         IRS1099VendorFormBoxAdj: Record "IRS 1099 Vendor Form Box Adj.";
     begin
@@ -225,7 +225,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         exit(true);
     end;
 
-    local procedure FinalizeVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; IRS1099CalcParameters: Record "IRS 1099 Calc. Params")
+    local procedure FinalizeVendFormBoxBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: BigInteger; IRS1099CalcParameters: Record "IRS 1099 Calc. Params")
     var
         Supplemental: Codeunit "IRS 1099 Supplemental";
     begin
@@ -253,7 +253,7 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         exit(TempVendFormBoxBuffer.FindFirst());
     end;
 
-    local procedure InsertVendFormBoxBufferFromVendLedgEntry(var VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; PeriodNo: Code[20])
+    local procedure InsertVendFormBoxBufferFromVendLedgEntry(var VendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: BigInteger; IRS1099VendEntryBuffer: Record "IRS 1099 Vend. Entry Buffer"; PeriodNo: Code[20])
     begin
         VendFormBoxBuffer.Init();
         EntryNo += 1;
@@ -268,13 +268,13 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
         VendFormBoxBuffer.Insert();
     end;
 
-    local procedure TryCacheEntryNo(var TempInteger: Record "Integer" temporary; EntryNo: Integer): Boolean
+    local procedure TryCacheEntryNo(var TempInteger: Record "Integer" temporary; EntryNo: BigInteger): Boolean
     begin
         TempInteger.Number := EntryNo;
         exit(TempInteger.Insert());
     end;
 
-    local procedure GetPaymentDiscount(ClosingVendLedgEntryNo: Integer): Decimal
+    local procedure GetPaymentDiscount(ClosingVendLedgEntryNo: BigInteger): Decimal
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -287,9 +287,9 @@ codeunit 10041 "IRS 1099 Form Box Calc. Impl." implements "IRS 1099 Form Box Cal
             exit(DtldVendLedgEntry."Amount (LCY)");
     end;
 
-    local procedure InsertVendEntryIntoBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: Integer; VendLedgEntryNo: Integer; CalculatedAmount: Decimal)
+    local procedure InsertVendEntryIntoBuffer(var TempVendFormBoxBuffer: Record "IRS 1099 Vend. Form Box Buffer" temporary; var EntryNo: BigInteger; VendLedgEntryNo: BigInteger; CalculatedAmount: Decimal)
     var
-        ParentEntryNo: Integer;
+        ParentEntryNo: BigInteger;
     begin
         ParentEntryNo := TempVendFormBoxBuffer."Entry No.";
         EntryNo += 1;

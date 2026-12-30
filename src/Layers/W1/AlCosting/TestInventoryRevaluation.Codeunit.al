@@ -539,7 +539,7 @@ codeunit 103541 "Test - Inventory Revaluation"
     end;
 
     [Scope('OnPrem')]
-    procedure TestAndSetInvtVal(ItemLedgEntryNo: Integer; RevalQty: Decimal; InvtValCalcd: Decimal; InvtValRevald: Decimal)
+    procedure TestAndSetInvtVal(ItemLedgEntryNo: BigInteger; RevalQty: Decimal; InvtValCalcd: Decimal; InvtValRevald: Decimal)
     var
         ItemJnlLine: Record "Item Journal Line";
     begin
@@ -556,7 +556,7 @@ codeunit 103541 "Test - Inventory Revaluation"
     end;
 
     [Scope('OnPrem')]
-    procedure TestItemLedgEntry(EntryNo: Integer; CostAmtAct: Decimal)
+    procedure TestItemLedgEntry(EntryNo: BigInteger; CostAmtAct: Decimal)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

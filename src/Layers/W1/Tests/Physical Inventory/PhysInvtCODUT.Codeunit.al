@@ -135,7 +135,7 @@ codeunit 137461 "Phys. Invt. COD UT"
     var
         ReservationEntry: Record "Reservation Entry";
         CreateReservEntry: Codeunit "Create Reserv. Entry";
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         SignFactor: Option;
     begin
         // [SCENARIO] validate the SignFactor function of Codeunit - 99000830, Create Reserv. Entry.

@@ -426,14 +426,14 @@ report 7000085 "Partial Settl. - Payable"
         RemainingAmt2: Decimal;
         AppliedAmt: Decimal;
         ExistVATEntry: Boolean;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         IsRedrawn: Boolean;
         DimSetID: Integer;
         ExistsNoRealVAT: Boolean;
-        VendLedgEntryNo: Integer;
+        VendLedgEntryNo: BigInteger;
 
-    procedure SetInitValue(Amount: Decimal; CurrCode: Code[10]; EntryNo: Integer)
+    procedure SetInitValue(Amount: Decimal; CurrCode: Code[10]; EntryNo: BigInteger)
     begin
         CurrencyCode := CurrCode;
         RemainingAmt := Amount;
@@ -471,7 +471,7 @@ report 7000085 "Partial Settl. - Payable"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterInvoiceGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var AppliedAmt: Decimal; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer")
+    local procedure OnAfterInvoiceGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var AppliedAmt: Decimal; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer")
     begin
     end;
 

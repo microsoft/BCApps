@@ -361,7 +361,7 @@ report 3010546 "DTA Suggest Vendor Payments"
         LastLineNo: Integer;
         PmtsPerVendor: Integer;
         NoOfVendorsWithCM: Integer;
-        VendorLedgerEntryNo: Integer;
+        VendorLedgerEntryNo: BigInteger;
         VendWithCmTxt: Text[250];
         PmtLineAmount: Decimal;
         CurrencyFactor: Decimal;

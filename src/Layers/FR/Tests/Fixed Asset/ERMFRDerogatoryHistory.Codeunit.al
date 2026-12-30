@@ -29,7 +29,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked FA source without historical candidates cannot be reversed.
@@ -68,7 +68,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Two matching historical FA candidates are ambiguous.
@@ -109,7 +109,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] An unlinked competing FA source prevents historical matching.
@@ -150,7 +150,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A zero-transaction FA candidate cannot disambiguate sources across transactions.
@@ -193,7 +193,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Already reversed FA history is not an available candidate.
@@ -233,7 +233,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A reversal chain must not fall back to unrelated unlinked FA history.
@@ -272,7 +272,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A marked maintenance source without historical candidates cannot be reversed.
@@ -311,7 +311,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Two matching historical maintenance candidates are ambiguous.
@@ -352,7 +352,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] An unlinked competing maintenance source prevents historical matching.
@@ -393,7 +393,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A zero-transaction maintenance candidate cannot disambiguate sources across transactions.
@@ -436,7 +436,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Already reversed maintenance history is not an available candidate.
@@ -476,7 +476,7 @@ codeunit 144048 "ERM FR Derogatory History"
         SourceBefore: Text;
         EntryCount: Integer;
         RegisterCount: Integer;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] A reversal chain must not fall back to unrelated unlinked maintenance history.

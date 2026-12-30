@@ -62,7 +62,7 @@ report 11510 "Swiss QR-Bill Print"
             var
                 TempSwissQRBillBuffer: Record "Swiss QR-Bill Buffer" temporary;
                 RecRef: RecordRef;
-                LedgerEntryNo: Integer;
+                LedgerEntryNo: BigInteger;
             begin
                 if SwissQRBillMgt.AllowedCurrencyCode("Currency Code") then
                     if SwissQRBillMgt.FindCustLedgerEntry(

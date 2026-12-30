@@ -139,7 +139,7 @@ codeunit 134229 "ERM Analysis View"
     procedure CheckUpdateOnPostingForGL()
     var
         AnalysisView: Record "Analysis View";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // [SCENARIO 5] Check Update on Posting for GL
         Initialize();

@@ -418,7 +418,7 @@ codeunit 27000 "Export Accounts"
             until CustLedgerEntry.Next() = 0;
     end;
 
-    local procedure FindAppliedVendorReceipts(var AppliedVendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure FindAppliedVendorReceipts(var AppliedVendorLedgerEntry: Record "Vendor Ledger Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         TempAppliedVendLedgerEntry: Record "Vendor Ledger Entry" temporary;
         VendEntryApplyPostedEntries: Codeunit "VendEntry-Apply Posted Entries";
@@ -450,7 +450,7 @@ codeunit 27000 "Export Accounts"
         AppliedVendorLedgerEntry.MarkedOnly(true);
     end;
 
-    local procedure FindAppliedCustomerReceipts(var AppliedCustLedgerEntry: Record "Cust. Ledger Entry"; EntryNo: Integer; ClosedByEntryNo: Integer)
+    local procedure FindAppliedCustomerReceipts(var AppliedCustLedgerEntry: Record "Cust. Ledger Entry"; EntryNo: BigInteger; ClosedByEntryNo: BigInteger)
     var
         TempAppliedCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
         CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";

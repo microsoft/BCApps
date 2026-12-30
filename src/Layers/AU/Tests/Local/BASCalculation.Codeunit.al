@@ -645,7 +645,7 @@ codeunit 144003 "BAS Calculation"
         BasSetup.Insert(true);
     end;
 
-    local procedure InsertBASCalcSheetEntry(var BASCalcSheetEntry: Record "BAS Calc. Sheet Entry"; BASCalculationSheet: Record "BAS Calculation Sheet"; FieldRef: FieldRef; EntryNo: Integer; EntryAmount: Decimal; EntryType: Option)
+    local procedure InsertBASCalcSheetEntry(var BASCalcSheetEntry: Record "BAS Calc. Sheet Entry"; BASCalculationSheet: Record "BAS Calculation Sheet"; FieldRef: FieldRef; EntryNo: BigInteger; EntryAmount: Decimal; EntryType: Option)
     begin
         BASCalcSheetEntry.Validate("Company Name", CompanyName);
         BASCalcSheetEntry.Validate("BAS Document No.", BASCalculationSheet.A1);

@@ -1021,7 +1021,7 @@ table 8057 "Subscription Header"
             Editable = false;
             ToolTip = 'Specifies the sales order used to create the subscription.';
         }
-        field(8022; "Item Ledger Entry No."; Integer)
+        field(8022; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";

@@ -356,7 +356,8 @@ table 5900 "Service Header"
         {
             Caption = 'Bill-to City';
             ToolTip = 'Specifies the city of the address.';
-            TableRelation = if ("Bill-to Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Bill-to Country/Region Code" = const('')) "Post Code".City
             else
             if ("Bill-to Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Bill-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -508,7 +509,8 @@ table 5900 "Service Header"
         {
             Caption = 'Ship-to City';
             ToolTip = 'Specifies the city of the address that the items are shipped to.';
-            TableRelation = if ("Ship-to Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Ship-to Country/Region Code" = const('')) "Post Code".City
             else
             if ("Ship-to Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Ship-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -1025,7 +1027,8 @@ table 5900 "Service Header"
         field(55; "Bal. Account No."; Code[20])
         {
             Caption = 'Bal. Account No.';
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const("Bank Account")) "Bank Account";
 
@@ -1187,7 +1190,8 @@ table 5900 "Service Header"
         {
             Caption = 'City';
             ToolTip = 'Specifies the city of the address.';
-            TableRelation = if ("Country/Region Code" = const('')) "Post Code".City
+            TableRelation =
+            if ("Country/Region Code" = const('')) "Post Code".City
             else
             if ("Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Country/Region Code"));
             ValidateTableRelation = false;
@@ -1217,7 +1221,8 @@ table 5900 "Service Header"
         {
             Caption = 'Bill-to Post Code';
             ToolTip = 'Specifies the postal code of the customer''s billing address.';
-            TableRelation = if ("Bill-to Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Bill-to Country/Region Code" = const('')) "Post Code"
             else
             if ("Bill-to Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Bill-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -1262,7 +1267,8 @@ table 5900 "Service Header"
         {
             Caption = 'Post Code';
             ToolTip = 'Specifies the postal code.';
-            TableRelation = if ("Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Country/Region Code" = const('')) "Post Code"
             else
             if ("Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Country/Region Code"));
             ValidateTableRelation = false;
@@ -1315,7 +1321,8 @@ table 5900 "Service Header"
         {
             Caption = 'Ship-to Post Code';
             ToolTip = 'Specifies the postal code of the address that the items are shipped to.';
-            TableRelation = if ("Ship-to Country/Region Code" = const('')) "Post Code"
+            TableRelation =
+            if ("Ship-to Country/Region Code" = const('')) "Post Code"
             else
             if ("Ship-to Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Ship-to Country/Region Code"));
             ValidateTableRelation = false;
@@ -4514,7 +4521,7 @@ table 5900 "Service Header"
         ReservEntry.DeleteAll();
     end;
 
-    local procedure CopyReservEntryFromTemp(OldServLine: Record "Service Line"; NewSourceRefNo: Integer)
+    local procedure CopyReservEntryFromTemp(OldServLine: Record "Service Line"; NewSourceRefNo: BigInteger)
     begin
         TempReservEntry.Reset();
         TempReservEntry.SetSourceFilter(
@@ -5523,8 +5530,8 @@ table 5900 "Service Header"
     var
         ServiceLedgerEntry: Record "Service Ledger Entry";
         ServContractMgt: Codeunit ServContractManagement;
-        OriginalServiceLedgerEntryNos: List of [Integer];
-        ReversedServiceLedgerEntryNos: Dictionary of [Integer, Boolean];
+        OriginalServiceLedgerEntryNos: List of [BigInteger];
+        ReversedServiceLedgerEntryNos: Dictionary of [BigInteger, Boolean];
         OriginalServiceLedgerEntryNo: BigInteger;
         InvoicedServiceLedgerEntryExists: Boolean;
     begin

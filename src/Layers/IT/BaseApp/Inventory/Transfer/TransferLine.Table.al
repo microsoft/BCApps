@@ -772,7 +772,7 @@ table 5741 "Transfer Line"
                 DateConflictCheck();
             end;
         }
-        field(43; "Appl.-to Item Entry"; Integer)
+        field(43; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -1904,7 +1904,7 @@ table 5741 "Transfer Line"
 
         GetTransferHeaderNoVerification();
 
-         if TransHeader."Direct Transfer" and (TransHeader."Direct Transfer Posting" = TransHeader."Direct Transfer Posting"::"Direct Transfer") then begin
+        if TransHeader."Direct Transfer" and (TransHeader."Direct Transfer Posting" = TransHeader."Direct Transfer Posting"::"Direct Transfer") then begin
             TestField("Qty. to Ship", Quantity);
             TestField("Qty. to Ship (Base)", "Quantity (Base)");
         end;

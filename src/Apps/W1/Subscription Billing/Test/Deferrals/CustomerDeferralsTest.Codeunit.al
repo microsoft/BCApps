@@ -60,9 +60,9 @@ codeunit 139912 "Customer Deferrals Test"
         LastMonthDefBaseAmount: Decimal;
         MonthlyDefBaseAmount: Decimal;
         CustomerDeferralsCount: Integer;
+        PrevGLEntry: BigInteger;
         NegativeQtyContractLineNo: Integer;
         PositiveQtyContractLineNo: Integer;
-        PrevGLEntry: Integer;
         TotalNumberOfMonths: Integer;
         IsInitialized: Boolean;
         ConfirmQuestionLbl: Label 'If you change the Quantity, the amount for open subscription lines will be recalculated.\\Do you want to continue?';
@@ -1779,7 +1779,7 @@ codeunit 139912 "Customer Deferrals Test"
         CustomerContractDeferral.TestField("Document Posting Date", SalesHeader."Posting Date");
     end;
 
-    local procedure TestGLEntryFields(EntryNo: Integer; UpdatedCustomerContractDeferral: Record "Cust. Sub. Contract Deferral")
+    local procedure TestGLEntryFields(EntryNo: BigInteger; UpdatedCustomerContractDeferral: Record "Cust. Sub. Contract Deferral")
     var
         GLEntry: Record "G/L Entry";
     begin

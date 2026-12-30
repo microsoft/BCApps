@@ -673,7 +673,7 @@ table 26550 "Statutory Report"
     procedure FillSectionCellNameBuffer(var SectionCellNameBuffer: Record "Statutory Report Buffer")
     var
         StatutoryReportTable: Record "Statutory Report Table";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         StatutoryReportTable.SetRange("Report Code", Code);
         if StatutoryReportTable.FindSet() then
@@ -828,7 +828,7 @@ table 26550 "Statutory Report"
     end;
 
     [Scope('OnPrem')]
-    procedure ParseNode(Node: DotNet XmlNode; ParentEntryNo: Integer; IndentNo: Integer; Choice: Boolean)
+    procedure ParseNode(Node: DotNet XmlNode; ParentEntryNo: BigInteger; IndentNo: Integer; Choice: Boolean)
     var
         NodeList: DotNet XmlNodeList;
         ChildNode: DotNet XmlNode;
@@ -836,7 +836,7 @@ table 26550 "Statutory Report"
         TypeName: Text[100];
         RefName: Text[100];
         i: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ChoiceNode: Boolean;
         ElementType: Option Complex,Simple;
     begin
@@ -887,7 +887,7 @@ table 26550 "Statutory Report"
     end;
 
     [Scope('OnPrem')]
-    procedure ParseType(TypeName: Text[100]; ParentEntryNo: Integer; IndentNo: Integer; Choice: Boolean)
+    procedure ParseType(TypeName: Text[100]; ParentEntryNo: BigInteger; IndentNo: Integer; Choice: Boolean)
     var
         NodeList: DotNet XmlNodeList;
         ChildNode: DotNet XmlNode;
@@ -916,7 +916,7 @@ table 26550 "Statutory Report"
     end;
 
     [Scope('OnPrem')]
-    procedure ParseRef(RefName: Text[100]; ParentEntryNo: Integer; IndentNo: Integer)
+    procedure ParseRef(RefName: Text[100]; ParentEntryNo: BigInteger; IndentNo: Integer)
     var
         NodeList: DotNet XmlNodeList;
         ChildNode: DotNet XmlNode;
@@ -934,7 +934,7 @@ table 26550 "Statutory Report"
     end;
 
     [Scope('OnPrem')]
-    procedure AddSchemaLine(Node: DotNet XmlNode; ParentEntryNo: Integer; ElementName: Text[150]; ElementType: Option Complex,Simple,Attribute; IndentNo: Integer; Choice: Boolean): Integer
+    procedure AddSchemaLine(Node: DotNet XmlNode; ParentEntryNo: BigInteger; ElementName: Text[150]; ElementType: Option Complex,Simple,Attribute; IndentNo: Integer; Choice: Boolean): Integer
     var
         XMLElementLine: Record "XML Element Line";
         ParentXMLElementLine: Record "XML Element Line";

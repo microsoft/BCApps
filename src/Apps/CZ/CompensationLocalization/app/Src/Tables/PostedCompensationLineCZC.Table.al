@@ -44,14 +44,16 @@ table 31275 "Posted Compensation Line CZC"
         field(20; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer."No." else
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer."No." else
             if ("Source Type" = const(Vendor)) Vendor."No.";
             DataClassification = CustomerContent;
         }
         field(22; "Posting Group"; Code[20])
         {
             Caption = 'Posting Group';
-            TableRelation = if ("Source Type" = const(Customer)) "Customer Posting Group" else
+            TableRelation =
+            if ("Source Type" = const(Customer)) "Customer Posting Group" else
             if ("Source Type" = const(Vendor)) "Vendor Posting Group";
             DataClassification = CustomerContent;
         }
@@ -69,10 +71,11 @@ table 31275 "Posted Compensation Line CZC"
             TableRelation = "Dimension Value".Code where("Global Dimension No." = const(2));
             DataClassification = CustomerContent;
         }
-        field(25; "Source Entry No."; Integer)
+        field(25; "Source Entry No."; BigInteger)
         {
             Caption = 'Source Entry No.';
-            TableRelation = if ("Source Type" = const(Customer)) "Cust. Ledger Entry"."Entry No." else
+            TableRelation =
+            if ("Source Type" = const(Customer)) "Cust. Ledger Entry"."Entry No." else
             if ("Source Type" = const(Vendor)) "Vendor Ledger Entry"."Entry No.";
             DataClassification = CustomerContent;
         }

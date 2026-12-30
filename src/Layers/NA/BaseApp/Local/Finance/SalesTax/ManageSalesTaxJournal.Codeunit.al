@@ -19,7 +19,7 @@ codeunit 10102 "Manage Sales Tax Journal"
     var
         VATEntry: Record "VAT Entry";
         GLEntry: Record "G/L Entry";
-        NextVATEntryNo: Integer;
+        NextVATEntryNo: BigInteger;
         NextTransactionNo: Integer;
         TotalAmount: Decimal;
         Text001: Label 'Amount must not be 0 in Gen. Journal Line Template Name=''%1'',Journal Batch Name=''%2'',Line No.=''%3''. ';

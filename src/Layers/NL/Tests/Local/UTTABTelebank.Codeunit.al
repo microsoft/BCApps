@@ -837,7 +837,7 @@ codeunit 144055 "UT TAB Telebank"
         exit(CustomerBankAccount.Code);
     end;
 
-    local procedure CreateDetailLine(PaymentHistoryLine: Record "Payment History Line"; EntryNo: Integer)
+    local procedure CreateDetailLine(PaymentHistoryLine: Record "Payment History Line"; EntryNo: BigInteger)
     var
         DetailLine: Record "Detail Line";
     begin

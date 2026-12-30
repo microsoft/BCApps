@@ -288,7 +288,7 @@ codeunit 143018 "Library - VAT Ledger"
         MockValueEntry(DummyValueEntry."Source Type"::Customer, CustomerNo, DocumentNo, ItemNo, MockItemLedgerEntryNo(''));
     end;
 
-    local procedure MockValueEntry(SourceType: Enum "Analysis Source Type"; SourceNo: Code[20]; DocumentNo: Code[20]; ItemNo: Code[20]; ItemLedgerEntryNo: Integer)
+    local procedure MockValueEntry(SourceType: Enum "Analysis Source Type"; SourceNo: Code[20]; DocumentNo: Code[20]; ItemNo: Code[20]; ItemLedgerEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin

@@ -16,7 +16,7 @@ codeunit 10327 "Exp. Pre-Mapping Det EFT US"
     end;
 
     [Scope('OnPrem')]
-    procedure PrepareEFTDetails(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; DataExchangeEntryNo: Integer; LineNo: Integer; var DetailArray: array[100] of Integer; var ExportEFTACH: Codeunit "Export EFT (ACH)"; var ExportEFTIAT: Codeunit "Export EFT (IAT)"; DataExchLineDefCode: Code[20]; var EFTValues: Codeunit "EFT Values")
+    procedure PrepareEFTDetails(var TempEFTExportWorkset: Record "EFT Export Workset" temporary; DataExchangeEntryNo: BigInteger; LineNo: Integer; var DetailArray: array[100] of Integer; var ExportEFTACH: Codeunit "Export EFT (ACH)"; var ExportEFTIAT: Codeunit "Export EFT (IAT)"; DataExchLineDefCode: Code[20]; var EFTValues: Codeunit "EFT Values")
     var
         BankAccount: Record "Bank Account";
         GenerateEFT: Codeunit "Generate EFT";
@@ -43,7 +43,7 @@ codeunit 10327 "Exp. Pre-Mapping Det EFT US"
         DataExchangeEntryNo := DataExchangeEntryNo + 1;
     end;
 
-    local procedure PrepareEFTDetail(DataExchangeEntryNo: Integer; BankAccountFromExport: Code[20]; DataExchLineDefCode: Code[20])
+    local procedure PrepareEFTDetail(DataExchangeEntryNo: BigInteger; BankAccountFromExport: Code[20]; DataExchLineDefCode: Code[20])
     var
         BankAccount: Record "Bank Account";
         ACHUSDetail: Record "ACH US Detail";

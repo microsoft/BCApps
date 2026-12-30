@@ -9,7 +9,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.NoSeries;
 using System.TestLibraries.Utilities;
-
+ 
 codeunit 139777 "Bank Rec. With AI Tests"
 {
     Subtype = Test;
@@ -89,9 +89,9 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         BankRecLedgerEntriesTxt: Text;
-        CandidateLedgerEntryNos: List of [Integer];
+        CandidateLedgerEntryNos: List of [BigInteger];
     begin
         Initialize();
 
@@ -140,7 +140,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
     begin
         Initialize();
@@ -661,7 +661,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -705,7 +705,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -776,7 +776,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         LineNos: List of [Integer];
         NumberOfMatches: Integer;
         CompletionAnswerTxt: Text;
@@ -1032,7 +1032,7 @@ codeunit 139777 "Bank Rec. With AI Tests"
         exit(BankAccReconciliationLine."Statement Line No.");
     end;
 
-    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): Integer
+    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): BigInteger
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin

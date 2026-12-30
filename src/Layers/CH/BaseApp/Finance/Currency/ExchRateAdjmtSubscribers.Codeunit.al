@@ -43,8 +43,8 @@ codeunit 597 "Exch. Rate Adjmt. Subscribers"
         Text92000Txt: Label 'VAT exch. adjustment Doc. ';
         VATExchRateProgressBarTxt: Label 'Adjust VAT rate...\\';
         VATEntriesProgressBarTxt: Label 'Adjusted entries  @1@@@@@@@@@@@@@';
-        CorrRevChargeEntryNo: Integer;
-        FirstVATEntryNo: Integer;
+        CorrRevChargeEntryNo: BigInteger;
+        FirstVATEntryNo: BigInteger;
         GLSetupRead: Boolean;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Exch. Rate Adjmt. Process", 'OnAfterAdjustCustomerLedgerEntryOnAfterCalcAdjmtAmount', '', false, false)]

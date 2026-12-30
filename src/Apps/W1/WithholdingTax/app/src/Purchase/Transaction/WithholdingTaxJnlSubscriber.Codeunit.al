@@ -446,7 +446,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
                             SourceCodeSetup."General Journal"]);
     end;
 
-    procedure PostVendWithholdingTax(GenJnlLine: Record "Gen. Journal Line"; VendLedgEntry: Record "Vendor Ledger Entry"; WithholdingAmount: Decimal; WithholdingAmountLCY: Decimal; NextTransactionNo: Integer; var NextWHTEntryNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
+    procedure PostVendWithholdingTax(GenJnlLine: Record "Gen. Journal Line"; VendLedgEntry: Record "Vendor Ledger Entry"; WithholdingAmount: Decimal; WithholdingAmountLCY: Decimal; NextTransactionNo: BigInteger; var NextWHTEntryNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
     var
         GenJournalTemplate: Record "Gen. Journal Template";
         GenJnlLine1, GenJnlLine2 : Record "Gen. Journal Line";
@@ -637,7 +637,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
         end;
     end;
 
-    procedure UpdateWithholdingEntryTransaction(DocNo: Code[20]; NextTransactionNo: Integer)
+    procedure UpdateWithholdingEntryTransaction(DocNo: Code[20]; NextTransactionNo: BigInteger)
     var
         WithholdingTaxEntry: Record "Withholding Tax Entry";
         WithholdingPostingSetup: Record "Withholding Tax Posting Setup";
@@ -905,7 +905,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnBeforeCopyFromCVLedgEntryBuffer, '', false, false)]
-    local procedure OnBeforeCopyFromCVLedgEntryBuffer(var GenJnlLine: Record "Gen. Journal Line"; OldVendLedgEntry: Record "Vendor Ledger Entry"; TempOldVendLedgEntry: Record "Vendor Ledger Entry" temporary; AppliedAmount: Decimal; var RemainingTaxAmount: Decimal; NextTransactionNo: Integer; var NextTaxEntryNo: Integer)
+    local procedure OnBeforeCopyFromCVLedgEntryBuffer(var GenJnlLine: Record "Gen. Journal Line"; OldVendLedgEntry: Record "Vendor Ledger Entry"; TempOldVendLedgEntry: Record "Vendor Ledger Entry" temporary; AppliedAmount: Decimal; var RemainingTaxAmount: Decimal; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer)
     var
         WithholdingTaxMgmt: Codeunit "Withholding Tax Mgmt.";
     begin
@@ -933,7 +933,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnAfterOldVendLedgEntryModify, '', false, false)]
-    local procedure OnAfterOldVendLedgEntryModify(GenJournalLine: Record "Gen. Journal Line"; AppliedAmount: Decimal; var NextTaxEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
+    local procedure OnAfterOldVendLedgEntryModify(GenJournalLine: Record "Gen. Journal Line"; AppliedAmount: Decimal; var NextTaxEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: BigInteger; sender: Codeunit "Gen. Jnl.-Post Line")
     var
         WithholdingTaxMgmt: Codeunit "Withholding Tax Mgmt.";
     begin
@@ -1040,7 +1040,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
             until WithholdingTaxEntry.Next() = 0;
     end;
 
-    local procedure ApplyVendLedgEntryOnBeforeOldVendLedgEntryModify(GenJnlLine: Record "Gen. Journal Line"; OldVendLedgEntry: Record "Vendor Ledger Entry"; TempOldVendLedgEntry: Record "Vendor Ledger Entry" temporary; AppliedAmount: Decimal; var RemAmtWHT: Decimal; NextTransactionNo: Integer; var NextWHTEntryNo: Integer)
+    local procedure ApplyVendLedgEntryOnBeforeOldVendLedgEntryModify(GenJnlLine: Record "Gen. Journal Line"; OldVendLedgEntry: Record "Vendor Ledger Entry"; TempOldVendLedgEntry: Record "Vendor Ledger Entry" temporary; AppliedAmount: Decimal; var RemAmtWHT: Decimal; NextTransactionNo: BigInteger; var NextWHTEntryNo: Integer)
     var
         GLSetup: Record "General Ledger Setup";
         GenJnlLine1: Record "Gen. Journal Line";
@@ -1072,7 +1072,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
         IsHandled := true;
     end;
 
-    local procedure ApplyWHT(GenJnlLine: Record "Gen. Journal Line"; AppliedAmount: Decimal; var NextWHTEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
+    local procedure ApplyWHT(GenJnlLine: Record "Gen. Journal Line"; AppliedAmount: Decimal; var NextWHTEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: BigInteger; sender: Codeunit "Gen. Jnl.-Post Line")
     var
         GenJnlLine1: Record "Gen. Journal Line";
         SourceCodeSetup: Record "Source Code Setup";
@@ -1128,7 +1128,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
                 end;
     end;
 
-    procedure InsertWHTPostingBufferPosted(var WithholdingTaxEntryGL: Record "Withholding Tax Entry"; var GenJnlLine: Record "Gen. Journal Line"; Apply: Boolean; Source: Option Sales,Purchase; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
+    procedure InsertWHTPostingBufferPosted(var WithholdingTaxEntryGL: Record "Withholding Tax Entry"; var GenJnlLine: Record "Gen. Journal Line"; Apply: Boolean; Source: Option Sales,Purchase; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: BigInteger; sender: Codeunit "Gen. Jnl.-Post Line")
     var
         BankAcc: Record "Bank Account";
         BankAccLedgEntry: Record "Bank Account Ledger Entry";
@@ -1442,7 +1442,7 @@ codeunit 6786 "Withholding Tax Jnl Subscriber"
         UnapplyWHTEntry(GenJournalLineToPost, DetailedVendorLedgEntry."Vendor No.", DetailedVendorLedgEntry."Transaction No.", VoidCheck, NextTaxEntryNo, NextEntryNo, NextCheckEntryNo, NextTransactionNo, sender);
     end;
 
-    procedure UnapplyWHTEntry(GenJnlLine: Record "Gen. Journal Line"; CVNo: Code[20]; TransactionNo: Integer; VoidCheck: Boolean; var NextWHTEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: Integer; sender: Codeunit "Gen. Jnl.-Post Line")
+    procedure UnapplyWHTEntry(GenJnlLine: Record "Gen. Journal Line"; CVNo: Code[20]; TransactionNo: Integer; VoidCheck: Boolean; var NextWHTEntryNo: Integer; var NextEntryNo: Integer; var NextCheckEntryNo: Integer; NextTransactionNo: BigInteger; sender: Codeunit "Gen. Jnl.-Post Line")
     var
         InvoicedWithholdingTaxEntry: Record "Withholding Tax Entry";
         WithholdingTaxEntry: Record "Withholding Tax Entry";

@@ -4743,7 +4743,7 @@
         GLEntry.FindFirst();
     end;
 
-    local procedure GetTransNoFromUnappliedCustDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransNoFromUnappliedCustDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -4754,7 +4754,7 @@
         exit(DtldCustLedgEntry."Transaction No.");
     end;
 
-    local procedure GetTransNoFromUnappliedVendDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransNoFromUnappliedVendDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -5114,7 +5114,7 @@
         MockDetailedCustLedgEntry(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDetailedCustLedgEntry(CustLedgEntryNo: Integer)
+    local procedure MockDetailedCustLedgEntry(CustLedgEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -5161,7 +5161,7 @@
         MockDetailedVendLedgEntry(VendLedgerEntry."Entry No.");
     end;
 
-    local procedure MockDetailedVendLedgEntry(VendLedgEntryNo: Integer)
+    local procedure MockDetailedVendLedgEntry(VendLedgEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

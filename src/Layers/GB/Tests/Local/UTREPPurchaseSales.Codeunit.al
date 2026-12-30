@@ -480,7 +480,7 @@ codeunit 144052 "UT REP Purchase & Sales"
         LibraryVariableStorage.Enqueue(PrintCustLedgerDetails);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; TransactionNo: Integer): Integer
     var
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -759,7 +759,7 @@ codeunit 144052 "UT REP Purchase & Sales"
     end;
 
 
-    local procedure SelectReminderLine(var ReminderLine: Record "Reminder Line"; EntryNo: Integer)
+    local procedure SelectReminderLine(var ReminderLine: Record "Reminder Line"; EntryNo: BigInteger)
     begin
         ReminderLine.SetRange(Type, ReminderLine.Type::"Customer Ledger Entry");
         ReminderLine.SetRange("Document Type", ReminderLine."Document Type"::Invoice);

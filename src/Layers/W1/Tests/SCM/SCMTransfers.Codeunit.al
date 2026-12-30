@@ -3860,7 +3860,7 @@
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         ItemLedgerEntry: Record "Item Ledger Entry";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         LocationFromCode, LocationTOCode : Code[10];
         OldCost, NewCost : Decimal;
     begin
@@ -3930,7 +3930,7 @@
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         PurchRcptLine: Record "Purch. Rcpt. Line";
-        ItemLedgerEntryNo: Integer;
+        ItemLedgerEntryNo: BigInteger;
         PurchaseReceiptNo: Code[20];
         TransferOrder: TestPage "Transfer Order";
     begin
@@ -4787,7 +4787,7 @@
         UpdateLocation(LocationCode[5], true, HandlingTime2, HandlingTime2);
     end;
 
-    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: Integer; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal)
+    local procedure CreateAndPostRevaluationJournal(ItemNo: Code[20]; AppliesToEntry: BigInteger; InventoryValueRevalued: Decimal; UnitCostRevalued: Decimal)
     var
         ItemJournalTemplate: Record "Item Journal Template";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -5620,7 +5620,7 @@
         ItemLedgerEntry.FindFirst();
     end;
 
-    local procedure FindLastILENo(ItemNo: Code[20]): Integer
+    local procedure FindLastILENo(ItemNo: Code[20]): BigInteger
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -5678,7 +5678,7 @@
         Assert.AreEqual(ReceiptDateOnHeader, ReceiptDateOnLine, TransferOrderSubpageNotUpdatedErr);
     end;
 
-    local procedure VerifyItemApplicationEntry(ItemNo: Code[20]; AppliedToEntryNo: Integer)
+    local procedure VerifyItemApplicationEntry(ItemNo: Code[20]; AppliedToEntryNo: BigInteger)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

@@ -102,7 +102,7 @@ table 1692 "Posted Bank Deposit Line"
         {
             Caption = 'Posting Date';
         }
-        field(15; "Bank Account Ledger Entry No."; Integer)
+        field(15; "Bank Account Ledger Entry No."; BigInteger)
         {
             Caption = 'Bank Account Ledger Entry No.';
             TableRelation = "Bank Account Ledger Entry";

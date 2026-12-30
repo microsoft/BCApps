@@ -11,6 +11,7 @@ codeunit 101899 "Create Demo Data from Config"
 
     var
         ErrorMsgMgt: codeunit "Error Message Management";
+        LedgerEntrySeed: Codeunit "Ledger Entry Seed";
         LogFileNameTxt: label 'CreateDemoData.log', Locked = true;
 
     local procedure CreateDemoData()
@@ -18,8 +19,10 @@ codeunit 101899 "Create Demo Data from Config"
         DemoDataSetup: Record "Demo Data Setup";
     begin
         SetupDemonstrationData(DemoDataSetup);
+        LedgerEntrySeed.SeedEntryTables();
         CODEUNIT.Run(CODEUNIT::"Create Demonstration Data");
         CleanUp();
+        LedgerEntrySeed.UnSeedEntryTables();
     end;
 
     local procedure CreateDemoDataLogToFile(LogFileName: Text) Success: Boolean;

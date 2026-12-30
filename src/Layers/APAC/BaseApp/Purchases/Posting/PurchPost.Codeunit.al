@@ -4899,7 +4899,7 @@ codeunit 90 "Purch.-Post"
                 Location.Get(LocationCode);
     end;
 
-    local procedure InsertRcptEntryRelation(var PurchRcptLine: Record "Purch. Rcpt. Line") Result: Integer
+    local procedure InsertRcptEntryRelation(var PurchRcptLine: Record "Purch. Rcpt. Line") Result: BigInteger
     var
         ItemEntryRelation: Record "Item Entry Relation";
         IsHandled: Boolean;
@@ -4923,10 +4923,10 @@ codeunit 90 "Purch.-Post"
         exit(ItemLedgShptEntryNo);
     end;
 
-    local procedure InsertReturnEntryRelation(var ReturnShptLine: Record "Return Shipment Line"): Integer
+    local procedure InsertReturnEntryRelation(var ReturnShptLine: Record "Return Shipment Line"): BigInteger
     var
         ItemEntryRelation: Record "Item Entry Relation";
-        Result: Integer;
+        Result: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -11632,7 +11632,7 @@ codeunit 90 "Purch.-Post"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeInsertReturnEntryRelation(var ReturnShptLine: Record "Return Shipment Line"; var Result: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeInsertReturnEntryRelation(var ReturnShptLine: Record "Return Shipment Line"; var Result: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

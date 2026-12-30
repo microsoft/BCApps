@@ -295,12 +295,12 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
-        EntryNo: Integer;
-        BankAccLedgerEntryNos: List of [Integer];
+        EntryNo: BigInteger;
+        BankAccLedgerEntryNos: List of [BigInteger];
         BankAccReconStmtLineNos: List of [Integer];
-        UnappliedBankAccLedgerEntries: List of [Integer];
-        UnappliedCheckLedgerEntryNos: List of [Integer];
-        CheckLedgerEntryNos: List of [Integer];
+        UnappliedBankAccLedgerEntries: List of [BigInteger];
+        UnappliedCheckLedgerEntryNos: List of [BigInteger];
+        CheckLedgerEntryNos: List of [BigInteger];
     begin
         // [FEATURE] [Check]
         // [SCENARIO 342941] Run RemoveMatch function of "Match Bank Rec. Lines" codeunit on Bank Account Reconciliation Lines and applied Bank Acc. Ledger Entries.
@@ -347,10 +347,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
-        BankAccLedgerEntryNos: List of [Integer];
+        BankAccLedgerEntryNos: List of [BigInteger];
         BankAccReconStmtLineNos: List of [Integer];
-        UnappliedCheckLedgerEntryNos: List of [Integer];
-        CheckLedgerEntryNos: List of [Integer];
+        UnappliedCheckLedgerEntryNos: List of [BigInteger];
+        CheckLedgerEntryNos: List of [BigInteger];
     begin
         // [FEATURE] [Check]
         // [SCENARIO 342941] Run RemoveMatch function of "Match Bank Rec. Lines" codeunit on Bank Account Reconciliation Lines.
@@ -398,10 +398,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccLedgerEntry: Record "Bank Account Ledger Entry";
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
-        EntryNo: Integer;
-        BankAccLedgerEntryNos: List of [Integer];
+        EntryNo: BigInteger;
+        BankAccLedgerEntryNos: List of [BigInteger];
         BankAccReconStmtLineNos: List of [Integer];
-        CheckLedgerEntryNos: List of [Integer];
+        CheckLedgerEntryNos: List of [BigInteger];
     begin
         // [FEATURE] [Check]
         // [SCENARIO 342941] Run RemoveMatch function of "Match Bank Rec. Lines" codeunit on Bank Account Ledger Entries.
@@ -443,12 +443,12 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
         StatementLineNo: Integer;
-        EntryNo: Integer;
-        BankAccLedgerEntryNos: List of [Integer];
-        UnappliedBankAccLedgerEntry: List of [Integer];
+        EntryNo: BigInteger;
+        BankAccLedgerEntryNos: List of [BigInteger];
+        UnappliedBankAccLedgerEntry: List of [BigInteger];
         BankAccReconStmtLineNos: List of [Integer];
-        CheckLedgerEntryNos: List of [Integer];
-        UnappliedCheckLedgerEntryNos: List of [Integer];
+        CheckLedgerEntryNos: List of [BigInteger];
+        UnappliedCheckLedgerEntryNos: List of [BigInteger];
     begin
         // [FEATURE] [Check]
         // [SCENARIO 342941] Run RemoveMatch function of "Match Bank Rec. Lines" codeunit on Bank Account Reconciliation Lines and Bank Account Ledger Entries.
@@ -501,10 +501,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccLedgerEntry: Record "Bank Account Ledger Entry";
         MatchBankRecLines: Codeunit "Match Bank Rec. Lines";
         BankAccountNo: Code[20];
-        EntryNo: Integer;
-        BankAccLedgerEntryNos: List of [Integer];
+        EntryNo: BigInteger;
+        BankAccLedgerEntryNos: List of [BigInteger];
         BankAccReconStmtLineNos: List of [Integer];
-        CheckLedgerEntryNos: List of [Integer];
+        CheckLedgerEntryNos: List of [BigInteger];
     begin
         // [FEATURE] [Check]
         // [SCENARIO 342941] Run RemoveMatch function of "Match Bank Rec. Lines" codeunit on Bank Account Reconciliation Lines with Statement Type "Payment Application".
@@ -832,11 +832,11 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"Match Bank Rec. Scenarios");
     end;
 
-    local procedure ApplyCheckEntriesToBankAccReconLine(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [Integer])
+    local procedure ApplyCheckEntriesToBankAccReconLine(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [BigInteger])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
         CheckEntrySetReconNo: Codeunit "Check Entry Set Recon.-No.";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         foreach EntryNo in CheckLedgerEntryNos do begin
             CheckLedgerEntry.Get(EntryNo);
@@ -918,7 +918,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         exit(GenJournalLine."Document No.");
     end;
 
-    local procedure CreateBankAccLedgerEntriesWithCheckLedgerEntries(var BankAccLedgerEntryNos: List of [Integer]; var CheckLedgerEntryNos: List of [Integer]; BankAccountNo: Code[20]; EntryCount: Integer)
+    local procedure CreateBankAccLedgerEntriesWithCheckLedgerEntries(var BankAccLedgerEntryNos: List of [BigInteger]; var CheckLedgerEntryNos: List of [BigInteger]; BankAccountNo: Code[20]; EntryCount: Integer)
     var
         GenJournalTemplate: Record "Gen. Journal Template";
         GenJournalBatch: Record "Gen. Journal Batch";
@@ -975,7 +975,7 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccountLedgerEntry.FindFirst();
     end;
 
-    local procedure FindCheckLedgerEntry(var CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountNo: Code[20]; BankAccLedgerEntryNo: Integer)
+    local procedure FindCheckLedgerEntry(var CheckLedgerEntry: Record "Check Ledger Entry"; BankAccountNo: Code[20]; BankAccLedgerEntryNo: BigInteger)
     begin
         CheckLedgerEntry.SetRange("Bank Account No.", BankAccountNo);
         CheckLedgerEntry.SetRange("Bank Account Ledger Entry No.", BankAccLedgerEntryNo);
@@ -1128,10 +1128,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         Assert.RecordIsNotEmpty(DummyGLEntry);
     end;
 
-    local procedure VerifyEntriesUnapplied(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [Integer])
+    local procedure VerifyEntriesUnapplied(var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [BigInteger])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         BankAccReconciliationLine.FindSet();
         repeat
@@ -1148,10 +1148,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         end;
     end;
 
-    local procedure VerifyEntryApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [Integer])
+    local procedure VerifyEntryApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; CheckLedgerEntryNos: List of [BigInteger])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         AppliedEntries: Integer;
         AppliedAmount: Decimal;
     begin
@@ -1173,10 +1173,10 @@ codeunit 134253 "Match Bank Rec. Scenarios"
         BankAccReconciliationLine.TestField("Check No.", '');
     end;
 
-    local procedure VerifyEntryPartiallyApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; AppliedCheckLedgerEntryNos: List of [Integer]; UnppliedCheckLedgerEntryNos: List of [Integer])
+    local procedure VerifyEntryPartiallyApplied(BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; AppliedCheckLedgerEntryNos: List of [BigInteger]; UnppliedCheckLedgerEntryNos: List of [BigInteger])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         AppliedEntries: Integer;
         AppliedAmount: Decimal;
     begin

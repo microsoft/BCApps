@@ -1113,7 +1113,7 @@ codeunit 134404 "ERM Test SEPA Direct Debit"
         NoSeries: Record "No. Series";
         GLEntry: Record "G/L Entry";
         PostDirectDebitCollection: Report "Post Direct Debit Collection";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         i: Integer;
         CustLedgEntryNo: array[10] of Integer;
     begin

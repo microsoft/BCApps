@@ -329,7 +329,7 @@ codeunit 137181 "Costing BW"
     end;
 
     [Normal]
-    local procedure WMSBWExecuteTC(EntryNo: Integer)
+    local procedure WMSBWExecuteTC(EntryNo: BigInteger)
     var
         TestCase: Record "Whse. Test Case";
         TestscriptBW: Codeunit "BW Testscript";

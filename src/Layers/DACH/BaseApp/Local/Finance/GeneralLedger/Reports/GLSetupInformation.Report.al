@@ -1529,7 +1529,7 @@ report 11514 "G/L Setup Information"
         ErrorText: array[1024] of Text[250];
         FldRefValue: Text[30];
         LayoutInt: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ErrorCounter: Integer;
         FirstEntry: Boolean;
         Text1140001: Label 'Warning ! The number series %3 used in table %1 / field %2 allows creating manual document numbers';

@@ -14,7 +14,7 @@ table 6261 "Sust. G/L - Sust. Ledger Rel."
 
     fields
     {
-        field(1; "G/L Entry No."; Integer)
+        field(1; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             TableRelation = "G/L Entry";

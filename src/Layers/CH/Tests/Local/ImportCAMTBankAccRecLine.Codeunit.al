@@ -2594,7 +2594,7 @@ codeunit 144084 "Import CAMT Bank AccRecLine"
         VerifyDefExchField(DataExchDefCode, BankAccReconciliationLine."Data Exch. Entry No.", DataExchFieldCount);
     end;
 
-    local procedure VerifyDefExchField(DataExchDefCode: Code[20]; DataExchEntryNo: Integer; ExpCount: Integer)
+    local procedure VerifyDefExchField(DataExchDefCode: Code[20]; DataExchEntryNo: BigInteger; ExpCount: Integer)
     var
         DataExchField: Record "Data Exch. Field";
     begin

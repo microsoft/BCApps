@@ -13,7 +13,7 @@ using System.Utilities;
 codeunit 18869 "TCS Validation and Settlement"
 {
     [EventSubscriber(ObjectType::Table, database::"Reversal Entry", 'OnBeforeReverseEntries', '', false, false)]
-    local procedure OnBeforeReverseEntries(Number: Integer; RevType: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeReverseEntries(Number: BigInteger; RevType: Integer; var IsHandled: Boolean)
     var
         TCSEntry: Record "TCS Entry";
         ClosedErr: Label 'You cannot reverse %1 No. %2 because the entry is closed.', Comment = '%1= Table Caption, %2= Entry No.';
@@ -35,7 +35,7 @@ codeunit 18869 "TCS Validation and Settlement"
     [EventSubscriber(ObjectType::Table, database::"Reversal Entry", 'OnAfterInsertReversalEntry', '', false, false)]
     local procedure InsertFromTCSEntry(
         var TempRevertTransactionNo: Record Integer;
-        Number: Integer;
+        Number: BigInteger;
         RevType: Option Transaction,Register;
         var NextLineNo: Integer)
     var
@@ -137,7 +137,7 @@ codeunit 18869 "TCS Validation and Settlement"
             until TCSEntry.Next() = 0;
     end;
 
-    local procedure CheckPostingDate(PostingDate: Date; Caption: Text; EntryNo: Integer)
+    local procedure CheckPostingDate(PostingDate: Date; Caption: Text; EntryNo: BigInteger)
     var
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
     begin

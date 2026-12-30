@@ -149,7 +149,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         SourceCodeSetup: Record "Source Code Setup";
         DocumentNo: Code[20];
         SourceCode: Code[10];
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         Window: Dialog;
         LineCount: Integer;
         ReplacePostingDate: Boolean;

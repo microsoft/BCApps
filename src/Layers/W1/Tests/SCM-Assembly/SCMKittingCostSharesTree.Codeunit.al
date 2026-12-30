@@ -463,7 +463,7 @@ codeunit 137110 "SCM Kitting - Cost Shares Tree"
     var
         TempBOMBuffer: Record "BOM Buffer" temporary;
         Item: Record Item;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Filter] [UT]
         // [SCENARIO 274335] Long compound filters on the Item table do not cause run-time error when calculating item's BOM structure
@@ -494,7 +494,7 @@ codeunit 137110 "SCM Kitting - Cost Shares Tree"
         TempBOMBuffer: Record "BOM Buffer" temporary;
         Item: Record Item;
         SKU: Record "Stockkeeping Unit";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Filter] [UT]
         // [SCENARIO 274335] When calculating item's BOM structure and the "Item" table is filtered by location and variant, BOM buffer is initialized from the SKU on the location and variant taken from filters
@@ -575,7 +575,7 @@ codeunit 137110 "SCM Kitting - Cost Shares Tree"
         Item: Record Item;
         ProductionBOMLine: Record "Production BOM Line";
         BOMBuffer: Record "BOM Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Production BOM]
         // [SCENARIO 286910] Scrap Qty is 0 in BOM Buffer when Production BOM Line uses Calculation for Quantity and Scrap % = 0
@@ -602,7 +602,7 @@ codeunit 137110 "SCM Kitting - Cost Shares Tree"
         Item: Record Item;
         ProductionBOMLine: Record "Production BOM Line";
         BOMBuffer: Record "BOM Buffer";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         ExpectedScrapQtyPerParent: Decimal;
     begin
         // [FEATURE] [Production BOM]

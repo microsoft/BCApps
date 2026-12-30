@@ -829,7 +829,7 @@ codeunit 1000 "Job Calculate WIP"
         JobLedgerEntry: Record "Job Ledger Entry";
         JobTask: Record "Job Task";
         NextEntryNo: BigInteger;
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
     begin
         JobWIPGLEntry.LockTable();
         JobWIPEntry.LockTable();

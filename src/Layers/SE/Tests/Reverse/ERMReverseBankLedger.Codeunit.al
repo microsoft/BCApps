@@ -116,7 +116,7 @@
         GenJournalLine: Record "Gen. Journal Line";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         ReversalEntry: Record "Reversal Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // Check Reverse Error After Modify and Run Adjust Exchange Rate Batch Job for Customer.
 
@@ -1208,7 +1208,7 @@
         BankAccountLedgerEntry.Find();
     end;
 
-    local procedure ReverseCustomerLedgerEntry(DocumentNo: Code[20]): Integer
+    local procedure ReverseCustomerLedgerEntry(DocumentNo: Code[20]): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         ReversalEntry: Record "Reversal Entry";

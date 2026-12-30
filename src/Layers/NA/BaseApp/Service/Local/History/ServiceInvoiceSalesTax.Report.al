@@ -692,8 +692,8 @@ report 10474 "Service Invoice-Sales Tax"
         FormatAddress: Codeunit "Format Address";
         ServiceFormatAddress: Codeunit "Service Format Address";
         ServSalesTaxCalc: Codeunit "Serv. Sales Tax Calculate";
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         Text000: Label 'COPY';
         TaxRegNo: Text[30];
         TaxRegLabel: Text;

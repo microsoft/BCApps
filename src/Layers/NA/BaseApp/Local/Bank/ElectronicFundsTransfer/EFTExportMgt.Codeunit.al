@@ -176,7 +176,7 @@ codeunit 10331 "EFT Export Mgt"
         until DataExchFieldMapping.Next() = 0;
     end;
 
-    local procedure PrepopulateColumns(DataExchDef: Record "Data Exch. Def"; DataExchLineDefCode: Code[20]; DataExchEntryNo: Integer; DataExchLineNo: Integer)
+    local procedure PrepopulateColumns(DataExchDef: Record "Data Exch. Def"; DataExchLineDefCode: Code[20]; DataExchEntryNo: BigInteger; DataExchLineNo: Integer)
     var
         DataExchField: Record "Data Exch. Field";
         DataExchLineDef: Record "Data Exch. Line Def";

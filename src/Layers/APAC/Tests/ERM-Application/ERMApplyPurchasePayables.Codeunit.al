@@ -2047,7 +2047,7 @@ codeunit 134001 "ERM Apply Purchase/Payables"
         LibraryERM.SetAppliestoIdVendor(VendorLedgerEntry);
     end;
 
-    local procedure TestRemainingAmountOnVendorLedgerEntry(DocumentType: Enum "Gen. Journal Document Type"; SignForGLEntry: Integer; SignForVendorLedgerEntry: Integer)
+    local procedure TestRemainingAmountOnVendorLedgerEntry(DocumentType: Enum "Gen. Journal Document Type"; SignForGLEntry: BigInteger; SignForVendorLedgerEntry: BigInteger)
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";

@@ -819,7 +819,8 @@ report 20 "Calc. and Post VAT Settlement"
                         trigger OnValidate()
                         begin
                             if (GLSetup."Last Settlement Date" <> 0D) then
-                                if not ((EntrdStartDate - GLSetup."Last Settlement Date") = 1) then Error(Text1130007, GLSetup."Last Settlement Date");
+                                if not ((EntrdStartDate - GLSetup."Last Settlement Date") = 1) then
+                                    Error(Text1130007, GLSetup."Last Settlement Date");
 
                             CalculateEndDate();
                         end;
@@ -1515,7 +1516,7 @@ report 20 "Calc. and Post VAT Settlement"
         VATEntry.SetRange(Closed, false);
     end;
 
-    local procedure GetSettlementVATEntryNo(PostVATSettlement: Boolean; IsPostingAllowed: Boolean): Integer
+    local procedure GetSettlementVATEntryNo(PostVATSettlement: Boolean; IsPostingAllowed: Boolean): BigInteger
     var
         NextAvailableVATEntryNo: BigInteger;
         LastPostedVATEntryNo: BigInteger;
@@ -1552,7 +1553,7 @@ report 20 "Calc. and Post VAT Settlement"
             NextVATEntryNo := LastVATEntryNo;
     end;
 
-    local procedure UpdateVATPeriodOnSettlementVATEntry(SettlementVATEntryNo: Integer)
+    local procedure UpdateVATPeriodOnSettlementVATEntry(SettlementVATEntryNo: BigInteger)
     var
         SttlmtVATEntry: Record "VAT Entry";
     begin

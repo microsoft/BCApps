@@ -29,7 +29,7 @@ table 6260 "Sust. Jnl. Line G/L Entry"
             Caption = 'Line No.';
             Editable = false;
         }
-        field(4; "G/L Entry No."; Integer)
+        field(4; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             TableRelation = "G/L Entry";

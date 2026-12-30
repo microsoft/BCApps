@@ -535,7 +535,7 @@ codeunit 144006 "ERM Item Storno"
         exit(Item."No.");
     end;
 
-    local procedure CreateAndPostItemJournalLine(EntryType: Enum "Item Ledger Entry Type"; CorrectedEntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; PostingDate: Date; Quantity: Decimal; CostAmt: Decimal; ApplyEntryNo: Integer; RedStorno: Boolean)
+    local procedure CreateAndPostItemJournalLine(EntryType: Enum "Item Ledger Entry Type"; CorrectedEntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; PostingDate: Date; Quantity: Decimal; CostAmt: Decimal; ApplyEntryNo: BigInteger; RedStorno: Boolean)
     var
         ItemJnlLine: Record "Item Journal Line";
         ItemJournalTemplate: Record "Item Journal Template";
@@ -559,7 +559,7 @@ codeunit 144006 "ERM Item Storno"
         LibraryInventory.PostItemJournalLine(ItemJnlLine."Journal Template Name", ItemJnlLine."Journal Batch Name");
     end;
 
-    local procedure CreateAndPostInvtDocument(DocumentType: Enum "Invt. Doc. Document Type"; CorrectedDocType: Enum "Invt. Doc. Document Type"; ItemNo: Code[20]; PostingDate: Date; Qty: Decimal; UnitCost: Decimal; ApplyEntryNo: Integer; Correction: Boolean)
+    local procedure CreateAndPostInvtDocument(DocumentType: Enum "Invt. Doc. Document Type"; CorrectedDocType: Enum "Invt. Doc. Document Type"; ItemNo: Code[20]; PostingDate: Date; Qty: Decimal; UnitCost: Decimal; ApplyEntryNo: BigInteger; Correction: Boolean)
     var
         InvtDocumentHeader: Record "Invt. Document Header";
     begin
@@ -615,7 +615,7 @@ codeunit 144006 "ERM Item Storno"
         LibraryInventory.PostItemJournalLine(ItemJnlLine."Journal Template Name", ItemJnlLine."Journal Batch Name");
     end;
 
-    local procedure CreateAndPostReclassItemJnlLine(ItemNo: Code[20]; PostingDate: Date; Qty: Decimal; ApplyEntryNo: Integer; RedStorno: Boolean)
+    local procedure CreateAndPostReclassItemJnlLine(ItemNo: Code[20]; PostingDate: Date; Qty: Decimal; ApplyEntryNo: BigInteger; RedStorno: Boolean)
     var
         ItemJnlLine: Record "Item Journal Line";
     begin
@@ -668,7 +668,7 @@ codeunit 144006 "ERM Item Storno"
         InvtDocumentHeader.Modify(true);
     end;
 
-    local procedure CreateInvtDocumentLine(InvtDocumentHeader: Record "Invt. Document Header"; ItemNo: Code[20]; Qty: Decimal; UnitCost: Decimal; CorrectedDocType: Enum "Invt. Doc. Document Type"; ApplyEntryNo: Integer)
+    local procedure CreateInvtDocumentLine(InvtDocumentHeader: Record "Invt. Document Header"; ItemNo: Code[20]; Qty: Decimal; UnitCost: Decimal; CorrectedDocType: Enum "Invt. Doc. Document Type"; ApplyEntryNo: BigInteger)
     var
         InvtDocumentLine: Record "Invt. Document Line";
     begin
@@ -720,7 +720,7 @@ codeunit 144006 "ERM Item Storno"
         SalesHeader.Modify(true);
     end;
 
-    local procedure CreateAndPostCorrSalesCrMemo(InvoiceNo: Code[20]; PostingDate: Date; ApplyEntryNo: Integer; Correction: Boolean): Code[20]
+    local procedure CreateAndPostCorrSalesCrMemo(InvoiceNo: Code[20]; PostingDate: Date; ApplyEntryNo: BigInteger; Correction: Boolean): Code[20]
     var
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -735,7 +735,7 @@ codeunit 144006 "ERM Item Storno"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-    local procedure UpdateApplyEntryNoForSalesLine(SalesHeader: Record "Sales Header"; ApplyEntryNo: Integer)
+    local procedure UpdateApplyEntryNoForSalesLine(SalesHeader: Record "Sales Header"; ApplyEntryNo: BigInteger)
     var
         SalesLine: Record "Sales Line";
     begin
@@ -762,7 +762,7 @@ codeunit 144006 "ERM Item Storno"
         PurchaseLine.Modify(true);
     end;
 
-    local procedure CreateAndPostCorrPurchCrMemo(InvoiceNo: Code[20]; PostingDate: Date; ApplyEntryNo: Integer; Correction: Boolean): Code[20]
+    local procedure CreateAndPostCorrPurchCrMemo(InvoiceNo: Code[20]; PostingDate: Date; ApplyEntryNo: BigInteger; Correction: Boolean): Code[20]
     var
         PurchaseHeader: Record "Purchase Header";
         PurchInvHeader: Record "Purch. Inv. Header";
@@ -777,7 +777,7 @@ codeunit 144006 "ERM Item Storno"
         exit(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
     end;
 
-    local procedure UpdateApplyEntryNoForPurchLine(DocumentType: Enum "Purchase Document Type"; DocumentNo: Code[20]; ApplyEntryNo: Integer)
+    local procedure UpdateApplyEntryNoForPurchLine(DocumentType: Enum "Purchase Document Type"; DocumentNo: Code[20]; ApplyEntryNo: BigInteger)
     var
         PurchaseLine: Record "Purchase Line";
     begin
@@ -922,7 +922,7 @@ codeunit 144006 "ERM Item Storno"
         SalesLine.FindFirst();
     end;
 
-    local procedure GetCostAmountActual(EntryNo: Integer): Decimal
+    local procedure GetCostAmountActual(EntryNo: BigInteger): Decimal
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

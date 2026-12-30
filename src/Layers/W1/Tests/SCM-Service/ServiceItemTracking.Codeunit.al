@@ -1075,7 +1075,7 @@ codeunit 136146 "Service Item Tracking"
         LocationCode: Code[10];
         Quantity: Integer;
         StopLoop: Boolean;
-        LastItemLedgerEntryNo: Integer;
+        LastItemLedgerEntryNo: BigInteger;
     begin
         // Verify warehouse entries after posting the Service Invoice
         // 1. Setup: Create Item with Item Tracking, Create and post Purchase Order, Service Order.

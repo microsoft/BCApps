@@ -612,8 +612,8 @@ report 10473 "Service Credit Memo-Sales Tax"
         BrkIdx: Integer;
         PrevPrintOrder: Integer;
         PrevTaxPercent: Decimal;
-        NextEntryNo: Integer;
-        FirstValueEntryNo: Integer;
+        NextEntryNo: BigInteger;
+        FirstValueEntryNo: BigInteger;
         Text003: Label 'Sales Tax Breakdown:';
         Text004: Label 'Other Taxes';
         Text005: Label 'Total Sales Tax:';

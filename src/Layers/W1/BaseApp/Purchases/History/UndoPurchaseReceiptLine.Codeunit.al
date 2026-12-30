@@ -244,7 +244,7 @@ codeunit 5813 "Undo Purchase Receipt Line"
         exit(PurchRcptLine."Line No." + LineSpacing);
     end;
 
-    local procedure PostItemJnlLine(PurchRcptLine: Record "Purch. Rcpt. Line"; var DocLineNo: Integer): Integer
+    local procedure PostItemJnlLine(PurchRcptLine: Record "Purch. Rcpt. Line"; var DocLineNo: Integer): BigInteger
     var
         ItemJnlLine: Record "Item Journal Line";
         PurchLine: Record "Purchase Line";

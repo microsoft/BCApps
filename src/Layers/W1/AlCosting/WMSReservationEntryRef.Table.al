@@ -60,7 +60,7 @@ table 103322 "WMS Reservation Entry Ref"
         field(15; "Source Ref. No."; Integer)
         {
         }
-        field(16; "Appl.-to Item Entry"; Integer)
+        field(16; "Appl.-to Item Entry"; BigInteger)
         {
             Editable = false;
             TableRelation = "Item Ledger Entry";

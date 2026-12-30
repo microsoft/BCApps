@@ -2757,7 +2757,7 @@
         VATEntry: Record "VAT Entry";
         Customer: Record Customer;
         Vendor: Record Vendor;
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         NewEntryNo := VATEntry."Entry No." + 1;
@@ -2829,7 +2829,7 @@
     local procedure AddGLAccountVATReportLine(var VATReportLine: Record "VAT Report Line"; var VATReportHeader: Record "VAT Report Header"; LineType: Option; VATRegNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
-        NewEntryNo: Integer;
+        NewEntryNo: BigInteger;
     begin
         VATEntry.FindLast();
         NewEntryNo := VATEntry."Entry No." + 1;

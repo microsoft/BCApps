@@ -674,7 +674,7 @@ codeunit 139018 "Job Queue Entry Tests"
     var
         JobQueueEntry: Record "Job Queue Entry";
         JobQueueLogEntry: Record "Job Queue Log Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Job Queue Entry] [Job Queue Log Entry]
         // [SCENARIO 626630] FinalizeLogEntry should handle the case when the log entry was deleted
@@ -714,7 +714,7 @@ codeunit 139018 "Job Queue Entry Tests"
         JobQueueEntry: Record "Job Queue Entry";
         JobQueueLogEntry: Record "Job Queue Log Entry";
         JobQueueLogEntry2: Record "Job Queue Log Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Job Queue Entry] [Job Queue Log Entry]
         // [SCENARIO 626630] FinalizeLogEntry should Get the latest record from the database

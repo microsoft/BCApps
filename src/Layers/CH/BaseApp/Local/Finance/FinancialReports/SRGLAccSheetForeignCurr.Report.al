@@ -529,7 +529,7 @@ report 11564 "SR G/L Acc Sheet Foreign Curr"
         NewPagePerAcc: Boolean;
         WithoutClosingEntries: Boolean;
         BalAccType: Text[1];
-        Entryno: Integer;
+        EntryNo: BigInteger;
         GlBalance: Decimal;
         FcyAcyAmt: Decimal;
         FcyAcyBalance: Decimal;

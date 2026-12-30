@@ -162,7 +162,7 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         PaymentExportMgt.CreatePaymentLines(TempPaymentExportData);
     end;
 
-    local procedure UpdatePmtExportData(var TempPaymentExportData: Record "Payment Export Data" temporary; GenJnlLine: Record "Gen. Journal Line"; DataExchEntryNo: Integer; LineNo: Integer)
+    local procedure UpdatePmtExportData(var TempPaymentExportData: Record "Payment Export Data" temporary; GenJnlLine: Record "Gen. Journal Line"; DataExchEntryNo: BigInteger; LineNo: Integer)
     var
         BankAcc: Record "Bank Account";
         CompanyInfo: Record "Company Information";
@@ -297,7 +297,7 @@ codeunit 1206 "Pmt Export Mgt Gen. Jnl Line"
         TempPaymentExportData."Sender Bank Name" := BankAccount.Name;
         TempPaymentExportData."Sender Reg. No." := GenJnlLine."Bal. Account No.";
 
-                if IsEmployee then begin
+        if IsEmployee then begin
             TempPaymentExportData.Amount := GenJnlLine.Amount;
             TempPaymentExportData."Currency Code" := GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code");
             FillPaymentExportDataFromEmployee(TempPaymentExportData, Employee);

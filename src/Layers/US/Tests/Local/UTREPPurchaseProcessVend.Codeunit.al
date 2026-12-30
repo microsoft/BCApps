@@ -938,7 +938,7 @@ codeunit 144002 "UT REP Purchase Process Vend"
         LibraryVariableStorage.Enqueue(VendorLedgerEntry."Vendor No.");
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; VendorNo: Code[20])
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; VendorNo: Code[20])
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";
@@ -1016,7 +1016,7 @@ codeunit 144002 "UT REP Purchase Process Vend"
         TopVendorList.Run();  // Invokes TopVendorListRequestPageHandler.
     end;
 
-    local procedure UpdateInitialDocumentTypeDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; VendorNo: Code[20]; InitialDocumentType: Enum "Gen. Journal Document Type")
+    local procedure UpdateInitialDocumentTypeDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; VendorNo: Code[20]; InitialDocumentType: Enum "Gen. Journal Document Type")
     var
         DetailedVendorLedgerEntry: Record "Detailed Vendor Ledg. Entry";
     begin

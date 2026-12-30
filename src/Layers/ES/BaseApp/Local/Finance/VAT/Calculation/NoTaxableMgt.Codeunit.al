@@ -40,7 +40,7 @@ codeunit 10740 "No Taxable Mgt."
         GLSetupRead: Boolean;
         NonEURSetupErr: label 'You must set either local currency code or additional reporting currency in General Ledger Setup to EUR.';
 
-    local procedure CreateNoTaxableEntriesPurchInvoice(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: Integer): Boolean
+    local procedure CreateNoTaxableEntriesPurchInvoice(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: BigInteger): Boolean
     var
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchInvLine: Record "Purch. Inv. Line";
@@ -71,7 +71,7 @@ codeunit 10740 "No Taxable Mgt."
         exit(true);
     end;
 
-    local procedure CreateNoTaxableEntriesPurchCreditMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: Integer): Boolean
+    local procedure CreateNoTaxableEntriesPurchCreditMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: BigInteger): Boolean
     var
         PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
@@ -102,7 +102,7 @@ codeunit 10740 "No Taxable Mgt."
         exit(true);
     end;
 
-    local procedure CreateNoTaxableEntriesSalesInvoice(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: Integer): Boolean
+    local procedure CreateNoTaxableEntriesSalesInvoice(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: BigInteger): Boolean
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -133,7 +133,7 @@ codeunit 10740 "No Taxable Mgt."
         exit(true);
     end;
 
-    local procedure CreateNoTaxableEntriesSalesCreditMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: Integer): Boolean
+    local procedure CreateNoTaxableEntriesSalesCreditMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: BigInteger): Boolean
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -258,7 +258,7 @@ codeunit 10740 "No Taxable Mgt."
         exit(true);
     end;
 
-    local procedure CreateNoTaxableEntriesFinanceChargeMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: Integer): Boolean
+    local procedure CreateNoTaxableEntriesFinanceChargeMemo(GenJournalLine: Record "Gen. Journal Line"; TransactionNo: BigInteger): Boolean
     var
         Customer: Record Customer;
         NoTaxableEntry: Record "No Taxable Entry";
@@ -331,7 +331,7 @@ codeunit 10740 "No Taxable Mgt."
 
 
 
-    local procedure FindCustNoFromLedgEntryInSameTransNo(GenJournalLine: Record "Gen. Journal Line"; TransNo: Integer): Code[20]
+    local procedure FindCustNoFromLedgEntryInSameTransNo(GenJournalLine: Record "Gen. Journal Line"; TransNo: BigInteger): Code[20]
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -342,7 +342,7 @@ codeunit 10740 "No Taxable Mgt."
             exit(CustLedgerEntry."Customer No.");
     end;
 
-    local procedure FindVendNoFromLedgEntryInSameTransNo(GenJournalLine: Record "Gen. Journal Line"; TransNo: Integer): Code[20]
+    local procedure FindVendNoFromLedgEntryInSameTransNo(GenJournalLine: Record "Gen. Journal Line"; TransNo: BigInteger): Code[20]
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -903,7 +903,7 @@ codeunit 10740 "No Taxable Mgt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, 12, 'OnAfterPostGLAcc', '', false, false)]
-    local procedure InsertNoTaxableEntryOnPostGLAcc(var GenJnlLine: Record "Gen. Journal Line"; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: Integer; var NextTransactionNo: Integer; Balancing: Boolean)
+    local procedure InsertNoTaxableEntryOnPostGLAcc(var GenJnlLine: Record "Gen. Journal Line"; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: BigInteger; var NextTransactionNo: BigInteger; Balancing: Boolean)
     begin
         if (GenJnlLine."Gen. Posting Type" = GenJnlLine."Gen. Posting Type"::Sale) or
            (GenJnlLine."Bal. Gen. Posting Type" = GenJnlLine."Bal. Gen. Posting Type"::Sale)
@@ -917,7 +917,7 @@ codeunit 10740 "No Taxable Mgt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnAfterPostVend', '', false, false)]
-    local procedure InsertNoTaxableEntryOnPostVend(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: Integer; var NextTransactionNo: Integer)
+    local procedure InsertNoTaxableEntryOnPostVend(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: BigInteger; var NextTransactionNo: BigInteger)
     begin
         if not (GenJournalLine."Document Type" in
                 [GenJournalLine."Document Type"::Invoice, GenJournalLine."Document Type"::"Credit Memo"])
@@ -931,7 +931,7 @@ codeunit 10740 "No Taxable Mgt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnAfterPostCust', '', false, false)]
-    local procedure InsertNoTaxableEntryOnPostCust(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: Integer; var NextTransactionNo: Integer)
+    local procedure InsertNoTaxableEntryOnPostCust(var GenJournalLine: Record "Gen. Journal Line"; Balancing: Boolean; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextEntryNo: BigInteger; var NextTransactionNo: BigInteger)
     begin
         if not (GenJournalLine."Document Type" in
                 [GenJournalLine."Document Type"::Invoice, GenJournalLine."Document Type"::"Credit Memo", GenJournalLine."Document Type"::"Finance Charge Memo"])

@@ -73,7 +73,7 @@ table 11511 "Swiss QR-Bill Billing Info"
         "Payment Terms" := true;
     end;
 
-    internal procedure GetBillingInformation(CustomerLedgerEntryNo: Integer): Text[140]
+    internal procedure GetBillingInformation(CustomerLedgerEntryNo: BigInteger): Text[140]
     var
         CompanyInformation: Record "Company Information";
         CustLedgerEntry: Record "Cust. Ledger Entry";

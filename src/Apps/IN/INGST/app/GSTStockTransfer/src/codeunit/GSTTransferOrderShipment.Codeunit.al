@@ -111,7 +111,7 @@ codeunit 18391 "GST Transfer Order Shipment"
     procedure InsertGSTLedgerEntryTransfer(
         GSTPostingBuffer: Record "GST Posting Buffer";
         TransferHeader: Record "Transfer Header";
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
         DocumentNo: Code[20];
         SourceCode: Code[10];
         DocTransferType: enum "Doc Transfer Type")
@@ -1433,7 +1433,7 @@ codeunit 18391 "GST Transfer Order Shipment"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeInsertGSTLedgerEntryTransfer(var GSTPostingBuffer: Record "GST Posting Buffer"; var TransferHeader: Record "Transfer Header"; NextTransactionNo: Integer; DocumentNo: Code[20]; SourceCode: Code[10]; DocTransferType: enum "Doc Transfer Type"; var IsHandled: Boolean)
+    local procedure OnBeforeInsertGSTLedgerEntryTransfer(var GSTPostingBuffer: Record "GST Posting Buffer"; var TransferHeader: Record "Transfer Header"; NextTransactionNo: BigInteger; DocumentNo: Code[20]; SourceCode: Code[10]; DocTransferType: enum "Doc Transfer Type"; var IsHandled: Boolean)
     begin
     end;
 

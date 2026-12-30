@@ -474,7 +474,7 @@ codeunit 134801 "Exp. Pos. Pay Check Ledger UT"
     local procedure CreateCheckLedger(var CheckLedgerEntry: Record "Check Ledger Entry"; Vendor: Code[20]; BankAccount: Code[20]; EntryStatus: Integer)
     var
         CheckLedgerEntry2: Record "Check Ledger Entry";
-        NextCheckEntryNo: Integer;
+        NextCheckEntryNo: BigInteger;
     begin
         CheckLedgerEntry2.LockTable();
         CheckLedgerEntry2.Reset();

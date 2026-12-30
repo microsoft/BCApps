@@ -609,7 +609,7 @@ report 11409 "VAT- VIES Decl. Tax Auth NL"
         BelDienstAdres2: Text[30];
         BelDienstTelNr: Text[15];
         VATRegNoOld: Text[20];
-        RecordEntryNo: Integer;
+        RecordEntryNo: BigInteger;
         ErrorCounter: Integer;
         LineCount: Integer;
         LinesPerPage: Integer;

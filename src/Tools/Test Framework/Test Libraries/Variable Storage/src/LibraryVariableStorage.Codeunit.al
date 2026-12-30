@@ -163,7 +163,7 @@ codeunit 131004 "Library - Variable Storage"
     /// <summary>
     /// Reads one value of type Integer from the queue and removes it. If the type of the value is not Integer an error is displayed.
     /// </summary>
-    procedure DequeueInteger(): Integer
+    procedure DequeueInteger(): BigInteger
     var
         ExpectedVariantValue: Variant;
     begin
@@ -243,7 +243,7 @@ codeunit 131004 "Library - Variable Storage"
     /// Returns a value of type Integer at the given position in the queue without dequeuing the value. If the type of the value is not Integer an error is displayed.
     /// </summary>
     /// <param name="Index">The position in the queue from which the value will be read.</param>
-    procedure PeekInteger(Index: Integer): Integer
+    procedure PeekInteger(Index: Integer): BigInteger
     var
         ExpectedVariantValue: Variant;
     begin

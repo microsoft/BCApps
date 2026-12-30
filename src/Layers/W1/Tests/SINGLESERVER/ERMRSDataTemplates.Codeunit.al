@@ -2103,7 +2103,7 @@ codeunit 136601 "ERM RS Data Templates"
     local procedure CreateItemWithFIFOandILE(var Item: Record Item)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         LibraryInventory.CreateItem(Item);
 

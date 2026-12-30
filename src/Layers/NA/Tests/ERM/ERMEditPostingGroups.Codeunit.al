@@ -1489,7 +1489,7 @@ codeunit 134069 "ERM Edit Posting Groups"
         exit(GLAccountCategory."Entry No.");
     end;
 
-    local procedure CreateGLAccountNoWithAccountSubcategory(AccountSubcategoryEntryNo: Integer): Code[20]
+    local procedure CreateGLAccountNoWithAccountSubcategory(AccountSubcategoryEntryNo: BigInteger): Code[20]
     var
         GLAccount: Record "G/L Account";
     begin

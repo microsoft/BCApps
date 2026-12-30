@@ -76,7 +76,8 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const(" ")) "Standard Text"
+            TableRelation =
+            if (Type = const(" ")) "Standard Text"
             else
             if (Type = const(Item)) Item
             else
@@ -96,7 +97,8 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'Posting Group';
             ToolTip = 'Specifies the code for the posting group used when the service line was posted.';
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group";
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group";
         }
         field(11; Description; Text[100])
         {
@@ -180,7 +182,7 @@ table 5991 "Service Shipment Line"
             Caption = 'Unit Volume';
             DecimalPlaces = 0 : 5;
         }
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -382,7 +384,8 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         field(5403; "Bin Code"; Code[20])
         {
@@ -402,7 +405,8 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             "Unit of Measure";
         }
@@ -452,7 +456,7 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'Correction';
         }
-        field(5901; "Appl.-to Warranty Entry"; Integer)
+        field(5901; "Appl.-to Warranty Entry"; BigInteger)
         {
             Caption = 'Appl.-to Warranty Entry';
         }
@@ -462,7 +466,7 @@ table 5991 "Service Shipment Line"
             ToolTip = 'Specifies the number of the service item to which this service line is linked.';
             TableRelation = "Service Item"."No.";
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             Caption = 'Appl.-to Service Entry';
         }
@@ -599,7 +603,8 @@ table 5991 "Service Shipment Line"
         {
             Caption = 'Replaced Item No.';
             ToolTip = 'Specifies the number of the service item component replaced by the item on the service line.';
-            TableRelation = if ("Replaced Item Type" = const(Item)) Item
+            TableRelation =
+            if ("Replaced Item Type" = const(Item)) Item
             else
             if ("Replaced Item Type" = const("Service Item")) "Service Item";
         }

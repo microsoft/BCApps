@@ -1564,7 +1564,7 @@
         // [GIVEN] Currency Setup and Posted sales invoice in foreign currency
         CurrencyCode := LibraryCarteraCommon.CreateCarteraCurrency(true, false, false);
         DocumentNo := PostCarteraSalesInvoice(SalesHeader, CurrencyCode);
-        
+
         // [GIVEN] Create Bill Group in foreign currency and add the posted invoice to it
         LibraryCarteraReceivables.CreateBankAccount(BankAccount, CurrencyCode);
         LibraryCarteraReceivables.UpdateBankAccountWithFormatN19(BankAccount);
@@ -1709,7 +1709,7 @@
         CustLedgEntry.Insert();
     end;
 
-    local procedure MockCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: Integer; BGPONo: Code[20])
+    local procedure MockCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: BigInteger; BGPONo: Code[20])
     var
         CarteraDoc: Record "Cartera Doc.";
     begin
@@ -1719,7 +1719,7 @@
         CarteraDoc.Insert();
     end;
 
-    local procedure MockPostedCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: Integer; BGPONo: Code[20])
+    local procedure MockPostedCarteraDoc(Type: Enum "Cartera Document Type"; EntryNo: BigInteger; BGPONo: Code[20])
     var
         PostedCarteraDoc: Record "Posted Cartera Doc.";
     begin

@@ -3215,8 +3215,8 @@ codeunit 144049 "ERM Payment Management"
     local procedure VerifyPaymentLineDebitCreditGLNo(PaymentHeaderNo: Code[20]; PaymentClassCode: Text[30])
     var
         PaymentLine: Record "Payment Line";
-        LastDebitGLEntryNo: Integer;
-        LastCreditGLEntryNo: Integer;
+        LastDebitGLEntryNo: BigInteger;
+        LastCreditGLEntryNo: BigInteger;
     begin
         LastDebitGLEntryNo := GetLastDebitGLEntryNo(PaymentHeaderNo);
         LastCreditGLEntryNo := GetLastCreditGLEntryNo(PaymentHeaderNo);

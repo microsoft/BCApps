@@ -430,7 +430,7 @@ codeunit 144051 "UT REP AUTOPAY"
         VendorBankAccount.Insert();
     end;
 
-    local procedure CreateVendorBill(CurrencyCode: Code[10]; ListStatus: Option; EntryNo: Integer; AmountToPay: Decimal): Code[20]
+    local procedure CreateVendorBill(CurrencyCode: Code[10]; ListStatus: Option; EntryNo: BigInteger; AmountToPay: Decimal): Code[20]
     var
         VendorBillLine: Record "Vendor Bill Line";
         VendorBillHeader: Record "Vendor Bill Header";

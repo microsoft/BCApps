@@ -37,7 +37,7 @@ codeunit 31415 "Cross Application Handler CZC"
         end;
     end;
 
-    local procedure CollectCompensationLines(SourceType: Enum "Compensation Source Type CZC"; SourceNo: Code[20]; SourceEntryNo: Integer; var CrossApplicationBufferCZL: Record "Cross Application Buffer CZL")
+    local procedure CollectCompensationLines(SourceType: Enum "Compensation Source Type CZC"; SourceNo: Code[20]; SourceEntryNo: BigInteger; var CrossApplicationBufferCZL: Record "Cross Application Buffer CZL")
     var
         CompensationLineCZC: Record "Compensation Line CZC";
     begin

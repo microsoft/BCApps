@@ -4739,8 +4739,8 @@ codeunit 137088 "SCM Order Planning - III"
     var
         RequisitionLine: Record "Requisition Line";
         ReservationEntry: Record "Reservation Entry";
-        ReservEntryNos: List of [Integer];
-        ReservEntryNo: Integer;
+        ReservEntryNos: List of [BigInteger];
+        ReservEntryNo: BigInteger;
     begin
         Clear(VerifyOnGlobal);
         Clear(DemandTypeGlobal);
@@ -5601,7 +5601,7 @@ codeunit 137088 "SCM Order Planning - III"
           StrSubstNo(PurchaseLineQuantityBaseErr, PurchaseLine.TableName, PurchaseLine.FieldName("Quantity (Base)"), QtyBase));
     end;
 
-    local procedure VerifyOrderToOrderBindingOnReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; ReservedFromSourceType: Integer)
+    local procedure VerifyOrderToOrderBindingOnReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; ReservedFromSourceType: Integer)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

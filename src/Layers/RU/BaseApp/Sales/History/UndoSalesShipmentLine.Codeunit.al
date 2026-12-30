@@ -207,7 +207,7 @@ codeunit 5815 "Undo Sales Shipment Line"
     local procedure RemoveDropShipmentApplicationWithPurchase(SalesShptLine: Record "Sales Shipment Line"; NewSalesShptLine: Record "Sales Shipment Line")
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
-        PurchItemLedgerEntryToUndo: Integer;
+        PurchItemLedgerEntryToUndo: BigInteger;
     begin
         if not SalesShptLine."Drop Shipment" then
             exit;
@@ -255,7 +255,7 @@ codeunit 5815 "Undo Sales Shipment Line"
             ItemJnlPostLine.UnApplyDropShipment(ItemApplicationEntry, RelevantUndoShipmentLedgerEntryNo);
     end;
 
-    local procedure FindRelevantNewSalesShptLedgerEntryNo(SalesShptLine: Record "Sales Shipment Line"; NewSalesShptLine: Record "Sales Shipment Line"; ItemLedgerEntry: Record "Item Ledger Entry"): Integer
+    local procedure FindRelevantNewSalesShptLedgerEntryNo(SalesShptLine: Record "Sales Shipment Line"; NewSalesShptLine: Record "Sales Shipment Line"; ItemLedgerEntry: Record "Item Ledger Entry"): BigInteger
     var
         UndoReceiptLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -370,7 +370,7 @@ codeunit 5815 "Undo Sales Shipment Line"
         OnAfterGetCorrectionLineNo(SalesShipmentLine2, Result);
     end;
 
-    local procedure PostItemJnlLine(SalesShipmentLine2: Record "Sales Shipment Line"; var DocLineNo: Integer): Integer
+    local procedure PostItemJnlLine(SalesShipmentLine2: Record "Sales Shipment Line"; var DocLineNo: Integer): BigInteger
     var
         ItemJournalLine: Record "Item Journal Line";
         SalesLine: Record "Sales Line";

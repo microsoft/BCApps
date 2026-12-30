@@ -252,7 +252,7 @@ codeunit 141070 "UT REP Stock Card"
     end;
 
     [TransactionModel(TransactionModel::AutoRollback)]
-    local procedure CreateItemApplicationEntry(ItemLedgerEntryNo: Integer): Decimal
+    local procedure CreateItemApplicationEntry(ItemLedgerEntryNo: BigInteger): Decimal
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin
@@ -277,7 +277,7 @@ codeunit 141070 "UT REP Stock Card"
           -ItemLedgerEntry.Quantity, CalcDate('<' + Format(-LibraryRandom.RandInt(5)) + 'M>', WorkDate()));  // As required by the test case using earlier date than WORKDATE as Posting Date.
     end;
 
-    local procedure CreateItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; ItemNo: Code[20]; LocationCode: Code[10]; EntryNo: Integer; Quantity: Decimal; PostingDate: Date)
+    local procedure CreateItemLedgerEntry(var ItemLedgerEntry: Record "Item Ledger Entry"; ItemNo: Code[20]; LocationCode: Code[10]; EntryNo: BigInteger; Quantity: Decimal; PostingDate: Date)
     begin
         ItemLedgerEntry."Entry No." := EntryNo;
         ItemLedgerEntry."Item No." := ItemNo;
@@ -296,7 +296,7 @@ codeunit 141070 "UT REP Stock Card"
         exit(Location.Code);
     end;
 
-    local procedure CreateValueEntry(EntryNo: Integer): Decimal
+    local procedure CreateValueEntry(EntryNo: BigInteger): Decimal
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -342,7 +342,7 @@ codeunit 141070 "UT REP Stock Card"
         ItemLedgerEntry.Insert();
     end;
 
-    local procedure CreateValueEntryWithInvoicedQty(ItemLedgerEntryNo: Integer; InvoicedQuantity: Decimal; CostAmountActual: Decimal)
+    local procedure CreateValueEntryWithInvoicedQty(ItemLedgerEntryNo: BigInteger; InvoicedQuantity: Decimal; CostAmountActual: Decimal)
     var
         ValueEntry: Record "Value Entry";
         LastValueEntry: Record "Value Entry";

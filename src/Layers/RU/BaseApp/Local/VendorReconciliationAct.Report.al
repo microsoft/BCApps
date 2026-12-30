@@ -1422,7 +1422,7 @@ report 14911 "Vendor - Reconciliation Act"
         exit(false);
     end;
 
-    local procedure CurrentPeriodApplicationExists(EntryNo: Integer): Boolean
+    local procedure CurrentPeriodApplicationExists(EntryNo: BigInteger): Boolean
     var
         ApplDetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -1433,7 +1433,7 @@ report 14911 "Vendor - Reconciliation Act"
         exit(not ApplDetailedVendLedgEntry.IsEmpty);
     end;
 
-    local procedure GetInvRemAmtAtDate(EntryNo: Integer): Decimal
+    local procedure GetInvRemAmtAtDate(EntryNo: BigInteger): Decimal
     var
         InvVendLedgEntry: Record "Vendor Ledger Entry";
         InvoiceRemainingAmount: Decimal;
@@ -1457,7 +1457,7 @@ report 14911 "Vendor - Reconciliation Act"
         exit(InvoiceRemainingAmount);
     end;
 
-    local procedure FindAppldVendLedgEntry(VendLedgEntryNo: Integer)
+    local procedure FindAppldVendLedgEntry(VendLedgEntryNo: BigInteger)
     var
         SrcDetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         AppliedDetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
@@ -1617,7 +1617,7 @@ report 14911 "Vendor - Reconciliation Act"
         exit(false);
     end;
 
-    local procedure IsInvProcessedInPrevPeriod(EntryNo: Integer; CurrentPeriod: Boolean): Boolean
+    local procedure IsInvProcessedInPrevPeriod(EntryNo: BigInteger; CurrentPeriod: Boolean): Boolean
     begin
         if CurrentPeriod then begin
             ProcessedVendInvoices.SetRange("Entry No.", EntryNo);

@@ -15,7 +15,7 @@ codeunit 117563 "Add Res. Capacity Entry"
     var
         DateRec: Record Date;
         "Res. Capacity Entry": Record "Res. Capacity Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         XKatherine: Label 'Katherine';
         MakeAdjustments: Codeunit "Make Adjustments";
 

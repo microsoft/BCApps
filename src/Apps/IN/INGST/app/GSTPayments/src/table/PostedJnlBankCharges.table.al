@@ -14,7 +14,7 @@ table 18248 "Posted Jnl. Bank Charges"
 
     fields
     {
-        field(1; "GL Entry No."; Integer)
+        field(1; "GL Entry No."; BigInteger)
         {
             Caption = 'GL Entry No.';
             Editable = false;

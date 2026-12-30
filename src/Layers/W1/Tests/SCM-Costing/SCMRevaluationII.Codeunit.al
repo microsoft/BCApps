@@ -1828,7 +1828,7 @@ codeunit 137011 "SCM Revaluation-II"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure PostOutputJournalFindEntry(ProdOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; PostingDate: Date): Integer
+    local procedure PostOutputJournalFindEntry(ProdOrderNo: Code[20]; ItemNo: Code[20]; Quantity: Decimal; PostingDate: Date): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -1906,7 +1906,7 @@ codeunit 137011 "SCM Revaluation-II"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
-    local procedure RevertProdOrderOutputEntry(ProdOrderNo: Code[20]; ItemNo: Code[20]; Qty: Decimal; ApplToEntryNo: Integer)
+    local procedure RevertProdOrderOutputEntry(ProdOrderNo: Code[20]; ItemNo: Code[20]; Qty: Decimal; ApplToEntryNo: BigInteger)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -1944,13 +1944,13 @@ codeunit 137011 "SCM Revaluation-II"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure UpdateAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; AppliesToEntry: Integer)
+    local procedure UpdateAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; AppliesToEntry: BigInteger)
     begin
         ItemJournalLine.Validate("Applies-to Entry", AppliesToEntry);
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure UpdateRevalAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: Integer)
+    local procedure UpdateRevalAppliesToEntry(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: BigInteger)
     begin
         ItemJournalLine.Validate("Value Entry Type", ItemJournalLine."Value Entry Type"::Revaluation);
         ItemJournalLine.Validate("Item No.", ItemNo);

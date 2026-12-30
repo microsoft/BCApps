@@ -232,7 +232,7 @@ page 26591 "Acc. Sched. Formula Drill-Down"
         Formula: Text[250];
         StartDate: Date;
         EndDate: Date;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 
     [Scope('OnPrem')]
     procedure InitParameters(var AccSchedLine: Record "Acc. Schedule Line"; ColumnLayout: Record "Column Layout"; var Buffer: Record "Acc. Sched. Cell Value")

@@ -108,7 +108,7 @@ codeunit 99000841 "Item Ledger Entry-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnLookupDocument', '', false, false)]
-    local procedure OnLookupDocument(SourceType: Integer; SourceRefNo: Integer)
+    local procedure OnLookupDocument(SourceType: Integer; SourceRefNo: BigInteger)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin
@@ -120,7 +120,7 @@ codeunit 99000841 "Item Ledger Entry-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnLookupLine', '', false, false)]
-    local procedure OnLookupLine(SourceType: Integer; SourceRefNo: Integer)
+    local procedure OnLookupLine(SourceType: Integer; SourceRefNo: BigInteger)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

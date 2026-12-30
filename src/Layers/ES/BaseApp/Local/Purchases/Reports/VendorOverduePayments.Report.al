@@ -529,7 +529,7 @@ report 10748 "Vendor - Overdue Payments"
         InvoicesTotalCount: Integer;
         InvoicesPaidToTotalCountPct: Decimal;
 
-    local procedure FindAppliedPayments(VendLedgEntryNo: Integer)
+    local procedure FindAppliedPayments(VendLedgEntryNo: BigInteger)
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         InvVendLedgEntry: Record "Vendor Ledger Entry";
@@ -553,7 +553,7 @@ report 10748 "Vendor - Overdue Payments"
             until DtldVendLedgEntry.Next() = 0;
     end;
 
-    local procedure FindAppPaymToInv(AppliedVendLedgEntryNo: Integer; InvVendLedgEntry: Record "Vendor Ledger Entry")
+    local procedure FindAppPaymToInv(AppliedVendLedgEntryNo: BigInteger; InvVendLedgEntry: Record "Vendor Ledger Entry")
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         PayVendLedgEntry: Record "Vendor Ledger Entry";
@@ -652,7 +652,7 @@ report 10748 "Vendor - Overdue Payments"
         ShowPayments := NewShowPayments;
     end;
 
-    local procedure FindOpenInvoices(VendLedgEntryNo: Integer)
+    local procedure FindOpenInvoices(VendLedgEntryNo: BigInteger)
     var
         InvVendLedgEntry: Record "Vendor Ledger Entry";
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
@@ -679,7 +679,7 @@ report 10748 "Vendor - Overdue Payments"
             end;
     end;
 
-    local procedure IsPaymentEntry(VendLedgEntryNo: Integer; var PayVendLedgEntry: Record "Vendor Ledger Entry"): Boolean
+    local procedure IsPaymentEntry(VendLedgEntryNo: BigInteger; var PayVendLedgEntry: Record "Vendor Ledger Entry"): Boolean
     begin
         if not (PayVendLedgEntry.Get(VendLedgEntryNo) and
                 (PayVendLedgEntry."Document Type" = PayVendLedgEntry."Document Type"::Payment))
@@ -784,7 +784,7 @@ report 10748 "Vendor - Overdue Payments"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertDtldVLEDocumentDateBuffer(EntryNo: Integer; DocumentDate: Date)
+    procedure InsertDtldVLEDocumentDateBuffer(EntryNo: BigInteger; DocumentDate: Date)
     begin
         TempDetailedVendorLedgEntry.Init();
         TempDetailedVendorLedgEntry."Entry No." := EntryNo;

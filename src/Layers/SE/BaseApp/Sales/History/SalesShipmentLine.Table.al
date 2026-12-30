@@ -102,7 +102,8 @@ table 111 "Sales Shipment Line"
             CaptionClass = GetCaptionClass(FieldNo("No."));
             Caption = 'No.';
             ToolTip = 'Specifies the number of the involved entry or record, according to the specified number series.';
-            TableRelation = if (Type = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if (Type = const("G/L Account")) "G/L Account"
             else
             if (Type = const(Item)) Item
             else
@@ -128,7 +129,8 @@ table 111 "Sales Shipment Line"
         {
             Caption = 'Posting Group';
             Editable = false;
-            TableRelation = if (Type = const(Item)) "Inventory Posting Group"
+            TableRelation =
+            if (Type = const(Item)) "Inventory Posting Group"
             else
             if (Type = const("Fixed Asset")) "FA Posting Group";
         }
@@ -264,7 +266,7 @@ table 111 "Sales Shipment Line"
         /// <summary>
         /// Specifies the item ledger entry number to apply this line to.
         /// </summary>
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -628,7 +630,8 @@ table 111 "Sales Shipment Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Variant".Code where("Item No." = field("No."));
         }
         /// <summary>
         /// Specifies the warehouse bin code where items were stored.
@@ -658,7 +661,8 @@ table 111 "Sales Shipment Line"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."))
             else
             "Unit of Measure";
         }
@@ -732,7 +736,8 @@ table 111 "Sales Shipment Line"
         field(5709; "Item Category Code"; Code[20])
         {
             Caption = 'Item Category Code';
-            TableRelation = if (Type = const(Item)) "Item Category";
+            TableRelation =
+            if (Type = const(Item)) "Item Category";
         }
         /// <summary>
         /// Indicates whether the item is a catalog item.
@@ -765,7 +770,8 @@ table 111 "Sales Shipment Line"
         field(5726; "Item Reference Unit of Measure"; Code[10])
         {
             Caption = 'Unit of Measure (Item Ref.)';
-            TableRelation = if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
+            TableRelation =
+            if (Type = const(Item)) "Item Unit of Measure".Code where("Item No." = field("No."));
         }
         /// <summary>
         /// Specifies the type of item reference such as customer or vendor.
@@ -852,7 +858,7 @@ table 111 "Sales Shipment Line"
         /// <summary>
         /// Specifies the item ledger entry to apply from for cost tracking.
         /// </summary>
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';
@@ -926,7 +932,7 @@ table 111 "Sales Shipment Line"
             Caption = 'Auto. Acc. Group';
             TableRelation = "Automatic Acc. Header";
             ObsoleteReason = 'Moved to Automatic Account Codes app.';
-			ObsoleteState = Removed;
+            ObsoleteState = Removed;
             ObsoleteTag = '25.0';
         }
 #endif

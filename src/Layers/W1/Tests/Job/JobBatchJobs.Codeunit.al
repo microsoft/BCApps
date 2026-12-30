@@ -1911,7 +1911,7 @@ codeunit 136310 "Job Batch Jobs"
         exit(Item."No.");
     end;
 
-    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: Integer)
+    local procedure CreateRevaluationJournal(var ItemJournalLine: Record "Item Journal Line"; ItemNo: Code[20]; AppliesToEntry: BigInteger)
     var
         ItemJournalBatch: Record "Item Journal Batch";
     begin
@@ -1994,7 +1994,7 @@ codeunit 136310 "Job Batch Jobs"
         exit(Job."Bill-to Customer No.");
     end;
 
-    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]): Integer
+    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

@@ -6357,7 +6357,7 @@ codeunit 103455 "LedgEntryDim Ref. Mgmt"
     end;
 
     [Scope('OnPrem')]
-    procedure Test(TableID: Integer; EntryNo: Integer; DimensionCode: Code[20]; DimensionValueCode: Code[20])
+    procedure Test(TableID: Integer; EntryNo: BigInteger; DimensionCode: Code[20]; DimensionValueCode: Code[20])
     var
         DimSetID: Integer;
         DimSetEntry: Record "Dimension Set Entry";

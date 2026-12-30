@@ -277,7 +277,7 @@ codeunit 6218 "Sustainability Calc. Mgt."
 
     local procedure MarkCollectableGLEntries(AccountCategoryCode: Code[20]; FromDate: Date; ToDate: Date; var GLEntry: Record "G/L Entry")
     var
-        CollectedGLEntryNos: Dictionary of [Integer, Boolean];
+        CollectedGLEntryNos: Dictionary of [BigInteger, Boolean];
     begin
         AddPostedGLEntryNos(AccountCategoryCode, FromDate, ToDate, CollectedGLEntryNos);
         AddGLEntryNosCollectedOnOtherJournalLines(AccountCategoryCode, FromDate, ToDate, CollectedGLEntryNos);
@@ -292,7 +292,7 @@ codeunit 6218 "Sustainability Calc. Mgt."
         GLEntry.MarkedOnly(true);
     end;
 
-    local procedure AddPostedGLEntryNos(AccountCategoryCode: Code[20]; FromDate: Date; ToDate: Date; var CollectedGLEntryNos: Dictionary of [Integer, Boolean])
+    local procedure AddPostedGLEntryNos(AccountCategoryCode: Code[20]; FromDate: Date; ToDate: Date; var CollectedGLEntryNos: Dictionary of [BigInteger, Boolean])
     var
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
     begin
@@ -308,7 +308,7 @@ codeunit 6218 "Sustainability Calc. Mgt."
             until SustGLSustLedgerRel.Next() = 0;
     end;
 
-    local procedure AddGLEntryNosCollectedOnOtherJournalLines(AccountCategoryCode: Code[20]; FromDate: Date; ToDate: Date; var CollectedGLEntryNos: Dictionary of [Integer, Boolean])
+    local procedure AddGLEntryNosCollectedOnOtherJournalLines(AccountCategoryCode: Code[20]; FromDate: Date; ToDate: Date; var CollectedGLEntryNos: Dictionary of [BigInteger, Boolean])
     var
         SustJnlLineGLEntry: Record "Sust. Jnl. Line G/L Entry";
     begin

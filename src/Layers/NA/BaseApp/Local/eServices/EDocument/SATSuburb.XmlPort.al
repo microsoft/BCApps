@@ -46,6 +46,6 @@ xmlport 27029 "SAT Suburb"
     }
 
     var
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 }
 

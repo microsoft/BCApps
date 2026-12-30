@@ -456,7 +456,7 @@ table 14925 "VAT Allocation Line"
         FA: Record "Fixed Asset";
         FALedgEntry: Record "FA Ledger Entry";
         FAInsertLedgEntry: Codeunit "FA Insert Ledger Entry";
-        FALedgEntryNo: Integer;
+        FALedgEntryNo: BigInteger;
     begin
         Result := 0;
         VATEntry.Get("VAT Entry No.");

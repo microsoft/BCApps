@@ -23,7 +23,7 @@ table 46942 "BC14 Detailed Vendor LE"
             Caption = 'Entry No.';
             AutoIncrement = false;
         }
-        field(2; "Vendor Ledger Entry No."; Integer)
+        field(2; "Vendor Ledger Entry No."; BigInteger)
         {
             Caption = 'Vendor Ledger Entry No.';
         }

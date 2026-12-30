@@ -531,8 +531,8 @@ report 10403 Deposit
 
     procedure FilterDepositCustLedgerEntry(PostedDepositLine: Record "Posted Deposit Line"; var DepositCustLedgerEntry: Record "Cust. Ledger Entry")
     var
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         PostedDepositLine.Reset();
         PostedDepositLine.SetCurrentKey("Deposit No.", "Line No.");
@@ -561,8 +561,8 @@ report 10403 Deposit
 
     procedure FilterDepositVendLedgerEntry(PostedDepositLine: Record "Posted Deposit Line"; var DepositVendLedgerEntry: Record "Vendor Ledger Entry")
     var
-        FromEntryNo: Integer;
-        ToEntryNo: Integer;
+        FromEntryNo: BigInteger;
+        ToEntryNo: BigInteger;
     begin
         PostedDepositLine.Reset();
         PostedDepositLine.SetCurrentKey("Deposit No.", "Line No.");

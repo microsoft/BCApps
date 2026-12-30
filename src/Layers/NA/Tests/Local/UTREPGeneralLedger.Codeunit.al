@@ -1078,7 +1078,7 @@ codeunit 141012 "UT REP General Ledger"
         GLEntry.Insert();
     end;
 
-    local procedure CreateGLRegister(SourceCode: Code[10]; GLEntryNo: Integer)
+    local procedure CreateGLRegister(SourceCode: Code[10]; GLEntryNo: BigInteger)
     var
         GLRegister2: Record "G/L Register";
         GLRegister: Record "G/L Register";

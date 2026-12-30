@@ -1364,7 +1364,7 @@ report 12120 "VAT Register - Print"
         IsSales: Boolean;
 
     [Scope('OnPrem')]
-    procedure DocumentTotalCalculation(TransactionNo: Integer; DocNo: Code[20]; UnrVatEntryNo: Integer): Decimal
+    procedure DocumentTotalCalculation(TransactionNo: Integer; DocNo: Code[20]; UnrVatEntryNo: BigInteger): Decimal
     var
         LocalTotDoc: Decimal;
     begin
@@ -1537,7 +1537,7 @@ report 12120 "VAT Register - Print"
             exit(Customer.Name);
     end;
 
-    local procedure GetVendorVatRegistrationNo(VendorNo: Code[20]; VATEntryNo: Integer): Text[20]
+    local procedure GetVendorVatRegistrationNo(VendorNo: Code[20]; VATEntryNo: BigInteger): Text[20]
     var
         VATEntry: Record "VAT Entry";
         Vendor: Record Vendor;
@@ -1573,7 +1573,7 @@ report 12120 "VAT Register - Print"
         end;
     end;
 
-    local procedure GetCustomerVatRegistrationNo(CustomerNo: Code[20]; VATEntryNo: Integer): Text[20]
+    local procedure GetCustomerVatRegistrationNo(CustomerNo: Code[20]; VATEntryNo: BigInteger): Text[20]
     var
         Customer: Record Customer;
     begin

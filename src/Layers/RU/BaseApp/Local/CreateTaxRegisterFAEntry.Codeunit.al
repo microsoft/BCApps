@@ -272,7 +272,7 @@ codeunit 17205 "Create Tax Register FA Entry"
         FALedgerEntry: Record "FA Ledger Entry";
         FADepreciationBook: Record "FA Depreciation Book";
         TaxRegFAEntry: Record "Tax Register FA Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if not TaxRegSetup."Create Data for Printing Forms" then
             exit;

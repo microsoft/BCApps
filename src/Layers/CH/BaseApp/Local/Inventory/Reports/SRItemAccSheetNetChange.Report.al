@@ -268,7 +268,7 @@ report 11505 "SR Item Acc Sheet Net Change"
         StartBalanceTxt: Text[80];
         StartDate: Date;
         NewPagePerAccount: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         IncreaseQty: Decimal;
         DecreaseQty: Decimal;
         Stock: Decimal;

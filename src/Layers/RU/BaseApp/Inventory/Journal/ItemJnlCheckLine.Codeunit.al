@@ -519,7 +519,7 @@ codeunit 21 "Item Jnl.-Check Line"
                     true));
     end;
 
-    procedure FindValueEntry(ItemLedgerEntryNo: Integer) ValueEntryNo: Integer
+    procedure FindValueEntry(ItemLedgerEntryNo: BigInteger) ValueEntryNo: BigInteger
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -568,7 +568,7 @@ codeunit 21 "Item Jnl.-Check Line"
             ItemJnlLine.TestField("Red Storno", false, ErrorInfo.Create());
     end;
 
-    procedure CheckGenBusPostingGroup(ItemJnlLine: Record "Item Journal Line"; ItemLedgerEntryNo: Integer)
+    procedure CheckGenBusPostingGroup(ItemJnlLine: Record "Item Journal Line"; ItemLedgerEntryNo: BigInteger)
     var
         FADeprBook: Record "FA Depreciation Book";
         LocItemLedgerEntry: Record "Item Ledger Entry";

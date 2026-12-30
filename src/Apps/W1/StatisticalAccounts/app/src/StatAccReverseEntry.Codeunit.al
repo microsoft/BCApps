@@ -6,7 +6,7 @@ using System.Telemetry;
 codeunit 2630 "Stat. Acc. Reverse Entry"
 {
     [EventSubscriber(ObjectType::Table, Database::"Reversal Entry", 'OnBeforeReverseEntries', '', false, false)]
-    local procedure HandleOnBeforeInsertReversalEntry(Number: Integer; RevType: Integer; var IsHandled: Boolean; HideDialog: Boolean; var ReversalEntry: Record "Reversal Entry")
+    local procedure HandleOnBeforeInsertReversalEntry(Number: BigInteger; RevType: Integer; var IsHandled: Boolean; HideDialog: Boolean; var ReversalEntry: Record "Reversal Entry")
     var
         TempReversalEntry: Record "Reversal Entry" temporary;
         StatAccReverseEntries: Page "Stat. Acc. Reverse Entries";
@@ -35,8 +35,8 @@ codeunit 2630 "Stat. Acc. Reverse Entry"
         ReversedStatisticalLedgerEntry: Record "Statistical Ledger Entry";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         StatAccTelemetry: Codeunit "Stat. Acc. Telemetry";
-        TransactionNumber: Integer;
-        NextEntryNo: Integer;
+        TransactionNumber: BigInteger;
+        NextEntryNo: BigInteger;
     begin
         if ReversalEntry."Entry Type" <> ReversalEntry."Entry Type"::"Statistical Account" then
             exit;
@@ -70,7 +70,7 @@ codeunit 2630 "Stat. Acc. Reverse Entry"
         Commit();
     end;
 
-    local procedure InsertReversalEntry(Number: Integer; var TempReversalEntry: Record "Reversal Entry" temporary; RevType: Integer)
+    local procedure InsertReversalEntry(Number: BigInteger; var TempReversalEntry: Record "Reversal Entry" temporary; RevType: Integer)
     var
         StatisticalLedgerEntry: Record "Statistical Ledger Entry";
         StatisticalAccount: Record "Statistical Account";

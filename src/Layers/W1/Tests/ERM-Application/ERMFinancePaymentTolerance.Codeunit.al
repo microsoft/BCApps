@@ -2955,7 +2955,7 @@ codeunit 134024 "ERM Finance Payment Tolerance"
     local procedure verifyCustLdgrEntryApplied(PaymentDocNo: Code[20])
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         CustLedgerEntry.SetRange("Document No.", PaymentDocNo);
         CustLedgerEntry.FindFirst();

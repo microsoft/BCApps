@@ -69,7 +69,7 @@ table 7250 "Bank Acc. Rec. AI Proposal"
                 "AI Proposal" := StrSubstNo(PostPaymentProposalTxt, "G/L Account No.", GLAccount.Name);
             end;
         }
-        field(41; "Bank Account Ledger Entry No."; Integer)
+        field(41; "Bank Account Ledger Entry No."; BigInteger)
         {
             DataClassification = SystemMetadata;
             Caption = 'Bank Account Ledger Entry No.';

@@ -69,7 +69,7 @@ table 10970 "FR E-Invoice Message"
             DataClassification = CustomerContent;
             ToolTip = 'Specifies the business date on which the lifecycle event occurred.';
         }
-        field(9; "Detailed Ledger Entry No."; Integer)
+        field(9; "Detailed Ledger Entry No."; BigInteger)
         {
             Caption = 'Detailed Ledger Entry No.';
             DataClassification = SystemMetadata;

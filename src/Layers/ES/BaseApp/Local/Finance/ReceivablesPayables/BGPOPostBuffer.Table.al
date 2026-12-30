@@ -47,7 +47,7 @@ table 7000012 "BG/PO Post. Buffer"
             Caption = 'Global Dimension 2 Code';
             DataClassification = SystemMetadata;
         }
-        field(7; "Entry No."; Integer)
+        field(7; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             DataClassification = SystemMetadata;

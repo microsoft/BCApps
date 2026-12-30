@@ -207,7 +207,7 @@ codeunit 5814 "Undo Return Shipment Line"
         exit(ReturnShptLine."Line No." + LineSpacing);
     end;
 
-    local procedure PostItemJnlLine(ReturnShptLine: Record "Return Shipment Line"; var DocLineNo: Integer): Integer
+    local procedure PostItemJnlLine(ReturnShptLine: Record "Return Shipment Line"; var DocLineNo: Integer): BigInteger
     var
         ItemJnlLine: Record "Item Journal Line";
         PurchLine: Record "Purchase Line";

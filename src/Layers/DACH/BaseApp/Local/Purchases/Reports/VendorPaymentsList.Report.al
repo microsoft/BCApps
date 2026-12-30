@@ -508,8 +508,8 @@ report 11507 "Vendor Payments List"
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         DetailedVendorLedgerEntry: Record "Detailed Vendor Ledg. Entry";
-        Counter: Integer;
-        VendorLedgerEntryNo: Integer;
+        Counter: BigInteger;
+        VendorLedgerEntryNo: BigInteger;
         SumAmount: Decimal;
     begin
         TempVendorLedgerEntry.DeleteAll();

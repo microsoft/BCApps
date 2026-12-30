@@ -485,7 +485,7 @@ codeunit 133769 "Daily Report Tests"
         LibraryVariableStorage.Enqueue(PrintCustLedgerDetails);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger; TransactionNo: BigInteger): Integer
     var
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -513,7 +513,7 @@ codeunit 133769 "Daily Report Tests"
         LibraryVariableStorage.Enqueue(PrintVendLedgerDetails);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; TransactionNo: Integer): Integer
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: BigInteger): Integer
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -528,7 +528,7 @@ codeunit 133769 "Daily Report Tests"
         exit(DetailedVendorLedgEntry."Entry No.");
     end;
 
-    local procedure CreateVATEntry(var VATEntry: Record "VAT Entry"; TransactionNo: Integer; Type: Enum "General Posting Type"; Base: Decimal; VATProdPostingSetup: Code[10]; VATBusPostingSetup: Code[10]; BillToPayToNo: Code[20])
+    local procedure CreateVATEntry(var VATEntry: Record "VAT Entry"; TransactionNo: BigInteger; Type: Enum "General Posting Type"; Base: Decimal; VATProdPostingSetup: Code[10]; VATBusPostingSetup: Code[10]; BillToPayToNo: Code[20])
     begin
         VATEntry.Init();
         VATEntry."Entry No." := LibraryUtility.GetNewRecNo(VATEntry, VATEntry.FieldNo("Entry No."));
@@ -546,7 +546,7 @@ codeunit 133769 "Daily Report Tests"
         VATEntry.Insert();
     end;
 
-    local procedure CreateVATEntriesWithTaxDetails(var VATEntry1: Record "VAT Entry"; var VATEntry2: Record "VAT Entry"; TransactionNo: Integer; Type: Enum "General Posting Type"; Base1: Decimal; Base2: Decimal; BillToPayToNo: Code[20])
+    local procedure CreateVATEntriesWithTaxDetails(var VATEntry1: Record "VAT Entry"; var VATEntry2: Record "VAT Entry"; TransactionNo: BigInteger; Type: Enum "General Posting Type"; Base1: Decimal; Base2: Decimal; BillToPayToNo: Code[20])
     var
         TaxAreaCode: Code[20];
         TaxGroupCode1: Code[20];

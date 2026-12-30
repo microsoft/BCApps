@@ -939,7 +939,7 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         IncomingDocument.Modify();
     end;
 
-    local procedure UpdateIncomingDocEntryNoOnPurchaseInvoice(PurchaseInvoiceNo: Code[20]; IncomingDocEntryNo: Integer)
+    local procedure UpdateIncomingDocEntryNoOnPurchaseInvoice(PurchaseInvoiceNo: Code[20]; IncomingDocEntryNo: BigInteger)
     var
         PurchaseHeader: Record "Purchase Header";
     begin

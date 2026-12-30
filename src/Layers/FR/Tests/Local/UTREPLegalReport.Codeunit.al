@@ -1662,7 +1662,7 @@ codeunit 144036 "UT REP Legal Report"
         exit(CustLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntryWithEntryType(CustLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
+    local procedure CreateDetailedCustomerLedgerEntryWithEntryType(CustLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
@@ -1682,7 +1682,7 @@ codeunit 144036 "UT REP Legal Report"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer)
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1708,7 +1708,7 @@ codeunit 144036 "UT REP Legal Report"
         exit(VendorLedgerEntry."Entry No.");
     end;
 
-    local procedure CreateDetailedVendorLedgerEntryWithEntryType(VendorLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
+    local procedure CreateDetailedVendorLedgerEntryWithEntryType(VendorLedgEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";
@@ -1728,7 +1728,7 @@ codeunit 144036 "UT REP Legal Report"
         DetailedVendorLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgEntryNo: Integer)
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgEntryNo: BigInteger)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

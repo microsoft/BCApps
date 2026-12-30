@@ -467,7 +467,7 @@ codeunit 144002 "ERM Fixed Assets - Local"
         NormalDeprBookCode: Code[10];
         TaxDeprBookCode: Code[10];
         ExpectedBookValue: Decimal;
-        LastFALedgerEntryNo: Integer;
+        LastFALedgerEntryNo: BigInteger;
     begin
         // [SCENARIO] Reverse an additional acquisition for FA with G/L integration
         // [GIVEN] A Fixed asset with a normal and tax depreciation book with G/L integration
@@ -526,7 +526,7 @@ codeunit 144002 "ERM Fixed Assets - Local"
         NormalDeprBookCode: Code[10];
         TaxDeprBookCode: Code[10];
         ExpectedBookValue: Decimal;
-        LastFALedgerEntryNo: Integer;
+        LastFALedgerEntryNo: BigInteger;
     begin
         // [SCENARIO] Reverse the depreciation+derogatory for the first depreciation of a fixed asset
         // [GIVEN] A Fixed asset with a normal and tax depreciation book with G/L integration
@@ -1140,7 +1140,7 @@ codeunit 144002 "ERM Fixed Assets - Local"
         DeprBook.Modify(true);
     end;
 
-    local procedure VerifyAllFALedgEntriesReversed(LastFALedgerEntryNo: Integer)
+    local procedure VerifyAllFALedgEntriesReversed(LastFALedgerEntryNo: BigInteger)
     var
         FALedgerEntry: Record "FA Ledger Entry";
     begin

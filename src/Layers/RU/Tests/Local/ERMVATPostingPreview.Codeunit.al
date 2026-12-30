@@ -43,7 +43,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -66,7 +66,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -89,7 +89,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -112,7 +112,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -136,7 +136,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         SalesLine: Record "Sales Line";
         GLEntry: Record "G/L Entry";
         GLPostingPreview: TestPage "G/L Posting Preview";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         MaxIterations: Integer;
         Iteration: Integer;
         GLCount: Integer;
@@ -184,7 +184,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         GenJnlLine: Record "Gen. Journal Line";
         BankAccount: Record "Bank Account";
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         InvoiceDate: Date;
         DocNo: Code[20];
     begin
@@ -302,7 +302,7 @@ codeunit 147123 "ERM VAT Posting Preview"
         Vendor: Record Vendor;
         VendorEmployee: Record Vendor;
         GLEntry: Record "G/L Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         // [FEATURE] [Prepayment] [Advance Statement]
         // [SCENARIO]

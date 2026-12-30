@@ -33,7 +33,8 @@ table 10838 "Payment Post. Buffer FR"
         field(2; "Account No."; Code[20])
         {
             Caption = 'Account No.';
-            TableRelation = if ("Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Account Type" = const(Customer)) Customer
             else
@@ -205,7 +206,7 @@ table 10838 "Payment Post. Buffer FR"
             AutoFormatExpression = Rec."Currency Code";
             DecimalPlaces = 1 : 1;
         }
-        field(33; "GL Entry No."; Integer)
+        field(33; "GL Entry No."; BigInteger)
         {
             Caption = 'GL Entry No.';
         }
@@ -244,7 +245,8 @@ table 10838 "Payment Post. Buffer FR"
         field(79; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else

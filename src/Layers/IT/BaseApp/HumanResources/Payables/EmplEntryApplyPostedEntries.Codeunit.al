@@ -118,8 +118,8 @@ codeunit 224 "EmplEntry-Apply Posted Entries"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         Window: Dialog;
-        EntryNoBeforeApplication: Integer;
-        EntryNoAfterApplication: Integer;
+        EntryNoBeforeApplication: BigInteger;
+        EntryNoAfterApplication: BigInteger;
     begin
         Window.Open(PostingApplicationMsg);
 
@@ -166,7 +166,7 @@ codeunit 224 "EmplEntry-Apply Posted Entries"
         UpdateAnalysisView.UpdateAll(0, true);
     end;
 
-    local procedure FindLastApplDtldEmplLedgEntry(): Integer
+    local procedure FindLastApplDtldEmplLedgEntry(): BigInteger
     var
         DtldEmplLedgEntry: Record "Detailed Employee Ledger Entry";
     begin
@@ -270,7 +270,7 @@ codeunit 224 "EmplEntry-Apply Posted Entries"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
         Window: Dialog;
-        LastTransactionNo: Integer;
+        LastTransactionNo: BigInteger;
         AddCurrChecked: Boolean;
         MaxPostingDate: Date;
     begin
@@ -393,7 +393,7 @@ codeunit 224 "EmplEntry-Apply Posted Entries"
                 Error(CannotUnapplyExchRateErr, NewPostingDate);
     end;
 
-    procedure CheckVATSettlement(EmplLedgEntryNo: Integer; PostingDate: Date): Boolean
+    procedure CheckVATSettlement(EmplLedgEntryNo: BigInteger; PostingDate: Date): Boolean
     var
         VATEntry: Record "VAT Entry";
         EmployeeLedgerEntry: Record "Employee Ledger Entry";

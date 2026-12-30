@@ -581,7 +581,7 @@ codeunit 144004 "UT REP Purchase Process Misc"
         VendorLedgerEntry.Insert();
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; VendorNo: Code[20])
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; VendorNo: Code[20])
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";

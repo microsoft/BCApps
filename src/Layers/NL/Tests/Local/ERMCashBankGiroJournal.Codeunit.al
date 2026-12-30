@@ -2050,7 +2050,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2089,7 +2089,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2128,7 +2128,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2167,7 +2167,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2206,7 +2206,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2245,7 +2245,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         CustomerNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2284,7 +2284,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2323,7 +2323,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2362,7 +2362,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2401,7 +2401,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2440,7 +2440,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -2479,7 +2479,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
     var
         CBGStatement: Record "CBG Statement";
         VendorNo: Code[20];
-        LedgerEntryNo: Integer;
+        LedgerEntryNo: BigInteger;
         CBGBankCurrency: Code[10];
         DocumentCurrency: Code[10];
     begin
@@ -4251,7 +4251,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"ERM Cash Bank Giro Journal");
     end;
 
-    local procedure PrepareCBGStatementPostingForCutomerWithDifferentCurrencies(var CBGStatement: Record "CBG Statement"; var CustomerNo: Code[20]; var LedgerEntryNo: Integer; CBGBankCurrency: Code[10]; DocumentCurrency: Code[10])
+    local procedure PrepareCBGStatementPostingForCutomerWithDifferentCurrencies(var CBGStatement: Record "CBG Statement"; var CustomerNo: Code[20]; var LedgerEntryNo: BigInteger; CBGBankCurrency: Code[10]; DocumentCurrency: Code[10])
     var
         SalesLine: Record "Sales Line";
         CustomerBankAccount: Record "Customer Bank Account";
@@ -4269,7 +4269,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         LedgerEntryNo := CustLedgerEntry."Entry No.";
     end;
 
-    local procedure PrepareCBGStatementPostingForVendorWithDifferentCurrencies(var CBGStatement: Record "CBG Statement"; var VendorNo: Code[20]; var LedgerEntryNo: Integer; CBGBankCurrency: Code[10]; DocumentCurrency: Code[10])
+    local procedure PrepareCBGStatementPostingForVendorWithDifferentCurrencies(var CBGStatement: Record "CBG Statement"; var VendorNo: Code[20]; var LedgerEntryNo: BigInteger; CBGBankCurrency: Code[10]; DocumentCurrency: Code[10])
     var
         PurchaseLine: Record "Purchase Line";
         VendorBankAccount: Record "Vendor Bank Account";
@@ -5211,7 +5211,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         MockDtldCustLedgerEntry(CustLedgerEntry."Entry No.", Amount);
     end;
 
-    local procedure MockDtldCustLedgerEntry(LedgerEntryNo: Integer; Amount: Decimal)
+    local procedure MockDtldCustLedgerEntry(LedgerEntryNo: BigInteger; Amount: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -5239,7 +5239,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         MockDtldVendLedgerEntry(VendorLedgerEntry."Entry No.", Amount);
     end;
 
-    local procedure MockDtldVendLedgerEntry(LedgerEntryNo: Integer; Amount: Decimal)
+    local procedure MockDtldVendLedgerEntry(LedgerEntryNo: BigInteger; Amount: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -5267,7 +5267,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         MockDtldEmplLedgerEntry(EmployeeLedgerEntry."Entry No.", Amount);
     end;
 
-    local procedure MockDtldEmplLedgerEntry(LedgerEntryNo: Integer; Amount: Decimal)
+    local procedure MockDtldEmplLedgerEntry(LedgerEntryNo: BigInteger; Amount: Decimal)
     var
         DetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
     begin
@@ -5990,7 +5990,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
           DimSetID, CBGStatementLine."Dimension Set ID", CBGStatementLine.FieldCaption("Dimension Set ID"));
     end;
 
-    local procedure VerifyVendorLedgerEntryClosed(VendorLedgerEntryNo: Integer)
+    local procedure VerifyVendorLedgerEntryClosed(VendorLedgerEntryNo: BigInteger)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -6001,7 +6001,7 @@ codeunit 144009 "ERM Cash Bank Giro Journal"
         VendorLedgerEntry.TestField(Open, false);
     end;
 
-    local procedure VerifyCustomerLedgerEntryClosed(CustLedgerEntryNo: Integer)
+    local procedure VerifyCustomerLedgerEntryClosed(CustLedgerEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin

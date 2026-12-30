@@ -42,7 +42,7 @@ codeunit 137280 "SCM Inventory Basic"
         GlobalAmount: Decimal;
         GlobalPurchasedQuantity: Decimal;
         GlobalQtyToAssign: Decimal;
-        GlobalApplToItemEntry: Integer;
+        GlobalApplToItemEntry: BigInteger;
         GlobalLineOption: Enum "Item Statistics Line Option";
         GlobalItemTracking: Option ,AssignSerialNo,AssignLotNo,SelectEntries,SetValue;
         GlobalItemChargeAssignment: Option AssignmentOnly,GetShipmentLine;
@@ -3930,7 +3930,7 @@ codeunit 137280 "SCM Inventory Basic"
         SalesLine.Delete(true);
     end;
 
-    local procedure FindItemLedgerEntry(DocumentNo: Code[20]): Integer
+    local procedure FindItemLedgerEntry(DocumentNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

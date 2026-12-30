@@ -89,7 +89,7 @@ table 595 "Exch. Rate Adjmt. Buffer"
         /// <summary>
         /// Entry number for reference tracking.
         /// </summary>
-        field(9; "Entry No."; Integer)
+        field(9; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             DataClassification = SystemMetadata;

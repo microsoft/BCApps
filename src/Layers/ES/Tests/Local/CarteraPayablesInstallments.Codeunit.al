@@ -647,7 +647,7 @@ codeunit 147314 "Cartera Payables Installments"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure VerifyRemainingAmountOnFirstInstallment(ApplyingVendorLedgerEntryNo: Integer; AppliedToVendorLedgerEntryNo: Integer)
+    local procedure VerifyRemainingAmountOnFirstInstallment(ApplyingVendorLedgerEntryNo: BigInteger; AppliedToVendorLedgerEntryNo: BigInteger)
     var
         AppliedToVendorLedgerEntry: Record "Vendor Ledger Entry";
         ApplyingVendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -664,7 +664,7 @@ codeunit 147314 "Cartera Payables Installments"
         Assert.IsTrue(AppliedToVendorLedgerEntry."Remaining Amount" > AppliedToVendorLedgerEntry."Original Amount", '');
     end;
 
-    local procedure VerifyRemainingAmountOnCarteraDocOfFirstInstallment(AppliedToVendorLedgerEntryNo: Integer; DocumentNo: Code[20])
+    local procedure VerifyRemainingAmountOnCarteraDocOfFirstInstallment(AppliedToVendorLedgerEntryNo: BigInteger; DocumentNo: Code[20])
     var
         AppliedToVendorLedgerEntry: Record "Vendor Ledger Entry";
         CarteraDoc: Record "Cartera Doc.";

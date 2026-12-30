@@ -42,8 +42,8 @@ codeunit 144013 "ERM Cartera Journal Posting"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         ReserveInterveningGLEntryNo: Boolean;
         PostingBillAccount: Boolean;
-        SavedReservedGLEntryNo: Integer;
-        InterveningGLEntryNo: Integer;
+        SavedReservedGLEntryNo: BigInteger;
+        InterveningGLEntryNo: BigInteger;
         ValueMustBeEqualMsg: Label 'Value Must Be Equal.';
         WrongNoOfCustLedgEntryErr: Label 'Wrong number of Customer Ledger Entry.';
         ExportedToPaymentFileError: Label 'Vendor Ledger Entry should not be exported to Payment File.';
@@ -155,7 +155,7 @@ codeunit 144013 "ERM Cartera Journal Posting"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnBeforeIncrNextEntryNo', '', false, false)]
-    local procedure ReserveGLEntryNoBeforeBillReservationAdvance(var NextEntryNo: Integer; var IsHandled: Boolean)
+    local procedure ReserveGLEntryNoBeforeBillReservationAdvance(var NextEntryNo: BigInteger; var IsHandled: Boolean)
     var
         GLEntry: Record "G/L Entry";
     begin

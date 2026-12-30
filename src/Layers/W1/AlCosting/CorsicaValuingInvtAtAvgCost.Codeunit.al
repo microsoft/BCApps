@@ -1367,7 +1367,7 @@ codeunit 103427 Corsica_ValuingInvtAtAvgCost
         "Code": Code[20];
         RecordCount: Integer;
         ItemJnlLineNo: Integer;
-        ApplyFromEntryNo: Integer;
+        ApplyFromEntryNo: BigInteger;
         i: Integer;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
@@ -2866,7 +2866,7 @@ codeunit 103427 Corsica_ValuingInvtAtAvgCost
         RcptDocumentNo2: Code[20];
         RecordCount: Integer;
         ItemJnlLineNo: Integer;
-        ApplyFromEntryNo: Integer;
+        ApplyFromEntryNo: BigInteger;
         i: Integer;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();
@@ -3585,7 +3585,7 @@ codeunit 103427 Corsica_ValuingInvtAtAvgCost
         "Code": Code[20];
         RecordCount: Integer;
         ItemJnlLineNo: Integer;
-        ApplyFromEntryNo: Integer;
+        ApplyFromEntryNo: BigInteger;
         i: Integer;
     begin
         CostingTestScriptMgmt.SetGlobalPreconditions();

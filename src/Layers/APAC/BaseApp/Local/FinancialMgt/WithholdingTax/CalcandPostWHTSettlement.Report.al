@@ -481,7 +481,7 @@ report 28041 "Calc. and Post WHT Settlement"
         LastFieldNo: Integer;
         PrintWHTEntries: Boolean;
         PostSettlement: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         WHTAmount: Decimal;
         WHTEntry: Record "WHT Entry";
         GLAccSettle: Code[20];

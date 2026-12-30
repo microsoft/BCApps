@@ -495,7 +495,7 @@ report 12117 "Customer Bills List"
         BalanceCaption_Control1130121Lbl: Label 'Balance';
         BalanceNoteLbl: Label 'Note: The report shows the customer''s invoiced bills and the resulting balance for each. Because stand-alone payments and opening balances are not included, the report does not reflect the customer''s total balance.';
 
-    local procedure FindAppliedDetailedCustomerLedgerEntry(CustomerLedgerEntryNo: Integer)
+    local procedure FindAppliedDetailedCustomerLedgerEntry(CustomerLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         DetailedCustLedgEntryApplied: Record "Detailed Cust. Ledg. Entry";

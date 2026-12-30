@@ -222,7 +222,7 @@ report 10703 "Vendor - Annual Declaration"
         PurchaseAmtCaptionLbl: Label 'Amount (LCY)';
 
     [Scope('OnPrem')]
-    procedure CalcTotalPurchAmt(EntryNo: Integer) TotalPurchAmt: Decimal
+    procedure CalcTotalPurchAmt(EntryNo: BigInteger) TotalPurchAmt: Decimal
     var
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

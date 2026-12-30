@@ -865,7 +865,7 @@ codeunit 103539 "Test - Undo Qty Posting (Unit)"
     end;
 
     [Scope('OnPrem')]
-    procedure ValidateCorrEntry(EntryNo: Integer)
+    procedure ValidateCorrEntry(EntryNo: BigInteger)
     var
         OrigItemLedgEntry: Record "Item Ledger Entry";
         CorrItemLedgEntry: Record "Item Ledger Entry";
@@ -911,7 +911,7 @@ codeunit 103539 "Test - Undo Qty Posting (Unit)"
     end;
 
     [Scope('OnPrem')]
-    procedure CompareValueEntryDims(OrigItemLedgEntryNo: Integer; ItemLedgEntryNo: Integer)
+    procedure CompareValueEntryDims(OrigItemLedgEntryNo: BigInteger; ItemLedgEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
         ItemLedgerEntry: Record "Item Ledger Entry";

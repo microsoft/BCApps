@@ -478,7 +478,7 @@ report 18468 "Stock Register for Job Work"
         end;
     end;
 
-    local procedure InsertTempEntry(EntryNo: Integer; AppliedQty: Decimal)
+    local procedure InsertTempEntry(EntryNo: BigInteger; AppliedQty: Decimal)
     var
         ItemLedgEntry: Record "Item Ledger Entry";
     begin

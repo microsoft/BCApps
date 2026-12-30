@@ -11,7 +11,7 @@ table 22216 "G/L Entry Review Entry"
 
     fields
     {
-        field(1; "G/L Entry No."; Integer)
+        field(1; "G/L Entry No."; BigInteger)
         {
             DataClassification = SystemMetadata;
         }

@@ -134,7 +134,8 @@ table 1571 "VAT Entry Posting Preview"
         field(12; "Bill-to/Pay-to No."; Code[20])
         {
             Caption = 'Bill-to/Pay-to No.';
-            TableRelation = if (Type = const(Purchase)) Vendor
+            TableRelation =
+            if (Type = const(Purchase)) Vendor
             else
             if (Type = const(Sale)) Customer;
             ToolTip = 'Specifies the number of the bill-to customer or pay-to vendor that the entry is linked to.';
@@ -213,7 +214,7 @@ table 1571 "VAT Entry Posting Preview"
         /// <summary>
         /// Transaction number linking related entries within the same posting batch.
         /// </summary>
-        field(21; "Transaction No."; Integer)
+        field(21; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             Editable = false;
@@ -487,7 +488,8 @@ table 1571 "VAT Entry Posting Preview"
         field(53; "Ship-to/Order Address Code"; Code[10])
         {
             Caption = 'Ship-to/Order Address Code';
-            TableRelation = if (Type = const(Purchase)) "Order Address".Code where("Vendor No." = field("Bill-to/Pay-to No."))
+            TableRelation =
+            if (Type = const(Purchase)) "Order Address".Code where("Vendor No." = field("Bill-to/Pay-to No."))
             else
             if (Type = const(Sale)) "Ship-to Address".Code where("Customer No." = field("Bill-to/Pay-to No."));
             ToolTip = 'Specifies the address code of the ship-to customer or order-from vendor that the entry is linked to.';

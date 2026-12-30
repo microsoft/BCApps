@@ -1317,7 +1317,7 @@ report 393 "Suggest Vendor Payments"
         end;
     end;
 
-    local procedure GetExternalDocumentNo(VendLedgEntryNo: Integer): Code[35]
+    local procedure GetExternalDocumentNo(VendLedgEntryNo: BigInteger): Code[35]
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin

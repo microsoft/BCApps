@@ -172,7 +172,7 @@ report 103203 "WMS Create Reference Mgt"
         Indention: Text[50];
         CodeunitNo: Integer;
         RefTableID: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         MaxLineLength: Integer;
         MinIndention: Integer;
         TempRefDataCount: Integer;
@@ -2011,7 +2011,7 @@ report 103203 "WMS Create Reference Mgt"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: Integer; NewTestString: Text[200])
+    procedure InsertTempRefData(NewTableID: Integer; NewUseCaseNo: Integer; NewTestCaseNo: Integer; NewIterationNo: Integer; NewEntryNo: BigInteger; NewTestString: Text[200])
     begin
         TempRefData."Project Code" := 'WMS';
         TempRefData."Table ID" := NewTableID;

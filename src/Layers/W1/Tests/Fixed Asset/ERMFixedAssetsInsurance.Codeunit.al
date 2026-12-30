@@ -602,7 +602,7 @@ codeunit 134452 "ERM Fixed Assets Insurance"
         InsuranceRegister.FindFirst();
     end;
 
-    local procedure GetNumberCoverageLedgerEntries(FromEntryNo: Integer; ToEntryNo: Integer): Integer
+    local procedure GetNumberCoverageLedgerEntries(FromEntryNo: BigInteger; ToEntryNo: BigInteger): Integer
     var
         InsCoverageLedgerEntry: Record "Ins. Coverage Ledger Entry";
     begin

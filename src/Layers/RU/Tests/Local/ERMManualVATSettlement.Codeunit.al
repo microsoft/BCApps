@@ -1911,7 +1911,7 @@
         GLAccount.Modify(true);
     end;
 
-    local procedure CheckCVLedgEntry(CVLedgerEntryBuffer: Record "CV Ledger Entry Buffer"; PostingDate: Date; EntryNo: Integer; CVNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; CVLEDescription: Text[100])
+    local procedure CheckCVLedgEntry(CVLedgerEntryBuffer: Record "CV Ledger Entry Buffer"; PostingDate: Date; EntryNo: BigInteger; CVNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; CVLEDescription: Text[100])
     begin
         CVLedgerEntryBuffer.TestField("Posting Date", PostingDate);
         CVLedgerEntryBuffer.TestField("Entry No.", EntryNo);
@@ -1939,7 +1939,7 @@
           CustLedgEntry."Document No.", CustLedgEntry.Description);
     end;
 
-    local procedure CreateVATEntry(var VATEntry: Record "VAT Entry"; GenJnlLine: Record "Gen. Journal Line"; VATEntryType: Enum "General Posting Type"; UnrealizedVATEntryNo: Integer)
+    local procedure CreateVATEntry(var VATEntry: Record "VAT Entry"; GenJnlLine: Record "Gen. Journal Line"; VATEntryType: Enum "General Posting Type"; UnrealizedVATEntryNo: BigInteger)
     var
         RecRef: RecordRef;
     begin
@@ -2159,7 +2159,7 @@
         VendorVATInvoiceReportHandler.OK().Invoke();
     end;
 
-    local procedure VerifyPurchVATSettlementGLCorrEntry(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: Integer)
+    local procedure VerifyPurchVATSettlementGLCorrEntry(VATPostingSetup: Record "VAT Posting Setup"; VATEntryNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         GLCorrespondenceEntry: Record "G/L Correspondence Entry";

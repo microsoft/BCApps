@@ -1058,7 +1058,7 @@
         BalGLAccountNo: Code[20];
         InvoiceAmount: Decimal;
         Counter: Integer;
-        OpenPaymentEntryNo: Integer;
+        OpenPaymentEntryNo: BigInteger;
     begin
         // [SCENARIO 9529] A payment posted for a customer with "Apply to Oldest" holding open entries of both
         // signs nets against the open payment first and then the oldest invoices. The outcome must not change
@@ -1678,7 +1678,7 @@
         DiscountedAmounts: array[10] of Decimal;
         DiscountPercent: Integer;
         NoOfDocuments: Integer;
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         i: Integer;
     begin
         // [SCENARIO 121881] Verify balance by dimensions = 0 after Apply/Unapply several Payments to Invoices with different dimensions
@@ -1912,7 +1912,7 @@
         PostingDate: array[3] of Date;
         ExpectedRemainingAmtLCY: array[3] of Decimal;
         CurrencyCode: Code[10];
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0] [FCY] [Adjust Exchange Rate]
         // [SCENARIO] Unapplying an FCY customer payment on a date before later exchange rate adjustments does not change the payment's LCY balance on any date.
@@ -3109,7 +3109,7 @@
         CustEntryApplyPostedEntries.PostUnApplyCustomer(DetailedCustLedgEntry, TempApplyUnapplyParameters);
     end;
 
-    local procedure GetCustLedgEntryRemAmtLCYOnDate(CustLedgerEntryNo: Integer; PostingDate: Date): Decimal
+    local procedure GetCustLedgEntryRemAmtLCYOnDate(CustLedgerEntryNo: BigInteger; PostingDate: Date): Decimal
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -3119,7 +3119,7 @@
         exit(CustLedgerEntry."Remaining Amt. (LCY)");
     end;
 
-    local procedure GetLastDtldCustLedgEntryNo(): Integer
+    local procedure GetLastDtldCustLedgEntryNo(): BigInteger
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -3532,7 +3532,7 @@
         CustLedgerEntry.TestField("Remaining Amt. (LCY)", Round(CustLedgerEntry."Remaining Amount" / CustLedgerEntry."Adjusted Currency Factor", 0.01));
     end;
 
-    local procedure VerifyCustLedgEntryRemAmtLCYOnDates(CustLedgerEntryNo: Integer; PostingDate: array[3] of Date; ExpectedRemainingAmtLCY: array[3] of Decimal)
+    local procedure VerifyCustLedgEntryRemAmtLCYOnDates(CustLedgerEntryNo: BigInteger; PostingDate: array[3] of Date; ExpectedRemainingAmtLCY: array[3] of Decimal)
     var
         Index: Integer;
     begin
@@ -3542,7 +3542,7 @@
               StrSubstNo(RemAmtLCYChangedByUnapplyErr, PostingDate[Index]));
     end;
 
-    local procedure VerifyNoUnrealizedGainLossDtldCustLedgEntryPosted(CustLedgerEntryNo: Integer; LastEntryNoBeforeUnapply: Integer)
+    local procedure VerifyNoUnrealizedGainLossDtldCustLedgEntryPosted(CustLedgerEntryNo: BigInteger; LastEntryNoBeforeUnapply: Integer)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -3780,7 +3780,7 @@
         GLEntry.TestField(Amount, TotalAmount);
     end;
 
-    local procedure GetTransactionNoFromUnappliedDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): Integer
+    local procedure GetTransactionNoFromUnappliedDtldEntry(DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]): BigInteger
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

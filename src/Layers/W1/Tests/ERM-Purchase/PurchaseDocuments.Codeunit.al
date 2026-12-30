@@ -2432,7 +2432,7 @@ codeunit 134099 "Purchase Documents"
         PurchaseLineChargeItem.TestField("Qty. to Assign", QtyToAssign);
     end;
 
-    local procedure GetLastVendorLedgerEntryNo(VendorNo: Code[20]): Integer
+    local procedure GetLastVendorLedgerEntryNo(VendorNo: Code[20]): BigInteger
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -2527,7 +2527,7 @@ codeunit 134099 "Purchase Documents"
         PurchaseHeader.TestField("Transaction Type", '');
     end;
 
-    local procedure VerifyNotificationData(ExternalDocumentNo: Code[35]; VendorLedgerEntryNo: Integer; DocumentType: Enum "Gen. Journal Document Type")
+    local procedure VerifyNotificationData(ExternalDocumentNo: Code[35]; VendorLedgerEntryNo: BigInteger; DocumentType: Enum "Gen. Journal Document Type")
     begin
         Assert.AreEqual(VendorLedgerEntryNo, LibraryVariableStorage.DequeueInteger(), 'Unexpected vendor ledger entry no.');
         Assert.AreEqual(

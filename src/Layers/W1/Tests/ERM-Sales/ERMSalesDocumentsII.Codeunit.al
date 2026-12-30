@@ -5447,7 +5447,7 @@ codeunit 134386 "ERM Sales Documents II"
         exit(MockDtldCustLedgEntry(CustLedgerEntry."Entry No.", CustLedgerEntry."Customer No.", CustLedgerEntry."Due Date"));
     end;
 
-    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: Integer; CustNo: Code[20]; DueDate: Date): Decimal
+    local procedure MockDtldCustLedgEntry(CustLedgEntryNo: BigInteger; CustNo: Code[20]; DueDate: Date): Decimal
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

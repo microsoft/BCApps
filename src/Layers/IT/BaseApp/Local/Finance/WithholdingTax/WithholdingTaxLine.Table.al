@@ -45,7 +45,7 @@ table 12210 "Withholding Tax Line"
     {
     }
 
-    procedure GetAmountForEntryNo(EntryNo: Integer): Decimal
+    procedure GetAmountForEntryNo(EntryNo: BigInteger): Decimal
     begin
         SetRange("Withholding Tax Entry No.", EntryNo);
         SetFilter("Non-Taxable Income Type", '<>%1', "Non-Taxable Income Type"::" ");

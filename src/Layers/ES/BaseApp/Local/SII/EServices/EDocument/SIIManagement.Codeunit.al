@@ -567,7 +567,7 @@ codeunit 10756 "SII Management"
         UnappliedFieldRef: FieldRef;
         PostingDateFieldRef: FieldRef;
         AppliedLedgerEntryNoFieldRef: FieldRef;
-        AppliedLedgerEntry: Integer;
+        AppliedLedgerEntry: BigInteger;
     begin
         // the detailed ledger entry should:
 

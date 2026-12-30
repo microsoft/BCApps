@@ -193,7 +193,7 @@ report 12115 "Calculate End Year Costs"
         Window: Dialog;
         DefinitiveCosts: Boolean;
         ExpectedCostExist: Boolean;
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         NewQuantity: Decimal;
         NotInvAmtForEstWIP: Decimal;
         NotInvAmtForWIP: Decimal;

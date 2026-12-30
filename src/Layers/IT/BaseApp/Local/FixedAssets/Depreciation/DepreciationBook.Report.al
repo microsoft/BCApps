@@ -933,7 +933,7 @@ report 12119 "Depreciation Book"
         Text1130034: Label 'Total Year ';
         ReclassDeprAmount: Decimal;
         TotalReclassDeprAmount: Decimal;
-        NextFALedgEntryNo: Integer;
+        NextFALedgEntryNo: BigInteger;
         EndTotalEndingAmounts: array[7] of Decimal;
         EndTotalBookValueAtEndingDate: Decimal;
         Depreciation_BookCaptionLbl: Label 'Depreciation Book';

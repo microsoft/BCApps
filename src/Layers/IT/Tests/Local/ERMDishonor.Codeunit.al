@@ -953,7 +953,7 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry.Insert();
     end;
 
-    local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgerEntryNo: Integer; BankReceiptIssued: Boolean)
+    local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgerEntryNo: BigInteger; BankReceiptIssued: Boolean)
     begin
         DtldCustLedgEntry.Init();
         DtldCustLedgEntry."Cust. Ledger Entry No." := CustLedgerEntryNo;
@@ -1072,7 +1072,7 @@ codeunit 144133 "ERM Dishonor"
         VerifyDtldCustLedgerEntry(AppliedCustLedgerEntry."Entry No.", false);
     end;
 
-    local procedure VerifyCustLedgerEntriesAfterUnApplying(var CustLedgerEntry: Record "Cust. Ledger Entry"; UnAppliedCustLedgerEntryNo: Integer)
+    local procedure VerifyCustLedgerEntriesAfterUnApplying(var CustLedgerEntry: Record "Cust. Ledger Entry"; UnAppliedCustLedgerEntryNo: BigInteger)
     var
         UnAppliedCustLedgerEntry: Record "Cust. Ledger Entry";
     begin
@@ -1084,7 +1084,7 @@ codeunit 144133 "ERM Dishonor"
         VerifyDtldCustLedgerEntry(UnAppliedCustLedgerEntry."Entry No.", true);
     end;
 
-    local procedure VerifyDtldCustLedgerEntry(EntryNo: Integer; BankReceiptIssued: Boolean)
+    local procedure VerifyDtldCustLedgerEntry(EntryNo: BigInteger; BankReceiptIssued: Boolean)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

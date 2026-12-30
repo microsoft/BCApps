@@ -4127,7 +4127,7 @@ codeunit 137101 "SCM Kitting"
         ItemJournalLine.TestField("Order Type", OrderType);
     end;
 
-    local procedure VerifyApplToEntryOnILE(EntryType: Enum "Item Ledger Document Type"; ItemNo: Code[20]; ApplToEntry: Integer)
+    local procedure VerifyApplToEntryOnILE(EntryType: Enum "Item Ledger Document Type"; ItemNo: Code[20]; ApplToEntry: BigInteger)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

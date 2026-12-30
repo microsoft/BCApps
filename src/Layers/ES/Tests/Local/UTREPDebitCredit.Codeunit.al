@@ -544,7 +544,7 @@ codeunit 144040 "UT REP Debit Credit"
         CreateDetailedCustomerLedgerEntry(EntryType, CustLedgerEntry."Entry No.", Amount, AmountLCY);
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(EntryType: Enum "Detailed CV Ledger Entry Type"; CustLedgerEntryNo: Integer; Amount: Decimal; AmountLCY: Decimal)
+    local procedure CreateDetailedCustomerLedgerEntry(EntryType: Enum "Detailed CV Ledger Entry Type"; CustLedgerEntryNo: BigInteger; Amount: Decimal; AmountLCY: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -559,7 +559,7 @@ codeunit 144040 "UT REP Debit Credit"
         DetailedCustLedgEntry.Insert(true);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; Amount: Decimal; AmountLCY: Decimal)
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; Amount: Decimal; AmountLCY: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
@@ -650,7 +650,7 @@ codeunit 144040 "UT REP Debit Credit"
           GLAccount."Account Type"::Posting, Format(WorkDate()), ShowAmtsInAddCurrency);
     end;
 
-    local procedure CreateGLRegister(EntryNo: Integer): Integer
+    local procedure CreateGLRegister(EntryNo: BigInteger): Integer
     var
         GLRegister: Record "G/L Register";
         GLRegister2: Record "G/L Register";

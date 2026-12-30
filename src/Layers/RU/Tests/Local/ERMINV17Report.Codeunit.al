@@ -261,7 +261,7 @@ codeunit 144704 "ERM INV-17 Report"
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if CustLedgEntry.FindLast() then
             EntryNo := CustLedgEntry."Entry No."
@@ -283,7 +283,7 @@ codeunit 144704 "ERM INV-17 Report"
         end;
     end;
 
-    local procedure MockCustLedgEntry(var CustLedgEntry: Record "Cust. Ledger Entry"; EntryNo: Integer; CustNo: Code[20]; CustPostGroupCode: Code[20]; PostingDate: Date; AgreementNo: Code[20])
+    local procedure MockCustLedgEntry(var CustLedgEntry: Record "Cust. Ledger Entry"; EntryNo: BigInteger; CustNo: Code[20]; CustPostGroupCode: Code[20]; PostingDate: Date; AgreementNo: Code[20])
     begin
         CustLedgEntry.Init();
         CustLedgEntry."Entry No." := EntryNo;
@@ -296,7 +296,7 @@ codeunit 144704 "ERM INV-17 Report"
         CustLedgEntry.Insert();
     end;
 
-    local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer; CustLedgEntryNo: Integer; DtldEntryPostingDate: Date; EntryAmount: Decimal)
+    local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: BigInteger; CustLedgEntryNo: BigInteger; DtldEntryPostingDate: Date; EntryAmount: Decimal)
     begin
         DtldCustLedgEntry.Init();
         DtldCustLedgEntry."Entry No." := EntryNo;
@@ -311,7 +311,7 @@ codeunit 144704 "ERM INV-17 Report"
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if VendLedgEntry.FindLast() then
             EntryNo := VendLedgEntry."Entry No."
@@ -333,7 +333,7 @@ codeunit 144704 "ERM INV-17 Report"
         end;
     end;
 
-    local procedure MockVendLedgEntry(var VendLedgEntry: Record "Vendor Ledger Entry"; EntryNo: Integer; VendNo: Code[20]; VendPostGroupCode: Code[20]; PostingDate: Date; AgreementNo: Code[20])
+    local procedure MockVendLedgEntry(var VendLedgEntry: Record "Vendor Ledger Entry"; EntryNo: BigInteger; VendNo: Code[20]; VendPostGroupCode: Code[20]; PostingDate: Date; AgreementNo: Code[20])
     begin
         VendLedgEntry.Init();
         VendLedgEntry."Entry No." := EntryNo;
@@ -346,7 +346,7 @@ codeunit 144704 "ERM INV-17 Report"
         VendLedgEntry.Insert();
     end;
 
-    local procedure MockDtldVendLedgEntry(var DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: Integer; VendLedgEntryNo: Integer; DtldEntryPostingDate: Date; EntryAmount: Decimal)
+    local procedure MockDtldVendLedgEntry(var DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry"; EntryNo: BigInteger; VendLedgEntryNo: BigInteger; DtldEntryPostingDate: Date; EntryAmount: Decimal)
     begin
         DtldVendLedgEntry.Init();
         DtldVendLedgEntry."Entry No." := EntryNo;

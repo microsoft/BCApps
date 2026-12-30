@@ -3,7 +3,7 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Inventory.Ledger;
- 
+
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Setup;
@@ -137,7 +137,7 @@ table 339 "Item Application Entry"
             ToolTip = 'Specifies that the cost of the related outbound item entry is already updated. If the field is selected, then the cost adjustment routine will not try to update any previous related outbound entries.';
             InitValue = false;
         }
-        field(17200; "Batch Item Ledger Entry No."; Integer)
+        field(17200; "Batch Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Batch Item Ledger Entry No.';
         }

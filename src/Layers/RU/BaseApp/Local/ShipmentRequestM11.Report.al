@@ -533,7 +533,7 @@ report 12471 "Shipment Request M-11"
     end;
 
     [Scope('OnPrem')]
-    procedure GetItemLedgerEntryNo(ItemNo: Code[20]; DocumentNo: Code[20]; DocumentLineNo: Integer) EntryNo: Integer
+    procedure GetItemLedgerEntryNo(ItemNo: Code[20]; DocumentNo: Code[20]; DocumentLineNo: Integer) EntryNo: BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

@@ -22,7 +22,7 @@ table 28160 "GST Purchase Entry"
         {
             Caption = 'Entry No.';
         }
-        field(2; "GST Entry No."; Integer)
+        field(2; "GST Entry No."; BigInteger)
         {
             Caption = 'GST Entry No.';
         }

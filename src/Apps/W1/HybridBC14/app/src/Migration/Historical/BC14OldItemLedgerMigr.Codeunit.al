@@ -180,7 +180,7 @@ codeunit 46947 "BC14 Old Item Ledger Migr." implements "BC14 Migrator"
     /// Sums the actual cost of an item ledger entry from its value entries, mirroring the
     /// "Cost Amount (Actual)" FlowField on "Item Ledger Entry".
     /// </summary>
-    local procedure CalcCostAmount(ItemLedgerEntryNo: Integer): Decimal
+    local procedure CalcCostAmount(ItemLedgerEntryNo: BigInteger): Decimal
     var
         BC14ValueEntry: Record "BC14 Value Entry";
     begin

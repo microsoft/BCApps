@@ -1353,7 +1353,7 @@ codeunit 137288 "SCM Inventory Costing III"
         PostPurchaseDocument(PurchaseLine, false);  // False for Invoice.
     end;
 
-    local procedure CreateAndPostSalesDocWithApplFromItemEntry(var SalesLine: Record "Sales Line"; DocumentType: Enum "Sales Document Type"; No: Code[20]; Quantity: Decimal; ApplyFromItemEntry: Integer; Invoice: Boolean)
+    local procedure CreateAndPostSalesDocWithApplFromItemEntry(var SalesLine: Record "Sales Line"; DocumentType: Enum "Sales Document Type"; No: Code[20]; Quantity: Decimal; ApplyFromItemEntry: BigInteger; Invoice: Boolean)
     begin
         CreateSalesDocument(SalesLine, DocumentType, No, Quantity);
         SalesLine.Validate("Appl.-from Item Entry", ApplyFromItemEntry);

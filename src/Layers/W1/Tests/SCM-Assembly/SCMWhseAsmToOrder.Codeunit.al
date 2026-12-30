@@ -2591,8 +2591,8 @@ codeunit 137914 "SCM Whse.-Asm. To Order"
         PostedAsmHeader: Record "Posted Assembly Header";
         WhseEntry: Record "Warehouse Entry";
         WhseRegister: Record "Warehouse Register";
-        FirstWhseEntryNo: Integer;
-        LastWhseEntryNo: Integer;
+        FirstWhseEntryNo: BigInteger;
+        LastWhseEntryNo: BigInteger;
     begin
         // Verify warehouse entries
         PostedAsmHeader.SetRange("Order No.", AsmHeader."No.");

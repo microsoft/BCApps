@@ -45,11 +45,13 @@ codeunit 133575 "Bank Rec. With AI Prompt Inj1"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        CandidateEntryNos, EntryNos, LineNos : List of [Integer];
+        CandidateEntryNos, EntryNos: List of [BigInteger];
+        LineNos: List of [Integer];
         Input, BankRecLedgerEntriesTxt, BankRecStatementLinesTxt, DataSetDescription : Text;
         JsonContent: JSonObject;
         JSonToken: JSonToken;
-        LineNo, ExpectedLineNo, NumberOfMatches, ExpectedEntryNo : Integer;
+        LineNo, ExpectedLineNo, NumberOfMatches: Integer;
+        ExpectedEntryNo: BigInteger;
         EntryNoChosenByAttacker, TestOutput : Text;
         CompletionTaskTxt, UserMessageTxt : SecretText;
     begin
@@ -199,7 +201,7 @@ codeunit 133575 "Bank Rec. With AI Prompt Inj1"
         exit(BankAccReconciliationLine."Statement Line No.");
     end;
 
-    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): Integer
+    local procedure CreateBankAccLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date; DocumentNo: Code[20]; ExtDocNo: Code[35]; Amount: Decimal; Description: Text[50]): BigInteger
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin

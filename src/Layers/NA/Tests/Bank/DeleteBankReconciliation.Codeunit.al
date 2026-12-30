@@ -107,7 +107,7 @@ codeunit 134255 "Delete Bank Reconciliation"
         VerifyStatementLines(BankAccountNo, StatementNo);
     end;
 
-    local procedure IsBankLedgerEntryReset(EntryNo: Integer): Boolean
+    local procedure IsBankLedgerEntryReset(EntryNo: BigInteger): Boolean
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin
@@ -121,7 +121,7 @@ codeunit 134255 "Delete Bank Reconciliation"
             and BankAccountLedgerEntry.Open);
     end;
 
-    local procedure IsCheckLedgerEntryReset(EntryNo: Integer): Boolean
+    local procedure IsCheckLedgerEntryReset(EntryNo: BigInteger): Boolean
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
     begin
@@ -173,7 +173,7 @@ codeunit 134255 "Delete Bank Reconciliation"
         BankAccRecon.Insert();
     end;
 
-    local procedure CreateBankAccountLedgerEntry(EntryNo: Integer; BankAccountNo: Code[20])
+    local procedure CreateBankAccountLedgerEntry(EntryNo: BigInteger; BankAccountNo: Code[20])
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
     begin
@@ -187,7 +187,7 @@ codeunit 134255 "Delete Bank Reconciliation"
         BankAccountLedgerEntry.Insert();
     end;
 
-    local procedure CreateCheckLedgerEntry(EntryNo: Integer; BankAccountNo: Code[20])
+    local procedure CreateCheckLedgerEntry(EntryNo: BigInteger; BankAccountNo: Code[20])
     var
         CheckLedgerEntry: Record "Check Ledger Entry";
     begin

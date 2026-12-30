@@ -265,7 +265,7 @@ codeunit 134194 "ERM Reverse Concurrent Post"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure GetGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): Integer
+    local procedure GetGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

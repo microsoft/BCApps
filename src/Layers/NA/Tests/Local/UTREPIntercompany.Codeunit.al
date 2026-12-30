@@ -808,7 +808,7 @@ codeunit 141010 "UT REP Intercompany"
         UpdateItemJournalLineVariantAndLocationCode(ItemJournalLine, VariantCode, LocationCode);
     end;
 
-    local procedure CreateItemRegister(FromEntryNo: Integer; SourceCode: Code[10])
+    local procedure CreateItemRegister(FromEntryNo: BigInteger; SourceCode: Code[10])
     var
         ItemRegister: Record "Item Register";
     begin
@@ -982,7 +982,7 @@ codeunit 141010 "UT REP Intercompany"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure UpdateValueEntryPostingDate(ItemLedgerEntryNo: Integer)
+    local procedure UpdateValueEntryPostingDate(ItemLedgerEntryNo: BigInteger)
     var
         ValueEntry: Record "Value Entry";
     begin

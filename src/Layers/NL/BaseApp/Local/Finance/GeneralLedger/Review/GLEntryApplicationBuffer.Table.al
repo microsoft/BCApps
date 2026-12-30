@@ -68,7 +68,8 @@ table 11307 "G/L Entry Application Buffer"
         {
             Caption = 'Bal. Account No.';
             DataClassification = SystemMetadata;
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const(Customer)) Customer
             else
@@ -223,7 +224,8 @@ table 11307 "G/L Entry Application Buffer"
         {
             Caption = 'Source No.';
             DataClassification = SystemMetadata;
-            TableRelation = if ("Source Type" = const(Customer)) Customer
+            TableRelation =
+            if ("Source Type" = const(Customer)) Customer
             else
             if ("Source Type" = const(Vendor)) Vendor
             else
@@ -326,7 +328,8 @@ table 11307 "G/L Entry Application Buffer"
             BlankZero = true;
             Caption = 'FA Entry No.';
             DataClassification = SystemMetadata;
-            TableRelation = if ("FA Entry Type" = const("Fixed Asset")) "FA Ledger Entry"
+            TableRelation =
+            if ("FA Entry Type" = const("Fixed Asset")) "FA Ledger Entry"
             else
             if ("FA Entry Type" = const(Maintenance)) "Maintenance Ledger Entry";
         }
@@ -444,7 +447,7 @@ table 11307 "G/L Entry Application Buffer"
         GLEntry: Record "G/L Entry";
         AppliedAmount: Decimal;
         TotalAppliedAmount: Decimal;
-        BaseEntryNo: Integer;
+        BaseEntryNo: BigInteger;
     begin
         GLEntryApplicationBuffer.TestField("Applies-to ID");
         BaseEntryNo := GLEntryApplicationBuffer."Entry No.";
@@ -485,7 +488,7 @@ table 11307 "G/L Entry Application Buffer"
         OrgGLEntry: Record "G/L Entry";
         GLEntry: Record "G/L Entry";
         UndoGLEntry: Record "G/L Entry";
-        BaseEntryNo: Integer;
+        BaseEntryNo: BigInteger;
     begin
         // 'Real' G/L Entry changed whilst undoing ?
         RealEntryChanged(GLEntryApplicationBuffer, GLEntry);
@@ -518,7 +521,7 @@ table 11307 "G/L Entry Application Buffer"
         GLEntryApplicationBuffer.SetCurrentKey("G/L Account No.", "Posting Date", "Entry No.", Open);
     end;
 
-    procedure UpdateTempTable2(var GLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; RemainingAmt: Decimal; IsOpen: Boolean; ClosedbyEntryNo: Integer; ClosedbyDate: Date; ClosedbyAmt: Decimal; AppliesToID: Code[50])
+    procedure UpdateTempTable2(var GLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; RemainingAmt: Decimal; IsOpen: Boolean; ClosedbyEntryNo: BigInteger; ClosedbyDate: Date; ClosedbyAmt: Decimal; AppliesToID: Code[50])
     begin
         GLEntryApplicationBuffer."Remaining Amount" := RemainingAmt;
         GLEntryApplicationBuffer.Open := IsOpen;
@@ -529,7 +532,7 @@ table 11307 "G/L Entry Application Buffer"
         GLEntryApplicationBuffer.Modify();
     end;
 
-    procedure UpdateRealTable2(GLEntry: Record "G/L Entry"; RemainingAmt: Decimal; IsOpen: Boolean; ClosedbyEntryNo: Integer; ClosedbyDate: Date; ClosedbyAmt: Decimal; AppliesToID: Code[50])
+    procedure UpdateRealTable2(GLEntry: Record "G/L Entry"; RemainingAmt: Decimal; IsOpen: Boolean; ClosedbyEntryNo: BigInteger; ClosedbyDate: Date; ClosedbyAmt: Decimal; AppliesToID: Code[50])
     begin
         // Update Temporary Table
         GLEntry."Remaining Amount" := RemainingAmt;
@@ -555,7 +558,7 @@ table 11307 "G/L Entry Application Buffer"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnApplyOnBeforeUpdateTables(var GLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; var OrigGLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; GLEntry: Record "G/L Entry"; AppliedAmount: Decimal; TotalAppliedAmount: Decimal; BaseEntryNo: Integer)
+    local procedure OnApplyOnBeforeUpdateTables(var GLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; var OrigGLEntryApplicationBuffer: Record "G/L Entry Application Buffer"; GLEntry: Record "G/L Entry"; AppliedAmount: Decimal; TotalAppliedAmount: Decimal; BaseEntryNo: BigInteger)
     begin
     end;
 }

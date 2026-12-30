@@ -4581,9 +4581,9 @@ codeunit 137083 "SCM Production Orders IV"
         UndoProdPostingMgmt: Codeunit "Undo Prod. Posting Mgmt.";
         Quantity: Decimal;
         ExpectedCostAmount: Decimal;
-        LastValueEntryNo: Integer;
-        OutputItemLedgerEntryNo: Integer;
-        ReversingOutputItemLedgerEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
+        OutputItemLedgerEntryNo: BigInteger;
+        ReversingOutputItemLedgerEntryNo: BigInteger;
     begin
         // [SCENARIO 651524] Adjust Cost must not create a Variance Value Entry with "Expected Cost" = Yes
         // after a Finished Production Order of a Standard Cost item is reopened, its entries reversed and new output posted.
@@ -4761,7 +4761,7 @@ codeunit 137083 "SCM Production Orders IV"
         ItemJournalBatch.Modify(true);
     end;
 
-    local procedure CalcCostAmountActual(ItemLedgerEntryNo: Integer; VarianceOnly: Boolean): Decimal
+    local procedure CalcCostAmountActual(ItemLedgerEntryNo: BigInteger; VarianceOnly: Boolean): Decimal
     var
         ValueEntry: Record "Value Entry";
     begin

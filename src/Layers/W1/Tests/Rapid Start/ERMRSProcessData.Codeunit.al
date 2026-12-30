@@ -449,7 +449,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackage: Record "Config. Package";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         GenJournalLine: Record "Gen. Journal Line";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         NoOfLines: Integer;
     begin
         // [FEATURE] [Config. Table Processing Rule]
@@ -482,7 +482,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackageFilter: Record "Config. Package Filter";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         GenJournalLine: Record "Gen. Journal Line";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         NoOfLines: Integer;
     begin
         // [FEATURE] [Config. Table Processing Rule][Filter]
@@ -521,7 +521,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackage: Record "Config. Package";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         SalesHeader: Record "Sales Header";
-        LastCLEntryNo: Integer;
+        LastCLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Sales]
         // [SCENARIO] Filtered Sales Order stored in the package should be shipped if 'Ship' action defined
@@ -548,7 +548,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackage: Record "Config. Package";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         SalesHeader: Record "Sales Header";
-        LastCLEntryNo: Integer;
+        LastCLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Sales]
         // [SCENARIO] Filtered Sales Order stored in the package should be invoiced if 'Invoice' action defined
@@ -575,7 +575,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackage: Record "Config. Package";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         PurchHeader: Record "Purchase Header";
-        LastVLEntryNo: Integer;
+        LastVLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Purchase]
         // [SCENARIO] Filtered Purchase Invoice stored in the package should be received if 'Receive' action defined
@@ -602,7 +602,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackage: Record "Config. Package";
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         PurchHeader: Record "Purchase Header";
-        LastVLEntryNo: Integer;
+        LastVLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Purchase]
         // [SCENARIO] Filtered Purchase Invoice stored in the package should be invoiced if 'Invoice' action defined
@@ -1032,7 +1032,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         NoOfLines: Integer;
     begin
         // [FEATURE] [Config. Table Processing Rule]
@@ -1256,7 +1256,7 @@ codeunit 136612 "ERM RS Process Data"
         GenJournalLine: Record "Gen. Journal Line";
         RecRef: RecordRef;
         DocumentNo: Code[20];
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
         NoOfLines: Integer;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Action Post] [UT]
@@ -1295,7 +1295,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         SalesHeader: Record "Sales Header";
         RecRef: RecordRef;
-        LastCLEntryNo: Integer;
+        LastCLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Action Ship] [Sales] [UT]
         // [SCENARIO] RunActionOnInsertedRecord() method ships a Sales Order
@@ -1323,7 +1323,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         PurchHeader: Record "Purchase Header";
         RecRef: RecordRef;
-        LastVLEntryNo: Integer;
+        LastVLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Action Receive] [Purchase] [UT]
         // [SCENARIO] RunActionOnInsertedRecord() method receives a Purhase Order
@@ -1351,7 +1351,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         SalesHeader: Record "Sales Header";
         RecRef: RecordRef;
-        LastCLEntryNo: Integer;
+        LastCLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Action Invoice] [Sales] [UT]
         // [SCENARIO] RunActionOnInsertedRecord() method invoices a Sales Order
@@ -1379,7 +1379,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigTableProcessingRule: Record "Config. Table Processing Rule";
         PurchHeader: Record "Purchase Header";
         RecRef: RecordRef;
-        LastVLEntryNo: Integer;
+        LastVLEntryNo: BigInteger;
     begin
         // [FEATURE] [Config. Table Processing Rule] [Action Invoice] [Purchase] [UT]
         // [SCENARIO] RunActionOnInsertedRecord() method invoices a Purhase Order
@@ -1833,7 +1833,7 @@ codeunit 136612 "ERM RS Process Data"
         SalesHeader.Delete(true);
     end;
 
-    local procedure GetLastGLEntryNo(): Integer
+    local procedure GetLastGLEntryNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -1842,7 +1842,7 @@ codeunit 136612 "ERM RS Process Data"
         exit(0);
     end;
 
-    local procedure GetLastCLEntryNo(): Integer
+    local procedure GetLastCLEntryNo(): BigInteger
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1851,7 +1851,7 @@ codeunit 136612 "ERM RS Process Data"
         exit(0);
     end;
 
-    local procedure GetLastVLEntryNo(): Integer
+    local procedure GetLastVLEntryNo(): BigInteger
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
@@ -1921,7 +1921,7 @@ codeunit 136612 "ERM RS Process Data"
         ConfigPackageData.Insert();
     end;
 
-    local procedure VerifyCLEntryCount(DocumentNo: Code[20]; LastCLEntryNo: Integer; ExpectedCount: Integer)
+    local procedure VerifyCLEntryCount(DocumentNo: Code[20]; LastCLEntryNo: BigInteger; ExpectedCount: Integer)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1933,7 +1933,7 @@ codeunit 136612 "ERM RS Process Data"
           StrSubstNo('%1 %2:<%3>', CustLedgEntry.TableCaption(), CustLedgEntry.FieldCaption("Document No."), DocumentNo));
     end;
 
-    local procedure VerifyGLEntryCount(DocumentNo: Code[20]; LastGLEntryNo: Integer; ExpectedCount: Integer)
+    local procedure VerifyGLEntryCount(DocumentNo: Code[20]; LastGLEntryNo: BigInteger; ExpectedCount: Integer)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -1945,7 +1945,7 @@ codeunit 136612 "ERM RS Process Data"
           StrSubstNo('%1 %2:<%3>', GLEntry.TableCaption(), GLEntry.FieldCaption("Document No."), DocumentNo));
     end;
 
-    local procedure VerifyVLEntryCount(DocumentNo: Code[20]; LastVLEntryNo: Integer; ExpectedCount: Integer)
+    local procedure VerifyVLEntryCount(DocumentNo: Code[20]; LastVLEntryNo: BigInteger; ExpectedCount: Integer)
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
@@ -1957,7 +1957,7 @@ codeunit 136612 "ERM RS Process Data"
           StrSubstNo('%1 %2:<%3>', VendLedgEntry.TableCaption(), VendLedgEntry.FieldCaption("Document No."), DocumentNo));
     end;
 
-    local procedure VerifyPurchOrderIsInvoiced(PurchHeader: Record "Purchase Header"; LastVLEntryNo: Integer)
+    local procedure VerifyPurchOrderIsInvoiced(PurchHeader: Record "Purchase Header"; LastVLEntryNo: BigInteger)
     var
         PurchInvHeader: Record "Purch. Inv. Header";
     begin
@@ -1968,7 +1968,7 @@ codeunit 136612 "ERM RS Process Data"
         Assert.IsTrue(PurchInvHeader.FindFirst(), PurchInvHeader.TableCaption());
     end;
 
-    local procedure VerifyPurchOrderIsReceived(PurchHeader: Record "Purchase Header"; LastVLEntryNo: Integer)
+    local procedure VerifyPurchOrderIsReceived(PurchHeader: Record "Purchase Header"; LastVLEntryNo: BigInteger)
     var
         PurchRcptHeader: Record "Purch. Rcpt. Header";
     begin
@@ -1979,7 +1979,7 @@ codeunit 136612 "ERM RS Process Data"
         Assert.IsTrue(PurchRcptHeader.FindFirst(), PurchRcptHeader.TableCaption());
     end;
 
-    local procedure VerifySalesOrderIsInvoiced(SalesHeader: Record "Sales Header"; LastCLEntryNo: Integer)
+    local procedure VerifySalesOrderIsInvoiced(SalesHeader: Record "Sales Header"; LastCLEntryNo: BigInteger)
     var
         SalesInvHeader: Record "Sales Invoice Header";
     begin
@@ -1990,7 +1990,7 @@ codeunit 136612 "ERM RS Process Data"
         Assert.IsTrue(SalesInvHeader.FindFirst(), SalesInvHeader.TableCaption());
     end;
 
-    local procedure VerifySalesOrderIsShipped(SalesHeader: Record "Sales Header"; LastCLEntryNo: Integer)
+    local procedure VerifySalesOrderIsShipped(SalesHeader: Record "Sales Header"; LastCLEntryNo: BigInteger)
     var
         SalesShptHeader: Record "Sales Shipment Header";
     begin

@@ -272,7 +272,7 @@ codeunit 137617 "Production & Assembly Costing"
         ItemJnlBatch: Record "Item Journal Batch";
         ItemLedgEntry: Record "Item Ledger Entry";
         InventorySetup: Record "Inventory Setup";
-        FromEntryTo: Integer;
+        FromEntryTo: BigInteger;
         I: Integer;
     begin
         // [SCENARIO 359395] Cost adjustment of an average-costed item transferred with fixed cost application
@@ -338,7 +338,7 @@ codeunit 137617 "Production & Assembly Costing"
         ItemJournalBatch: Record "Item Journal Batch";
         InventorySetup: Record "Inventory Setup";
         I: Integer;
-        FromEntryTo: Integer;
+        FromEntryTo: BigInteger;
     begin
         // [SCENARIO 359395] Adjust cost of sales with applied undo sale and a correction of undo
         Initialize();
@@ -399,7 +399,7 @@ codeunit 137617 "Production & Assembly Costing"
         AssemblyLine: Record "Assembly Line";
         InventorySetup: Record "Inventory Setup";
         I: Integer;
-        FromEntryTo: Integer;
+        FromEntryTo: BigInteger;
     begin
         // [FEATURE] [Assembly] [Self-consumption] [Average Cost]
         // [SCENARIO 359395] Adjust cost of assembly rework with self-consumption and applied sales when average cost is calculated by item.
@@ -459,7 +459,7 @@ codeunit 137617 "Production & Assembly Costing"
         AssemblyLine: Record "Assembly Line";
         InventorySetup: Record "Inventory Setup";
         I: Integer;
-        FromEntryTo: Integer;
+        FromEntryTo: BigInteger;
     begin
         // [FEATURE] [Assembly] [Self-consumption] [Average Cost]
         // [SCENARIO 359395] Adjust cost of assembly rework with self-consumption and applied sales when average cost is calculated by item & location & variant.
@@ -519,7 +519,7 @@ codeunit 137617 "Production & Assembly Costing"
         AssemblyLine: Record "Assembly Line";
         InventorySetup: Record "Inventory Setup";
         I: Integer;
-        FromEntryTo: Integer;
+        FromEntryTo: BigInteger;
     begin
         // [FEATURE] [Assembly] [Self-consumption] [Average Cost]
         // [SCENARIO 359395] Adjust cost of assembly rework with self-consumption and applied sales within month-long valuation period.
@@ -998,7 +998,7 @@ codeunit 137617 "Production & Assembly Costing"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure CreateItemJournalLineWithAppliesFrom(ItemJournalBatch: Record "Item Journal Batch"; EntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; Qty: Decimal; LocationCode: Code[10]; AppliesFromEntry: Integer; PostingDate: Date)
+    local procedure CreateItemJournalLineWithAppliesFrom(ItemJournalBatch: Record "Item Journal Batch"; EntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; Qty: Decimal; LocationCode: Code[10]; AppliesFromEntry: BigInteger; PostingDate: Date)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -1008,7 +1008,7 @@ codeunit 137617 "Production & Assembly Costing"
         ItemJournalLine.Modify(true);
     end;
 
-    local procedure CreateItemJournalLineWithAppliesTo(ItemJournalBatch: Record "Item Journal Batch"; EntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; Qty: Decimal; LocationCode: Code[10]; AppliesToEntry: Integer; PostingDate: Date)
+    local procedure CreateItemJournalLineWithAppliesTo(ItemJournalBatch: Record "Item Journal Batch"; EntryType: Enum "Item Ledger Entry Type"; ItemNo: Code[20]; Qty: Decimal; LocationCode: Code[10]; AppliesToEntry: BigInteger; PostingDate: Date)
     var
         ItemJournalLine: Record "Item Journal Line";
     begin
@@ -1080,7 +1080,7 @@ codeunit 137617 "Production & Assembly Costing"
         LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
     end;
 
-    local procedure PostSalesItemJournalWithCostApplication(ItemNo: Code[20]; EntryNo: Integer; PostingDate: Date)
+    local procedure PostSalesItemJournalWithCostApplication(ItemNo: Code[20]; EntryNo: BigInteger; PostingDate: Date)
     var
         ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";

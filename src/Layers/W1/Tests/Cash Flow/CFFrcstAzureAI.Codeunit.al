@@ -1216,7 +1216,7 @@ codeunit 135203 "CF Frcst. Azure AI"
     local procedure InsertVendorLedgerEntry(DueDate: Date; AmountValue: Decimal)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if VendorLedgerEntry.FindLast() then;
         LastEntryNo := VendorLedgerEntry."Entry No.";
@@ -1234,7 +1234,7 @@ codeunit 135203 "CF Frcst. Azure AI"
     local procedure InsertCustLedgerEntry(DueDate: Date; AmountValue: Decimal)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if CustLedgerEntry.FindLast() then;
         LastEntryNo := CustLedgerEntry."Entry No.";
@@ -1252,7 +1252,7 @@ codeunit 135203 "CF Frcst. Azure AI"
     local procedure InsertVATLedgerEntry(DocumentDate: Date; AmountValue: Decimal; IsSales: Boolean)
     var
         VATEntry: Record "VAT Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if VATEntry.FindLast() then;
         LastEntryNo := VATEntry."Entry No.";
@@ -1268,10 +1268,10 @@ codeunit 135203 "CF Frcst. Azure AI"
         VATEntry.Insert();
     end;
 
-    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: Integer; AmountValue: Decimal)
+    local procedure InsertDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger; AmountValue: Decimal)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if DetailedCustLedgEntry.FindLast() then;
         LastEntryNo := DetailedCustLedgEntry."Entry No.";
@@ -1285,10 +1285,10 @@ codeunit 135203 "CF Frcst. Azure AI"
         DetailedCustLedgEntry.Insert();
     end;
 
-    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; AmountValue: Decimal)
+    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; AmountValue: Decimal)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if DetailedVendorLedgEntry.FindLast() then;
         LastEntryNo := DetailedVendorLedgEntry."Entry No.";

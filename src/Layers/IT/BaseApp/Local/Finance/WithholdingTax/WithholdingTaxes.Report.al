@@ -306,7 +306,7 @@ report 12101 "Withholding Taxes"
         WithholdingTaxPayment: Record "Withholding Tax Payment";
         MonthParam: Integer;
         YearParam: Integer;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
         FinalPrinting: Boolean;
         PrintDetails: Boolean;
         FirstRecord: Boolean;

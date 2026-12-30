@@ -304,7 +304,7 @@ codeunit 144564 "Same Ext. Doc. No. In FY"
         VendorMgt: Codeunit "Vendor Mgt.";
         VendNo: Code[20];
         ExtDocNo: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [UT] [Calendar Year]
         // [SCENARIO 392185] A Document Date of Vendor Ledger Entry considers within current year when calling function SetFilterForExternalDocNoFunction for current year
@@ -331,7 +331,7 @@ codeunit 144564 "Same Ext. Doc. No. In FY"
         VendorMgt: Codeunit "Vendor Mgt.";
         VendNo: Code[20];
         ExtDocNo: Text;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [UT] [Fiscal Year]
         // [SCENARIO 392185] A Document Date of Vendor Ledger Entry considers within fiscal year when calling function SetFilterForExternalDocNoFunction for current year

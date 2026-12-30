@@ -2370,7 +2370,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         VendorLedgerEntry.Insert();
     end;
 
-    local procedure MockDtldVendorLedgerEntry(VendorLedgerEntryNo: Integer; EntryAmount: Decimal): Integer
+    local procedure MockDtldVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; EntryAmount: Decimal): Integer
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
@@ -2402,7 +2402,7 @@ codeunit 144105 "ERM Miscellaneous Bugs"
         CustLedgerEntry.Insert();
     end;
 
-    local procedure MockDtldCustLedgerEntry(CustomerLedgerEntryNo: Integer; EntryAmount: Decimal): Integer
+    local procedure MockDtldCustLedgerEntry(CustomerLedgerEntryNo: BigInteger; EntryAmount: Decimal): Integer
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
