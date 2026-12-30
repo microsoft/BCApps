@@ -78,9 +78,9 @@ table 3340 "Payables Agent Vendor Setup"
         CheckThreshold();
     end;
 
-    trigger OnModify()
+    internal procedure CheckChanges(Previous: Record "Payables Agent Vendor Setup")
     begin
-        if Rec."Review Experience" <> xRec."Review Experience" then
+        if Rec."Review Experience" <> Previous."Review Experience" then
             CheckExperience();
         CheckThreshold();
     end;

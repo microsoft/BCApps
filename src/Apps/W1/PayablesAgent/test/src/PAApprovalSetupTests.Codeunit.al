@@ -6,6 +6,7 @@
 namespace System.Test.Agents.PayablesAgent;
 
 using Microsoft.Agent.PayablesAgent;
+using Microsoft.CRM.Duplicates;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Agents;
@@ -694,9 +695,259 @@ codeunit 133736 "PA Approval Setup Tests"
     end;
 #endif
 
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RenumberVendor()
+    var
+        Vendor: Record Vendor;
+        Setup: Record "Payables Agent Vendor Setup";
+        OldNo: Code[20];
+        SetupId: Guid;
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        OldNo := Vendor."No.";
+        SetupId := CreateVendorSetup(OldNo, "PA Vendor Review Experience"::"Continue automatically", 5000);
+        Vendor.Rename('PA-' + CopyStr(Format(CreateGuid(), 0, 4), 1, 15));
+        Assert.IsFalse(Setup.Get(OldNo), 'Renaming must remove the old key.');
+        Setup.Get(Vendor."No.");
+        Assert.AreEqual(SetupId, Setup.SystemId, 'Renaming must not recreate setup.');
+        Setup.CalcFields("Vendor Name");
+        Assert.AreEqual(Vendor.Name, Setup."Vendor Name", 'Vendor name must follow rename.');
+        VerifyVendorPair(Vendor."No.", "PA Vendor Review Experience"::"Continue automatically", 5000);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure DeleteVendorAndReuseNumber()
+    var
+        Vendor: Record Vendor;
+        Replacement: Record Vendor;
+        Setup: Record "Payables Agent Vendor Setup";
+        OtherNo: Code[20];
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        OtherNo := LibraryPurchase.CreateVendorNo();
+        CreateVendorSetup(Vendor."No.", "PA Vendor Review Experience"::"Continue automatically", 5000);
+        CreateVendorSetup(OtherNo, "PA Vendor Review Experience"::Review, 0);
+        Fixtures.PrepareEvaluationVersion(1);
+        Vendor.Delete(true);
+        Assert.IsFalse(Setup.Get(Vendor."No."), 'Vendor setup survived deletion.');
+        LibraryPurchase.CreateVendor(Replacement);
+        Replacement.Rename(Vendor."No.");
+        Assert.IsFalse(Setup.Get(Replacement."No."), 'A new vendor inherited old settings.');
+        VerifyVendorPair(OtherNo, "PA Vendor Review Experience"::Review, 0);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TemporaryVendorDeleteDoesNotRemoveSetup()
+    var
+        Vendor: Record Vendor;
+        TempVendor: Record Vendor temporary;
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        TempVendor := Vendor;
+        TempVendor.Insert();
+        CreateVendorSetup(Vendor."No.", "PA Vendor Review Experience"::Review, 0);
+        TempVendor.Delete(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Delete(true);
+        VerifyVendorPair(TempVendor."No.", "PA Vendor Review Experience"::Review, 0);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge')]
+    procedure MergeNeitherHasSetup()
+    begin
+        MergeVendors(false, false, false, false, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge')]
+    procedure MergeCurrentOnly()
+    begin
+        MergeVendors(true, false, false, false, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge')]
+    procedure MergeDuplicateOnly()
+    begin
+        MergeVendors(false, true, false, false, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge,ResolveVendorConflict')]
+    procedure MergeBothRetainsCurrent()
+    begin
+        MergeVendors(true, true, false, false, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge,ResolveVendorConflict')]
+    procedure MergeBothOverridePair()
+    begin
+        MergeVendors(true, true, true, true, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge,ResolveVendorConflict')]
+    procedure MergeCannotCopyThresholdOntoReview()
+    begin
+        MergeVendors(true, true, false, true, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge,ResolveVendorConflict')]
+    procedure MergeCannotCopyThresholdOntoBlank()
+    var
+        TempConflict: Record "Merge Duplicates Conflict" temporary;
+        Setup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        Setup.GetBySystemId(CreateVendorSetup(LibraryPurchase.CreateVendorNo(), "PA Vendor Review Experience"::Unset, 0));
+        TempConflict.Current := Setup.RecordId();
+        Setup.GetBySystemId(CreateVendorSetup(LibraryPurchase.CreateVendorNo(), "PA Vendor Review Experience"::"Continue automatically", 5000));
+        TempConflict.Duplicate := Setup.RecordId();
+        TempConflict.Validate("Table ID", Database::"Payables Agent Vendor Setup");
+        TempConflict."Field ID" := Setup.FieldNo("Vendor No.");
+        LibraryVariableStorage.Enqueue(false);
+        LibraryVariableStorage.Enqueue(true);
+        asserterror TempConflict.Merge();
+        Assert.ExpectedError(Setup.FieldCaption("Review Experience"));
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmMerge,ResolveVendorConflict')]
+    procedure MergeCannotSelectUnsafeAutomatic()
+    begin
+        MergeVendors(true, true, true, true, true);
+    end;
+
+    local procedure MergeVendors(CurrentSetup: Boolean; DuplicateSetup: Boolean; OverrideExperience: Boolean; OverrideThreshold: Boolean; Unsafe: Boolean)
+    var
+        Vendor: Record Vendor;
+        CompanySetup: Record "Payables Agent Company Setup";
+        Setup: Record "Payables Agent Vendor Setup";
+        SenderSetup: Record "User Setup";
+        TempMerge: Record "Merge Duplicates Buffer" temporary;
+        TempLines: Record "Merge Duplicates Line Buffer" temporary;
+        TempConflicts: Record "Merge Duplicates Conflict" temporary;
+        OriginalCompanyVersion: BigInteger;
+    begin
+        Initialize();
+        CompanySetup.GetOrDefault();
+        OriginalCompanyVersion := CompanySetup.SystemRowVersion;
+        TempMerge."Table ID" := Database::Vendor;
+        TempMerge.Current := LibraryPurchase.CreateVendorNo();
+        TempMerge.Duplicate := LibraryPurchase.CreateVendorNo();
+        if CurrentSetup then
+            CreateVendorSetup(TempMerge.Current, "PA Vendor Review Experience"::Review, 0);
+        if DuplicateSetup then
+            CreateVendorSetup(TempMerge.Duplicate, "PA Vendor Review Experience"::"Continue automatically", 5000);
+        TempMerge.Insert();
+        TempMerge.Validate(Duplicate, TempMerge.Duplicate);
+        Assert.AreEqual(CurrentSetup and DuplicateSetup, TempMerge.FindConflicts(), 'Unexpected conflict state.');
+        if CurrentSetup and DuplicateSetup then begin
+            Assert.IsFalse(TempMerge.Merge(), 'An unresolved conflict must prevent the merge.');
+            VerifyVendorPair(TempMerge.Current, "PA Vendor Review Experience"::Review, 0);
+            VerifyVendorPair(TempMerge.Duplicate, "PA Vendor Review Experience"::"Continue automatically", 5000);
+            TempMerge.GetLines(TempLines, TempConflicts);
+            TempConflicts.SetRange("Table ID", Database::"Payables Agent Vendor Setup");
+            TempConflicts.FindFirst();
+            LibraryVariableStorage.Enqueue(OverrideExperience);
+            LibraryVariableStorage.Enqueue(OverrideThreshold);
+            if Unsafe then begin
+                SenderSetup."User ID" := PAApprovalSafety.GetSender('');
+                if SenderSetup.Get(SenderSetup."User ID") then
+                    SenderSetup.Delete();
+                SenderSetup."Purchase Amount Approval Limit" := 1;
+                SenderSetup.Insert();
+                asserterror TempConflicts.Merge();
+                Assert.ExpectedError(UnsafeSenderErr);
+                exit;
+            end;
+            if OverrideThreshold and not OverrideExperience then begin
+                asserterror TempConflicts.Merge();
+                Assert.ExpectedError(Setup.FieldCaption("Review Experience"));
+                exit;
+            end;
+            Assert.IsTrue(TempConflicts.Merge(), 'Conflict must be resolved through Remove Duplicate.');
+        end;
+        Assert.IsTrue(TempMerge.Merge(), 'Standard vendor merge failed.');
+        Vendor.Get(TempMerge.Current);
+        Assert.IsFalse(Vendor.Get(TempMerge.Duplicate), 'Duplicate vendor survived.');
+        Assert.IsFalse(Setup.Get(TempMerge.Duplicate), 'Duplicate setup survived.');
+        if CurrentSetup and not OverrideExperience then
+            VerifyVendorPair(TempMerge.Current, "PA Vendor Review Experience"::Review, 0)
+        else
+            if DuplicateSetup then
+                VerifyVendorPair(TempMerge.Current, "PA Vendor Review Experience"::"Continue automatically", 5000)
+            else
+                Assert.IsFalse(Setup.Get(TempMerge.Current), 'Merge introduced a setup.');
+        CompanySetup.GetOrDefault();
+        Assert.AreEqual(OriginalCompanyVersion, CompanySetup.SystemRowVersion, 'Merge must not change company settings.');
+    end;
+
+    local procedure CreateVendorSetup(VendorNo: Code[20]; Experience: Enum "PA Vendor Review Experience"; Threshold: Decimal): Guid
+    var
+        Setup: Record "Payables Agent Vendor Setup";
+    begin
+        Setup.Validate("Vendor No.", VendorNo);
+        Setup.Validate("Review Experience", Experience);
+        Setup.Validate("Amount Threshold", Threshold);
+        Setup.Insert(true);
+        exit(Setup.SystemId);
+    end;
+
+    local procedure VerifyVendorPair(VendorNo: Code[20]; Experience: Enum "PA Vendor Review Experience"; Threshold: Decimal)
+    var
+        Setup: Record "Payables Agent Vendor Setup";
+    begin
+        Setup.Get(VendorNo);
+        Assert.AreEqual(Experience, Setup."Review Experience", 'Wrong review experience after a vendor change.');
+        Assert.AreEqual(Threshold, Setup."Amount Threshold", 'Wrong threshold after a vendor change.');
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmMerge(Question: Text; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    [ModalPageHandler]
+    procedure ResolveVendorConflict(var MergePage: TestPage "Merge Duplicate")
+    var
+        Setup: Record "Payables Agent Vendor Setup";
+    begin
+        if LibraryVariableStorage.DequeueBoolean() then begin
+            MergePage.Fields.FindFirstField(ID, Setup.FieldNo("Review Experience"));
+            MergePage.Fields.Override.SetValue(true);
+        end;
+        if LibraryVariableStorage.DequeueBoolean() then begin
+            MergePage.Fields.FindFirstField(ID, Setup.FieldNo("Amount Threshold"));
+            MergePage.Fields.Override.SetValue(true);
+        end;
+        MergePage."Remove Duplicate".Invoke();
+    end;
+#endif
+
     local procedure Initialize()
     var
         StoredSetup: Record "Payables Agent Setup";
+        SenderSetup: Record "User Setup";
     begin
         LibraryVariableStorage.Clear();
         RecalledNotifications.Clear();
@@ -704,6 +955,12 @@ codeunit 133736 "PA Approval Setup Tests"
         StoredSetup.GetOrCreateSetup();
 #if not CLEAN30
         Fixtures.PrepareEvaluationVersion(2);
+        if SenderSetup.Get(PAApprovalSafety.GetSender('')) then begin
+            SenderSetup."Purchase Amount Approval Limit" := 0;
+            SenderSetup."Unlimited Purchase Approval" := false;
+            SenderSetup."Salespers./Purch. Code" := '';
+            SenderSetup.Modify();
+        end;
 #endif
     end;
 
