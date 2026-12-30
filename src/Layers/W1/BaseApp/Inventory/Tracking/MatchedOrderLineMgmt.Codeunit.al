@@ -81,6 +81,7 @@ codeunit 5826 "Matched Order Line Mgmt."
     internal procedure ProcessMatchedReceiptOnInvoice(var PurchaseLine: Record "Purchase Line")
     var
         MatchedOrderLine: Record "Matched Order Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
         PurchaseHeaderOrder: Record "Purchase Header";
         PurchaseLineOrder: Record "Purchase Line";
         TempPurchaseHeader: Record "Purchase Header" temporary;
@@ -113,8 +114,15 @@ codeunit 5826 "Matched Order Line Mgmt."
             until PurchaseLine.Next() = 0;
 
         if TempPurchaseHeader.FindSet() then begin
+            PurchaseHeaderInvoice.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
             repeat
                 PurchaseHeaderOrder.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
+                if PurchaseHeaderOrder."Posting Date" <> PurchaseHeaderInvoice."Posting Date" then begin
+                    PurchaseHeaderOrder.SetHideValidationDialog(true);
+                    PurchaseHeaderOrder.SetCalledFromWhseDoc(true); // updates the currency factor without validating lines, which fails on a released order
+                    PurchaseHeaderOrder.Validate("Posting Date", PurchaseHeaderInvoice."Posting Date");
+                    PurchaseHeaderOrder.Modify();
+                end;
                 PurchaseHeaderOrder.Receive := true;
                 PurchaseHeaderOrder.Invoice := false;
                 ExcludeUnmatchedOrderLinesFromReceipt(PurchaseHeaderOrder);

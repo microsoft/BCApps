@@ -20,6 +20,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryWarehouse: Codeunit "Library - Warehouse";
+        LibraryWorkflow: Codeunit "Library - Workflow";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -4658,6 +4659,167 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceUsesExchangeRateOnInvoicePostingDate()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        Vendor: Record Vendor;
+        Quantity: Decimal;
+    begin
+        // [SCENARIO 666572] Invoice matched to a released order in foreign currency is posted when the exchange rate differs on the invoice posting date
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Vendor with currency that has an exchange rate for the day before the work date
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(CalcDate('<-1D>', WorkDate()), 2, 2));
+        Vendor.Modify(true);
+
+        // [GIVEN] Released purchase order with Receipt on Invoice, posting date and exchange rate of the day before the work date
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, LibraryInventory.CreateItemNo(), Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineOrder.Modify(true);
+        PurchaseHeaderOrder."Posting Date" := CalcDate('<-1D>', WorkDate());
+        PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
+        PurchaseHeaderOrder.Modify(true);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeaderOrder);
+
+        // [GIVEN] Different exchange rate on the work date
+        LibraryERM.CreateExchangeRate(Vendor."Currency Code", WorkDate(), 4, 4);
+
+        // [GIVEN] Purchase invoice matched to the order line and posted on the work date
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder, Quantity);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] The posted receipt has the posting date and the exchange rate of the work date
+        PurchRcptHeader.SetRange("Order No.", PurchaseHeaderOrder."No.");
+        PurchRcptHeader.FindFirst();
+        PurchRcptHeader.TestField("Posting Date", WorkDate());
+        PurchRcptHeader.TestField("Currency Factor", 4);
+
+        // [THEN] The purchase order is still released
+        PurchaseHeaderOrder.Find();
+        PurchaseHeaderOrder.TestField(Status, PurchaseHeaderOrder.Status::Released);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceDoesNotRequireOrderReapproval()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        ApprovalEntry: Record "Approval Entry";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Workflow: Record Workflow;
+        WorkflowSetup: Codeunit "Workflow Setup";
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 666572] Receipt auto-posted from a matched invoice uses the posting date of the invoice and does not require a new approval of the released order
+        Initialize();
+
+        // [GIVEN] Released purchase order with Receipt on Invoice and Posting Date one day before the invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseHeaderOrder."Posting Date" := CalcDate('<-1D>', WorkDate());
+        PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
+        PurchaseHeaderOrder.Modify(true);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeaderOrder);
+
+        // [GIVEN] Enabled purchase order approval workflow, so that an open order cannot be released without approval
+        LibraryWorkflow.CreateEnabledWorkflow(Workflow, WorkflowSetup.PurchaseOrderApprovalWorkflowCode());
+
+        // [GIVEN] Purchase invoice matched to the first order line
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1]);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] The receipt is posted with the posting date of the invoice
+        PurchRcptHeader.SetRange("Order No.", PurchaseHeaderOrder."No.");
+        PurchRcptHeader.FindFirst();
+        PurchRcptHeader.TestField("Posting Date", WorkDate());
+
+        // [THEN] The purchase order is still released and no approval is requested
+        PurchaseHeaderOrder.Find();
+        PurchaseHeaderOrder.TestField(Status, PurchaseHeaderOrder.Status::Released);
+        ApprovalEntry.SetRange("Record ID to Approve", PurchaseHeaderOrder.RecordId);
+        Assert.RecordIsEmpty(ApprovalEntry);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceUsesInvoicePostingDateForMultipleOrders()
+    var
+        PurchaseHeaderOrder: array[2] of Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        MatchedOrderLine: Record "Matched Order Line";
+        Item: Record Item;
+        Vendor: Record Vendor;
+        OrderPostingDate: array[2] of Date;
+        Quantity: Decimal;
+        i: Integer;
+    begin
+        // [SCENARIO 666572] Receipts of all orders matched to one invoice use the posting date of the invoice
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+        OrderPostingDate[1] := CalcDate('<-1D>', WorkDate());
+        OrderPostingDate[2] := CalcDate('<1D>', WorkDate());
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateItem(Item);
+
+        // [GIVEN] Purchase invoice with Posting Date = work date
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLineInvoice, PurchaseHeaderInvoice, PurchaseLineInvoice.Type::Item, Item."No.", Quantity * ArrayLen(PurchaseHeaderOrder));
+        PurchaseLineInvoice.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineInvoice.Modify(true);
+
+        // [GIVEN] Two purchase orders with Receipt on Invoice matched to the invoice line, one posted a day before and one a day after the invoice
+        for i := 1 to ArrayLen(PurchaseHeaderOrder) do begin
+            LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder[i], PurchaseHeaderOrder[i]."Document Type"::Order, Vendor."No.");
+            LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder[i], PurchaseHeaderOrder[i], PurchaseLineOrder[i].Type::Item, Item."No.", Quantity);
+            PurchaseLineOrder[i].Validate("Direct Unit Cost", PurchaseLineInvoice."Direct Unit Cost");
+            PurchaseLineOrder[i].Modify(true);
+            PurchaseHeaderOrder[i]."Posting Date" := OrderPostingDate[i];
+            PurchaseHeaderOrder[i].Validate("Receipt on Invoice", true);
+            PurchaseHeaderOrder[i].Modify(true);
+
+            MatchedOrderLine.Init();
+            MatchedOrderLine."Document Line SystemId" := PurchaseLineInvoice.SystemId;
+            MatchedOrderLine."Matched Order Line SystemId" := PurchaseLineOrder[i].SystemId;
+            MatchedOrderLine."Matched Rcpt./Shpt. Line SysId" := EmptyGuid;
+            MatchedOrderLine."Qty. to Invoice" := Quantity;
+            MatchedOrderLine."Qty. to Invoice (Base)" := Quantity;
+            MatchedOrderLine."Receipt on Invoice" := true;
+            MatchedOrderLine.Insert();
+        end;
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] The receipts of both orders have the posting date of the invoice
+        for i := 1 to ArrayLen(PurchaseHeaderOrder) do begin
+            PurchRcptHeader.SetRange("Order No.", PurchaseHeaderOrder[i]."No.");
+            PurchRcptHeader.FindFirst();
+            PurchRcptHeader.TestField("Posting Date", WorkDate());
+        end;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure E2E_ReceiptOnInvoiceDoesNotReceiveUnmatchedLineWithoutReceiptOnInvoice()
     var
         PurchaseHeaderOrder: Record "Purchase Header";
@@ -5596,6 +5758,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         LibraryTestInitialize.OnTestInitialize(Codeunit::"ERM Matched Order Line Tests");
         LibrarySetupStorage.Restore();
         LibraryVariableStorage.Clear();
+        LibraryWorkflow.DisableAllWorkflows();
 
         if IsInitialized then
             exit;
