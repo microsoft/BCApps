@@ -14,6 +14,7 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
         EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
         AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        IsInitialized: Boolean;
         InvalidUriErr: Label 'The URI is not valid.';
         SignUpUrlProdTxt: Label 'https://go.tradeshift.com/register', Locked = true;
         SignInUrlProdTxt: Label 'https://go.tradeshift.com/login', Locked = true;
@@ -866,9 +867,14 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
-        LibrarySetupStorage.Save(Database::"Doc. Exch. Service Setup");
         AzureKeyVaultTestLibrary.ClearSecrets();
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+
+        if IsInitialized then
+            exit;
+
+        LibrarySetupStorage.Save(Database::"Doc. Exch. Service Setup");
+        IsInitialized := true;
     end;
 
     local procedure CreateSetupWithClientSecret(var DocExchServiceSetup: Record "Doc. Exch. Service Setup"; ClientSecret: Text)
