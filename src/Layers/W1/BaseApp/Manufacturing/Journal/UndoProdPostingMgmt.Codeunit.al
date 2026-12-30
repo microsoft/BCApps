@@ -195,6 +195,8 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemJnlLine.Validate(Type, CapacityLedgEntry.Type);
         ItemJnlLine.Validate("No.", CapacityLedgEntry."No.");
         ItemJnlLine.Validate("Unit of Measure Code", CapacityLedgEntry."Unit of Measure Code");
+        if CapacityLedgEntry."Qty. per Unit of Measure" <> 0 then
+            ItemJnlLine."Qty. per Unit of Measure" := CapacityLedgEntry."Qty. per Unit of Measure";
         ItemJnlLine."Dimension Set ID" := CapacityLedgEntry."Dimension Set ID";
         ItemJnlLine."Shortcut Dimension 1 Code" := CapacityLedgEntry."Global Dimension 1 Code";
         ItemJnlLine."Shortcut Dimension 2 Code" := CapacityLedgEntry."Global Dimension 2 Code";
