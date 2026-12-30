@@ -21,6 +21,7 @@ using System.Environment.Configuration;
 using System.Reflection;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Upgrade;
+using System.TestLibraries.Utilities;
 using System.Upgrade;
 using System.Utilities;
 
@@ -35,6 +36,7 @@ codeunit 144044 "UT REP Number To Text"
     TestPermissions = Disabled;
     TestType = Uncategorized;
     EventSubscriberInstance = Manual;
+    RequiredTestIsolation = Codeunit;
 
     var
         AttemptedCheckEntry: Record "Check Ledger Entry";
@@ -42,8 +44,10 @@ codeunit 144044 "UT REP Number To Text"
         LibraryERM: Codeunit "Library - ERM";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUtility: Codeunit "Library - Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         ReportLayoutsFR: Codeunit "Library - Reports FR";
         UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
         PermissionsMock: Codeunit "Permissions Mock";
@@ -60,6 +64,7 @@ codeunit 144044 "UT REP Number To Text"
 #endif
 
     [Test]
+    [HandlerFunctions('TestPrintCheckRequestPageHandler')]
     procedure TestPrintPreservesJournalAssociation()
     var
         BankAccount: Record "Bank Account";
@@ -78,9 +83,11 @@ codeunit 144044 "UT REP Number To Text"
 
         // [THEN] The test-print entry references J and B keeps its last check number.
         VerifyTestPrint(BankAccount, GenJournalLine.SystemId);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
+    [HandlerFunctions('TestPrintCheckRequestPageHandler')]
     procedure TestPrintRejectsRestrictedJournalLine()
     var
         BankAccount: Record "Bank Account";
@@ -108,6 +115,7 @@ codeunit 144044 "UT REP Number To Text"
         Assert.ExpectedErrorCode('Dialog');
         UnbindSubscription(RestrictionObserver);
         VerifyRejectedTestPrint(RestrictionObserver, BankAccount, GenJournalLine.SystemId);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -785,11 +793,11 @@ codeunit 144044 "UT REP Number To Text"
         // [SCENARIO 653674] Layout initialization does not depend on SUPER or unrestricted table writes.
         Initialize();
 
-        // [GIVEN] No Check layout or completion tag and only the Reports FR permission set.
+        // [GIVEN] No Check layout or completion tag and only the Reports FR Layout permission set.
         ClearLayoutSelections();
         ClearCheckLayoutUpgradeTag();
         PermissionsMock.Start();
-        PermissionsMock.SetExactPermissionSet('Reports FR');
+        PermissionsMock.SetExactPermissionSet('Reports FR Layout');
 
         // [WHEN] The Check migration executes with reduced permissions.
         ReportLayoutsFR.InitializeCheckLayout();
@@ -852,15 +860,26 @@ codeunit 144044 "UT REP Number To Text"
     [Test]
     procedure MissingLayoutFailsWithoutCompletionAndCanRetry()
     var
+        ReportLayoutSelection: Record "Report Layout Selection";
+        TenantSelection: Record "Tenant Report Layout Selection";
         UpgradeTag: Codeunit "Upgrade Tag";
+        EmptyGuid: Guid;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653674] Missing package metadata cannot be recorded as a successful migration.
         Initialize();
 
         // [GIVEN] The company uses an implicit default and has not completed setup.
-        ClearLayoutSelections();
+        ReportLayoutSelection.SetRange("Report ID", Report::Check);
+        ReportLayoutSelection.SetFilter("Company Name", '%1|%2', '', CompanyName());
+        ReportLayoutSelection.DeleteAll();
+        TenantSelection.SetRange("Report ID", Report::Check);
+        TenantSelection.SetFilter("Company Name", '%1|%2', '', CompanyName());
+        TenantSelection.SetRange("User ID", EmptyGuid);
+        TenantSelection.DeleteAll();
         ClearCheckLayoutUpgradeTag();
+        // ASSERTERROR must not restore the previous test's committed tag and layout.
+        Commit();
 
         // [WHEN] Migration cannot find its owning app's layout.
         asserterror ReportLayoutsFR.InitializeCheckLayout(CreateGuid());
@@ -998,7 +1017,7 @@ codeunit 144044 "UT REP Number To Text"
     begin
         // [SCENARIO 653674] Enabled BaseApp cannot fall back to legacy wording when the extension leaves formatting unhandled.
         Initialize();
-        VerifyReportFeatureRouting("Feature Status"::Enabled, true, '**** TWENTY ONE AND 250/1000', 0.25);
+        VerifyReportFeatureRouting("Feature Status"::Enabled, true, '**** TWENTY ONE AND 250/' + Format(1000.0), 0.25);
     end;
 
     [Test]
@@ -1006,7 +1025,7 @@ codeunit 144044 "UT REP Number To Text"
     begin
         // [SCENARIO 653674] Completed BaseApp uses W1 precision and the fractional after-event amount when unhandled.
         Initialize();
-        VerifyReportFeatureRouting("Feature Status"::Complete, true, '**** TWENTY ONE AND 250/1000', 0.25);
+        VerifyReportFeatureRouting("Feature Status"::Complete, true, '**** TWENTY ONE AND 250/' + Format(1000.0), 0.25);
     end;
 
     [Test]
@@ -1193,13 +1212,14 @@ codeunit 144044 "UT REP Number To Text"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [CommitBehavior(CommitBehavior::Ignore)]
     procedure PendingCompanyLifecycleIgnoresSeededTag()
     var
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         FeatureKey: Record "Feature Key";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
         UpgradeTag: Codeunit "Upgrade Tag";
-        OriginalEnabled: Option;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653674] New-company lifecycle completes actual setup despite a seeded tag.
@@ -1208,7 +1228,7 @@ codeunit 144044 "UT REP Number To Text"
         // [GIVEN] A configured feature and a pending company with a historical tag.
         FeatureKey.Get('FRReports');
         ReportLayoutsFR.VerifyFeatureMetadata(FeatureKey);
-        OriginalEnabled := FeatureKey.Enabled;
+        // FRReports is one-way. Roll back activation instead of disabling it during cleanup.
         FeatureKey.Enabled := FeatureKey.Enabled::"All Users";
         FeatureKey.Modify();
         ClearLayoutSelections();
@@ -1220,8 +1240,6 @@ codeunit 144044 "UT REP Number To Text"
 
         // [WHEN] The new-company lifecycle path runs.
         ReportLayoutsFR.InitializeCompany();
-        FeatureKey.Enabled := OriginalEnabled;
-        FeatureKey.Modify();
 
         // [THEN] Actual layout initialization precedes company completion.
         VerifyTaggedLayout('CheckFR', ReportsAppId());
@@ -1324,7 +1342,9 @@ codeunit 144044 "UT REP Number To Text"
         FeatureDataUpdateStatus.Get('FRReports', CompanyName());
         UpdatedFeatureDataUpdateStatus := FeatureDataUpdateStatus;
         if StatusExisted then begin
-            FeatureDataUpdateStatus := OriginalFeatureDataUpdateStatus;
+            FeatureDataUpdateStatus."Data Update Required" := OriginalFeatureDataUpdateStatus."Data Update Required";
+            FeatureDataUpdateStatus."Feature Status" := OriginalFeatureDataUpdateStatus."Feature Status";
+            FeatureDataUpdateStatus."Background Task" := OriginalFeatureDataUpdateStatus."Background Task";
             FeatureDataUpdateStatus.Modify();
         end else
             FeatureDataUpdateStatus.Delete();
@@ -1442,8 +1462,9 @@ codeunit 144044 "UT REP Number To Text"
         GlobalLanguage(OriginalLanguageId);
         GeneralLedgerSetup."Amount Rounding Precision" := OriginalPrecision;
         GeneralLedgerSetup.Modify();
+        FeatureDataUpdateStatus.Get(FeatureKey.ID, CompanyName());
         if StatusExisted then begin
-            FeatureDataUpdateStatus := OriginalFeatureDataUpdateStatus;
+            FeatureDataUpdateStatus."Feature Status" := OriginalFeatureDataUpdateStatus."Feature Status";
             FeatureDataUpdateStatus.Modify();
         end else
             FeatureDataUpdateStatus.Delete();
@@ -1521,15 +1542,13 @@ codeunit 144044 "UT REP Number To Text"
     end;
 
     local procedure RunTestPrint(BankAccount: Record "Bank Account"; GenJournalLine: Record "Gen. Journal Line")
-    var
-        Check: Report Check;
-        TempBlob: Codeunit "Temp Blob";
-        OutputStream: OutStream;
     begin
-        Check.InitializeRequest(BankAccount."No.", BankAccount."Last Check No.", false, false, true, false);
-        Check.SetTableView(GenJournalLine);
-        TempBlob.CreateOutStream(OutputStream);
-        Check.SaveAs('', ReportFormat::Xml, OutputStream);
+        LibraryVariableStorage.Enqueue(BankAccount."No.");
+        LibraryVariableStorage.Enqueue(BankAccount."Last Check No.");
+        LibraryVariableStorage.Enqueue(GenJournalLine."Journal Template Name");
+        LibraryVariableStorage.Enqueue(GenJournalLine."Journal Batch Name");
+        LibraryVariableStorage.Enqueue(GenJournalLine."Line No.");
+        Report.Run(Report::Check, true, false, GenJournalLine);
     end;
 
     local procedure GetJournalRestrictionError(GenJournalLine: Record "Gen. Journal Line"): Text
@@ -1893,4 +1912,16 @@ codeunit 144044 "UT REP Number To Text"
         FormattingAfterEventAmount := No;
     end;
 #endif
+
+    [RequestPageHandler]
+    procedure TestPrintCheckRequestPageHandler(var CheckRequestPage: TestRequestPage Check)
+    begin
+        CheckRequestPage.BankAccount.SetValue(LibraryVariableStorage.DequeueText());
+        CheckRequestPage.LastCheckNo.SetValue(LibraryVariableStorage.DequeueText());
+        CheckRequestPage.TestPrinting.SetValue(true);
+        CheckRequestPage.VoidGenJnlLine.SetFilter("Journal Template Name", LibraryVariableStorage.DequeueText());
+        CheckRequestPage.VoidGenJnlLine.SetFilter("Journal Batch Name", LibraryVariableStorage.DequeueText());
+        CheckRequestPage.VoidGenJnlLine.SetFilter("Line No.", Format(LibraryVariableStorage.DequeueInteger()));
+        CheckRequestPage.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
 }

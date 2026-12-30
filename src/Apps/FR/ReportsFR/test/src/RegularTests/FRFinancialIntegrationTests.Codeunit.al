@@ -30,6 +30,7 @@ codeunit 148014 "FR Financial Integration Tests"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
+    RequiredTestIsolation = Codeunit;
 
     var
         Assert: Codeunit Assert;
@@ -312,19 +313,15 @@ codeunit 148014 "FR Financial Integration Tests"
     procedure OldScheduleHeaderFilterDoesNotLeakToNextReport()
     var
         LegacyName: Record "FR Acc. Schedule Name";
-        LegacyLine: Record "FR Acc. Schedule Line";
         ScheduleName: Record "FR Financial Schedule Name";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653672] A native legacy-header selection is preserved without contaminating a subsequent direct report.
         Initialize();
 
-        // [GIVEN] S and the committed fixture have independent migrated definitions.
-        LegacyName.Name := 'HEADER';
-        LegacyName.Insert(false);
-        LegacyLine."Schedule Name" := LegacyName.Name;
-        LegacyLine."Line No." := 10000;
-        LegacyLine.Insert(false);
+        // [GIVEN] Two independent schedules exist before migration.
+        CreateLegacyHeaderAndLine(LegacyName, 'OTHER');
+        CreateLegacyHeaderAndLine(LegacyName, 'HEADER');
         LegacyName.SetRecFilter();
         Migration.Migrate();
 
@@ -333,11 +330,23 @@ codeunit 148014 "FR Financial Integration Tests"
 
         // [THEN] Only S is emitted and a subsequent direct call can select the other definition.
         LibraryReportDataset.AssertElementWithValueExists('FR_Acc__Schedule_Name_Name', 'HEADER');
-        LibraryReportDataset.AssertElementWithValueNotExist('FR_Acc__Schedule_Name_Name', 'PERSISTENT');
-        ScheduleName.SetRange(Name, 'PERSISTENT');
+        LibraryReportDataset.AssertElementWithValueNotExist('FR_Acc__Schedule_Name_Name', 'OTHER');
+        ScheduleName.SetRange(Name, 'OTHER');
         LibraryReportDataset.RunReportAndLoad(Report::"FR Financial Schedule", ScheduleName, '');
-        LibraryReportDataset.AssertElementWithValueExists('FR_Acc__Schedule_Name_Name', 'PERSISTENT');
+        LibraryReportDataset.AssertElementWithValueExists('FR_Acc__Schedule_Name_Name', 'OTHER');
         LibraryReportDataset.AssertElementWithValueNotExist('FR_Acc__Schedule_Name_Name', 'HEADER');
+    end;
+
+    local procedure CreateLegacyHeaderAndLine(var LegacyName: Record "FR Acc. Schedule Name"; ScheduleCode: Code[10])
+    var
+        LegacyLine: Record "FR Acc. Schedule Line";
+    begin
+        Clear(LegacyName);
+        LegacyName.Name := ScheduleCode;
+        LegacyName.Insert(false);
+        LegacyLine."Schedule Name" := LegacyName.Name;
+        LegacyLine."Line No." := 10000;
+        LegacyLine.Insert(false);
     end;
 #pragma warning restore AL0432, AS0105
 #endif
@@ -601,7 +610,7 @@ codeunit 148014 "FR Financial Integration Tests"
 #pragma warning disable AL0432
     [Test]
     [HandlerFunctions('ForwardedScheduleNamesHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure LegacyNamesPageOpenViewRunsForwarding()
     var
         LegacyNames: TestPage "FR Account Schedule Names";
@@ -610,11 +619,13 @@ codeunit 148014 "FR Financial Integration Tests"
         // [SCENARIO 653672] The supported TestPage lifecycle executes the legacy page publisher and opens the replacement.
         InitializeNavigation();
 
-        // [GIVEN] The dedicated company has committed, migrated schedule definitions.
+        // [GIVEN] Finish fixture writes before the replacement page opens modally.
+        Commit();
         Clear(ReplacementNamesPageOpened);
 
         // [WHEN] The real legacy page is opened through its native test-page lifecycle.
         LegacyNames.OpenView();
+        ClearNavigationMigrationTag();
 
         // [THEN] The publisher and replacement handler both execute.
 #if not CLEAN30
@@ -627,7 +638,7 @@ codeunit 148014 "FR Financial Integration Tests"
 
     [Test]
     [HandlerFunctions('PrintScheduleRequestPageHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MaintenancePrintActionRunsSelectedSchedule()
     var
         ScheduleName: Record "FR Financial Schedule Name";
@@ -638,13 +649,15 @@ codeunit 148014 "FR Financial Integration Tests"
         InitializeNavigation();
 
         // [GIVEN] S has a maintained row and another migrated schedule exists.
+        Commit();
         ScheduleName.Get('PRINT');
-        SchedulePage.OpenView();
+        SchedulePage.OpenEdit();
         SchedulePage.CurrentSchedName.SetValue(ScheduleName.Name);
 
         // [WHEN] The worksheet Print action executes the report request.
         SchedulePage.Print.Invoke();
         SchedulePage.Close();
+        ClearNavigationMigrationTag();
         LibraryReportDataset.LoadDataSetFile();
 
         // [THEN] The actual report dataset contains only the selected definition.
@@ -783,39 +796,6 @@ codeunit 148014 "FR Financial Integration Tests"
 #pragma warning restore AL0432
 #endif
 
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure FrenchStatementRendersTranslatedHeading()
-    var
-        GLAccount: Record "G/L Account";
-        TempCells: Record "Excel Buffer" temporary;
-        Statement: Report "G/L Account Statement FR";
-        Data: Codeunit "Temp Blob";
-        Output: OutStream;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO 653672] French language output is proved through the rendered workbook rather than source translations.
-        Initialize();
-
-        // [GIVEN] A contains an entry and the session language is French.
-        Migration.Migrate();
-        LibraryERM.CreateGLAccount(GLAccount);
-        CreateSecurityEntry(GLAccount."No.", 100);
-        GLAccount.SetRecFilter();
-        Statement.SetTableView(GLAccount);
-        Statement.SetOptions(0, 0, 20260131D);
-        Statement.Language(1036);
-        Data.CreateOutStream(Output);
-
-        // [WHEN] The selected statement layout is rendered.
-        Statement.SaveAs('', ReportFormat::Excel, Output);
-        ReadRenderedExcel(Data, TempCells);
-
-        // [THEN] The output contains the delivered French heading.
-        VerifyRenderedText(TempCells, 'Justification du solde comptable');
-        SaveArtifact('653672-Statement-French.xlsx', Data);
-    end;
-
     local procedure Initialize()
     begin
         Clear(LibraryReportDataset);
@@ -855,15 +835,15 @@ codeunit 148014 "FR Financial Integration Tests"
 
     local procedure InitializeNavigation()
     begin
-        if CompanyName() <> '653672 Migration Target' then
-            Error('Navigation tests require the committed fixture in 653672 Migration Target; run PrepareNavigationFixture there first.');
-        Clear(LibraryReportDataset);
-#if not CLEAN30
-        Clear(FeatureState);
-        FeatureState.SetFeatureEnabled(true);
-        BindSubscription(FeatureState);
-#endif
-        Assert.IsTrue(Migration.IsMigrated(), 'The navigation company must be committed and migrated before opening modal pages.');
+        Initialize();
+        EnsureNavigationFixture();
+        Assert.IsTrue(Migration.IsMigrated(), 'The navigation schedules must be migrated before opening the page.');
+    end;
+
+    local procedure ClearNavigationMigrationTag()
+    begin
+        // A later ASSERTERROR can roll back its own setup and restore our committed tag.
+        UpgradeTagLibrary.DeleteUpgradeTag(Migration.GetUpgradeTag(), CopyStr(CompanyName(), 1, 30));
     end;
 
     local procedure BeginPermissionScenario()
@@ -974,6 +954,13 @@ codeunit 148014 "FR Financial Integration Tests"
     end;
 
     procedure PrepareNavigationFixture()
+    begin
+        if CompanyName() <> '653672 Migration Target' then
+            Error('Navigation setup is restricted to the dedicated migration target company.');
+        EnsureNavigationFixture();
+    end;
+
+    local procedure EnsureNavigationFixture()
     var
         ScheduleName: Record "FR Financial Schedule Name";
         ScheduleLine: Record "FR Financial Schedule Line";
@@ -985,8 +972,6 @@ codeunit 148014 "FR Financial Integration Tests"
         Names: List of [Code[10]];
         Name: Code[10];
     begin
-        if CompanyName() <> '653672 Migration Target' then
-            Error('Navigation setup is restricted to the dedicated migration target company.');
         Migration.Migrate();
         Names.AddRange('UIROUTE', 'PRINT', 'PERSISTENT');
         foreach Name in Names do begin

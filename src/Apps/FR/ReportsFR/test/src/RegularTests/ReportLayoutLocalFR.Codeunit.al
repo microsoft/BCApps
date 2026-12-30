@@ -20,6 +20,7 @@ codeunit 144051 "Report Layout - Local FR"
     end;
 
     var
+        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         isInitialized: Boolean;
 
@@ -80,6 +81,9 @@ codeunit 144051 "Report Layout - Local FR"
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(CODEUNIT::"Report Layout - Local FR");
 
+        if not LibraryFiscalYear.AccountingPeriodsExists() then
+            LibraryFiscalYear.CreateFiscalYear();
+
         // Setup logo to be printed by default
         SalesSetup.Validate("Logo Position on Documents", SalesSetup."Logo Position on Documents"::Center);
         SalesSetup.Modify(true);
@@ -96,13 +100,11 @@ codeunit 144051 "Report Layout - Local FR"
 
     procedure GetLastDayOftheMonth(LastDay: Date): Date
     begin
-        exit(CalcDate('<-1D>', DMY2Date(1, Date2DMY(LastDay, 2) + 1, Date2DMY(LastDay, 3))))
+        exit(CalcDate('<CM>', LastDay));
     end;
 
     [RequestPageHandler]
     procedure RHGLDetailTrialBalance(var GLDetailTrialBalance: TestRequestPage "G/L Detail Trial Balance FR")
-    var
-        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
     begin
         GLDetailTrialBalance."G/L Account".SetFilter(
           "Date Filter", StrSubstNo('%1..%2', LibraryFiscalYear.GetFirstPostingDate(false),
@@ -112,8 +114,6 @@ codeunit 144051 "Report Layout - Local FR"
 
     [RequestPageHandler]
     procedure RHGLJournal(var GLJournal: TestRequestPage "G/L Journal FR")
-    var
-        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
     begin
         GLJournal.Date.SetFilter("Period Start", StrSubstNo('%1..%2',
             LibraryFiscalYear.GetFirstPostingDate(false), GetLastDayOftheMonth(LibraryFiscalYear.GetFirstPostingDate(false))));
@@ -123,29 +123,27 @@ codeunit 144051 "Report Layout - Local FR"
     [RequestPageHandler]
     procedure RHGLTrialBalance(var GLTrialBalance: TestRequestPage "G/L Trial Balance FR")
     begin
-        GLTrialBalance."G/L Account".SetFilter("Date Filter", Format(WorkDate()));
+        GLTrialBalance."G/L Account".SetFilter("Date Filter", Format(LibraryFiscalYear.GetFirstPostingDate(false)));
         GLTrialBalance.SaveAsPdf(FomatFileName(GLTrialBalance.Caption));
     end;
 
     [RequestPageHandler]
     procedure RHVendorJournal(var VendorJournal: TestRequestPage "Vendor Journal FR")
     var
-        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         PeriodType: Option Date,Week,Month,Quarter,Year;
     begin
         VendorJournal.Date.SetFilter("Period Type", Format(PeriodType::Quarter));
-        VendorJournal.Date.SetFilter("Period Start", Format(LibraryFiscalYear.GetAccountingPeriodDate(WorkDate())));
+        VendorJournal.Date.SetFilter("Period Start", Format(CalcDate('<-CQ>', LibraryFiscalYear.GetFirstPostingDate(false))));
         VendorJournal.SaveAsPdf(FomatFileName(VendorJournal.Caption));
     end;
 
     [RequestPageHandler]
     procedure RHJournals(var Journals: TestRequestPage "Journals FR")
     var
-        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         PeriodType: Option Date,Week,Month,Quarter,Year;
     begin
         Journals.Date.SetFilter("Period Type", Format(PeriodType::Year));
-        Journals.Date.SetFilter("Period Start", Format(LibraryFiscalYear.GetAccountingPeriodDate(WorkDate())));
+        Journals.Date.SetFilter("Period Start", Format(CalcDate('<-CY>', LibraryFiscalYear.GetFirstPostingDate(false))));
         Journals.SaveAsPdf(FomatFileName(Journals.Caption));
     end;
 

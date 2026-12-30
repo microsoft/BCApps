@@ -9,6 +9,7 @@ using Microsoft.Finance.FinancialReports;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Foundation.Reporting;
 using System.IO;
 using System.Utilities;
 
@@ -88,7 +89,11 @@ codeunit 148012 "FR Trial Balance Tests"
         TrialBalance: Report "Trial Balance/Previous Year";
         Data: Codeunit "Temp Blob";
         Rendered: Codeunit "FR Financial Integration Tests";
+        LayoutSelection: Codeunit "Design-time Report Selection";
+        AccountRef: RecordRef;
+        ReportsFRAppId: Guid;
         Output: OutStream;
+        Saved: Boolean;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653672] The selected French layout renders gross movements instead of W1 net-only values.
@@ -100,11 +105,15 @@ codeunit 148012 "FR Trial Balance Tests"
         CreateEntry(GLAccount."No.", 20260115D, 100, 40);
         GLAccount.SetRecFilter();
         GLAccount.SetRange("Date Filter", 20260101D, 20260131D);
-        TrialBalance.SetTableView(GLAccount);
+        AccountRef.GetTable(GLAccount);
         Data.CreateOutStream(Output);
 
-        // [WHEN] The installed report layout is rendered to Excel.
-        TrialBalance.SaveAs('', ReportFormat::Excel, Output);
+        // [WHEN] Render the extension layout, independently of the company's default.
+        ReportsFRAppId := '6f93dbc5-c674-430e-b5f4-232449d55c20';
+        LayoutSelection.SetSelectedLayout('FRFinancialReporting', ReportsFRAppId);
+        Saved := TrialBalance.SaveAs('', ReportFormat::Excel, Output, AccountRef);
+        LayoutSelection.ClearLayoutSelection();
+        Assert.IsTrue(Saved, GetLastErrorText());
         Rendered.ReadRenderedExcel(Data, TempCells);
 
         // [THEN] All four movement amounts occur in the rendered output.

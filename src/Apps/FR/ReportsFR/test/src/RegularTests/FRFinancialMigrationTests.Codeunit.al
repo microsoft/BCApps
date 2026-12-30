@@ -20,6 +20,7 @@ codeunit 148013 "FR Financial Migration Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    RequiredTestIsolation = Codeunit;
 
     var
         Assert: Codeunit Assert;
@@ -28,7 +29,6 @@ codeunit 148013 "FR Financial Migration Tests"
         UpgradeTag: Codeunit "Upgrade Tag";
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
-        OtherCompanyTok: Label '653672 Migration Target', Locked = true;
         StoredFieldPreservationErr: Label 'Stored field %1 must survive migration.', Comment = '%1 = stored field number';
         FixtureCompanyTok: Label '653672 Migration Source', Locked = true;
 
@@ -370,18 +370,26 @@ codeunit 148013 "FR Financial Migration Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InterruptedCommittedFixtureCanRetry()
     var
         ScheduleName: Record "FR Financial Schedule Name";
         LegacyName: Record "FR Acc. Schedule Name";
+        LegacyLine: Record "FR Acc. Schedule Line";
         FailureSubscriber: Codeunit "Library - Reports FR";
+        SourceId: Guid;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653672] A committed legacy definition survives interruption and is migrated exactly once on retry.
-        Initialize();
 
-        // [GIVEN] The dedicated company's committed fixture survives the rollback of an injected failure.
+        // [GIVEN] Commit only the test fixture, not Initialize()'s table-wide deletions.
+        Assert.RecordIsEmpty(LegacyName);
+        Assert.RecordIsEmpty(ScheduleName);
+        if Migration.IsMigrated() then
+            UpgradeTagLibrary.DeleteUpgradeTag(Migration.GetUpgradeTag(), CopyStr(CompanyName(), 1, 30));
+        CreateLegacySchedule(LegacyName, LegacyLine);
+        SourceId := LegacyName.SystemId;
+        Commit();
         FailureSubscriber.SetInjectFailure();
         BindSubscription(FailureSubscriber);
 
@@ -395,9 +403,10 @@ codeunit 148013 "FR Financial Migration Tests"
         Migration.Migrate();
 
         // [THEN] The committed source and its integration identity remain available.
-        LegacyName.Get('PERSISTENT');
+        LegacyName.GetBySystemId(SourceId);
         ScheduleName.Get(LegacyName.Name);
         Assert.AreEqual(LegacyName.SystemId, ScheduleName.SystemId, 'Retry must preserve the committed source identity.');
+        Assert.RecordCount(ScheduleName, 1);
         Assert.IsTrue(Migration.IsMigrated(), 'Retry must complete successfully.');
     end;
 
@@ -658,10 +667,8 @@ codeunit 148013 "FR Financial Migration Tests"
     var
         Company: Record Company;
     begin
-        if not Company.Get(OtherCompanyTok) then
-            Error('The two-company migration acceptance tests require an initialized FR company named 653672 Migration Target.');
-        if Company.Name = CompanyName() then
-            Error('Run the two-company migration acceptance tests from a different company than 653672 Migration Target.');
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        Assert.IsTrue(Company.FindFirst(), 'Cross-company migration requires a second company in the FR test tenant.');
         if UpgradeTag.HasUpgradeTag(Migration.GetUpgradeTag(), Company.Name) then
             UpgradeTagLibrary.DeleteUpgradeTag(Migration.GetUpgradeTag(), Company.Name);
         exit(Company.Name);
