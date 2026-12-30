@@ -31,6 +31,11 @@ permissionset 3346 "Payables Agent - Run"
         "D365 VENDOR, EDIT";
 
     Permissions =
+        tabledata "Payables Agent Company Setup" = R,
+        tabledata "Payables Agent Vendor Setup" = R,
+        page "Payables Agent Company Setup" = X,
+        page "Payables Agent Vendor Setup" = X,
+        page "PA Approval Facts" = X,
         // Missing permissions to create purchase documents
         tabledata "Error Message" = IMD,
         tabledata "Purch. Inv. Entity Aggregate" = IMD,

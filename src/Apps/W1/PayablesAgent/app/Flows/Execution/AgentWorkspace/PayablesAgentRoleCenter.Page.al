@@ -31,6 +31,22 @@ page 3337 "Payables Agent Role Center"
                 ToolTip = 'View the work items of the payables agent, what they came from and what they produced.';
                 RunObject = page "Payables Agent Work Items";
             }
+            action(CompanySetup)
+            {
+                ApplicationArea = All;
+                Caption = 'Payables Agent Company Setup';
+                ToolTip = 'View the review settings for this company.';
+                RunObject = page "Payables Agent Company Setup";
+                RunPageMode = View;
+            }
+            action(VendorSetup)
+            {
+                ApplicationArea = All;
+                Caption = 'Payables Agent Vendor Setup';
+                ToolTip = 'View the review settings for vendors in this company.';
+                RunObject = page "Payables Agent Vendor Setup";
+                RunPageMode = View;
+            }
             action(PurchaseInvoices)
             {
                 ApplicationArea = All;

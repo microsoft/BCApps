@@ -209,6 +209,23 @@ page 3333 "Payables Agent Work Items"
                     Presentation.OpenOutcome(WorkItem);
                 end;
             }
+            action(OpenApprovalFacts)
+            {
+                Caption = 'Open approval facts';
+                ToolTip = 'View the registered purchase document, buy-from vendor, and amount excluding VAT in local currency.';
+                Image = ViewDetails;
+                Visible = UseAgentExperience;
+                Enabled = HasOutcome;
+
+                trigger OnAction()
+                var
+                    Facts: Page "PA Approval Facts";
+                begin
+                    LoadCurrentWorkItem(WorkItem);
+                    Facts.SetWorkItem(WorkItem);
+                    Facts.RunModal();
+                end;
+            }
             group(Agent)
             {
                 Caption = 'Agent';
@@ -299,6 +316,9 @@ page 3333 "Payables Agent Work Items"
             {
             }
             actionref(OpenOutcome_Promoted; OpenOutcome)
+            {
+            }
+            actionref(OpenApprovalFacts_Promoted; OpenApprovalFacts)
             {
             }
             group(Agent_Promoted)

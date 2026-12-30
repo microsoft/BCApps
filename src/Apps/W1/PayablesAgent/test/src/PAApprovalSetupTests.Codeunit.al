@@ -7,7 +7,10 @@ namespace System.Test.Agents.PayablesAgent;
 
 using Microsoft.Agent.PayablesAgent;
 using Microsoft.CRM.Duplicates;
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using System.Agents;
 using System.Automation;
@@ -943,6 +946,228 @@ codeunit 133736 "PA Approval Setup Tests"
         MergePage."Remove Duplicate".Invoke();
     end;
 #endif
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure AutomaticInvoiceDiscountOnInvoice()
+    begin
+        VerifyNetAmount("Purchase Document Type"::Invoice, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure AutomaticInvoiceDiscountOnCreditMemo()
+    begin
+        VerifyNetAmount("Purchase Document Type"::"Credit Memo", false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ForeignInvoiceWithVATAndDiscount()
+    begin
+        VerifyNetAmount("Purchase Document Type"::Invoice, true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ForeignCreditMemoWithVATAndDiscount()
+    begin
+        VerifyNetAmount("Purchase Document Type"::"Credit Memo", true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ItemChargeFactsDoNotRepairPostingGroup()
+    var
+        Header: Record "Purchase Header";
+        Line: Record "Purchase Line";
+        LibraryInventory: Codeunit "Library - Inventory";
+        Facts: Page "PA Approval Facts";
+        LineVersion: BigInteger;
+    begin
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        LibraryPurchase.CreatePurchaseLine(Line, Header, Line.Type::"Charge (Item)", LibraryInventory.CreateItemChargeNo(), 1);
+        Line.Validate("Direct Unit Cost", 100);
+        Line."Gen. Prod. Posting Group" := '';
+        Line.Modify();
+        Line.Get(Line.RecordId());
+        LineVersion := Line.SystemRowVersion;
+        Assert.AreEqual(100, Facts.GetNetAmountLCY(Header), 'The charge must be included in the net amount.');
+        Line.Get(Line.RecordId());
+        Assert.AreEqual(LineVersion, Line.SystemRowVersion, 'Reading facts must not repair a charge line.');
+        Assert.AreEqual('', Line."Gen. Prod. Posting Group", 'The posting group changed.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure InvoiceRoundingFollowsDiscount()
+    var
+        Header: Record "Purchase Header";
+        ReferenceHeader: Record "Purchase Header";
+        VendorPostingGroup: Record "Vendor Posting Group";
+        PurchSetup: Record "Purchases & Payables Setup";
+        VATSetup: Record "VAT Posting Setup";
+        Discount: Record "Vendor Invoice Disc.";
+        GLAccount: Record "G/L Account";
+        LibraryERM: Codeunit "Library - ERM";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        Facts: Page "PA Approval Facts";
+        VendorNo: Code[20];
+        AccountNo: Code[20];
+        NetAmount: Decimal;
+        ExpectedLCY: Decimal;
+    begin
+        PurchSetup.Get();
+        PurchSetup."Calc. Inv. Discount" := false;
+        PurchSetup."Invoice Rounding" := true;
+        PurchSetup.Modify();
+        LibraryERM.SetInvRoundingPrecisionLCY(1);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATSetup, VATSetup."VAT Calculation Type"::"Normal VAT", 0);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATSetup."VAT Bus. Posting Group");
+        AccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATSetup, GLAccount."Gen. Posting Type"::Purchase);
+        CreateRoundingDocument(Header, VendorNo, AccountNo);
+        CreateRoundingDocument(ReferenceHeader, VendorNo, AccountNo);
+        VendorPostingGroup.Get(Header."Vendor Posting Group");
+        VendorPostingGroup."Invoice Rounding Account" := AccountNo;
+        VendorPostingGroup.Modify();
+        Discount.Code := Header."Invoice Disc. Code";
+        Discount."Discount %" := 10;
+        Discount.Insert(true);
+        PurchSetup."Calc. Inv. Discount" := true;
+        PurchSetup.Modify();
+        ApprovalsMgmt.CalcPurchaseDocAmount(ReferenceHeader, NetAmount, ExpectedLCY);
+        Assert.AreEqual(95, ExpectedLCY, 'The discounted 94.94 must round to 95.');
+        Assert.AreEqual(ExpectedLCY, Facts.GetNetAmountLCY(Header), 'Rounding must not use the original 105.49.');
+    end;
+
+    local procedure CreateRoundingDocument(var Header: Record "Purchase Header"; VendorNo: Code[20]; AccountNo: Code[20])
+    var
+        Line: Record "Purchase Line";
+    begin
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Invoice, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(Line, Header, Line.Type::"G/L Account", AccountNo, 1);
+        Line.Validate("Allow Invoice Disc.", true);
+        Line.Validate("Direct Unit Cost", 105.49);
+        Line.Modify(true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure RunRoleOnlyGrantsReadOnSetup()
+    begin
+        VerifyRoleReadOnly(Database::"Payables Agent Company Setup");
+        VerifyRoleReadOnly(Database::"Payables Agent Vendor Setup");
+    end;
+
+    local procedure VerifyRoleReadOnly(TableId: Integer)
+    var
+        Permission: Record "Expanded Permission";
+    begin
+        Permission.SetRange("Role ID", 'PAYABLES AGENT - RUN');
+        Permission.SetRange("Object Type", Permission."Object Type"::"Table Data");
+        Permission.SetRange("Object ID", TableId);
+        Permission.FindFirst();
+        Permission.TestField("Read Permission", Permission."Read Permission"::Yes);
+        Permission.TestField("Insert Permission", Permission."Insert Permission"::" ");
+        Permission.TestField("Modify Permission", Permission."Modify Permission"::" ");
+        Permission.TestField("Delete Permission", Permission."Delete Permission"::" ");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ApprovalFactsRequireRuntimeTask()
+    var
+        Facts: TestPage "PA Approval Facts";
+    begin
+        asserterror Facts.OpenView();
+        Assert.ExpectedError('Open approval facts from the current Payables Agent task.');
+    end;
+
+    local procedure VerifyNetAmount(DocumentType: Enum "Purchase Document Type"; ForeignCurrency: Boolean)
+    var
+        Header: Record "Purchase Header";
+        ReferenceHeader: Record "Purchase Header";
+        Line: Record "Purchase Line";
+        PurchSetup: Record "Purchases & Payables Setup";
+        VATSetup: Record "VAT Posting Setup";
+        Discount: Record "Vendor Invoice Disc.";
+        GLAccount: Record "G/L Account";
+        LibraryERM: Codeunit "Library - ERM";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        Facts: Page "PA Approval Facts";
+        VendorNo: Code[20];
+        AccountNo: Code[20];
+        CurrencyCode: Code[10];
+        NetAmount: Decimal;
+        ExpectedLCY: Decimal;
+        ActualLCY: Decimal;
+        HeaderVersion: BigInteger;
+        LineVersion: BigInteger;
+        SecondLineVersion: BigInteger;
+    begin
+        PurchSetup.Get();
+        PurchSetup."Calc. Inv. Discount" := false;
+        PurchSetup.Modify();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATSetup, VATSetup."VAT Calculation Type"::"Normal VAT", 25);
+        VendorNo := LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATSetup."VAT Bus. Posting Group");
+        AccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATSetup, GLAccount."Gen. Posting Type"::Purchase);
+        if ForeignCurrency then
+            CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 2, 2);
+        CreateDiscountDocument(Header, DocumentType, VendorNo, AccountNo, CurrencyCode);
+        CreateDiscountDocument(ReferenceHeader, DocumentType, VendorNo, AccountNo, CurrencyCode);
+        Discount.Code := Header."Invoice Disc. Code";
+        Discount."Currency Code" := CurrencyCode;
+        Discount."Discount %" := 4;
+        Discount.Insert(true);
+        PurchSetup."Calc. Inv. Discount" := true;
+        PurchSetup.Modify();
+
+        Header.Get(DocumentType, Header."No.");
+        HeaderVersion := Header.SystemRowVersion;
+        Line.SetRange("Document Type", DocumentType);
+        Line.SetRange("Document No.", Header."No.");
+        Line.FindFirst();
+        Assert.AreEqual(0, Line."Inv. Discount Amount", 'The invoice discount must still be pending.');
+        Assert.AreNotEqual(0, Line."VAT %", 'The amount comparison must exclude VAT.');
+        LineVersion := Line.SystemRowVersion;
+        Line.FindLast();
+        SecondLineVersion := Line.SystemRowVersion;
+
+        ActualLCY := Facts.GetNetAmountLCY(Header);
+        Header.Get(DocumentType, Header."No.");
+        Assert.AreEqual(HeaderVersion, Header.SystemRowVersion, 'Reading the net amount changed the header.');
+        Assert.AreEqual(2, Line.Count(), 'Reading the net amount changed the lines.');
+        Line.FindFirst();
+        Assert.AreEqual(LineVersion, Line.SystemRowVersion, 'The discountable line changed.');
+        Assert.AreEqual(0, Line."Inv. Discount Amount", 'The calculated discount was persisted.');
+        Line.FindLast();
+        Assert.AreEqual(SecondLineVersion, Line.SystemRowVersion, 'The non-discountable line changed.');
+        // The reference implementation writes, so run it only on the equivalent document.
+        ApprovalsMgmt.CalcPurchaseDocAmount(ReferenceHeader, NetAmount, ExpectedLCY);
+        Assert.AreEqual(4900, Abs(NetAmount), 'The reference document must have a 200 discount on 5100.');
+        if ForeignCurrency then
+            Assert.AreNotEqual(NetAmount, ExpectedLCY, 'The currency rate must change the amount.');
+        Assert.AreEqual(ExpectedLCY, ActualLCY, 'Facts must match the signed approval amount in local currency.');
+    end;
+
+    local procedure CreateDiscountDocument(var Header: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; AccountNo: Code[20]; CurrencyCode: Code[10])
+    var
+        Line: Record "Purchase Line";
+    begin
+        LibraryPurchase.CreatePurchHeader(Header, DocumentType, VendorNo);
+        Header.Validate("Prices Including VAT", false);
+        Header.Validate("Currency Code", CurrencyCode);
+        Header.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(Line, Header, Line.Type::"G/L Account", AccountNo, 1);
+        Line.Validate("Allow Invoice Disc.", true);
+        Line.Validate("Direct Unit Cost", 5000);
+        Line.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(Line, Header, Line.Type::"G/L Account", AccountNo, 1);
+        Line.Validate("Allow Invoice Disc.", false);
+        Line.Validate("Direct Unit Cost", 100);
+        Line.Modify(true);
+    end;
 
     local procedure Initialize()
     var
