@@ -97,7 +97,7 @@ codeunit 130003 "Code Coverage Lab Mgt"
 
     procedure RestoreFromBackupFile(FilePath: Text)
     var
-        CodeCoverageDetailed: XMLport "Code Coverage Detailed";
+        CodeCoverageDetailed: XMLport 9991; // Base Application import; Test Runner exports under the same name and namespace.
         DataStream: InStream;
         BackupFile: File;
     begin
