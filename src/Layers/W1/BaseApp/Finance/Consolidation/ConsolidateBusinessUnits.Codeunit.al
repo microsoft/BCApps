@@ -119,12 +119,14 @@ codeunit 110 "Consolidate Business Units"
         if not BusinessUnit.FindSet() then
             Error(SelectOneBusinessUnitErr);
         repeat
-            if BusinessUnit."Default Data Import Method" = BusinessUnit."Default Data Import Method"::API then
+            if BusinessUnit."Default Data Import Method" = BusinessUnit."Default Data Import Method"::API then begin
+                ImportConsolidationFromAPI.CheckBusinessUnitApiUrl(BusinessUnit);
                 if not ImportConsolidationFromAPI.IsStoredTokenValidForBusinessUnit(BusinessUnit) then begin
                     if CompaniesWithNoAccess <> '' then
                         CompaniesWithNoAccess += ', ';
                     CompaniesWithNoAccess += BusinessUnit.Code;
                 end;
+            end;
             LogRequestsEnabled := LogRequestsEnabled or BusinessUnit."Log Requests";
         until BusinessUnit.Next() = 0;
         if CompaniesWithNoAccess <> '' then
