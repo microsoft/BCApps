@@ -97,6 +97,11 @@ table 11000000 "Proposal Line"
                                         Validate("Transaction Mode", Empl."Transaction Mode Code");
                                     if Empl."Preferred Bank Account Code" <> '' then
                                         Validate("Bank Account Code", Empl."Preferred Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+                                    Validate("Bank", Empl."No.");
+#pragma warning restore AL0432
+#endif
                                 end;
                         end;
                 end;
@@ -141,14 +146,113 @@ table 11000000 "Proposal Line"
         field(7; Bank; Code[20])
         {
             Caption = 'Bank';
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Account No."));
             ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
 #if not CLEAN30
             ObsoleteState = Pending;
             ObsoleteTag = '30.0';
 
             trigger OnValidate()
+            var
+                "Detail line": Record "Detail Line";
+                Custm: Record Customer;
+                Vend: Record Vendor;
+                Employee: Record Employee;
+                CustmBank: Record "Customer Bank Account";
+                VendBank: Record "Vendor Bank Account";
+                GenJnlLine: Record "Gen. Journal Line";
+                DefaultDimSource: List of [Dictionary of [Integer, Code[20]]];
             begin
-                Validate("Bank Account Code", GetBankAccountCodeFromBank());
+                if Bank <> '' then begin
+                    case "Account Type" of
+                        "Account Type"::Customer:
+                            begin
+                                CustmBank.Get("Account No.", Bank);
+                                "Bank Account No." := CustmBank."Bank Account No.";
+                                "Account Holder Name" := CustmBank."Account Holder Name";
+                                "Account Holder Address" := CustmBank."Account Holder Address";
+                                "Account Holder Post Code" := CustmBank."Account Holder Post Code";
+                                "Account Holder City" := CustmBank."Account Holder City";
+                                "Acc. Hold. Country/Region Code" := CustmBank."Acc. Hold. Country/Region Code";
+                                "National Bank Code" := CustmBank."National Bank Code";
+                                "SWIFT Code" := CustmBank."SWIFT Code";
+                                IBAN := CustmBank.IBAN;
+                                "Direct Debit Mandate ID" := CustmBank."Direct Debit Mandate ID";
+                                "Bank Name" := CustmBank.Name;
+                                "Bank Address" := CustmBank.Address;
+                                "Bank City" := CustmBank.City;
+                                "Bank Country/Region Code" := CustmBank."Country/Region Code";
+                                "Abbrev. National Bank Code" := CustmBank."Abbrev. National Bank Code";
+                                if "Account Holder Name" + "Account Holder Address" + "Account Holder Post Code" + "Account Holder City" +
+                                   "Acc. Hold. Country/Region Code" = ''
+                                then begin
+                                    Custm.Get("Account No.");
+                                    "Account Holder Name" := Custm.Name;
+                                    "Account Holder Address" := Custm.Address;
+                                    "Account Holder Post Code" := Custm."Post Code";
+                                    "Account Holder City" := Custm.City;
+                                    "Acc. Hold. Country/Region Code" := Custm."Country/Region Code";
+                                end;
+                            end;
+                        "Account Type"::Vendor:
+                            begin
+                                VendBank.Get("Account No.", Bank);
+                                "Bank Account No." := VendBank."Bank Account No.";
+                                "Account Holder Name" := VendBank."Account Holder Name";
+                                "Account Holder Address" := VendBank."Account Holder Address";
+                                "Account Holder Post Code" := VendBank."Account Holder Post Code";
+                                "Account Holder City" := VendBank."Account Holder City";
+                                "Acc. Hold. Country/Region Code" := VendBank."Acc. Hold. Country/Region Code";
+                                "National Bank Code" := VendBank."National Bank Code";
+                                "SWIFT Code" := VendBank."SWIFT Code";
+                                IBAN := VendBank.IBAN;
+                                "Bank Name" := VendBank.Name;
+                                "Bank Address" := VendBank.Address;
+                                "Bank City" := VendBank.City;
+                                "Bank Country/Region Code" := VendBank."Country/Region Code";
+                                "Abbrev. National Bank Code" := VendBank."Abbrev. National Bank Code";
+                                if "Account Holder Name" + "Account Holder Address" + "Account Holder Post Code" + "Account Holder City" +
+                                   "Acc. Hold. Country/Region Code" = ''
+                                then begin
+                                    Vend.Get("Account No.");
+                                    "Account Holder Name" := Vend.Name;
+                                    "Account Holder Address" := Vend.Address;
+                                    "Account Holder Post Code" := Vend."Post Code";
+                                    "Account Holder City" := Vend.City;
+                                    "Acc. Hold. Country/Region Code" := Vend."Country/Region Code";
+                                end;
+                            end;
+                        "Account Type"::Employee:
+                            begin
+                                if (not Employee.Get(Bank)) or (Bank <> "Account No.") then
+                                    Error(BankShouldBeEmployeeNoErr);
+                                Validate("Account Name", CopyStr(Employee.FullName(), 1, MaxStrLen("Account Name")));
+                                Validate("Account Holder Name", CopyStr(Employee.FullName(), 1, MaxStrLen("Account Holder Name")));
+                                Validate("Acc. Hold. Country/Region Code", Employee."Country/Region Code");
+                                Validate("Account Holder City", Employee.City);
+                                Validate("Account Holder Address", Employee.Address);
+                                Validate("Account Holder Post Code", Employee."Post Code");
+                                Validate("Bank Country/Region Code", Employee."Country/Region Code");
+                                Validate("Bank Account No.", Employee."Bank Account No.");
+                                Validate("Bank Name", Employee."Bank Name");
+                                Validate("Bank City", Employee."Bank City");
+                                IBAN := Employee.IBAN;
+                                "SWIFT Code" := Employee."SWIFT Code";
+                                Bank := Employee."No.";
+                                "Bank Address" := '';
+                            end;
+                    end;
+                    DimManagement.AddDimSource(DefaultDimSource, DimManagement.TypeToTableID1(GenJnlLine."Account Type"::"Bank Account".AsInteger()), "Our Bank No.");
+                    CreateDim(DefaultDimSource, true);
+                end;
+                "Bank Account Code" := GetBankAccountCodeFromBank();
+                DetailFilter("Detail line", Rec);
+                "Detail line".ModifyAll(Bank, Bank);
+                "Detail line".ModifyAll("Bank Account Code", "Bank Account Code");
             end;
 #else
             ObsoleteState = Removed;
@@ -666,6 +770,9 @@ table 11000000 "Proposal Line"
     var
         Text1000000: Label 'Bank Account No. %1 is not entered correctly.';
         Text1000001: Label '%1 cannot be modified, related detail information is available.';
+#if not CLEAN30
+        BankShouldBeEmployeeNoErr: Label 'The value in the Bank field must be the same as in the Account No. field, which is the employee number.';
+#endif
         BankAcc: Record "Bank Account";
         DimManagement: Codeunit DimensionManagement;
         PostCodeMgt: Codeunit "Post Code Management";

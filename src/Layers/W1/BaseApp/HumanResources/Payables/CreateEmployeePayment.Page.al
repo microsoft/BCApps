@@ -238,6 +238,11 @@ page 1191 "Create Employee Payment"
                 GenJnlLine.SetHideValidation(true);
                 GenJnlLine.Validate("Posting Date", PostingDate);
                 GenJnlLine.Validate("Account No.", TempEmplPaymentBuffer."Employee No.");
+#if not CLEAN30
+#pragma warning disable AL0432
+                GenJnlLine."Recipient Bank Account" := TempEmplPaymentBuffer."Employee No.";
+#pragma warning restore AL0432
+#endif
 
                 Employee.Get(TempEmplPaymentBuffer."Employee No.");
 

@@ -8142,6 +8142,11 @@ table 81 "Gen. Journal Line"
         UpdateDescriptionWithEmployeeName(Employee);
         "Payment Method Code" := Employee."Payment Method Code";
         Validate("Recipient Bank Account Code", Employee."Preferred Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+        "Recipient Bank Account" := Employee."No.";
+#pragma warning restore AL0432
+#endif
         "Posting Group" := Employee."Employee Posting Group";
         SetSalespersonPurchaserCode(Employee."Salespers./Purch. Code", "Salespers./Purch. Code");
         "Transaction Mode Code" := Employee."Transaction Mode Code";
@@ -8200,6 +8205,11 @@ table 81 "Gen. Journal Line"
         Employee.CheckBlockedEmployeeOnJnls(false);
         "Payment Method Code" := Employee."Payment Method Code";
         Validate("Recipient Bank Account Code", Employee."Preferred Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+        "Recipient Bank Account" := Employee."No.";
+#pragma warning restore AL0432
+#endif
         if "Account No." = '' then
             UpdateDescriptionWithEmployeeName(Employee);
         "Posting Group" := Employee."Employee Posting Group";

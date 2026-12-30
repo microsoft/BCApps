@@ -158,7 +158,7 @@ page 11000003 "Detail Line Subform"
             Rec."Bank Account Code" := Propline."Bank Account Code";
 #if not CLEAN30
 #pragma warning disable AL0432
-            Rec.SyncBank();
+            Rec.Bank := Propline.Bank;
 #pragma warning restore AL0432
 #endif
 

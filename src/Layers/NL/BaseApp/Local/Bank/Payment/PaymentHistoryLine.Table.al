@@ -70,6 +70,11 @@ table 11000002 "Payment History Line"
         {
             Caption = 'Bank';
             Editable = false;
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Account No."));
             ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
 #if not CLEAN30
             ObsoleteState = Pending;

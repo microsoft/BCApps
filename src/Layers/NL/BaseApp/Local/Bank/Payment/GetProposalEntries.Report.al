@@ -55,7 +55,7 @@ report 11000000 "Get Proposal Entries"
                     DetailLine."Bank Account Code" := "Recipient Bank Account";
 #if not CLEAN30
 #pragma warning disable AL0432
-                    DetailLine.SyncBank();
+                    DetailLine.Bank := "Recipient Bank Account";
 #pragma warning restore AL0432
 #endif
                     DetailLine.InitRecord();
@@ -113,7 +113,7 @@ report 11000000 "Get Proposal Entries"
                     DetailLine."Bank Account Code" := "Recipient Bank Account";
 #if not CLEAN30
 #pragma warning disable AL0432
-                    DetailLine.SyncBank();
+                    DetailLine.Bank := "Recipient Bank Account";
 #pragma warning restore AL0432
 #endif
                     DetailLine.InitRecord();
@@ -156,7 +156,7 @@ report 11000000 "Get Proposal Entries"
                     DetailLine."Bank Account Code" := "Recipient Bank Account Code";
 #if not CLEAN30
 #pragma warning disable AL0432
-                    DetailLine.SyncBank();
+                    DetailLine.Bank := "Employee No.";
 #pragma warning restore AL0432
 #endif
                     DetailLine.Date := "Value Date";
@@ -234,6 +234,11 @@ report 11000000 "Get Proposal Entries"
                     ProposalLine.Validate("Account Type", DetailLine."Account Type");
                     ProposalLine.Validate("Account No.", DetailLine."Account No.");
                     ProposalLine.Validate("Bank Account Code", DetailLine."Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+                    ProposalLine.Bank := DetailLine.Bank;
+#pragma warning restore AL0432
+#endif
                     ProposalLine.Validate("Transaction Mode", DetailLine."Transaction Mode");
                     ProposalLine.Validate("Currency Code", DetailLine."Currency Code");
                     ProposalLine."Transaction Date" := DetailLine.Date;
