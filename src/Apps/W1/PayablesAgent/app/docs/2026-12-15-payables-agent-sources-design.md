@@ -1,7 +1,8 @@
 # Payables Agent V2 sources: design
 
 Date: 2026-12-15
-Status: Draft awaiting full design approval. Critical and High review decisions incorporated 2026-12-29.
+Status: Approved for AB#659512 on 2026-12-30. Critical and High review decisions incorporated 2026-12-29.
+Implementation: [Payables Agent V2 sources implementation plan](superpowers/plans/2026-12-30-payables-agent-sources.md)
 Owner: Artur Ventsel
 Work item: [AB#659512 - V2 email sourcing in the app](https://dynamicssmb2.visualstudio.com/Dynamics%20SMB/_workitems/edit/659512)
 Related: AB#646566 (50-email loop), AB#599123 (e-invoice sourcing), AB#659520 (V2 activation), AB#651036 (remove purchase draft)
