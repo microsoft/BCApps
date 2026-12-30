@@ -72,6 +72,7 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         PPEBCApiHostTok: Label 'api.businesscentral.dynamics-tie.com', Locked = true;
         HttpsSchemeTok: Label 'https', Locked = true;
         BCApiUrlChangedTelemetryMsg: Label 'Business unit BC API URL changed', Locked = true;
+        ConfiguredExternalBCCompanyTelemetryMsg: Label 'Configured new external BC company', Locked = true;
         UrlTypeTelemetryTok: Label 'UrlType', Locked = true;
         BusinessCentralApiUrlTypeTok: Label 'BusinessCentralApi', Locked = true;
         OtherUrlTypeTok: Label 'Other', Locked = true;
@@ -219,7 +220,7 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
             Error(BusinessUnitConsentErr, BusinessUnit.Code);
         end;
         FeatureTelemetry.LogUptake('0000KOL', GetFeatureTelemetryName(), Enum::"Feature Uptake Status"::"Set up");
-        Session.LogMessage('0000KTR', 'Configured new external BC company:' + UserSecurityId() + ', ' + BusinessUnit.Code, Verbosity::Normal, DataClassification::EndUserPseudonymousIdentifiers, TelemetryScope::All, 'Category', ConsolidationSetup.GetTelemetryCategory());
+        Session.LogMessage('0000KTR', ConfiguredExternalBCCompanyTelemetryMsg, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, 'Category', ConsolidationSetup.GetTelemetryCategory());
     end;
 
     local procedure SetBusinessUnitAPIBaseUrl(var BusinessUnit: Record "Business Unit")

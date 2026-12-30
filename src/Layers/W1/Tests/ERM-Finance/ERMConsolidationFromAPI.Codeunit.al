@@ -270,7 +270,7 @@ codeunit 134105 "ERM Consolidation from API"
     var
         ConsolidationProcess: Record "Consolidation Process";
         BusinessUnit: Record "Business Unit";
-        BusUnitConsolidationData: Record "Bus. Unit Consolidation Data";
+        TempBusUnitConsolidationData: Record "Bus. Unit Consolidation Data";
         ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
     begin
         // [FEATURE] [AI test 1.0]
@@ -284,7 +284,7 @@ codeunit 134105 "ERM Consolidation from API"
         CreateConsolidationProcess(ConsolidationProcess);
 
         // [WHEN] Importing consolidation data for "B"
-        asserterror ImportConsolidationFromAPI.ImportConsolidationDataForBusinessUnit(ConsolidationProcess, BusinessUnit, BusUnitConsolidationData);
+        asserterror ImportConsolidationFromAPI.ImportConsolidationDataForBusinessUnit(ConsolidationProcess, BusinessUnit, TempBusUnitConsolidationData);
 
         // [THEN] An error says that the URL must point to the Business Central API
         VerifyUrlRejectedError();
