@@ -1234,6 +1234,56 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     [Test]
+    procedure WizardRejectsPriceStartingAfterPurchaseOrderDate()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A price effective today applies to the routing but not to yesterday's purchase.
+        Initialize();
+
+        // [GIVEN] Two boxes ordered yesterday at a cost of 5 per piece and a new price of 7 today.
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        PurchaseLine."Order Date" := WorkDate() - 1;
+        PurchaseLine.Modify(true);
+        CreatePurchasePrice(PurchaseLine, WorkCenter, '', WorkDate(), 0, 7);
+
+        // [WHEN] The wizard prices the routing and links the purchase.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The routing uses 7 per piece, but the purchase falls back to 50 per box.
+        VerifyOperationPrice(PurchaseLine, '10', PurchaseLine."Buy-from Vendor No.", PurchaseLine."Buy-from Vendor No.", '', 7);
+        VerifyBoxPurchaseCost(PurchaseLine, 50, 100);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardDropsPriceBelowMinimumQuantity()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Reducing a linked purchase below the price minimum restores the original operation cost.
+        Initialize();
+
+        // [GIVEN] Two boxes qualify for a price of 3 per piece at a minimum of twenty pieces.
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        CreatePurchasePrice(PurchaseLine, WorkCenter, '', 0D, 20, 3);
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        VerifyBoxPurchaseCost(PurchaseLine, 30, 60);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+
+        // [WHEN] The buyer reduces the purchase to one box of ten pieces.
+        PurchaseLine.Validate(Quantity, 1);
+
+        // [THEN] The old routing price no longer qualifies, so the box costs 10 times 5.
+        Assert.AreEqual(50, PurchaseLine."Direct Unit Cost", 'The quantity discount must not survive below the minimum.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     procedure WizardConvertsFallbackCostAtPurchaseCurrencyFactor()
     var
         PurchaseLine: Record "Purchase Line";
@@ -1592,12 +1642,17 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     local procedure CreateBoxPrice(PurchaseLine: Record "Purchase Line"; WorkCenter: Record "Work Center"; DirectUnitCost: Decimal)
+    begin
+        CreatePurchasePrice(PurchaseLine, WorkCenter, PurchaseLine."Unit of Measure Code", 0D, 0, DirectUnitCost);
+    end;
+
+    local procedure CreatePurchasePrice(PurchaseLine: Record "Purchase Line"; WorkCenter: Record "Work Center"; UnitOfMeasureCode: Code[10]; StartingDate: Date; MinimumQuantity: Decimal; DirectUnitCost: Decimal)
     var
         SubcontractorPrice: Record "Subcontractor Price";
     begin
         SubcontractingMgmtLibrary.CreateSubContractingPrice(
-            SubcontractorPrice, WorkCenter."No.", PurchaseLine."Buy-from Vendor No.", PurchaseLine."No.", '', '', 0D,
-            PurchaseLine."Unit of Measure Code", 0, PurchaseLine."Currency Code");
+            SubcontractorPrice, WorkCenter."No.", PurchaseLine."Buy-from Vendor No.", PurchaseLine."No.", '', '', StartingDate,
+            UnitOfMeasureCode, MinimumQuantity, PurchaseLine."Currency Code");
         SubcontractorPrice.Validate("Direct Unit Cost", DirectUnitCost);
         SubcontractorPrice.Modify(true);
     end;
