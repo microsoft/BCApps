@@ -30,6 +30,8 @@ codeunit 97 "Blanket Purch. Order to Order"
         Rec.TestField("Document Type", Rec."Document Type"::"Blanket Order");
         ShouldRedistributeInvoiceAmount := PurchCalcDiscByType.ShouldRedistributeInvoiceDiscountAmount(Rec);
 
+        Rec.CheckPurchasePostRestrictions();
+
         Vend.Get(Rec."Buy-from Vendor No.");
         Vend.CheckBlockedVendOnDocs(Vend, false);
 
