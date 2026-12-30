@@ -7,7 +7,6 @@ namespace Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
-using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Navigate;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -152,11 +151,9 @@ table 31107 "VAT Ctrl. Report Line CZL"
             DataClassification = CustomerContent;
 
             trigger OnValidate()
-            var
-                StatutoryReportingSetup: Record "Statutory Reporting Setup CZL";
             begin
-                if Rec."Corrections for Bad Receivable" > Rec."Corrections for Bad Receivable"::"Bad Receivable (p.46 resp. 74a)" then
-                    StatutoryReportingSetup.CheckVATControlReportXMLFormat(Enum::"VAT Ctrl. Report Format CZL"::"03_01_17");
+                VATCtrlReportHeaderCZL.Get(Rec."VAT Ctrl. Report No.");
+                VATCtrlReportHeaderCZL.CheckVATCtrlReportCorrection(Rec."Corrections for Bad Receivable");
             end;
         }
         field(45; "Ratio Use"; Boolean)

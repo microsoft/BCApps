@@ -49,7 +49,7 @@ page 30147 "Shpfy Refunds"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer No.';
                 }
-                field("Sell-to Customer Name"; Rec."Sell-to Customer Name")
+                field("Sell-to Customer Name"; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Sell-to Customer Name';
@@ -59,7 +59,7 @@ page 30147 "Shpfy Refunds"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer No.';
                 }
-                field("Bill-to Customer Name"; Rec."Bill-to Customer Name")
+                field("Bill-to Customer Name"; Rec."Bill-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the Bill-to Customer Name.';
@@ -78,6 +78,14 @@ page 30147 "Shpfy Refunds"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies if this refunds already is processed into a Business Central document';
+                }
+                field("On Hold"; Rec."On Hold")
+                {
+                    ApplicationArea = All;
+                }
+                field("Failed Attempts"; Rec."Failed Attempts")
+                {
+                    ApplicationArea = All;
                 }
             }
             group(LastErrorInfo)
@@ -134,6 +142,7 @@ page 30147 "Shpfy Refunds"
                         IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, Rec."Refund Id")
                     else
                         Error(ErrorInfo);
+                    CurrPage.Update(false);
                 end;
             }
         }
@@ -142,6 +151,16 @@ page 30147 "Shpfy Refunds"
             actionref(PromotedCreateCreditNoted; CreateCreditMemo) { }
         }
     }
+
+    views
+    {
+        view(OnHold)
+        {
+            Caption = 'On Hold';
+            Filters = where("On Hold" = const(true), "Is Processed" = const(false));
+        }
+    }
+
     var
         CanCreateDocument: Boolean;
         MultipleSelected: Boolean;

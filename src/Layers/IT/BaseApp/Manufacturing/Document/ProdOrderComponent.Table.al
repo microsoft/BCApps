@@ -70,6 +70,7 @@ table 5407 "Prod. Order Component"
         field(4; "Line No."; Integer)
         {
             Caption = 'Line No.';
+            ToolTip = 'Specifies the line number of the production order component line.';
         }
         field(11; "Item No."; Code[20])
         {

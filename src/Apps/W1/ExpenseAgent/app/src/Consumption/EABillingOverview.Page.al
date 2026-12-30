@@ -14,10 +14,10 @@ page 7079 "EA Billing Overview"
 #pragma warning disable AS0035
     SourceTable = "Expense Agent Env. Consumption";
 #pragma warning restore AS0035
+    SourceTableView = sorting(SystemCreatedAt) order(descending);
     Caption = 'Expense Agent - Billing Overview';
     Editable = false;
-    Permissions = tabledata "Expense Agent Env. Consumption" = r,
-                  tabledata "User AI Consumption Data" = r;
+    Permissions = tabledata "Expense Agent Env. Consumption" = r;
 
     layout
     {
@@ -25,9 +25,10 @@ page 7079 "EA Billing Overview"
         {
             repeater(GroupName)
             {
-                field(ConsumptionDateTime; Rec."Consumption DateTime")
+                field(ConsumptionDateTime; Rec.SystemCreatedAt)
                 {
-                    ToolTip = 'Specifies the date and time when the consumption occurred.';
+                    Caption = 'Created at';
+                    ToolTip = 'Specifies the date and time when the consumption entry was created.';
                 }
                 field(ExpenseUserNo; Rec."Expense User No.")
                 {
@@ -47,7 +48,7 @@ page 7079 "EA Billing Overview"
                 {
                     ToolTip = 'Specifies the operation that triggered the consumption, such as creating, updating, or processing an expense.';
                 }
-                field(ActionsField; Rec."Actions")
+                field(ActionsField; ActionsText)
                 {
                     Caption = 'Actions';
                     ToolTip = 'Specifies the actions performed during this consumption entry.';
@@ -58,23 +59,9 @@ page 7079 "EA Billing Overview"
                     ToolTip = 'Specifies the full description of the operation. Click to view details.';
                     trigger OnDrillDown()
                     var
-                        UserAIConsumptionData: Record "User AI Consumption Data";
-                        DescriptionInStream: InStream;
                         FullDescription: Text;
-                        TextLine: Text;
                     begin
-                        UserAIConsumptionData.SetCurrentKey("Unique Id");
-                        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
-                        if UserAIConsumptionData.FindFirst() then begin
-                            UserAIConsumptionData.CalcFields(Description);
-                            UserAIConsumptionData.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
-                            while not DescriptionInStream.EOS() do begin
-                                DescriptionInStream.ReadText(TextLine);
-                                if FullDescription <> '' then
-                                    FullDescription += '\';
-                                FullDescription += TextLine;
-                            end;
-                        end;
+                        FullDescription := LoadFullDescription();
                         if FullDescription <> '' then
                             Message(FullDescription)
                         else
@@ -86,27 +73,39 @@ page 7079 "EA Billing Overview"
                     Caption = 'Is Feature Trial';
                     ToolTip = 'Specifies whether this consumption entry was part of a feature trial.';
                 }
-                field(Credits; Rec."Copilot Credits")
+                field(Credits; CreditsText)
                 {
-                    AutoFormatType = 0;
+                    Caption = 'Copilot Credits';
                     ToolTip = 'Specifies the number of Copilot credits consumed by this entry.';
                 }
-                field(CSFeatureDisplayName; Rec."CS Feature Display Name")
+#if not CLEAN30
+                field(CSFeatureDisplayName; '')
                 {
                     Caption = 'Copilot Studio Feature Display Name';
+                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                     ToolTip = 'Specifies the display name of the Copilot Studio feature used.';
+                    Visible = false;
                 }
-                field(CSFeatureQuantity; Rec."CS Feature Quantity")
+                field(CSFeatureQuantity; '')
                 {
                     Caption = 'Copilot Studio Feature Quantity';
+                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                     ToolTip = 'Specifies the quantity of Copilot Studio feature units consumed.';
+                    Visible = false;
                 }
-                field(ProcessedForBilling; Rec."Processed For Billing")
+#endif
+                field(ProcessedForBilling; ProcessedForBillingText)
                 {
+                    Caption = 'Processed For Billing';
                     ToolTip = 'Specifies whether this consumption entry has been processed for billing.';
                 }
-                field(CompanyName; Rec."Company Name")
+                field(CompanyName; Rec."Consumption Company Name")
                 {
+                    Caption = 'Company Name';
                     ToolTip = 'Specifies the company in which this consumption entry was recorded.';
                 }
             }
@@ -118,7 +117,12 @@ page 7079 "EA Billing Overview"
         TaskShortName: Text[30];
         TaskLongName: Text;
     begin
-        SourceDisplayTxt := '';
+        Clear(ActionsText);
+        Clear(CreditsText);
+        Clear(ProcessedForBillingText);
+        Clear(SourceDisplayTxt);
+
+        LoadConsumptionDetails();
         Rec.GetTaskDisplayName(TaskShortName, TaskLongName);
         SourceDisplayTxt := TaskLongName;
     end;
@@ -127,4 +131,74 @@ page 7079 "EA Billing Overview"
         ViewDescriptionLbl: Label 'View full description';
         NoDescriptionAvailableLbl: Label 'No description available.';
         SourceDisplayTxt: Text;
+        ActionsText: Text[1024];
+        CreditsText: Text;
+        ProcessedForBillingText: Text;
+
+    local procedure LoadConsumptionDetails()
+    var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+    begin
+        if AIConsumptionLogEntry.ReadPermission() then
+            if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
+                ProcessedForBillingText := Format(AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed);
+                if AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed then
+                    CreditsText := Format(AIConsumptionLogEntry."AI Credits");
+                exit;
+            end;
+
+        if not UserAIConsumptionData.ReadPermission() then
+            exit;
+
+        UserAIConsumptionData.SetCurrentKey("Unique Id");
+        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+        UserAIConsumptionData.SetLoadFields(Actions, "Copilot Credits", "Processed For Billing");
+        if not UserAIConsumptionData.FindFirst() then
+            exit;
+
+        ActionsText := UserAIConsumptionData.Actions;
+        CreditsText := Format(UserAIConsumptionData."Copilot Credits");
+        ProcessedForBillingText := Format(UserAIConsumptionData."Processed For Billing");
+    end;
+
+    local procedure LoadFullDescription(): Text
+    var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        DescriptionInStream: InStream;
+    begin
+        if AIConsumptionLogEntry.ReadPermission() then
+            if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
+                AIConsumptionLogEntry.CalcFields(Description);
+                AIConsumptionLogEntry.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
+                exit(ReadDescription(DescriptionInStream));
+            end;
+
+        if not UserAIConsumptionData.ReadPermission() then
+            exit('');
+
+        UserAIConsumptionData.SetCurrentKey("Unique Id");
+        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+        if not UserAIConsumptionData.FindFirst() then
+            exit('');
+
+        UserAIConsumptionData.CalcFields(Description);
+        UserAIConsumptionData.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
+        exit(ReadDescription(DescriptionInStream));
+    end;
+
+    local procedure ReadDescription(DescriptionInStream: InStream) DescriptionText: Text
+    var
+        DescriptionBuilder: TextBuilder;
+        TextLine: Text;
+    begin
+        while not DescriptionInStream.EOS() do begin
+            DescriptionInStream.ReadText(TextLine);
+            if DescriptionBuilder.Length > 0 then
+                DescriptionBuilder.Append('\');
+            DescriptionBuilder.Append(TextLine);
+        end;
+        DescriptionText := DescriptionBuilder.ToText();
+    end;
 }

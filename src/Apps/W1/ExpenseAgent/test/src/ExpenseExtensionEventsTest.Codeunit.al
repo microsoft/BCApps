@@ -132,7 +132,7 @@ codeunit 148354 "Expense Extension Events Test"
         BaseRate := 100;
 
         // [WHEN] The per diem is calculated without a subscriber.
-        PerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(TripDate, BaseRate, CreateDateTime(TripDate, 000000T), CreateDateTime(TripDate, 235900T));
+        PerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(TripDate, BaseRate, LibraryExpense.CreateTripDateTime(TripDate, 000000T), LibraryExpense.CreateTripDateTime(TripDate, 235900T));
 
         // [THEN] The full base rate is returned.
         Assert.AreEqual(BaseRate, PerDiemAmount, 'A full calendar day must return the base rate.');
@@ -142,7 +142,7 @@ codeunit 148354 "Expense Extension Events Test"
         BindSubscription(ExpenseExtEventsSubscr);
 
         // [WHEN] The per diem is calculated again.
-        PerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(TripDate, BaseRate, CreateDateTime(TripDate, 000000T), CreateDateTime(TripDate, 235900T));
+        PerDiemAmount := ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(TripDate, BaseRate, LibraryExpense.CreateTripDateTime(TripDate, 000000T), LibraryExpense.CreateTripDateTime(TripDate, 235900T));
         UnbindSubscription(ExpenseExtEventsSubscr);
 
         // [THEN] The overridden amount is returned and the subscriber received the base rate.

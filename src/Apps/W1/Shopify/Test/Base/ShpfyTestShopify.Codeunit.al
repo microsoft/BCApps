@@ -6,6 +6,7 @@
 namespace Microsoft.Integration.Shopify.Test;
 
 using Microsoft.Integration.Shopify;
+using Microsoft.Sales.History;
 using System.Test.Library;
 using System.TestLibraries.Azure.KeyVault;
 using System.TestLibraries.Environment;
@@ -16,6 +17,7 @@ codeunit 139563 "Shpfy Test Shopify"
     Subtype = Test;
     TestType = IntegrationTest;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
         LibraryAssert: Codeunit "Library Assert";
@@ -68,6 +70,79 @@ codeunit 139563 "Shpfy Test Shopify"
 
         // [THEN] The Shop URL must be corrected to have the correct format.
         LibraryAssert.AreEqual('https://test-shop.myshopify.com', Shop."Shopify URL", 'The Shopify URL should be in the correct format.');
+    end;
+
+    [Test]
+    procedure ActivitiesWithoutShopDoNotCreateCue()
+    var
+        Cue: Record "Shpfy Cue";
+        Shop: Record "Shpfy Shop";
+        Activities: TestPage "Shpfy Activities";
+    begin
+        Shop.DeleteAll();
+        Cue.DeleteAll();
+
+        Activities.OpenView();
+        LibraryAssert.IsFalse(Activities.First(), 'Activities should not load a cue when no Shopify shop exists.');
+        Activities.Close();
+
+        LibraryAssert.RecordIsEmpty(Cue);
+    end;
+
+    [Test]
+    procedure ActivitiesWithoutShopDoNotLoadExistingCue()
+    var
+        Cue: Record "Shpfy Cue";
+        Shop: Record "Shpfy Shop";
+        Activities: TestPage "Shpfy Activities";
+    begin
+        Shop.DeleteAll();
+        Cue.DeleteAll();
+        Cue.Init();
+        Cue.Insert();
+
+        Activities.OpenView();
+        LibraryAssert.IsFalse(Activities.First(), 'An existing cue should not load when no Shopify shop exists.');
+        Activities.Close();
+    end;
+
+    [Test]
+    procedure ActivitiesWithDisabledShopShowShipmentCues()
+    var
+        Cue: Record "Shpfy Cue";
+        Shop: Record "Shpfy Shop";
+        Activities: TestPage "Shpfy Activities";
+        UnprocessedShipments: Integer;
+        ShipmentErrors: Integer;
+    begin
+        Shop.DeleteAll();
+        Shop.Code := 'ACTIVITIES';
+        Shop.Enabled := false;
+        Shop.Insert();
+        Cue.DeleteAll();
+        Cue.Init();
+        Cue.Insert();
+        Cue.CalcFields("Unprocessed Shipments", "Shipment Errors");
+        UnprocessedShipments := Cue."Unprocessed Shipments";
+        ShipmentErrors := Cue."Shipment Errors";
+        CreateSalesShipment(1, 0);
+        CreateSalesShipment(1, -1);
+
+        Activities.OpenView();
+        LibraryAssert.IsTrue(Activities.First(), 'Activities should load for a configured Shopify shop, even when disabled.');
+        Activities.UnprocessedShipment.AssertEquals(UnprocessedShipments + 1);
+        Activities.ShipmentErrors.AssertEquals(ShipmentErrors + 1);
+        Activities.Close();
+    end;
+
+    local procedure CreateSalesShipment(OrderId: BigInteger; FulfillmentId: BigInteger)
+    var
+        SalesShipmentHeader: Record "Sales Shipment Header";
+    begin
+        SalesShipmentHeader."No." := CopyStr(Format(CreateGuid()), 1, MaxStrLen(SalesShipmentHeader."No."));
+        SalesShipmentHeader."Shpfy Order Id" := OrderId;
+        SalesShipmentHeader."Shpfy Fulfillment Id" := FulfillmentId;
+        SalesShipmentHeader.Insert();
     end;
 
     local procedure SetupKeyVaultExpiryDate(ApiVersion: Text)
