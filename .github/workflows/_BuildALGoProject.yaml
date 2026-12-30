@@ -103,6 +103,33 @@ jobs:
           ref: ${{ inputs.checkoutRef }}
           lfs: true
 
+      - name: Bootstrap pinned BcContainerHelper for W1 Fast2 experiment
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          (inputs.project == 'build/projects/Apps W1' || inputs.project == 'build\projects\Apps W1') &&
+          (inputs.buildMode == 'Default' || inputs.buildMode == 'Clean') &&
+          contains(fromJson(inputs.runsOn), 'GitHub-BCAppsSwecFast2')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $commit = 'eab509b8f77d32f44080e89dfadbcda36e76a3c0'
+          $folder = Join-Path $env:RUNNER_TEMP "bc-helper-$([guid]::NewGuid())"
+          New-Item -Path $folder -ItemType Directory | Out-Null
+          $archive = Join-Path $folder 'source.zip'
+          Invoke-WebRequest -Uri "https://github.com/microsoft/navcontainerhelper/archive/$commit.zip" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $folder
+          $helperPath = Join-Path $folder "navcontainerhelper-$commit\BcContainerHelper.ps1"
+          if (!(Test-Path -LiteralPath $helperPath -PathType Leaf)) {
+              throw "Pinned BcContainerHelper entrypoint is missing: $helperPath"
+          }
+          Remove-Item -LiteralPath $archive
+          Write-Host "Using navcontainerhelper source commit $commit at $helperPath"
+          dotnet --list-runtimes
+          if ($LASTEXITCODE -ne 0) {
+              throw 'Unable to list installed .NET runtimes.'
+          }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Encoding UTF8 -Value "BcContainerHelperPath=$helperPath"
+
       - name: Read settings
         uses: microsoft/AL-Go/Actions/ReadSettings@53fde3337c05526680b783a4a55371d53d93ec5a
         with:
