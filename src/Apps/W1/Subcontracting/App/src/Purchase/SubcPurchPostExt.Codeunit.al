@@ -9,6 +9,7 @@ using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Posting;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Capacity;
@@ -16,6 +17,7 @@ using Microsoft.Manufacturing.Document;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
+using Microsoft.Warehouse.Document;
 codeunit 20535 "Subc. Purch. Post Ext"
 {
     var
@@ -31,6 +33,52 @@ codeunit 20535 "Subc. Purch. Post Ext"
         ShowPostedPurchaseInvoiceLbl: Label 'Show Posted Purchase Invoice';
         ItemChargeAgainstUndoneRcptErr: Label 'You cannot post the item charge because it is assigned to subcontracting receipt %1, line %2, which has been undone.\Remove the item charge assignment from the undone receipt line.', Comment = '%1 = Posted Receipt No., %2 = Posted Receipt Line No.';
         GetTrackedSubcontractingRcptNotSupportedErr: Label 'You cannot copy tracked subcontracting receipt lines into this document. Invoice tracked subcontracting receipts from the subcontracting order instead.';
+        CreateWarehouseReceiptErr: Label 'Location %1 requires a warehouse receipt. Create a warehouse receipt for purchase order %2, line %3.', Comment = '%1 = Location Code, %2 = Purchase Order No., %3 = Purchase Line No.';
+        UseWarehouseReceiptErr: Label 'Location %1 requires a warehouse receipt. Use the existing warehouse receipt %2 for purchase order %3, line %4.', Comment = '%1 = Location Code, %2 = Warehouse Receipt No., %3 = Purchase Order No., %4 = Purchase Line No.';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnBeforeCheckWarehouse, '', false, false)]
+    local procedure CheckWarehouseReceiptForLastOperations(var TempItemPurchLine: Record "Purchase Line" temporary)
+    var
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+        // Scan the filtered posting lines without moving the Purch.-Post cursor.
+        TempPurchaseLine.Copy(TempItemPurchLine, true);
+        if TempPurchaseLine.FindSet() then
+            repeat
+                if (TempPurchaseLine."Document Type" = TempPurchaseLine."Document Type"::Order) and
+                   (TempPurchaseLine.Type = TempPurchaseLine.Type::Item) and
+                   (TempPurchaseLine."Qty. to Receive" > 0) and (TempPurchaseLine."Prod. Order No." <> '')
+                then
+                    CheckLastOperationReceipt(TempPurchaseLine);
+            until TempPurchaseLine.Next() = 0;
+    end;
+
+    local procedure CheckLastOperationReceipt(PurchaseLine: Record "Purchase Line")
+    var
+        Location: Record Location;
+        ProdOrderLine: Record "Prod. Order Line";
+        WarehouseReceiptLine: Record "Warehouse Receipt Line";
+    begin
+        Location.SetLoadFields("Require Receive");
+        if not Location.Get(PurchaseLine."Location Code") then
+            exit;
+        if not Location."Require Receive" then
+            exit;
+        if not PurchaseLine.IsSubcontractingLineWithLastOperation(ProdOrderLine) then
+            exit;
+
+        WarehouseReceiptLine.SetSourceFilter(Database::"Purchase Line", PurchaseLine."Document Type".AsInteger(), PurchaseLine."Document No.", PurchaseLine."Line No.", true);
+        if WarehouseReceiptLine.FindFirst() then
+            Error(UseWarehouseReceiptErr, Location.Code, WarehouseReceiptLine."No.", PurchaseLine."Document No.", PurchaseLine."Line No.");
+
+        Error(CreateWarehouseReceiptErr, Location.Code, PurchaseLine."Document No.", PurchaseLine."Line No.");
+    end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purch. Rcpt. Line", OnBeforeInsertInvLineFromRcptLine, '', false, false)]
     local procedure BlockTrackedSubcontractingReceiptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; var PurchLine: Record "Purchase Line"; PurchOrderLine: Record "Purchase Line"; var IsHandled: Boolean)
