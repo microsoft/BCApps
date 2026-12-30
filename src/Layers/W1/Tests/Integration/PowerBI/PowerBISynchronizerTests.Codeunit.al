@@ -26,7 +26,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The report run should be successful and reach Completed status with expected deployment states recorded
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -124,7 +124,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The synchronizer should complete with a failed status for the report and record the failure in deployment state
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -156,7 +156,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The synchronizer should complete with a failed status for the report and record the failure in deployment state
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -378,7 +378,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         // [THEN] System blob should be completed
         Assert.RecordCount(PowerBIReportUploads, 1);
@@ -458,7 +458,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupDeployableReport();
         PowerBITestSubscriber.SetFailAtStep(FailStep::RefreshDataset);
         // [GIVEN] A deployable report that has failed deployment
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -531,7 +531,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         // [THEN] The report completes and the configured workspace id is the one passed to the Power BI service
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
@@ -558,7 +558,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         // [THEN] The report completes and a null (My Workspace) id is passed to the Power BI service
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
@@ -710,7 +710,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         ReportDeployments.Deploy.Invoke();
         ReportDeployments.Close();
 
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + DescribeDeployments());
 
         // [THEN] The report was uploaded to the Company Information workspace
         Assert.AreEqual(
@@ -854,6 +854,28 @@ codeunit 139098 "Power BI Synchronizer Tests"
         Company.Get(CompanyName());
         Company."Evaluation Company" := IsEvaluation;
         Company.Modify();
+    end;
+
+    local procedure DescribeDeployments() Description: Text
+    var
+        PowerBIDeployment: Record "Power BI Deployment";
+        PowerBIDeploymentState: Record "Power BI Deployment State";
+        PowerBIReportUploads: Record "Power BI Report Uploads";
+        PowerBICustomerReports: Record "Power BI Customer Reports";
+        PowerBIBlob: Record "Power BI Blob";
+        Ordinal: Integer;
+    begin
+        Description := StrSubstNo(' Now %1. Uploads %2, customer reports %3, blobs %4. Ordinals:', CurrentDateTime(), PowerBIReportUploads.Count(), PowerBICustomerReports.Count(), PowerBIBlob.Count());
+        foreach Ordinal in Enum::"Power BI Deployable Report".Ordinals() do
+            Description += StrSubstNo(' %1', Ordinal);
+        if PowerBIDeployment.FindSet() then
+            repeat
+                Description += StrSubstNo('. Deployment %1 status %2 version %3 retry %4', PowerBIDeployment."Report Id".AsInteger(), PowerBIDeployment.GetUploadStatus(), PowerBIDeployment."Deployed Version", PowerBIDeployment."Retry After");
+            until PowerBIDeployment.Next() = 0;
+        if PowerBIDeploymentState.FindSet() then
+            repeat
+                Description += StrSubstNo('. State %1 report %2 status %3 reached %4 failed %5', PowerBIDeploymentState."Entry No.", PowerBIDeploymentState."Report Id".AsInteger(), PowerBIDeploymentState."Status Reached", PowerBIDeploymentState."Reached At", PowerBIDeploymentState."Failed At");
+            until PowerBIDeploymentState.Next() = 0;
     end;
 
     local procedure RunSynchronizer(): Boolean
