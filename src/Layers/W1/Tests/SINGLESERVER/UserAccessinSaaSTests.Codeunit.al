@@ -7,6 +7,7 @@ codeunit 139460 "User Access in SaaS Tests"
     trigger OnRun()
     begin
         // [FEATURE] [Permissions] [SaaS]
+        GiveSessionUserSecurityId();
     end;
 
     var
@@ -21,6 +22,7 @@ codeunit 139460 "User Access in SaaS Tests"
         WsInvokeCancelToEnter: Boolean;
         NewUsersCannotLoginQst: Label 'You have not specified a user group that will be assigned automatically to new users. If users are not assigned a user group, they cannot sign in. \\Do you want to continue?';
         CannotEditForOtherUsersErr: Label 'You can only change your own web service access keys.';
+        DefaultSuperUserSecurityIdTxt: Label '{00000000-0000-0000-0000-000000000001}', Locked = true;
 
     [Test]
     [HandlerFunctions('SetWebServiceAccessConfirmHandler')]
@@ -410,6 +412,27 @@ codeunit 139460 "User Access in SaaS Tests"
         WsCompareKey := UserCardPage.WebServiceID.Value();
         ChangeWebServiceAccessKeyEnabled := UserCardPage.ChangeWebServiceAccessKey.Enabled();
         UserCardPage.Close();
+    end;
+
+    local procedure GiveSessionUserSecurityId()
+    var
+        User: Record User;
+        AccessControl: Record "Access Control";
+    begin
+        // On a database without users, a Windows session runs as the default super user, whose User Security ID the User table does not accept,
+        // so the tests cannot create the User record of the current user. Creating the current user and committing gives the session the User
+        // Security ID of that user, which it keeps when the user is deleted again. The tests start without users, as before.
+        if Format(UserSecurityId()) <> DefaultSuperUserSecurityIdTxt then
+            exit;
+
+        Codeunit.Run(Codeunit::"Users - Create Super User");
+        Commit();
+
+        User.Get(UserSecurityId());
+        User.Delete(true);
+        AccessControl.SetRange("User Security ID", UserSecurityId());
+        AccessControl.DeleteAll(true);
+        Commit();
     end;
 
     local procedure Initialize()
