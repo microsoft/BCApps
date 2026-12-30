@@ -27,6 +27,7 @@ codeunit 3305 "Payables Agent Upgrade"
         UpdatePayablesAgentSetupToUseUserSecurityId();
         ReviewIncomingInvoiceToEmailReviewPolicy();
         AllowCreditMemosOnAgentEDocumentService();
+        BackfillDocumentTasks();
 #if not CLEAN30
         MigrateFinalizedEDocumentKPI();
 #endif
@@ -37,6 +38,23 @@ codeunit 3305 "Payables Agent Upgrade"
         RegisterCapability();
         AddBillingTypeToCapability();
         RegisterTrial();
+    end;
+
+    local procedure BackfillDocumentTasks()
+    var
+        StoredWorkItem: Record "Payables Agent Work Item";
+        WorkItem: Codeunit "PA Work Item";
+        DocumentTasksTag: Label 'MS-624070-PayablesAgentDocumentTasks-20261229', Locked = true;
+    begin
+        if UpgradeTag.HasUpgradeTag(DocumentTasksTag) then
+            exit;
+        StoredWorkItem.SetFilter("Agent Task ID", '<>0');
+        StoredWorkItem.SetLoadFields(Outcome);
+        if StoredWorkItem.FindSet() then
+            repeat
+                WorkItem.RefreshDocumentAssociation(StoredWorkItem.Outcome);
+            until StoredWorkItem.Next() = 0;
+        UpgradeTag.SetUpgradeTag(DocumentTasksTag);
     end;
 
     local procedure RegisterTrial()

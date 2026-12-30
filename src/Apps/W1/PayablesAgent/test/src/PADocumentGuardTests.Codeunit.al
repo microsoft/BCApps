@@ -110,6 +110,65 @@ codeunit 133739 "PA Document Guard Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ClearingVendorPreservesAssociation()
+    var
+        Header: Record "Purchase Header";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        Header."PA Task ID" := 123;
+        Header.Modify();
+        Header.Get(Header."Document Type", Header."No.");
+        Header.Validate("Buy-from Vendor No.", '');
+        Assert.AreEqual(123, Header."PA Task ID", 'Clearing the vendor must not detach the task.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure CopiedHeaderDoesNotInheritTask()
+    var
+        Original: Record "Purchase Header";
+        CopyHeader: Record "Purchase Header";
+    begin
+        Original."Document Type" := Original."Document Type"::Invoice;
+        Original."PA Task ID" := 123;
+        CopyHeader := Original;
+        CopyHeader."No." := CopyStr(Format(CreateGuid(), 0, 4), 1, MaxStrLen(CopyHeader."No."));
+        CopyHeader.Insert();
+        CopyHeader.Get(CopyHeader."Document Type", CopyHeader."No.");
+        Assert.AreEqual(0, CopyHeader."PA Task ID", 'Copying must not copy the source task association.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure OrdinaryDocumentsDoNotEnterWaitingViews()
+    begin
+        VerifyWaitingViews("Purchase Document Type"::Invoice);
+        VerifyWaitingViews("Purchase Document Type"::"Credit Memo");
+    end;
+
+    local procedure VerifyWaitingViews(DocumentType: Enum "Purchase Document Type")
+    var
+        Header: Record "Purchase Header";
+    begin
+        Header."Document Type" := DocumentType;
+        Header."No." := CopyStr(Format(CreateGuid(), 0, 4), 1, MaxStrLen(Header."No."));
+        Header.Insert();
+        Header.SetRecFilter();
+        Header.CalcFields("PA Needs Attention", "PA Current Review");
+        Assert.IsFalse(Header."PA Needs Attention", 'An ordinary document must not require attention.');
+        Assert.IsFalse(Header."PA Current Review", 'An ordinary document must not have a current review.');
+        Header.SetRange("PA Needs Attention", true);
+        Header.SetRange("PA Current Review", true);
+        Assert.IsFalse(Header.FindFirst(), 'Ordinary document was included in Waiting for review.');
+        Header.SetRange("PA Current Review", false);
+        Assert.IsFalse(Header.FindFirst(), 'Ordinary document was included in Needs help.');
+        Header.SetRange("PA Needs Attention", false);
+        Assert.IsTrue(Header.FindFirst(), 'The unblocked document must still be queryable.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure NativeWorkflowErrorPreserved()
     var
         Header: Record "Purchase Header";

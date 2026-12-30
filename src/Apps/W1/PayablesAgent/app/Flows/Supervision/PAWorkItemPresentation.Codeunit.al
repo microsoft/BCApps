@@ -198,6 +198,27 @@ codeunit 3330 "PA Work Item Presentation"
             OpenAgentTask(OriginalTaskId);
     end;
 
+    internal procedure CanOpenDocumentTask(Outcome: RecordId; var TaskId: BigInteger): Boolean
+    var
+        WorkItem: Codeunit "PA Work Item";
+    begin
+        TaskId := 0;
+        if not WorkItem.LoadByOutcome(Outcome) then
+            exit(false);
+        if not WorkItem.HasAgentTask() then
+            exit(false);
+        TaskId := WorkItem.GetAgentTaskId();
+        exit(CanOpenTask(TaskId));
+    end;
+
+    internal procedure OpenDocumentTask(Outcome: RecordId)
+    var
+        TaskId: BigInteger;
+    begin
+        if CanOpenDocumentTask(Outcome, TaskId) then
+            OpenAgentTask(TaskId);
+    end;
+
     local procedure CanOpenTask(TaskId: BigInteger): Boolean
     var
         Task: Record "Agent Task";

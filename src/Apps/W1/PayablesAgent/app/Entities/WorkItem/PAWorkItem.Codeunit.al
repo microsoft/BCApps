@@ -5,6 +5,8 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
+using Microsoft.Purchases.Document;
+using Microsoft.Utilities;
 using System.Agents;
 using System.Email;
 using System.Utilities;
@@ -15,7 +17,7 @@ codeunit 3341 "PA Work Item"
     InherentEntitlements = X;
     InherentPermissions = X;
     Permissions = tabledata Agent = R, tabledata "Agent Task" = R, tabledata "Email Inbox" = R,
-                  tabledata "Agent Task Timeline Step" = R;
+                  tabledata "Agent Task Timeline Step" = R, tabledata "Purchase Header" = rm;
 
     #region State
     var
@@ -584,14 +586,19 @@ codeunit 3341 "PA Work Item"
     var
         StoredWorkItem: Record "Payables Agent Work Item";
         PurchaseOutcomes: Codeunit "PA Purchase Outcomes";
+        PreviousOutcome: RecordId;
     begin
         if not CanRegisterOutcome() then
             Error(OutcomeNotSupportedErr);
         PurchaseOutcomes.ValidateForRegistration(OutcomeId);
         if not StoredWorkItem.GetBySystemId(GetId()) then
             Error(WorkItemNotFoundErr);
+        PreviousOutcome := StoredWorkItem.Outcome;
         StoredWorkItem.Outcome := OutcomeId;
         StoredWorkItem.Modify();
+        if PreviousOutcome <> OutcomeId then
+            RefreshDocumentAssociation(PreviousOutcome);
+        RefreshDocumentAssociation(OutcomeId);
         Refresh();
     end;
 
@@ -604,12 +611,59 @@ codeunit 3341 "PA Work Item"
             exit;
 
         StoredWorkItem.SetRange(Outcome, PreviousOutcome);
-        if not StoredWorkItem.IsEmpty() then
+        if not StoredWorkItem.IsEmpty() then begin
             StoredWorkItem.ModifyAll(Outcome, NewOutcome);
+            RefreshDocumentAssociation(PreviousOutcome);
+            RefreshDocumentAssociation(NewOutcome);
+        end;
         if DraftBasedReferences.HasOutcomeReferences(PreviousOutcome) then
             DraftBasedReferences.ReplaceOutcomeReferences(PreviousOutcome, NewOutcome);
     end;
     #endregion
+
+    internal procedure RefreshDocumentAssociation(OutcomeId: RecordId)
+    var
+        Header: Record "Purchase Header";
+        StoredWorkItem: Record "Payables Agent Work Item";
+        HeaderRef: RecordRef;
+        TaskId: BigInteger;
+    begin
+        if OutcomeId.TableNo <> Database::"Purchase Header" then
+            exit;
+        if not HeaderRef.Get(OutcomeId) then
+            exit;
+        HeaderRef.SetTable(Header);
+        if not (Header."Document Type" in [Header."Document Type"::Invoice, Header."Document Type"::"Credit Memo"]) then
+            exit;
+        StoredWorkItem.SetRange(Outcome, OutcomeId);
+        StoredWorkItem.SetFilter("Agent Task ID", '<>0');
+        if StoredWorkItem.FindLast() then
+            TaskId := StoredWorkItem."Agent Task ID";
+        if Header."PA Task ID" <> TaskId then begin
+            Header."PA Task ID" := TaskId;
+            Header.Modify();
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Payables Agent Work Item", OnAfterDeleteEvent, '', false, false)]
+    local procedure OnWorkItemDeleted(var Rec: Record "Payables Agent Work Item")
+    begin
+        if not Rec.IsTemporary() and (Rec.CurrentCompany() = CompanyName()) then
+            RefreshDocumentAssociation(Rec.Outcome);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Header", OnBeforeInsertEvent, '', false, false)]
+    local procedure ClearCopiedTask(var Rec: Record "Purchase Header")
+    begin
+        if not Rec.IsTemporary() then
+            Rec."PA Task ID" := 0;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnAfterCopyPurchHeaderDone, '', false, false)]
+    local procedure PreserveTargetTask(var ToPurchaseHeader: Record "Purchase Header"; OldPurchaseHeader: Record "Purchase Header")
+    begin
+        ToPurchaseHeader."PA Task ID" := OldPurchaseHeader."PA Task ID";
+    end;
 
     #region Agent task validation
     local procedure TryGetOwnedAgentTask(AgentTaskId: BigInteger; var AgentTask: Record "Agent Task"): Boolean
