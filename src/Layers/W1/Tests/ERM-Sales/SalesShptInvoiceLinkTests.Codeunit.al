@@ -46,6 +46,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
         MessageErr: Label 'Unexpected message.';
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentsForInvoiceReturnsRelatedShipment()
     var
         SalesHeader: Record "Sales Header";
@@ -71,6 +72,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InvoicesForShipmentReturnsRelatedInvoice()
     var
         SalesHeader: Record "Sales Header";
@@ -96,6 +98,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentsForInvoiceReturnsAllShipmentsInvoicedTogether()
     var
         SalesHeader: Record "Sales Header";
@@ -128,6 +131,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InvoicesForShipmentReturnsAllInvoicesFromShipment()
     var
         SalesHeader: Record "Sales Header";
@@ -160,6 +164,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentsForInvoiceMarksShipmentOnlyOnce()
     var
         SalesHeader: Record "Sales Header";
@@ -185,6 +190,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InvoicesForShipmentMarksInvoiceOnlyOnce()
     var
         SalesHeader: Record "Sales Header";
@@ -210,6 +216,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentsForInvoiceReturnsNothingForGLAccountOnlyInvoice()
     var
         SalesHeader: Record "Sales Header";
@@ -232,6 +239,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InvoicesForShipmentReturnsNothingForUninvoicedShipment()
     var
         SalesHeader: Record "Sales Header";
@@ -254,6 +262,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentsForInvoiceFindsShipmentFromInvoiceLineWithoutItemEntries()
     var
         SalesHeader: Record "Sales Header";
@@ -280,6 +289,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OnAfterGetShipmentsForInvoiceIsRaised()
     var
         SalesHeader: Record "Sales Header";
@@ -313,6 +323,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OnAfterGetInvoicesForShipmentIsRaised()
     var
         SalesHeader: Record "Sales Header";
@@ -346,6 +357,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesShipmentPageHandler')]
     procedure ShowShipmentsForInvoiceOpensShipmentCardWhenSingleShipment()
     var
@@ -373,6 +385,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesShipmentsPageHandler')]
     procedure ShowShipmentsForInvoiceOpensShipmentListWhenMultipleShipments()
     var
@@ -399,6 +412,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('MessageHandler')]
     procedure ShowShipmentsForInvoiceShowsMessageWhenNoShipments()
     var
@@ -423,6 +437,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesInvoicePageHandler')]
     procedure ShowInvoicesForShipmentOpensInvoiceCardWhenSingleInvoice()
     var
@@ -450,6 +465,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesInvoicesPageHandler')]
     procedure ShowInvoicesForShipmentOpensInvoiceListWhenMultipleInvoices()
     var
@@ -476,6 +492,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('MessageHandler')]
     procedure ShowInvoicesForShipmentShowsMessageWhenNoInvoices()
     var
@@ -500,6 +517,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesInvoiceModalPageHandler')]
     procedure ShowItemSalesInvLinesOpensInvoiceCardWhenSingleInvoice()
     var
@@ -526,6 +544,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesInvoiceLinesModalPageHandler')]
     procedure ShowItemSalesInvLinesOpensInvoiceLinesWhenMultipleInvoices()
     var
@@ -553,6 +572,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('PostedSalesInvoiceLinesModalPageHandler')]
     procedure ShowItemSalesInvLinesOpensEmptyInvoiceLinesWhenNotInvoiced()
     var
@@ -578,6 +598,7 @@ codeunit 134860 "Sales Shpt.-Invoice Link Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShowItemSalesInvLinesDoesNothingForNonItemLine()
     var
         SalesHeader: Record "Sales Header";

@@ -10,12 +10,11 @@ using System.Telemetry;
 
 codeunit 1300 "Sales Shipment-Invoice Link"
 {
-    Access = Internal;
-
     var
         FeatureTelemetry: Codeunit "Feature Telemetry";
         NoRelatedShipmentsMsg: Label 'There are no posted sales shipments related to sales invoice %1.', Comment = '%1 = the number of the posted sales invoice';
         NoRelatedInvoicesMsg: Label 'There are no posted sales invoices related to sales shipment %1.', Comment = '%1 = the number of the posted sales shipment';
+        InvoiceLinesReadPermissionErr: Label 'You do not have permission to read the sales invoice lines or ledger entries required for this action.';
         SalesShipmentInvoiceLinkTok: Label 'Sales Shipment-Invoice Link', Locked = true;
 
     /// <summary>
@@ -27,7 +26,7 @@ codeunit 1300 "Sales Shipment-Invoice Link"
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
     begin
-        FeatureTelemetry.LogUptake('0000VAF', SalesShipmentInvoiceLinkTok, Enum::"Feature Uptake Status"::Used);
+        FeatureTelemetry.LogUsage('0000VAF', SalesShipmentInvoiceLinkTok, 'Show shipments for invoice');
 
         if not GetShipmentsForInvoice(SalesInvoiceHeader, SalesShipmentHeader) then begin
             Message(NoRelatedShipmentsMsg, SalesInvoiceHeader."No.");
@@ -49,7 +48,7 @@ codeunit 1300 "Sales Shipment-Invoice Link"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
     begin
-        FeatureTelemetry.LogUptake('0000VAG', SalesShipmentInvoiceLinkTok, Enum::"Feature Uptake Status"::Used);
+        FeatureTelemetry.LogUsage('0000VAG', SalesShipmentInvoiceLinkTok, 'Show invoices for shipment');
 
         if not GetInvoicesForShipment(SalesShipmentHeader, SalesInvoiceHeader) then begin
             Message(NoRelatedInvoicesMsg, SalesShipmentHeader."No.");
@@ -71,19 +70,28 @@ codeunit 1300 "Sales Shipment-Invoice Link"
     procedure ShowInvoicesForShipmentLine(SalesShipmentLine: Record "Sales Shipment Line")
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        ValueEntry: Record "Value Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
         TempSalesInvoiceLine: Record "Sales Invoice Line" temporary;
         InvoiceNo: Code[20];
     begin
         if SalesShipmentLine.Type <> SalesShipmentLine.Type::Item then
             exit;
 
-        FeatureTelemetry.LogUptake('0000VAH', SalesShipmentInvoiceLinkTok, Enum::"Feature Uptake Status"::Used);
+        if not (SalesInvoiceLine.ReadPermission and ValueEntry.ReadPermission and ItemLedgerEntry.ReadPermission) then
+            Error(InvoiceLinesReadPermissionErr);
+
+        FeatureTelemetry.LogUsage('0000VAH', SalesShipmentInvoiceLinkTok, 'Show invoices for shipment line');
 
         SalesShipmentLine.GetSalesInvLines(TempSalesInvoiceLine);
 
-        if FindSingleInvoiceNo(TempSalesInvoiceLine, InvoiceNo) and SalesInvoiceHeader.Get(InvoiceNo) then begin
-            Page.RunModal(Page::"Posted Sales Invoice", SalesInvoiceHeader);
-            exit;
+        if FindSingleInvoiceNo(TempSalesInvoiceLine, InvoiceNo) then begin
+            SalesInvoiceHeader.SetLoadFields("No.");
+            if SalesInvoiceHeader.Get(InvoiceNo) then begin
+                Page.RunModal(Page::"Posted Sales Invoice", SalesInvoiceHeader);
+                exit;
+            end;
         end;
 
         Page.RunModal(Page::"Posted Sales Invoice Lines", TempSalesInvoiceLine);
@@ -215,7 +223,6 @@ codeunit 1300 "Sales Shipment-Invoice Link"
         SalesInvoiceLine: Record "Sales Invoice Line";
     begin
         SalesInvoiceLine.SetLoadFields("Document No.");
-        SalesInvoiceLine.SetCurrentKey("Shipment No.", "Shipment Line No.");
         SalesInvoiceLine.SetRange("Shipment No.", ShipmentNo);
         if SalesInvoiceLine.FindSet() then
             repeat
