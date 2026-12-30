@@ -69,9 +69,13 @@ codeunit 3352 "Payables Agent Metadata" implements IAgentMetadata, IAgentFactory
         exit(AgentDisplayNameLbl);
     end;
 
-    // The summary still describes the draft-based (v1) agent.
     internal procedure AgentSummary(): Text
+    var
+        Version: Codeunit "PA V1V2 Flag";
+        V2SummaryLbl: Label 'Monitors incoming emails, matches senders to vendors, and creates purchase documents using your review settings.';
     begin
+        if Version.IsV2Active() then
+            exit(V2SummaryLbl);
         exit(AgentSummaryLbl);
     end;
 

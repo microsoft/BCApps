@@ -47,7 +47,7 @@ page 3304 "Payables Agent Setup"
                         Editable = false;
                         ToolTip = 'Specifies a benefit of trying the Payables Agent.', Comment = 'Payables Agent is a term, and should not be translated.';
                     }
-                    field(Benefit2; BenefitDraftReviewLbl)
+                    field(Benefit2; ReviewBenefit)
                     {
                         ShowCaption = false;
                         Editable = false;
@@ -311,6 +311,42 @@ page 3304 "Payables Agent Setup"
             group(BCDocumentCreation)
             {
                 Caption = 'Document processing';
+                field(CompanySetup; CompanySetupLbl)
+                {
+                    ShowCaption = false;
+                    Style = StandardAccent;
+                    Editable = false;
+                    Visible = IsV2;
+                    ToolTip = 'Opens the company settings for Payables Agent.';
+
+                    trigger OnDrillDown()
+                    var
+                        CompanyPage: Page "Payables Agent Company Setup";
+                    begin
+                        if ShowOpenedForOtherAgent() then
+                            exit;
+                        CompanyPage.SetFromSetupPage();
+                        CompanyPage.RunModal();
+                    end;
+                }
+                field(VendorSetup; VendorSetupLbl)
+                {
+                    ShowCaption = false;
+                    Style = StandardAccent;
+                    Editable = false;
+                    Visible = IsV2;
+                    ToolTip = 'Opens the vendor settings for Payables Agent.';
+
+                    trigger OnDrillDown()
+                    var
+                        VendorPage: Page "Payables Agent Vendor Setup";
+                    begin
+                        if ShowOpenedForOtherAgent() then
+                            exit;
+                        VendorPage.SetFromSetupPage();
+                        VendorPage.RunModal();
+                    end;
+                }
                 group(ProcessNewTaskGroup)
                 {
                     Caption = 'Email review';
@@ -403,6 +439,8 @@ page 3304 "Payables Agent Setup"
     trigger OnOpenPage()
     var
         Agent: Codeunit Agent;
+        ApprovalSafety: Codeunit "PA Approval Safety";
+        Version: Codeunit "PA V1V2 Flag";
         AzureOpenAI: Codeunit "Azure OpenAI";
         OpenedForAgentId: Guid;
     begin
@@ -426,12 +464,20 @@ page 3304 "Payables Agent Setup"
             CurrPage.Caption(ExplorePayablesAgentCaptionLbl);
         if Rec.Insert() then;
 
+        IsV2 := Version.IsV2Active();
+        if IsV2 then
+            ReviewBenefit := BenefitReviewSettingsLbl
+        else
+            ReviewBenefit := BenefitDraftReviewLbl;
+
         if IsOpenedForOtherAgent(OpenedForAgentId) then begin
             OpenedForOtherAgent := true;
             OpenedForOtherAgentName := Agent.GetUserName(OpenedForAgentId);
             CurrPage.Editable(false);
             Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
-        end;
+        end else
+            if IsV2 then
+                ApprovalSafety.ShowWarnings(ApprovalSafety.GetSender(TempAgentSetupBuffer."User Name"));
     end;
 
     trigger OnModifyRecord(): Boolean
@@ -497,6 +543,11 @@ page 3304 "Payables Agent Setup"
 
     var
         TempAgentSetupBuffer: Record "Agent Setup Buffer";
+        IsV2: Boolean;
+        ReviewBenefit: Text;
+        CompanySetupLbl: Label 'Payables Agent Company Setup';
+        VendorSetupLbl: Label 'Payables Agent Vendor Setup';
+        BenefitReviewSettingsLbl: Label '• The agent prepares purchase documents using your review settings';
         AgentSetup: Codeunit "Agent Setup";
         PAKnownSenders: Codeunit "PA Known Senders";
         PASetupUpdateParameters: Codeunit "PA Setup Update Parameters";

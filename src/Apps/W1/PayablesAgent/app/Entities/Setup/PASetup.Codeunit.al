@@ -6,6 +6,7 @@
 namespace Microsoft.Agent.PayablesAgent;
 
 using System.Agents;
+using System.Azure.Identity;
 using System.Email;
 using System.Environment;
 using System.Environment.Configuration;
@@ -16,7 +17,8 @@ codeunit 3343 "PA Setup"
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Payables Agent Setup" = RIMD, tabledata Agent = R;
+    Permissions = tabledata "Payables Agent Setup" = RIMD, tabledata Agent = R,
+                  tabledata "Payables Agent Company Setup" = d, tabledata "Payables Agent Vendor Setup" = d;
 
     var
         PayablesAgentSetupRecord: Record "Payables Agent Setup";
@@ -362,12 +364,47 @@ codeunit 3343 "PA Setup"
         StoredSetup.Modify();
     end;
 
+    internal procedure CanConfigureAgent(): Boolean
+    var
+        StoredAgent: Record Agent;
+        AgentAccess: Codeunit "PA Agent Access";
+        AgentPermissions: Codeunit "Agent System Permissions";
+        AzureADGraphUser: Codeunit "Azure AD Graph User";
+    begin
+        if AgentAccess.IsAgentView() then
+            exit(false);
+        if AzureADGraphUser.IsUserDelegatedAdmin() or AzureADGraphUser.IsUserDelegatedHelpdesk() then
+            exit(false);
+        if TryFindAgent(StoredAgent) then
+            exit(AgentPermissions.CurrentUserCanManageAgent(StoredAgent."User Security ID"));
+        exit(AgentAccess.AllowCreateNewAgent());
+    end;
+
+    internal procedure OpenConfiguration()
+    var
+        StoredAgent: Record Agent;
+        AgentSetup: Codeunit "Agent Setup";
+    begin
+        if not CanConfigureAgent() then
+            exit;
+        if TryFindAgent(StoredAgent) then
+            AgentSetup.OpenSetupPage(StoredAgent."User Security ID")
+        else
+            Page.RunModal(Page::"Payables Agent Setup");
+    end;
+
     internal procedure DeleteSetup(TargetCompanyName: Text[30])
     var
         StoredSetup: Record "Payables Agent Setup";
+        CompanySetup: Record "Payables Agent Company Setup";
+        VendorSetup: Record "Payables Agent Vendor Setup";
     begin
         StoredSetup.ChangeCompany(TargetCompanyName);
         StoredSetup.DeleteAll();
+        CompanySetup.ChangeCompany(TargetCompanyName);
+        CompanySetup.DeleteAll();
+        VendorSetup.ChangeCompany(TargetCompanyName);
+        VendorSetup.DeleteAll();
     end;
 
 }

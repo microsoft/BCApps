@@ -6,7 +6,9 @@
 namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.EServices.EDocumentConnector.Microsoft365;
+using System.Automation;
 using System.Email;
+using System.Security.User;
 using System.Threading;
 
 permissionset 3304 "Payables Ag. - Adm."
@@ -18,6 +20,12 @@ permissionset 3304 "Payables Ag. - Adm."
         "Email - Admin",
         M365EDocConnEdit;
     Permissions =
+        tabledata "Payables Agent Company Setup" = IM,
+        tabledata "Payables Agent Vendor Setup" = IMD,
+        tabledata "User Setup" = r,
+        tabledata Workflow = r,
+        tabledata "Workflow Step" = r,
+        tabledata "Workflow Step Argument" = r,
         tabledata "Payables Agent Setup" = IM,
         tabledata "PA Known Sender" = IMD,
         // Email Inbox duplicate cleanup mitigation

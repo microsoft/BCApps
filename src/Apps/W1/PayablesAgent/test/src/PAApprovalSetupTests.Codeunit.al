@@ -7,6 +7,7 @@ namespace System.Test.Agents.PayablesAgent;
 
 using Microsoft.Agent.PayablesAgent;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Vendor;
 using System.Agents;
 using System.Automation;
 using System.Security.AccessControl;
@@ -35,6 +36,7 @@ codeunit 133736 "PA Approval Setup Tests"
         WorkflowSetup: Codeunit "Workflow Setup";
         MissingSetupMsg: Label 'Add the agent to Approval User Setup with an approver. Otherwise its approval requests will fail.';
         UnsafeSenderErr: Label 'The agent could approve its own invoice. Remove its purchase approval limit, unlimited purchase approval, and purchaser code in Approval User Setup.';
+        V2OnlyErr: Label 'This page is only available for Payables Agent V2.';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
@@ -358,6 +360,337 @@ codeunit 133736 "PA Approval Setup Tests"
 
         // [THEN] Invoice "I" is pending approval with one open request from the human to "A".
         VerifyHumanApproval(PurchaseHeader, SenderSetup);
+    end;
+#endif
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure V1CannotOpenCompanySetup()
+    var
+        CompanySetup: Record "Payables Agent Company Setup";
+        CompanyPage: TestPage "Payables Agent Company Setup";
+    begin
+        Fixtures.PrepareEvaluationVersion(1);
+        CompanySetup.DeleteAll();
+        asserterror CompanyPage.OpenEdit();
+        Assert.ExpectedError(V2OnlyErr);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure V1CannotOpenVendorSetup()
+    var
+        VendorPage: TestPage "Payables Agent Vendor Setup";
+    begin
+        Fixtures.PrepareEvaluationVersion(1);
+        asserterror VendorPage.OpenEdit();
+        Assert.ExpectedError(V2OnlyErr);
+    end;
+
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall')]
+    procedure CompanyDefaultsAndIndependentSave()
+    var
+        CompanySetup: Record "Payables Agent Company Setup";
+        StoredSetup: Record "Payables Agent Setup";
+        CompanyPage: TestPage "Payables Agent Company Setup";
+        OriginalVersion: BigInteger;
+    begin
+        Initialize();
+        StoredSetup.GetOrCreateSetup();
+        OriginalVersion := StoredSetup.SystemRowVersion;
+        CompanySetup.DeleteAll();
+        CompanySetup.GetOrDefault();
+        Assert.AreEqual("PA Review Experience"::Review, CompanySetup."Review Experience", 'Missing setup must default to review.');
+        Assert.AreEqual(0, CompanySetup."Amount Threshold", 'Default threshold.');
+        CompanyPage.OpenView();
+        Assert.IsFalse(CompanyPage.AmountThreshold.Enabled(), 'Review has no threshold.');
+        CompanyPage.Close();
+        Assert.IsTrue(CompanySetup.IsEmpty(), 'Reading defaults must not create a setup.');
+
+        CompanyPage.OpenEdit();
+        CompanyPage.ReviewExperience.SetValue("PA Review Experience"::"Continue automatically");
+        Assert.IsTrue(CompanyPage.AmountThreshold.Enabled(), 'Automatic review supports a threshold.');
+        CompanyPage.AmountThreshold.SetValue(5000);
+        CompanyPage.Close();
+        CompanySetup.Get(0);
+        Assert.AreEqual("PA Review Experience"::"Continue automatically", CompanySetup."Review Experience", 'Company experience not saved.');
+        Assert.AreEqual(5000, CompanySetup."Amount Threshold", 'Company cap not saved.');
+        StoredSetup.GetOrCreateSetup();
+        Assert.AreEqual(OriginalVersion, StoredSetup.SystemRowVersion, 'Saving setup must not change agent or mailbox settings.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall')]
+    procedure VendorDefaultsAndThresholdEditability()
+    var
+        Vendor: Record Vendor;
+        VendorSetup: Record "Payables Agent Vendor Setup";
+        VendorPage: TestPage "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        VendorPage.OpenEdit();
+        VendorPage.New();
+        VendorPage.VendorNo.SetValue(Vendor."No.");
+        VendorPage.ReviewExperience.AssertEquals("PA Vendor Review Experience"::Unset);
+        Assert.IsFalse(VendorPage.AmountThreshold.Enabled(), 'Unset inherits both company values.');
+        VendorPage.ReviewExperience.SetValue("PA Vendor Review Experience"::"Continue automatically");
+        Assert.IsTrue(VendorPage.AmountThreshold.Enabled(), 'Automatic vendor threshold must be editable.');
+        VendorPage.AmountThreshold.SetValue(5000);
+        VendorPage.ReviewExperience.SetValue("PA Vendor Review Experience"::Review);
+        Assert.IsFalse(VendorPage.AmountThreshold.Enabled(), 'Review must disable the threshold.');
+        VendorPage.Close();
+        VendorSetup.Get(Vendor."No.");
+        VendorSetup.CalcFields("Vendor Name");
+        Assert.AreEqual(Vendor.Name, VendorSetup."Vendor Name", 'Vendor lookup is incorrect.');
+        Assert.AreEqual(0, VendorSetup."Amount Threshold", 'Review must clear the vendor cap.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ClearVendorThresholdPreservesRow()
+    var
+        CompanySetup: Record "Payables Agent Company Setup";
+        VendorSetup: Record "Payables Agent Vendor Setup";
+        OriginalId: Guid;
+    begin
+        Initialize();
+        CompanySetup.DeleteAll();
+        CompanySetup.Validate("Review Experience", "PA Review Experience"::"Continue automatically");
+        CompanySetup.Validate("Amount Threshold", 5000);
+        CompanySetup.Insert(true);
+        VendorSetup.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::"Continue automatically");
+        VendorSetup.Validate("Amount Threshold", 1000);
+        VendorSetup.Insert(true);
+        OriginalId := VendorSetup.SystemId;
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::Unset);
+        VendorSetup.Modify(true);
+        CompanySetup.Validate("Amount Threshold", 7000);
+        CompanySetup.Modify(true);
+        VendorSetup.GetBySystemId(OriginalId);
+        Assert.AreEqual("PA Vendor Review Experience"::Unset, VendorSetup."Review Experience", 'A blank row must stay blank.');
+        Assert.AreEqual(0, VendorSetup."Amount Threshold", 'Clearing the override must discard its cap.');
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::"Continue automatically");
+        Assert.AreEqual(0, VendorSetup."Amount Threshold", 'Do not restore the old cap or copy the company cap.');
+        CompanySetup.Get(0);
+        Assert.AreEqual(7000, CompanySetup."Amount Threshold", 'Vendor edits must not change company settings.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure VendorRequiresNumber()
+    var
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        asserterror VendorSetup.Insert(true);
+        Assert.ExpectedError(VendorSetup.FieldCaption("Vendor No."));
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RejectUnknownVendor()
+    var
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        asserterror VendorSetup.Validate("Vendor No.", 'PA-NOT-A-VENDOR');
+        Assert.ExpectedError('PA-NOT-A-VENDOR');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure DuplicateVendorRejected()
+    var
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        VendorSetup.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        VendorSetup.Insert(true);
+        Assert.IsFalse(VendorSetup.Insert(true), 'One setup per vendor is allowed.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure VendorThresholdRequiresAutomatic()
+    var
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        asserterror VendorSetup.Validate("Amount Threshold", 1);
+        Assert.ExpectedError(VendorSetup.FieldCaption("Review Experience"));
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure VendorThresholdCannotBeNegative()
+    var
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::"Continue automatically");
+        asserterror VendorSetup.Validate("Amount Threshold", -1);
+        Assert.ExpectedError(VendorSetup.FieldCaption("Amount Threshold"));
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure UnsafeAutomaticChoices()
+    var
+        SenderSetup: Record "User Setup";
+        CompanySetup: Record "Payables Agent Company Setup";
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        SenderSetup."User ID" := PAApprovalSafety.GetSender('');
+        if SenderSetup.Get(SenderSetup."User ID") then
+            SenderSetup.Delete();
+        SenderSetup."Purchase Amount Approval Limit" := 1;
+        SenderSetup.Insert();
+        VerifyAutomaticRejected();
+        SenderSetup."Purchase Amount Approval Limit" := 0;
+        SenderSetup."Unlimited Purchase Approval" := true;
+        SenderSetup.Modify();
+        VerifyAutomaticRejected();
+        SenderSetup."Unlimited Purchase Approval" := false;
+        SenderSetup."Salespers./Purch. Code" := 'PA';
+        SenderSetup.Modify();
+        VerifyAutomaticRejected();
+        CompanySetup.Validate("Review Experience", "PA Review Experience"::Review);
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::Review);
+        VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::Unset);
+    end;
+
+    local procedure VerifyAutomaticRejected()
+    begin
+        Assert.IsFalse(TrySetAutomatic(false), 'Unsafe company choice accepted.');
+        Assert.ExpectedError(UnsafeSenderErr);
+        Assert.IsFalse(TrySetAutomatic(true), 'Unsafe vendor choice accepted.');
+        Assert.ExpectedError(UnsafeSenderErr);
+    end;
+
+    [TryFunction]
+    local procedure TrySetAutomatic(ForVendor: Boolean)
+    var
+        CompanySetup: Record "Payables Agent Company Setup";
+        VendorSetup: Record "Payables Agent Vendor Setup";
+    begin
+        if ForVendor then
+            VendorSetup.Validate("Review Experience", "PA Vendor Review Experience"::"Continue automatically")
+        else
+            CompanySetup.Validate("Review Experience", "PA Review Experience"::"Continue automatically");
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure ResetClearsGenericSetup()
+    var
+        CompanySetup: Record "Payables Agent Company Setup";
+        VendorSetup: Record "Payables Agent Vendor Setup";
+        Setup: Codeunit "PA Setup";
+    begin
+        Initialize();
+        CompanySetup.DeleteAll();
+        CompanySetup.Insert(true);
+        VendorSetup.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        VendorSetup.Insert(true);
+        Setup.DeleteSetup(CopyStr(CompanyName(), 1, 30));
+        Assert.IsTrue(CompanySetup.IsEmpty(), 'Company setup not reset.');
+        Assert.IsTrue(VendorSetup.IsEmpty(), 'Vendor setup not reset.');
+    end;
+#endif
+
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall,VendorFromCompany,CompanyFromVendor')]
+    procedure StandaloneSetupNavigation()
+    var
+        CompanyPage: TestPage "Payables Agent Company Setup";
+        VendorPage: TestPage "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        CompanyPage.OpenEdit();
+        Assert.IsTrue(CompanyPage.ConfigureAgent.Visible(), 'An administrator must be able to configure this agent.');
+        CompanyPage.VendorSetup.Drilldown();
+        CompanyPage.Close();
+        VendorPage.OpenEdit();
+        Assert.IsTrue(VendorPage.ConfigureAgent.Visible(), 'Missing Configure Payables Agent.');
+        VendorPage.CompanySetup.Invoke();
+        VendorPage.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure VendorFromCompany(var VendorPage: TestPage "Payables Agent Vendor Setup")
+    begin
+        Assert.IsFalse(VendorPage.CompanySetup.Visible(), 'Do not reopen the parent.');
+        Assert.IsFalse(VendorPage.ConfigureAgent.Visible(), 'Nested pages must return to the caller.');
+    end;
+
+    [ModalPageHandler]
+    procedure CompanyFromVendor(var CompanyPage: TestPage "Payables Agent Company Setup")
+    begin
+        Assert.IsFalse(CompanyPage.VendorSetup.Visible(), 'Do not reopen the parent.');
+        Assert.IsFalse(CompanyPage.ConfigureAgent.Visible(), 'Nested pages must return to the caller.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall,CaptureWarning,CheckWorkflowList')]
+    procedure CreditWorkflowDrilldown()
+    var
+        CreditWorkflow: Record Workflow;
+        OrderWorkflow: Record Workflow;
+        UserSetup: Record "User Setup";
+        CompanyPage: TestPage "Payables Agent Company Setup";
+    begin
+        Initialize();
+        if UserSetup.Get(PAApprovalSafety.GetSender('')) then
+            UserSetup.Delete();
+        LibraryWorkflow.CreateEnabledWorkflow(CreditWorkflow, WorkflowSetup.PurchaseCreditMemoApprovalWorkflowCode());
+        LibraryWorkflow.CreateEnabledWorkflow(OrderWorkflow, WorkflowSetup.PurchaseOrderApprovalWorkflowCode());
+        CompanyPage.OpenEdit();
+        VerifyWarning(MissingSetupMsg);
+        LibraryVariableStorage.Enqueue(CreditWorkflow.Description);
+        CompanyPage.ApprovalWorkflows.Drilldown();
+        CompanyPage.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure CheckWorkflowList(var WorkflowList: TestPage Workflows)
+    var
+        ExpectedDescription: Text;
+    begin
+        ExpectedDescription := LibraryVariableStorage.DequeueText();
+        Assert.IsTrue(WorkflowList.First(), 'Missing workflow category.');
+        Assert.IsTrue(WorkflowList.Next(), 'Missing credit workflow.');
+        WorkflowList.Description.AssertEquals(ExpectedDescription);
+        Assert.IsFalse(WorkflowList.Next(), 'The purchase order workflow must not be shown.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall,CheckInvoiceWizard')]
+    procedure NoWorkflowOpensInvoiceGuide()
+    var
+        CompanyPage: TestPage "Payables Agent Company Setup";
+    begin
+        Initialize();
+        CompanyPage.OpenEdit();
+        CompanyPage.ApprovalWorkflows.Drilldown();
+        CompanyPage.Close();
+    end;
+
+    [ModalPageHandler]
+    procedure CheckInvoiceWizard(var Wizard: TestPage "Approval Workflow Setup Wizard")
+    begin
+        Wizard.Next.Invoke();
+        Wizard."Purchase Invoice Approval".AssertEquals(true);
     end;
 #endif
 
