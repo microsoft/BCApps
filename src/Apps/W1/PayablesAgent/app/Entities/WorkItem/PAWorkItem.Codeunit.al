@@ -14,7 +14,8 @@ codeunit 3341 "PA Work Item"
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata Agent = R, tabledata "Agent Task" = R, tabledata "Email Inbox" = R;
+    Permissions = tabledata Agent = R, tabledata "Agent Task" = R, tabledata "Email Inbox" = R,
+                  tabledata "Agent Task Timeline Step" = R;
 
     #region State
     var
@@ -188,6 +189,42 @@ codeunit 3341 "PA Work Item"
     begin
         RequireAgentTask();
         exit(LoadedAgentTask.Status);
+    end;
+
+    internal procedure GetOpenRequest(): Enum "PA Request Kind"
+    var
+        Task: Record "Agent Task";
+        Step: Record "Agent Task Timeline Step";
+    begin
+        RequireLoaded();
+        if not IsV2 or not HasAgentTask() then
+            exit("PA Request Kind"::None);
+        if not TryGetOwnedAgentTask(GetAgentTaskId(), Task) then
+            exit("PA Request Kind"::None);
+        if Task."Needs Attention" then begin
+            Step.SetCurrentKey("Task ID", ID);
+            Step.SetRange("Task ID", Task.ID);
+            Step.SetRange(Category, Step.Category::Present);
+            Step.SetRange(Type, Step.Type::UserInterventionRequest);
+            if not Step.FindLast() then
+                Clear(Step);
+        end;
+        exit(ClassifyRequest(Task."Needs Attention", Step));
+    end;
+
+    internal procedure ClassifyRequest(NeedsAttention: Boolean; Step: Record "Agent Task Timeline Step"): Enum "PA Request Kind"
+    begin
+        if not NeedsAttention then
+            exit("PA Request Kind"::None);
+        if (Step.Category = Step.Category::Present) and (Step.Type = Step.Type::UserInterventionRequest) then
+            case Step."User Intervention Request Type" of
+                Step."User Intervention Request Type"::ReviewRecord:
+                    exit("PA Request Kind"::Review);
+                Step."User Intervention Request Type"::Permission:
+                    exit("PA Request Kind"::Permission);
+            end;
+        // Missing or unfamiliar details do not release a document that still needs attention.
+        exit("PA Request Kind"::Help);
     end;
 
     internal procedure GetState(): Enum "PA Work Item State"
@@ -402,6 +439,32 @@ codeunit 3341 "PA Work Item"
         StoredWorkItem.ReadIsolation := IsolationLevel::ReadUncommitted;
         StoredWorkItem.SetRange(Outcome, Candidate);
         exit(not StoredWorkItem.IsEmpty());
+    end;
+
+    internal procedure LoadWaitingOutcome(Outcome: RecordId; OriginalTaskId: BigInteger; var RequestKind: Enum "PA Request Kind"): Boolean
+    var
+        StoredWorkItem: Record "Payables Agent Work Item";
+    begin
+        ClearLoaded();
+        RequestKind := RequestKind::None;
+        if Outcome.TableNo = 0 then
+            exit(false);
+        // Outcome is not unique. A newer receipt must not hide an older task still waiting for a person.
+        StoredWorkItem.SetRange(Outcome, Outcome);
+        if OriginalTaskId <> 0 then
+            StoredWorkItem.SetRange("Agent Task ID", OriginalTaskId)
+        else
+            StoredWorkItem.SetFilter("Agent Task ID", '<>0');
+        StoredWorkItem.SetLoadFields(SystemId);
+        if StoredWorkItem.FindSet() then
+            repeat
+                if Load(StoredWorkItem.SystemId) then begin
+                    RequestKind := GetOpenRequest();
+                    if RequestKind <> RequestKind::None then
+                        exit(true);
+                end;
+            until StoredWorkItem.Next() = 0;
+        ClearLoaded();
     end;
 
     internal procedure LoadByOutcome(Outcome: RecordId): Boolean

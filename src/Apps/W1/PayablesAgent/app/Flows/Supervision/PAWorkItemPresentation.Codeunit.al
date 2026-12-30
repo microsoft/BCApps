@@ -5,6 +5,7 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
+using Microsoft.Purchases.Document;
 using Microsoft.Utilities;
 using System.Agents;
 using System.Agents.TaskPane;
@@ -169,6 +170,44 @@ codeunit 3330 "PA Work Item Presentation"
         if ExternalId = '' then
             exit('');
         exit(StrSubstNo(OutlookWebLinkTok, ExternalId));
+    end;
+
+    procedure OpenRequest(ErrorInfo: ErrorInfo)
+    var
+        Header: Record "Purchase Header";
+        WorkItem: Codeunit "PA Work Item";
+        OriginalTaskId: BigInteger;
+        TaskIdText: Text;
+        RequestKind: Enum "PA Request Kind";
+    begin
+        if not GuiAllowed() then
+            exit;
+        if not ErrorInfo.CustomDimensions.Get('PATaskId', TaskIdText) then
+            exit;
+        if not Evaluate(OriginalTaskId, TaskIdText, 9) then
+            exit;
+        if not Header.GetBySystemId(ErrorInfo.SystemId) then
+            exit;
+        if Header.RecordId() <> ErrorInfo.RecordId then
+            exit;
+        if OriginalTaskId = 0 then
+            exit;
+        if not WorkItem.LoadWaitingOutcome(Header.RecordId(), OriginalTaskId, RequestKind) then
+            exit;
+        if CanOpenTask(OriginalTaskId) then
+            OpenAgentTask(OriginalTaskId);
+    end;
+
+    local procedure CanOpenTask(TaskId: BigInteger): Boolean
+    var
+        Task: Record "Agent Task";
+        AgentPermissions: Codeunit "Agent System Permissions";
+    begin
+        if not Task.Get(TaskId) then
+            exit(false);
+        if Task."Company Name" <> CompanyName() then
+            exit(false);
+        exit(AgentPermissions.CurrentUserCanUseAgent(Task."Agent User Security ID"));
     end;
 
     internal procedure OpenAgentTask(AgentTaskId: BigInteger)

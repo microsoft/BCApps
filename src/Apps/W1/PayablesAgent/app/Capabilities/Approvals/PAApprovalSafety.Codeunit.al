@@ -174,7 +174,7 @@ codeunit 3303 "PA Approval Safety"
             CheckSender(ApprovalEntry."Sender ID", ApprovalEntry."Approver ID");
     end;
 
-    local procedure IsV2Runtime(): Boolean
+    internal procedure IsV2Runtime(): Boolean
     var
         AgentAccess: Codeunit "PA Agent Access";
         Version: Codeunit "PA V1V2 Flag";
