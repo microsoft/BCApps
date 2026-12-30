@@ -40,6 +40,16 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         EmptyEUCountryCodeErr: Label 'You must specify the EU Country/Region Code for the country that issued the VAT registration number. You can specify that on the Country/Regions page.';
         CannotInsertMultipleSettingsErr: Label 'You cannot insert multiple settings.';
         WrongVATRegNoValidatedErr: Label 'The VAT registration check was run for an unexpected VAT Registration No.';
+        NonSecureCustomServiceEndpointTxt: Label 'http://localhost/checkVatService', Locked = true;
+        ServiceEndpointNotSecureErr: Label '%1 must start with https:// when it points to the EU VAT registration number validation service (VIES).', Comment = '%1 - field caption';
+        NonSecureDefaultServiceEndpointTxt: Label 'http://ec.europa.eu/taxation_customs/vies/services/checkVatService', Locked = true;
+        NonSecureMixedCaseEUVIESServiceEndpointTxt: Label 'HTTP://EC.Europa.EU/taxation_customs/vies/services/checkVatService', Locked = true;
+        NonSecureUpperCaseEUVIESServiceEndpointTxt: Label 'HTTP://EC.EUROPA.EU/taxation_customs/vies/services/checkVatService/', Locked = true;
+        SecureDefaultServiceEndpointTxt: Label 'https://ec.europa.eu/taxation_customs/vies/services/checkVatService', Locked = true;
+        SecureEUVIESServiceEndpointWithTrailingSlashTxt: Label 'https://ec.europa.eu/taxation_customs/vies/services/checkVatService/', Locked = true;
+        UnexpectedRequestUrlErr: Label 'The VAT registration number lookup request was sent to an unexpected URL.';
+        VATRegNoServiceFaultTxt: Label '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultstring>%1</faultstring></s:Fault></s:Body></s:Envelope>', Locked = true;
+        VATRegNoServiceFaultStringTxt: Label 'Rejected request', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -1589,6 +1599,182 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         ValidateHeaderVATRegistrationNoCountry(false, false);
     end;
 
+    [Test]
+    procedure ServiceEndpointRejectsNonSecureEUVIESUrl()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 666913] A VIES "Service Endpoint" that does not start with https:// cannot be entered
+        Initialize();
+
+        // [WHEN] Validate "Service Endpoint" with an http:// VIES URL in mixed case
+        asserterror VATRegNoSrvConfig.Validate("Service Endpoint", NonSecureMixedCaseEUVIESServiceEndpointTxt);
+
+        // [THEN] An error says that the VIES service endpoint must start with https://
+        Assert.ExpectedError(StrSubstNo(ServiceEndpointNotSecureErr, VATRegNoSrvConfig.FieldCaption("Service Endpoint")));
+    end;
+
+    [Test]
+    procedure ServiceEndpointAcceptsNonSecureCustomUrl()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 666913] A custom "Service Endpoint" that does not point to VIES can use http://
+        Initialize();
+
+        // [WHEN] Validate "Service Endpoint" with a custom http:// URL
+        VATRegNoSrvConfig.Validate("Service Endpoint", NonSecureCustomServiceEndpointTxt);
+
+        // [THEN] "Service Endpoint" is the custom http:// URL
+        VATRegNoSrvConfig.TestField("Service Endpoint", NonSecureCustomServiceEndpointTxt);
+    end;
+
+    [Test]
+    procedure ServiceEndpointAcceptsSecureEUVIESUrl()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 666913] A VIES "Service Endpoint" that uses https:// can be entered
+        Initialize();
+
+        // [WHEN] Validate "Service Endpoint" with the https:// VIES URL
+        VATRegNoSrvConfig.Validate("Service Endpoint", SecureDefaultServiceEndpointTxt);
+
+        // [THEN] "Service Endpoint" is the https:// VIES URL
+        VATRegNoSrvConfig.TestField("Service Endpoint", SecureDefaultServiceEndpointTxt);
+    end;
+
+    [Test]
+    [HandlerFunctions('VATRegNoServiceRequestHttpClientHandler')]
+    procedure VATRegNoLookupUsesNonSecureCustomServiceEndpoint()
+    var
+        VATRegistrationLog: Record "VAT Registration Log";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 666913] VAT registration number lookup sends the request to a custom http:// "Service Endpoint"
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service is enabled with a custom http:// "Service Endpoint" and a default template
+        SetVATRegSrvStatus(true, NonSecureCustomServiceEndpointTxt);
+        SetVATRegSrvDefaultTemplate();
+
+        // [GIVEN] VAT registration number to verify
+        CreateVATRegistrationLogToVerify(VATRegistrationLog);
+
+        // [WHEN] Run VAT registration number lookup and the service returns a fault
+        asserterror Codeunit.Run(Codeunit::"VAT Lookup Ext. Data Hndl", VATRegistrationLog);
+
+        // [THEN] The request is sent to the custom http:// "Service Endpoint" and the service fault is shown
+        Assert.ExpectedError(VATRegNoServiceFaultStringTxt);
+        VerifyVATRegNoServiceRequestUrl(NonSecureCustomServiceEndpointTxt);
+    end;
+
+    [Test]
+    [HandlerFunctions('VATRegNoServiceRequestHttpClientHandler')]
+    procedure VATRegNoLookupUsesSecureEUVIESServiceEndpoint()
+    var
+        VATRegistrationLog: Record "VAT Registration Log";
+    begin
+        // [FEATURE] [UT]
+        // [SCENARIO 666913] VAT registration number lookup sends the request to VIES over https:// when "Service Endpoint" is an http:// VIES URL
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service is enabled with the http:// VIES "Service Endpoint" and a default template
+        SetVATRegSrvStatus(true, NonSecureDefaultServiceEndpointTxt);
+        SetVATRegSrvDefaultTemplate();
+
+        // [GIVEN] VAT registration number to verify
+        CreateVATRegistrationLogToVerify(VATRegistrationLog);
+
+        // [WHEN] Run VAT registration number lookup and the service returns a fault
+        asserterror Codeunit.Run(Codeunit::"VAT Lookup Ext. Data Hndl", VATRegistrationLog);
+
+        // [THEN] The request is sent to the https:// VIES URL and the service fault is shown
+        Assert.ExpectedError(VATRegNoServiceFaultStringTxt);
+        VerifyVATRegNoServiceRequestUrl(SecureDefaultServiceEndpointTxt);
+    end;
+
+    [Test]
+    procedure UpgradeServiceEndpointSetsSecureDefaultEUVIESUrl()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [Upgrade]
+        // [SCENARIO 666913] Upgrade replaces the http:// VIES default "Service Endpoint" with the https:// VIES default
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service has the http:// VIES default "Service Endpoint"
+        SetVATRegSrvStatus(true, NonSecureDefaultServiceEndpointTxt);
+
+        // [WHEN] Upgrade the service endpoint
+        VATRegNoSrvConfig.UpgradeServiceEndpointToSecureEUVIESUrl();
+
+        // [THEN] "Service Endpoint" is the https:// VIES default
+        VerifyServiceEndpoint(SecureDefaultServiceEndpointTxt);
+    end;
+
+    [Test]
+    procedure UpgradeServiceEndpointSetsSecureEUVIESUrlKeepingPath()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [Upgrade]
+        // [SCENARIO 666913] Upgrade replaces an http:// VIES "Service Endpoint" in upper case with https:// and keeps its path
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service has an http:// VIES "Service Endpoint" in upper case with a trailing slash
+        SetVATRegSrvStatus(true, NonSecureUpperCaseEUVIESServiceEndpointTxt);
+
+        // [WHEN] Upgrade the service endpoint
+        VATRegNoSrvConfig.UpgradeServiceEndpointToSecureEUVIESUrl();
+
+        // [THEN] "Service Endpoint" is the https:// VIES URL with the trailing slash
+        VerifyServiceEndpoint(SecureEUVIESServiceEndpointWithTrailingSlashTxt);
+    end;
+
+    [Test]
+    procedure UpgradeServiceEndpointKeepsNonSecureCustomEndpoint()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        // [FEATURE] [Upgrade]
+        // [SCENARIO 666913] Upgrade does not change a custom http:// "Service Endpoint"
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service has a custom http:// "Service Endpoint"
+        SetVATRegSrvStatus(true, NonSecureCustomServiceEndpointTxt);
+
+        // [WHEN] Upgrade the service endpoint
+        VATRegNoSrvConfig.UpgradeServiceEndpointToSecureEUVIESUrl();
+
+        // [THEN] "Service Endpoint" is unchanged
+        VerifyServiceEndpoint(NonSecureCustomServiceEndpointTxt);
+    end;
+
+    [Test]
+    procedure UpgradeServiceEndpointKeepsEUVIESUrlThatDoesNotFitAfterConversion()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+        ServiceEndpoint: Text[250];
+    begin
+        // [FEATURE] [Upgrade]
+        // [SCENARIO 666913] Upgrade does not truncate an http:// VIES "Service Endpoint" that is too long for the field after the conversion to https://
+        Initialize();
+
+        // [GIVEN] VAT Reg. No. validation service has an http:// VIES "Service Endpoint" with the maximum field length
+        ServiceEndpoint := PadStr(NonSecureDefaultServiceEndpointTxt + '/', MaxStrLen(ServiceEndpoint), 'x');
+        SetVATRegSrvStatus(true, ServiceEndpoint);
+
+        // [WHEN] Upgrade the service endpoint
+        VATRegNoSrvConfig.UpgradeServiceEndpointToSecureEUVIESUrl();
+
+        // [THEN] "Service Endpoint" is unchanged
+        VerifyServiceEndpoint(ServiceEndpoint);
+    end;
+
     local procedure ValidateHeaderVATRegistrationNoCountry(UseDocumentCountry: Boolean; UseCustomerCountry: Boolean)
     var
         Customer: Record Customer;
@@ -1830,6 +2016,13 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         Vendor.Get(ContactBusinessRelation."No.");
     end;
 
+    local procedure CreateVATRegistrationLogToVerify(var VATRegistrationLog: Record "VAT Registration Log")
+    begin
+        VATRegistrationLog.Init();
+        VATRegistrationLog."Country/Region Code" := CreateCountryCodeWithEUCode();
+        VATRegistrationLog."VAT Registration No." := LibraryERM.GenerateVATRegistrationNo(VATRegistrationLog."Country/Region Code");
+    end;
+
     local procedure ModifyCustomerVATRegNo(var Customer: Record Customer)
     begin
         Customer.Validate("VAT Registration No.", Format(LibraryRandom.RandIntInRange(10000000, 99999999)));
@@ -1915,6 +2108,20 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         Assert.AreEqual(ExpectedCount, VATRegistrationLog.Count, WrongLogEntryCountErr);
     end;
 
+    local procedure VerifyServiceEndpoint(ExpectedServiceEndpoint: Text)
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+    begin
+        VATRegNoSrvConfig.FindFirst();
+        VATRegNoSrvConfig.TestField("Service Endpoint", ExpectedServiceEndpoint);
+    end;
+
+    local procedure VerifyVATRegNoServiceRequestUrl(ExpectedUrl: Text)
+    begin
+        Assert.AreEqual(ExpectedUrl, LibraryVariableStorage.DequeueText(), UnexpectedRequestUrlErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     [ModalPageHandler]
     [Scope('OnPrem')]
     procedure VATRegistrationLogHandler(var VATRegistrationLog: TestPage "VAT Registration Log")
@@ -1959,6 +2166,19 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         VATRegNoSrvConfig.Modify(true);
     end;
 
+    local procedure SetVATRegSrvDefaultTemplate()
+    var
+        VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+        VATRegNoSrvTemplate: Record "VAT Reg. No. Srv. Template";
+    begin
+        VATRegNoSrvTemplate.Init();
+        VATRegNoSrvTemplate.Code := LibraryUtility.GenerateGUID();
+        VATRegNoSrvTemplate.Insert();
+        VATRegNoSrvConfig.FindFirst();
+        VATRegNoSrvConfig."Default Template Code" := VATRegNoSrvTemplate.Code;
+        VATRegNoSrvConfig.Modify();
+    end;
+
     local procedure SetGLSetupBillToSellToVATCalc(NewBillToSellToVATCalc: Enum "G/L Setup VAT Calculation")
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -1980,6 +2200,15 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
     procedure CustomerConsentConfirmationPageChooseYesModalPageHandler(var CustConsentConfPage: TestPage "Cust. Consent Confirmation")
     begin
         CustConsentConfPage.Accept.Invoke();
+    end;
+
+    [HttpClientHandler]
+    procedure VATRegNoServiceRequestHttpClientHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        LibraryVariableStorage.Enqueue(Request.Path);
+        Response.HttpStatusCode := 500;
+        Response.Content.WriteFrom(StrSubstNo(VATRegNoServiceFaultTxt, VATRegNoServiceFaultStringTxt));
+        exit(false);
     end;
 
     [Scope('OnPrem')]

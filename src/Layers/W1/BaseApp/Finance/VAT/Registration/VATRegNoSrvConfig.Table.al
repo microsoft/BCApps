@@ -42,7 +42,7 @@ table 248 "VAT Reg. No. Srv Config"
 
             trigger OnValidate()
             begin
-                CheckServiceEndpointIsSecure();
+                CheckEUVIESServiceEndpointIsSecure();
             end;
         }
         /// <summary>
@@ -107,7 +107,7 @@ table 248 "VAT Reg. No. Srv Config"
 
         VATRegNoSrvConfig.TestField("Service Endpoint");
 
-        exit(GetSecureServiceEndpoint(VATRegNoSrvConfig."Service Endpoint"));
+        exit(ConvertEUVIESServiceEndpointToHttps(VATRegNoSrvConfig."Service Endpoint"));
     end;
 
     /// <summary>
@@ -126,23 +126,31 @@ table 248 "VAT Reg. No. Srv Config"
         exit(DelChr(LowerCase(Uri.GetHost()), '>', '.') = EUVIESServiceHostTxt);
     end;
 
+    /// <summary>
+    /// Replaces the http:// scheme with https:// in service endpoints that point to the EU VAT registration number validation service (VIES).
+    /// Custom service endpoints are not changed.
+    /// </summary>
     internal procedure UpgradeServiceEndpointToSecureEUVIESUrl()
     var
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
+        SecureServiceEndpoint: Text;
     begin
         if not VATRegNoSrvConfig.FindSet(true) then
             exit;
 
         repeat
             if IsNonSecureEUVIESServiceEndpoint(VATRegNoSrvConfig."Service Endpoint") then begin
-                VATRegNoSrvConfig."Service Endpoint" :=
-                  CopyStr(GetSecureServiceEndpoint(VATRegNoSrvConfig."Service Endpoint"), 1, MaxStrLen(VATRegNoSrvConfig."Service Endpoint"));
-                VATRegNoSrvConfig.Modify();
+                SecureServiceEndpoint := ConvertEUVIESServiceEndpointToHttps(VATRegNoSrvConfig."Service Endpoint");
+                // An endpoint that does not fit the field after the conversion is kept; GetVATRegNoURL converts it when the request is sent.
+                if StrLen(SecureServiceEndpoint) <= MaxStrLen(VATRegNoSrvConfig."Service Endpoint") then begin
+                    VATRegNoSrvConfig."Service Endpoint" := CopyStr(SecureServiceEndpoint, 1, MaxStrLen(VATRegNoSrvConfig."Service Endpoint"));
+                    VATRegNoSrvConfig.Modify();
+                end;
             end;
         until VATRegNoSrvConfig.Next() = 0;
     end;
 
-    local procedure CheckServiceEndpointIsSecure()
+    local procedure CheckEUVIESServiceEndpointIsSecure()
     begin
         if IsNonSecureEUVIESServiceEndpoint("Service Endpoint") then
             Error(ServiceEndpointNotSecureErr, FieldCaption("Service Endpoint"));
@@ -159,7 +167,7 @@ table 248 "VAT Reg. No. Srv Config"
         exit(Uri.GetScheme() <> SecureUriSchemeTxt);
     end;
 
-    local procedure GetSecureServiceEndpoint(ServiceEndpoint: Text): Text
+    local procedure ConvertEUVIESServiceEndpointToHttps(ServiceEndpoint: Text): Text
     var
         Uri: Codeunit Uri;
         UriBuilder: Codeunit "Uri Builder";
