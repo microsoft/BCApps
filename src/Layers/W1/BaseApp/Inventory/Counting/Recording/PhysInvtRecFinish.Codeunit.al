@@ -185,6 +185,7 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
 
         OtherPhysInvtRecordLine.SetLoadFields("Expiration Date");
         OtherPhysInvtRecordLine.SetRange("Order No.", PhysInvtRecordLine."Order No.");
+        OtherPhysInvtRecordLine.SetFilter(SystemId, '<>%1', PhysInvtRecordLine.SystemId);
         OtherPhysInvtRecordLine.SetRange("Item No.", PhysInvtRecordLine."Item No.");
         OtherPhysInvtRecordLine.SetRange("Variant Code", PhysInvtRecordLine."Variant Code");
         if PhysInvtRecordLine."Lot No." <> '' then
@@ -195,13 +196,8 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
             else
                 OtherPhysInvtRecordLine.SetRange("Package No.", PhysInvtRecordLine."Package No.");
         OtherPhysInvtRecordLine.SetFilter("Expiration Date", '<>%1', PhysInvtRecordLine."Expiration Date");
-        if OtherPhysInvtRecordLine.FindSet() then
-            repeat
-                if (OtherPhysInvtRecordLine."Recording No." <> PhysInvtRecordLine."Recording No.") or
-                   (OtherPhysInvtRecordLine."Line No." <> PhysInvtRecordLine."Line No.")
-                then
-                    PhysInvtRecordLine.TestField("Expiration Date", OtherPhysInvtRecordLine."Expiration Date");
-            until OtherPhysInvtRecordLine.Next() = 0;
+        if OtherPhysInvtRecordLine.FindFirst() then
+            PhysInvtRecordLine.TestField("Expiration Date", OtherPhysInvtRecordLine."Expiration Date");
     end;
 
     procedure SetHideProgressWindow(NewHideProgressWindow: Boolean)

@@ -1021,6 +1021,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure NewLotWithExpirationDateRecordedAndPosted()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1050,8 +1052,9 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         CreatePhysInvtRecordLineWithLot(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LotNo, LibraryRandom.RandInt(10));
 
         // [THEN] Expiration Date is editable and shown as mandatory for the new lot.
-        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
-        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must be mandatory for a new lot.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsTrue(ExpirationDateEditable, 'Expiration Date must be editable for a new lot.');
+        Assert.IsTrue(ExpirationDateMandatory, 'Expiration Date must be mandatory for a new lot.');
 
         PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate);
         PhysInvtRecordLine.Modify(true);
@@ -1085,6 +1088,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExistingLotExpirationDateIsTakenOverAndCannotBeChanged()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1113,8 +1118,9 @@ codeunit 137460 "Phys. Invt. Item Tracking"
 
         // [THEN] Expiration Date is "D" and is neither editable nor mandatory.
         PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date of an existing lot must not be editable.');
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date of an existing lot must not be mandatory.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsFalse(ExpirationDateEditable, 'Expiration Date of an existing lot must not be editable.');
+        Assert.IsFalse(ExpirationDateMandatory, 'Expiration Date of an existing lot must not be mandatory.');
 
         // [THEN] A different expiration date cannot be entered.
         asserterror PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate + 1);
@@ -1207,6 +1213,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExpirationDateNotAllowedForItemWithoutExpirationDates()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1228,8 +1236,9 @@ codeunit 137460 "Phys. Invt. Item Tracking"
           PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LibraryUtility.GenerateGUID(), '', LibraryRandom.RandInt(10), 0D);
 
         // [THEN] Expiration Date is not editable and not mandatory, and a date cannot be entered.
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must not be editable.');
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must not be mandatory.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsFalse(ExpirationDateEditable, 'Expiration Date must not be editable.');
+        Assert.IsFalse(ExpirationDateMandatory, 'Expiration Date must not be mandatory.');
         asserterror PhysInvtRecordLine.Validate("Expiration Date", WorkDate());
         Assert.ExpectedError(ExpirationDatesNotUsedErr);
     end;
@@ -1237,6 +1246,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExpirationDateRequiresTrackingNo()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1254,7 +1265,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
 
         // [GIVEN] Recording line without tracking.
         CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', '', '', LibraryRandom.RandInt(10), 0D);
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must not be editable without tracking.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsFalse(ExpirationDateEditable, 'Expiration Date must not be editable without tracking.');
 
         // [WHEN] Enter an expiration date.
         asserterror PhysInvtRecordLine.Validate("Expiration Date", WorkDate());
@@ -1266,6 +1278,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ChangingFromExistingToNewLotClearsExpirationDate()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1296,7 +1310,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
 
         // [THEN] Expiration Date is cleared and editable.
         PhysInvtRecordLine.TestField("Expiration Date", 0D);
-        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsTrue(ExpirationDateEditable, 'Expiration Date must be editable for a new lot.');
     end;
 
     [Test]
@@ -1711,6 +1726,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure BlankRequiredExpirationDateIsAllowedWhenFinishingButBlocksPosting()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1732,7 +1749,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', LibraryRandom.RandInt(10), 0D);
 
         // [THEN] Expiration Date is shown as mandatory.
-        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must be mandatory for a new lot.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsTrue(ExpirationDateMandatory, 'Expiration Date must be mandatory for a new lot.');
 
         // [WHEN] Finish the recording and the order.
         FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
@@ -1751,6 +1769,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure NewLotWithExpirationCalculationPostsWithDateFromOrderPostingDate()
     var
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
         ItemTrackingCode: Record "Item Tracking Code";
         Item: Record Item;
         Location: Record Location;
@@ -1781,8 +1801,9 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', LibraryRandom.RandInt(10), 0D);
 
         // [THEN] Expiration Date is editable, but not mandatory.
-        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
-        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must not be mandatory.');
+        PhysInvtRecordLine.GetExpirationDateState(ExpirationDateEditable, ExpirationDateMandatory);
+        Assert.IsTrue(ExpirationDateEditable, 'Expiration Date must be editable for a new lot.');
+        Assert.IsFalse(ExpirationDateMandatory, 'Expiration Date must not be mandatory.');
 
         // [WHEN] Finish the recording and the order and post it.
         PostingDate := PhysInvtOrderHeader."Posting Date";

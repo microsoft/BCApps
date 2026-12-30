@@ -723,27 +723,23 @@ table 5878 "Phys. Invt. Record Line"
         exit(ItemTrackingManagement.ExistingExpirationDate("Item No.", "Variant Code", TempItemTrackingSetup, false, EntriesExist));
     end;
 
-    procedure IsExpirationDateEditable(): Boolean
-    var
-        EntriesExist: Boolean;
-    begin
-        if not TrackingExists() then
-            exit(false);
-        if not ItemUsesExpirationDates() then
-            exit(false);
-        GetExistingExpirationDate(EntriesExist);
-        exit(not EntriesExist);
-    end;
-
-    procedure IsExpirationDateMandatory(): Boolean
+    procedure GetExpirationDateState(var ExpirationDateEditable: Boolean; var ExpirationDateMandatory: Boolean)
     var
         ItemTrackingCode: Record "Item Tracking Code";
+        EntriesExist: Boolean;
     begin
+        ExpirationDateEditable := false;
+        ExpirationDateMandatory := false;
+        if not TrackingExists() then
+            exit;
         if not GetItemTrackingCode(ItemTrackingCode) then
-            exit(false);
-        if not (ItemTrackingCode."Use Expiration Dates" and ItemTrackingCode."Man. Expir. Date Entry Reqd.") then
-            exit(false);
-        exit(IsExpirationDateEditable());
+            exit;
+        if not ItemTrackingCode."Use Expiration Dates" then
+            exit;
+
+        GetExistingExpirationDate(EntriesExist);
+        ExpirationDateEditable := not EntriesExist;
+        ExpirationDateMandatory := ExpirationDateEditable and ItemTrackingCode."Man. Expir. Date Entry Reqd.";
     end;
 
     local procedure GetItemTrackingCode(var ItemTrackingCode: Record "Item Tracking Code"): Boolean
