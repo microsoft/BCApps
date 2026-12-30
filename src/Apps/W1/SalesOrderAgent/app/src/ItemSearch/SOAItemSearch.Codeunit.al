@@ -46,18 +46,18 @@ codeunit 4591 "SOA Item Search"
     var
         DummySearchType: Text;
     begin
-        GetItemFilters(ItemFilter, SearchPrimaryKeyWords, DummySearchType);
+        GetItemFilters(ItemFilter, SearchPrimaryKeyWords, DummySearchType, false);
     end;
 
     [TryFunction]
-    local procedure GetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text)
+    local procedure GetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text; ForSalesQuote: Boolean)
     begin
         Clear(ItemFilter);
         if ItemSearchFailed then
             Error(ItemSearchUnavailableErr);
 
         ClearLastError();
-        if TryGetItemFilters(ItemFilter, SearchPrimaryKeyWords, SearchType) then
+        if TryGetItemFilters(ItemFilter, SearchPrimaryKeyWords, SearchType, ForSalesQuote) then
             exit;
 
         HandleItemSearchFailure(ItemFilter, 'SOAItemSearchFailed');
@@ -78,11 +78,12 @@ codeunit 4591 "SOA Item Search"
     end;
 
     [TryFunction]
-    local procedure TryGetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text)
+    local procedure TryGetItemFilters(var ItemFilter: Text; SearchPrimaryKeyWords: List of [Text]; var SearchType: Text; ForSalesQuote: Boolean)
     var
         Item: Record Item;
         GlobalItemSearch: Codeunit "Global Item Search";
         BroaderItemSearch: Codeunit "SOA Broader Item Search";
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
         CandidateArray: JsonArray;
         DummySearchOptionalKeyWords: List of [Text];
         ItemNoFilter: Text;
@@ -97,6 +98,8 @@ codeunit 4591 "SOA Item Search"
                 Item.SetRange("No.", ItemNoFilter);
                 Item.SetRange(Blocked, false);
                 Item.SetRange("Sales Blocked", false);
+                if ForSalesQuote then
+                    SalesAvailabilityMgt.SetSalesQuoteItemFilters(Item);
 
                 // Search only using key fields
                 if Item.FindFirst() then begin
@@ -109,8 +112,7 @@ codeunit 4591 "SOA Item Search"
 
         GlobalItemSearch.CheckIsItemSearchReady(true);
         GlobalItemSearch.InitializeSearchOptionsObject(false, true);
-        GlobalItemSearch.AddSearchFilter(Item.FieldNo(Blocked), Text.StrSubstNo('<> %1', true));
-        GlobalItemSearch.AddSearchFilter(Item.FieldNo("Sales Blocked"), Text.StrSubstNo('<> %1', true));
+        GlobalItemSearch.AddItemSearchFilters(ForSalesQuote);
         GlobalItemSearch.AddSearchRankingContext('', '', 0);
         GlobalItemSearch.SetupSOACapabilityInformation();
         GlobalItemSearch.SetupSearchQuery(SearchPrimaryKeyWords.Get(1), SearchPrimaryKeyWords, DummySearchOptionalKeyWords, true, 50);
@@ -225,6 +227,7 @@ codeunit 4591 "SOA Item Search"
     var
         SOASetup: Record "SOA Setup";
         Item: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
         BroaderItemSearch: Codeunit "SOA Broader Item Search";
         TaskMessageReader: Codeunit "SOA Task Message Reader";
         CandidateArray: JsonArray;
@@ -270,12 +273,12 @@ codeunit 4591 "SOA Item Search"
 
         if SearchKeyWordsTrimmed.Count() = 0 then
             exit;
-        if not GetItemFilters(ItemFilter, SearchKeyWordsTrimmed, SearchType) then //Search for the items using the entity search
+        if not GetItemFilters(ItemFilter, SearchKeyWordsTrimmed, SearchType, CheckAvailability) then //Search for the items using the entity search
             Error(ItemSearchUnavailableErr);
 
         if (ItemFilter = '') and (SplitSearchKeywords <> '') then begin
             ClearLastError();
-            if not BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray) then
+            if not BroaderItemSearch.BroaderItemSearch(ItemFilter, SplitSearchKeywords.TrimEnd(','), CandidateArray, CheckAvailability) then
                 HandleItemSearchFailure(ItemFilter, 'SOABroaderItemSearchFailed');
             MatchingItem := false;
             SearchType := 'broader_item_search';
@@ -350,6 +353,8 @@ codeunit 4591 "SOA Item Search"
 
             Rec.Reset();
             Rec.SetFilter(SystemId, ItemFilter);
+            if CheckAvailability then
+                SalesAvailabilityMgt.SetSalesQuoteItemFilters(Rec);
 
             Item.CopyFilter("Drop Shipment Filter", Rec."Drop Shipment Filter");
             Item.CopyFilter("Date Filter", Rec."Date Filter");
@@ -361,7 +366,7 @@ codeunit 4591 "SOA Item Search"
 
         // Prepare Custom Dimensions for Telemetry
         TelemetryCustomDimension.Add('SearchType', SearchType);
-        TelemetryCustomDimension.Add('ResultCount', Format(ItemFilter.Split('|').Count()));
+        TelemetryCustomDimension.Add('ResultCount', Format(CountFilterItems(ItemFilter)));
         if SearchType = 'broader_item_search' then
             TelemetryCustomDimension.Add('BroaderSearchCandidateCount', Format(CountBeforeAvailabilityCheck))
         else
