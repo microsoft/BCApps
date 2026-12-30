@@ -119,7 +119,7 @@ codeunit 5826 "Matched Order Line Mgmt."
                 PurchaseHeaderOrder.Get(TempPurchaseHeader."Document Type", TempPurchaseHeader."No.");
                 if PurchaseHeaderOrder."Posting Date" <> PurchaseHeaderInvoice."Posting Date" then begin
                     PurchaseHeaderOrder.SetHideValidationDialog(true);
-                    PurchaseHeaderOrder.SetCalledFromWhseDoc(true); // updates the currency factor without validating lines, which fails on a released order
+                    PurchaseHeaderOrder.SetCalledFromWhseDoc(true); // same as in warehouse receipt posting: skips revalidating the lines on currency factor change, which fails on a released order
                     PurchaseHeaderOrder.Validate("Posting Date", PurchaseHeaderInvoice."Posting Date");
                     PurchaseHeaderOrder.Modify();
                 end;
