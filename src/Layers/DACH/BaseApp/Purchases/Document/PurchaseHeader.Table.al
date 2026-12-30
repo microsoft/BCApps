@@ -231,6 +231,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                VendorBankAccount: Codeunit "Vendor Bank Account";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -294,6 +295,11 @@ table 38 "Purchase Header"
                 Validate("Payment Method Code");
                 Validate("Currency Code");
                 Validate("Creditor No.", Vend."Creditor No.");
+                if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
+#if not CLEAN30
+                    if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                        "Vendor Bank Account Code" := VendorBankAccount.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then
@@ -2311,6 +2317,18 @@ table 38 "Purchase Header"
             Caption = 'Ship-to Phone No.';
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
+        }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+
+            trigger OnValidate()
+            begin
+                if CurrFieldNo in [0, FieldNo("Vendor Bank Account Code")] then
+                    TestField(Status, Status::Open);
+            end;
         }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {

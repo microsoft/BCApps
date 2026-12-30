@@ -451,6 +451,20 @@ page 52 "Purchase Credit Memo"
                     Importance = Additional;
                     Visible = IsPaymentMethodCodeVisible;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
+                field("Reason Code"; Rec."Reason Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Importance = Additional;
+                    Visible = false;
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -1664,6 +1678,9 @@ page 52 "Purchase Credit Memo"
         OfficeMgt: Codeunit "Office Management";
         EnvironmentInfo: Codeunit "Environment Information";
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         DocAmountEnable := PurchSetup.ShouldDocumentTotalAmountsBeChecked(Rec);
         DocAmountsEditable := PurchSetup.CanDocumentTotalAmountsBeEdited(Rec);
@@ -1684,6 +1701,9 @@ page 52 "Purchase Credit Memo"
 
         CheckShowBackgrValidationNotification();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -1737,6 +1757,9 @@ page 52 "Purchase Credit Memo"
         IsPurchaseLinesEditable: Boolean;
         VATDateEnabled: Boolean;
         DocAmountEnable, DocAmountsEditable : Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     protected var
         ShipToOptions: Option "Default (Vendor Address)","Alternate Vendor Address","Custom Address";

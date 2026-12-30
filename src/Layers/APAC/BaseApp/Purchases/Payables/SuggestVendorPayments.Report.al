@@ -13,6 +13,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using System.Environment;
 using System.Utilities;
@@ -20,6 +21,7 @@ using System.Utilities;
 report 393 "Suggest Vendor Payments"
 {
     Caption = 'Suggest Vendor Payments';
+    Permissions = TableData "Purch. Inv. Header" = r;
     ProcessingOnly = true;
 
     dataset
@@ -107,11 +109,6 @@ report 393 "Suggest Vendor Payments"
                 OnPostDataItemOnBeforeMakeGenJnlLines(GenJnlLine, GenJnlBatch, TempVendorLedgerEntry);
                 Window2.Open(Text008);
 
-                TempPayableVendorLedgerEntry.Reset();
-                TempPayableVendorLedgerEntry.SetFilter(Priority, '>=%1', 1);
-                MakeGenJnlLines();
-                TempPayableVendorLedgerEntry.Reset();
-                TempPayableVendorLedgerEntry.SetRange(Priority, 0);
                 MakeGenJnlLines();
                 TempPayableVendorLedgerEntry.Reset();
                 TempPayableVendorLedgerEntry.DeleteAll();
@@ -133,6 +130,11 @@ report 393 "Suggest Vendor Payments"
                     Error(Text001);
 
                 BankPmtType := GenJnlLine2."Bank Payment Type";
+                UsePaymentBankAccount := VendorBankAccount.UsePaymentBankAccount(BankPmtType);
+                if SummarizeByBankAccount() and (AmountAvailable < 0) then
+                    Error(NegativeAvailableAmountErr);
+                Clear(SelectedRemainingAmounts);
+                Clear(SelectedPaymentDiscounts);
                 BalAccType := GenJnlLine2."Bal. Account Type";
                 BalAccNo := GenJnlLine2."Bal. Account No.";
                 GenJnlLineInserted := false;
@@ -144,6 +146,9 @@ report 393 "Suggest Vendor Payments"
                    (NextDocNo = '')
                 then
                     Error(Text002);
+
+                if UsePaymentBankAccount then
+                    ValidateStartingDocumentNo();
 
                 if ((BankPmtType = GenJnlLine2."Bank Payment Type"::"Manual Check") and
                     not SummarizePerVend and
@@ -327,9 +332,7 @@ report 393 "Suggest Vendor Payments"
 
                             trigger OnValidate()
                             begin
-                                if NextDocNo <> '' then
-                                    if IncStr(NextDocNo) = '' then
-                                        Error(StartingDocumentNoErr);
+                                ValidateStartingDocumentNo();
                             end;
                         }
                         field(NewDocNoPerLine; DocNoPerLine)
@@ -547,9 +550,13 @@ report 393 "Suggest Vendor Payments"
         TempErrorMessage: Record "Error Message" temporary;
         DimMgt: Codeunit DimensionManagement;
         DimBufMgt: Codeunit "Dimension Buffer Management";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         Window: Dialog;
         Window2: Dialog;
         OriginalAmtAvailable: Decimal;
+        UsePaymentBankAccount: Boolean;
+        SelectedRemainingAmounts: Dictionary of [BigInteger, Decimal];
+        SelectedPaymentDiscounts: Dictionary of [BigInteger, Decimal];
         SummarizePerDim: Boolean;
         LastLineNo: Integer;
         NextEntryNo: BigInteger;
@@ -600,6 +607,7 @@ report 393 "Suggest Vendor Payments"
         PmtDiscUnavailableErr: Label 'You cannot use Summarize per Vendor together with Calculate Posting Date from Applies-to-Doc. Due Date, because the resulting posting date might not match the due date.';
         MessageToRecipientMsg: Label 'Payment of %1 %2 ', Comment = '%1 document type, %2 Document No.';
         StartingDocumentNoErr: Label 'The value in the Starting Document No. field must have a number so that we can assign the next number in the series.';
+        NegativeAvailableAmountErr: Label 'Available Amount (LCY) cannot be negative.';
         ReviewNotSuggestedLinesQst: Label 'There are payments in other journal batches that are not suggested here. This helps avoid duplicate payments. To add them to this batch, remove the payment from the other batch, and then suggest payments again.\\Do you want to review the payments from the other journal batches now?';
 #pragma warning disable AA0470
         NotSuggestedPaymentInfoTxt: Label 'There are payments in %1 %2, %3 %4, %5 %6', Comment = 'There are payments in Journal Template Name PAYMENT, Journal Batch Name GENERAL, Applies-to Doc. No. 101321';
@@ -608,6 +616,13 @@ report 393 "Suggest Vendor Payments"
     procedure SetGenJnlLine(NewGenJnlLine: Record "Gen. Journal Line")
     begin
         GenJnlLine := NewGenJnlLine;
+    end;
+
+    local procedure ValidateStartingDocumentNo()
+    begin
+        if NextDocNo <> '' then
+            if IncStr(NextDocNo) = '' then
+                Error(StartingDocumentNoErr);
     end;
 
     local procedure ValidatePostingDate()
@@ -660,9 +675,10 @@ report 393 "Suggest Vendor Payments"
         if SkipExportedPayments then
             VendLedgEntry.SetRange("Exported to Payment File", false);
         VendLedgEntry.SetRange("On Hold", '');
-        VendLedgEntry.SetFilter("Currency Code", Vendor.GetFilter("Currency Filter"));
-        VendLedgEntry.SetFilter("Global Dimension 1 Code", Vendor.GetFilter("Global Dimension 1 Filter"));
-        VendLedgEntry.SetFilter("Global Dimension 2 Code", Vendor.GetFilter("Global Dimension 2 Filter"));
+        // Keep unapplied payments as offsets, but never generate a payment for a refund.
+        if SummarizeByBankAccount() and not Positive then
+            VendLedgEntry.SetFilter("Document Type", '<>%1&<>%2', VendLedgEntry."Document Type"::Payment, VendLedgEntry."Document Type"::Refund);
+        SetVendorFilters(VendLedgEntry, Vendor);
         OnGetVendLedgEntriesOnAfterVendLedgEntrySetFilters(VendLedgEntry, Vendor, PostingDate, LastDueDateToPayReq, Positive, Future);
 
         if VendLedgEntry.FindSet() then
@@ -671,11 +687,11 @@ report 393 "Suggest Vendor Payments"
                 OnGetVendLedgEntriesOnBeforeLoop(VendLedgEntry, PostingDate, LastDueDateToPayReq, Future, IsHandled);
                 if not IsHandled then begin
                     SaveAmount();
-                    if VendLedgEntry."Accepted Pmt. Disc. Tolerance" or (VendLedgEntry."Accepted Payment Tolerance" <> 0) then begin
-                        VendLedgEntry."Accepted Pmt. Disc. Tolerance" := false;
-                        VendLedgEntry."Accepted Payment Tolerance" := 0;
-                        CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendLedgEntry);
-                    end;
+                    if not SummarizeByBankAccount() then
+                        if VendLedgEntry."Accepted Pmt. Disc. Tolerance" or (VendLedgEntry."Accepted Payment Tolerance" <> 0) then begin
+                            ClearAcceptedTolerances(VendLedgEntry);
+                            CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendLedgEntry);
+                        end;
                 end;
             until VendLedgEntry.Next() = 0;
         OnAfterGetVendLedgEntries(VendLedgEntry, Vendor, PostingDate, LastDueDateToPayReq, UsePriority, UseDueDateAsPostingDate, DueDateOffset, Positive, Future, TempPayableVendorLedgerEntry, NextEntryNo, SkipExportedPayments);
@@ -684,13 +700,39 @@ report 393 "Suggest Vendor Payments"
     local procedure IncludeVendor(Vendor: Record Vendor; VendorBalance: Decimal) Result: Boolean
     begin
         Result := VendorBalance > 0;
+        if not Result and SummarizeByBankAccount() then
+            Result := HasOpenPayableEntry(Vendor);
 
         OnAfterIncludeVendor(Vendor, VendorBalance, Result);
     end;
 
+    local procedure SummarizeByBankAccount(): Boolean
+    begin
+        exit(SummarizePerVend and UsePaymentBankAccount);
+    end;
+
+    local procedure HasOpenPayableEntry(Vendor: Record Vendor): Boolean
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // Only the final groups can net credits by account, currency, remit-to and selected dimensions.
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        VendorLedgerEntry.SetRange(Open, true);
+        VendorLedgerEntry.SetRange(Positive, false);
+        SetVendorFilters(VendorLedgerEntry, Vendor);
+        exit(not VendorLedgerEntry.IsEmpty());
+    end;
+
+    local procedure SetVendorFilters(var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor)
+    begin
+        VendorLedgerEntry.SetFilter("Currency Code", Vendor.GetFilter("Currency Filter"));
+        VendorLedgerEntry.SetFilter("Global Dimension 1 Code", Vendor.GetFilter("Global Dimension 1 Filter"));
+        VendorLedgerEntry.SetFilter("Global Dimension 2 Code", Vendor.GetFilter("Global Dimension 2 Filter"));
+    end;
+
     local procedure SaveAmount()
     var
-        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
+        PaymentDiscount: Decimal;
     begin
         GenJnlLine.Init();
         SetPostingDate(GenJnlLine, GetVendorLedgerEntryDueDate(VendLedgEntry."Entry No."), PostingDate);
@@ -711,10 +753,13 @@ report 393 "Suggest Vendor Payments"
         GenJnlLine.Validate("Currency Code", VendLedgEntry."Currency Code");
         GenJnlLine.Validate("Payment Terms Code");
         VendLedgEntry.CalcFields("Remaining Amount");
-        if PaymentToleranceMgt.CheckCalcPmtDiscGenJnlVend(GenJnlLine, VendLedgEntry, 0, false) then
-            GenJnlLine.Amount := -(VendLedgEntry."Remaining Amount" - VendLedgEntry.GetRemainingPmtDiscPossible(GenJnlLine."Posting Date"))
-        else
-            GenJnlLine.Amount := -VendLedgEntry."Remaining Amount";
+        PaymentDiscount := GetPaymentDiscount(VendLedgEntry, GenJnlLine."Posting Date");
+        if SummarizeByBankAccount() then begin
+            SelectedRemainingAmounts.Set(VendLedgEntry."Entry No.", VendLedgEntry."Remaining Amount");
+            if PaymentDiscount <> 0 then
+                SelectedPaymentDiscounts.Set(VendLedgEntry."Entry No.", PaymentDiscount);
+        end;
+        GenJnlLine.Amount := PaymentDiscount - VendLedgEntry."Remaining Amount";
         GenJnlLine.Validate(Amount);
 
         if UsePriority then
@@ -734,6 +779,18 @@ report 393 "Suggest Vendor Payments"
         OnAfterSaveAmount(GenJnlLine, TempPayableVendorLedgerEntry, VendLedgEntry);
     end;
 
+    local procedure GetPaymentDiscount(VendorLedgerEntry: Record "Vendor Ledger Entry"; PaymentPostingDate: Date): Decimal
+    var
+        PaymentLine: Record "Gen. Journal Line";
+        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
+    begin
+        PaymentLine."Document Type" := PaymentLine."Document Type"::Payment;
+        PaymentLine."Posting Date" := PaymentPostingDate;
+        if PaymentToleranceMgt.CheckCalcPmtDiscGenJnlVend(PaymentLine, VendorLedgerEntry, 0, false) then
+            exit(VendorLedgerEntry.GetRemainingPmtDiscPossible(PaymentPostingDate));
+        exit(0);
+    end;
+
     local procedure CheckAmounts(Future: Boolean)
     var
         CurrencyBalance: Decimal;
@@ -744,6 +801,12 @@ report 393 "Suggest Vendor Payments"
         OnBeforeCheckAmounts(TempPayableVendorLedgerEntry, OriginalAmtAvailable, AmountAvailable, StopPayments, Future, Vendor, IsHandled);
         if IsHandled then
             exit;
+
+        // Account summaries reserve the rounded payment amount only after all eligibility checks.
+        if SummarizeByBankAccount() then begin
+            TempPayableVendorLedgerEntry.Reset();
+            exit;
+        end;
 
         TempPayableVendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
         TempPayableVendorLedgerEntry.SetRange(Future, Future);
@@ -773,22 +836,83 @@ report 393 "Suggest Vendor Payments"
         TempPayableVendorLedgerEntry.Reset();
     end;
 
+    local procedure GetPaymentAmountLCY(Amount: Decimal): Decimal
+    var
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        CurrencyCode: Code[10];
+        CurrencyFactor: Decimal;
+    begin
+        if Amount <= 0 then
+            exit(0);
+        CurrencyCode := TempVendorPaymentBuffer."Currency Code";
+        if CurrencyCode = '' then
+            exit(Amount);
+
+        CurrencyFactor := CurrencyExchangeRate.ExchangeRate(PostingDate, CurrencyCode);
+        exit(Round(CurrencyExchangeRate.ExchangeAmtFCYToLCY(PostingDate, CurrencyCode, Amount, CurrencyFactor)));
+    end;
+
     local procedure MakeGenJnlLines()
+    var
+        TempPriorityDiscounts: Record "Payable Vendor Ledger Entry" temporary;
+        TempOtherDiscounts: Record "Payable Vendor Ledger Entry" temporary;
+        EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]];
+        DueFirst: Boolean;
+    begin
+        DueFirst := SummarizeByBankAccount() and UsePaymentDisc and (OriginalAmtAvailable > 0);
+        TempVendorPaymentBuffer.Reset();
+        TempVendorPaymentBuffer.DeleteAll();
+
+        TempPayableVendorLedgerEntry.Reset();
+        TempPayableVendorLedgerEntry.SetFilter(Priority, '>=%1', 1);
+        CollectPayments(EntriesByPayment, DueFirst, TempPriorityDiscounts);
+        if not DueFirst then begin
+            InsertPaymentLines(EntriesByPayment);
+            TempVendorPaymentBuffer.Reset();
+            TempVendorPaymentBuffer.DeleteAll();
+            Clear(EntriesByPayment);
+        end;
+
+        TempPayableVendorLedgerEntry.Reset();
+        TempPayableVendorLedgerEntry.SetRange(Priority, 0);
+        CollectPayments(EntriesByPayment, DueFirst, TempOtherDiscounts);
+
+        if DueFirst then begin
+            // All due invoices, even priority zero, precede discounts. Keep one summary across both passes.
+            TempPayableVendorLedgerEntry.Copy(TempPriorityDiscounts, true);
+            AddPaymentEntries(EntriesByPayment);
+            TempPayableVendorLedgerEntry.Copy(TempOtherDiscounts, true);
+            AddPaymentEntries(EntriesByPayment);
+        end;
+        InsertPaymentLines(EntriesByPayment);
+    end;
+
+    local procedure CollectPayments(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]]; DueFirst: Boolean; var TempDiscounts: Record "Payable Vendor Ledger Entry" temporary)
+    begin
+        if BalAccType = BalAccType::"Bank Account" then begin
+            CheckCurrencies(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
+            SetBankAccCurrencyFilter(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
+        end;
+
+        if DueFirst then begin
+            // Share the filtered rows. Adding credits and due invoices removes them, leaving only future invoices.
+            TempDiscounts.Copy(TempPayableVendorLedgerEntry, true);
+            TempPayableVendorLedgerEntry.SetRange(Positive, false);
+            AddPaymentEntries(EntriesByPayment);
+            TempPayableVendorLedgerEntry.Copy(TempDiscounts, true);
+            TempPayableVendorLedgerEntry.SetRange(Future, false);
+        end;
+        AddPaymentEntries(EntriesByPayment);
+    end;
+
+    local procedure AddPaymentEntries(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
     var
         GenJnlLine1: Record "Gen. Journal Line";
         DimBuf: Record "Dimension Buffer";
         RemainingAmtAvailable: Decimal;
         HandledEntry: Boolean;
     begin
-        TempVendorPaymentBuffer.Reset();
-        TempVendorPaymentBuffer.DeleteAll();
-
-        if BalAccType = BalAccType::"Bank Account" then begin
-            CheckCurrencies(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
-            SetBankAccCurrencyFilter(BalAccType, BalAccNo, TempPayableVendorLedgerEntry);
-        end;
-
-        if OriginalAmtAvailable <> 0 then begin
+        if (OriginalAmtAvailable <> 0) and not SummarizeByBankAccount() then begin
             RemainingAmtAvailable := OriginalAmtAvailable;
             RemovePaymentsAboveLimit(TempPayableVendorLedgerEntry, RemainingAmtAvailable);
         end;
@@ -807,6 +931,8 @@ report 393 "Suggest Vendor Payments"
                         TempVendorPaymentBuffer."Payment Method Code" := VendLedgEntry."Payment Method Code";
 
                         TempVendorPaymentBuffer.CopyFieldsFromVendorLedgerEntry(VendLedgEntry);
+                        if UsePaymentBankAccount then
+                            TempVendorPaymentBuffer."Recipient Bank Account" := VendorBankAccount.GetPaymentBankAccount(VendLedgEntry, BankPmtType);
                         OnUpdateVendorPaymentBufferFromVendorLedgerEntry(TempVendorPaymentBuffer, VendLedgEntry);
                         SetTempPaymentBufferDims(DimBuf);
 
@@ -814,26 +940,9 @@ report 393 "Suggest Vendor Payments"
 
                         if IsNotAppliedEntry(GenJnlLine, VendLedgEntry) then begin
                             OnMakeGenJnlLinesOnBeforeUpdateVendorPaymentBufferAmounts(TempVendorPaymentBuffer, VendLedgEntry, SummarizePerVend);
-                            if SummarizePerVend then begin
-                                TempVendorPaymentBuffer."Vendor Ledg. Entry No." := 0;
-                                TempVendorPaymentBuffer."Applies-to Ext. Doc. No." := '';
-                                if TempVendorPaymentBuffer.Find() then begin
-                                    TempVendorPaymentBuffer.Amount := TempVendorPaymentBuffer.Amount + TempPayableVendorLedgerEntry.Amount;
-                                    TempVendorPaymentBuffer.Validate("Vendor Ledg. Entry Doc. Type", VendLedgEntry."Document Type");
-                                    OnMakeGenJnlLinesOnBeforeVendorPaymentBufferModify(TempVendorPaymentBuffer, VendLedgEntry, TempPayableVendorLedgerEntry);
-                                    TempVendorPaymentBuffer.Modify();
-                                end else begin
-                                    TempVendorPaymentBuffer."Document No." := NextDocNo;
-                                    if DocNoPerLine then
-                                        RunIncrementDocumentNo(true);
-                                    TempVendorPaymentBuffer.Amount := TempPayableVendorLedgerEntry.Amount;
-                                    TempVendorPaymentBuffer.Validate("Vendor Ledg. Entry Doc. Type", VendLedgEntry."Document Type");
-                                    Window2.Update(1, VendLedgEntry."Vendor No.");
-                                    OnMakeGenJnlLinesOnBeforeVendorPaymentBufferInsert(TempVendorPaymentBuffer, VendLedgEntry, TempPayableVendorLedgerEntry);
-                                    TempVendorPaymentBuffer.Insert();
-                                end;
-                                VendLedgEntry."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
-                            end else begin
+                            if SummarizePerVend then
+                                UpdatePaymentSummary(EntriesByPayment)
+                            else begin
                                 TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type" := VendLedgEntry."Document Type";
                                 TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. No." := VendLedgEntry."Document No.";
                                 TempVendorPaymentBuffer."Ledg. Entry System Id" := VendLedgEntry.SystemId;
@@ -847,16 +956,15 @@ report 393 "Suggest Vendor Payments"
                                 TempVendorPaymentBuffer.Insert();
                             end;
                         end;
-                        VendLedgEntry."Amount to Apply" := VendLedgEntry."Remaining Amount";
-                        OnMakeGenJnlLinesOnBeforeModifyVendorLedgerEntry(VendLedgEntry);
-                        CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendLedgEntry);
+                        if not SummarizeByBankAccount() then
+                            ApplyVendorLedgerEntry(VendLedgEntry);
                     end else begin
                         TempVendorLedgerEntry := VendLedgEntry;
                         TempVendorLedgerEntry.Insert();
                     end;
 
                     TempPayableVendorLedgerEntry.Delete();
-                    if OriginalAmtAvailable <> 0 then begin
+                    if (OriginalAmtAvailable <> 0) and not SummarizeByBankAccount() then begin
                         RemainingAmtAvailable := RemainingAmtAvailable - TempPayableVendorLedgerEntry."Amount (LCY)";
                         RemovePaymentsAboveLimit(TempPayableVendorLedgerEntry, RemainingAmtAvailable);
                     end;
@@ -865,17 +973,146 @@ report 393 "Suggest Vendor Payments"
                 TempPayableVendorLedgerEntry.DeleteAll();
                 TempPayableVendorLedgerEntry.SetRange("Vendor No.");
             until not TempPayableVendorLedgerEntry.Find('-');
+    end;
 
+    local procedure InsertPaymentLines(EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
+    begin
         Clear(TempOldVendorPaymentBuffer);
         TempVendorPaymentBuffer.SetCurrentKey("Document No.");
         TempVendorPaymentBuffer.SetFilter(
           "Vendor Ledg. Entry Doc. Type", '<>%1&<>%2', TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type"::Refund,
           TempVendorPaymentBuffer."Vendor Ledg. Entry Doc. Type"::Payment);
+        if SummarizeByBankAccount() then
+            TempVendorPaymentBuffer.SetFilter(Amount, '>0');
 
         if TempVendorPaymentBuffer.Find('-') then
             repeat
+                if SummarizeByBankAccount() then
+                    ApplyPaymentSummary(EntriesByPayment);
                 InsertGenJournalLine();
             until TempVendorPaymentBuffer.Next() = 0;
+    end;
+
+    local procedure UpdatePaymentSummary(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
+    var
+        ExistingPayment: Boolean;
+        NewAmount: Decimal;
+        AdditionalAmountLCY: Decimal;
+    begin
+        TempVendorPaymentBuffer."Vendor Ledg. Entry No." := 0;
+        TempVendorPaymentBuffer."Applies-to Ext. Doc. No." := '';
+        ExistingPayment := TempVendorPaymentBuffer.Find();
+        if not ExistingPayment then begin
+            TempVendorPaymentBuffer.Amount := 0;
+            TempVendorPaymentBuffer."Document No." := '';
+        end;
+        if UsePaymentBankAccount then
+            if not RefreshPaymentDiscount() then
+                exit;
+        NewAmount := TempVendorPaymentBuffer.Amount + TempPayableVendorLedgerEntry.Amount;
+        if UsePaymentBankAccount and (OriginalAmtAvailable > 0) then begin
+            // Credits sort first. Charge only the change in this group's positive, rounded LCY payment.
+            AdditionalAmountLCY := GetPaymentAmountLCY(NewAmount) - GetPaymentAmountLCY(TempVendorPaymentBuffer.Amount);
+            if AdditionalAmountLCY > AmountAvailable then
+                exit;
+            AmountAvailable -= AdditionalAmountLCY;
+        end;
+        TempVendorPaymentBuffer.Amount := NewAmount;
+        if (not ExistingPayment and not UsePaymentBankAccount) or
+           (UsePaymentBankAccount and (TempVendorPaymentBuffer."Document No." = '') and (TempVendorPaymentBuffer.Amount > 0))
+        then begin
+            if UsePaymentBankAccount and not DocNoPerLine and (BalAccNo = '') then
+                if VendorAlreadyUsesDocumentNo() then
+                    RunIncrementDocumentNo(true);
+            TempVendorPaymentBuffer."Document No." := NextDocNo;
+            if DocNoPerLine or (UsePaymentBankAccount and (BalAccNo <> '')) then
+                RunIncrementDocumentNo(true);
+        end;
+        TempVendorPaymentBuffer.Validate("Vendor Ledg. Entry Doc. Type", VendLedgEntry."Document Type");
+        if ExistingPayment then begin
+            OnMakeGenJnlLinesOnBeforeVendorPaymentBufferModify(TempVendorPaymentBuffer, VendLedgEntry, TempPayableVendorLedgerEntry);
+            TempVendorPaymentBuffer.Modify();
+        end else begin
+            Window2.Update(1, VendLedgEntry."Vendor No.");
+            OnMakeGenJnlLinesOnBeforeVendorPaymentBufferInsert(TempVendorPaymentBuffer, VendLedgEntry, TempPayableVendorLedgerEntry);
+            TempVendorPaymentBuffer.Insert();
+        end;
+
+        if UsePaymentBankAccount then
+            TempVendorPaymentBuffer.AddEntryToPayment(EntriesByPayment, VendLedgEntry)
+        else
+            VendLedgEntry."Applies-to ID" := TempVendorPaymentBuffer."Document No.";
+    end;
+
+    local procedure VendorAlreadyUsesDocumentNo(): Boolean
+    var
+        TempOtherPayment: Record "Vendor Payment Buffer" temporary;
+    begin
+        // Applications are identified by vendor and document number, even across currencies and accounts.
+        TempOtherPayment.Copy(TempVendorPaymentBuffer, true);
+        TempOtherPayment.SetRange("Vendor No.", TempVendorPaymentBuffer."Vendor No.");
+        TempOtherPayment.SetRange("Document No.", NextDocNo);
+        exit(not TempOtherPayment.IsEmpty());
+    end;
+
+    local procedure RefreshPaymentDiscount(): Boolean
+    var
+        SelectedDiscount: Decimal;
+        CurrentDiscount: Decimal;
+    begin
+        if not SelectedPaymentDiscounts.Get(VendLedgEntry."Entry No.", SelectedDiscount) then
+            exit(true);
+
+        CurrentDiscount := GetPaymentDiscount(VendLedgEntry, PostingDate);
+        // A future invoice was selected only because it qualified for an early payment discount.
+        if TempPayableVendorLedgerEntry.Future and (CurrentDiscount = 0) then
+            exit(false);
+        if CurrentDiscount <> SelectedDiscount then begin
+            TempPayableVendorLedgerEntry.Amount += CurrentDiscount - SelectedDiscount;
+            SelectedPaymentDiscounts.Set(VendLedgEntry."Entry No.", CurrentDiscount);
+        end;
+        exit(true);
+    end;
+
+    local procedure ApplyPaymentSummary(EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]])
+    var
+        EntryToApply: Record "Vendor Ledger Entry";
+        AmountsToApply: Dictionary of [BigInteger, Decimal];
+        EntryNo: BigInteger;
+        RemainingAmount: Decimal;
+        PaymentDiscount: Decimal;
+        DiscountChangedErr: Label 'The payment discount for vendor ledger entry %1 has changed. Suggest vendor payments again.', Comment = '%1 = vendor ledger entry number';
+    begin
+        TempVendorPaymentBuffer.CheckPaymentApplicationId();
+        AmountsToApply := EntriesByPayment.Get(TempVendorPaymentBuffer.RecordId());
+
+        foreach EntryNo in AmountsToApply.Keys() do begin
+            // Entries supplied by extensions can bypass SaveAmount.
+            if not SelectedRemainingAmounts.Get(EntryNo, RemainingAmount) then
+                RemainingAmount := AmountsToApply.Get(EntryNo);
+            TempVendorPaymentBuffer.PrepareEntryToApply(EntryToApply, EntryNo, RemainingAmount, BankPmtType);
+            EntryToApply.TestField("On Hold", '');
+            if SkipExportedPayments then
+                EntryToApply.TestField("Exported to Payment File", false);
+            if SelectedPaymentDiscounts.Get(EntryNo, PaymentDiscount) then
+                if GetPaymentDiscount(EntryToApply, PostingDate) <> PaymentDiscount then
+                    Error(DiscountChangedErr, EntryNo);
+            ClearAcceptedTolerances(EntryToApply);
+            ApplyVendorLedgerEntry(EntryToApply);
+        end;
+    end;
+
+    local procedure ClearAcceptedTolerances(var VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        VendorLedgerEntry."Accepted Pmt. Disc. Tolerance" := false;
+        VendorLedgerEntry."Accepted Payment Tolerance" := 0;
+    end;
+
+    local procedure ApplyVendorLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        VendorLedgerEntry."Amount to Apply" := VendorLedgerEntry."Remaining Amount";
+        OnMakeGenJnlLinesOnBeforeModifyVendorLedgerEntry(VendorLedgerEntry);
+        CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendorLedgerEntry);
     end;
 
     local procedure InsertGenJournalLine()
@@ -904,12 +1141,10 @@ report 393 "Suggest Vendor Payments"
                     GenJnlLine."Document No." := NextDocNo;
                     RunIncrementDocumentNo(false);
                 end else
-                    if (GenJnlLine2."Bal. Account No." = '') and not DocNoPerLine then
+                    if (GenJnlLine2."Bal. Account No." = '') and not UsePaymentBankAccount then
                         GenJnlLine."Document No." := NextDocNo
                     else
-                        if (TempVendorPaymentBuffer."Vendor No." = TempOldVendorPaymentBuffer."Vendor No.") and
-                        (TempVendorPaymentBuffer."Currency Code" = TempOldVendorPaymentBuffer."Currency Code")
-                        then
+                        if CanReusePaymentDocumentNo() then
                             GenJnlLine."Document No." := TempOldVendorPaymentBuffer."Document No."
                         else begin
                             GenJnlLine."Document No." := NextDocNo;
@@ -963,6 +1198,19 @@ report 393 "Suggest Vendor Payments"
         UpdateDimensions(GenJnlLine);
         GenJnlLine.Insert();
         GenJnlLineInserted := true;
+    end;
+
+    local procedure CanReusePaymentDocumentNo(): Boolean
+    begin
+        if TempOldVendorPaymentBuffer."Vendor No." = '' then
+            exit(false);
+        if TempVendorPaymentBuffer."Recipient Bank Account" <> TempOldVendorPaymentBuffer."Recipient Bank Account" then
+            exit(false);
+        if GenJnlLine2."Bal. Account No." = '' then
+            exit((TempVendorPaymentBuffer."Recipient Bank Account" = '') or
+                 (TempVendorPaymentBuffer."Vendor No." = TempOldVendorPaymentBuffer."Vendor No."));
+        exit((TempVendorPaymentBuffer."Vendor No." = TempOldVendorPaymentBuffer."Vendor No.") and
+             (TempVendorPaymentBuffer."Currency Code" = TempOldVendorPaymentBuffer."Currency Code"));
     end;
 
     local procedure RunIncrementDocumentNo(PrepareBuffer: Boolean)
@@ -1089,8 +1337,11 @@ report 393 "Suggest Vendor Payments"
             exit;
 
         Clear(TempPayableVendorLedgerEntry);
-        TempPayableVendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        // Keep credits through the discount pass; the final payment buffer excludes nonpositive groups.
+        if SummarizeByBankAccount() then
+            exit;
 
+        TempPayableVendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
         while TempPayableVendorLedgerEntry.Next() <> 0 do begin
             TempCurrency.Code := TempPayableVendorLedgerEntry."Currency Code";
             CurrencyBalance := 0;
@@ -1205,24 +1456,27 @@ report 393 "Suggest Vendor Payments"
         exit(false);
     end;
 
+    local procedure GetDimensionEntryNo(var DimBuf: Record "Dimension Buffer"; DimensionSetID: Integer) EntryNo: Integer
+    begin
+        DimBuf.Reset();
+        DimBuf.DeleteAll();
+        if SelectedDim.FindSet() then
+            repeat
+                if DimSetEntry.Get(DimensionSetID, SelectedDim."Dimension Code") then
+                    InsertDimBuf(DimBuf, DATABASE::"Dimension Buffer", 0, DimSetEntry."Dimension Code", DimSetEntry."Dimension Value Code");
+            until SelectedDim.Next() = 0;
+        EntryNo := DimBufMgt.FindDimensions(DimBuf);
+        if EntryNo = 0 then
+            EntryNo := DimBufMgt.InsertDimensions(DimBuf);
+    end;
+
     local procedure SetTempPaymentBufferDims(var DimBuf: Record "Dimension Buffer")
     var
         GLSetup: Record "General Ledger Setup";
-        EntryNo: BigInteger;
     begin
         OnBeforeSetTempPaymentBufferDims(VendLedgEntry, SummarizePerDim);
         if SummarizePerDim then begin
-            DimBuf.Reset();
-            DimBuf.DeleteAll();
-            if SelectedDim.FindSet() then
-                repeat
-                    if DimSetEntry.Get(VendLedgEntry."Dimension Set ID", SelectedDim."Dimension Code") then
-                        InsertDimBuf(DimBuf, DATABASE::"Dimension Buffer", 0, DimSetEntry."Dimension Code", DimSetEntry."Dimension Value Code");
-                until SelectedDim.Next() = 0;
-            EntryNo := DimBufMgt.FindDimensions(DimBuf);
-            if EntryNo = 0 then
-                EntryNo := DimBufMgt.InsertDimensions(DimBuf);
-            TempVendorPaymentBuffer."Dimension Entry No." := EntryNo;
+            TempVendorPaymentBuffer."Dimension Entry No." := GetDimensionEntryNo(DimBuf, VendLedgEntry."Dimension Set ID");
             if TempVendorPaymentBuffer."Dimension Entry No." <> 0 then begin
                 GLSetup.Get();
                 if DimCodeIsInDimBuf(GLSetup."Global Dimension 1 Code", DimBuf) then

@@ -2721,6 +2721,8 @@ table 81 "Gen. Journal Line"
             if ("Bal. Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Bal. Account No."));
 
             trigger OnValidate()
+            var
+                VendorBankAccount: Codeunit "Vendor Bank Account";
             begin
                 if "Account Type" = "Account Type"::Customer then
                     if CustBankAcc.Get("Account No.", "Recipient Bank Account") then
@@ -2732,6 +2734,11 @@ table 81 "Gen. Journal Line"
                         "Bank Account Name" := VendBankAcc.Name
                     else
                         "Bank Account Name" := '';
+
+                if not HideValidationDialog and
+                   ("Recipient Bank Account" <> xRec."Recipient Bank Account")
+                then
+                    VendorBankAccount.CheckRecipientBankAccountMismatch(Rec);
             end;
         }
         /// <summary>
@@ -6648,6 +6655,7 @@ table 81 "Gen. Journal Line"
 
     procedure SetJournalLineFieldsFromApplication()
     var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         AccType: Enum "Gen. Journal Account Type";
         AccNo: Code[20];
     begin
@@ -6697,6 +6705,11 @@ table 81 "Gen. Journal Line"
                         end;
         end;
 
+        if (AccType = AccType::Vendor) and
+           (("Applies-to Doc. No." <> '') or ("Applies-to ID" <> '') or
+            (xRec."Applies-to Doc. No." <> '') or (xRec."Applies-to ID" <> ''))
+        then
+            VendorBankAccount.SetRecipientBankAccountFromApplication(Rec);
         OnAfterSetJournalLineFieldsFromApplication(Rec, AccType, AccNo, xRec);
     end;
 
@@ -7381,6 +7394,7 @@ table 81 "Gen. Journal Line"
             "Pmt. Discount Date" := PurchHeader."Prepmt. Pmt. Discount Date";
             "Payment Discount %" := PurchHeader."Prepmt. Payment Discount %";
         end;
+        CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
         OnAfterCopyGenJnlLineFromPurchHeaderPrepmtPost(PurchHeader, Rec, UsePmtDisc);
     end;
@@ -7413,8 +7427,19 @@ table 81 "Gen. Journal Line"
                 "Payment Reference" := PurchHeader."Vendor Invoice No.";
         end;
         "Payment Method Code" := PurchHeader."Payment Method Code";
+        CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
         OnAfterCopyGenJnlLineFromPurchHeaderPayment(PurchHeader, Rec);
+    end;
+
+    local procedure CopyPurchHeaderRecipientBankAccount(PurchHeader: Record "Purchase Header")
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+        RecipientBankAccount: Code[20];
+    begin
+        RecipientBankAccount := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
+        if RecipientBankAccount <> '' then
+            "Recipient Bank Account" := RecipientBankAccount;
     end;
 
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")
