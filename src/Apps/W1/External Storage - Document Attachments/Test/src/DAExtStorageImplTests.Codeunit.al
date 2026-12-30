@@ -312,6 +312,7 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         PostedSalesInvAttachments.Trap();
         PostedSalesInvoices.ViewRelatedAttachments.Invoke();
         PostedSalesInvAttachments.First();
+        Assert.IsTrue(PostedSalesInvAttachments.DownloadInRepeater.Enabled(), 'Download must be enabled for an external-only file');
         BindSubscription(DAExtStorageImplTests);
         PostedSalesInvAttachments.DownloadInRepeater.Invoke();
         UnbindSubscription(DAExtStorageImplTests);

@@ -18,6 +18,7 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
         SourceSalesInvoiceHeader: Record "Sales Invoice Header";
         [SecurityFiltering(SecurityFilter::Filtered)]
         RespCenterSalesInvoiceHeader: Record "Sales Invoice Header";
+        AttachmentIDsWithContent: Dictionary of [Integer, Boolean];
         MembershipFilterGroup: Integer;
         IsSourceViewSet: Boolean;
         AttachmentNotAvailableErr: Label 'The attachment is no longer available. Close the page and open it again to refresh the list.';
@@ -54,6 +55,7 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
     begin
         TempDocumentAttachment.Reset();
         TempDocumentAttachment.DeleteAll();
+        Clear(AttachmentIDsWithContent);
         if not IsSourceViewSet then
             exit;
 
@@ -74,6 +76,57 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
 
         if not IsRespCenterViewExact then
             RemoveInvoicesOutsideView(RespCenterSalesInvoiceHeader, TempDocumentAttachment);
+
+        CollectContentState(TempDocumentAttachment);
+    end;
+
+    /// <summary>
+    /// Specifies whether the attachment of a buffer row had content when the attachments were collected.
+    /// Viewing and downloading check the persisted attachment again.
+    /// </summary>
+    /// <param name="TempDocumentAttachment">The buffer row.</param>
+    /// <returns>True if the attachment had content.</returns>
+    procedure HasContent(var TempDocumentAttachment: Record "Document Attachment" temporary): Boolean
+    begin
+        exit(AttachmentIDsWithContent.ContainsKey(TempDocumentAttachment.ID));
+    end;
+
+    local procedure CollectContentState(var TempDocumentAttachment: Record "Document Attachment" temporary)
+    var
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        DocumentAttachment: Record "Document Attachment";
+        InvoiceNoFilter: Text;
+    begin
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+
+        // The full record is loaded, because subscribers of HasContent can read fields of other apps.
+        foreach InvoiceNoFilter in GetInvoiceNoBatchFilters(GetInvoiceNos(TempDocumentAttachment)) do begin
+            DocumentAttachment.SetFilter("No.", InvoiceNoFilter);
+            if DocumentAttachment.FindSet() then
+                repeat
+                    if TempDocumentAttachment.Get(
+                        DocumentAttachment."Table ID", DocumentAttachment."No.", DocumentAttachment."Document Type",
+                        DocumentAttachment."Line No.", DocumentAttachment.ID)
+                    then
+                        if DocumentAttachment.HasContent() then
+                            AttachmentIDsWithContent.Set(DocumentAttachment.ID, true);
+                until DocumentAttachment.Next() = 0;
+        end;
+    end;
+
+    local procedure GetInvoiceNos(var TempDocumentAttachment: Record "Document Attachment" temporary) InvoiceNos: List of [Code[20]]
+    var
+        InvoiceNo: Code[20];
+    begin
+        // The primary key sorts the attachments by "No.", so each invoice is added only once.
+        InvoiceNo := '';
+        if TempDocumentAttachment.FindSet() then
+            repeat
+                if TempDocumentAttachment."No." <> InvoiceNo then begin
+                    InvoiceNo := TempDocumentAttachment."No.";
+                    InvoiceNos.Add(InvoiceNo);
+                end;
+            until TempDocumentAttachment.Next() = 0;
     end;
 
     local procedure ReadAttachmentsOfInvoicesInView(var PostedSalesInvAttachments: Query "Posted Sales Inv. Attachments"; var TempDocumentAttachment: Record "Document Attachment" temporary)
@@ -279,16 +332,7 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
         InvoiceNoFilter: Text;
         InvoiceNo: Code[20];
     begin
-        // The primary key sorts the attachments by "No.", so each invoice is added only once.
-        InvoiceNo := '';
-        if TempDocumentAttachment.FindSet() then
-            repeat
-                if TempDocumentAttachment."No." <> InvoiceNo then begin
-                    InvoiceNo := TempDocumentAttachment."No.";
-                    InvoiceNos.Add(InvoiceNo);
-                end;
-            until TempDocumentAttachment.Next() = 0;
-
+        InvoiceNos := GetInvoiceNos(TempDocumentAttachment);
         foreach InvoiceNoFilter in GetInvoiceNoBatchFilters(InvoiceNos) do
             CollectInvoicesInView(SalesInvoiceHeader, InvoiceNoFilter, InvoiceNosInView);
 

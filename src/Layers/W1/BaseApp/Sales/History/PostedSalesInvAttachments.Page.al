@@ -110,15 +110,9 @@ page 1183 "Posted Sales Inv. Attachments"
     end;
 
     trigger OnAfterGetCurrRecord()
-    var
-        DocumentAttachment: Record "Document Attachment";
     begin
-        DownloadEnabled := false;
-        ViewEnabled := false;
-        if PostedSalesInvAttachMgt.FindAttachment(Rec, DocumentAttachment) then begin
-            DownloadEnabled := DocumentAttachment.HasContent();
-            ViewEnabled := DownloadEnabled and DocumentAttachment.SupportedByFileViewer();
-        end;
+        DownloadEnabled := PostedSalesInvAttachMgt.HasContent(Rec);
+        ViewEnabled := DownloadEnabled and Rec.SupportedByFileViewer();
     end;
 
     var

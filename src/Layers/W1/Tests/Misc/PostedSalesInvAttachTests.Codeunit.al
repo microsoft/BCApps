@@ -398,6 +398,69 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
         Assert.RecordIsEmpty(TempDocumentAttachment);
     end;
 
+    [Test]
+    procedure SelectingRowsDoesNotQuery()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        PostedSalesInvAttachMgt: Codeunit "Posted Sales Inv. Attach. Mgt.";
+        CustomerNo: Code[20];
+        i: Integer;
+        Statements: BigInteger;
+    begin
+        // [SCENARIO 15308] The content state of the rows is collected with the list, so selecting a row runs no SQL statements.
+        Initialize();
+        CustomerNo := CreateCustomerNo();
+        for i := 1 to 3 do
+            CreateInvoiceWithAttachment(CustomerNo, 'file');
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", CustomerNo);
+        PostedSalesInvAttachMgt.SetSourceView(SalesInvoiceHeader);
+        PostedSalesInvAttachMgt.CollectAttachments(TempDocumentAttachment);
+        Assert.RecordCount(TempDocumentAttachment, 3);
+
+        Statements := SessionInformation.SqlStatementsExecuted();
+        TempDocumentAttachment.FindSet();
+        repeat
+            Assert.IsTrue(PostedSalesInvAttachMgt.HasContent(TempDocumentAttachment), 'Must have content');
+        until TempDocumentAttachment.Next() = 0;
+
+        Assert.AreEqual(0, SessionInformation.SqlStatementsExecuted() - Statements, 'Reading the content state must not run SQL statements');
+    end;
+
+    [Test]
+    procedure AttachmentWithoutContentHasViewAndDownloadDisabled()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        CustomerNo: Code[20];
+        PostedSalesInvoices: TestPage "Posted Sales Invoices";
+        PostedSalesInvAttachments: TestPage "Posted Sales Inv. Attachments";
+    begin
+        // [SCENARIO 15308] View and download are disabled for an attachment without content.
+        Initialize();
+        CustomerNo := CreateCustomerNo();
+        CreateInvoiceWithAttachment(CustomerNo, 'filled');
+        DocumentAttachment."Table ID" := Database::"Sales Invoice Header";
+        DocumentAttachment."No." := CreateInvoice(CustomerNo);
+        DocumentAttachment.Validate("File Extension", 'pdf');
+        DocumentAttachment."File Name" := 'empty';
+        DocumentAttachment.Insert(false);
+
+        PostedSalesInvoices.OpenView();
+        PostedSalesInvoices.Filter.SetFilter("Sell-to Customer No.", CustomerNo);
+        PostedSalesInvAttachments.Trap();
+        PostedSalesInvoices.ViewRelatedAttachments.Invoke();
+
+        PostedSalesInvAttachments.Filter.SetFilter("File Name", 'empty');
+        PostedSalesInvAttachments.First();
+        Assert.IsFalse(PostedSalesInvAttachments.OpenInFileViewer.Enabled(), 'View must be disabled without content');
+        Assert.IsFalse(PostedSalesInvAttachments.DownloadInRepeater.Enabled(), 'Download must be disabled without content');
+
+        PostedSalesInvAttachments.Filter.SetFilter("File Name", 'filled');
+        PostedSalesInvAttachments.First();
+        Assert.IsTrue(PostedSalesInvAttachments.OpenInFileViewer.Enabled(), 'View must be enabled with content');
+        Assert.IsTrue(PostedSalesInvAttachments.DownloadInRepeater.Enabled(), 'Download must be enabled with content');
+    end;
+
     local procedure CountStatementsToCollect(var SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedCount: Integer) Statements: BigInteger
     var
         TempDocumentAttachment: Record "Document Attachment" temporary;
