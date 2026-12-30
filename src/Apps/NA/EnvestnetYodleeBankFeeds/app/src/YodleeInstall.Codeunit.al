@@ -60,8 +60,12 @@ codeunit 1454 "Yodlee Install"
         DataClassificationMgt.SetFieldToPersonal(Database::"MS - Yodlee Bank Acc. Link", MSYodleeBankAccLink.FieldNo("Temp Linked Bank Account No."));
 
         DataClassificationMgt.SetTableFieldsToNormal(Database::"MS - Yodlee Data Exchange Def");
+#if not CLEAN30
+#pragma warning disable AL0432
 
         DataClassificationMgt.SetTableFieldsToNormal(Database::"MS - Yodlee Bank Session");
+#pragma warning restore AL0432
+#endif
     end;
 
     local procedure SetAllUpgradeTags()
@@ -71,6 +75,9 @@ codeunit 1454 "Yodlee Install"
     begin
         if not UpgradeTag.HasUpgradeTag(YodleeServiceUpgrade.GetYodleeUpdateBankSessionTableTag()) then
             UpgradeTag.SetUpgradeTag(YodleeServiceUpgrade.GetYodleeUpdateBankSessionTableTag());
+
+        if not UpgradeTag.HasUpgradeTag(YodleeServiceUpgrade.GetYodleeDeleteBankSessionTokensTag()) then
+            UpgradeTag.SetUpgradeTag(YodleeServiceUpgrade.GetYodleeDeleteBankSessionTokensTag());
 
         if not UpgradeTag.HasUpgradeTag(YodleeServiceUpgrade.GetYodleeUpdateDataExchangeDefinitionTag()) then
             UpgradeTag.SetUpgradeTag(YodleeServiceUpgrade.GetYodleeUpdateDataExchangeDefinitionTag());

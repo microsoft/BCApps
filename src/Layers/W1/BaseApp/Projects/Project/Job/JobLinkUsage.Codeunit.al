@@ -242,7 +242,10 @@ codeunit 1026 "Job Link Usage"
     local procedure CreateJobPlanningLine(var JobPlanningLine: Record "Job Planning Line"; JobLedgerEntry: Record "Job Ledger Entry"; RemainingQtyToMatch: Decimal)
     var
         Job: Record Job;
+        BillablePlanningLine: Record "Job Planning Line";
         JobPostLine: Codeunit "Job Post-Line";
+        FirstLineNo: Integer;
+        SplitLineNo: Integer;
     begin
         RemainingQtyToMatch :=
             UOMMgt.CalcQtyFromBase(
@@ -256,28 +259,29 @@ codeunit 1026 "Job Link Usage"
                 JobLedgerEntry."Line Type" := JobLedgerEntry."Line Type"::"Both Budget and Billable";
         end;
         JobPlanningLine.Reset();
-        JobPostLine.InsertPlLineFromLedgEntry(JobLedgerEntry);
-        // Retrieve the newly created Job PlanningLine.
-        JobPlanningLine.SetRange("Job No.", JobLedgerEntry."Job No.");
-        JobPlanningLine.SetRange("Job Task No.", JobLedgerEntry."Job Task No.");
-        JobPlanningLine.SetRange("Schedule Line", true);
-        JobPlanningLine.FindLast();
+        if JobPostLine.InsertPlanningLinesFromLedgerEntry(JobLedgerEntry, FirstLineNo, SplitLineNo) then
+            JobPlanningLine.Get(JobLedgerEntry."Job No.", JobLedgerEntry."Job Task No.", FirstLineNo)
+        else begin
+            // Existing OnBeforeInsertPlLineFromLedgEntry handlers do not return line numbers.
+            JobPlanningLine.SetRange("Job No.", JobLedgerEntry."Job No.");
+            JobPlanningLine.SetRange("Job Task No.", JobLedgerEntry."Job Task No.");
+            JobPlanningLine.SetRange("Schedule Line", true);
+            JobPlanningLine.FindLast();
+            Job.Get(JobLedgerEntry."Job No.");
+            if (JobLedgerEntry."Line Type" = JobLedgerEntry."Line Type"::"Both Budget and Billable") and
+               ((not Job."Allow Schedule/Contract Lines") or (JobLedgerEntry.Type = JobLedgerEntry.Type::"G/L Account"))
+            then
+                SplitLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, 10000);
+        end;
         JobPlanningLine.Validate("Usage Link", true);
         JobPlanningLine.Validate(Quantity, RemainingQtyToMatch);
         OnBeforeModifyJobPlanningLine(JobPlanningLine, JobLedgerEntry);
         JobPlanningLine.Modify();
 
-        // If type is Both Budget And Billable and that type isn't allowed,
-        // retrieve the Billabe line and modify the quantity as well.
-        // Do the same if the type is G/L Account (Job Planning Lines will always be split in one Budget and one Billable line).
-        Job.Get(JobLedgerEntry."Job No.");
-        if (JobLedgerEntry."Line Type" = JobLedgerEntry."Line Type"::"Both Budget and Billable") and
-           ((not Job."Allow Schedule/Contract Lines") or (JobLedgerEntry.Type = JobLedgerEntry.Type::"G/L Account"))
-        then begin
-            JobPlanningLine.Get(JobLedgerEntry."Job No.", JobLedgerEntry."Job Task No.", JobPlanningLine."Line No." + 10000);
-            JobPlanningLine.Validate(Quantity, RemainingQtyToMatch);
-            JobPlanningLine.Modify();
-            JobPlanningLine.Get(JobLedgerEntry."Job No.", JobLedgerEntry."Job Task No.", JobPlanningLine."Line No." - 10000);
+        if SplitLineNo <> 0 then begin
+            BillablePlanningLine.Get(JobLedgerEntry."Job No.", JobLedgerEntry."Job Task No.", SplitLineNo);
+            BillablePlanningLine.Validate(Quantity, RemainingQtyToMatch);
+            BillablePlanningLine.Modify();
         end;
     end;
 

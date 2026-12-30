@@ -247,6 +247,104 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
+    procedure CanConsumeForEntraUserRequiresPrincipalId()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A principal-specific quota check rejects an empty Entra ID before evaluating quota.
+        Initialize();
+
+        // [GIVEN] An expense user and an empty Entra principal ID.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        // [WHEN] Quota is checked without a principal ID.
+        asserterror ExpenseUserConsAPI.CanConsumeForEntraUser(EmptyGuid);
+
+        // [THEN] The request is rejected before quota is evaluated.
+        Assert.ExpectedError('Consumption Entra Principal ID must be provided.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure EntraConsumptionRequiresConsumptionId()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption requires the caller's idempotency ID
+        Initialize();
+
+        // [GIVEN] An expense user and an empty consumption ID.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        // [WHEN] Consumption is logged without a consumption ID.
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            EmptyGuid, CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', EmptyGuid, '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PROCESS EXPENSE');
+
+        // [THEN] The request is rejected before consumption is logged.
+        Assert.ExpectedError('Consumption ID must be provided.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure EntraConsumptionRejectsInvalidUsagePayload()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption rejects a usage payload that is not a JSON object
+        Initialize();
+
+        // [GIVEN] An expense user and a usage payload containing a JSON array.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        // [WHEN] Consumption is logged with the array payload.
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '[]', EmptyGuid, '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
+
+        // [THEN] The request is rejected before consumption is logged.
+        Assert.ExpectedError('Consumption Usage Payload must be a valid JSON object.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure EntraConsumptionRequiresDisplayNameForExplicitPrincipal()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption with an explicit principal requires its display name
+        Initialize();
+
+        // [GIVEN] An expense user and an explicit Entra principal without a display name.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        // [WHEN] Consumption is logged with the incomplete principal.
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', CreateGuid(), '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
+
+        // [THEN] The request is rejected before consumption is logged.
+        Assert.ExpectedError('Consumption Entra Principal ID and Display Name must both be provided or both be empty.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
     procedure LoggingConsumptionCreatesEnvironmentConsumption()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";

@@ -32,6 +32,12 @@ page 99000832 "Released Prod. Order Lines"
                 IndentationColumn = DescriptionIndent;
                 IndentationControls = Description;
                 ShowCaption = false;
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Manufacturing;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Item No."; Rec."Item No.")
                 {
                     ApplicationArea = Manufacturing;
