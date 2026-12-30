@@ -800,6 +800,7 @@ codeunit 8060 "Create Billing Documents"
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         OnAfterCreatePurchaseHeaderForVendorNo(PurchaseHeader, TempBillingLine."Subscription Contract No.");
         PurchaseHeader.Modify(false);
+        OnCreatePurchaseHeaderForVendorNoOnAfterModify(PurchaseHeader, TempBillingLine."Subscription Contract No.");
         DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
     end;
 
@@ -1430,6 +1431,11 @@ codeunit 8060 "Create Billing Documents"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterCreatePurchaseHeaderForVendorNo(var PurchaseHeader: Record "Purchase Header"; ContractNo: Code[20])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePurchaseHeaderForVendorNoOnAfterModify(var PurchaseHeader: Record "Purchase Header"; ContractNo: Code[20])
     begin
     end;
 
