@@ -6,7 +6,10 @@ codeunit 139098 "Power BI Synchronizer Tests"
     var
         Assert: Codeunit Assert;
         PowerBITestSubscriber: Codeunit "Power BI Test Subscriber";
-        PowerBIBlobIdTxt: Label 'bcbcbcbc-bcbc-bcbc-1111-000000000000', Locked = true;
+        // The Power BI Blob and Power BI Default Selection tables are in the application database, which all tenants share. The tests of another tenant can
+        // run at the same time, so each test codeunit has its own blob ID and context, and changes only its own records.
+        PowerBIBlobIdTxt: Label 'bcbcbcbc-bcbc-bcbc-1111-000000000001', Locked = true;
+        PowerBIContextTok: Label 'SynchronizerTestContext', Locked = true;
         FailStep: Option NotSet,CheckLicense,StartImport,GetImport,UpdateParams,GetDatasource,UpdateCreds,RefreshDataset,Never;
 
     #region DeployableReportTests
@@ -237,7 +240,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         // [SCENARIO] When there are no pending reports, the aggregator should return false on LoadAllPending
         SetupBase();
 
-        Assert.IsFalse(ReportAggregator.LoadAllPending('TestContext'), 'Should have no pending reports');
+        Assert.IsFalse(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Should have no pending reports');
     end;
 
     [Test]
@@ -250,7 +253,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupBase();
         SetupSystemBlob();
 
-        Assert.IsTrue(ReportAggregator.LoadAllPending('TestContext'), 'Should have pending reports');
+        Assert.IsTrue(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Should have pending reports');
         Assert.AreEqual(1, ReportAggregator.PendingCount(), 'Unexpected pending count');
         Assert.IsTrue(ReportAggregator.Next(Report), 'Next should return true');
     end;
@@ -271,7 +274,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBIReportUploads."Report Upload Status" := PowerBIReportUploads."Report Upload Status"::Completed;
         PowerBIReportUploads.Insert();
 
-        Assert.IsFalse(ReportAggregator.LoadAllPending('TestContext'), 'Completed blob should be excluded');
+        Assert.IsFalse(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Completed blob should be excluded');
     end;
 
     [Test]
@@ -284,7 +287,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupBase();
         SetupDeployableReport();
 
-        Assert.IsTrue(ReportAggregator.LoadAllPending('TestContext'), 'Should have pending reports');
+        Assert.IsTrue(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Should have pending reports');
         Assert.AreEqual(1, ReportAggregator.PendingCount(), 'Unexpected pending count');
         Assert.IsTrue(ReportAggregator.Next(Report), 'Next should return true');
     end;
@@ -305,7 +308,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBIDeployment."Deployed Version" := 1; // Matches test report's GetVersion()
         PowerBIDeployment.Modify();
 
-        Assert.IsFalse(ReportAggregator.LoadAllPending('TestContext'), 'Completed deployable should be excluded');
+        Assert.IsFalse(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Completed deployable should be excluded');
     end;
 
     [Test]
@@ -327,7 +330,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The aggregator loads pending reports
         // Version upgrades require explicit user action via the Update button; they should not be auto-pending
-        Assert.IsFalse(ReportAggregator.LoadAllPending('TestContext'), 'Version upgrade should not automatically make report pending');
+        Assert.IsFalse(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Version upgrade should not automatically make report pending');
         // [THEN] The report should not be included in the pending list, an explicit update action is required to make it pending
     end;
 
@@ -342,7 +345,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupSystemBlob();
         SetupDeployableReport();
 
-        Assert.IsTrue(ReportAggregator.LoadAllPending('TestContext'), 'Should have pending reports');
+        Assert.IsTrue(ReportAggregator.LoadAllPending(PowerBIContextTok), 'Should have pending reports');
         Assert.AreEqual(2, ReportAggregator.PendingCount(), 'Unexpected pending count');
 
         Assert.IsTrue(ReportAggregator.Next(Report), 'First Next should return true');
@@ -792,7 +795,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         PowerBIDefaultSelection.Init();
         PowerBIDefaultSelection.Id := PowerBIBlobIdTxt;
-        PowerBIDefaultSelection.Context := 'TestContext';
+        PowerBIDefaultSelection.Context := PowerBIContextTok;
         PowerBIDefaultSelection.Selected := true;
         PowerBIDefaultSelection.Insert();
     end;
@@ -802,7 +805,9 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBIBlob: Record "Power BI Blob";
         PowerBIDefaultSelection: Record "Power BI Default Selection";
     begin
+        PowerBIBlob.SetFilter(Id, PowerBIBlobIdTxt);
         PowerBIBlob.DeleteAll();
+        PowerBIDefaultSelection.SetRange(Context, PowerBIContextTok);
         PowerBIDefaultSelection.DeleteAll();
     end;
 
@@ -863,7 +868,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         JobQueueEntry.Init();
         JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
         JobQueueEntry."Object ID to Run" := Codeunit::"Power BI Report Synchronizer";
-        JobQueueEntry."Parameter String" := 'TestContext';
+        JobQueueEntry."Parameter String" := PowerBIContextTok;
         JobQueueEntry."Maximum No. of Attempts to Run" := 1;
         JobQueueEntry."No. of Attempts to Run" := 1;
 
@@ -879,7 +884,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         JobQueueEntry.Init();
         JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
         JobQueueEntry."Object ID to Run" := Codeunit::"Power BI Report Synchronizer";
-        JobQueueEntry."Parameter String" := 'TestContext';
+        JobQueueEntry."Parameter String" := PowerBIContextTok;
         JobQueueEntry."Maximum No. of Attempts to Run" := 3;
         JobQueueEntry."No. of Attempts to Run" := 1;
 

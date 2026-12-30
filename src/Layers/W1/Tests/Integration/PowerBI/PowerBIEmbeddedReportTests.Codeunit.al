@@ -491,6 +491,8 @@ codeunit 139088 "PowerBI Embedded Report Tests"
         PowerBIUserConfiguration.DeleteAll();
         PowerBIDisplayedElement.DeleteAll();
 
+        // These two tables are in the application database, which all tenants share, so change only the records of this test codeunit.
+        PowerBIBlob.SetFilter(Id, PowerBIBlobIdTxt);
         PowerBIBlob.DeleteAll();
         PowerBIBlob.Init();
         PowerBIBlob.Name := 'A nice report just for test';
@@ -499,6 +501,7 @@ codeunit 139088 "PowerBI Embedded Report Tests"
         OutStream.Write('This is not really relevant');
         PowerBIBlob.Insert();
 
+        PowerBIDefaultSelection.SetRange(Context, 'TestContext');
         PowerBIDefaultSelection.DeleteAll();
         PowerBIDefaultSelection.Init();
         PowerBIDefaultSelection.Id := PowerBIBlobIdTxt;
