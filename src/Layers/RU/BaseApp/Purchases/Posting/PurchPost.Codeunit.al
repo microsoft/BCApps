@@ -111,9 +111,20 @@ codeunit 90 "Purch.-Post"
     /// </summary>
     /// <param name="PurchaseHeader2">The purchase header of the document that is being posted.</param>
     internal procedure RunWithCheck(var PurchaseHeader2: Record "Purchase Header")
+    begin
+        RunWithCheck(PurchaseHeader2, false);
+    end;
+
+    /// <summary>
+    /// Explicit internal paired-buffer posting; ordinary entry points retain their existing route.
+    /// </summary>
+    /// <param name="PurchaseHeader2">The purchase document to post.</param>
+    /// <param name="UseNonDedVATGroups">Use the internal paired purchase calculation and division path.</param>
+    internal procedure RunWithCheck(var PurchaseHeader2: Record "Purchase Header"; UseNonDedVATGroups: Boolean)
     var
         PurchHeader: Record "Purchase Header";
         TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
         EverythingInvoiced: Boolean;
         SavedPreviewMode: Boolean;
@@ -123,6 +134,13 @@ codeunit 90 "Purch.-Post"
         SavedHideProgressWindow: Boolean;
         IsHandled: Boolean;
     begin
+        if UseNonDedVATGroups and
+           (PurchaseHeader2."Document Type" in [PurchaseHeader2."Document Type"::Order, PurchaseHeader2."Document Type"::"Return Order"]) and
+           not PurchaseHeader2.Invoice
+        then
+            Error(PairedInvoicePostingErr);
+        if UseNonDedVATGroups then
+            NonDedVATGroupMgt.CheckPostingKey();
         SequenceNoMgt.SetPreviewMode(PreviewMode);
         IsHandled := false;
         OnBeforePostPurchaseDoc(PurchaseHeader2, PreviewMode, SuppressCommit, HideProgressWindow, ItemJnlPostLine, IsHandled);
@@ -152,6 +170,8 @@ codeunit 90 "Purch.-Post"
         GetPurchSetup();
         GetInvoicePostingSetup();
         GetCurrency(PurchaseHeader2."Currency Code");
+        if UseNonDedVATGroups then
+            CheckNonDedVATInvoicePosting();
 
         PurchHeader := PurchaseHeader2;
         OnRunOnBeforeFillTempLines(PreviewMode, GenJnlLineDocNo);
@@ -161,7 +181,7 @@ codeunit 90 "Purch.-Post"
         // Header
         CheckAndUpdate(PurchHeader);
 
-        ProcessPosting(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced);
+        ProcessPosting(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced, UseNonDedVATGroups);
 
         UpdateLastPostingNos(PurchHeader);
 
@@ -188,10 +208,8 @@ codeunit 90 "Purch.-Post"
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempDropShptPostBuffer">Accumulates drop-shipment buffer records during posting.</param>
     /// <param name="EverythingInvoiced">Set to false during posting if any line is partially invoiced.</param>
-    local procedure ProcessPosting(
-        var PurchHeader: Record "Purchase Header";
-        var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
-        var EverythingInvoiced: Boolean)
+    /// <param name="UseNonDedVATGroups">Use the explicitly requested internal paired posting path.</param>
+    local procedure ProcessPosting(var PurchHeader: Record "Purchase Header"; var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary; var EverythingInvoiced: Boolean; UseNonDedVATGroups: Boolean)
     var
         IgnoreCommit: Boolean;
     begin
@@ -199,9 +217,9 @@ codeunit 90 "Purch.-Post"
         OnSetCommitBehavior(IgnoreCommit);
 
         if IgnoreCommit then
-            ProcessPostingLinesCommitBehaviorIgnore(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced)
+            ProcessPostingLinesCommitBehaviorIgnore(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced, UseNonDedVATGroups)
         else
-            ProcessPostingLines(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced);
+            ProcessPostingLines(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced, UseNonDedVATGroups);
     end;
 
     /// <summary>
@@ -212,13 +230,15 @@ codeunit 90 "Purch.-Post"
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempDropShptPostBuffer">Accumulates drop-shipment buffer records during posting.</param>
     /// <param name="EverythingInvoiced">Set to false during posting if any line is partially invoiced.</param>
+    /// <param name="UseNonDedVATGroups">Use the explicitly requested internal paired posting path.</param>
     [CommitBehavior(CommitBehavior::Ignore)]
     local procedure ProcessPostingLinesCommitBehaviorIgnore(
         var PurchHeader: Record "Purchase Header";
         var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
-        var EverythingInvoiced: Boolean)
+        var EverythingInvoiced: Boolean;
+        UseNonDedVATGroups: Boolean)
     begin
-        ProcessPostingLines(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced);
+        ProcessPostingLines(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced, UseNonDedVATGroups);
     end;
 
     /// <summary>
@@ -229,17 +249,25 @@ codeunit 90 "Purch.-Post"
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempDropShptPostBuffer">Accumulates drop-shipment buffer records during posting.</param>
     /// <param name="EverythingInvoiced">Set to false during posting if any line is partially invoiced.</param>
+    /// <param name="UseNonDedVATGroups">Use the explicitly requested internal paired posting path.</param>
     local procedure ProcessPostingLines(
         var PurchHeader: Record "Purchase Header";
         var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
-        var EverythingInvoiced: Boolean)
+        var EverythingInvoiced: Boolean;
+        UseNonDedVATGroups: Boolean)
     var
+        TempNonDedVATCurrencyScope: Record "Purchase Header" temporary;
+        TempNonDedVATCurrencyGroup: Record "Invoice Posting Buffer" temporary;
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         CVLedgEntryBuf: Record "CV Ledger Entry Buffer";
         TempEmplPurchLine: Record "Purchase Line" temporary;
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group";
         ErrorContextElementProcessLines: Codeunit "Error Context Element";
         ErrorContextElementPostLine: Codeunit "Error Context Element";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
         ZeroPurchLineRecID: RecordId;
         ICGenJnlLineNo: Integer;
         BiggestLineNo: Integer;
@@ -262,13 +290,20 @@ codeunit 90 "Purch.-Post"
         AdjustFinalInvWith100PctPrepmt(TempPurchLineGlobal);
 
         TempVATAmountLineRemainder.DeleteAll();
-        TempPurchLineGlobal.CalcVATAmountLines(1, PurchHeader, TempPurchLineGlobal, TempVATAmountLine);
+        if UseNonDedVATGroups then
+            TempPurchLineGlobal.CalcVATAmountLines(1, PurchHeader, TempPurchLineGlobal, TempVATAmountLine, TempNonDedVATGroup)
+        else
+            TempPurchLineGlobal.CalcVATAmountLines(1, PurchHeader, TempPurchLineGlobal, TempVATAmountLine);
 
         TempPurchLineGlobal.SetRange(Type, TempPurchLineGlobal.Type::"Empl. Purchase");
         ChangeTransaction := not TempPurchLineGlobal.FindFirst();
         TempPurchLineGlobal.SetRange(Type);
 
         OnRunOnAfterCalcVATAmountLines(PurchHeader, TempPurchLineGlobal, TempVATAmountLine);
+        if UseNonDedVATGroups then begin
+            NonDedVATGroupMgt.PreparePosting(PurchHeader, TempPurchLineGlobal, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroupRemainder);
+            NonDedVATPostingMgt.CheckCurrencyScope(PurchHeader, TempNonDedVATCurrencyGroup, TempNonDedVATCurrencyScope);
+        end;
 
         Clear(PostponedValueEntries);
         BindSubscription(this); // Start collect value entries for GLPosting
@@ -289,7 +324,8 @@ codeunit 90 "Purch.-Post"
 
                     PostPurchLine(
                       PurchHeader, TempPurchLineGlobal, TempVATAmountLine, TempVATAmountLineRemainder,
-                  TempDropShptPostBuffer, EverythingInvoiced, ICGenJnlLineNo, TempEmplPurchLine);
+                      TempDropShptPostBuffer, EverythingInvoiced, ICGenJnlLineNo,
+                      TempEmplPurchLine, TempNonDedVATGroup, TempNonDedVATGroupRemainder, UseNonDedVATGroups, TempNonDedVATCurrencyGroup, TempNonDedVATCurrencyScope);
                     OnRunOnAfterPostPurchLine(TempPurchLineGlobal, PurchInvHeader, PurchCrMemoHeader, PurchRcptHeader, ReturnShptHeader);
                 end;
 
@@ -305,6 +341,11 @@ codeunit 90 "Purch.-Post"
                 ErrorMessageMgt.PopContext(ErrorContextElementPostLine);
             until LastLineRetrieved;
         TempPurchLineGlobal.SetCurrentKey("Document Type", "Document No.", "Line No.");
+
+        if UseNonDedVATGroups then begin
+            NonDedVATGroupMgt.CheckPostingTotals(TempNonDedVATGroup, TempNonDedVATGroupRemainder, Currency."Amount Rounding Precision");
+            NonDedVATPostingMgt.CheckCurrencyTotals(PurchHeader, TempNonDedVATCurrencyGroup, TempNonDedVATCurrencyScope, TotalPurchLineLCY);
+        end;
 
         UnBindSubscription(this); // Stop collecting value entries for GLPosting
         ItemJnlPostLine.PostDeferredValueEntriesToGL(PostponedValueEntries);
@@ -329,7 +370,7 @@ codeunit 90 "Purch.-Post"
         OnRunOnBeforePostInvoice(PurchHeader, EverythingInvoiced);
 
         if PurchHeader.Invoice then
-            PostInvoice(PurchHeader, CVLedgEntryBuf);
+            PostInvoice(PurchHeader, CVLedgEntryBuf, UseNonDedVATGroups);
 
         OnRunOnAfterPostInvoice(PurchHeader, PurchRcptHeader, ReturnShptHeader, PurchInvHeader, PurchCrMemoHeader, PreviewMode, Window, SrcCode, GenJnlLineDocType, GenJnlLineDocNo, GenJnlPostLine);
 
@@ -469,6 +510,9 @@ codeunit 90 "Purch.-Post"
         PurchSetupRead: Boolean;
         PostponedValueEntries: List of [BigInteger];
         ItemsToAdjust: List of [Code[20]];
+        HandledRateGroupDivisionErr: Label 'An extension handled purchase amount division without the paired non-deductible VAT groups.';
+        PairedInvoicePostingErr: Label 'The paired purchase posting path requires invoicing. Use the existing path for receipt-only or shipment-only posting.';
+        PairedInvoiceImplementationErr: Label 'The selected invoice posting implementation does not support checked non-deductible VAT groups.';
         InvoiceGreaterThanReturnShipmentErr: Label 'The quantity you are attempting to invoice is greater than the quantity in return shipment %1.', Comment = '%1 = Return Shipment No.';
         ReturnShipmentLinesDeletedErr: Label 'Return shipment lines have been deleted.';
         InvoiceMoreThanShippedErr: Label 'You cannot invoice return order %1 for more than you have shipped.', Comment = '%1 = Order No.';
@@ -1087,14 +1131,17 @@ codeunit 90 "Purch.-Post"
         PurchaseHeader.Invoice := true;
     end;
 
-    local procedure PostPurchLine(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary; var EverythingInvoiced: Boolean; var ICGenJnlLineNo: Integer; var TempEmplPurchLine: Record "Purchase Line" temporary)
+    local procedure PostPurchLine(var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; var TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary; var EverythingInvoiced: Boolean; var ICGenJnlLineNo: Integer; var TempEmplPurchLine: Record "Purchase Line" temporary; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group"; UseNonDedVATGroups: Boolean; var TempNonDedVATCurrencyGroup: Record "Invoice Posting Buffer" temporary; var TempNonDedVATCurrencyScope: Record "Purchase Header" temporary)
     var
+        SourcePurchLine: Record "Purchase Line";
         PurchInvLine: Record "Purch. Inv. Line";
         SearchPurchInvLine: Record "Purch. Inv. Line";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
         SearchPurchCrMemoLine: Record "Purch. Cr. Memo Line";
         InventorySetup: Record "Inventory Setup";
         Item: Record Item;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+        NonDedVATInvoicePosting: Interface "Non-Ded. VAT Invoice Posting";
         CostBaseAmount: Decimal;
         JobFullLineDiscAmount: Decimal;
         JobFullLineInvDiscAmount: Decimal;
@@ -1157,10 +1204,15 @@ codeunit 90 "Purch.-Post"
                 IsHandled := false;
                 OnPostPurchLineOnBeforeDivideAmount(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, IsHandled);
                 // <-- NEW EVENT
+                if IsHandled and UseNonDedVATGroups then
+                    RaiseHandledRateGroupDivisionError();
                 if not IsHandled then begin
                     JobFullLineDiscAmount := PurchLine."Line Discount Amount";
                     JobFullLineInvDiscAmount := PurchLine."Inv. Discount Amount";
-                    DivideAmount(PurchHeader, PurchLine, 1, PurchLine."Qty. to Invoice", TempVATAmountLine, TempVATAmountLineRemainder);
+                    if UseNonDedVATGroups then
+                        DivideAmount(PurchHeader, PurchLine, 1, PurchLine."Qty. to Invoice", TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroupRemainder)
+                    else
+                        DivideAmount(PurchHeader, PurchLine, 1, PurchLine."Qty. to Invoice", TempVATAmountLine, TempVATAmountLineRemainder);
                     UseJobUnitCostToInvoice :=
                         UseJobUnitCostForInvDiscToInvoice(PurchHeader, PurchLine, JobFullLineDiscAmount, JobFullLineInvDiscAmount);
                 end;
@@ -1168,12 +1220,19 @@ codeunit 90 "Purch.-Post"
                 PurchLine.TestField(Amount, 0);
 
         CheckItemReservDisruption(PurchLine);
+        if UseNonDedVATGroups then
+            SourcePurchLine := PurchLine;
         OnPostPurchLineOnBeforeRoundAmount(PurchHeader, PurchLine, PurchInvHeader, PurchCrMemoHeader, SrcCode);
+        if UseNonDedVATGroups then
+            NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchLine, PurchLine);
         // The project unit cost follows the final line amounts: in document currency before RoundAmount
         // and in LCY after RoundAmount, which balances the LCY amounts of the lines against the document total.
         if UseJobUnitCostToInvoice then
             JobUnitCostToInvoice := CalcJobUnitCostFromDividedAmount(PurchHeader, PurchLine);
-        RoundAmount(PurchHeader, PurchLine, PurchLine."Qty. to Invoice");
+        if UseNonDedVATGroups then
+            RoundAmountWithNonDedVATGroups(PurchHeader, PurchLine, PurchLine."Qty. to Invoice", TempNonDedVATCurrencyGroup, TempNonDedVATCurrencyScope)
+        else
+            RoundAmount(PurchHeader, PurchLine, PurchLine."Qty. to Invoice");
         if UseJobUnitCostToInvoice then
             JobUnitCostToInvoiceLCY := CalcJobUnitCostFromDividedAmount(PurchHeader, PurchLine);
 
@@ -1213,7 +1272,11 @@ codeunit 90 "Purch.-Post"
 
         if (PurchLine.Type <> PurchLine.Type::" ") and (PurchLine."Qty. to Invoice" <> 0) and (PurchLine.Type <> PurchLine.Type::"Empl. Purchase") then begin
             AdjustPrepmtAmountLCY(PurchHeader, PurchLine);
-            InvoicePostingInterface.PrepareLine(PurchHeader, PurchLine, PurchLineACY);
+            if UseNonDedVATGroups then begin
+                NonDedVATInvoicePosting := GetNonDedVATInvoicePosting();
+                NonDedVATInvoicePosting.PrepareLineWithNonDedVATGroups(PurchHeader, PurchLine, PurchLineACY);
+            end else
+                InvoicePostingInterface.PrepareLine(PurchHeader, PurchLine, PurchLineACY);
         end;
 
         IsHandled := false;
@@ -1333,14 +1396,17 @@ codeunit 90 "Purch.-Post"
             end;
     end;
 
-    local procedure PostInvoice(var PurchHeader: Record "Purchase Header"; var CVLedgEntryBuf: Record "CV Ledger Entry Buffer")
+    local procedure PostInvoice(var PurchHeader: Record "Purchase Header"; var CVLedgEntryBuf: Record "CV Ledger Entry Buffer"; UseNonDedVATGroups: Boolean)
     var
         VendorPostingGroup: Record "Vendor Posting Group";
+        NonDedVATInvoicePosting: Interface "Non-Ded. VAT Invoice Posting";
         TotalAmount: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforePostInvoice(PurchHeader, PreviewMode, SuppressCommit, GenJnlPostLine, IsHandled, Window, HideProgressWindow, TotalPurchLine, TotalPurchLineLCY, InvoicePostingInterface, InvoicePostingParameters, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlLineDocType, SrcCode);
+        if IsHandled and UseNonDedVATGroups then
+            RaiseHandledRateGroupDivisionError();
         if IsHandled then
             exit;
 
@@ -1348,7 +1414,11 @@ codeunit 90 "Purch.-Post"
         GetInvoicePostingParameters();
         InvoicePostingInterface.SetParameters(InvoicePostingParameters);
         InvoicePostingInterface.SetTotalLines(TotalPurchLine, TotalPurchLineLCY);
-        InvoicePostingInterface.PostLines(PurchHeader, GenJnlPostLine, Window, TotalAmount);
+        if UseNonDedVATGroups then begin
+            NonDedVATInvoicePosting := GetNonDedVATInvoicePosting();
+            NonDedVATInvoicePosting.PostLinesWithNonDedVATGroups(PurchHeader, GenJnlPostLine, Window, TotalAmount);
+        end else
+            InvoicePostingInterface.PostLines(PurchHeader, GenJnlPostLine, Window, TotalAmount);
         OnPostInvoiceOnAfterPostLines(PurchHeader, SrcCode, GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlPostLine, TotalPurchLine, TotalPurchLineLCY, TempPurchLineGlobal, TotalAmount);
 
         // Check External Document number
@@ -3500,19 +3570,81 @@ codeunit 90 "Purch.-Post"
     /// <param name="TempVATAmountLine">Temporary record storing VAT information related to purchase line</param>
     /// <param name="TempVATAmountLineRemainder">Temporary record storing not yet divided VAT information related to purchase line</param>
     procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary)
+    begin
+        DivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempVATAmountLine, TempVATAmountLineRemainder, false, 0);
+    end;
+
+    local procedure RaiseHandledRateGroupDivisionError()
     var
+        HandledRateGroupDivisionErrorInfo: ErrorInfo;
+    begin
+        HandledRateGroupDivisionErrorInfo.Collectible := false;
+        HandledRateGroupDivisionErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        HandledRateGroupDivisionErrorInfo.ErrorType := ErrorType::Internal;
+        HandledRateGroupDivisionErrorInfo.Verbosity := Verbosity::Error;
+        HandledRateGroupDivisionErrorInfo.Message := HandledRateGroupDivisionErr;
+        Error(HandledRateGroupDivisionErrorInfo);
+    end;
+
+    internal procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
+    var
+        TempGroupVATAmountLine: Record "VAT Amount Line";
+        TempGroupVATAmountLineRemainder: Record "VAT Amount Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        if RoundingLineInserted and (RoundingLineNo = PurchLine."Line No.") then
+            exit;
+        NonDedVATGroupMgt.CheckPostingQuantity(PurchHeader, PurchLine, QtyType, PurchLineQty);
+        NonDedVATGroupMgt.CheckPostingKey();
+        GetCurrency(PurchHeader."Currency Code");
+        if (PurchLineQty = 0) or (PurchLine."Direct Unit Cost" = 0) then begin
+            DivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempGroupVATAmountLine, TempGroupVATAmountLineRemainder, true, 0);
+            exit;
+        end;
+        NonDedVATGroupMgt.GetPostingGroup(PurchHeader, PurchLine, QtyType, TempVATAmountLine, TempNonDedVATGroup);
+        NonDedVATGroupMgt.GetPostingRemainder(TempNonDedVATGroup, TempNonDedVATGroupRemainder);
+        TempGroupVATAmountLine.TransferFields(TempNonDedVATGroup);
+        TempGroupVATAmountLine.Insert();
+        TempGroupVATAmountLineRemainder.TransferFields(TempNonDedVATGroupRemainder);
+        TempGroupVATAmountLineRemainder.Insert();
+
+        DivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempGroupVATAmountLine, TempGroupVATAmountLineRemainder, true, TempNonDedVATGroup."Taxable Base");
+        NonDedVATGroupMgt.CheckPostingProjection(TempGroupVATAmountLine, TempNonDedVATGroup);
+        NonDedVATGroupMgt.CheckPostingProjection(TempGroupVATAmountLineRemainder, TempNonDedVATGroupRemainder);
+        TempNonDedVATGroupRemainder.TransferFields(TempGroupVATAmountLineRemainder, false);
+        NonDedVATGroupMgt.CheckPostingRemainder(TempNonDedVATGroup, TempNonDedVATGroupRemainder);
+        NonDedVATGroupMgt.AddPostedLine(PurchLine, PurchLineQty, TempNonDedVATGroup, TempNonDedVATGroupRemainder, Currency."Amount Rounding Precision");
+    end;
+
+    local procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line" temporary; var TempVATAmountLineRemainder: Record "VAT Amount Line" temporary; UseNonDedVATGroups: Boolean; TaxableBase: Decimal)
+    var
+        OriginalPurchaseHeader: Record "Purchase Header";
+        OriginalPurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
         OriginalDeferralAmount: Decimal;
+        OriginalQuantity: Decimal;
         IsHandled: Boolean;
     begin
         if RoundingLineInserted and (RoundingLineNo = PurchLine."Line No.") then
             exit;
 
+        if UseNonDedVATGroups then begin
+            OriginalPurchaseHeader := PurchHeader;
+            OriginalPurchaseLine := PurchLine;
+            OriginalQuantity := PurchLineQty;
+        end;
         IsHandled := false;
         OnBeforeDivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempVATAmountLine, TempVATAmountLineRemainder, IsHandled);
+        if IsHandled and UseNonDedVATGroups then
+            RaiseHandledRateGroupDivisionError();
         if IsHandled then
             exit;
 
         if (PurchLineQty = 0) or (PurchLine."Direct Unit Cost" = 0) then begin
+            if UseNonDedVATGroups then begin
+                PurchLine."Non-Deductible VAT Base" := 0;
+                PurchLine."Non-Deductible VAT Amount" := 0;
+            end;
             PurchLine."Line Amount" := 0;
             PurchLine."Line Discount Amount" := 0;
             PurchLine."Inv. Discount Amount" := 0;
@@ -3526,6 +3658,8 @@ codeunit 90 "Purch.-Post"
             OriginalDeferralAmount := PurchLine.GetDeferralAmount();
             IsHandled := false;
             OnDivideAmountOnBeforeTempVATAmountLineGet(PurchLine, TempVATAmountLine, IsHandled);
+            if IsHandled and UseNonDedVATGroups then
+                RaiseHandledRateGroupDivisionError();
             if not IsHandled then
                 TempVATAmountLine.Get(
                     PurchLine."VAT Identifier", PurchLine."VAT Calculation Type", PurchLine."Tax Group Code", PurchLine."Use Tax", PurchLine."Line Amount" >= 0);
@@ -3555,57 +3689,65 @@ codeunit 90 "Purch.-Post"
                       TempVATAmountLineRemainder."Invoice Discount Amount" - PurchLine."Inv. Discount Amount";
                 end;
 
-            if PurchHeader."Prices Including VAT" then begin
-                if (TempVATAmountLine.CalcLineAmount() = 0) or (PurchLine."Line Amount" = 0) then begin
-                    TempVATAmountLineRemainder."VAT Amount" := 0;
-                    TempVATAmountLineRemainder."Amount Including VAT" := 0;
-                end else begin
-                    TempVATAmountLineRemainder."VAT Amount" +=
-                      TempVATAmountLine."VAT Amount" * PurchLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
-                    TempVATAmountLineRemainder."Amount Including VAT" +=
-                      TempVATAmountLine."Amount Including VAT" * PurchLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
-                end;
-                CalculateAmountsInclVAT(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder);
-                TempVATAmountLineRemainder."Amount Including VAT" :=
-                  TempVATAmountLineRemainder."Amount Including VAT" - PurchLine."Amount Including VAT";
-                TempVATAmountLineRemainder."VAT Amount" :=
-                  TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
+            if UseNonDedVATGroups and (PurchLine.CalcLineAmount() = 0) then begin
+                PurchLine.Amount := 0;
+                PurchLine."VAT Base Amount" := 0;
+                PurchLine."Amount Including VAT" := 0;
             end else
-                if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
-                    IsHandled := false;
-                    OnDivideAmountOnBeforeCalcAmountsForFullVAT(PurchHeader, PurchLine, IsHandled);
-                    if not IsHandled then
-                        if PurchLine."Line Discount %" <> 100 then
-                            PurchLine."Amount Including VAT" := PurchLine.CalcLineAmount()
-                        else
-                            PurchLine."Amount Including VAT" := 0;
-                    PurchLine.Amount := 0;
-                    PurchLine."VAT Base Amount" := 0;
-                end else begin
-                    PurchLine.Amount := PurchLine.CalcLineAmount();
-                    PurchLine."VAT Base Amount" :=
-                      Round(
-                        PurchLine.Amount * (1 - PurchHeader."VAT Base Discount %" / 100), Currency."Amount Rounding Precision");
-                    OnDivideAmountOnAfterCalcVATBaseAmount(PurchLine);
-                    if TempVATAmountLine."VAT Base" = 0 then
-                        TempVATAmountLineRemainder."VAT Amount" := 0
-                    else
+                if PurchHeader."Prices Including VAT" then begin
+                    if (TempVATAmountLine.CalcLineAmount() = 0) or (PurchLine."Line Amount" = 0) then begin
+                        TempVATAmountLineRemainder."VAT Amount" := 0;
+                        TempVATAmountLineRemainder."Amount Including VAT" := 0;
+                    end else begin
                         TempVATAmountLineRemainder."VAT Amount" +=
                           TempVATAmountLine."VAT Amount" * PurchLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
-                    IsHandled := false;
-                    OnDivideAmountOnBeforeAmountIncludingVATAmountRound(PurchLine, TempVATAmountLineRemainder, Currency, IsHandled);
-                    if not IsHandled then
-                        if PurchLine."Line Discount %" <> 100 then
-                            PurchLine."Amount Including VAT" :=
-                                PurchLine.Amount + Round(TempVATAmountLineRemainder."VAT Amount", Currency."Amount Rounding Precision")
-                        else
-                            PurchLine."Amount Including VAT" := 0;
+                        TempVATAmountLineRemainder."Amount Including VAT" +=
+                          TempVATAmountLine."Amount Including VAT" * PurchLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                    end;
+                    CalculateAmountsInclVAT(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder);
+                    TempVATAmountLineRemainder."Amount Including VAT" :=
+                      TempVATAmountLineRemainder."Amount Including VAT" - PurchLine."Amount Including VAT";
                     TempVATAmountLineRemainder."VAT Amount" :=
                       TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
-                end;
+                end else
+                    if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
+                        IsHandled := false;
+                        OnDivideAmountOnBeforeCalcAmountsForFullVAT(PurchHeader, PurchLine, IsHandled);
+                        if not IsHandled then
+                            if PurchLine."Line Discount %" <> 100 then
+                                PurchLine."Amount Including VAT" := PurchLine.CalcLineAmount()
+                            else
+                                PurchLine."Amount Including VAT" := 0;
+                        PurchLine.Amount := 0;
+                        PurchLine."VAT Base Amount" := 0;
+                    end else begin
+                        PurchLine.Amount := PurchLine.CalcLineAmount();
+                        PurchLine."VAT Base Amount" :=
+                          Round(
+                            PurchLine.Amount * (1 - PurchHeader."VAT Base Discount %" / 100), Currency."Amount Rounding Precision");
+                        OnDivideAmountOnAfterCalcVATBaseAmount(PurchLine);
+                        if TempVATAmountLine."VAT Base" = 0 then
+                            TempVATAmountLineRemainder."VAT Amount" := 0
+                        else
+                            TempVATAmountLineRemainder."VAT Amount" +=
+                              TempVATAmountLine."VAT Amount" * PurchLine.CalcLineAmount() / TempVATAmountLine.CalcLineAmount();
+                        IsHandled := false;
+                        OnDivideAmountOnBeforeAmountIncludingVATAmountRound(PurchLine, TempVATAmountLineRemainder, Currency, IsHandled);
+                        if not IsHandled then
+                            if PurchLine."Line Discount %" <> 100 then
+                                PurchLine."Amount Including VAT" :=
+                                    PurchLine.Amount + Round(TempVATAmountLineRemainder."VAT Amount", Currency."Amount Rounding Precision")
+                            else
+                                PurchLine."Amount Including VAT" := 0;
+                        TempVATAmountLineRemainder."VAT Amount" :=
+                          TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
+                    end;
 
-            NonDeductibleVAT.DivideNonDeductibleVATInPurchaseLine(
-                PurchLine, TempVATAmountLineRemainder, TempVATAmountLine, Currency, PurchLine.CalcLineAmount(), TempVATAmountLine.CalcLineAmount());
+            if UseNonDedVATGroups then
+                NonDedVATGroupMgt.DividePostingAmounts(PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, TaxableBase, Currency."Amount Rounding Precision")
+            else
+                NonDeductibleVAT.DivideNonDeductibleVATInPurchaseLine(
+                    PurchLine, TempVATAmountLineRemainder, TempVATAmountLine, Currency, PurchLine.CalcLineAmount(), TempVATAmountLine.CalcLineAmount());
 
             OnDivideAmountOnBeforeTempVATAmountLineRemainderModify(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, Currency);
             TempVATAmountLineRemainder.Modify();
@@ -3618,6 +3760,8 @@ codeunit 90 "Purch.-Post"
         end;
 
         OnAfterDivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempVATAmountLine, TempVATAmountLineRemainder);
+        if UseNonDedVATGroups then
+            NonDedVATGroupMgt.CheckPostingSource(OriginalPurchaseHeader, PurchHeader, OriginalPurchaseLine, PurchLine, OriginalQuantity, PurchLineQty);
     end;
 
     local procedure CalcLineAmountAndLineDiscountAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; PurchLineQty: Decimal)
@@ -3659,10 +3803,32 @@ codeunit 90 "Purch.-Post"
 
     local procedure RoundAmount(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; PurchLineQty: Decimal)
     var
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+    begin
+        RoundAmount(PurchaseHeader, PurchaseLine, PurchLineQty, false, TempCurrencyGroup, TempCurrencyScope);
+    end;
+
+    internal procedure RoundAmountWithNonDedVATGroups(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; PurchLineQty: Decimal; var TempCurrencyGroup: Record "Invoice Posting Buffer" temporary; var TempCurrencyScope: Record "Purchase Header" temporary)
+    begin
+        RoundAmount(PurchaseHeader, PurchaseLine, PurchLineQty, true, TempCurrencyGroup, TempCurrencyScope);
+    end;
+
+    local procedure RoundAmount(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; PurchLineQty: Decimal; UseNonDedVATGroups: Boolean; var TempCurrencyGroup: Record "Invoice Posting Buffer" temporary; var TempCurrencyScope: Record "Purchase Header" temporary)
+    var
+        SourcePurchaseLine: Record "Purchase Line";
+        ConvertedPurchaseLine: Record "Purchase Line";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
         NoVAT: Boolean;
         IsHandled: Boolean;
     begin
+        if UseNonDedVATGroups then begin
+            NonDedVATPostingMgt.CheckCurrencyScope(PurchaseHeader, TempCurrencyGroup, TempCurrencyScope);
+            SourcePurchaseLine := PurchaseLine;
+        end;
         OnBeforeRoundAmount(PurchaseHeader, PurchaseLine, PurchLineQty);
+        if UseNonDedVATGroups then
+            NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchaseLine);
 
         IncrAmount(PurchaseHeader, PurchaseLine, TotalPurchLine);
         TotalPurchLine."Net Weight" += Round(PurchLineQty * PurchaseLine."Net Weight", UOMMgt.WeightRndPrecision());
@@ -3676,24 +3842,44 @@ codeunit 90 "Purch.-Post"
         PurchLineACY := PurchaseLine;
         IsHandled := false;
         OnRoundAmountOnBeforeCalculateLCYAmounts(xPurchLine, PurchLineACY, PurchaseHeader, IsHandled, TotalPurchLine, TotalPurchLineLCY, PurchaseLine);
+        if UseNonDedVATGroups then begin
+            if IsHandled then
+                RaiseHandledRateGroupDivisionError();
+            NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchaseLine);
+            NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchLineACY);
+        end;
         if not IsHandled then
             if PurchaseHeader."Currency Code" <> '' then
-                RoundAmountInCurrency(PurchaseHeader, PurchaseLine);
+                RoundAmountInCurrency(PurchaseHeader, PurchaseLine, UseNonDedVATGroups);
+        if UseNonDedVATGroups then begin
+            NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+            ConvertedPurchaseLine := PurchaseLine;
+        end;
 
         xPurchLine."Amount (LCY)" := PurchaseLine.Amount;
         xPurchLine."Amount Including VAT (LCY)" := PurchaseLine."Amount Including VAT";
 
         IsHandled := false;
         OnRoundAmountOnBeforeIncrAmount(PurchaseHeader, PurchaseLine, PurchLineQty, TotalPurchLine, TotalPurchLineLCY, xPurchLine, CurrExchRate, NoVAT, IsHandled, NonDeductibleVAT);
+        if UseNonDedVATGroups then begin
+            if IsHandled then
+                RaiseHandledRateGroupDivisionError();
+            NonDedVATPostingMgt.CheckCurrencyLine(ConvertedPurchaseLine, PurchaseLine);
+        end;
         if not IsHandled then begin
             IncrAmount(PurchaseHeader, PurchaseLine, TotalPurchLineLCY);
             TotalPurchLineLCY."Unit Cost (LCY)" += Round(PurchLineQty * PurchaseLine."Unit Cost (LCY)");
         end;
 
         OnAfterRoundAmount(PurchaseHeader, PurchaseLine, PurchLineQty);
+        if UseNonDedVATGroups then begin
+            NonDedVATPostingMgt.CheckCurrencyScope(PurchaseHeader, TempCurrencyGroup, TempCurrencyScope);
+            NonDedVATPostingMgt.CheckCurrencyLine(ConvertedPurchaseLine, PurchaseLine);
+            NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchLineACY);
+        end;
     end;
 
-    local procedure RoundAmountInCurrency(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
+    local procedure RoundAmountInCurrency(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; UseNonDedVATGroups: Boolean)
     var
         NoVAT: Boolean;
     begin
@@ -3746,7 +3932,8 @@ codeunit 90 "Purch.-Post"
                         PurchaseHeader.GetUseDate(), PurchaseHeader."Currency Code",
                         TotalPurchLine."VAT Base Amount", PurchaseHeader."Currency Factor")) -
                 TotalPurchLineLCY."VAT Base Amount";
-        NonDeductibleVAT.RoundNonDeductibleVAT(PurchaseHeader, PurchaseLine, TotalPurchLine, TotalPurchLineLCY);
+        if not UseNonDedVATGroups then
+            NonDeductibleVAT.RoundNonDeductibleVAT(PurchaseHeader, PurchaseLine, TotalPurchLine, TotalPurchLineLCY);
     end;
 
     /// <summary>
@@ -4786,6 +4973,18 @@ codeunit 90 "Purch.-Post"
         InvoicePostingInterface.SetHideProgressWindow(HideProgressWindow);
         InvoicePostingInterface.SetPreviewMode(PreviewMode);
         InvoicePostingInterface.SetSuppressCommit(SuppressCommit);
+    end;
+
+    local procedure CheckNonDedVATInvoicePosting()
+    begin
+        if not (InvoicePostingInterface is "Non-Ded. VAT Invoice Posting") then
+            Error(PairedInvoiceImplementationErr);
+    end;
+
+    local procedure GetNonDedVATInvoicePosting(): Interface "Non-Ded. VAT Invoice Posting"
+    begin
+        CheckNonDedVATInvoicePosting();
+        exit(InvoicePostingInterface as "Non-Ded. VAT Invoice Posting");
     end;
 
     local procedure GetInvoicePostingParameters()

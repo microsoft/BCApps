@@ -1308,8 +1308,7 @@ codeunit 137085 "Cost Adjustment Features"
         LibraryCosting.AdjustCostItemEntries('', '');
 
         // [GIVEN] A purchase order received at W-10.
-        CreateItem(Item, Item."Costing Method"::FIFO);
-        LibraryPurchase.CreatePurchaseOrder(PurchaseHeader, PurchaseLine, Item, '', '', 10, WorkDate() - 10, 100);
+        CreatePurchaseOrderForCutoffTest(PurchaseHeader, PurchaseLine, Item);
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
 
         // [GIVEN] Cost adjusted and cutoff set to W-5.
@@ -1343,8 +1342,7 @@ codeunit 137085 "Cost Adjustment Features"
         LibraryCosting.AdjustCostItemEntries('', '');
 
         // [GIVEN] Receipt posted at W-10 via a purchase order.
-        CreateItem(Item, Item."Costing Method"::FIFO);
-        LibraryPurchase.CreatePurchaseOrder(PurchaseHeader, PurchaseLine, Item, '', '', 10, WorkDate() - 10, 100);
+        CreatePurchaseOrderForCutoffTest(PurchaseHeader, PurchaseLine, Item);
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
         FindItemLedgerEntry(ReceiptItemLedgerEntry, Item."No.", WorkDate() - 10);
 
@@ -1809,6 +1807,25 @@ codeunit 137085 "Cost Adjustment Features"
         ItemApplicationEntry.SetFilter("Outbound Item Entry No.", '<>0');
         ItemApplicationEntry.FindFirst();
         ItemApplicationEntry.TestField("Cost Application", true);
+    end;
+
+    local procedure CreatePurchaseOrderForCutoffTest(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var Item: Record Item)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        CreateItem(Item, Item."Costing Method"::FIFO);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Order,
+            LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Posting Date", WorkDate() - 10);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 10);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
     end;
 
     local procedure CreateItem(var Item: Record Item; CostingMethod: Enum "Costing Method")

@@ -10,6 +10,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.Depreciation;
 using Microsoft.FixedAssets.FixedAsset;
@@ -712,6 +713,19 @@ table 121 "Purch. Rcpt. Line"
             ToolTip = 'Specifies the entry as a corrective entry. You can use the field if you need to post a corrective entry to an account.';
             Editable = false;
         }
+        field(6200; "Non-Deductible VAT %"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Non-Deductible VAT %';
+            DecimalPlaces = 0 : 5;
+            Editable = false;
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(6608; "Return Reason Code"; Code[10])
         {
             Caption = 'Return Reason Code';
@@ -1029,6 +1043,8 @@ table 121 "Purch. Rcpt. Line"
     end;
 
     local procedure CopyFromPurchRcptLine(var PurchLine: Record "Purchase Line"; PurchOrderLine: Record "Purchase Line"; TempPurchLine: Record "Purchase Line"; NextLineNo: Integer)
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         PurchLine := PurchOrderLine;
         PurchLine."Line No." := NextLineNo;
@@ -1055,6 +1071,12 @@ table 121 "Purch. Rcpt. Line"
         PurchLine."Receipt No." := "Document No.";
         PurchLine."Receipt Line No." := "Line No.";
         PurchLine."Appl.-to Item Entry" := 0;
+        PurchLine."Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State";
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+            PurchLine."Non-Deductible VAT %" := "Non-Deductible VAT %";
+            PurchLine."Non-Ded. VAT Rate State" := PurchLine."Non-Ded. VAT Rate State"::Explicit;
+            NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(PurchLine);
+        end;
 
         OnAfterCopyFromPurchRcptLine(PurchLine, Rec, TempPurchLine);
     end;

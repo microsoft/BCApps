@@ -580,15 +580,45 @@ page 403 "Purchase Order Statistics"
 
     actions
     {
+        area(Processing)
+        {
+            action(NonDeductibleVATGroups)
+            {
+                ApplicationArea = VAT;
+                Caption = 'Non-Deductible VAT Groups';
+                Image = Statistics;
+                ToolTip = 'View and edit General and Invoicing VAT amounts and discounts by captured rate. Shipping remains read-only.';
+
+                trigger OnAction()
+                begin
+                    RunWithEditableNonDedVATGroups();
+                    GroupStatisticsActive := true;
+                    CurrPage.Close();
+                end;
+            }
+        }
     }
 
     trigger OnAfterGetRecord()
     begin
-        RefreshOnAfterGetRecord();
+        if not GroupStatisticsActive then
+            RefreshOnAfterGetRecord();
     end;
 
     trigger OnOpenPage()
+    var
+        PurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
     begin
+        if NonDedVATGroupMgt.RequiresRateGroups(Rec, PurchaseLine) then begin
+            GroupStatisticsActive := true;
+            if Rec.Status = Rec.Status::Open then
+                RunWithEditableNonDedVATGroups()
+            else
+                RunWithNonDedVATGroups();
+            CurrPage.Close();
+            exit;
+        end;
         Rec.PrepareOpeningDocumentStatistics();
         PurchSetup.Get();
         AllowInvDisc :=
@@ -605,7 +635,8 @@ page 403 "Purchase Order Statistics"
     var
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
     begin
-        PurchCalcDiscByType.ResetRecalculateInvoiceDisc(Rec);
+        if not GroupStatisticsActive then
+            PurchCalcDiscByType.ResetRecalculateInvoiceDisc(Rec);
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -613,6 +644,8 @@ page 403 "Purchase Order Statistics"
         PurchLine: Record "Purchase Line";
         ReleasePurchaseDocument: Codeunit "Release Purchase Document";
     begin
+        if GroupStatisticsActive then
+            exit(true);
         GetVATSpecification(PrevTab);
         ReleasePurchaseDocument.CalcAndUpdateVATOnLines(Rec, PurchLine);
         exit(true);
@@ -656,6 +689,7 @@ page 403 "Purchase Order Statistics"
         Text009: Label 'Prepmt. Amt. to Deduct';
 #pragma warning restore AA0074
         UpdateInvDiscountQst: Label 'One or more lines have been invoiced. The discount distributed to invoiced lines will not be taken into account.\\Do you want to update the invoice discount?';
+        GroupStatisticsActive: Boolean;
 
     protected var
         TotalPurchLine: array[3] of Record "Purchase Line";
@@ -667,6 +701,37 @@ page 403 "Purchase Order Statistics"
         TotalAmount1: array[3] of Decimal;
         TotalAmount2: array[3] of Decimal;
         VATAmount: array[3] of Decimal;
+
+    internal procedure GetNonDedVATStatistics(QtyType: Option General,Invoicing,Shipping; var TempStatisticsVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        PurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        NonDedVATGroupMgt.CalculateStatistics(Rec, PurchaseLine, QtyType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+    end;
+
+    internal procedure RunWithNonDedVATGroups()
+    var
+        TempStatisticsVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+        QuantityType: Integer;
+    begin
+        for QuantityType := 0 to 2 do begin
+            GetNonDedVATStatistics(QuantityType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+            NonDedVATStatistics.SetBuffers(Rec, QuantityType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+        end;
+        NonDedVATStatistics.RunModal();
+    end;
+
+    internal procedure RunWithEditableNonDedVATGroups()
+    var
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        NonDedVATStatistics.SetEditableDocument(Rec, true);
+        NonDedVATStatistics.RunModal();
+        Rec.Get(Rec."Document Type", Rec."No.");
+    end;
 
     local procedure RefreshOnAfterGetRecord()
     var

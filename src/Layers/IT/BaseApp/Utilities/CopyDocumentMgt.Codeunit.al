@@ -13,6 +13,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.Foundation.Enums;
@@ -2025,6 +2026,7 @@ codeunit 6620 "Copy Document Mgt."
 
     procedure CopyPurchDocLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var NextLineNo: Integer; var LinesNotCopied: Integer; RecalculateAmount: Boolean; FromPurchDocType: Enum "Purchase Document Type From"; var CopyPostedDeferral: Boolean; DocLineNo: Integer) Result: Boolean
     var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         RoundingLineInserted: Boolean;
         CopyThisLine: Boolean;
         ShouldRevertQuantitySign: Boolean;
@@ -2061,6 +2063,7 @@ codeunit 6620 "Copy Document Mgt."
             OnAfterInitToPurchLine(ToPurchLine);
         end else begin
             ToPurchLine := FromPurchLine;
+            PrepareCopiedPurchLineRate(ToPurchLine, FromPurchLine, false);
             ToPurchLine."Returns Deferral Start Date" := 0D;
             if ToPurchHeader."Document Type" in [ToPurchHeader."Document Type"::Quote, ToPurchHeader."Document Type"::"Blanket Order"] then
                 ToPurchLine."Deferral Code" := '';
@@ -2119,6 +2122,8 @@ codeunit 6620 "Copy Document Mgt."
             exit(Result);
 
         if CopyThisLine then begin
+            if ToPurchLine."Non-Ded. VAT Rate State" <> ToPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(ToPurchLine);
             OnBeforeInsertToPurchLine(
                 ToPurchLine, FromPurchLine, FromPurchDocType.AsInteger(), RecalculateLines, ToPurchHeader, DocLineNo, NextLineNo);
             ToPurchLine.Insert();
@@ -2127,6 +2132,22 @@ codeunit 6620 "Copy Document Mgt."
             LinesNotCopied := LinesNotCopied + 1;
 
         exit(CopyThisLine);
+    end;
+
+    local procedure PrepareCopiedPurchLineRate(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line"; RecalculateRate: Boolean)
+    begin
+        if FromPurchLine."Non-Ded. VAT Rate State" = FromPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+            exit;
+
+        if RecalculateRate and
+           (FromPurchLine."Non-Ded. VAT Rate State" = FromPurchLine."Non-Ded. VAT Rate State"::Automatic)
+        then begin
+            ToPurchLine."Non-Deductible VAT %" := 0;
+            ToPurchLine."Non-Ded. VAT Rate State" := ToPurchLine."Non-Ded. VAT Rate State"::Automatic;
+        end else begin
+            ToPurchLine."Non-Deductible VAT %" := FromPurchLine."Non-Deductible VAT %";
+            ToPurchLine."Non-Ded. VAT Rate State" := ToPurchLine."Non-Ded. VAT Rate State"::Explicit;
+        end;
     end;
 
     local procedure RecalculateAndApplyPurchLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchLine: Record "Purchase Line"; RecalculateAmount: Boolean)
@@ -2289,6 +2310,7 @@ codeunit 6620 "Copy Document Mgt."
         OnBeforeRecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine);
 
         ToPurchLine.Validate(Type, FromPurchLine.Type);
+        PrepareCopiedPurchLineRate(ToPurchLine, FromPurchLine, true);
         ToPurchLine.Description := FromPurchLine.Description;
         ToPurchLine.Validate("Description 2", FromPurchLine."Description 2");
         OnUpdatePurchLine(ToPurchLine, FromPurchLine);
@@ -4230,6 +4252,7 @@ codeunit 6620 "Copy Document Mgt."
                 FromPurchHeader.TransferFields(FromPurchInvHeader);
                 FillExactCostRevLink := IsPurchFillExactCostRevLink(ToPurchHeader, 1, FromPurchHeader."Currency Code");
                 FromPurchLine.TransferFields(FromPurchInvLine);
+                FromPurchLine."Non-Ded. VAT Rate State" := FromPurchInvLine."Non-Ded. VAT Rate State";
                 FromPurchLine."Appl.-to Item Entry" := 0;
                 // Reuse fields to buffer invoice line information
                 FromPurchLine."Receipt No." := FromPurchInvLine."Document No.";
@@ -4322,6 +4345,7 @@ codeunit 6620 "Copy Document Mgt."
                     // copy item charges
                     if TempFromPurchLineBuf.Type = TempFromPurchLineBuf.Type::"Charge (Item)" then begin
                         FromPurchLine.TransferFields(FromPurchInvLine);
+                        FromPurchLine."Non-Ded. VAT Rate State" := FromPurchInvLine."Non-Ded. VAT Rate State";
                         FromPurchLine."Document Type" := FromPurchLine."Document Type"::Invoice;
                         CopyFromPurchLineItemChargeAssign(FromPurchLine, ToPurchLine, FromPurchHeader, ItemChargeAssgntNextLineNo);
                     end;
@@ -6414,6 +6438,7 @@ codeunit 6620 "Copy Document Mgt."
         VATPostingSetup: Record "VAT Posting Setup";
         FromPurchHeader: Record "Purchase Header";
         FromPurchLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         CopyThisLine: Boolean;
         IsHandled: Boolean;
     begin
@@ -6431,8 +6456,11 @@ codeunit 6620 "Copy Document Mgt."
 
         if RecalculateLines and not FromPurchLineArchive."System-Created Entry" then
             ToPurchLine.Init()
-        else
+        else begin
             ToPurchLine.TransferFields(FromPurchLineArchive);
+            if ToPurchLine."Non-Ded. VAT Rate State" <> ToPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                ToPurchLine."Non-Ded. VAT Rate State" := ToPurchLine."Non-Ded. VAT Rate State"::Explicit;
+        end;
         NextLineNo := NextLineNo + 10000;
         OnCopyArchPurchLineOnAfterSetNextLineNo(ToPurchLine, FromPurchLineArchive, NextLineNo);
         ToPurchLine."Document Type" := ToPurchHeader."Document Type";
@@ -6528,6 +6556,8 @@ codeunit 6620 "Copy Document Mgt."
                 end;
 
         if CopyThisLine then begin
+            if ToPurchLine."Non-Ded. VAT Rate State" <> ToPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(ToPurchLine);
             OnCopyArchPurchLineOnBeforeToPurchLineInsert(ToPurchLine, FromPurchLineArchive, RecalculateLines, NextLineNo, TransferOldExtLines);
             ToPurchLine.Insert();
             OnCopyArchPurchLineOnAfterToPurchLineInsert(ToPurchLine, FromPurchLineArchive, RecalculateLines);

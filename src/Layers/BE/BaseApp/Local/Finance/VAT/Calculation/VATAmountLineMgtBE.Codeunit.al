@@ -4,11 +4,40 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Calculation;
 
+using Microsoft.Finance.Currency;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Sales.History;
 
 codeunit 11310 "VAT Amount Line Mgt. BE"
 {
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Non-Ded. VAT Group Mgt.", 'OnAfterAddPostedStatisticsLine', '', false, false)]
+    local procedure OnAfterAddPostedStatisticsLine(var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+        TempNonDedVATGroup."VAT Base (Lowered)" := TempNonDedVATGroup."Taxable Base";
+        TempNonDedVATGroup.Modify();
+        TempVATAmountLine."VAT Base (Lowered)" := TempVATAmountLine."Deductible VAT Base" + TempVATAmountLine."Non-Deductible VAT Base";
+        TempVATAmountLine.Modify();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Non-Ded. VAT Group Mgt.", 'OnAfterComplete', '', false, false)]
+    local procedure OnAfterComplete(PurchaseHeader: Record "Purchase Header"; Currency: Record Currency; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+        TempNonDedVATGroup.Reset();
+        if TempNonDedVATGroup.FindSet() then
+            repeat
+                TempNonDedVATGroup."VAT Base (Lowered)" := TempNonDedVATGroup."Taxable Base";
+                TempNonDedVATGroup.Modify();
+            until TempNonDedVATGroup.Next() = 0;
+        TempVATAmountLine.Reset();
+        if TempVATAmountLine.FindSet() then
+            repeat
+                TempVATAmountLine."VAT Base (Lowered)" :=
+                    Round(TempVATAmountLine."VAT Base" * (1 - PurchaseHeader."VAT Base Discount %" / 100), Currency."Amount Rounding Precision");
+                TempVATAmountLine.Modify();
+            until TempVATAmountLine.Next() = 0;
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"VAT Amount Line", 'OnInsertLineOnBeforeModify', '', false, false)]
     local procedure OnInsertLineOnBeforeModify(var VATAmountLine: Record "VAT Amount Line"; FromVATAmountLine: Record "VAT Amount Line")
     begin

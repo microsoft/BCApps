@@ -736,6 +736,12 @@ table 123 "Purch. Inv. Line"
             Caption = 'Non-Deductible VAT Difference';
             Editable = false;
         }
+        field(6251; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(6608; "Return Reason Code"; Code[10])
         {
             Caption = 'Return Reason Code';
@@ -1059,6 +1065,7 @@ table 123 "Purch. Inv. Line"
     begin
         Init();
         TransferFields(PurchLine);
+        "Non-Ded. VAT Rate State" := PurchLine."Non-Ded. VAT Rate State";
         if ("No." = '') and HasTypeToFillMandatoryFields() then
             Type := Type::" ";
         "Posting Date" := PurchInvHeader."Posting Date";

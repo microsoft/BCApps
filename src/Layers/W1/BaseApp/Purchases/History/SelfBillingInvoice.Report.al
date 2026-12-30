@@ -17,6 +17,7 @@ using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -619,6 +620,105 @@ report 413 "Self Billing Invoice"
                             DummyCompanyInfo.Picture := CompanyInfo.Picture;
                         end;
                     }
+                    dataitem(NonDedVATGroupCounter; "Integer")
+                    {
+                        DataItemTableView = sorting(Number);
+                        column(NDGroupVATIdentifier; TempNonDedVATGroup."VAT Identifier")
+                        {
+                        }
+                        column(NDGroupCalculationType; TempNonDedVATGroup."VAT Calculation Type")
+                        {
+                        }
+                        column(NDGroupTaxGroupCode; TempNonDedVATGroup."Tax Group Code")
+                        {
+                        }
+                        column(NDGroupUseTax; TempNonDedVATGroup."Use Tax")
+                        {
+                        }
+                        column(NDGroupPositive; TempNonDedVATGroup.Positive)
+                        {
+                        }
+                        column(NDGroupCaptured; TempNonDedVATGroup.Captured)
+                        {
+                        }
+                        column(NDGroupRate; TempNonDedVATGroup."Non-Deductible VAT %")
+                        {
+                            AutoFormatType = 0;
+                            DecimalPlaces = 0 : 5;
+                        }
+                        column(NDGroupFullBase; TempNonDedVATGroup."VAT Base")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupTaxableBase; TempNonDedVATGroup."Taxable Base")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupFullVAT; TempNonDedVATGroup."VAT Amount")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupDeductibleBase; TempNonDedVATGroup."Deductible VAT Base")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupDeductibleVAT; TempNonDedVATGroup."Deductible VAT Amount")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupNonDeductibleBase; TempNonDedVATGroup."Non-Deductible VAT Base")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupNonDeductibleVAT; TempNonDedVATGroup."Non-Deductible VAT Amount")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupInvoiceDiscount; TempNonDedVATGroup."Invoice Discount Amount")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupVATDifference; TempNonDedVATGroup."VAT Difference")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+                        column(NDGroupNonDeductibleDifference; TempNonDedVATGroup."Non-Deductible VAT Diff.")
+                        {
+                            AutoFormatExpression = "Purch. Inv. Header"."Currency Code";
+                            AutoFormatType = 1;
+                        }
+
+                        trigger OnPreDataItem()
+                        var
+                            PurchaseHeader: Record "Purchase Header";
+                            PurchInvLine: Record "Purch. Inv. Line";
+                            TempFullVATAmountLine: Record "VAT Amount Line";
+                            NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+                        begin
+                            if not IncludeNonDedVATGroups then
+                                CurrReport.Break();
+                            NonDedVATGroupMgt.CalculatePostedStatistics(
+                                "Purch. Inv. Header", PurchInvLine, PurchaseHeader, TempFullVATAmountLine, TempNonDedVATGroup);
+                            SetRange(Number, 1, TempNonDedVATGroup.Count());
+                        end;
+
+                        trigger OnAfterGetRecord()
+                        begin
+                            if Number = 1 then
+                                TempNonDedVATGroup.FindFirst()
+                            else
+                                TempNonDedVATGroup.Next();
+                        end;
+                    }
                     dataitem(VATCounter; "Integer")
                     {
                         DataItemTableView = sorting(Number);
@@ -951,6 +1051,7 @@ report 413 "Self Billing Invoice"
 
     var
         DummyCompanyInfo: Record "Company Information";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
         GLSetup: Record "General Ledger Setup";
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
@@ -977,6 +1078,7 @@ report 413 "Self Billing Invoice"
         TotalInclVATText: Text[50];
         TotalExclVATText: Text[50];
         MoreLines: Boolean;
+        IncludeNonDedVATGroups: Boolean;
         NoOfCopies: Integer;
         NoOfLoops: Integer;
         CopyText: Text[30];
@@ -1073,6 +1175,11 @@ report 413 "Self Billing Invoice"
     local procedure InitLogInteraction()
     begin
         LogInteraction := SegManagement.FindInteractionTemplateCode(Enum::"Interaction Log Entry Document Type"::"Purch. Inv.") <> '';
+    end;
+
+    internal procedure SetNonDedVATGroups()
+    begin
+        IncludeNonDedVATGroups := true;
     end;
 
     procedure InitializeRequest(NewNoOfCopies: Integer; NewShowInternalInfo: Boolean; NewLogInteraction: Boolean)

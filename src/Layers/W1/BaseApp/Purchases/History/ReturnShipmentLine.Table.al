@@ -9,6 +9,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.Depreciation;
 using Microsoft.FixedAssets.FixedAsset;
@@ -535,6 +536,19 @@ table 6651 "Return Shipment Line"
             ToolTip = 'Specifies the entry as a corrective entry. You can use the field if you need to post a corrective entry to an account.';
             Editable = false;
         }
+        field(6200; "Non-Deductible VAT %"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Non-Deductible VAT %';
+            DecimalPlaces = 0 : 5;
+            Editable = false;
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(6602; "Return Order No."; Code[20])
         {
             Caption = 'Return Order No.';
@@ -651,6 +665,7 @@ table 6651 "Return Shipment Line"
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         TransferOldExtTextLines: Codeunit "Transfer Old Ext. Text Lines";
         ItemTrackingManagement: Codeunit "Item Tracking Management";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         NextLineNo: Integer;
         ExtTextLine: Boolean;
         IsHandled: Boolean;
@@ -747,6 +762,12 @@ table 6651 "Return Shipment Line"
             PurchaseLine."Return Shipment No." := "Document No.";
             PurchaseLine."Return Shipment Line No." := "Line No.";
             PurchaseLine."Appl.-to Item Entry" := 0;
+            PurchaseLine."Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State";
+            if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                PurchaseLine."Non-Deductible VAT %" := "Non-Deductible VAT %";
+                PurchaseLine."Non-Ded. VAT Rate State" := PurchaseLine."Non-Ded. VAT Rate State"::Explicit;
+                NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(PurchaseLine);
+            end;
             OnAfterCopyFieldsFromReturnShipmentLine(Rec, PurchaseLine);
 
             if not ExtTextLine then begin

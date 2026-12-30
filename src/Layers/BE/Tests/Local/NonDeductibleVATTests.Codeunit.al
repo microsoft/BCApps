@@ -38,6 +38,122 @@ codeunit 144000 "Non-Deductible VAT Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure RateGroupsRecalculateLoweredVATBase()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        Currency: Record Currency;
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        LibraryNonDeductibleVAT: Codeunit "Library - NonDeductible VAT";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        Initialize();
+        LibrarySetupStorage.Save(Database::"VAT Setup");
+        LibraryNonDeductibleVAT.EnableNonDeductibleVAT();
+        LibraryERM.SetAmountRoundingPrecision(0.01);
+        Currency.Initialize('');
+        TempVATAmountLine."VAT Identifier" := 'ND';
+        TempVATAmountLine.Positive := true;
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := 200;
+        TempVATAmountLine."VAT Base" := 200;
+        TempVATAmountLine."VAT Amount" := 40;
+        TempVATAmountLine."Amount Including VAT" := 240;
+        TempVATAmountLine.Insert();
+        TempNonDedVATGroup."VAT Identifier" := TempVATAmountLine."VAT Identifier";
+        TempNonDedVATGroup.Positive := true;
+        TempNonDedVATGroup.Captured := true;
+        TempNonDedVATGroup."VAT %" := 20;
+        TempNonDedVATGroup."Line Amount" := 100;
+        TempNonDedVATGroup.Insert();
+        TempNonDedVATGroup."Captured Rate" := 50;
+        TempNonDedVATGroup."Non-Deductible VAT %" := 50;
+        TempNonDedVATGroup.Insert();
+
+        NonDedVATGroupMgt.Complete(PurchaseHeader, Currency, TempVATAmountLine, TempNonDedVATGroup);
+
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("VAT Base (Lowered)", 200);
+        TempNonDedVATGroup.SetRange("Captured Rate", 50);
+        TempNonDedVATGroup.FindFirst();
+        TempNonDedVATGroup.TestField("VAT Base (Lowered)", 100);
+        TempNonDedVATGroup."Invoice Discount Amount" := 10;
+        TempNonDedVATGroup.Modify();
+        TempVATAmountLine."Invoice Discount Amount" := 10;
+        TempVATAmountLine."VAT Base" := 190;
+        TempVATAmountLine."VAT Amount" := 38;
+        TempVATAmountLine."Amount Including VAT" := 228;
+        TempVATAmountLine.Modify();
+
+        NonDedVATGroupMgt.Complete(PurchaseHeader, Currency, TempVATAmountLine, TempNonDedVATGroup);
+
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("VAT Base (Lowered)", 190);
+        TempNonDedVATGroup.SetRange("Captured Rate", 50);
+        TempNonDedVATGroup.FindFirst();
+        TempNonDedVATGroup.TestField("VAT Base (Lowered)", 90);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Base", 45);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 9);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyNonDeductibleVATPreservesGrossStoredBase()
+    var
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATSetup: Record "VAT Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATEntry: Record "VAT Entry";
+        GLEntry: Record "G/L Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Legacy BE stores base plus non-deductible VAT, not the canonical deductible base.
+        Initialize();
+
+        // [GIVEN] Central non-deductible VAT is disabled and amount rounding precision is 0.01.
+        if VATSetup.Get() then begin
+            LibrarySetupStorage.Save(Database::"VAT Setup");
+            VATSetup."Enable Non-Deductible VAT" := false;
+            VATSetup.Modify();
+        end;
+        LibraryERM.SetAmountRoundingPrecision(0.01);
+
+        // [GIVEN] A purchase invoice for 100 has 20% VAT and 50% non-deductible VAT.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        CreateGLAccount(GLAccount, VATPostingSetup, GLAccount."Gen. Posting Type"::Purchase, 50);
+        CreatePurchaseInvoiceHeader(PurchaseHeader, VATPostingSetup."VAT Bus. Posting Group");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] The purchase document is received and invoiced.
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The VAT entry stores a base of 110, deductible VAT of 10, and non-deductible VAT of 10.
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Base, 110);
+        VATEntry.TestField(Amount, 10);
+        VATEntry.TestField("Non Ded. VAT Amount", 10);
+
+        // [THEN] The purchase account includes non-deductible VAT for a total of 110.
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 110);
+
+        // [THEN] The vendor liability includes the full VAT for a total of 120.
+        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields(Amount);
+        VendorLedgerEntry.TestField(Amount, -120);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ReverseChargeVATWithLCY()
     begin
         Initialize();

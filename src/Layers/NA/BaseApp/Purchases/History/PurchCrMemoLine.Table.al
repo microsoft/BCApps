@@ -700,6 +700,12 @@ table 125 "Purch. Cr. Memo Line"
             Caption = 'Non-Deductible VAT Difference';
             Editable = false;
         }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(6600; "Return Shipment No."; Code[20])
         {
             Caption = 'Return Shipment No.';

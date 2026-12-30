@@ -146,12 +146,37 @@ page 400 "Purchase Invoice Statistics"
 
     actions
     {
+        area(Processing)
+        {
+            action(NonDeductibleVATGroups)
+            {
+                ApplicationArea = VAT;
+                Caption = 'Non-Deductible VAT Groups';
+                Image = Statistics;
+                ToolTip = 'View the stored full, deductible and non-deductible VAT amounts by captured rate, without recalculating the posted invoice.';
+
+                trigger OnAction()
+                begin
+                    RunWithNonDedVATGroups();
+                end;
+            }
+        }
     }
+
+    internal procedure RunWithNonDedVATGroups()
+    var
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        NonDedVATStatistics.SetPostedDocument(Rec);
+        NonDedVATStatistics.RunModal();
+    end;
 
     trigger OnAfterGetRecord()
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
+        if GroupStatisticsActive then
+            exit;
         ClearAll();
 
         Currency.Initialize(Rec."Currency Code");
@@ -190,6 +215,18 @@ page 400 "Purchase Invoice Statistics"
         CurrPage.SubForm.PAGE.InitGlobals(Rec."Currency Code", false, false, false, false, Rec."VAT Base Discount %");
     end;
 
+    trigger OnOpenPage()
+    var
+        SourcePurchInvLine: Record "Purch. Inv. Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        if NonDedVATGroupMgt.RequiresRateGroups(Rec, SourcePurchInvLine) then begin
+            GroupStatisticsActive := true;
+            RunWithNonDedVATGroups();
+            CurrPage.Close();
+        end;
+    end;
+
     var
 #pragma warning disable AA0074
         Text000: Label 'VAT Amount';
@@ -212,6 +249,7 @@ page 400 "Purchase Invoice Statistics"
         VATPercentage: Decimal;
         VATAmountText: Text[30];
         PmtDiscAmount: Decimal;
+        GroupStatisticsActive: Boolean;
 
     protected var
         Currency: Record Currency;

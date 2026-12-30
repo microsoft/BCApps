@@ -103,6 +103,14 @@ page 187 "VAT Setup"
     {
         area(processing)
         {
+            action(NonDeductibleVATPreflight)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Non-Deductible VAT Preflight';
+                Image = Check;
+                RunObject = codeunit "Non-Ded. VAT Preflight";
+                ToolTip = 'Review rate-state evidence and unsupported contexts on unposted purchase and journal lines without changing records or activating non-deductible VAT.';
+            }
             group(VATPostingGroups)
             {
                 Caption = 'VAT Posting Groups';

@@ -19,6 +19,7 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.Depreciation;
 using Microsoft.FixedAssets.FixedAsset;
@@ -1737,6 +1738,53 @@ table 181 "Posted Gen. Journal Line"
             AutoFormatExpression = Rec."Currency Code";
             Caption = 'Non-Deductible VAT Difference';
         }
+        field(6209; "Bal. Non-Ded. VAT %"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Bal. Non-Deductible VAT %';
+            DecimalPlaces = 0 : 5;
+            Editable = false;
+        }
+        field(6210; "Bal. Non-Ded. VAT Base"; Decimal)
+        {
+            AutoFormatExpression = Rec."Currency Code";
+            AutoFormatType = 1;
+            Caption = 'Bal. Non-Deductible VAT Base';
+            Editable = false;
+        }
+        field(6211; "Bal. Non-Ded. VAT Amount"; Decimal)
+        {
+            AutoFormatExpression = Rec."Currency Code";
+            AutoFormatType = 1;
+            Caption = 'Bal. Non-Deductible VAT Amount';
+            Editable = false;
+        }
+        field(6212; "Bal. Non-Ded. VAT Base LCY"; Decimal)
+        {
+            AutoFormatExpression = '';
+            AutoFormatType = 1;
+            Caption = 'Bal. Non-Deductible VAT Base LCY';
+            Editable = false;
+        }
+        field(6213; "Bal. Non-Ded. VAT Amount LCY"; Decimal)
+        {
+            AutoFormatExpression = '';
+            AutoFormatType = 1;
+            Caption = 'Bal. Non-Deductible VAT Amount LCY';
+            Editable = false;
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        field(6251; "Bal. Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Bal. Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         /// <summary>
         /// Account ID for API integration providing GUID-based account identification for external system connectivity.
         /// </summary>
@@ -1882,6 +1930,18 @@ table 181 "Posted Gen. Journal Line"
 
         Init();
         TransferFields(GenJournalLine);
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+            "Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State"::Explicit;
+        if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then
+            "Bal. Non-Ded. VAT Rate State" := "Bal. Non-Ded. VAT Rate State"::Explicit
+        else begin
+            // These balancing fields were not archived on the legacy route.
+            "Bal. Non-Ded. VAT %" := 0;
+            "Bal. Non-Ded. VAT Base" := 0;
+            "Bal. Non-Ded. VAT Amount" := 0;
+            "Bal. Non-Ded. VAT Base LCY" := 0;
+            "Bal. Non-Ded. VAT Amount LCY" := 0;
+        end;
         "Line No." := 0;
         "G/L Register No." := GLRegNo;
         if not FirstLine then

@@ -1266,6 +1266,321 @@ codeunit 134284 "Non Ded. VAT Misc."
         TearDownLastUsedDateInPurchInvoiceNoSeries();
     end;
 
+    [Test]
+    procedure CapturedPurchaseDeferralZeroIgnoresDefaults()
+    begin
+        // [SCENARIO] Explicit zero non-deductible VAT survives changed purchase deferral defaults.
+        // [GIVEN] A deferred purchase invoice has an explicitly captured zero rate.
+        // [WHEN] The shared runner changes setup/account defaults and posts the invoice.
+        // [THEN] Its entry checks confirm zero non-deductible VAT and a balanced deferral account.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 0,
+            Enum::"Tax Calculation Type"::"Normal VAT", true, '', Enum::"Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseDeferralAutomaticSnapshot()
+    begin
+        // [SCENARIO] Purchase deferrals retain an automatically captured non-deductible VAT rate.
+        // [GIVEN] A deferred purchase invoice captures an automatic rate of 50%.
+        // [WHEN] The shared runner changes setup/account defaults and posts the invoice.
+        // [THEN] Its entry checks confirm the captured 50% allocation and a balanced deferral account.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Automatic, 50,
+            Enum::"Tax Calculation Type"::"Normal VAT", true, '', Enum::"Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseDeferralWithoutVATAccount()
+    begin
+        // [SCENARIO] Purchase deferrals include captured non-deductible VAT in cost without a separate VAT account.
+        // [GIVEN] A deferred purchase invoice has an explicit 25% rate and no separate non-deductible VAT account.
+        // [WHEN] The shared runner changes setup/account defaults and posts the invoice.
+        // [THEN] Its entry checks confirm that deferred cost includes non-deductible VAT.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 25,
+            Enum::"Tax Calculation Type"::"Normal VAT", false, '', Enum::"Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseDeferralReverseCharge()
+    begin
+        // [SCENARIO] Reverse-charge purchase deferrals use the captured non-deductible VAT rate.
+        // [GIVEN] A deferred reverse-charge purchase invoice has an explicit 25% rate.
+        // [WHEN] The shared runner changes setup/account defaults and posts the invoice.
+        // [THEN] Its entry checks confirm the captured 25% allocation and a balanced deferral account.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 25,
+            Enum::"Tax Calculation Type"::"Reverse Charge VAT", true, '', Enum::"Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseDeferralForeignCurrency()
+    begin
+        // [SCENARIO] Foreign-currency purchase deferrals retain the captured non-deductible VAT allocation in LCY.
+        // [GIVEN] A deferred purchase invoice uses foreign currency and an automatic 50% rate.
+        Initialize();
+
+        // [WHEN] The shared runner changes defaults and posts the invoice with a 2:1 exchange rate.
+        // [THEN] Its entry checks confirm the captured allocation in LCY and a balanced deferral account.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Automatic, 50,
+            Enum::"Tax Calculation Type"::"Normal VAT", true,
+            LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 2, 1), Enum::"Purchase Document Type"::Invoice);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseDeferralCreditMemo()
+    begin
+        // [SCENARIO] Purchase credit memo deferrals reverse the captured non-deductible VAT allocation.
+        // [GIVEN] A deferred purchase credit memo has an explicit 25% rate.
+        // [WHEN] The shared runner changes setup/account defaults and posts the credit memo.
+        // [THEN] Its entry checks confirm reversed base/VAT amounts and a balanced deferral account.
+        RunCapturedPurchaseDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 25,
+            Enum::"Tax Calculation Type"::"Normal VAT", true, '', Enum::"Purchase Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure CapturedPurchasePartialDeferralKeepsSnapshot()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DeferralTemplate: Record "Deferral Template";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLEntry: Record "G/L Entry";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Partial purchase deferrals retain the captured rate and split non-deductible VAT correctly.
+        Initialize();
+
+        // [GIVEN] A purchase invoice for 426.5 defers 50% of its amount.
+        CreateCapturedDeferralSetup(VATPostingSetup, DeferralTemplate, Enum::"Tax Calculation Type"::"Normal VAT", true);
+        DeferralTemplate.Validate("Deferral %", 50);
+        DeferralTemplate.Modify(true);
+        CreatePurchInvoiceWithDeferralAndDedVAT(
+            PurchaseHeader, PurchaseLine, WorkDate(), VATPostingSetup, DeferralTemplate."Deferral Code", 426.5);
+
+        // [GIVEN] The line captures an explicit 25% rate before the setup default changes to 80%.
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+        PurchaseLine.Modify(true);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        // [WHEN] The purchase document is received and invoiced.
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The initial deferral includes base of 213.25 and non-deductible VAT of 10.66.
+        GLEntry.SetRange("Document No.", PostedDocumentNo);
+        GLEntry.SetRange("G/L Account No.", DeferralTemplate."Deferral Account");
+        GLEntry.SetRange("Posting Date", WorkDate());
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 213.25 + 10.66);
+
+        // [THEN] The deferral account balances to zero across all posting dates.
+        GLEntry.SetRange("Posting Date");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 0);
+
+        // [THEN] The VAT expense account receives the undeferred remainder of 21.33 minus 10.66.
+        GLEntry.SetRange("G/L Account No.", VATPostingSetup."Non-Ded. Purchase VAT Account");
+        GLEntry.SetRange("Posting Date", WorkDate());
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 21.33 - 10.66);
+        TearDownLastUsedDateInPurchInvoiceNoSeries();
+    end;
+
+    [Test]
+    procedure CapturedJournalDeferralUsesVATExpenseAccount()
+    begin
+        // [SCENARIO] Journal deferrals post captured non-deductible VAT to a separate expense account.
+        // [GIVEN] A deferred journal line captures an automatic 50% rate and has a separate VAT expense account.
+        // [WHEN] The shared runner changes setup/account defaults and posts the journal line.
+        // [THEN] Its entry checks confirm separate base/VAT allocations and a balanced deferral account.
+        RunCapturedJournalDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Automatic, 50, Enum::"Tax Calculation Type"::"Normal VAT", true);
+    end;
+
+    [Test]
+    procedure CapturedJournalDeferralZeroIgnoresDefaults()
+    begin
+        // [SCENARIO] Explicit zero non-deductible VAT survives changed journal deferral defaults.
+        // [GIVEN] A deferred journal line has an explicit zero rate and no separate VAT expense account.
+        // [WHEN] The shared runner changes setup/account defaults and posts the journal line.
+        // [THEN] Its entry checks confirm deferred base without non-deductible VAT.
+        RunCapturedJournalDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 0, Enum::"Tax Calculation Type"::"Normal VAT", false);
+    end;
+
+    [Test]
+    procedure CapturedJournalDeferralReverseCharge()
+    begin
+        // [SCENARIO] Reverse-charge journal deferrals use the captured non-deductible VAT rate.
+        // [GIVEN] A deferred reverse-charge journal line has an explicit 25% rate.
+        // [WHEN] The shared runner changes setup/account defaults and posts the journal line.
+        // [THEN] Its entry checks confirm the captured 25% allocation and a balanced deferral account.
+        RunCapturedJournalDeferral(
+            Enum::"Non-Deductible VAT Rate State"::Explicit, 25, Enum::"Tax Calculation Type"::"Reverse Charge VAT", true);
+    end;
+
+    local procedure RunCapturedPurchaseDeferral(RateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; VATCalculationType: Enum "Tax Calculation Type"; SeparateVATAccount: Boolean; CurrencyCode: Code[10]; DocumentType: Enum "Purchase Document Type")
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DeferralTemplate: Record "Deferral Template";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CurrExchRate: Record "Currency Exchange Rate";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        PostedDocumentNo: Code[20];
+        BaseLCY: Decimal;
+        NonDeductibleVATAmountLCY: Decimal;
+    begin
+        Initialize();
+
+        // [GIVEN] A deferred purchase document captures the requested rate and its expected LCY amounts.
+        CreateCapturedDeferralSetup(VATPostingSetup, DeferralTemplate, VATCalculationType, SeparateVATAccount);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, DocumentType, LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Currency Code", CurrencyCode);
+        if DocumentType = DocumentType::"Credit Memo" then
+            PurchaseHeader.Validate("Vendor Cr. Memo No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 426.5);
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        if RateState = RateState::Automatic then
+            NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine)
+        else
+            NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, SourceRate);
+        PurchaseLine.TestField("Non-Deductible VAT %", SourceRate);
+        PurchaseLine.Modify(true);
+        BaseLCY := Round(CurrExchRate.ExchangeAmtFCYToLCY(
+            PurchaseHeader."Posting Date", CurrencyCode, PurchaseLine.Amount, PurchaseHeader."Currency Factor"));
+        NonDeductibleVATAmountLCY := Round(Round(BaseLCY * VATPostingSetup."VAT %" / 100) * SourceRate / 100);
+        if DocumentType = DocumentType::"Credit Memo" then begin
+            BaseLCY := -BaseLCY;
+            NonDeductibleVATAmountLCY := -NonDeductibleVATAmountLCY;
+        end;
+        // [GIVEN] Setup and account defaults change after the line rate has been captured.
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+        SetCapturedDeferralAccountDefault(PurchaseLine."No.", 60);
+        SetCapturedDeferralAccountDefault(DeferralTemplate."Deferral Account", 90);
+
+        // [WHEN] The purchase document is received and invoiced.
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Posted deferral entries retain the captured allocation and balance across all periods.
+        VerifyCapturedDeferralEntries(
+            DeferralTemplate, PurchaseLine."No.", VATPostingSetup."Non-Ded. Purchase VAT Account",
+            PostedDocumentNo, BaseLCY, NonDeductibleVATAmountLCY);
+        TearDownLastUsedDateInPurchInvoiceNoSeries();
+    end;
+
+    local procedure RunCapturedJournalDeferral(RateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; VATCalculationType: Enum "Tax Calculation Type"; SeparateVATAccount: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DeferralTemplate: Record "Deferral Template";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        BaseLCY: Decimal;
+        NonDeductibleVATAmountLCY: Decimal;
+    begin
+        Initialize();
+
+        // [GIVEN] A deferred journal line captures the requested rate and its expected LCY amounts.
+        CreateCapturedDeferralSetup(VATPostingSetup, DeferralTemplate, VATCalculationType, SeparateVATAccount);
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase), 511.8);
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        if RateState = RateState::Automatic then
+            NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false)
+        else
+            NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, SourceRate);
+        GenJournalLine.TestField("Non-Deductible VAT %", SourceRate);
+        GenJournalLine.Modify(true);
+        BaseLCY := GenJournalLine."VAT Base Amount (LCY)";
+        NonDeductibleVATAmountLCY := GenJournalLine."Non-Deductible VAT Amount LCY";
+        // [GIVEN] Setup and account defaults change after the line rate has been captured.
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+        SetCapturedDeferralAccountDefault(GenJournalLine."Account No.", 60);
+        SetCapturedDeferralAccountDefault(DeferralTemplate."Deferral Account", 90);
+
+        // [WHEN] The journal line is posted.
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        // [THEN] Posted deferral entries retain the captured allocation and balance across all periods.
+        VerifyCapturedDeferralEntries(
+            DeferralTemplate, GenJournalLine."Account No.", VATPostingSetup."Non-Ded. Purchase VAT Account",
+            GenJournalLine."Document No.", BaseLCY, NonDeductibleVATAmountLCY);
+    end;
+
+    local procedure CreateCapturedDeferralSetup(var VATPostingSetup: Record "VAT Posting Setup"; var DeferralTemplate: Record "Deferral Template"; VATCalculationType: Enum "Tax Calculation Type"; SeparateVATAccount: Boolean)
+    begin
+        LibraryNonDeductibleVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 20, 50);
+        VATPostingSetup.Validate("VAT Calculation Type", VATCalculationType);
+        VATPostingSetup.Validate("Reverse Chrg. VAT Acc.", LibraryERM.CreateGLAccountNo());
+        if not SeparateVATAccount then
+            VATPostingSetup.Validate("Non-Ded. Purchase VAT Account", '');
+        VATPostingSetup.Modify(true);
+        LibraryERM.CreateDeferralTemplate(
+            DeferralTemplate, DeferralTemplate."Calc. Method"::"Straight-Line",
+            DeferralTemplate."Start Date"::"Beginning of Next Period", 6);
+    end;
+
+    local procedure SetCapturedDeferralAccountDefault(AccountNo: Code[20]; DefaultRate: Decimal)
+    var
+        GLAccount: Record "G/L Account";
+    begin
+        GLAccount.Get(AccountNo);
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", DefaultRate);
+        GLAccount.Modify(true);
+    end;
+
+    local procedure VerifyCapturedDeferralEntries(DeferralTemplate: Record "Deferral Template"; PostingAccountNo: Code[20]; NonDeductibleVATAccountNo: Code[20]; DocumentNo: Code[20]; BaseLCY: Decimal; NonDeductibleVATAmountLCY: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+        ExpectedEntryCount: Integer;
+    begin
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", DeferralTemplate."Deferral Account");
+        GLEntry.SetRange("Posting Date", WorkDate());
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, BaseLCY + NonDeductibleVATAmountLCY);
+        GLEntry.SetRange("Posting Date");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 0);
+        ExpectedEntryCount := DeferralTemplate."No. of Periods" + 1;
+        if NonDeductibleVATAmountLCY <> 0 then
+            ExpectedEntryCount *= 2;
+        Assert.RecordCount(GLEntry, ExpectedEntryCount);
+
+        GLEntry.SetRange("G/L Account No.", PostingAccountNo);
+        GLEntry.SetRange("Posting Date", WorkDate());
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 0);
+        GLEntry.SetFilter("Posting Date", '>%1', WorkDate());
+        GLEntry.CalcSums(Amount);
+        if NonDeductibleVATAccountNo = '' then
+            GLEntry.TestField(Amount, BaseLCY + NonDeductibleVATAmountLCY)
+        else begin
+            GLEntry.TestField(Amount, BaseLCY);
+            GLEntry.SetRange("G/L Account No.", NonDeductibleVATAccountNo);
+            GLEntry.CalcSums(Amount);
+            GLEntry.TestField(Amount, NonDeductibleVATAmountLCY);
+            GLEntry.SetRange("Posting Date", WorkDate());
+            GLEntry.CalcSums(Amount);
+            GLEntry.TestField(Amount, 0);
+        end;
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
