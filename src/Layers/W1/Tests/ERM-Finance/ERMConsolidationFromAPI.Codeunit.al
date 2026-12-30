@@ -13,9 +13,12 @@ codeunit 134105 "ERM Consolidation from API"
         Initialized: Boolean;
         EntryNo: Integer;
         BCApiUrlExpectedValidErr: Label 'The Business Central API URL should be accepted.';
-        BCApiUrlExpectedInvalidErr: Label 'The URL should be rejected because it does not point to the Business Central API.';
+        BCApiUrlExpectedRejectedErr: Label 'The URL should be rejected because it does not point to the Business Central API.';
         StoredTokenExpectedNotUsedErr: Label 'The stored token should not be used for this business unit.';
         StoredTokenExpectedUsedErr: Label 'The stored token should be used for this business unit.';
+        UrlNotBCApiErr: Label 'The URL must use HTTPS and point to the %1 API (%2).', Comment = '%1 - Product name, %2 - Host name of the API';
+        BusinessUnitUrlNotBCApiErr: Label 'The %1 of business unit %2 must use HTTPS and point to the %3 API (%4).', Comment = '%1 - Caption of the API URL field, %2 - Business unit code, %3 - Product name, %4 - Host name of the API';
+        BusinessCentralApiHostTok: Label 'api.businesscentral.dynamics.com', Locked = true;
 
     trigger OnRun()
     begin
@@ -121,7 +124,7 @@ codeunit 134105 "ERM Consolidation from API"
 
         // [WHEN] Validating a URL "U" on another host
         // [THEN] "U" is rejected and no confirmation is shown
-        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/Production/'), BCApiUrlExpectedInvalidErr);
+        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/Production/'), BCApiUrlExpectedRejectedErr);
     end;
 
     [Test]
@@ -135,7 +138,7 @@ codeunit 134105 "ERM Consolidation from API"
 
         // [WHEN] Validating a URL "U" on another host with the Business Central domain in the query
         // [THEN] "U" is rejected
-        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/?ref=api.businesscentral.dynamics.com'), BCApiUrlExpectedInvalidErr);
+        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/?ref=api.businesscentral.dynamics.com'), BCApiUrlExpectedRejectedErr);
     end;
 
     [Test]
@@ -149,7 +152,7 @@ codeunit 134105 "ERM Consolidation from API"
 
         // [WHEN] Validating a URL "U" on a host that extends the Business Central API host
         // [THEN] "U" is rejected
-        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://api.businesscentral.dynamics.com.contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/Production/'), BCApiUrlExpectedInvalidErr);
+        Assert.IsFalse(ImportConsolidationFromAPI.ValidateBCUrl('https://api.businesscentral.dynamics.com.contoso.example/v2.0/' + TenantIdText(CreateGuid()) + '/Production/'), BCApiUrlExpectedRejectedErr);
     end;
 
     [Test]
@@ -170,7 +173,7 @@ codeunit 134105 "ERM Consolidation from API"
         BusinessUnit."BC API URL" := 'https://contoso.example/v2.0/' + TenantIdText(BusinessUnit."AAD Tenant ID") + '/Production/';
 
         // [WHEN] Checking whether the stored token of "B" is valid
-        // [THEN] The token is reported as not valid and no request is sent
+        // [THEN] The token is reported as not valid
         VerifyStoredTokenNotUsed(BusinessUnit);
     end;
 
@@ -218,6 +221,75 @@ codeunit 134105 "ERM Consolidation from API"
         VerifyStoredTokenNotUsedForTenant(BusinessUnit, OriginalTenantId);
     end;
 
+    [Test]
+    procedure GetCurrencyFactorFailsForNonBusinessCentralUrl()
+    var
+        BusinessUnit: Record "Business Unit";
+        ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666911] Getting the currency factor fails with a URL error when the business unit URL does not point to the Business Central API
+        Initialize();
+
+        // [GIVEN] Business unit "B" imported by API with a URL on another host
+        CreateBusinessUnitWithNonBusinessCentralUrl(BusinessUnit);
+
+        // [WHEN] Getting the currency factor from "B"
+        asserterror ImportConsolidationFromAPI.GetCurrencyFactorFromBusinessUnit(BusinessUnit);
+
+        // [THEN] An error says that the URL of "B" must point to the Business Central API
+        VerifyBusinessUnitUrlRejectedError(BusinessUnit);
+    end;
+
+    [Test]
+    procedure ValidateBusinessUnitsToConsolidateFailsForNonBusinessCentralUrl()
+    var
+        BusinessUnit: Record "Business Unit";
+        TempBusinessUnit: Record "Business Unit" temporary;
+        ConsolidateBusinessUnits: Codeunit "Consolidate Business Units";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666911] Starting a consolidation fails with a URL error instead of a missing access error when the business unit URL does not point to the Business Central API
+        Initialize();
+
+        // [GIVEN] Business unit "B" imported by API with a URL on another host, selected for consolidation
+        CreateBusinessUnitWithNonBusinessCentralUrl(BusinessUnit);
+        TempBusinessUnit := BusinessUnit;
+        TempBusinessUnit.Consolidate := true;
+        TempBusinessUnit.Insert();
+
+        // [WHEN] Validating the business units to consolidate
+        asserterror ConsolidateBusinessUnits.ValidateBusinessUnitsToConsolidate(TempBusinessUnit, false);
+
+        // [THEN] An error says that the URL of "B" must point to the Business Central API
+        VerifyBusinessUnitUrlRejectedError(BusinessUnit);
+    end;
+
+    [Test]
+    procedure ImportFailsForNonBusinessCentralUrl()
+    var
+        ConsolidationProcess: Record "Consolidation Process";
+        BusinessUnit: Record "Business Unit";
+        BusUnitConsolidationData: Record "Bus. Unit Consolidation Data";
+        ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666911] Importing consolidation data fails before any request is sent when the business unit URL does not point to the Business Central API
+        Initialize();
+
+        // [GIVEN] Business unit "B" imported by API with a URL on another host
+        CreateBusinessUnitWithNonBusinessCentralUrl(BusinessUnit);
+
+        // [GIVEN] A consolidation process
+        CreateConsolidationProcess(ConsolidationProcess);
+
+        // [WHEN] Importing consolidation data for "B"
+        asserterror ImportConsolidationFromAPI.ImportConsolidationDataForBusinessUnit(ConsolidationProcess, BusinessUnit, BusUnitConsolidationData);
+
+        // [THEN] An error says that the URL must point to the Business Central API
+        VerifyUrlRejectedError();
+    end;
+
     local procedure Initialize()
     var
         ConsolidationProcess: Record "Consolidation Process";
@@ -262,6 +334,25 @@ codeunit 134105 "ERM Consolidation from API"
         ImportConsolidationFromAPI.AcquireTokenAndStoreInIsolatedStorage(BusinessUnit);
     end;
 
+    local procedure CreateBusinessUnitWithNonBusinessCentralUrl(var BusinessUnit: Record "Business Unit")
+    begin
+        LibraryERM.CreateBusinessUnit(BusinessUnit);
+        BusinessUnit."Default Data Import Method" := BusinessUnit."Default Data Import Method"::API;
+        BusinessUnit."AAD Tenant ID" := CreateGuid();
+        BusinessUnit."BC API URL" := CopyStr(NonBusinessCentralApiUrlForTenant(BusinessUnit."AAD Tenant ID"), 1, MaxStrLen(BusinessUnit."BC API URL"));
+        BusinessUnit."External Company Id" := CreateGuid();
+        BusinessUnit.Modify();
+    end;
+
+    local procedure CreateConsolidationProcess(var ConsolidationProcess: Record "Consolidation Process")
+    begin
+        ConsolidationProcess."Document No." := 'CNS01';
+        ConsolidationProcess."Starting Date" := 20230105D;
+        ConsolidationProcess."Ending Date" := 20230315D;
+        ConsolidationProcess.Status := ConsolidationProcess.Status::NotStarted;
+        ConsolidationProcess.Insert();
+    end;
+
     local procedure InsertMockGLAccounts()
     var
         GLAccount: Record "G/L Account";
@@ -291,6 +382,11 @@ codeunit 134105 "ERM Consolidation from API"
     local procedure TenantIdText(TenantId: Guid): Text
     begin
         exit(LowerCase(Format(TenantId, 0, 4)));
+    end;
+
+    local procedure NonBusinessCentralApiUrlForTenant(TenantId: Guid): Text
+    begin
+        exit('https://contoso.example/v2.0/' + TenantIdText(TenantId) + '/Production/');
     end;
 
     internal procedure SetSimpleScenarioMocks()
@@ -333,6 +429,16 @@ codeunit 134105 "ERM Consolidation from API"
         ImportConsolidationFromAPI: Codeunit "Import Consolidation from API";
     begin
         Assert.IsTrue(ImportConsolidationFromAPI.IsStoredTokenValidForBusinessUnit(BusinessUnit), StoredTokenExpectedUsedErr);
+    end;
+
+    local procedure VerifyBusinessUnitUrlRejectedError(BusinessUnit: Record "Business Unit")
+    begin
+        Assert.ExpectedError(StrSubstNo(BusinessUnitUrlNotBCApiErr, BusinessUnit.FieldCaption("BC API URL"), BusinessUnit.Code, ProductName.Short(), BusinessCentralApiHostTok));
+    end;
+
+    local procedure VerifyUrlRejectedError()
+    begin
+        Assert.ExpectedError(StrSubstNo(UrlNotBCApiErr, ProductName.Short(), BusinessCentralApiHostTok));
     end;
 
     [HttpClientHandler]

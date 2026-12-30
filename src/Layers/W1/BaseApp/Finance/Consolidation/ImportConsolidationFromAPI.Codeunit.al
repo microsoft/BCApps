@@ -39,7 +39,8 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         AADTenantId: Text;
         BusinessUnitAPIBaseUrl: Text;
         LogRequests: Boolean;
-        UrlNotBCApiErr: Label 'The URL must use HTTPS and point to the Business Central API (%1).', Comment = '%1 - Host name of the Business Central API, e.g. api.businesscentral.dynamics.com';
+        UrlNotBCApiErr: Label 'The URL must use HTTPS and point to the %1 API (%2).', Comment = '%1 - Product name, e.g. Business Central, %2 - Host name of the API, e.g. api.businesscentral.dynamics.com';
+        BusinessUnitUrlNotBCApiErr: Label 'The %1 of business unit %2 must use HTTPS and point to the %3 API (%4).', Comment = '%1 - Caption of the API URL field, %2 - Business unit code, %3 - Product name, e.g. Business Central, %4 - Host name of the API, e.g. api.businesscentral.dynamics.com';
         BusinessUnitNotConfiguredForAPIErr: Label 'Business unit %1 is not configured for API import. You can configure it in the "Business Unit" card page.', Comment = '%1 - Business unit code';
         EntriesAtClosingDateErr: Label 'Entries posted in a closing date %1 were found while consolidating G/L account %2', Comment = '%1 - Closing date, %2 - G/L account no.';
         APIStatusCodeErr: Label 'API call to subsidiary BC company failed with status code %1 - %2', Comment = '%1 - Status code, %2 - Status text';
@@ -105,6 +106,7 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         StorageKey: Text;
         Token: SecretText;
     begin
+        CheckBusinessUnitApiUrl(BusinessUnit);
         SetAPIParameters(BusinessUnit."AAD Tenant ID", BusinessUnit."Log Requests");
         StorageKey := IsolatedStorageKey(AADTenantId);
         Token := GetToken(CurrentAuthorityUrl());
@@ -240,6 +242,12 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         if not IsBusinessCentralApiUrl(Url) then
             exit(false);
         exit(GetAADTenantIdFromBCUrl(Url) <> '');
+    end;
+
+    internal procedure CheckBusinessUnitApiUrl(BusinessUnit: Record "Business Unit")
+    begin
+        if not IsBusinessCentralApiUrl(BusinessUnit."BC API URL") then
+            Error(BusinessUnitUrlNotBCApiErr, BusinessUnit.FieldCaption("BC API URL"), BusinessUnit.Code, ProductName.Short(), BusinessCentralApiHost());
     end;
 
     internal procedure LogBCApiUrlChange(Url: Text)
@@ -412,7 +420,7 @@ codeunit 102 "Import Consolidation from API" implements "Import Consolidation Da
         Response: Text;
     begin
         if not IsBusinessCentralApiUrl(Uri) then
-            Error(UrlNotBCApiErr, BusinessCentralApiHost());
+            Error(UrlNotBCApiErr, ProductName.Short(), BusinessCentralApiHost());
         HttpRequestMessage.Method('GET');
         HttpRequestMessage.SetRequestUri(Uri);
         HttpHeaders := HttpClient.DefaultRequestHeaders();
