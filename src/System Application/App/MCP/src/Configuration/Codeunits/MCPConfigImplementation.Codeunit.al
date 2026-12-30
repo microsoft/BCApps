@@ -145,10 +145,7 @@ codeunit 8351 "MCP Config Implementation"
         if MCPConfigurationTool.IsEmpty() then
             exit;
 
-        MCPConfigurationTool.ModifyAll("Allow Create", false);
-        MCPConfigurationTool.ModifyAll("Allow Modify", false);
-        MCPConfigurationTool.ModifyAll("Allow Delete", false);
-        MCPConfigurationTool.ModifyAll("Allow Bound Actions", false);
+        MCPConfigurationTool.ModifyAll("Allow Create", false, "Allow Modify", false, "Allow Delete", false, "Allow Bound Actions", false);
     end;
 
     internal procedure DeleteConfiguration(ConfigId: Guid)
@@ -649,6 +646,18 @@ codeunit 8351 "MCP Config Implementation"
         Agent.SetRange(Substate, Agent.Substate::None);
         Agent.SetFilter("Agent Metadata Provider", '<>%1', Agent."Agent Metadata Provider"::"Personal Agent");
         Agent.SetFilter("Publisher Type", '%1|%2', Agent."Publisher Type"::User, Agent."Publisher Type"::"Third Party");
+    end;
+
+    internal procedure GetAgentDescription(AgentUserSecurityId: Guid): Text
+    var
+        User: Record User;
+        Agent: Codeunit Agent;
+    begin
+        // Like TryGetAgent: check the local User table before calling the Agent service.
+        if not User.Get(AgentUserSecurityId) then
+            exit('');
+
+        exit(Agent.GetDescription(AgentUserSecurityId));
     end;
 
     local procedure TryGetAgent(AgentUserSecurityId: Guid; var Agent: Record Agent): Boolean
@@ -1669,7 +1678,7 @@ codeunit 8351 "MCP Config Implementation"
 
         MCPConfiguration.EnableAlQueryTools := false;
         if ConfigJson.Contains('enableAlQueryTools') then
-            MCPConfiguration.EnableAlQueryTools := ConfirmDataQueryToolsOnImport(ConfigJson.GetBoolean('enableAlQueryTools'));
+            MCPConfiguration.EnableAlQueryTools := ConfigJson.GetBoolean('enableAlQueryTools');
 
         if ConfigJson.Contains('enableAgents') then
             MCPConfiguration.EnableAgents := ConfigJson.GetBoolean('enableAgents');
@@ -1690,20 +1699,6 @@ codeunit 8351 "MCP Config Implementation"
         end;
 
         exit(MCPConfiguration.SystemId);
-    end;
-
-    internal procedure ConfirmDataQueryToolsOnImport(ShouldEnableDataQueryTools: Boolean): Boolean
-    var
-        MCPBillingConfirmation: Page "MCP Billing Confirmation";
-    begin
-        if not ShouldEnableDataQueryTools then
-            exit(false);
-
-        if not GuiAllowed() then
-            exit(false);
-
-        MCPBillingConfirmation.SetFeature("MCP Server Feature"::"Data Query Tools");
-        exit(MCPBillingConfirmation.RunModal() = Action::Yes);
     end;
 
     local procedure ImportTool(ConfigId: Guid; ToolJson: JsonObject)

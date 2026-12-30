@@ -95,18 +95,32 @@ codeunit 5522 "Order Planning Mgt."
     end;
 
     procedure PrepareRequisitionRecord(var RequisitionLine: Record "Requisition Line")
+    var
+        PreviousBatchName: Code[10];
+    begin
+        PreviousBatchName := DeleteOrderPlanningLines(RequisitionLine);
+        RequisitionLine.Reset();
+        RequisitionLine."Worksheet Template Name" := '';
+        RequisitionLine."Journal Batch Name" := RequisitionLine.ResolveOrderPlanningBatch(PreviousBatchName);
+        RequisitionLine."Line No." := 0;
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("Journal Batch Name", RequisitionLine."Journal Batch Name");
+        // A filtered calculation can leave lines in the user's batch.
+        if RequisitionLine.FindLast() then
+            RequisitionLine.TestField("User ID", UserId());
+    end;
+
+    internal procedure DeleteOrderPlanningLines(var RequisitionLine: Record "Requisition Line") PreviousBatchName: Code[10]
     begin
         RequisitionLine.SetCurrentKey("User ID", "Worksheet Template Name");
         RequisitionLine.SetRange("User ID", UserId);
         RequisitionLine.SetRange("Worksheet Template Name", '');
         OnPrepareRequisitionRecordOnBeforeDeleteAll(RequisitionLine);
-        if not RequisitionLine.IsEmpty() then
+        RequisitionLine.ReadIsolation := IsolationLevel::UpdLock;
+        if RequisitionLine.FindFirst() then begin
+            PreviousBatchName := RequisitionLine."Journal Batch Name";
             RequisitionLine.DeleteAll(true);
-
-        RequisitionLine.Reset();
-        RequisitionLine.SetRange("Worksheet Template Name", '');
-        RequisitionLine.SetRange("Journal Batch Name", RequisitionLine.GetJnlBatchNameForOrderPlanning());
-        if RequisitionLine.FindLast() then;
+        end;
     end;
 
     local procedure TransformUnplannedDemandToRequisitionLines(var RequisitionLine: Record "Requisition Line")
@@ -115,7 +129,16 @@ codeunit 5522 "Order Planning Mgt."
         WindowUpdateDateTime: DateTime;
         i: Integer;
         NoOfRecords: Integer;
+        NewBatchName: Code[10];
     begin
+        if RequisitionLine."Line No." > 0 then
+            if not RequisitionLine.HasOrderPlanningLineCapacity(CountPendingPlanningLines()) then begin
+                NewBatchName := RequisitionLine.AllocateOrderPlanningBatch();
+                RequisitionLine."Journal Batch Name" := NewBatchName;
+                RequisitionLine.SetRange("Journal Batch Name", NewBatchName);
+                RequisitionLine."Line No." := 0;
+            end;
+
         TempUnplannedDemand.SetCurrentKey("Demand Date", Level);
         TempUnplannedDemand.SetRange(Level, 0);
 
@@ -141,6 +164,10 @@ codeunit 5522 "Order Planning Mgt."
         RequisitionLine.Reset();
         RequisitionLine.SetCurrentKey("User ID", "Worksheet Template Name");
         RequisitionLine.SetRange("User ID", UserId);
+        if NewBatchName <> '' then begin
+            RequisitionLine.SetRange("Worksheet Template Name", '');
+            RequisitionLine.SetRange("Journal Batch Name", NewBatchName);
+        end;
         if not RequisitionLine.FindFirst() then
             Error(Text004);
 
@@ -148,11 +175,25 @@ codeunit 5522 "Order Planning Mgt."
         Commit();
     end;
 
+    local procedure CountPendingPlanningLines(): Integer
+    var
+        PendingDemand: Record "Unplanned Demand";
+    begin
+        // Count headers and details before inserting either. Multi-level planning can add more lines later.
+        PendingDemand.CopyFilters(TempUnplannedDemand);
+        PendingDemand.SetRange(Level, 0, 1);
+        if DemandType <> DemandType::" " then
+            PendingDemand.SetRange("Demand Type", DemandType);
+        exit(PendingDemand.Count());
+    end;
+
     local procedure InsertDemandLines(var ReqLine: Record "Requisition Line")
     var
         UnplannedDemand: Record "Unplanned Demand";
         Item: Record Item;
+        DemandHeaderReqLine: Record "Requisition Line";
         HeaderExists: Boolean;
+        DemandLineExists: Boolean;
     begin
         UnplannedDemand.Copy(TempUnplannedDemand);
 
@@ -164,20 +205,29 @@ codeunit 5522 "Order Planning Mgt."
         OnInsertDemandLinesOnBeforeFindUnplannedDemand(TempUnplannedDemand, ReqLine);
         TempUnplannedDemand.Find('-');
         HeaderExists := false;
+        DemandLineExists := false;
 
         repeat
             if DemandType in [TempUnplannedDemand."Demand Type", DemandType::" "] then begin
-                if not HeaderExists then
+                if not HeaderExists then begin
                     InsertDemandHeader(UnplannedDemand, ReqLine);
+                    DemandHeaderReqLine := ReqLine;
+                end;
                 HeaderExists := true;
 
-                ReqLine.TransferFromUnplannedDemand(TempUnplannedDemand);
-                ReqLine.SetSupplyQty(TempUnplannedDemand."Quantity (Base)", TempUnplannedDemand."Needed Qty. (Base)");
-                ReqLine.SetSupplyDates(TempUnplannedDemand."Demand Date");
-                InsertReqLineFromUnplannedDemand(ReqLine, Item);
+                if ReqLine.TransferFromUnplannedDemandSkipBlockedItem(TempUnplannedDemand) then begin
+                    ReqLine.SetSupplyQty(TempUnplannedDemand."Quantity (Base)", TempUnplannedDemand."Needed Qty. (Base)");
+                    ReqLine.SetSupplyDates(TempUnplannedDemand."Demand Date");
+                    InsertReqLineFromUnplannedDemand(ReqLine, Item);
+                    DemandLineExists := true;
+                end;
             end;
             TempUnplannedDemand.Delete();
         until TempUnplannedDemand.Next() = 0;
+
+        // All demand lines were skipped because their items are blocked.
+        if HeaderExists and not DemandLineExists then
+            DemandHeaderReqLine.Delete();
 
         TempUnplannedDemand.Copy(UnplannedDemand);
     end;
@@ -206,7 +256,6 @@ codeunit 5522 "Order Planning Mgt."
     local procedure InsertDemandHeader(UnplannedDemand: Record "Unplanned Demand"; var ReqLine: Record "Requisition Line")
     begin
         ReqLine.Init();
-        ReqLine."Journal Batch Name" := ReqLine.GetJnlBatchNameForOrderPlanning();
         ReqLine.SetDemandTypeFromUnplannedDemand(UnplannedDemand);
         ReqLine."Demand Subtype" := UnplannedDemand."Demand SubType";
         ReqLine."Demand Order No." := UnplannedDemand."Demand Order No.";
@@ -232,7 +281,7 @@ codeunit 5522 "Order Planning Mgt."
         if IsHandled then
             exit;
 
-        ReqLine."Line No." := ReqLine."Line No." + 10000;
+        ReqLine.IncreaseOrderPlanningLineNo();
     end;
 
     procedure DeleteLine(): Boolean
@@ -448,12 +497,10 @@ codeunit 5522 "Order Planning Mgt."
         NextLineNo += 10000;
     end;
 
-    local procedure PromisedTransferQty(ReqLine: Record "Requisition Line"; LocationCode: Code[10]) OrderQtyBase: Decimal
+    local procedure PromisedTransferQty(ReqLine: Record "Requisition Line"; LocationCode: Code[10]): Decimal
     var
         ReqLine2: Record "Requisition Line";
     begin
-        ReqLine2.Reset();
-        ReqLine2.SetCurrentKey("Worksheet Template Name", "Journal Batch Name", Type, "No.", "Due Date");
         ReqLine2.SetRange("Worksheet Template Name", '');
         ReqLine2.SetRange(Type, ReqLine2.Type::Item);
         ReqLine2.SetRange("No.", ReqLine."No.");
@@ -461,11 +508,14 @@ codeunit 5522 "Order Planning Mgt."
         ReqLine2.SetRange("Variant Code", ReqLine."Variant Code");
         ReqLine2.SetRange("Replenishment System", ReqLine2."Replenishment System"::Transfer);
         ReqLine2.SetRange("Supply From", LocationCode);
+
+        // Exclude only the current transfer: either the batch or the line number must differ.
+        ReqLine2.FilterGroup(-1);
+        ReqLine2.SetFilter("Journal Batch Name", '<>%1', ReqLine."Journal Batch Name");
         ReqLine2.SetFilter("Line No.", '<>%1', ReqLine."Line No.");
-        if ReqLine2.Find('-') then
-            repeat
-                OrderQtyBase += ReqLine2."Quantity (Base)";
-            until ReqLine2.Next() = 0;
+        ReqLine2.FilterGroup(0);
+        ReqLine2.CalcSums("Quantity (Base)");
+        exit(ReqLine2."Quantity (Base)");
     end;
 
     procedure AvailQtyOnOtherLocations(ReqLine: Record "Requisition Line"): Decimal

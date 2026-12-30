@@ -9,6 +9,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Warehouse.Document;
@@ -21,7 +22,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         {
             trigger OnAfterValidate()
             begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
                 if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -35,7 +36,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         {
             trigger OnAfterValidate()
             begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
                 if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -112,6 +113,24 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
             Editable = false;
             FieldClass = FlowField;
         }
+        field(20551; "Subc. Prod. Comp. Line No."; Integer)
+        {
+            Caption = 'Prod. Order Comp. Line No. (Sub)';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        field(20552; "Subc. Last Comp. Due Date"; Date)
+        {
+            Caption = 'Last Synchronized Component Due Date';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        field(20553; "Subc. Comp. Date Initialized"; Boolean)
+        {
+            Caption = 'Component Due Date Initialized';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
         field(20560; "Transfer WIP Item"; Boolean)
         {
             Caption = 'Transfer WIP Item';
@@ -124,7 +143,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
     {
         key(SubcPurchLineKey; "Subc. Purchase Line Type") { }
     }
-#if not CLEAN29
+#if not CLEAN28
     var
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
@@ -135,7 +154,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
     var
         ItemUnitofMeasure: Record "Item Unit of Measure";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -150,7 +169,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
     var
         ItemUnitofMeasure: Record "Item Unit of Measure";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -175,7 +194,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         UOMMgt: Codeunit "Unit of Measure Management";
         QtyPerUoM: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -198,7 +217,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         IsValidLine: Boolean;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -224,7 +243,7 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         IsValidLine: Boolean;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -234,6 +253,33 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         IsValidLine := ProdOrderRoutingLine.Get("Production Order Status"::Released, Rec."Prod. Order No.", Rec."Routing Reference No.", Rec."Routing No.", Rec."Operation No.");
         IsValidLine := IsValidLine and (ProdOrderRoutingLine."Next Operation No." = '');
         exit(IsSubcontractingLine(ProdOrderLine) and IsValidLine);
+    end;
+
+    internal procedure CreateSubcontractingProductionOrder()
+    var
+        CurrPurchLine: Record "Purchase Line";
+        SubcProdDefSubscriber: Codeunit "Subc. Prod. Def. Subscriber";
+    begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+        CurrPurchLine := Rec;
+        SubcProdDefSubscriber.SetSubcontractingPurchaseLine(CurrPurchLine);
+        BindSubscription(SubcProdDefSubscriber);
+        Commit();
+        RunProductionDefinitionWizard(CurrPurchLine);
+        UnbindSubscription(SubcProdDefSubscriber);
+    end;
+
+    [CommitBehavior(CommitBehavior::Ignore)]
+    local procedure RunProductionDefinitionWizard(PurchaseLine: Record "Purchase Line")
+    var
+        ProdDefMgr: Codeunit "Production Definition Manager";
+    begin
+        ProdDefMgr.RunForSource(PurchaseLine, "Prod. Definition Mode"::CreateProductionOrder);
     end;
 
     local procedure SetSubcontractingLineType()

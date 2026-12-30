@@ -4,7 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace System.AI;
 
-using System;
 using System.Privacy;
 
 codeunit 7757 "Copilot Notifications"
@@ -41,23 +40,24 @@ codeunit 7757 "Copilot Notifications"
 
     procedure CheckAIQuotaAndShowNotification()
     var
-        ALCopilotFunctions: DotNet ALCopilotFunctions;
-        ALCopilotQuotaDetails: Dotnet ALCopilotQuotaDetails;
+        CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
+        CanConsume: Boolean;
+        HasSetupBilling: Boolean;
+        HasQuotaUsedPercentage: Boolean;
+        QuotaUsedPercentage: Decimal;
     begin
-        ALCopilotQuotaDetails := ALCopilotFunctions.GetCopilotQuotaDetails();
-
-        if IsNull(ALCopilotQuotaDetails) then
+        if not CopilotQuotaImpl.GetQuotaNotificationState(CanConsume, HasSetupBilling, QuotaUsedPercentage, HasQuotaUsedPercentage) then
             exit;
 
-        if not ALCopilotQuotaDetails.CanConsume() then begin
+        if not CanConsume then begin
             ShowAIQuotaUsedUpNotification();
             exit;
         end;
 
-        if ALCopilotQuotaDetails.HasSetupBilling() then
+        if HasSetupBilling then
             exit;
 
-        if ALCopilotQuotaDetails.QuotaUsedPercentage() >= 80.0 then
+        if HasQuotaUsedPercentage and (QuotaUsedPercentage >= 80.0) then
             ShowAIQuotaNearlyUsedUpNotification();
     end;
 

@@ -57,6 +57,13 @@ page 6998 "Posted Expense Report"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the posting date used for accounting entries.';
                 }
+                field(Canceled; Rec.Canceled)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    Style = Unfavorable;
+                    StyleExpr = Rec.Canceled;
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -100,7 +107,7 @@ page 6998 "Posted Expense Report"
                 {
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
-                    ToolTip = 'Specifies additional details for the anti-corruption attestation.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
@@ -111,11 +118,6 @@ page 6998 "Posted Expense Report"
                     ApplicationArea = Basic, Suite;
                     Visible = false;
                     ToolTip = 'Specifies whether this report has been corrected.';
-                    Editable = false;
-                }
-                field(Canceled; Rec.Canceled)
-                {
-                    ApplicationArea = Basic, Suite;
                     Editable = false;
                 }
                 field("Corrected Document No."; Rec."Corrected Document No.")
@@ -268,6 +270,20 @@ page 6998 "Posted Expense Report"
                     RunPageLink = "No." = field("Spend Request No.");
                     Visible = Rec."Spend Request No." <> '';
                 }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to dimensions, accounts, billing, purchase invoice, merchant, project, and VAT information that were made after the expense report was submitted, including who made each change.';
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
+                    end;
+                }
             }
         }
         area(processing)
@@ -291,6 +307,7 @@ page 6998 "Posted Expense Report"
                 ApplicationArea = Basic, Suite;
                 Caption = 'Send Reimbursement Notification';
                 Image = SendEmailPDF;
+                Enabled = not Rec.Canceled;
                 ToolTip = 'Send an email notification to the expense user that the reimbursement for this posted expense report has been processed.';
 
                 trigger OnAction()
@@ -352,6 +369,9 @@ page 6998 "Posted Expense Report"
                     {
                     }
                     actionref("Spend Request_Promoted"; "Spend Request")
+                    {
+                    }
+                    actionref(ChangeHistory_Promoted; ChangeHistory)
                     {
                     }
                 }

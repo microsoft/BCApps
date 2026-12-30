@@ -5,11 +5,14 @@
 namespace Microsoft.Manufacturing.Test;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Inventory.Costing;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Posting;
+using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Family;
@@ -47,6 +50,7 @@ codeunit 137034 "SCM Production Journal"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryCosting: Codeunit "Library - Costing";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryDimension: Codeunit "Library - Dimension";
@@ -1779,6 +1783,180 @@ codeunit 137034 "SCM Production Journal"
 
         // [VERIFY] Verify Output Journal cannot be post if "Production Blocked" is Output on "Item Variant".
         Assert.ExpectedError(StrSubstNo(ProductionBlockedOutputItemVariantErr, ItemVariant.Code, Item.TableCaption(), ItemVariant."Item No."));
+    end;
+
+    [Test]
+    procedure RoundingAdjustmentAllowedForProductionBlockedItem()
+    begin
+        // [SCENARIO 661199] Production blocking does not prevent preparing a rounding adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(false, Enum::"Cost Entry Type"::Rounding);
+    end;
+
+    [Test]
+    procedure RoundingAdjustmentAllowedForProductionBlockedVariant()
+    begin
+        // [SCENARIO 661199] Variant production blocking does not prevent preparing a rounding adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(true, Enum::"Cost Entry Type"::Rounding);
+    end;
+
+    [Test]
+    procedure DirectCostAdjustmentAllowedForProductionBlockedItem()
+    begin
+        // [SCENARIO 661199] Production blocking does not prevent preparing a direct cost adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(false, Enum::"Cost Entry Type"::"Direct Cost");
+    end;
+
+    [Test]
+    procedure DirectCostAdjustmentAllowedForProductionBlockedVariant()
+    begin
+        // [SCENARIO 661199] Variant production blocking does not prevent preparing a direct cost adjustment for existing output.
+        Initialize();
+        VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(true, Enum::"Cost Entry Type"::"Direct Cost");
+    end;
+
+    [Test]
+    procedure RoundingAdjustmentPostedForProductionBlockedOutput()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        ComponentItem: Record Item;
+        OutputItem: Record Item;
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        OutputItemLedgerEntry: Record "Item Ledger Entry";
+        ValueEntry: Record "Value Entry";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        OutputQuantity: Integer;
+        OutputCost: Decimal;
+        UnitCost: Decimal;
+        i: Integer;
+    begin
+        // [SCENARIO 661199] Cost adjustment posts rounding against existing output without producing more of a production-blocked item.
+        Initialize();
+        LibrarySetupStorage.Save(Database::"General Ledger Setup");
+        LibrarySetupStorage.Save(Database::"Inventory Setup");
+
+        // [GIVEN] Automatic adjustment and cost posting are disabled, and costs are rounded to cents.
+        LibraryInventory.SetAutomaticCostAdjmtNever();
+        LibraryInventory.SetAutomaticCostPosting(false);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.01;
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.00001;
+        GeneralLedgerSetup.Modify(true);
+
+        // [GIVEN] Three units have a randomized total cost that leaves a one-cent residual when divided into individual units.
+        OutputQuantity := 3;
+        OutputCost := 3 * LibraryRandom.RandInt(100) + 1;
+        UnitCost := Round(OutputCost / OutputQuantity, GeneralLedgerSetup."Unit-Amount Rounding Precision");
+        LibraryInventory.CreateItem(ComponentItem, ComponentItem."Costing Method"::FIFO, UnitCost, 0, 0, '');
+        LibraryInventory.CreateItem(OutputItem, OutputItem."Costing Method"::FIFO, UnitCost, 0, 0, '');
+        OutputItem.Validate("Replenishment System", OutputItem."Replenishment System"::"Prod. Order");
+        OutputItem.Modify(true);
+        LibraryManufacturing.CreateProductionBOM(ProductionBOMHeader, OutputItem, ComponentItem, 1, '');
+        LibraryInventory.PostPositiveAdjustment(ComponentItem, '', '', '', OutputQuantity, WorkDate(), UnitCost);
+
+        // [GIVEN] The components are consumed and all three units are posted as a single production output entry.
+        CreateAndRefreshReleasedProductionOrderWithVariantCode(ProductionOrder, OutputItem."No.", OutputQuantity, '');
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        LibraryManufacturing.PostConsumption(ProdOrderLine, ComponentItem, '', '', OutputQuantity, WorkDate(), UnitCost);
+        LibraryManufacturing.PostOutput(ProdOrderLine, OutputQuantity, WorkDate(), UnitCost);
+        LibraryManufacturing.ChangeStatusReleasedToFinished(ProductionOrder."No.");
+        LibraryCosting.AdjustCostItemEntries(StrSubstNo('%1|%2', ComponentItem."No.", OutputItem."No."), '');
+
+        OutputItemLedgerEntry.SetRange("Item No.", OutputItem."No.");
+        OutputItemLedgerEntry.SetRange("Entry Type", OutputItemLedgerEntry."Entry Type"::Output);
+        Assert.RecordCount(OutputItemLedgerEntry, 1);
+        OutputItemLedgerEntry.FindFirst();
+        OutputItemLedgerEntry.TestField("Completely Invoiced", true);
+        OutputItemLedgerEntry.CalcFields("Cost Amount (Actual)");
+        OutputItemLedgerEntry.TestField("Cost Amount (Actual)", OutputCost);
+
+        // [GIVEN] The output is fully applied through three separate outbound entries, with no rounding entry posted yet.
+        for i := 1 to OutputQuantity do
+            LibraryInventory.PostNegativeAdjustment(OutputItem, '', '', '', 1, WorkDate(), UnitCost);
+        OutputItemLedgerEntry.Get(OutputItemLedgerEntry."Entry No.");
+        OutputItemLedgerEntry.TestField(Open, false);
+        ValueEntry.SetRange("Item Ledger Entry No.", OutputItemLedgerEntry."Entry No.");
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::Rounding);
+        Assert.RecordCount(ValueEntry, 0);
+
+        // [GIVEN] The item is blocked for production after its output has already been posted.
+        OutputItem.Get(OutputItem."No.");
+        OutputItem.Validate("Production Blocked", OutputItem."Production Blocked"::Output);
+        OutputItem.Modify(true);
+
+        // [WHEN] Report 795 adjusts the existing output of the production-blocked item.
+        LibraryCosting.AdjustCostItemEntries(OutputItem."No.", '');
+
+        // [THEN] A one-cent rounding value entry is posted against the original output without any additional ledger quantity.
+        Assert.RecordCount(ValueEntry, 1);
+        ValueEntry.FindFirst();
+        ValueEntry.TestField("Item Ledger Entry No.", OutputItemLedgerEntry."Entry No.");
+        ValueEntry.TestField("Item Ledger Entry Type", ValueEntry."Item Ledger Entry Type"::Output);
+        ValueEntry.TestField("Cost Amount (Actual)", -GeneralLedgerSetup."Amount Rounding Precision");
+        ValueEntry.TestField("Item Ledger Entry Quantity", 0);
+
+        // [THEN] The original output quantity and output entry count remain unchanged.
+        Assert.RecordCount(OutputItemLedgerEntry, 1);
+        OutputItemLedgerEntry.Get(OutputItemLedgerEntry."Entry No.");
+        OutputItemLedgerEntry.TestField(Quantity, OutputQuantity);
+        OutputItemLedgerEntry.TestField("Remaining Quantity", 0);
+
+        // [THEN] The item remains blocked for production output.
+        OutputItem.Get(OutputItem."No.");
+        OutputItem.TestField("Production Blocked", OutputItem."Production Blocked"::Output);
+        LibrarySetupStorage.Restore();
+    end;
+
+    local procedure VerifyOutputCostAdjustmentAllowedForProductionBlockedItem(BlockVariant: Boolean; ValueEntryType: Enum "Cost Entry Type")
+    var
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        ItemJournalLine: Record "Item Journal Line";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        AdjustmentAmount: Decimal;
+    begin
+        // [GIVEN] An item or item variant is blocked for production output.
+        LibraryInventory.CreateItem(Item);
+        if BlockVariant then begin
+            LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+            ItemVariant.Validate("Production Blocked", ItemVariant."Production Blocked"::Output);
+            ItemVariant.Modify(true);
+            ItemJournalLine."Variant Code" := ItemVariant.Code;
+        end else begin
+            Item.Validate("Production Blocked", Item."Production Blocked"::Output);
+            Item.Modify(true);
+        end;
+
+        // [GIVEN] An output cost adjustment line with Adjustment = false and a nonzero amount.
+        AdjustmentAmount := LibraryRandom.RandDec(100, 2);
+        ItemJournalLine."Item No." := Item."No.";
+        ItemJournalLine."Entry Type" := ItemJournalLine."Entry Type"::Output;
+        ItemJournalLine."Value Entry Type" := ValueEntryType;
+        ItemJournalLine.Adjustment := false;
+        ItemJournalLine.Amount := AdjustmentAmount;
+        ItemJnlPostLine.SetCalledFromAdjustment(true, false);
+
+        // [WHEN] The journal line is prepared in the cost adjustment posting context.
+        ItemJnlPostLine.PrepareItem(ItemJournalLine);
+
+        // [THEN] Preparation succeeds without clearing the production block or changing the adjustment line.
+        if BlockVariant then begin
+            ItemVariant.Get(Item."No.", ItemVariant.Code);
+            ItemVariant.TestField("Production Blocked", ItemVariant."Production Blocked"::Output);
+        end else begin
+            Item.Get(Item."No.");
+            Item.TestField("Production Blocked", Item."Production Blocked"::Output);
+        end;
+        ItemJournalLine.TestField("Entry Type", ItemJournalLine."Entry Type"::Output);
+        ItemJournalLine.TestField("Value Entry Type", ValueEntryType);
+        ItemJournalLine.TestField(Adjustment, false);
+        ItemJournalLine.TestField(Amount, AdjustmentAmount);
     end;
 
     [Test]

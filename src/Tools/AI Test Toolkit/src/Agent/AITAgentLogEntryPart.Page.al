@@ -47,7 +47,7 @@ page 149050 "AIT Agent Log Entry Part"
                     ApplicationArea = All;
                     AutoFormatType = 0;
                     Caption = 'Copilot Credits';
-                    ToolTip = 'Specifies the Copilot Credits consumed by this Agent Task.';
+                    ToolTip = 'Specifies the Copilot Credits consumed by this Agent Task. With the new consumption model, only reported, retained consumption is included. Totals can decrease as history expires.';
 
                     trigger OnDrillDown()
                     begin

@@ -5,5 +5,5 @@ controlAddIn.style.justifyContent = "center";
 controlAddIn.style.alignItems = "center";
 controlAddIn.style.maxHeight = "150px";
 controlAddIn.insertAdjacentHTML('beforeend', '<img style="display:block; max-height:150px; object-fit:contain;" src="' +
-        Microsoft.Dynamics.NAV.GetImageResource('resources/EarlyAccessPreview/EAPBanner.png') +
+        Microsoft.Dynamics.NAV.GetImageResource('resources/EarlyAccessPreview/Images/EAPBanner.png') +
         '"/>');

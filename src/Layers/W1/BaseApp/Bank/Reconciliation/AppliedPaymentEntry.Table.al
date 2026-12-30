@@ -121,7 +121,7 @@ table 1294 "Applied Payment Entry"
         /// Entry number of the specific ledger entry being applied.
         /// Links the payment to a particular customer invoice, vendor bill, or other transaction.
         /// </summary>
-        field(23; "Applies-to Entry No."; Integer)
+        field(23; "Applies-to Entry No."; BigInteger)
         {
             Caption = 'Applies-to Entry No.';
             TableRelation = if ("Account Type" = const("G/L Account")) "G/L Entry"
@@ -1030,7 +1030,7 @@ table 1294 "Applied Payment Entry"
     /// <param name="BankStmtMatchingBuffer">Matching buffer containing the identified payment candidate details.</param>
     /// <param name="TextMapperAmount">Amount determined by text-to-account mapping rules; zero if not applicable.</param>
     /// <param name="EntryNo">Entry number of the target ledger entry for application.</param>
-    procedure ApplyFromBankStmtMatchingBuf(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; BankStmtMatchingBuffer: Record "Bank Statement Matching Buffer"; TextMapperAmount: Decimal; EntryNo: Integer)
+    procedure ApplyFromBankStmtMatchingBuf(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; BankStmtMatchingBuffer: Record "Bank Statement Matching Buffer"; TextMapperAmount: Decimal; EntryNo: BigInteger)
     var
         BankPmtApplRule: Record "Bank Pmt. Appl. Rule";
     begin
@@ -1068,8 +1068,10 @@ table 1294 "Applied Payment Entry"
             BankAccReconLine."Account No." := "Account No.";
         end;
         UsePmtDisc := (BankAccReconLine."Transaction Date" <= PmtDiscDueDate) and (RemPmtDiscPossible <> 0);
-        if UseAppliedAmt then
+        if UseAppliedAmt then begin
+            OnInclPmtDiscOnBeforePmtTolPmtReconJnl(Rec, BankAccReconLine, PaymentToleranceManagement);
             PaymentToleranceManagement.PmtTolPmtReconJnl(BankAccReconLine);
+        end;
         if (not UsePmtDisc) and (not IsAcceptedPmtDiscTolerance()) then
             exit(false);
 
@@ -1189,7 +1191,7 @@ table 1294 "Applied Payment Entry"
         end;
     end;
 
-    local procedure ClearCustApplicationData(EntryNo: Integer)
+    local procedure ClearCustApplicationData(EntryNo: BigInteger)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1201,7 +1203,7 @@ table 1294 "Applied Payment Entry"
         CODEUNIT.Run(CODEUNIT::"Cust. Entry-Edit", CustLedgEntry);
     end;
 
-    local procedure ClearVendApplicationData(EntryNo: Integer)
+    local procedure ClearVendApplicationData(EntryNo: BigInteger)
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
@@ -1213,7 +1215,7 @@ table 1294 "Applied Payment Entry"
         CODEUNIT.Run(CODEUNIT::"Vend. Entry-Edit", VendLedgEntry);
     end;
 
-    local procedure ClearEmployeeApplicationData(EntryNo: Integer)
+    local procedure ClearEmployeeApplicationData(EntryNo: BigInteger)
     var
         EmployeeLedgEntry: Record "Employee Ledger Entry";
     begin
@@ -1409,7 +1411,7 @@ table 1294 "Applied Payment Entry"
     /// <param name="EntryNo">The entry number.</param>
     /// <param name="AppliedPaymentEntry">The applied payment entry record being inserted.</param>
     [IntegrationEvent(false, false)]
-    local procedure OnApplyFromBankStmtMatchingBufOnBeforeInsert(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; BankStmtMatchingBuffer: Record "Bank Statement Matching Buffer"; TextMapperAmount: Decimal; EntryNo: Integer; var AppliedPaymentEntry: Record "Applied Payment Entry")
+    local procedure OnApplyFromBankStmtMatchingBufOnBeforeInsert(BankAccReconLine: Record "Bank Acc. Reconciliation Line"; BankStmtMatchingBuffer: Record "Bank Statement Matching Buffer"; TextMapperAmount: Decimal; EntryNo: BigInteger; var AppliedPaymentEntry: Record "Applied Payment Entry")
     begin
     end;
 
@@ -1442,6 +1444,11 @@ table 1294 "Applied Payment Entry"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeAppliesToEntryNoLookup(var AppliedPaymentEntry: Record "Applied Payment Entry"; var IsHandled: boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnInclPmtDiscOnBeforePmtTolPmtReconJnl(var AppliedPaymentEntry: Record "Applied Payment Entry"; var BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line"; var PaymentToleranceManagement: Codeunit "Payment Tolerance Management")
     begin
     end;
 }

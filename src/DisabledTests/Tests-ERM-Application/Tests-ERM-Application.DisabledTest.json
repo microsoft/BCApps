@@ -2,542 +2,650 @@
   {
     "codeunitId": 134000,
     "codeunitName": "ERM Apply Sales/Receivables",
-    "method": "SourceCurrAmountHasCorrectSignUsingMultiplePostingGroup"
+    "method": "SourceCurrAmountHasCorrectSignUsingMultiplePostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134000,
     "codeunitName": "ERM Apply Sales/Receivables",
-    "method": "TestPmntDiscWithinDueDate"
+    "method": "TestPmntDiscWithinDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "ApplyAndPostApplicationOnVendorLedgerEntry"
+    "method": "ApplyAndPostApplicationOnVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "CheckDiscountValueWithOutPmtDiscExcVatWithBalAccTypeVAT"
+    "method": "CheckDiscountValueWithOutPmtDiscExcVatWithBalAccTypeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "CheckDiscountValueWithPmtDiscExcVatWithBalAccTypeVAT"
+    "method": "CheckDiscountValueWithPmtDiscExcVatWithBalAccTypeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "CheckDiscountValueWithPmtDiscExcVatWithBalVATAmount"
+    "method": "CheckDiscountValueWithPmtDiscExcVatWithBalVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "GLEntriesOnPostedPurchaseCreditMemo"
+    "method": "GLEntriesOnPostedPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "GLEntriesOnPostedPurchaseInvoice"
+    "method": "GLEntriesOnPostedPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "PmtJnlApplToInvWithDimDiscountAndDefDim"
+    "method": "PmtJnlApplToInvWithDimDiscountAndDefDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "PmtJnlApplToInvWithNoDimDiscountAndDefDimErr"
+    "method": "PmtJnlApplToInvWithNoDimDiscountAndDefDimErr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "PmtToInvApplWithNoDimDiscountAndDefDim"
+    "method": "PmtToInvApplWithNoDimDiscountAndDefDim",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "ValueInClosedAtDateMustHaveValueInVendorLedgerEntryPostApplication"
+    "method": "ValueInClosedAtDateMustHaveValueInVendorLedgerEntryPostApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134001,
     "codeunitName": "ERM Apply Purchase/Payables",
-    "method": "VendorApplyFCYTestPmtCurrencyBlank"
+    "method": "VendorApplyFCYTestPmtCurrencyBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "RefundAppliedToPaymentPartialFCY"
+    "method": "RefundAppliedToPaymentPartialFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "RefundAppliedToPaymentPartialFCYCustomApplRounding"
+    "method": "RefundAppliedToPaymentPartialFCYCustomApplRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyPmtToInvToAllClose"
+    "method": "TestApplyPmtToInvToAllClose",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyPmtToInvToAllOpen"
+    "method": "TestApplyPmtToInvToAllOpen",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyPmtToInvToPmtClose"
+    "method": "TestApplyPmtToInvToPmtClose",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyRefndToCrMemoToAllCls"
+    "method": "TestApplyRefndToCrMemoToAllCls",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyRefndToCrMemoToAllOpn"
+    "method": "TestApplyRefndToCrMemoToAllOpn",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134002,
     "codeunitName": "ERM Partial Payment Customer",
-    "method": "TestApplyRefndToCrMemoToRefCls"
+    "method": "TestApplyRefndToCrMemoToRefCls",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134003,
     "codeunitName": "ERM Payment Tolerance Vendor",
-    "method": "PmtUndrInvAmtBfrDiscDtLCY"
+    "method": "PmtUndrInvAmtBfrDiscDtLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134003,
     "codeunitName": "ERM Payment Tolerance Vendor",
-    "method": "PmtUndrInvAmtWithnTolDtLCY"
+    "method": "PmtUndrInvAmtWithnTolDtLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134004,
     "codeunitName": "ERM Partial Payment Vendor",
-    "method": "GLEntriesOnPostedInvoiceWithHoldingTaxCode"
+    "method": "GLEntriesOnPostedInvoiceWithHoldingTaxCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134004,
     "codeunitName": "ERM Partial Payment Vendor",
-    "method": "PostAndApplyPurchaseInvoiceOnGenJournal"
+    "method": "PostAndApplyPurchaseInvoiceOnGenJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134005,
     "codeunitName": "ERM Payment Tolerance Customer",
-    "method": "PaymentAmountNotRecalculatedWithBothTolerances"
+    "method": "PaymentAmountNotRecalculatedWithBothTolerances",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134005,
     "codeunitName": "ERM Payment Tolerance Customer",
-    "method": "PmtUnderInvAmtBeforeDiscDtLCY"
+    "method": "PmtUnderInvAmtBeforeDiscDtLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134005,
     "codeunitName": "ERM Payment Tolerance Customer",
-    "method": "PmtUnderInvAmtWithinTolDtLCY"
+    "method": "PmtUnderInvAmtWithinTolDtLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "AmountToApplyAfterApplyToEntryForInvoice"
+    "method": "AmountToApplyAfterApplyToEntryForInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "AmountToApplyAfterApplyToEntryForPayment"
+    "method": "AmountToApplyAfterApplyToEntryForPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ApplySalesCreditMemo"
+    "method": "ApplySalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ApplySalesInvoice"
+    "method": "ApplySalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ApplyUnapplySalesCreditMemo"
+    "method": "ApplyUnapplySalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ApplyUnapplySalesInvoice"
+    "method": "ApplyUnapplySalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ConsistentUnapplyInvoiceToPayment"
+    "method": "ConsistentUnapplyInvoiceToPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForCrMemoWhenInvoiceWithMultCrMemos"
+    "method": "GetAppliedCustLedgerEntriesForCrMemoWhenInvoiceWithMultCrMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForCrMemoWithInvoice"
+    "method": "GetAppliedCustLedgerEntriesForCrMemoWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForInvoiceWithCrMemo"
+    "method": "GetAppliedCustLedgerEntriesForInvoiceWithCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForInvoiceWithCrMemoAppliedTwice"
+    "method": "GetAppliedCustLedgerEntriesForInvoiceWithCrMemoAppliedTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForInvoiceWithMultipleCrMemos"
+    "method": "GetAppliedCustLedgerEntriesForInvoiceWithMultipleCrMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForInvoiceWithPayment"
+    "method": "GetAppliedCustLedgerEntriesForInvoiceWithPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "GetAppliedCustLedgerEntriesForPaymentWithInvoice"
+    "method": "GetAppliedCustLedgerEntriesForPaymentWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "ModifyPaymentMethodCodeInCustLedgEntryClosed"
+    "method": "ModifyPaymentMethodCodeInCustLedgEntryClosed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "NoVATEntriesWhenUnapplyZeroDiscEntryWithAdjForPmtDisc"
+    "method": "NoVATEntriesWhenUnapplyZeroDiscEntryWithAdjForPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "RemainingAmountOnCustLedgerEntryWithCurrency"
+    "method": "RemainingAmountOnCustLedgerEntryWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "RemainingAmountOnCustLedgerEntryWithoutCurrency"
+    "method": "RemainingAmountOnCustLedgerEntryWithoutCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "RoundingACYWhenPaymentAppliedToInvoiceWithRevChargeVAT"
+    "method": "RoundingACYWhenPaymentAppliedToInvoiceWithRevChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "RoundingAndBalanceAmountsOnInvoiceApplication"
+    "method": "RoundingAndBalanceAmountsOnInvoiceApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "SalesDocumentUsingApplicationMethodApplyToOldest"
+    "method": "SalesDocumentUsingApplicationMethodApplyToOldest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "SalesOrderUsingPaymentMethodWithBalanceAccount"
+    "method": "SalesOrderUsingPaymentMethodWithBalanceAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134006,
     "codeunitName": "ERM Apply Unapply Customer",
-    "method": "UnapplyCLEWithPaymentDiscVATEntryDocumentDate"
+    "method": "UnapplyCLEWithPaymentDiscVATEntryDocumentDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "AmountToApplyAfterApplyToEntryForInvoice"
+    "method": "AmountToApplyAfterApplyToEntryForInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "AmountToApplyAfterApplyToEntryForPayment"
+    "method": "AmountToApplyAfterApplyToEntryForPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "AppliedAmountDifferentCurrencies"
+    "method": "AppliedAmountDifferentCurrencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "AppliesToExtDocNoIsClearedOnUnApplyEntries"
+    "method": "AppliesToExtDocNoIsClearedOnUnApplyEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyAndUnapplyPaymentJournal"
+    "method": "ApplyAndUnapplyPaymentJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplyApplyVendorPayment"
+    "method": "ApplyUnapplyApplyVendorPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplyApplyVendorRefund"
+    "method": "ApplyUnapplyApplyVendorRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplyPurchInvoicesWithDimVals"
+    "method": "ApplyUnapplyPurchInvoicesWithDimVals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplySeveralInvAndPmtWithDifferentDimValues"
+    "method": "ApplyUnapplySeveralInvAndPmtWithDifferentDimValues",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplyVendorPayment"
+    "method": "ApplyUnapplyVendorPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ApplyUnapplyVendorRefund"
+    "method": "ApplyUnapplyVendorRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ChangeDocumentNoUnapplyPayment"
+    "method": "ChangeDocumentNoUnapplyPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ChangeDocumentNoUnapplyRefund"
+    "method": "ChangeDocumentNoUnapplyRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ChangeExchRateUnapplyPayment"
+    "method": "ChangeExchRateUnapplyPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ChangeExchRateUnapplyRefund"
+    "method": "ChangeExchRateUnapplyRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "CheckAmountOnApplyVendorEntriesPage"
+    "method": "CheckAmountOnApplyVendorEntriesPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ConsistentUnapplyInvoiceToPayment"
+    "method": "ConsistentUnapplyInvoiceToPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "CreditMemoIsNotFullyAppliedByPaymentWithLessAmount"
+    "method": "CreditMemoIsNotFullyAppliedByPaymentWithLessAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "ModifyPaymentMethodCodeInVendLedgEntryClosed"
+    "method": "ModifyPaymentMethodCodeInVendLedgEntryClosed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "NoVATEntriesWhenUnapplyZeroDiscEntryWithAdjForPmtDisc"
+    "method": "NoVATEntriesWhenUnapplyZeroDiscEntryWithAdjForPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "PurchaseDocumentUsingApplicationMethodApplyToOldest"
+    "method": "PurchaseDocumentUsingApplicationMethodApplyToOldest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "PurchaseOrderUsingPaymentMethodWithBalanceAccount"
+    "method": "PurchaseOrderUsingPaymentMethodWithBalanceAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RemainingAmountIsZeorBeforeAndAfterRunningExchRateAdjustmentReport"
+    "method": "RemainingAmountIsZeorBeforeAndAfterRunningExchRateAdjustmentReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RemainingAmtOnVendorLedgerEntryWithCurrency"
+    "method": "RemainingAmtOnVendorLedgerEntryWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RemainingAmtOnVendorLedgerEntryWithoutCurrency"
+    "method": "RemainingAmtOnVendorLedgerEntryWithoutCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingACYWhenPaymentAppliedToInvoiceWithRevChargeVAT"
+    "method": "RoundingACYWhenPaymentAppliedToInvoiceWithRevChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAmtOnCrMemo"
+    "method": "RoundingAmtOnCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAmtOnInvoice"
+    "method": "RoundingAmtOnInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAmtOnUnappliedCrMemo"
+    "method": "RoundingAmtOnUnappliedCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAmtOnUnappliedInvoice"
+    "method": "RoundingAmtOnUnappliedInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAndBalanceAmountOnPaymentApplication"
+    "method": "RoundingAndBalanceAmountOnPaymentApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "RoundingAndBalanceAmountOnRefundApplication"
+    "method": "RoundingAndBalanceAmountOnRefundApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "SetAppliesToCrMemoDocNoForRefund"
+    "method": "SetAppliesToCrMemoDocNoForRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "SuggestVendorPmtAfterUnapply"
+    "method": "SuggestVendorPmtAfterUnapply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyCrMemoDtVendorLedger"
+    "method": "UnapplyCrMemoDtVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyCrMemoVendorLedger"
+    "method": "UnapplyCrMemoVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyDateCompressVendLedger"
+    "method": "UnapplyDateCompressVendLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyEntryWithLaterExchRateAdjustment"
+    "method": "UnapplyEntryWithLaterExchRateAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyInvDtldVendorLedger"
+    "method": "UnapplyInvDtldVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyInvFromVendorLedger"
+    "method": "UnapplyInvFromVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyPaymentAppliedToMultipleInvoicesWithDifferentExchRates"
+    "method": "UnapplyPaymentAppliedToMultipleInvoicesWithDifferentExchRates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyPaymentCheckSourceCode"
+    "method": "UnapplyPaymentCheckSourceCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyPaymentDtldVendorLedger"
+    "method": "UnapplyPaymentDtldVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyPaymentVendorLedger"
+    "method": "UnapplyPaymentVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyRefundCheckSourceCode"
+    "method": "UnapplyRefundCheckSourceCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyRefundDtldVendorLedger"
+    "method": "UnapplyRefundDtldVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134007,
     "codeunitName": "ERM Apply Unapply Vendor",
-    "method": "UnapplyRefundVendorLedger"
+    "method": "UnapplyRefundVendorLedger",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134008,
     "codeunitName": "ERM VAT Settlement with Apply",
-    "method": "CalcPostVATSettlementForSalesTax"
+    "method": "CalcPostVATSettlementForSalesTax",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134008,
     "codeunitName": "ERM VAT Settlement with Apply",
-    "method": "CheckEntryInGLEntryVATEntryLink"
+    "method": "CheckEntryInGLEntryVATEntryLink",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134008,
     "codeunitName": "ERM VAT Settlement with Apply",
-    "method": "ExchangeRateAdjustmentRespectsClosedEntriesInVATEntry"
+    "method": "ExchangeRateAdjustmentRespectsClosedEntriesInVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134008,
     "codeunitName": "ERM VAT Settlement with Apply",
-    "method": "SingleCorrVATEntryWhenUnapplyPmtWithUnrealVATAndAdjForPmtDisc"
+    "method": "SingleCorrVATEntryWhenUnapplyPmtWithUnrealVATAndAdjForPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "ApplyAndUnapplyCustEntries"
+    "method": "ApplyAndUnapplyCustEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "FinanceChargeMemoAndApply"
+    "method": "FinanceChargeMemoAndApply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "IssueFinanceChargeMemoWithInvoiceRounding"
+    "method": "IssueFinanceChargeMemoWithInvoiceRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "IssueFinanceChargeMemoWithInvoiceRoundingPostAdditionalFee"
+    "method": "IssueFinanceChargeMemoWithInvoiceRoundingPostAdditionalFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "IssueFinanceChargeMemoWithNegativeInvoiceRounding"
+    "method": "IssueFinanceChargeMemoWithNegativeInvoiceRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134009,
     "codeunitName": "ERM Finance Charge Memo Apply",
-    "method": "IssueFinanceChargeMemoWithNegativeInvoiceRoundingPostAdditionalFee"
+    "method": "IssueFinanceChargeMemoWithNegativeInvoiceRoundingPostAdditionalFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134011,
@@ -547,781 +655,937 @@
   {
     "codeunitId": 134012,
     "codeunitName": "ERM Reminder Apply Unapply",
-    "method": "ApplyAndUnapplyCustEntries"
+    "method": "ApplyAndUnapplyCustEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134012,
     "codeunitName": "ERM Reminder Apply Unapply",
-    "method": "CustomerLedgerEntryFactboxIssuedReminderPage"
+    "method": "CustomerLedgerEntryFactboxIssuedReminderPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134012,
     "codeunitName": "ERM Reminder Apply Unapply",
-    "method": "CustomerLedgerEntryFactboxReminderPage"
+    "method": "CustomerLedgerEntryFactboxReminderPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134012,
     "codeunitName": "ERM Reminder Apply Unapply",
-    "method": "IssueSelectedLineUsingIssueReminderReport"
+    "method": "IssueSelectedLineUsingIssueReminderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134012,
     "codeunitName": "ERM Reminder Apply Unapply",
-    "method": "ReminderAndCustLedgerEntries"
+    "method": "ReminderAndCustLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyOverRefundToCrMemosWhenBigAmtSmallToleranceAndSmallAmtBigTolerance"
+    "method": "ApplyOverRefundToCrMemosWhenBigAmtSmallToleranceAndSmallAmtBigTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyOverRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyOverRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyUnderPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyUnderRefundToCrMemosWhenBigAmtSmallToleranceAndSmallAmtBigTolerance"
+    "method": "ApplyUnderRefundToCrMemosWhenBigAmtSmallToleranceAndSmallAmtBigTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyUnderRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134016,
     "codeunitName": "ERM Vendor Pmt Tol With Wrning",
-    "method": "ApplyUnderRefundToCrMemosWhenLastTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderRefundToCrMemosWhenLastTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "CreditMemoCopyDocument"
+    "method": "CreditMemoCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "CreditMemoCopyDocumentLineOnly"
+    "method": "CreditMemoCopyDocumentLineOnly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "CreditMemoCopyDocumentOpenInv"
+    "method": "CreditMemoCopyDocumentOpenInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "SalesCreditMemoWithFCY"
+    "method": "SalesCreditMemoWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "SalesCreditMemoWithLCY"
+    "method": "SalesCreditMemoWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "SalesInvoiceWithFCY"
+    "method": "SalesInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134017,
     "codeunitName": "ERM Payment Tolerance Sales",
-    "method": "SalesInvoiceWithLCY"
+    "method": "SalesInvoiceWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "CreditMemoCopyDocument"
+    "method": "CreditMemoCopyDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "CreditMemoCopyDocumentLineOnly"
+    "method": "CreditMemoCopyDocumentLineOnly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "CreditMemoCopyDocumentOpenInv"
+    "method": "CreditMemoCopyDocumentOpenInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "PurchaseCreditMemoWithFCY"
+    "method": "PurchaseCreditMemoWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "PurchaseCreditMemoWithLCY"
+    "method": "PurchaseCreditMemoWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "PurchaseInvoiceWithDeferralEUReverseChargeVAT"
+    "method": "PurchaseInvoiceWithDeferralEUReverseChargeVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "PurchaseInvoiceWithFCY"
+    "method": "PurchaseInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134018,
     "codeunitName": "ERM Payment Tolerance Purchase",
-    "method": "PurchaseInvoiceWithLCY"
+    "method": "PurchaseInvoiceWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "ApplyReconciliationWithCurrencyAndPaymentTolerancePurch"
+    "method": "ApplyReconciliationWithCurrencyAndPaymentTolerancePurch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "ApplyReconciliationWithCurrencyAndPaymentToleranceSales"
+    "method": "ApplyReconciliationWithCurrencyAndPaymentToleranceSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostCashReceiptAppliedEntries"
+    "method": "GLEntriesOnPostCashReceiptAppliedEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostedPurchaseCreditMemo"
+    "method": "GLEntriesOnPostedPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostedPurchaseInvoice"
+    "method": "GLEntriesOnPostedPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostedSalesCreditMemo"
+    "method": "GLEntriesOnPostedSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostedSalesInvoice"
+    "method": "GLEntriesOnPostedSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "GLEntriesOnPostRefundJournalAppliedEntries"
+    "method": "GLEntriesOnPostRefundJournalAppliedEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "PurchasePaymentAppliedWithToleranceAmount"
+    "method": "PurchasePaymentAppliedWithToleranceAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "PurchasePaymentWarningCurrency"
+    "method": "PurchasePaymentWarningCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "PurchCreditDiscAccountUsedWhenPostPaymentTolWithFullVAT"
+    "method": "PurchCreditDiscAccountUsedWhenPostPaymentTolWithFullVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "PurchCreditDiscAccountUsedWhenUnapplyPaymentTolWithFullVAT"
+    "method": "PurchCreditDiscAccountUsedWhenUnapplyPaymentTolWithFullVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "PurchDebitDiscAccountIsedWhenUnapplyPaymentWithLowPmtTol"
+    "method": "PurchDebitDiscAccountIsedWhenUnapplyPaymentWithLowPmtTol",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "SalesDebitDiscAccountIsedWhenUnapplyPaymentWithLowPmtTol"
+    "method": "SalesDebitDiscAccountIsedWhenUnapplyPaymentWithLowPmtTol",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "SalesDebitDiscAccountUsedWhenPostPaymentTolWithFullVAT"
+    "method": "SalesDebitDiscAccountUsedWhenPostPaymentTolWithFullVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "SalesDebitDiscAccountUsedWhenUnapplyPaymentTolWithFullVAT"
+    "method": "SalesDebitDiscAccountUsedWhenUnapplyPaymentTolWithFullVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "SalesPaymentAppliedWithToleranceAmount"
+    "method": "SalesPaymentAppliedWithToleranceAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134022,
     "codeunitName": "ERM Payment Tolerance",
-    "method": "SalesPaymentWarningCurrency"
+    "method": "SalesPaymentWarningCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyOverPmtToInvoicesWhenBigAmtSmallToleranceAndSmallAmtBigTolerance"
+    "method": "ApplyOverPmtToInvoicesWhenBigAmtSmallToleranceAndSmallAmtBigTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyOverPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyOverPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyUnderPmtToInvoicesWhenBigAmtSmallToleranceAndSmallAmtBigTolerance"
+    "method": "ApplyUnderPmtToInvoicesWhenBigAmtSmallToleranceAndSmallAmtBigTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyUnderPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderPmtToInvoicesWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyUnderPmtToInvoicesWhenLastTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderPmtToInvoicesWhenLastTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "ApplyUnderRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance"
+    "method": "ApplyUnderRefundToCrMemosWhenFirstTwoHaveMaxPmtTolerance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtAfterDueDateFCY"
+    "method": "EqualPmtAfterDueDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtAfterDueDateLCY"
+    "method": "EqualPmtAfterDueDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtAfterDueDateMultiCur"
+    "method": "EqualPmtAfterDueDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtBeforeDiscDateFCY"
+    "method": "EqualPmtBeforeDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtBeforeDiscDateLCY"
+    "method": "EqualPmtBeforeDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "EqualPmtBeforeDiscDateMultiCur"
+    "method": "EqualPmtBeforeDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtAfterDiscDateFCY"
+    "method": "LessPmtAfterDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtAfterDiscDateLCY"
+    "method": "LessPmtAfterDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtAfterDiscDateMultiCur"
+    "method": "LessPmtAfterDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtBeforeDiscDateFCY"
+    "method": "LessPmtBeforeDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtBeforeDiscDateLCY"
+    "method": "LessPmtBeforeDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "LessPmtBeforeDiscDateMultiCur"
+    "method": "LessPmtBeforeDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtAfterDiscDateFCY"
+    "method": "OverPmtAfterDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtAfterDiscDateLCY"
+    "method": "OverPmtAfterDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtAfterDiscDateMultiCur"
+    "method": "OverPmtAfterDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtBeforeDiscDateFCY"
+    "method": "OverPmtBeforeDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtBeforeDiscDateLCY"
+    "method": "OverPmtBeforeDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "OverPmtBeforeDiscDateMultiCur"
+    "method": "OverPmtBeforeDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtAfterDiscDateFCY"
+    "method": "UnderAmtAfterDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtAfterDiscDateLCY"
+    "method": "UnderAmtAfterDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtAfterDiscDateMultiCur"
+    "method": "UnderAmtAfterDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtBeforeDiscDateFCY"
+    "method": "UnderAmtBeforeDiscDateFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtBeforeDiscDateLCY"
+    "method": "UnderAmtBeforeDiscDateLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134023,
     "codeunitName": "ERM Pmt Tol Multi Doc Customer",
-    "method": "UnderAmtBeforeDiscDateMultiCur"
+    "method": "UnderAmtBeforeDiscDateMultiCur",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134024,
     "codeunitName": "ERM Finance Payment Tolerance",
-    "method": "OverPaymentToInvoicesRemainingPmtDiscAmountZeroPurchase"
+    "method": "OverPaymentToInvoicesRemainingPmtDiscAmountZeroPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134024,
     "codeunitName": "ERM Finance Payment Tolerance",
-    "method": "OverPaymentToInvoicesRemainingPmtDiscAmountZeroSales"
+    "method": "OverPaymentToInvoicesRemainingPmtDiscAmountZeroSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134024,
     "codeunitName": "ERM Finance Payment Tolerance",
-    "method": "OverRefundToCreditMemosRemainingPmtDiscAmountZeroPurchase"
+    "method": "OverRefundToCreditMemosRemainingPmtDiscAmountZeroPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134024,
     "codeunitName": "ERM Finance Payment Tolerance",
-    "method": "OverRefundToCreditMemosRemainingPmtDiscAmountZeroSales"
+    "method": "OverRefundToCreditMemosRemainingPmtDiscAmountZeroSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscExclVATForPurchInvLCY"
+    "method": "PmtDiscExclVATForPurchInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscExclVATForSalesInvFCY"
+    "method": "PmtDiscExclVATForSalesInvFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscExclVATForSalesInvLCY"
+    "method": "PmtDiscExclVATForSalesInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYPurchCrMemoFCY"
+    "method": "PmtDiscGivenLCYPurchCrMemoFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYPurchCrMemoLCY"
+    "method": "PmtDiscGivenLCYPurchCrMemoLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYPurchInvFCY"
+    "method": "PmtDiscGivenLCYPurchInvFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYPurchInvLCY"
+    "method": "PmtDiscGivenLCYPurchInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYSalesCrMemoFCY"
+    "method": "PmtDiscGivenLCYSalesCrMemoFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYSalesCrMemoLCY"
+    "method": "PmtDiscGivenLCYSalesCrMemoLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYSalesInvFCY"
+    "method": "PmtDiscGivenLCYSalesInvFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscGivenLCYSalesInvLCY"
+    "method": "PmtDiscGivenLCYSalesInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscInclVATForPurchInvLCY"
+    "method": "PmtDiscInclVATForPurchInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134031,
     "codeunitName": "ERM VAT With Payment Discount",
-    "method": "PmtDiscInclVATForSalesInvLCY"
+    "method": "PmtDiscInclVATForSalesInvLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134041,
     "codeunitName": "ERM Pmt. Tolerance VAT Appln.",
-    "method": "PaymentToleranceUnapplyPartialPaymentFullVATSales"
+    "method": "PaymentToleranceUnapplyPartialPaymentFullVATSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134041,
     "codeunitName": "ERM Pmt. Tolerance VAT Appln.",
-    "method": "PaymentToleranceUnapplyPartialPaymentNormalVATPurchase"
+    "method": "PaymentToleranceUnapplyPartialPaymentNormalVATPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134041,
     "codeunitName": "ERM Pmt. Tolerance VAT Appln.",
-    "method": "PaymentToleranceUnapplyPartialPaymentNormalVATSales"
+    "method": "PaymentToleranceUnapplyPartialPaymentNormalVATSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoiceExciseTaxAbove"
+    "method": "PurchInvoiceExciseTaxAbove",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoiceExciseTaxBelow"
+    "method": "PurchInvoiceExciseTaxBelow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoicePurchTaxAbove"
+    "method": "PurchInvoicePurchTaxAbove",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoicePurchTaxBelow"
+    "method": "PurchInvoicePurchTaxBelow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoiceSalesTaxAboveReverse"
+    "method": "PurchInvoiceSalesTaxAboveReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoiceSalesTaxBelowReverse"
+    "method": "PurchInvoiceSalesTaxBelowReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "PurchInvoiceSalesTaxNoMaxReverse"
+    "method": "PurchInvoiceSalesTaxNoMaxReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceExciseTaxAbove"
+    "method": "SalesInvoiceExciseTaxAbove",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceExciseTaxBelow"
+    "method": "SalesInvoiceExciseTaxBelow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceSalesTaxAbove"
+    "method": "SalesInvoiceSalesTaxAbove",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceSalesTaxAboveReverse"
+    "method": "SalesInvoiceSalesTaxAboveReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceSalesTaxBelow"
+    "method": "SalesInvoiceSalesTaxBelow",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceSalesTaxBelowReverse"
+    "method": "SalesInvoiceSalesTaxBelowReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134064,
     "codeunitName": "Sales Tax",
-    "method": "SalesInvoiceSalesTaxNoMaxReverse"
+    "method": "SalesInvoiceSalesTaxNoMaxReverse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestPostPurchaseOrderInvoiceDiscount"
+    "method": "TestPostPurchaseOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestPostSalesOrderInvoiceDiscount"
+    "method": "TestPostSalesOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestPurchaseOrderInvoiceDiscount"
+    "method": "TestPurchaseOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestPurchaseOrderInvoiceDiscountFCY"
+    "method": "TestPurchaseOrderInvoiceDiscountFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestSalesOrderInvoiceDiscount"
+    "method": "TestSalesOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestSalesOrderInvoiceDiscountFCY"
+    "method": "TestSalesOrderInvoiceDiscountFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostPurchaseOrderInvoiceDiscount"
+    "method": "TestVATEntryOnPostPurchaseOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostPurchaseOrderInvoiceDiscountMultipleVATPercent"
+    "method": "TestVATEntryOnPostPurchaseOrderInvoiceDiscountMultipleVATPercent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostPurchaseOrderLineInvoiceDiscount"
+    "method": "TestVATEntryOnPostPurchaseOrderLineInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostPurchaseOrderLineInvoiceDiscountWithInvDisc"
+    "method": "TestVATEntryOnPostPurchaseOrderLineInvoiceDiscountWithInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostPurchaseOrderSalesTaxWithLineInvoiceDiscount"
+    "method": "TestVATEntryOnPostPurchaseOrderSalesTaxWithLineInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostSalesOrderInvoiceDiscount"
+    "method": "TestVATEntryOnPostSalesOrderInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostSalesOrderInvoiceDiscountMultipleVATPercent"
+    "method": "TestVATEntryOnPostSalesOrderInvoiceDiscountMultipleVATPercent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostSalesOrderLineInvoiceDiscount"
+    "method": "TestVATEntryOnPostSalesOrderLineInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostSalesOrderLineInvoiceDiscountWithInvDisc"
+    "method": "TestVATEntryOnPostSalesOrderLineInvoiceDiscountWithInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134807,
     "codeunitName": "RED Test Unit for Doc With Inv",
-    "method": "TestVATEntryOnPostSalesOrderSalesTaxWithLineInvoiceDiscount"
+    "method": "TestVATEntryOnPostSalesOrderSalesTaxWithLineInvoiceDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "ACYonGLEntryforRealizedGainVend"
+    "method": "ACYonGLEntryforRealizedGainVend",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "ACYonGLEntryforRealizedLossCust"
+    "method": "ACYonGLEntryforRealizedLossCust",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedGainInvoiceDebitCredit"
+    "method": "CustomerUnrealizedGainInvoiceDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedGainInvoiceDebitCreditCorrection"
+    "method": "CustomerUnrealizedGainInvoiceDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedGainPaymentDebitCredit"
+    "method": "CustomerUnrealizedGainPaymentDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedGainPaymentDebitCreditCorrection"
+    "method": "CustomerUnrealizedGainPaymentDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedLossInvoiceDebitCredit"
+    "method": "CustomerUnrealizedLossInvoiceDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedLossInvoiceDebitCreditCorrection"
+    "method": "CustomerUnrealizedLossInvoiceDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedLossPaymentDebitCredit"
+    "method": "CustomerUnrealizedLossPaymentDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "CustomerUnrealizedLossPaymentDebitCreditCorrection"
+    "method": "CustomerUnrealizedLossPaymentDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "RealizedGainDetailedLedgerCust"
+    "method": "RealizedGainDetailedLedgerCust",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "RealizedGainDetailedLedgerVend"
+    "method": "RealizedGainDetailedLedgerVend",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "RealizedLossDetailedLedgerCust"
+    "method": "RealizedLossDetailedLedgerCust",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "RealizedLossDetailedLedgerVend"
+    "method": "RealizedLossDetailedLedgerVend",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedGainInvoiceDebitCredit"
+    "method": "VendorUnrealizedGainInvoiceDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedGainInvoiceDebitCreditCorrection"
+    "method": "VendorUnrealizedGainInvoiceDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedGainPaymentDebitCredit"
+    "method": "VendorUnrealizedGainPaymentDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedGainPaymentDebitCreditCorrection"
+    "method": "VendorUnrealizedGainPaymentDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedLossInvoiceDebitCredit"
+    "method": "VendorUnrealizedLossInvoiceDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedLossInvoiceDebitCreditCorrection"
+    "method": "VendorUnrealizedLossInvoiceDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedLossPaymentDebitCredit"
+    "method": "VendorUnrealizedLossPaymentDebitCredit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134885,
     "codeunitName": "ERM Exch. Rate Adjmt. Apply",
-    "method": "VendorUnrealizedLossPaymentDebitCreditCorrection"
+    "method": "VendorUnrealizedLossPaymentDebitCreditCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134914,
     "codeunitName": "ERM Payment Disc Application",
-    "method": "PaymentDiscountOfOneCentForCrMemoAndInvoiceAppliedToPayment"
+    "method": "PaymentDiscountOfOneCentForCrMemoAndInvoiceAppliedToPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134914,
     "codeunitName": "ERM Payment Disc Application",
-    "method": "PurchaseInvDiscApplication"
+    "method": "PurchaseInvDiscApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134914,
     "codeunitName": "ERM Payment Disc Application",
-    "method": "PurchUnapplyPmtToSevInvNormAndRevChrgVATAndTolDiscAndRounding"
+    "method": "PurchUnapplyPmtToSevInvNormAndRevChrgVATAndTolDiscAndRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134914,
     "codeunitName": "ERM Payment Disc Application",
-    "method": "SalesInvDiscApplication"
+    "method": "SalesInvDiscApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134914,
     "codeunitName": "ERM Payment Disc Application",
-    "method": "SalesUnapplyPmtToSevInvNormAndRevChrgVATAndTolDiscAndRounding"
+    "method": "SalesUnapplyPmtToSevInvNormAndRevChrgVATAndTolDiscAndRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134918,
     "codeunitName": "ERM Sales/Purchase Application",
-    "method": "CheckSalesPurchaseLCYWhenlineAmountLessThanVATAmount"
+    "method": "CheckSalesPurchaseLCYWhenlineAmountLessThanVATAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134918,
     "codeunitName": "ERM Sales/Purchase Application",
-    "method": "SaleAnalysisMatrixRounding1"
+    "method": "SaleAnalysisMatrixRounding1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134918,
     "codeunitName": "ERM Sales/Purchase Application",
-    "method": "SaleAnalysisMatrixRounding1000"
+    "method": "SaleAnalysisMatrixRounding1000",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134918,
     "codeunitName": "ERM Sales/Purchase Application",
-    "method": "TestChangeFilteredFieldForCustomerWithDuplicateContacts"
+    "method": "TestChangeFilteredFieldForCustomerWithDuplicateContacts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134918,
     "codeunitName": "ERM Sales/Purchase Application",
-    "method": "VerifyCustomerApplicationAfterPostingTwoReceipt"
+    "method": "VerifyCustomerApplicationAfterPostingTwoReceipt",
+    "scope": "BCApps"
   }
 ]

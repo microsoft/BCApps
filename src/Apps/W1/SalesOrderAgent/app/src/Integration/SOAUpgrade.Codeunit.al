@@ -29,9 +29,12 @@ codeunit 4589 "SOA Upgrade"
 #endif
 
     trigger OnUpgradePerDatabase()
+    var
+        SOAInstructions: Codeunit "SOA Instructions";
     begin
         RegisterCapability();
         AddBillingTypeToCapability();
+        SOAInstructions.UpdateBusinessSkillsOnUpgrade();
     end;
 
     trigger OnUpgradePerCompany()

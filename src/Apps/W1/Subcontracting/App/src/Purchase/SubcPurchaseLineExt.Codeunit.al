@@ -13,8 +13,10 @@ using Microsoft.Warehouse.Document;
 
 codeunit 20534 "Subc. Purchase Line Ext"
 {
+    Permissions = TableData "Purchase Line" = R;
+
     var
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
@@ -30,10 +32,37 @@ codeunit 20534 "Subc. Purchase Line Ext"
         AdjustQtyActionLbl: Label 'Adjust Quantity';
         OpenItemTrackingAnywayActionLbl: Label 'Open anyway';
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", OnBeforeMakeRoomForReservation, '', false, false)]
+    local procedure CheckPurchaseSupplyBeforeReservation(var ReservationEntry: Record "Reservation Entry")
+    var
+        PurchaseLine: Record "Purchase Line";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        ConvertedSupplyErr: Label 'You cannot reserve a subcontracting purchase line that no longer supplies inventory.';
+    begin
+        if not ReservationEntry.Positive or (ReservationEntry."Source Type" <> Database::"Purchase Line") or
+           (ReservationEntry."Source Subtype" <> "Purchase Document Type"::Order.AsInteger()) or
+           (ReservationEntry."Reservation Status" <> "Reservation Status"::Reservation)
+        then
+            exit;
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+
+        // Serialize with wizard completion even when the reservation was prepared before conversion.
+        PurchaseLine.ReadIsolation(IsolationLevel::UpdLock);
+        PurchaseLine.SetLoadFields("Prod. Order No.", "Prod. Order Line No.", "Quantity (Base)");
+        if PurchaseLine.Get("Purchase Document Type"::Order, ReservationEntry."Source ID", ReservationEntry."Source Ref. No.") then
+            if SubcontractingManagement.IsSubcontractingPurchaseLine(PurchaseLine) and (PurchaseLine."Quantity (Base)" = 0) then
+                Error(ConvertedSupplyErr);
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterDeleteEvent, '', false, false)]
     local procedure OnAfterDeleteEvent(var Rec: Record "Purchase Line"; RunTrigger: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -53,7 +82,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -72,7 +101,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterValidateEvent, "Expected Receipt Date", false, false)]
     local procedure OnAfterValidateExpectedReceiptDate(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -88,7 +117,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterValidateEvent, "Planned Receipt Date", false, false)]
     local procedure OnAfterValidatePlannedReceiptDate(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -113,7 +142,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterValidateEvent, "Order Date", false, false)]
     local procedure OnAfterValidateOrderDate(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -134,7 +163,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterValidateEvent, Quantity, false, false)]
     local procedure OnAfterValidateQuantity(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -150,7 +179,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterValidateEvent, "Unit of Measure Code", false, false)]
     local procedure OnAfterValidateUnitOfMeasureCode(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -168,7 +197,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -194,7 +223,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -220,7 +249,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -246,7 +275,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -272,7 +301,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     var
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -296,9 +325,12 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnBeforeValidateEvent, "Unit of Measure Code", false, false)]
     local procedure OnBeforeValidateUnitOfMeasureCode(var Rec: Record "Purchase Line"; var xRec: Record "Purchase Line"; CurrFieldNo: Integer)
     var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        WizardPurchaseUnitErr: Label 'You cannot change the purchase unit of measure for production order %1. Enter the quantity in %2.', Comment = '%1 = production order number, %2 = original purchase unit';
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -310,10 +342,18 @@ codeunit 20534 "Subc. Purchase Line Ext"
         if Rec."Prod. Order No." = '' then
             exit;
 
-        if CurrFieldNo = 0 then
+        if Rec."Unit of Measure Code" = xRec."Unit of Measure Code" then
             exit;
 
-        if Rec."Unit of Measure Code" = xRec."Unit of Measure Code" then
+        if (xRec."Document Type" = xRec."Document Type"::Order) and (xRec."Operation No." <> '') then
+            if ProdOrderRoutingLine.Get(
+                ProdOrderRoutingLine.Status::Released, xRec."Prod. Order No.", xRec."Routing Reference No.",
+                xRec."Routing No.", xRec."Operation No.")
+            then
+                if SubcontractingManagement.IsPurchaseWizardOperation(ProdOrderRoutingLine) then
+                    Error(WizardPurchaseUnitErr, xRec."Prod. Order No.", xRec."Unit of Measure Code");
+
+        if CurrFieldNo = 0 then
             exit;
 
         SubcTransferManagement.CheckSubcPurchLineCanBeModified(Rec, Rec.FieldCaption("Unit of Measure Code"));
@@ -322,7 +362,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnBeforeUpdateDirectUnitCost, '', false, false)]
     local procedure OnBeforeUpdateDirectUnitCost(var PurchLine: Record "Purchase Line"; xPurchLine: Record "Purchase Line"; CalledByFieldNo: Integer; CurrFieldNo: Integer; var Handled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -340,7 +380,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnValidateVariantCodeOnBeforeDropShipmentError, '', false, false)]
     local procedure OnValidateVariantCodeOnBeforeDropShipmentError(PurchaseLine: Record "Purchase Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -387,7 +427,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnBeforeOpenItemTrackingLines, '', false, false)]
     local procedure OpenProdOrderLineItemTrackingOnBeforeOpenItemTrackingLines(PurchaseLine: Record "Purchase Line"; var IsHandled: Boolean)
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -476,7 +516,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
         PurchaseLine: Record "Purchase Line";
         PageManagement: Codeunit "Page Management";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -494,7 +534,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
         PurchaseLine: Record "Purchase Line";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -516,7 +556,7 @@ codeunit 20534 "Subc. Purchase Line Ext"
         PurchaseLine: Record "Purchase Line";
         ProdOrderLine: Record "Prod. Order Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432

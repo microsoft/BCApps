@@ -415,7 +415,7 @@ codeunit 139607 "Shpfy Order Handling Helper"
             JAddress.Add('name', Customer.Name + ' ' + Customer."Name 2");
         JAddress.Add('firstName', Customer.Name);
         JAddress.Add('lastName', Customer."Name 2");
-        JAddress.Add('Company', JNull);
+        JAddress.Add('company', JNull);
         JAddress.Add('address1', Customer.Address);
         JAddress.Add('address2', Customer."Address 2");
         JAddress.Add('phone', Customer."Phone No.");

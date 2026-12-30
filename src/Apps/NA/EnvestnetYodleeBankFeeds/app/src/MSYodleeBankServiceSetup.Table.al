@@ -4,10 +4,10 @@ namespace Microsoft.Bank.StatementImport.Yodlee;
 
 using Microsoft.Bank.Setup;
 using Microsoft.Foundation.Company;
-using System.Integration;
 using System.Privacy;
 using System.Security.Encryption;
 using System.Telemetry;
+using System.Utilities;
 table 1450 "MS - Yodlee Bank Service Setup"
 {
     Access = Internal;
@@ -25,12 +25,11 @@ table 1450 "MS - Yodlee Bank Service Setup"
 
             trigger OnValidate();
             var
-                WebRequestHelper: Codeunit "Web Request Helper";
                 MSYodleeServiceMgt: Codeunit "MS - Yodlee Service Mgt.";
                 YodleeServiceUrlValue: Text;
             begin
                 if "Service URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Service URL");
+                    CheckSecureHttpUrl("Service URL");
 
                 // If we have a service URL in our AKV
                 // it must match otherwise we will not use our built in cobrand.
@@ -47,11 +46,9 @@ table 1450 "MS - Yodlee Bank Service Setup"
             ExtendedDatatype = URL;
 
             trigger OnValidate();
-            var
-                WebRequestHelper: Codeunit "Web Request Helper";
             begin
                 if "Bank Acc. Linking URL" <> '' then
-                    WebRequestHelper.IsSecureHttpUrl("Bank Acc. Linking URL");
+                    CheckSecureHttpUrl("Bank Acc. Linking URL");
             end;
         }
         field(12; "Cobrand Environment Name"; Guid)
@@ -153,6 +150,24 @@ table 1450 "MS - Yodlee Bank Service Setup"
         MSYodleeServiceMgt: Codeunit "MS - Yodlee Service Mgt.";
         CobrandMustBeSpecifiedMsg: Label 'By modifying the Service URL you must specify your own Cobrand credentials.';
         EncryptionIsNotActivatedQst: Label 'Data encryption is not activated. It is recommended that you encrypt data. \Do you want to open the Data Encryption Management window?';
+        InvalidUriErr: Label 'The URI is not valid.';
+        NonSecureUriErr: Label 'The URI is not secure.';
+        SessionTokenStorageKeyTok: Label 'YodleeSession-%1-%2', Locked = true;
+        CobrandSessionTokenTok: Label 'CobrandToken', Locked = true;
+        CobrandSessionTokenUpdatedTok: Label 'CobrandTokenUpdated', Locked = true;
+        ConsumerSessionTokenTok: Label 'ConsumerToken', Locked = true;
+        ConsumerSessionTokenUpdatedTok: Label 'ConsumerTokenUpdated', Locked = true;
+
+    local procedure CheckSecureHttpUrl(Url: Text)
+    var
+        Uri: Codeunit Uri;
+    begin
+        if not Uri.IsValidUri(Url) then
+            Error(InvalidUriErr);
+        Uri.Init(Url);
+        if not Uri.IsSecureHttpUrl() then
+            Error(NonSecureUriErr);
+    end;
 
     procedure GetCobrandEnvironmentName(NameKey: Guid): Text;
     var
@@ -459,13 +474,101 @@ table 1450 "MS - Yodlee Bank Service Setup"
 
     [Scope('OnPrem')]
     procedure DeleteSessionTokens();
-    var
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
     begin
-        if MSYodleeBankSession.GET() then begin
-            MSYodleeBankSession.LOCKTABLE();
-            MSYodleeBankSession.DELETE();
+        DeleteSessionToken(CobrandSessionTokenTok, CobrandSessionTokenUpdatedTok);
+        DeleteSessionToken(ConsumerSessionTokenTok, ConsumerSessionTokenUpdatedTok);
+    end;
+
+    internal procedure ResetSessionTokens();
+    begin
+        DeleteSessionTokens();
+        Commit();
+    end;
+
+    [NonDebuggable]
+    internal procedure GetCobrandSessionToken(): Text;
+    begin
+        exit(GetSessionToken(CobrandSessionTokenTok, CobrandSessionTokenUpdatedTok));
+    end;
+
+    [NonDebuggable]
+    internal procedure GetConsumerSessionToken(): Text;
+    begin
+        if GetCobrandSessionToken() = '' then
+            exit('');
+
+        exit(GetSessionToken(ConsumerSessionTokenTok, ConsumerSessionTokenUpdatedTok));
+    end;
+
+    [NonDebuggable]
+    internal procedure SetCobrandSessionToken(NewToken: Text; LastDateUpdated: DateTime);
+    begin
+        SetSessionToken(CobrandSessionTokenTok, CobrandSessionTokenUpdatedTok, NewToken, LastDateUpdated);
+    end;
+
+    [NonDebuggable]
+    internal procedure SetConsumerSessionToken(NewToken: Text; LastDateUpdated: DateTime);
+    begin
+        SetSessionToken(ConsumerSessionTokenTok, ConsumerSessionTokenUpdatedTok, NewToken, LastDateUpdated);
+    end;
+
+    [NonDebuggable]
+    local procedure GetSessionToken(TokenName: Text; LastDateUpdatedName: Text): Text;
+    var
+        LastDateUpdatedText: Text;
+        LastDateUpdated: DateTime;
+        Token: Text;
+    begin
+        if IsNullGuid(SystemId) then
+            exit('');
+
+        if not IsolatedStorage.Get(GetSessionTokenStorageKey(LastDateUpdatedName), DataScope::Company, LastDateUpdatedText) then
+            exit('');
+
+        if not Evaluate(LastDateUpdated, LastDateUpdatedText, 9) then
+            exit('');
+
+        if LastDateUpdated = 0DT then
+            exit('');
+
+        // Session tokens are valid for 30 minutes. Provide a 10 minutes buffer till they become "invalid" (empty)
+        if CurrentDateTime() - LastDateUpdated >= 1000 * 60 * 20 then // duration is milliseconds
+            exit('');
+
+        if not IsolatedStorage.Get(GetSessionTokenStorageKey(TokenName), DataScope::Company, Token) then
+            exit('');
+
+        exit(Token);
+    end;
+
+    [NonDebuggable]
+    local procedure SetSessionToken(TokenName: Text; LastDateUpdatedName: Text; NewToken: Text; LastDateUpdated: DateTime);
+    begin
+        if IsNullGuid(SystemId) then
+            exit;
+
+        if (NewToken = '') or (LastDateUpdated = 0DT) then begin
+            DeleteSessionToken(TokenName, LastDateUpdatedName);
+            exit;
         end;
+
+        SetSecretIntoIsolatedStorage(GetSessionTokenStorageKey(TokenName), CopyStr(NewToken, 1, 215));
+        IsolatedStorage.Set(GetSessionTokenStorageKey(LastDateUpdatedName), Format(LastDateUpdated, 0, 9), DataScope::Company);
+    end;
+
+    local procedure DeleteSessionToken(TokenName: Text; LastDateUpdatedName: Text);
+    begin
+        if IsNullGuid(SystemId) then
+            exit;
+
+        DeleteFromIsolatedStorage(GetSessionTokenStorageKey(TokenName));
+        DeleteFromIsolatedStorage(GetSessionTokenStorageKey(LastDateUpdatedName));
+    end;
+
+    local procedure GetSessionTokenStorageKey(Name: Text): Text;
+    begin
+        // The key is bound to this setup record, so tokens can't be reused after the setup is deleted, for example when a company or environment is copied.
+        exit(StrSubstNo(SessionTokenStorageKeyTok, Name, SystemId));
     end;
 
     procedure ResetDefaultBankStatementImportFormat();

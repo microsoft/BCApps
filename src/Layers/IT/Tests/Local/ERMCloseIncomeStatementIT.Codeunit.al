@@ -961,6 +961,89 @@ codeunit 144113 "ERM Close Income Statement IT"
         VerifySeparateCloseBalanceSheetLines(GenJournalLine, DocumentNo, GLAccount."No.", DimensionSetID);
     end;
 
+    [Test]
+    [HandlerFunctions('CloseOpenBalanceSheetRequestPageHandler,ConfirmHandler,GeneralJournalBatchesModalPageHandler,DimensionSelectionMultipleModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure CloseOpenBalanceSheetAssignsNewDimIDsAfterPreviousYearClosed()
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLAccount: Record "G/L Account";
+        GLEntry: Record "G/L Entry";
+        TempDimensionSetEntry: Record "Dimension Set Entry" temporary;
+        Dimension: Record Dimension;
+        DimensionValue: array[2] of Record "Dimension Value";
+        FirstYearStartDate: Date;
+        SecondYearStartDate: Date;
+        SecondYearEndDate: Date;
+        DocumentNo: Code[20];
+        DimensionSetID: array[2] of Integer;
+        Amount: array[2] of Decimal;
+        PreviousMaxDimID: Integer;
+        SecondYearDimID: array[2] of Integer;
+    begin
+        Initialize();
+
+        // [GIVEN] Two new fiscal years "Y1" and "Y2"
+        LibraryFiscalYear.CloseFiscalYear();
+        LibraryFiscalYear.CreateFiscalYear();
+        FirstYearStartDate := LibraryFiscalYear.GetFirstPostingDate(false);
+        LibraryFiscalYear.CreateFiscalYear();
+        SecondYearStartDate := CalcDate('<1Y>', FirstYearStartDate);
+        SecondYearEndDate := CalcDate('<1Y-1D>', SecondYearStartDate);
+
+        // [GIVEN] Balance sheet G/L Account "A" and non-global dimension "D" with values "V1" and "V2"
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount.Validate("Income/Balance", IncomeBalanceType::"Balance Sheet");
+        GLAccount.Modify();
+        LibraryDimension.CreateDimension(Dimension);
+        LibraryDimension.CreateDimensionValue(DimensionValue[1], Dimension.Code);
+        LibraryDimension.CreateDimensionValue(DimensionValue[2], Dimension.Code);
+        AddDimensionValueToDimensionSetEntry(TempDimensionSetEntry, DimensionValue[1]);
+        DimensionSetID[1] := DimMgt.GetDimensionSetID(TempDimensionSetEntry);
+        TempDimensionSetEntry.DeleteAll();
+        AddDimensionValueToDimensionSetEntry(TempDimensionSetEntry, DimensionValue[2]);
+        DimensionSetID[2] := DimMgt.GetDimensionSetID(TempDimensionSetEntry);
+
+        // [GIVEN] Posted entry on "A" with "V1" in "Y1", and entries on "A" with "V1" and "V2" in "Y2"
+        SelectGenJournalBatch(GenJournalBatch);
+        Amount[1] := LibraryRandom.RandDecInRange(100, 200, 2);
+        Amount[2] := LibraryRandom.RandDecInRange(300, 400, 2);
+        CreateBalanceSheetGeneralJournalLineWithDimensionSetID(
+            GenJournalLine, GenJournalBatch, GLAccount."No.", FirstYearStartDate, LibraryRandom.RandDec(100, 2), DimensionSetID[1], '', '');
+        CreateBalanceSheetGeneralJournalLineWithDimensionSetID(
+            GenJournalLine, GenJournalBatch, GLAccount."No.", SecondYearStartDate, Amount[1], DimensionSetID[1], '', '');
+        CreateBalanceSheetGeneralJournalLineWithDimensionSetID(
+            GenJournalLine, GenJournalBatch, GLAccount."No.", SecondYearStartDate, Amount[2], DimensionSetID[2], '', '');
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        // [GIVEN] Closed "Y1" and "Y2", with "D" selected
+        LibraryFiscalYear.CloseFiscalYear();
+        SelectDimForCloseIncomeStatement(TempDimensionSetEntry);
+
+        // [GIVEN] Ran Close/Open Balance Sheet for "Y1"
+        DocumentNo := IncStr(GenJournalLine."Document No.");
+        RunCloseOpenBalanceSheet(GenJournalLine, CreateGLAccount(), DocumentNo, false, CalcDate('<-1D>', SecondYearStartDate));
+        Assert.IsTrue(GetCloseIncomeStmtDimID(GLAccount."No.", FirstYearStartDate, DimensionSetID[1]) > 1, IncorrectDimSetIDErr);
+        GLEntry.SetCurrentKey("Close Income Statement Dim. ID");
+        GLEntry.FindLast();
+        PreviousMaxDimID := GLEntry."Close Income Statement Dim. ID";
+
+        // [WHEN] Run Close/Open Balance Sheet for "Y2"
+        DocumentNo := IncStr(DocumentNo);
+        RunCloseOpenBalanceSheet(GenJournalLine, CreateGLAccount(), DocumentNo, false, SecondYearEndDate);
+
+        // [THEN] "Y2" entries get distinct IDs greater than every ID stamped before
+        SecondYearDimID[1] := GetCloseIncomeStmtDimID(GLAccount."No.", SecondYearStartDate, DimensionSetID[1]);
+        SecondYearDimID[2] := GetCloseIncomeStmtDimID(GLAccount."No.", SecondYearStartDate, DimensionSetID[2]);
+        Assert.IsTrue(SecondYearDimID[1] > PreviousMaxDimID, IncorrectDimSetIDErr);
+        Assert.IsTrue(SecondYearDimID[2] > PreviousMaxDimID, IncorrectDimSetIDErr);
+        Assert.AreNotEqual(SecondYearDimID[1], SecondYearDimID[2], IncorrectDimSetIDErr);
+
+        // [THEN] One closing line per dimension combination with its own amount
+        VerifyClosingLineAmounts(GenJournalLine, DocumentNo, GLAccount."No.", ClosingDate(SecondYearEndDate), DimensionSetID, Amount);
+    end;
+
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
@@ -1266,6 +1349,41 @@ codeunit 144113 "ERM Close Income Statement IT"
         GenJournalLine2.SetRange("Dimension Set ID", DimensionSetID[2]);
         GenJournalLine2.FindFirst();
         Assert.AreEqual(DimensionSetID[2], GenJournalLine2."Dimension Set ID", IncorrectDimSetIDErr);
+    end;
+
+    local procedure GetCloseIncomeStmtDimID(GLAccountNo: Code[20]; PostingDate: Date; DimensionSetID: Integer): Integer
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.SetRange("Posting Date", PostingDate);
+        GLEntry.SetRange("Dimension Set ID", DimensionSetID);
+        GLEntry.FindFirst();
+        exit(GLEntry."Close Income Statement Dim. ID");
+    end;
+
+    local procedure VerifyClosingLineAmounts(GenJournalLine: Record "Gen. Journal Line"; DocumentNo: Code[20]; GLAccountNo: Code[20]; PostingDate: Date; DimensionSetID: array[2] of Integer; PostedAmount: array[2] of Decimal)
+    var
+        GenJournalLine2: Record "Gen. Journal Line";
+        Index: Integer;
+        Found: array[2] of Boolean;
+    begin
+        GenJournalLine2.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
+        GenJournalLine2.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+        GenJournalLine2.SetRange("Account No.", GLAccountNo);
+        GenJournalLine2.SetRange("Document No.", DocumentNo);
+        GenJournalLine2.SetRange("Posting Date", PostingDate);
+        Assert.RecordCount(GenJournalLine2, 2);
+        GenJournalLine2.FindSet();
+        repeat
+            Index := 1;
+            if GenJournalLine2."Dimension Set ID" <> DimensionSetID[1] then
+                Index := 2;
+            Assert.AreEqual(DimensionSetID[Index], GenJournalLine2."Dimension Set ID", IncorrectDimSetIDErr);
+            GenJournalLine2.TestField(Amount, -PostedAmount[Index]);
+            Found[Index] := true;
+        until GenJournalLine2.Next() = 0;
+        Assert.IsTrue(Found[1] and Found[2], IncorrectDimSetIDErr);
     end;
 
     [RequestPageHandler]

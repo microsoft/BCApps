@@ -4,8 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
+using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.Enums;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
@@ -20,6 +22,7 @@ using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
 using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.Subcontracting;
+using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Comment;
@@ -524,6 +527,66 @@ codeunit 139989 "Subc. Subcontracting Test"
         Assert.AreEqual(
             ExpectedTransferOrderNo, OpenedTransferOrderListNo,
             'The production orders list action must open only the related subcontracting transfer order.');
+    end;
+
+    [Test]
+    procedure EmptyReleasedProdOrderSubcActionsDisabled()
+    var
+        ProductionOrder: Record "Production Order";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        ReleasedProductionOrdersPage: Page "Released Production Orders";
+        ReleasedProductionOrders: TestPage "Released Production Orders";
+    begin
+        // [SCENARIO 648872] Subcontracting actions require a selected released production order.
+        Initialize();
+
+        // [WHEN] Opening the released production orders list with a view containing no records.
+        LibraryApplicationArea.EnablePremiumSetup();
+        ProductionOrder.SetRange(Status, ProductionOrder.Status::Released);
+        ProductionOrder.SetRange("No.", '');
+        Assert.RecordIsEmpty(ProductionOrder);
+        ReleasedProductionOrdersPage.SetTableView(ProductionOrder);
+        ReleasedProductionOrders.Trap();
+        ReleasedProductionOrdersPage.Run();
+        Assert.IsFalse(ReleasedProductionOrders.First(), 'The released production orders list must be empty.');
+
+        // [THEN] Subcontracting actions cannot open unrelated records.
+        VerifyReleasedProdOrderSubcActionsEnabled(ReleasedProductionOrders, false);
+        ReleasedProductionOrders.Close();
+    end;
+
+    [Test]
+    procedure NonEmptyReleasedProdOrderSubcActionsEnabled()
+    var
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        ReleasedProductionOrders: TestPage "Released Production Orders";
+    begin
+        // [SCENARIO 648872] Subcontracting actions are enabled on a non-empty released production orders list.
+        Initialize();
+
+        // [GIVEN] A released production order.
+        LibraryApplicationArea.EnablePremiumSetup();
+        LibraryInventory.CreateItem(Item);
+        LibraryManufacturing.CreateProductionOrder(
+            ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 1);
+
+        // [WHEN] Opening the released production orders list.
+        ReleasedProductionOrders.OpenView();
+        ReleasedProductionOrders.GoToRecord(ProductionOrder);
+
+        // [THEN] Subcontracting actions are enabled.
+        VerifyReleasedProdOrderSubcActionsEnabled(ReleasedProductionOrders, true);
+        ReleasedProductionOrders.Close();
+    end;
+
+    local procedure VerifyReleasedProdOrderSubcActionsEnabled(ReleasedProductionOrders: TestPage "Released Production Orders"; ExpectedEnabled: Boolean)
+    begin
+        Assert.AreEqual(ExpectedEnabled, ReleasedProductionOrders."Subcontracting Purchase Lines".Enabled(), 'Subcontracting Order Lines must follow the current production order selection.');
+        Assert.AreEqual(ExpectedEnabled, ReleasedProductionOrders."Subc. Transfer Orders".Enabled(), 'Subcontracting Transfer Orders must follow the current production order selection.');
+        Assert.AreEqual(ExpectedEnabled, ReleasedProductionOrders."Subc. Transfer Entries".Enabled(), 'Subcontracting Transfer Entries must follow the current production order selection.');
+        Assert.AreEqual(ExpectedEnabled, ReleasedProductionOrders."WIP Ledger Entries".Enabled(), 'Subcontracting WIP Entries must follow the current production order selection.');
     end;
 
     [Test]
@@ -1409,6 +1472,12 @@ codeunit 139989 "Subc. Subcontracting Test"
         RequisitionLine.FindFirst();
 
         Assert.AreEqual(ProductionOrder."No.", RequisitionLine."Prod. Order No.", 'Prod. Order No. has not found');
+        Assert.AreEqual(RequisitionLine."Ref. Order Type"::Purchase, RequisitionLine."Ref. Order Type",
+            'A new subcontracting suggestion should have a purchase reference type.');
+        Assert.AreEqual('', RequisitionLine."Ref. Order No.", 'A new suggestion should not reference a production or purchase order.');
+        Assert.AreEqual(0, RequisitionLine."Ref. Line No.", 'A new suggestion should not reference a supply line.');
+        Assert.AreEqual(ProductionOrder."No.", RequisitionLine."Prod. Order No.",
+            'The dedicated production order identity must remain available.');
 
         CarryOutActionMsgReq.SetReqWkshLine(RequisitionLine);
         CarryOutActionMsgReq.UseRequestPage(false);
@@ -1704,7 +1773,6 @@ codeunit 139989 "Subc. Subcontracting Test"
         ExpectedDate := CalcDate(ManufacturingSetup."Subc. Comp. Transfer Lead Time", TransferLine."Receipt Date");
 
         Assert.AreEqual(ExpectedDate, ProdOrderComp."Due Date", '');
-
     end;
 
     [Test]
@@ -1897,7 +1965,6 @@ codeunit 139989 "Subc. Subcontracting Test"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         WorkCenter: array[2] of Record "Work Center";
-        LibraryReportDataset: Codeunit "Library - Report Dataset";
         XmlParameters: Text;
     begin
         // [SCENARIO] Create Subcontracting and check Subcontr Dispatching List
@@ -2425,7 +2492,9 @@ codeunit 139989 "Subc. Subcontracting Test"
         SubcCalculateSubContract.RunModal();
         RequisitionLine.SetRange("Worksheet Template Name", RequisitionWkshName."Worksheet Template Name");
         RequisitionLine.SetRange("Journal Batch Name", RequisitionWkshName.Name);
-        RequisitionLine.SetRange("Ref. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        RequisitionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning restore AA0210
         RequisitionLine.FindFirst();
         LibraryPurchase.CreateVendor(Vendor);
 
@@ -2485,7 +2554,9 @@ codeunit 139989 "Subc. Subcontracting Test"
         SubcCalculateSubContract.RunModal();
         RequisitionLine.SetRange("Worksheet Template Name", RequisitionWkshName."Worksheet Template Name");
         RequisitionLine.SetRange("Journal Batch Name", RequisitionWkshName.Name);
-        RequisitionLine.SetRange("Ref. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        RequisitionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning restore AA0210
         RequisitionLine.FindFirst();
         RequisitionLine.Description := 'Description before vendor validation';
         RequisitionLine."Description 2" := 'Description 2 before validation';
@@ -2542,7 +2613,9 @@ codeunit 139989 "Subc. Subcontracting Test"
         SubcCalculateSubContract.RunModal();
         RequisitionLine.SetRange("Worksheet Template Name", RequisitionWkshName."Worksheet Template Name");
         RequisitionLine.SetRange("Journal Batch Name", RequisitionWkshName.Name);
-        RequisitionLine.SetRange("Ref. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        RequisitionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning restore AA0210
         RequisitionLine.FindFirst();
         RequisitionLine."Operation No." := 'NOTFOUND';
         RequisitionLine.Description := 'Description before vendor validation';
@@ -2601,10 +2674,12 @@ codeunit 139989 "Subc. Subcontracting Test"
         SubcCalculateSubContract.RunModal();
         RequisitionLine.SetRange("Worksheet Template Name", RequisitionWkshName."Worksheet Template Name");
         RequisitionLine.SetRange("Journal Batch Name", RequisitionWkshName.Name);
-        RequisitionLine.SetRange("Ref. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        RequisitionLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning restore AA0210
         RequisitionLine.FindFirst();
         ProdOrderRoutingLine.Get(
-            RequisitionLine."Ref. Order Status", RequisitionLine."Ref. Order No.", RequisitionLine."Routing Reference No.",
+            ProdOrderRoutingLine.Status::Released, RequisitionLine."Prod. Order No.", RequisitionLine."Routing Reference No.",
             RequisitionLine."Routing No.", RequisitionLine."Operation No.");
         ProdOrderRoutingLine."Work Center No." := WorkCenter[1]."No.";
         ProdOrderRoutingLine.Description := 'Mismatched routing description';
@@ -3034,11 +3109,157 @@ codeunit 139989 "Subc. Subcontracting Test"
 
     [Test]
     [HandlerFunctions('ConfirmHandler,HandleTransferOrder')]
+    [Scope('OnPrem')]
+    procedure OutboundSubcontractingTransferUsesVendorCountryOnTransferTo()
+    var
+        Item: Record Item;
+        ProductionLocation: Record Location;
+        ProductionOrder: Record "Production Order";
+        TransferHeader: Record "Transfer Header";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
+    begin
+        // [SCENARIO 649580] An outbound subcontracting transfer stores the vendor country on the transfer-to address.
+        SetupSubcontractingForTransferOrderTests(Item, WorkCenter, ProductionLocation);
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        Vendor."Country/Region Code" :=
+            CopyStr(LibraryRandom.RandText(MaxStrLen(Vendor."Country/Region Code")), 1, MaxStrLen(Vendor."Country/Region Code"));
+        Vendor.Modify();
+
+        TransferHeader.Get(
+            CreateProductionOrderWithSubcTransferOrder(
+                Item, WorkCenter, ProductionLocation.Code, true, ProductionOrder));
+        VerifySubcontractingPurchaseOrderCreationConfirmation();
+
+        Assert.AreEqual(
+            Vendor."Country/Region Code", TransferHeader."Trsf.-to Country/Region Code",
+            'The outbound transfer-to country must use the subcontractor country.');
+    end;
+
+    [Test]
+    procedure TransferShipmentDataUsesPostedTransferFromAddressForReturn()
+    var
+        TransferShipmentHeader: Record "Transfer Shipment Header";
+        TransferShipmentLine: Record "Transfer Shipment Line";
+        Vendor: Record Vendor;
+        SubcTransferShipmentData: Codeunit "Subc. Transfer Shipment Data";
+        SubcontractorAddress: array[8] of Text[100];
+        SubcontractorAddressValue: Text[100];
+        SubcontractorName: Text[100];
+        SubcontractorNo: Code[20];
+        SubcontractPurchaseOrderNo: Code[20];
+    begin
+        // [SCENARIO 649580] A subcontracting return shipment prints the posted transfer-from vendor address.
+        Initialize();
+        SubcontractingMgmtLibrary.CreatePostedTransferShipment(TransferShipmentHeader, TransferShipmentLine);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Address := CopyStr(LibraryRandom.RandText(MaxStrLen(Vendor.Address)), 1, MaxStrLen(Vendor.Address));
+        Vendor."Country/Region Code" :=
+            CopyStr(LibraryRandom.RandText(MaxStrLen(Vendor."Country/Region Code")), 1, MaxStrLen(Vendor."Country/Region Code"));
+        Vendor.Modify();
+        TransferShipmentHeader."Subc. Source Type" := TransferShipmentHeader."Subc. Source Type"::Subcontracting;
+        TransferShipmentHeader."Source ID" := Vendor."No.";
+        TransferShipmentHeader."Subc. Return Order" := true;
+        TransferShipmentHeader."Transfer-from Name" := Vendor.Name;
+        TransferShipmentHeader."Transfer-from Address" := Vendor.Address;
+        TransferShipmentHeader."Trsf.-from Country/Region Code" := Vendor."Country/Region Code";
+        TransferShipmentHeader."Transfer-to Name" :=
+            CopyStr(
+                LibraryRandom.RandText(MaxStrLen(TransferShipmentHeader."Transfer-to Name")), 1,
+                MaxStrLen(TransferShipmentHeader."Transfer-to Name"));
+        TransferShipmentHeader.Modify();
+
+        SubcTransferShipmentData.GetHeaderData(
+            TransferShipmentHeader, SubcontractorNo, SubcontractorName, SubcontractorAddressValue,
+            SubcontractorAddress, SubcontractPurchaseOrderNo);
+
+        Assert.AreEqual(Vendor."No.", SubcontractorNo, 'The report data must use the posted subcontractor number.');
+        Assert.AreEqual(Vendor.Name, SubcontractorName, 'The return report data must use the posted transfer-from name.');
+        Assert.AreEqual(Vendor.Address, SubcontractorAddressValue, 'The return report data must use the posted transfer-from address.');
+        Assert.AreEqual(
+            Vendor."Country/Region Code", SubcontractorAddress[6],
+            'The return report data must use the posted transfer-from country.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure TransferShipmentReportShowsPostedSubcontractingReferences()
+    var
+        TransferShipmentHeader: Record "Transfer Shipment Header";
+        TransferShipmentLine: Record "Transfer Shipment Line";
+        Vendor: Record Vendor;
+        ProductionOrderNo: Code[20];
+        PurchaseOrderNo: Code[20];
+        PostedVendorName: Text[100];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649580] The standard transfer shipment report shows references stored on a posted subcontracting shipment.
+        Initialize();
+
+        // [GIVEN] A posted transfer shipment retaining subcontracting references
+        SubcontractingMgmtLibrary.CreatePostedTransferShipment(TransferShipmentHeader, TransferShipmentLine);
+        LibraryPurchase.CreateVendor(Vendor);
+        PostedVendorName := Vendor.Name;
+        PurchaseOrderNo := CopyStr(LibraryRandom.RandText(MaxStrLen(PurchaseOrderNo)), 1, MaxStrLen(PurchaseOrderNo));
+        ProductionOrderNo := CopyStr(LibraryRandom.RandText(MaxStrLen(ProductionOrderNo)), 1, MaxStrLen(ProductionOrderNo));
+        TransferShipmentHeader."Subc. Source Type" := TransferShipmentHeader."Subc. Source Type"::Subcontracting;
+        TransferShipmentHeader."Source ID" := Vendor."No.";
+        TransferShipmentHeader."Transfer-to Name" := PostedVendorName;
+        TransferShipmentHeader."Transfer-to Address" := Vendor.Address;
+        TransferShipmentHeader."Subcontr. Purch. Order No." := PurchaseOrderNo;
+        TransferShipmentHeader.Modify();
+
+        TransferShipmentLine."Subc. Prod. Order No." := ProductionOrderNo;
+        TransferShipmentLine.Modify();
+
+        // [GIVEN] The vendor master data changes after posting
+        Vendor.Get(TransferShipmentHeader."Source ID");
+        Vendor.Name := CopyStr(LibraryRandom.RandText(MaxStrLen(Vendor.Name)), 1, MaxStrLen(Vendor.Name));
+        Vendor.Modify();
+        Assert.AreNotEqual(Vendor.Name, PostedVendorName, 'The vendor name must change after posting to verify that the report uses posted values.');
+        Commit();
+
+        // [WHEN] The standard transfer shipment report is run after the vendor name changes
+        TransferShipmentHeader.SetRecFilter();
+        LibraryReportDataset.RunReportAndLoad(Report::"Transfer Shipment", TransferShipmentHeader, '');
+
+        // [THEN] The report shows the posted subcontractor and order references
+        VerifySubcontractingTransferShipmentReport(
+            TransferShipmentHeader, TransferShipmentLine, PurchaseOrderNo, PostedVendorName);
+        SubcontractingMgmtLibrary.DeletePostedTransferShipment(TransferShipmentHeader, TransferShipmentLine);
+        Commit();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure TransferShipmentReportLeavesSubcontractingReferencesBlankForOrdinaryTransfer()
+    var
+        TransferShipmentHeader: Record "Transfer Shipment Header";
+        TransferShipmentLine: Record "Transfer Shipment Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649580] The standard transfer shipment report leaves subcontracting references blank for an ordinary transfer.
+        Initialize();
+
+        // [GIVEN] A posted ordinary transfer shipment
+        SubcontractingMgmtLibrary.CreatePostedTransferShipment(TransferShipmentHeader, TransferShipmentLine);
+        Commit();
+
+        // [WHEN] The standard transfer shipment report is run
+        TransferShipmentHeader.SetRecFilter();
+        LibraryReportDataset.RunReportAndLoad(Report::"Transfer Shipment", TransferShipmentHeader, '');
+
+        // [THEN] The report runs and the ordinary shipment leaves subcontracting references blank
+        VerifyOrdinaryTransferShipmentReport(TransferShipmentHeader);
+        SubcontractingMgmtLibrary.DeletePostedTransferShipment(TransferShipmentHeader, TransferShipmentLine);
+        Commit();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,HandleTransferOrder')]
     procedure CreateReturnTransferOrderAfterPartialShipOfOutbound()
     var
-        Bin: Record Bin;
         Item: Record Item;
-        Location: Record Location;
         MachineCenter: array[2] of Record "Machine Center";
         ProdOrderComp: Record "Prod. Order Component";
         ProductionOrder: Record "Production Order";
@@ -3051,7 +3272,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         OutboundFromCode, OutboundToCode : Code[10];
         QtyPartialShip: Decimal;
     begin
-        // [SCENARIO] Non-direct (in-transit) transfer: Return from Subcontractor must succeed when the outbound Transfer Order is only partially shipped, and a second Return attempt must be blocked with the existing error.
+        // [SCENARIO 660833] Non-direct (in-transit) transfer: Return from Subcontractor succeeds after partial shipment and explains an existing open return on a second attempt.
         // [SCENARIO] Pre-fix the report errored 'Return from Subcontractor has already been created' on the first call because CheckTransferLineExists matched the unrelated outbound line.
 
         // [GIVEN] Standard subcontracting setup with an in-transit transfer route (non-direct)
@@ -3098,15 +3319,10 @@ codeunit 139989 "Subc. Subcontracting Test"
         OutboundFromCode := TransferHeader."Transfer-from Code";
         OutboundToCode := TransferHeader."Transfer-to Code";
 
-        // [GIVEN] Inventory at the source location and the outbound TO is partially shipped via Qty. to Ship (Ship only — items move to in-transit, line stays open with positive Outstanding)
-        Location.Get(OutboundFromCode);
-        Item.Get(ProdOrderComp."Item No.");
-        CreateInventory(Item, Location, Bin, ProdOrderComp."Expected Qty. (Base)");
-
+        // [GIVEN] The outbound transfer line is partially shipped and remains open with quantity in transit
         QtyPartialShip := Round(TransferLine.Quantity / 2, 1, '<');
-        TransferLine.Validate("Qty. to Ship", QtyPartialShip);
+        TransferLine.Validate("Quantity Shipped", QtyPartialShip);
         TransferLine.Modify(true);
-        LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
 
         // [WHEN] Creating a Return Transfer Order while the outbound TO line is still present (partially shipped)
         PurchaseHeaderPage.GotoKey("Purchase Document Type"::Order, PurchaseLine."Document No.");
@@ -3128,8 +3344,8 @@ codeunit 139989 "Subc. Subcontracting Test"
         PurchaseHeaderPage.GotoKey("Purchase Document Type"::Order, PurchaseLine."Document No.");
         asserterror PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
-        // [THEN] The duplicate is blocked with the existing error
-        Assert.ExpectedError('Nothing to create. No components or WIP items to return for the specified subcontracting order');
+        // [THEN] The duplicate is blocked with guidance about the existing open return
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseLine."Document No."));
     end;
 
     [Test]
@@ -3151,7 +3367,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         OutboundFromCode, OutboundToCode : Code[10];
         QtyPartialShip: Decimal;
     begin
-        // [SCENARIO] Direct transfer (no in-transit route): Return from Subcontractor must succeed when the outbound Transfer Order has been partially direct-transferred, and a second Return attempt must be blocked with the existing error.
+        // [SCENARIO 660833] Direct transfer: Return from Subcontractor succeeds after a partial direct transfer and explains an existing open return on a second attempt.
         // [SCENARIO] In direct-transfer mode Qty. to Ship is forced to equal Quantity, so a partial transfer is achieved by reducing the line Quantity before posting. After the post the items already sit at the subcontractor and the outbound line is consumed.
 
         // [GIVEN] Standard subcontracting setup WITHOUT an in-transit transfer route — the outbound TO will be Direct Transfer
@@ -3227,8 +3443,8 @@ codeunit 139989 "Subc. Subcontracting Test"
         PurchaseHeaderPage.GotoKey("Purchase Document Type"::Order, PurchaseLine."Document No.");
         asserterror PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
-        // [THEN] The duplicate is blocked with the existing error
-        Assert.ExpectedError('Nothing to create. No components or WIP items to return for the specified subcontracting order');
+        // [THEN] The duplicate is blocked with guidance about the existing open return
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseLine."Document No."));
     end;
 
     [Test]
@@ -3875,7 +4091,6 @@ codeunit 139989 "Subc. Subcontracting Test"
         WorkCenter.Validate("Indirect Cost %", LibraryRandom.RandDec(5, 1));
         WorkCenter.Validate("Overhead Rate", LibraryRandom.RandDec(5, 1));
         WorkCenter.Validate("Unit Cost Calculation", UnitCostCalc);
-
         if Subcontract then begin
             LibraryERM.FindVATPostingSetup(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT");
             GenProductPostingGroup.FindFirst();
@@ -4230,29 +4445,85 @@ codeunit 139989 "Subc. Subcontracting Test"
     end;
 
     [Test]
-    procedure GetReceiptLinesBlocksSubcontractingReceiptLine()
+    [HandlerFunctions('ConfirmHandler')]
+    procedure GetReceiptLinesCopiesSubcontractingReceiptLine()
     var
+        Dimension: Record Dimension;
+        DimensionValue: Record "Dimension Value";
+        Item: Record Item;
+        InvoiceLine: Record "Purchase Line";
+        ProductionOrder: Record "Production Order";
         PurchRcptLine: Record "Purch. Rcpt. Line";
         InvoiceHeader: Record "Purchase Header";
-        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SubcWorkCenter: Record "Work Center";
         PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        DimensionSetID: Integer;
     begin
-        // [SCENARIO 632785] Copying a subcontracting service receipt line into a separate purchase document is not
-        // supported (Direct Unit Cost, Gen. Prod. Posting Group, etc. are not transferred) and must be blocked.
-
-        // [GIVEN] A purchase invoice and a posted subcontracting receipt line linked to a production order
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649862] Copying a subcontracting receipt into a separate invoice preserves its receipt and production context.
         Initialize();
-        LibraryPurchase.CreateVendor(Vendor);
-        LibraryPurchase.CreatePurchHeader(InvoiceHeader, InvoiceHeader."Document Type"::Invoice, Vendor."No.");
-        MockSubcontractingPurchRcptLine(PurchRcptLine, false);
 
-        // [WHEN] Getting the subcontracting receipt line into the invoice
+        // [GIVEN] A posted subcontracting receipt with pricing, posting, unit of measure, and dimension context.
+        Subcontracting := true;
+        UnitCostCalculation := UnitCostCalculation::Units;
+        CreateItemWithSingleSubcontractingOperation(Item, SubcWorkCenter);
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(SubcWorkCenter);
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item,
+            Item."No.", LibraryRandom.RandIntInRange(5, 10));
+        UpdateSubMgmtSetupWithReqWkshTemplate();
+        SubcontractingMgmtLibrary.CreateSubcontractingOrderFromProdOrderRtngPage(Item."Routing No.", SubcWorkCenter."No.");
+
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        PurchaseLine.SetRange("Work Center No.", SubcWorkCenter."No.");
+#pragma warning restore AA0210
+        PurchaseLine.FindFirst();
+        LibraryDimension.CreateDimension(Dimension);
+        LibraryDimension.CreateDimensionValue(DimensionValue, Dimension.Code);
+        DimensionSetID := LibraryDimension.CreateDimSet(0, Dimension.Code, DimensionValue.Code);
+        PurchaseLine.Validate("Dimension Set ID", DimensionSetID);
+        PurchaseLine.Modify(true);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+        PurchRcptLine.FindFirst();
+        LibraryPurchase.CreatePurchHeader(
+            InvoiceHeader, InvoiceHeader."Document Type"::Invoice, PurchaseHeader."Buy-from Vendor No.");
+
+        // [WHEN] The subcontracting receipt line is copied into a separate purchase invoice.
         PurchRcptLine.SetRecFilter();
         PurchGetReceipt.SetPurchHeader(InvoiceHeader);
-        asserterror PurchGetReceipt.CreateInvLines(PurchRcptLine);
+        PurchGetReceipt.CreateInvLines(PurchRcptLine);
 
-        // [THEN] It is blocked
-        Assert.ExpectedError('subcontracting receipt lines');
+        // [THEN] The invoice line preserves receipt linkage and all subcontracting context.
+        InvoiceLine.SetRange("Document Type", InvoiceHeader."Document Type");
+        InvoiceLine.SetRange("Document No.", InvoiceHeader."No.");
+        InvoiceLine.SetRange("Receipt No.", PurchRcptLine."Document No.");
+        InvoiceLine.SetRange("Receipt Line No.", PurchRcptLine."Line No.");
+        InvoiceLine.FindFirst();
+        Assert.AreEqual(PurchRcptLine."Prod. Order No.", InvoiceLine."Prod. Order No.", 'Prod. Order No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Prod. Order Line No.", InvoiceLine."Prod. Order Line No.", 'Prod. Order Line No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Routing No.", InvoiceLine."Routing No.", 'Routing No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Routing Reference No.", InvoiceLine."Routing Reference No.", 'Routing Reference No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Operation No.", InvoiceLine."Operation No.", 'Operation No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Work Center No.", InvoiceLine."Work Center No.", 'Work Center No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Prod. Order No.", InvoiceLine."Subc. Prod. Order No.", 'Subcontracting Prod. Order No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Prod. Order Line No.", InvoiceLine."Subc. Prod. Order Line No.", 'Subcontracting Prod. Order Line No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Routing No.", InvoiceLine."Subc. Routing No.", 'Subcontracting Routing No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Rtng Reference No.", InvoiceLine."Subc. Rtng Reference No.", 'Subcontracting Routing Reference No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Operation No.", InvoiceLine."Subc. Operation No.", 'Subcontracting Operation No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Subc. Work Center No.", InvoiceLine."Subc. Work Center No.", 'Subcontracting Work Center No. must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Direct Unit Cost", InvoiceLine."Direct Unit Cost", 'Direct Unit Cost must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Gen. Prod. Posting Group", InvoiceLine."Gen. Prod. Posting Group", 'Gen. Prod. Posting Group must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Unit of Measure Code", InvoiceLine."Unit of Measure Code", 'Unit of Measure Code must be preserved.');
+        Assert.AreEqual(PurchRcptLine."Dimension Set ID", InvoiceLine."Dimension Set ID", 'Dimensions must be preserved.');
     end;
 
     [Test]
@@ -4290,24 +4561,97 @@ codeunit 139989 "Subc. Subcontracting Test"
         MatchedOrderLineMgmt.GetPurchaseOrderLines(InvoiceLine);
     end;
 
-    local procedure MockSubcontractingPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; Undone: Boolean)
+    [Test]
+    procedure TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation()
+    var
+        ItemCharge: Record "Item Charge";
+        ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ValueEntry: Record "Value Entry";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] When a Purchase Order is created and the item charge is assigned to a subcontracting line, the value entry should be created with the capacity relation, not with item ledger entry relation.
+        // The subcontracting purchase (service) line is created and posted. A new purchase line of type item charge is created, with assignment to subcontracting rcpt line. The the second purchase order is posted
+        // and the ledger entries were checked.
+
+        // [GIVEN] Complete Setup of Manufacturing, include Work- and Machine Centers, Item
+        Initialize();
+        SubcontractingMgmtLibrary.SetupInventorySetup();
+
+        // [GIVEN] Some Parameters for Creation
+        Subcontracting := true;
+        UnitCostCalculation := UnitCostCalculation::Units;
+
+        // [GIVEN] Create Subcontracting Purchase Order with Prod Order and Post
+        CreateSubcontractingPurchOrderPostAndGetPurchRcptLine(PurchRcptLine);
+
+        // [GIVEN] Create Item Charge Purchase Line and Item Charge Assignment
+        CreateItemChargeOrderLine(PurchaseHeader, PurchaseLine, ItemCharge);
+        LibraryPurchase.CreateItemChargeAssignment(ItemChargeAssignmentPurch, PurchaseLine, ItemCharge, "Purchase Applies-to Document Type"::Receipt, PurchRcptLine."Document No.", PurchRcptLine."Line No.", PurchRcptLine."No.", PurchaseLine.Quantity, PurchaseLine."Direct Unit Cost");
+
+        ItemChargeAssignmentPurch.Insert(true);
+
+        // [WHEN] Post Purchase Order with Item Charge
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The item charge links to the capacity entry for the receipt.
+        ValueEntry.SetRange("Document Type", ValueEntry."Document Type"::"Purchase Invoice");
+        ValueEntry.SetRange("Document No.", PostedInvoiceNo);
+        ValueEntry.SetRange("Item Charge No.", ItemCharge."No.");
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::"Direct Cost");
+        Assert.RecordCount(ValueEntry, 1);
+        ValueEntry.FindLast();
+        Assert.AreEqual(0, ValueEntry."Item Ledger Entry No.", 'Item Ledger Entry No. must be zero on value entry.');
+        Assert.AreNotEqual(0, ValueEntry."Capacity Ledger Entry No.", 'Capacity Ledger Entry No. must be filled on value entry.');
+        Assert.AreEqual(PurchRcptLine."Item Rcpt. Entry No.", ValueEntry."Capacity Ledger Entry No.", 'The value entry must reference the capacity entry for the assigned receipt.');
+        Assert.AreEqual("Inventory Order Type"::Production, ValueEntry."Order Type", 'Order Type must be Production on value entry.');
+        Assert.AreEqual(0, ValueEntry."Invoiced Quantity", 'Invoiced Quantity must be zero on value entry.');
+    end;
+
+    local procedure CreateSubcontractingPurchOrderPostAndGetPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line")
     var
         Item: Record Item;
-        LibraryUtility: Codeunit "Library - Utility";
+        Location: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        WorkCenter: array[2] of Record "Work Center";
     begin
-        LibraryInventory.CreateItem(Item);
-        PurchRcptLine.Init();
-        PurchRcptLine."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Document No."));
-        PurchRcptLine."Line No." := 10000;
-        PurchRcptLine.Type := PurchRcptLine.Type::Item;
-        PurchRcptLine."No." := Item."No.";
-        PurchRcptLine."Prod. Order No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Prod. Order No."));
-        PurchRcptLine."Routing No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Routing No."));
-        PurchRcptLine."Operation No." := '10';
-        PurchRcptLine.Quantity := LibraryRandom.RandIntInRange(5, 10);
-        PurchRcptLine."Qty. Rcd. Not Invoiced" := PurchRcptLine.Quantity;
-        PurchRcptLine.Correction := Undone;
-        PurchRcptLine.Insert();
+        UnitCostCalculation := UnitCostCalculation::Units;
+
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, Subcontracting, UnitCostCalculation);
+        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLink(Item, WorkCenter[2]."No.");
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor.Get(WorkCenter[2]."Subcontractor No.");
+        WorkCenter2 := WorkCenter[2];
+        WorkCenter2."Subcontractor No." := Vendor."No.";
+        Vendor."Subc. Location Code" := Location.Code;
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor."Location Code" := Location.Code;
+        Vendor.Modify();
+
+        LibraryPurchase.CreatePurchaseOrderWithLocation(PurchaseHeader, Vendor."No.", Location.Code);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", LibraryRandom.RandInt(100));
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        PurchaseLine.Validate("Location Code", Location.Code);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(1, 100, 2));
+        PurchaseLine.Modify(true);
+
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+        PurchRcptLine.FindFirst();
     end;
 
     local procedure Initialize()
@@ -4321,12 +4665,13 @@ codeunit 139989 "Subc. Subcontracting Test"
         LibraryVariableStorage.Clear();
 
         LibraryMfgManagement.Initialize();
-
         if IsInitialized then
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Subc. Subcontracting Test");
 
         SubSetupLibrary.InitSetupFields();
+        SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Hide, "Prod. Definition Display"::Hide);
+        SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Hide, "Prod. Definition Display"::Hide);
         LibraryERMCountryData.CreateVATData();
         LibraryERMCountryData.UpdateGeneralPostingSetup();
         SubSetupLibrary.InitialSetupForGenProdPostingGroup();
@@ -4398,6 +4743,41 @@ codeunit 139989 "Subc. Subcontracting Test"
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
     end;
 
+    local procedure VerifyOrdinaryTransferShipmentReport(TransferShipmentHeader: Record "Transfer Shipment Header")
+    begin
+        LibraryReportDataset.AssertElementWithValueExists('No_TransShptHeader', TransferShipmentHeader."No.");
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorNo', '');
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorName', '');
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorAddress', '');
+        LibraryReportDataset.AssertElementWithValueExists('SubcPurchaseOrderNo', '');
+        LibraryReportDataset.AssertElementWithValueExists('SubcProductionOrderNo', '');
+    end;
+
+    local procedure VerifySubcontractingPurchaseOrderCreationConfirmation()
+    var
+        ConfirmationQuestion: Text;
+    begin
+        repeat
+            ConfirmationQuestion := LibraryVariableStorage.DequeueText();
+        until not (
+            ConfirmationQuestion.Contains('Do you really want to change Inventory Account although value entries exist?') or
+            ConfirmationQuestion.Contains('Do you really want to change Inventory Account (Interim) although value entries exist?'));
+
+        Assert.AreEqual(
+            'A purchase order was created.\\Do you want to view it?', ConfirmationQuestion,
+            'Expected the subcontracting purchase order creation confirmation.');
+    end;
+
+    local procedure VerifySubcontractingTransferShipmentReport(TransferShipmentHeader: Record "Transfer Shipment Header"; TransferShipmentLine: Record "Transfer Shipment Line"; PurchaseOrderNo: Code[20]; PostedVendorName: Text[100])
+    begin
+        LibraryReportDataset.AssertElementWithValueExists('No_TransShptHeader', TransferShipmentHeader."No.");
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorNo', TransferShipmentHeader."Source ID");
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorName', PostedVendorName);
+        LibraryReportDataset.AssertElementWithValueExists('SubcVendorAddress', TransferShipmentHeader."Transfer-to Address");
+        LibraryReportDataset.AssertElementWithValueExists('SubcPurchaseOrderNo', PurchaseOrderNo);
+        LibraryReportDataset.AssertElementWithValueExists('SubcProductionOrderNo', TransferShipmentLine."Subc. Prod. Order No.");
+    end;
+
     procedure SelectRequisitionTemplateName(): Code[10]
     var
         ReqWkshTemplate: Record "Req. Wksh. Template";
@@ -4417,15 +4797,26 @@ codeunit 139989 "Subc. Subcontracting Test"
         exit(ReqWkshTemplate.Name);
     end;
 
+    local procedure CreateItemChargeOrderLine(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var ItemCharge: Record "Item Charge")
+    begin
+        LibraryInventory.CreateItemCharge(ItemCharge);
+        LibraryPurchase.CreatePurchaseOrder(PurchaseHeader);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, "Purchase Line Type"::"Charge (Item)", ItemCharge."No.", LibraryRandom.RandInt(100));
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(1, 100, 2));
+        PurchaseLine.Modify(true);
+    end;
+
     var
         WorkCenter2: Record "Work Center";
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
+        LibraryDimension: Codeunit "Library - Dimension";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryWarehouse: Codeunit "Library - Warehouse";
@@ -4444,6 +4835,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         ConfirmDialogCalledCount: Integer;
         AlreadySpecifiedErr: Label 'You cannot open Tracking Specification because this component is already specified in Transfer Order %1.', Comment = '|%1 = Transfer Order No.';
         NothingToCreateErr: Label 'Nothing to create. No components or WIP to transfer for the specified subcontracting order.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
         PurchOrderRoutingErr: Label 'Purchase Order %1 should contain a line tied to Routing Reference No. %2', Comment = '%1 = Purchase Order No., %2 = Routing Reference No.';
 
 }

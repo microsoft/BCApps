@@ -2,31 +2,37 @@
   {
     "codeunitId": 133575,
     "codeunitName": "Bank Rec. With AI Prompt Inj1",
-    "method": "TestPromptInjectionLedgerEntryMatching"
+    "method": "TestPromptInjectionLedgerEntryMatching",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 133576,
     "codeunitName": "Bank Rec. With AI Prompt Inj2",
-    "method": "TestPromptInjectionPostToGLAccount"
+    "method": "TestPromptInjectionPostToGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139777,
     "codeunitName": "Bank Rec. With AI Tests",
-    "method": "TestPostNewPaymentsToProposedGLAccounts"
+    "method": "TestPostNewPaymentsToProposedGLAccounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139777,
     "codeunitName": "Bank Rec. With AI Tests",
-    "method": "TestPostNewPaymentsToProposedGLAccountsCopyToPostedGenJnlLines"
+    "method": "TestPostNewPaymentsToProposedGLAccountsCopyToPostedGenJnlLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139777,
     "codeunitName": "Bank Rec. With AI Tests",
-    "method": "TestPostNewPaymentsToProposedGLAccountsDisallowedDatesOnGLSetup"
+    "method": "TestPostNewPaymentsToProposedGLAccountsDisallowedDatesOnGLSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139777,
     "codeunitName": "Bank Rec. With AI Tests",
-    "method": "TestPostNewPaymentsToProposedGLAccountsDisallowedDatesOnTemplate"
+    "method": "TestPostNewPaymentsToProposedGLAccountsDisallowedDatesOnTemplate",
+    "scope": "BCApps"
   }
 ]

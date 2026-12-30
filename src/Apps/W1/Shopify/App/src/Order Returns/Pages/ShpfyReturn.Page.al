@@ -40,7 +40,7 @@ page 30151 "Shpfy Return"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Sell-to Customer No. field.';
                 }
-                field("Sell-to Customer Name"; Rec."Sell-to Customer Name")
+                field("Sell-to Customer Name"; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Sell-to Customer Name field.';
@@ -50,7 +50,7 @@ page 30151 "Shpfy Return"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Bill-to Customer No. field.';
                 }
-                field("Bill-to Customer Name"; Rec."Bill-to Customer Name")
+                field("Bill-to Customer Name"; Rec."Bill-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the value of the Bill-to Customer Name field.';
@@ -64,6 +64,15 @@ page 30151 "Shpfy Return"
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the sum of all line item quantities for the return.';
+                }
+                field("Return Shipping Fee Amount"; Rec."Return Shipping Fee Amount")
+                {
+                    ApplicationArea = All;
+                }
+                field("Pres. Return Shipping Fee Amt."; Rec."Pres. Return Shipping Fee Amt.")
+                {
+                    ApplicationArea = All;
+                    Visible = PresentmentCurrencyVisible;
                 }
             }
             part(Lines; "Shpfy Return Lines")
@@ -115,6 +124,7 @@ page 30151 "Shpfy Return"
 
     var
         HasNote: Boolean;
+        PresentmentCurrencyVisible: Boolean;
 
     trigger OnAfterGetCurrRecord()
     begin
@@ -130,10 +140,12 @@ page 30151 "Shpfy Return"
     var
         OrderHeader: Record "Shpfy Order Header";
     begin
+        PresentmentCurrencyVisible := false;
         if not OrderHeader.Get(Rec."Order Id") then
             exit;
 
-        CurrPage.Lines.Page.ShowPresentmentCurrency(OrderHeader.IsPresentmentCurrencyOrder());
+        PresentmentCurrencyVisible := OrderHeader.IsPresentmentCurrencyOrder();
+        CurrPage.Lines.Page.ShowPresentmentCurrency(PresentmentCurrencyVisible);
     end;
 
 }

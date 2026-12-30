@@ -20,8 +20,11 @@ codeunit 4588 "SOA Install"
         SOAImpl: Codeunit "SOA Impl";
 
     trigger OnInstallAppPerDatabase()
+    var
+        SOAInstructions: Codeunit "SOA Instructions";
     begin
         SOAImpl.RegisterCapability();
+        SOAInstructions.UpdateBusinessSkills();
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Copilot AI Capabilities", 'OnRegisterCopilotCapability', '', false, false)]
