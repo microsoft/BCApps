@@ -5,6 +5,7 @@
 namespace Microsoft.Assembly.Test;
 
 using Microsoft.Assembly.Document;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Availability;
@@ -16,6 +17,7 @@ using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.Document;
+using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using System.Environment.Configuration;
 
@@ -159,6 +161,18 @@ codeunit 137906 "SCM Assembly Availability"
             TempComponentChecks += 1;
     end;
 
+    local procedure CreateCustomerForItem(Item: Record Item): Code[20]
+    var
+        Customer: Record Customer;
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        LibrarySales.CreateCustomer(Customer);
+        if not VATPostingSetup.Get(Customer."VAT Bus. Posting Group", Item."VAT Prod. Posting Group") then
+            LibraryERM.CreateVATPostingSetup(VATPostingSetup, Customer."VAT Bus. Posting Group", Item."VAT Prod. Posting Group");
+        exit(Customer."No.");
+    end;
+
     [Test]
     procedure AvailabilityNetsReservationsAndExcludesChangedLines()
     var
@@ -171,6 +185,7 @@ codeunit 137906 "SCM Assembly Availability"
         TempAvailabilityAtDate: Record "Availability at Date" temporary;
         AvailableToPromise: Codeunit "Available to Promise";
         ReservationManagement: Codeunit "Reservation Management";
+        CustomerNo: Code[20];
         FullAutoReservation: Boolean;
         DemandDate: Date;
     begin
@@ -183,7 +198,8 @@ codeunit 137906 "SCM Assembly Availability"
         DemandDate := AssemblyLine."Due Date";
         LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Item."No.", '', '', 20);
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
-        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 10, '', DemandDate);
+        CustomerNo := CreateCustomerForItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CustomerNo, Item."No.", 10, '', DemandDate);
         ReservationManagement.SetReservSource(SalesLine);
         ReservationManagement.AutoReserve(FullAutoReservation, '', DemandDate, 3, 3);
         SalesLine.CalcFields("Reserved Qty. (Base)");
@@ -195,7 +211,7 @@ codeunit 137906 "SCM Assembly Availability"
         AssemblyLine.TestField("Reserved Qty. (Base)", 2);
 
         // [GIVEN] Two more demand lines on the same date are being edited.
-        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', DemandDate);
+        LibrarySales.CreateSalesDocumentWithItem(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CustomerNo, Item."No.", 1, '', DemandDate);
         AvailableToPromise.SetChangedSalesLine(SalesLine);
         AssemblyLine.Reset();
         LibraryAssembly.CreateAssemblyLine(AssemblyHeader, AssemblyLine, AssemblyLine.Type::Item, Item."No.", Item."Base Unit of Measure", 3, 1, '');
@@ -218,16 +234,18 @@ codeunit 137906 "SCM Assembly Availability"
         ReturnLine: Record "Sales Line";
         TempAvailabilityAtDate: Record "Availability at Date" temporary;
         AvailableToPromise: Codeunit "Available to Promise";
+        CustomerNo: Code[20];
     begin
         // [SCENARIO] Switching from orders to returns retains the signed reservation in the scheduled receipt.
         Initialize();
 
         // [GIVEN] A sales order reserves two of five incoming units from the only available supply.
         LibraryInventory.CreateItem(Item);
+        CustomerNo := CreateCustomerForItem(Item);
         LibrarySales.CreateSalesDocumentWithItem(
-          SalesHeader, ReturnLine, SalesHeader."Document Type"::"Return Order", '', Item."No.", 5, '', WorkDate() + 1);
+          SalesHeader, ReturnLine, SalesHeader."Document Type"::"Return Order", CustomerNo, Item."No.", 5, '', WorkDate() + 1);
         LibrarySales.CreateSalesDocumentWithItem(
-          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 2, '', WorkDate() + 7);
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CustomerNo, Item."No.", 2, '', WorkDate() + 7);
         LibrarySales.AutoReserveSalesLine(SalesLine);
         ReturnLine.CalcFields("Reserved Qty. (Base)");
         ReturnLine.TestField("Reserved Qty. (Base)", -2);
