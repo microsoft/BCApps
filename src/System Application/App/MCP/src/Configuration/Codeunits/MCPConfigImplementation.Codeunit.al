@@ -570,6 +570,16 @@ codeunit 8351 "MCP Config Implementation"
         end;
     end;
 
+    internal procedure GetDesignatedDefaultConfigurationName(): Text[100]
+    var
+        MCPConfiguration: Record "MCP Configuration";
+    begin
+        MCPConfiguration.SetRange(Default, true);
+        MCPConfiguration.SetFilter(Name, '<>%1', '');
+        if MCPConfiguration.FindFirst() then
+            exit(MCPConfiguration.Name);
+    end;
+
     local procedure MarkSystemDefaultAsDefault()
     var
         SystemDefault: Record "MCP Configuration";

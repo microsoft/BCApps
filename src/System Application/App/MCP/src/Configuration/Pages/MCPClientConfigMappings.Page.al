@@ -21,6 +21,14 @@ page 8380 "MCP Client Config. Mappings"
     {
         area(Content)
         {
+            field(DefaultConfiguration; DefaultConfigurationText)
+            {
+                Caption = 'Default Configuration';
+                ToolTip = 'Specifies the configuration used when no mapping applies and the connection doesn''t specify a configuration.';
+                ShowCaption = false;
+                Editable = false;
+                Visible = DefaultConfigurationText <> '';
+            }
             repeater(Mappings)
             {
                 field("Identifier Type"; Rec."Identifier Type")
@@ -50,43 +58,21 @@ page 8380 "MCP Client Config. Mappings"
                 field(ConfigurationName; ConfigurationName)
                 {
                     Caption = 'Configuration Name';
-                    ToolTip = 'Specifies the configuration selected by this mapping. Choose a configuration or open its card.';
+                    ToolTip = 'Specifies the configuration selected by this mapping.';
                     TableRelation = "MCP Configuration".Name where(Name = filter(<> ''));
+                    LookupPageId = "MCP Config List";
                     NotBlank = true;
-                    Lookup = true;
-                    DrillDown = true;
 
                     trigger OnValidate()
                     begin
                         ValidateConfigurationName();
                     end;
-
-                    trigger OnLookup(var Text: Text): Boolean
-                    var
-                        Configuration: Record "MCP Configuration";
-                        ConfigurationList: Page "MCP Config List";
-                    begin
-                        Configuration.SetFilter(Name, '<>%1', '');
-                        ConfigurationList.SetTableView(Configuration);
-                        ConfigurationList.LookupMode(true);
-                        if ConfigurationList.RunModal() <> Action::LookupOK then
-                            exit(false);
-                        ConfigurationList.GetRecord(Configuration);
-                        ConfigurationName := Configuration.Name;
-                        ValidateConfigurationName();
-                        Text := ConfigurationName;
-                        exit(true);
-                    end;
-
-                    trigger OnDrillDown()
-                    var
-                        Configuration: Record "MCP Configuration";
-                    begin
-                        if Configuration.GetBySystemId(Rec."Configuration ID") then begin
-                            Page.RunModal(Page::"MCP Config Card", Configuration);
-                            CurrPage.Update(false);
-                        end;
-                    end;
+                }
+                field(ConfigurationActive; ConfigurationActive)
+                {
+                    Caption = 'Configuration Active';
+                    ToolTip = 'Specifies whether the configuration is active. Mappings to inactive configurations are ignored.';
+                    Editable = false;
                 }
                 field("Configuration ID"; Rec."Configuration ID")
                 {
@@ -97,14 +83,23 @@ page 8380 "MCP Client Config. Mappings"
         }
     }
 
+    trigger OnOpenPage()
+    var
+        DefaultConfigurationName: Text[100];
+    begin
+        DefaultConfigurationName := MCPConfigImplementation.GetDesignatedDefaultConfigurationName();
+        if DefaultConfigurationName <> '' then
+            DefaultConfigurationText := StrSubstNo(DefaultConfigurationLbl, DefaultConfigurationName);
+    end;
+
     trigger OnAfterGetRecord()
     begin
-        UpdateConfigurationName();
+        UpdateConfigurationFields();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
-        UpdateConfigurationName();
+        UpdateConfigurationFields();
     end;
 
     trigger OnDeleteRecord(): Boolean
@@ -115,11 +110,9 @@ page 8380 "MCP Client Config. Mappings"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
         ConfigurationName: Text[100];
-
-    internal procedure SetConfiguration(ConfigSystemId: Guid)
-    begin
-        Rec.SetRange("Configuration ID", ConfigSystemId);
-    end;
+        DefaultConfigurationText: Text;
+        ConfigurationActive: Boolean;
+        DefaultConfigurationLbl: Label 'If no mapping to an active configuration matches, clients use the default configuration: %1', Comment = '%1 = configuration name';
 
     local procedure ValidateConfigurationName()
     var
@@ -130,12 +123,13 @@ page 8380 "MCP Client Config. Mappings"
         if (Rec."Entry No." <> 0) and (Rec."Configuration ID" <> Configuration.SystemId) then
             MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec);
         Rec.Validate("Configuration ID", Configuration.SystemId);
-        UpdateConfigurationName();
+        UpdateConfigurationFields();
     end;
 
-    local procedure UpdateConfigurationName()
+    local procedure UpdateConfigurationFields()
     begin
         Rec.CalcFields("Configuration Name");
         ConfigurationName := Rec."Configuration Name";
+        ConfigurationActive := MCPConfigImplementation.IsConfigurationActive(Rec."Configuration ID");
     end;
 }

@@ -763,14 +763,14 @@ codeunit 130137 "MCP Config UI Test"
 
     #region Handlers
 
-    [ModalPageHandler]
+    [PageHandler]
     procedure CreateScopedClientMapping(var ClientMappings: TestPage "MCP Client Config. Mappings")
     begin
         Assert.IsFalse(ClientMappings.First(), 'The card must initially hide mappings for other configurations.');
         ClientMappings.New();
         ClientMappings.ConfigurationName.AssertEquals(ExpectedConfigurationName);
         ClientMappings.Pattern.SetValue('New scoped client');
-        ClientMappings.OK().Invoke();
+        ClientMappings.Close();
     end;
 
     [PageHandler]
@@ -784,7 +784,7 @@ codeunit 130137 "MCP Config UI Test"
         ClientMappings.Close();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     procedure ClearClientMappingFilter(var ClientMappings: TestPage "MCP Client Config. Mappings")
     begin
         Assert.IsTrue(ClientMappings.GoToKey(ExpectedMappingEntryNo), 'The card must show its own configuration mapping.');
@@ -795,7 +795,7 @@ codeunit 130137 "MCP Config UI Test"
         ClientMappings.ConfigurationName.AssertEquals('');
         ClientMappings.ConfigurationName.SetValue(ExpectedOtherConfigurationName);
         ClientMappings.Pattern.SetValue('Unfiltered client');
-        ClientMappings.OK().Invoke();
+        ClientMappings.Close();
     end;
 
     [ModalPageHandler]
@@ -803,6 +803,14 @@ codeunit 130137 "MCP Config UI Test"
     begin
         ConfigurationList.GoToKey(ExpectedConfigurationName);
         ConfigurationList.OK().Invoke();
+    end;
+
+    [PageHandler]
+    procedure VerifyFilteredClientMappings(var ClientMappings: TestPage "MCP Client Config. Mappings")
+    begin
+        Assert.IsTrue(ClientMappings.GoToKey(ExpectedMappingEntryNo), 'The selected configuration mapping must be shown.');
+        Assert.IsFalse(ClientMappings.GoToKey(ExpectedOtherMappingEntryNo), 'Mappings for other configurations must be hidden.');
+        ClientMappings.Close();
     end;
 
     [PageHandler]
@@ -1002,6 +1010,86 @@ codeunit 130137 "MCP Config UI Test"
         Mapping.TestField("Configuration ID", OtherConfiguration.SystemId);
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('VerifyFilteredClientMappings')]
+    procedure TestListRowOpensMappingsForItsConfiguration()
+    var
+        Configuration: Record "MCP Configuration";
+        ConfigurationList: TestPage "MCP Config List";
+    begin
+        // [FEATURE] [MCP] [Client Mappings]
+        // [SCENARIO] The row action on the configuration list opens only that configuration's mappings.
+        // [GIVEN] Two configurations with their own client mappings
+        Configuration.GetBySystemId(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false));
+        ExpectedMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(Configuration.SystemId, 'Selected client');
+        ExpectedOtherMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false), 'Other client');
+
+        // [WHEN] The row action is used on the first configuration
+        ConfigurationList.OpenView();
+        ConfigurationList.GoToRecord(Configuration);
+        ConfigurationList.ConfigurationClientMappings.Invoke();
+        ConfigurationList.Close();
+
+        // [THEN] The page handler verifies that only its own mapping is shown
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestMappingsShowInactiveConfigurations()
+    var
+        ClientMappings: TestPage "MCP Client Config. Mappings";
+        ActiveMappingEntryNo: Integer;
+        InactiveMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Client Mappings]
+        // [SCENARIO] The mappings list shows which mappings are ignored because their configuration is inactive.
+        // [GIVEN] A mapping to an active configuration and a mapping to an inactive configuration
+        ActiveMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false), 'Active client');
+        InactiveMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(MCPConfigTestHelper.CreateMCPConfig(false, false, false, false), 'Inactive client');
+
+        // [WHEN] The mappings list is opened
+        ClientMappings.OpenView();
+
+        // [THEN] Each mapping shows whether its own configuration is active
+        ClientMappings.GoToKey(ActiveMappingEntryNo);
+        ClientMappings.ConfigurationActive.AssertEquals(true);
+        ClientMappings.GoToKey(InactiveMappingEntryNo);
+        ClientMappings.ConfigurationActive.AssertEquals(false);
+        ClientMappings.Close();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestMappingsNameDefaultConfigurationWhenSet()
+    var
+        Configuration: Record "MCP Configuration";
+        ClientMappings: TestPage "MCP Client Config. Mappings";
+        DefaultConfigurationText: Text;
+    begin
+        // [FEATURE] [MCP] [Client Mappings]
+        // [SCENARIO] The mappings list names the default configuration only when one is set.
+        // [GIVEN] A default configuration
+        Configuration.GetBySystemId(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false));
+        MCPConfig.SetAsDefaultConfiguration(Configuration.SystemId);
+
+        // [WHEN] The mappings list is opened
+        ClientMappings.OpenView();
+
+        // [THEN] It names the default configuration
+        DefaultConfigurationText := ClientMappings.DefaultConfiguration.Value();
+        Assert.IsTrue(DefaultConfigurationText.EndsWith(Configuration.Name), 'The default configuration must be named.');
+        ClientMappings.Close();
+
+        // [WHEN] The default is cleared and the mappings list is opened again
+        MCPConfig.ClearDefaultConfiguration();
+        ClientMappings.OpenView();
+
+        // [THEN] No default configuration is mentioned
+        Assert.IsFalse(ClientMappings.DefaultConfiguration.Visible(), 'The line must be hidden when no default configuration is set.');
+        ClientMappings.Close();
+    end;
+
     #endregion
 
     #region Copilot Configuration
@@ -1159,6 +1247,7 @@ codeunit 130137 "MCP Config UI Test"
         Configuration.GetBySystemId(MCPConfigTestHelper.CreateCopilotTestConfiguration(true));
         MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         MappingEntryNo := Mapping."Entry No.";
+        ExpectedMappingEntryNo := MappingEntryNo;
         CopilotConfirmationResponse := Accept;
         CopilotConfirmationCount := 0;
         ConfigurationCard.OpenEdit();
@@ -1184,7 +1273,7 @@ codeunit 130137 "MCP Config UI Test"
         // [GIVEN] A Copilot mapping and another configuration
         Configuration.GetBySystemId(MCPConfigTestHelper.CreateCopilotTestConfiguration(true));
         OtherConfiguration.GetBySystemId(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false));
-        Mapping.Get(MCPConfigTestHelper.CreateCopilotTestMapping(Configuration.SystemId, 'COPILOT-COWORK'));
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         CopilotConfirmationResponse := Accept;
         CopilotConfirmationCount := 0;
 
@@ -1218,11 +1307,12 @@ codeunit 130137 "MCP Config UI Test"
         Assert.IsTrue(CopilotConfirmationQuestion.EndsWith('Do you want to continue?'), 'The warning must ask whether to continue');
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     procedure EditCopilotClientMapping(var ClientMappings: TestPage "MCP Client Config. Mappings")
     begin
-        ClientMappings.First();
+        Assert.IsTrue(ClientMappings.GoToKey(ExpectedMappingEntryNo), 'The Copilot mapping must be present in the global list.');
         ClientMappings.Pattern.SetValue('CHANGED-COPILOT');
+        ClientMappings.Close();
     end;
 
     #endregion

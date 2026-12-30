@@ -206,19 +206,11 @@ page 8351 "MCP Config Card"
                 {
                     Caption = 'Client Mappings';
                     ToolTip = 'Manage the clients that select this MCP configuration.';
-                    Image = Setup;
+                    Image = MapAccounts;
                     AccessByPermission = tabledata "MCP Client Config. Mapping" = R;
+                    RunObject = page "MCP Client Config. Mappings";
+                    RunPageLink = "Configuration ID" = field(SystemId);
                     Enabled = not IsDefault;
-
-                    trigger OnAction()
-                    var
-                        ClientMappings: Page "MCP Client Config. Mappings";
-                    begin
-                        CurrPage.SaveRecord();
-                        ClientMappings.SetConfiguration(Rec.SystemId);
-                        ClientMappings.RunModal();
-                        CurrPage.Update(false);
-                    end;
                 }
                 action(ExportConfiguration)
                 {
