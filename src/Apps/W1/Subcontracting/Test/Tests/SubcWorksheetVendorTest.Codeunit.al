@@ -1046,8 +1046,9 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure WorksheetRejectsAllBlockedVendor()
+    procedure WorksheetVendorBlockTransitionFlow()
     var
+        SuggestionId: Guid;
         BeforeState: Text;
     begin
         // [FEATURE] [AI test 1.0] [Subcontracting] [Worksheet Vendor]
@@ -1057,6 +1058,7 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
 
         // [GIVEN] V2 is blocked for all purchasing documents.
         Fixture.CreateWithOtherOrder(0, 12);
+        SuggestionId := Fixture.GetSuggestion().SystemId;
         Fixture.BlockVendor();
         BeforeState := Fixture.VendorRoutingPurchaseState() + Fixture.VendorRoutingArtifactState() + Fixture.VendorRoutingRowVersions();
         Commit();
@@ -1069,6 +1071,7 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Assert.ExpectedError(Fixture.GetVendor(2)."No.");
         Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'All blocking must preserve the suggestion for the privacy retry.');
 
         // [GIVEN] Native privacy validation blocks V2 and also sets its All flag.
         Fixture.PrivacyBlockVendor();
@@ -1083,6 +1086,7 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
         Assert.ExpectedError(Fixture.GetVendor(2)."No.");
         Assert.ExpectedErrorCode('TestValidation');
         VerifyVendorRoutingRejectedChoice(BeforeState);
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'Privacy blocking must preserve the suggestion for the payment-only retry.');
 
         // [WHEN] Privacy is cleared and only payments are blocked.
         Fixture.BlockVendorPayments();
@@ -1090,6 +1094,7 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
 
         // [THEN] Exactly one routing question leads to the persisted choice, without changing production or masters.
         Fixture.VerifyWorksheetVendor(Fixture.GetVendor(2)."No.", Fixture.GetMainLocation().Code);
+        Assert.AreEqual(SuggestionId, Fixture.GetSuggestion().SystemId, 'The accepted choice must update the original suggestion.');
         Fixture.VerifySelectedVendor(Fixture.GetVendor(2)."No.");
         Fixture.VerifyVendorRoutingUnchanged();
         Fixture.Finish();
