@@ -7,7 +7,7 @@ namespace Microsoft.Finance.VAT.Registration;
 using System.Environment;
 using System.Upgrade;
 
-codeunit 104064 "Upg. VAT Reg. No. Srv Config"
+codeunit 1082 "Upg. VAT Reg. No. Srv Config"
 {
     Subtype = Upgrade;
 
