@@ -35,7 +35,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotChatSettings: TestPage "Copilot Chat Settings";
         Edit: Boolean;
         BusinessSkills: Boolean;
-        DeleteRecords: Enum "Copilot Pause Behavior";
+        DeleteRecords: Enum "Copilot Del. Rec. Behavior";
     begin
         // [SCENARIO] Opening the settings page stores the product defaults when no settings are stored.
         // [GIVEN] An environment without settings.
@@ -48,7 +48,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [THEN] Edit and Business skills are On, and Copilot always pauses and asks before deleting records.
         LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatEnvironmentDefaults(Edit, BusinessSkills, DeleteRecords), 'Environment settings should be created');
         LibraryAssert.IsTrue(Edit and BusinessSkills, 'Edit and Business skills should be On by default');
-        LibraryAssert.AreEqual(Enum::"Copilot Pause Behavior"::"Always Ask", DeleteRecords, 'Delete records should always pause and ask by default');
+        LibraryAssert.AreEqual(Enum::"Copilot Del. Rec. Behavior"::"Always Ask", DeleteRecords, 'Delete records should always pause and ask by default');
     end;
 
     [Test]
@@ -58,14 +58,14 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotChatSettings: TestPage "Copilot Chat Settings";
         Edit: Boolean;
         BusinessSkills: Boolean;
-        DeleteRecords: Enum "Copilot Pause Behavior";
+        DeleteRecords: Enum "Copilot Del. Rec. Behavior";
     begin
         // [SCENARIO] Opening the settings page preserves the stored environment and user settings.
         // [GIVEN] Changed environment settings and settings for a user.
         Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, false);
-        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(Enum::"Copilot Pause Behavior"::Blocked);
-        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, Enum::"Copilot Pause Behavior"::"Proceed Without Asking");
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(Enum::"Copilot Del. Rec. Behavior"::Blocked);
+        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, Enum::"Copilot Del. Rec. Behavior"::"Proceed Without Asking");
 
         // [WHEN] The settings page is opened.
         CopilotChatSettings.OpenView();
@@ -73,17 +73,17 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [THEN] The page shows the stored environment settings.
         LibraryAssert.AreEqual(Format(false), CopilotChatSettings.EditAndAct.Value(), 'Unexpected Edit setting');
         LibraryAssert.AreEqual(Format(false), CopilotChatSettings.UseBusinessSkills.Value(), 'Unexpected Business skills setting');
-        LibraryAssert.AreEqual(Format(Enum::"Copilot Pause Behavior"::Blocked), CopilotChatSettings.DeleteRecordBehavior.Value(), 'Unexpected Delete records setting');
+        LibraryAssert.AreEqual(Format(Enum::"Copilot Del. Rec. Behavior"::Blocked), CopilotChatSettings.DeleteRecordBehavior.Value(), 'Unexpected Delete records setting');
         CopilotChatSettings.Close();
 
         // [THEN] Nothing is changed.
         LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatEnvironmentDefaults(Edit, BusinessSkills, DeleteRecords), 'Environment settings should still exist');
         LibraryAssert.IsFalse(Edit or BusinessSkills, 'Environment settings should not be changed');
-        LibraryAssert.AreEqual(Enum::"Copilot Pause Behavior"::Blocked, DeleteRecords, 'Environment Delete records should not be changed');
+        LibraryAssert.AreEqual(Enum::"Copilot Del. Rec. Behavior"::Blocked, DeleteRecords, 'Environment Delete records should not be changed');
         LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatUserSetting(TestUserSecurityId, Edit, BusinessSkills, DeleteRecords), 'User settings should still exist');
         LibraryAssert.IsTrue(Edit, 'User Edit changed');
         LibraryAssert.IsFalse(BusinessSkills, 'User Business skills changed');
-        LibraryAssert.AreEqual(Enum::"Copilot Pause Behavior"::"Proceed Without Asking", DeleteRecords, 'User Delete records changed');
+        LibraryAssert.AreEqual(Enum::"Copilot Del. Rec. Behavior"::"Proceed Without Asking", DeleteRecords, 'User Delete records changed');
     end;
 
     [Test]
@@ -140,7 +140,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         CopilotChatSettings: TestPage "Copilot Chat Settings";
         Edit: Boolean;
         BusinessSkills: Boolean;
-        DeleteRecords: Enum "Copilot Pause Behavior";
+        DeleteRecords: Enum "Copilot Del. Rec. Behavior";
     begin
         // [SCENARIO] An administrator can change the settings for the environment and for a user outside online when Copilot is active.
         Initialize();
@@ -162,7 +162,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         LibraryAssert.IsTrue(CopilotSettingsTestLibrary.GetCopilotChatUserSetting(TestUserSecurityId, Edit, BusinessSkills, DeleteRecords), 'User settings should be saved outside online');
         LibraryAssert.IsFalse(Edit, 'User Edit should start with the environment setting');
         LibraryAssert.IsFalse(BusinessSkills, 'User Business skills should be saved');
-        LibraryAssert.AreEqual(Enum::"Copilot Pause Behavior"::"Always Ask", DeleteRecords, 'User Delete records should start with the environment setting');
+        LibraryAssert.AreEqual(Enum::"Copilot Del. Rec. Behavior"::"Always Ask", DeleteRecords, 'User Delete records should start with the environment setting');
     end;
 
     [Test]
@@ -210,7 +210,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         Initialize();
         GetOrCreateUser(OtherUserNameTxt);
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, true);
-        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, Enum::"Copilot Pause Behavior"::"Proceed Without Asking");
+        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, false, Enum::"Copilot Del. Rec. Behavior"::"Proceed Without Asking");
 
         // [WHEN] The settings page is opened.
         CopilotChatSettings.OpenView();
@@ -222,7 +222,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         LibraryAssert.IsTrue(FindUserLine(CopilotChatSettings, TestUserNameTxt), 'A user with settings should be listed');
         LibraryAssert.AreEqual(Format(true), CopilotChatSettings.UserSettings.EditAndAct.Value(), 'Unexpected Edit setting');
         LibraryAssert.AreEqual(Format(false), CopilotChatSettings.UserSettings.UseBusinessSkills.Value(), 'Unexpected Business skills setting');
-        LibraryAssert.AreEqual(Format(Enum::"Copilot Pause Behavior"::"Proceed Without Asking"), CopilotChatSettings.UserSettings.DeleteRecordBehavior.Value(), 'Unexpected Delete records setting');
+        LibraryAssert.AreEqual(Format(Enum::"Copilot Del. Rec. Behavior"::"Proceed Without Asking"), CopilotChatSettings.UserSettings.DeleteRecordBehavior.Value(), 'Unexpected Delete records setting');
         CopilotChatSettings.Close();
     end;
 
@@ -236,7 +236,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [GIVEN] The environment allows business skills but not editing or deleting records.
         Initialize();
         CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDefaults(false, true);
-        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(Enum::"Copilot Pause Behavior"::Blocked);
+        CopilotSettingsTestLibrary.SetCopilotChatEnvironmentDeleteRecords(Enum::"Copilot Del. Rec. Behavior"::Blocked);
 
         // [WHEN] A user is added.
         CopilotChatSettings.OpenEdit();
@@ -246,7 +246,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [THEN] All initial values match the environment settings.
         LibraryAssert.AreEqual(Format(false), CopilotChatSettings.UserSettings.EditAndAct.Value(), 'A new user line should start with the environment value for Edit');
         LibraryAssert.AreEqual(Format(true), CopilotChatSettings.UserSettings.UseBusinessSkills.Value(), 'A new user line should start with the environment value for Business skills');
-        LibraryAssert.AreEqual(Format(Enum::"Copilot Pause Behavior"::Blocked), CopilotChatSettings.UserSettings.DeleteRecordBehavior.Value(), 'A new user line should start with the environment value for Delete records');
+        LibraryAssert.AreEqual(Format(Enum::"Copilot Del. Rec. Behavior"::Blocked), CopilotChatSettings.UserSettings.DeleteRecordBehavior.Value(), 'A new user line should start with the environment value for Delete records');
         CopilotChatSettings.Close();
     end;
 
@@ -259,7 +259,7 @@ codeunit 132694 "Copilot Chat Settings Test"
         // [SCENARIO] A user can have only one line of settings.
         // [GIVEN] A user with settings.
         Initialize();
-        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, true, Enum::"Copilot Pause Behavior"::"Always Ask");
+        CopilotSettingsTestLibrary.SetCopilotChatUserSetting(TestUserSecurityId, true, true, Enum::"Copilot Del. Rec. Behavior"::"Always Ask");
 
         // [WHEN] The same user is added again.
         CopilotChatSettings.OpenEdit();
