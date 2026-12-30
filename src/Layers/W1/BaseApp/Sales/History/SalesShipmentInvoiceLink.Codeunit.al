@@ -128,10 +128,11 @@ codeunit 1300 "Sales Shipment-Invoice Link"
         ProcessedShipmentNos: Dictionary of [Code[20], Boolean];
     begin
         SalesShipmentHeader.Reset();
-        SalesShipmentHeader.ClearMarks();
+        SalesShipmentHeader.SetLoadFields("No.");
 
         MarkShipmentsFromItemEntries(SalesInvoiceHeader."No.", SalesShipmentHeader, ProcessedShipmentNos);
         MarkShipmentsFromInvoiceLines(SalesInvoiceHeader."No.", SalesShipmentHeader, ProcessedShipmentNos);
+        SalesShipmentHeader.SetLoadFields();
         OnAfterGetShipmentsForInvoice(SalesInvoiceHeader, SalesShipmentHeader);
 
         SalesShipmentHeader.MarkedOnly(true);
@@ -151,10 +152,11 @@ codeunit 1300 "Sales Shipment-Invoice Link"
         ProcessedInvoiceNos: Dictionary of [Code[20], Boolean];
     begin
         SalesInvoiceHeader.Reset();
-        SalesInvoiceHeader.ClearMarks();
+        SalesInvoiceHeader.SetLoadFields("No.");
 
         MarkInvoicesFromItemEntries(SalesShipmentHeader."No.", SalesInvoiceHeader, ProcessedInvoiceNos);
         MarkInvoicesFromInvoiceLines(SalesShipmentHeader."No.", SalesInvoiceHeader, ProcessedInvoiceNos);
+        SalesInvoiceHeader.SetLoadFields();
         OnAfterGetInvoicesForShipment(SalesShipmentHeader, SalesInvoiceHeader);
 
         SalesInvoiceHeader.MarkedOnly(true);
@@ -234,9 +236,8 @@ codeunit 1300 "Sales Shipment-Invoice Link"
     begin
         if ShipmentNo = '' then
             exit;
-        if ProcessedShipmentNos.ContainsKey(ShipmentNo) then
+        if not ProcessedShipmentNos.Add(ShipmentNo, true) then
             exit;
-        ProcessedShipmentNos.Add(ShipmentNo, true);
 
         if SalesShipmentHeader.Get(ShipmentNo) then
             SalesShipmentHeader.Mark(true);
@@ -246,9 +247,8 @@ codeunit 1300 "Sales Shipment-Invoice Link"
     begin
         if InvoiceNo = '' then
             exit;
-        if ProcessedInvoiceNos.ContainsKey(InvoiceNo) then
+        if not ProcessedInvoiceNos.Add(InvoiceNo, true) then
             exit;
-        ProcessedInvoiceNos.Add(InvoiceNo, true);
 
         if SalesInvoiceHeader.Get(InvoiceNo) then
             SalesInvoiceHeader.Mark(true);
