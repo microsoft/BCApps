@@ -947,6 +947,106 @@ codeunit 133736 "PA Approval Setup Tests"
     end;
 #endif
 
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall,SaveCompanyFromDialog,VendorFromCompany')]
+    procedure CancelConfigurationKeepsSeparateSetup()
+    var
+        AgentSetup: Record "Payables Agent Setup";
+        CompanySetup: Record "Payables Agent Company Setup";
+        Configuration: TestPage "Payables Agent Setup";
+        InitialVersion: BigInteger;
+    begin
+        Initialize();
+        CompanySetup.DeleteAll();
+        AgentSetup.GetOrCreateSetup();
+        AgentSetup."Email Review Policy" := "PA Email Review Policy"::Always;
+        AgentSetup.Modify();
+        AgentSetup.GetOrCreateSetup();
+        InitialVersion := AgentSetup.SystemRowVersion;
+
+        Configuration.OpenEdit();
+        Configuration.ReviewEmailPolicy.SetValue("PA Email Review Policy"::Never);
+        Configuration.CompanySetup.Drilldown();
+        Configuration.ReviewEmailPolicy.AssertEquals("PA Email Review Policy"::Never);
+        Configuration.VendorSetup.Drilldown();
+        Configuration.ReviewEmailPolicy.AssertEquals("PA Email Review Policy"::Never);
+        Configuration.Cancel().Invoke();
+
+        AgentSetup.GetOrCreateSetup();
+        Assert.AreEqual(InitialVersion, AgentSetup.SystemRowVersion, 'Cancel changed the parent configuration.');
+        CompanySetup.Get(0);
+        CompanySetup.TestField("Review Experience", "PA Review Experience"::"Continue automatically");
+        CompanySetup.TestField("Amount Threshold", 5000);
+    end;
+
+    [ModalPageHandler]
+    procedure SaveCompanyFromDialog(var CompanyPage: TestPage "Payables Agent Company Setup")
+    begin
+        Assert.IsFalse(CompanyPage.ConfigureAgent.Visible(), 'Configuration is already open.');
+        CompanyPage.ReviewExperience.SetValue("PA Review Experience"::"Continue automatically");
+        CompanyPage.AmountThreshold.SetValue(5000);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure V1ConfigurationHidesSetupLinks()
+    var
+        Configuration: TestPage "Payables Agent Setup";
+    begin
+        Initialize();
+        Fixtures.PrepareEvaluationVersion(1);
+        Configuration.OpenEdit();
+        Assert.IsFalse(Configuration.CompanySetup.Visible(), 'Company settings are V2 only.');
+        Assert.IsFalse(Configuration.VendorSetup.Visible(), 'Vendor settings are V2 only.');
+        Configuration.Cancel().Invoke();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('CaptureRecall')]
+    procedure ReopeningSetupRechecksVersion()
+    var
+        CompanyPage: TestPage "Payables Agent Company Setup";
+        VendorPage: TestPage "Payables Agent Vendor Setup";
+    begin
+        Initialize();
+        CompanyPage.OpenView();
+        CompanyPage.Close();
+        VendorPage.OpenView();
+        VendorPage.Close();
+        Fixtures.PrepareEvaluationVersion(1);
+        Assert.IsFalse(TryOpenCompany(), 'V1 inherited the previous V2 page state.');
+        Assert.ExpectedError(V2OnlyErr);
+        Assert.IsFalse(TryOpenVendor(), 'V1 inherited the previous V2 page state.');
+        Assert.ExpectedError(V2OnlyErr);
+        Fixtures.PrepareEvaluationVersion(2);
+        CompanyPage.OpenView();
+        CompanyPage.Close();
+        VendorPage.OpenView();
+        VendorPage.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenCompany()
+    var
+        CompanyPage: TestPage "Payables Agent Company Setup";
+    begin
+        CompanyPage.OpenView();
+        CompanyPage.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenVendor()
+    var
+        VendorPage: TestPage "Payables Agent Vendor Setup";
+    begin
+        VendorPage.OpenView();
+        VendorPage.Close();
+    end;
+#endif
+
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure AutomaticInvoiceDiscountOnInvoice()
