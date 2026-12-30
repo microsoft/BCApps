@@ -131,7 +131,9 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
             ItemJnlLine.Validate("Setup Time", -SetupTime);
             ItemJnlLine.Validate("Run Time", -RunTime);
             ItemJnlLine.Validate("Stop Time", -StopTime);
-            ItemJnlLine.Validate("Scrap Quantity", -ScrapValue);
+            ItemJnlLine.Validate("Scrap Quantity", -UnitOfMeasureManagement.CalcQtyFromBase(
+                ItemLedgerEntry."Item No.", ItemLedgerEntry."Variant Code", ItemLedgerEntry."Unit of Measure Code",
+                ScrapValue, ItemLedgerEntry."Qty. per Unit of Measure"));
         end;
 
         IsHandled := false;
@@ -203,18 +205,29 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemJnlLine.Validate("Run Time", -CapacityLedgEntry."Run Time");
         ItemJnlLine.Validate("Stop Time", -CapacityLedgEntry."Stop Time");
         if not IsLastOperation(CapacityLedgEntry) then
-            ItemJnlLine.Validate("Output Quantity", -CapacityLedgEntry."Output Quantity");
+            ItemJnlLine.Validate("Output Quantity", -CalcQtyFromBase(CapacityLedgEntry, CapacityLedgEntry."Output Quantity"));
 
         IsHandled := false;
         OnReverseOutputCapacityLedgerEntryOnBeforeValidateQuantity(ItemJnlLine, CapacityLedgEntry, IsHandled);
         if not IsHandled then begin
             ItemJnlLine.Validate(Quantity, -CapacityLedgEntry.Quantity);
             ItemJnlLine.Validate("Scrap Code", CapacityLedgEntry."Scrap Code");
-            ItemJnlLine.Validate("Scrap Quantity", -CapacityLedgEntry."Scrap Quantity");
+            ItemJnlLine.Validate("Scrap Quantity", -CalcQtyFromBase(CapacityLedgEntry, CapacityLedgEntry."Scrap Quantity"));
         end;
 
         OnReverseOutputCapacityLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, CapacityLedgEntry);
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+    end;
+
+    local procedure CalcQtyFromBase(CapacityLedgerEntry: Record "Capacity Ledger Entry"; QtyBase: Decimal): Decimal
+    var
+        UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
+    begin
+        if CapacityLedgerEntry."Qty. per Unit of Measure" = 0 then
+            exit(QtyBase);
+        exit(UnitOfMeasureManagement.CalcQtyFromBase(
+            CapacityLedgerEntry."Item No.", CapacityLedgerEntry."Variant Code", CapacityLedgerEntry."Unit of Measure Code",
+            QtyBase, CapacityLedgerEntry."Qty. per Unit of Measure"));
     end;
 
     local procedure IsLastOperation(CapacityLedgerEntry: Record "Capacity Ledger Entry"): Boolean
