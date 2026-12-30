@@ -408,7 +408,7 @@ codeunit 134389 "ERM Customer Statistics"
 
         // [THEN] Customer Ledger Entries window opens, showing the ledger entries for the selected customer
         CustomerLedgerEntries.First();
-        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsBigInteger(), '');
+        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsInteger(), '');
         Assert.IsFalse(CustomerLedgerEntries.Next(), '');
         CustomerLedgerEntries.Close();
         CustomerList.Close();
@@ -437,7 +437,7 @@ codeunit 134389 "ERM Customer Statistics"
 
         // [THEN] Customer Ledger Entries window opens, showing the ledger entries for the selected customer
         CustomerLedgerEntries.First();
-        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsBigInteger(), '');
+        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsInteger(), '');
         Assert.IsFalse(CustomerLedgerEntries.Next(), '');
         CustomerLedgerEntries.Close();
         CustomerCard.Close();
@@ -473,7 +473,7 @@ codeunit 134389 "ERM Customer Statistics"
 
         // [THEN] Customer Ledger Entries window opens, showing the ledger entries for the selected customer
         CustomerLedgerEntries.First();
-        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsBigInteger(), '');
+        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsInteger(), '');
         Assert.IsFalse(CustomerLedgerEntries.Next(), '');
         CustomerLedgerEntries.Close();
         CustomerList.Close();
@@ -509,7 +509,7 @@ codeunit 134389 "ERM Customer Statistics"
 
         // [THEN] Customer Ledger Entries window opens, showing the ledger entries for the selected customer
         CustomerLedgerEntries.First();
-        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsBigInteger(), '');
+        Assert.AreEqual(CustLedgerEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsInteger(), '');
         Assert.IsFalse(CustomerLedgerEntries.Next(), '');
         CustomerLedgerEntries.Close();
         CustomerCard.Close();
@@ -942,7 +942,7 @@ codeunit 134389 "ERM Customer Statistics"
         // [VERIFY] Verify Detailed Customer Ledger Entry found is of Current Fiscal year.
         Assert.AreEqual(
             DetailedCustLedgEntry."Entry No.",
-            DetailedCustLedgEntries."Entry No.".AsBigInteger(),
+            DetailedCustLedgEntries."Entry No.".AsInteger(),
             EntryNoMustMatchErr);
 
         // [VERIFY] Verify Payments This Year value matches with Detailed Customer Ledger Entry Amount (LCY) value & Close the pages.
@@ -1183,7 +1183,7 @@ codeunit 134389 "ERM Customer Statistics"
         // [THEN] Verify Due Date filter is applied on the Customer Ledger Entries page, showing only the overdue entry.
         Assert.AreNotEqual('', CustomerLedgerEntries.FILTER.GetFilter("Due Date"), 'Due Date filter should be applied on the drill down.');
         CustomerLedgerEntries.First();
-        Assert.AreEqual(OverdueCustLedgEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsBigInteger(), '');
+        Assert.AreEqual(OverdueCustLedgEntry."Entry No.", CustomerLedgerEntries."Entry No.".AsInteger(), '');
         Assert.IsFalse(CustomerLedgerEntries.Next(), '');
         CustomerLedgerEntries.Close();
         CustomerCard.Close();

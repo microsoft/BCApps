@@ -270,7 +270,7 @@ codeunit 139126 "O365 Activites Tests"
         VendorLedgerEntries.First();
         PreviousRemainingAmtLCY := 0;
         repeat
-            CurrentEntryNo := VendorLedgerEntries."Entry No.".AsBigInteger();
+            CurrentEntryNo := VendorLedgerEntries."Entry No.".AsInteger();
             VendLedgerEntry.Get(CurrentEntryNo);
             VendLedgerEntry.CalcFields("Remaining Amt. (LCY)");
             if PreviousRemainingAmtLCY <> 0 then
@@ -312,7 +312,7 @@ codeunit 139126 "O365 Activites Tests"
         CustomerLedgerEntries.First();
         PreviousRemainingAmtLCY := 0;
         repeat
-            CurrentEntryNo := CustomerLedgerEntries."Entry No.".AsBigInteger();
+            CurrentEntryNo := CustomerLedgerEntries."Entry No.".AsInteger();
             CustLedgerEntry.Get(CurrentEntryNo);
             CustLedgerEntry.CalcFields("Remaining Amt. (LCY)");
             if PreviousRemainingAmtLCY <> 0 then

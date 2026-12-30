@@ -1402,7 +1402,7 @@ codeunit 136208 "Marketing Interaction"
 
         // [THEN] Opened Interaction log entries page contains entry related to order XXX
         VerifyInterLogEntry(
-          InteractionLogEntries."Entry No.".AsBigInteger(), SalesHeader."No.", GetInterLogEntryDocTypeFromSalesDoc(SalesHeader));
+          InteractionLogEntries."Entry No.".AsInteger(), SalesHeader."No.", GetInterLogEntryDocTypeFromSalesDoc(SalesHeader));
 
         // TearDown
         LibraryApplicationArea.DisableApplicationAreaSetup();
@@ -1463,7 +1463,7 @@ codeunit 136208 "Marketing Interaction"
         // [THEN] Opened Interaction log entries page contains entry related to quote XXX
         InteractionLogEntries.First();
         VerifyInterLogEntry(
-          InteractionLogEntries."Entry No.".AsBigInteger(), SalesHeader."No.", GetInterLogEntryDocTypeFromSalesDoc(SalesHeader));
+          InteractionLogEntries."Entry No.".AsInteger(), SalesHeader."No.", GetInterLogEntryDocTypeFromSalesDoc(SalesHeader));
 
         // TearDown
         LibraryApplicationArea.DisableApplicationAreaSetup();

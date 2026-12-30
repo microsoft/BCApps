@@ -5469,7 +5469,7 @@ codeunit 137079 "SCM Production Order III"
         ItemLedgerEntries.Reverse.Invoke();
 
         // [THEN] Verify Reverse Entry should be created of Item Ledger Entry for Entry Type "Output".
-        ItemLedgerEntry.Get(ItemLedgerEntries."Entry No.".AsBigInteger());
+        ItemLedgerEntry.Get(ItemLedgerEntries."Entry No.".AsInteger());
         FindLastItemLedgerEntry(ItemLedgerEntry, "Inventory Order Type"::Production, ProdOrder."No.", ItemLedgerEntry."Order Line No.", "Item Ledger Entry Type"::Output);
         Assert.AreEqual(
             -ItemLedgerEntries.Quantity.AsInteger(),
@@ -7213,7 +7213,7 @@ codeunit 137079 "SCM Production Order III"
         CapacityLedgerEntries.Reverse.Invoke();
 
         // [THEN] Verify Reverse production order transaction action in the capacity ledger entry revert the output quantity.
-        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsBigInteger());
+        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsInteger());
         FindLastCapacityLedgerEntry(CapacityLedgerEntry, "Inventory Order Type"::Production, CapacityLedgerEntry1."Order No.", CapacityLedgerEntry1."Order Line No.");
         Assert.AreEqual(
             -CapacityLedgerEntry1.Quantity,
@@ -7474,7 +7474,7 @@ codeunit 137079 "SCM Production Order III"
         CapacityLedgerEntries.Reverse.Invoke();
 
         // [THEN] Verify Reverse production order transaction action in the capacity ledger entry revert the Stop Time.
-        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsBigInteger());
+        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsInteger());
         FindLastCapacityLedgerEntry(CapacityLedgerEntry, "Inventory Order Type"::Production, CapacityLedgerEntry1."Order No.", CapacityLedgerEntry1."Order Line No.");
         Assert.AreEqual(
             -CapacityLedgerEntry1.Quantity,
@@ -7602,7 +7602,7 @@ codeunit 137079 "SCM Production Order III"
         CapacityLedgerEntries.Reverse.Invoke();
 
         // [THEN] Verify Reversed, "Reversed Entry No.", "Reversed by Entry No." fields in the capacity ledger entry when Reverse production order transaction action is executed.
-        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsBigInteger());
+        CapacityLedgerEntry1.Get(CapacityLedgerEntries."Entry No.".AsInteger());
         FindLastCapacityLedgerEntry(CapacityLedgerEntry, "Inventory Order Type"::Production, CapacityLedgerEntry1."Order No.", CapacityLedgerEntry1."Order Line No.");
         Assert.AreEqual(
             CapacityLedgerEntry1."Entry No.",

@@ -1400,9 +1400,9 @@ codeunit 134500 "ERM Cash Manager"
         // [THEN] We should see the entry of one bank but not from the other.
         if CheckLedgerEntriesPage.First() then
             repeat
-                if CheckLedgerEntriesPage."Entry No.".AsBigInteger() = FirstEntry then
+                if CheckLedgerEntriesPage."Entry No.".AsInteger() = FirstEntry then
                     HasFirstEntry := true;
-                if CheckLedgerEntriesPage."Entry No.".AsBigInteger() = SecondEntry then
+                if CheckLedgerEntriesPage."Entry No.".AsInteger() = SecondEntry then
                     HasSecondEntry := true;
             until not CheckLedgerEntriesPage.Next();
         Assert.IsFalse(HasFirstEntry, 'Entry for another account found in the check drilldown');

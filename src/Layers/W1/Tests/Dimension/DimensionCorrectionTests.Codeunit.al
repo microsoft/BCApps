@@ -1446,7 +1446,7 @@ codeunit 134371 "Dimension Correction Tests"
         TempFirstGLEntry.FindSet();
         repeat
             TestPageDimensionCorrection.SelectedGLEntries.Filter.SetFilter("Entry No.", Format(TempFirstGLEntry."Entry No."));
-            Assert.AreEqual(TempFirstGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsBigInteger(), DimensionCorrectionErr);
+            Assert.AreEqual(TempFirstGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsInteger(), DimensionCorrectionErr);
         until TempFirstGLEntry.Next() = 0;
 
         // [WHEN] User navigates to the second dimension correction using Next.
@@ -1456,7 +1456,7 @@ codeunit 134371 "Dimension Correction Tests"
         TempSecondGLEntry.FindSet();
         repeat
             TestPageDimensionCorrection.SelectedGLEntries.Filter.SetFilter("Entry No.", Format(TempSecondGLEntry."Entry No."));
-            Assert.AreEqual(TempSecondGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsBigInteger(), DimensionCorrectionErr);
+            Assert.AreEqual(TempSecondGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsInteger(), DimensionCorrectionErr);
         until TempSecondGLEntry.Next() = 0;
 
         TestPageDimensionCorrection.Close();
@@ -1848,7 +1848,7 @@ codeunit 134371 "Dimension Correction Tests"
             DimensionCorrections.Trap();
             GeneralLedgerEntries.DimensionChangeHistory.Invoke();
             DimensionCorrections.Filter.SetFilter("Entry No.", Format(DimensionCorrection."Entry No."));
-            Assert.AreEqual(DimensionCorrection."Entry No.", DimensionCorrections."Entry No.".AsBigInteger(), 'Dimension correction should be in the list');
+            Assert.AreEqual(DimensionCorrection."Entry No.", DimensionCorrections."Entry No.".AsInteger(), 'Dimension correction should be in the list');
             DimensionCorrections.Close();
         until TempGLEntry.Next() = 0;
     end;
@@ -1867,7 +1867,7 @@ codeunit 134371 "Dimension Correction Tests"
             DimensionCorrections.Trap();
             GeneralLedgerEntries.DimensionChangeHistory.Invoke();
             DimensionCorrections.Filter.SetFilter("Entry No.", Format(DimensionCorrection."Entry No."));
-            Assert.AreNotEqual(DimensionCorrection."Entry No.", DimensionCorrections."Entry No.".AsBigInteger(), 'Dimension correction should be in the list');
+            Assert.AreNotEqual(DimensionCorrection."Entry No.", DimensionCorrections."Entry No.".AsInteger(), 'Dimension correction should be in the list');
             DimensionCorrections.Close();
         until TempGLEntry.Next() = 0;
     end;
@@ -1882,7 +1882,7 @@ codeunit 134371 "Dimension Correction Tests"
 
         repeat
             TestPageDimensionCorrection.SelectedGLEntries.Filter.SetFilter("Entry No.", Format(TempGLEntry."Entry No."));
-            Assert.AreEqual(TempGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsBigInteger(), 'Could not find the entry in the corrected entries');
+            Assert.AreEqual(TempGLEntry."Entry No.", TestPageDimensionCorrection.SelectedGLEntries."Entry No.".AsInteger(), 'Could not find the entry in the corrected entries');
         until TempGLEntry.Next() = 0;
     end;
 
@@ -1906,7 +1906,7 @@ codeunit 134371 "Dimension Correction Tests"
     begin
         repeat
             DimensionCorrectionDraft.SelectedGLEntries.Filter.SetFilter("Entry No.", Format(TempGLEntry."Entry No."));
-            Assert.AreEqual(TempGLEntry."Entry No.", DimensionCorrectionDraft.SelectedGLEntries."Entry No.".AsBigInteger(), 'Could not find the entry in the entries to be corrected');
+            Assert.AreEqual(TempGLEntry."Entry No.", DimensionCorrectionDraft.SelectedGLEntries."Entry No.".AsInteger(), 'Could not find the entry in the entries to be corrected');
         until TempGLEntry.Next() = 0;
     end;
 
