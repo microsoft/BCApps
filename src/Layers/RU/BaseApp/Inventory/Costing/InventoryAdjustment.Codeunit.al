@@ -3030,6 +3030,7 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
         ItemApplicationEntry: Record "Item Application Entry";
         TempItemLedgerEntryChain: Record "Item Ledger Entry" temporary;
     begin
+        OnGetChainOfAppliedEntriesOnBeforeCacheLookup(CurrentItemApplicationTrace, FromItemLedgerEntry, WithinValuationDate);
         CurrentItemApplicationTrace.Reset();
         CurrentItemApplicationTrace.SetRange("From Entry No.", FromItemLedgerEntry."Entry No.");
         if CurrentItemApplicationTrace.IsEmpty() then begin
@@ -3687,6 +3688,11 @@ codeunit 5895 "Inventory Adjustment" implements "Inventory Adjustment", "Cost Ad
 
     [IntegrationEvent(false, false)]
     local procedure OnMakeAssemblyAdjmt(var SourceInvtAdjmtEntryOrder: Record "Inventory Adjmt. Entry (Order)")
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnGetChainOfAppliedEntriesOnBeforeCacheLookup(var TempTrace: Record "Item Application Trace"; FromItemLedgerEntry: Record "Item Ledger Entry"; WithinValuationDate: Boolean)
     begin
     end;
 
