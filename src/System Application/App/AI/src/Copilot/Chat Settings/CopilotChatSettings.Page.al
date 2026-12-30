@@ -107,9 +107,16 @@ page 7790 "Copilot Chat Settings"
         end;
 
         SettingsEditable := CopilotChatSettingsImpl.CanManageSettings();
-        // Read isn't stored: it follows whether Microsoft Copilot is activated.
-        ReadAllowed := CopilotChatSettingsImpl.IsChatMasterActive();
         CopilotChatSettingsImpl.SendPreviewNotification();
+        if not CopilotChatSettingsImpl.IsSettingsEnabled() then begin
+            // While the settings are turned off on the server, Copilot Chat is blocked and the page is read-only.
+            ReadAllowed := false;
+            CopilotChatSettingsImpl.SendSettingsDisabledNotification();
+            exit;
+        end;
+
+        // Read isn't stored: it follows whether the organization enables Microsoft Copilot.
+        ReadAllowed := CopilotChatSettingsImpl.IsChatMasterActive();
         if not ReadAllowed then
             CopilotChatSettingsImpl.SendCopilotInactiveNotification();
     end;

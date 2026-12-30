@@ -243,12 +243,12 @@ codeunit 7774 "Copilot Capability Impl"
     end;
 
     /// <summary>
-    /// Checks whether a capability is enabled for the specified user. Unlike IsCapabilityEnabled, the result does not depend on the
-    /// current session user or company, and no UI is shown: the tenant block list, the capability status and the privacy notices
-    /// (organization-level decision, otherwise the specified user's own approval) are evaluated.
+    /// Checks whether the organization enables a capability. Unlike IsCapabilityEnabled, the result does not depend on the current
+    /// session user or company, and no UI is shown: the tenant block list, the capability status and the organization-level privacy
+    /// notice decisions are evaluated. A user's own privacy notice approval is ignored, so an administrator must activate the capability
+    /// and agree to its privacy notices.
     /// </summary>
-    /// <param name="UserSecurityId">The user to evaluate. An empty GUID evaluates organization-level privacy decisions only.</param>
-    procedure IsCapabilityEnabledForUser(CopilotCapability: Enum "Copilot Capability"; AppId: Guid; UserSecurityId: Guid): Boolean
+    procedure IsCapabilityEnabledForOrganization(CopilotCapability: Enum "Copilot Capability"; AppId: Guid): Boolean
     var
         PrivacyNotice: Codeunit "Privacy Notice";
         AzureOpenAIImpl: Codeunit "Azure OpenAI Impl";
@@ -256,13 +256,13 @@ codeunit 7774 "Copilot Capability Impl"
         if not IsTenantAllowedToUseAOAI() then
             exit(false);
 
-        if not IsCapabilityActiveForUser(CopilotCapability, AppId, UserSecurityId) then
+        if not IsCapabilityActiveForOrganization(CopilotCapability, AppId) then
             exit(false);
 
-        exit(PrivacyNotice.GetPrivacyNoticeApprovalStateForUser(AzureOpenAIImpl.GetAzureOpenAICategory(), UserSecurityId) <> Enum::"Privacy Notice Approval State"::Disagreed);
+        exit(PrivacyNotice.GetPrivacyNoticeApprovalStateForOrganization(AzureOpenAIImpl.GetAzureOpenAICategory()) <> Enum::"Privacy Notice Approval State"::Disagreed);
     end;
 
-    local procedure IsCapabilityActiveForUser(CopilotCapability: Enum "Copilot Capability"; AppId: Guid; UserSecurityId: Guid): Boolean
+    local procedure IsCapabilityActiveForOrganization(CopilotCapability: Enum "Copilot Capability"; AppId: Guid): Boolean
     var
         CapabilitySettings: Record "Copilot Settings";
         CopilotCapabilityCU: Codeunit "Copilot Capability";
@@ -280,7 +280,7 @@ codeunit 7774 "Copilot Capability Impl"
 
         CopilotCapabilityCU.OnGetRequiredPrivacyNotices(CopilotCapability, AppId, RequiredPrivacyNotices);
         foreach RequiredPrivacyNotice in RequiredPrivacyNotices do
-            if PrivacyNotice.GetPrivacyNoticeApprovalStateForUser(RequiredPrivacyNotice, UserSecurityId) <> Enum::"Privacy Notice Approval State"::Agreed then
+            if PrivacyNotice.GetPrivacyNoticeApprovalStateForOrganization(RequiredPrivacyNotice) <> Enum::"Privacy Notice Approval State"::Agreed then
                 exit(false);
 
         exit(true);
@@ -582,11 +582,13 @@ codeunit 7774 "Copilot Capability Impl"
         CopilotCapability: Enum "Copilot Capability";
         BillingTypeLbl: Label 'billingType', Locked = true;
         IsEnabledLbl: Label 'isEnabled', Locked = true;
+        IsOrganizationEnabledLbl: Label 'isOrganizationEnabled', Locked = true;
         IsPreviewLbl: Label 'isPreview', Locked = true;
         LearnMoreUrlLbl: Label 'learnMoreUrl', Locked = true;
     begin
         CopilotCapability := Enum::"Copilot Capability".FromInteger(Capability);
         CapabilityInfo.Add(IsEnabledLbl, AzureOpenAI.IsEnabled(CopilotCapability, true, AppId));
+        CapabilityInfo.Add(IsOrganizationEnabledLbl, IsCapabilityEnabledForOrganization(CopilotCapability, AppId));
 
         CopilotSettings.ReadIsolation(IsolationLevel::ReadCommitted);
         if not CopilotSettings.Get(CopilotCapability, AppId) then

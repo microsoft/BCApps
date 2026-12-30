@@ -5,13 +5,15 @@
 namespace System.AI;
 
 using System.Agents;
+using System.Environment.Configuration;
 using System.Security.AccessControl;
 
 /// <summary>
 /// Authorizes changes to the Microsoft Copilot settings (Read, Edit, Business skills and Delete records) and supports the settings pages.
 /// The settings are stored in the platform tables "Copilot Environment Settings" and "Copilot User Settings", which the platform reads itself.
 /// The settings are environment-wide (not per company). The existing Copilot Chat capability is the master switch:
-/// when it is not active, the settings can't be changed, but the stored values are kept.
+/// when the organization doesn't enable it, the settings can't be changed, but the stored values are kept.
+/// While the EnableCopilotChatSettingsEnforcement server setting is off, Copilot Chat is blocked and the settings can't be changed.
 /// </summary>
 codeunit 7791 "Copilot Chat Settings Impl."
 {
@@ -30,10 +32,12 @@ codeunit 7791 "Copilot Chat Settings Impl."
         UserSettingExistsErr: Label 'The user %1 already has settings. Change the existing line instead.', Comment = '%1 - the user name';
         AgentSessionErr: Label 'Agents cannot change Microsoft Copilot settings.';
         NoPermissionErr: Label 'You do not have permission to manage Microsoft Copilot settings. Ask your administrator to grant you access.';
-        ChatNotActiveErr: Label 'Microsoft Copilot is deactivated in this environment. Microsoft Copilot settings can''t be changed while Microsoft Copilot is deactivated.';
+        ChatNotActiveErr: Label 'Microsoft Copilot settings can''t be changed until an administrator activates Microsoft Copilot and agrees to its privacy notice on the Copilot & agent capabilities page.';
+        SettingsDisabledErr: Label 'Microsoft Copilot settings can''t be changed because they are turned off on the server.';
+        SettingsDisabledMsg: Label 'Copilot can''t work with this environment because the Microsoft Copilot settings are turned off on the server. Contact your administrator.';
         PreviewFeaturesMsg: Label 'One or more settings affect preview features.';
         SupplementalTermsLbl: Label 'Supplemental terms of use';
-        CopilotInactiveMsg: Label 'The Copilot pane will not show on this environment because Microsoft Copilot is deactivated in the Copilot & agent capabilities page.';
+        CopilotInactiveMsg: Label 'Copilot can''t work with this environment until an administrator activates Microsoft Copilot and agrees to its privacy notice on the Copilot & agent capabilities page.';
         ActivateCopilotLbl: Label 'Activate Microsoft Copilot';
         SupplementalTermsLinkTok: Label 'https://go.microsoft.com/fwlink/?linkid=2227013', Locked = true;
 
@@ -61,15 +65,38 @@ codeunit 7791 "Copilot Chat Settings Impl."
     end;
 
     /// <summary>
-    /// Checks whether the existing Copilot Chat capability (the master switch) is active at the environment level.
-    /// Only organization-level privacy decisions are considered, so the result doesn't depend on the current user or company.
+    /// Checks whether the organization enables the existing Copilot Chat capability (the master switch): an administrator activated it and
+    /// agreed to its privacy notices. A user's own privacy approval is ignored, so the result doesn't depend on the current user or company.
     /// </summary>
     procedure IsChatMasterActive(): Boolean
     var
         CopilotCapabilityImpl: Codeunit "Copilot Capability Impl";
-        EmptyGuid: Guid;
     begin
-        exit(CopilotCapabilityImpl.IsCapabilityEnabledForUser(Enum::"Copilot Capability"::Chat, GetChatMasterAppId(), EmptyGuid));
+        exit(CopilotCapabilityImpl.IsCapabilityEnabledForOrganization(Enum::"Copilot Capability"::Chat, GetChatMasterAppId()));
+    end;
+
+    /// <summary>
+    /// Checks whether the Microsoft Copilot settings are turned on by the EnableCopilotChatSettingsEnforcement server setting.
+    /// While they are off, the platform blocks Copilot Chat for users and personal agents, and the settings can't be changed.
+    /// </summary>
+    procedure IsSettingsEnabled(): Boolean
+    var
+        ServerSetting: Codeunit "Server Setting";
+        IsEnabled: Boolean;
+        IsHandled: Boolean;
+    begin
+        OnBeforeIsSettingsEnabled(IsEnabled, IsHandled);
+        if IsHandled then
+            exit(IsEnabled);
+        exit(ServerSetting.GetEnableCopilotChatSettingsEnforcement());
+    end;
+
+    /// <summary>
+    /// Lets tests turn the Microsoft Copilot settings on or off without changing the server configuration.
+    /// </summary>
+    [InternalEvent(false)]
+    local procedure OnBeforeIsSettingsEnabled(var IsEnabled: Boolean; var IsHandled: Boolean)
+    begin
     end;
 
     procedure GetChatMasterAppId(): Guid
@@ -97,6 +124,8 @@ codeunit 7791 "Copilot Chat Settings Impl."
             exit(false);
         if not HasManageSettingsPermission() then
             exit(false);
+        if not IsSettingsEnabled() then
+            exit(false);
         exit(IsChatMasterActive());
     end;
 
@@ -112,6 +141,8 @@ codeunit 7791 "Copilot Chat Settings Impl."
             Error(AgentSessionErr);
         if not HasManageSettingsPermission() then
             Error(NoPermissionErr);
+        if not IsSettingsEnabled() then
+            Error(SettingsDisabledErr);
         if not IsChatMasterActive() then
             Error(ChatNotActiveErr);
     end;
@@ -172,6 +203,16 @@ codeunit 7791 "Copilot Chat Settings Impl."
         InactiveNotification.Scope := NotificationScope::LocalScope;
         InactiveNotification.AddAction(ActivateCopilotLbl, Codeunit::"Copilot Chat Settings Impl.", 'OpenCopilotCapabilities');
         InactiveNotification.Send();
+    end;
+
+    procedure SendSettingsDisabledNotification()
+    var
+        DisabledNotification: Notification;
+    begin
+        DisabledNotification.Id := '0c6f3c1e-4b7a-4d58-9f2e-7a1d5b3c8e94';
+        DisabledNotification.Message := SettingsDisabledMsg;
+        DisabledNotification.Scope := NotificationScope::LocalScope;
+        DisabledNotification.Send();
     end;
 
     procedure OpenSupplementalTerms(PreviewNotification: Notification)

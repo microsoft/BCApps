@@ -134,17 +134,16 @@ codeunit 1563 "Privacy Notice"
     end;
 
     /// <summary>
-    /// Returns the state of the privacy notice for the specified user without showing any privacy notice.
-    /// The result does not depend on the current session user or company: the organization-level decision wins, otherwise the specified user's own approval is used.
+    /// Returns the organization-level state of the privacy notice, which only an administrator decides, without showing any privacy notice.
+    /// The result does not depend on the current session user or company, and a user's own approval is ignored.
     /// </summary>
     /// <param name="Id">Identification of a privacy notice.</param>
-    /// <param name="UserSecurityId">The user to evaluate. An empty GUID evaluates the organization-level decision only.</param>
-    /// <returns>The state of the privacy notice for the specified user.</returns>
-    internal procedure GetPrivacyNoticeApprovalStateForUser(Id: Code[50]; UserSecurityId: Guid): Enum "Privacy Notice Approval State"
+    /// <returns>The organization-level state of the privacy notice.</returns>
+    internal procedure GetPrivacyNoticeApprovalStateForOrganization(Id: Code[50]): Enum "Privacy Notice Approval State"
     var
         PrivacyNoticeImpl: Codeunit "Privacy Notice Impl.";
     begin
-        exit(PrivacyNoticeImpl.CheckPrivacyNoticeApprovalStateForUser(Id, UserSecurityId));
+        exit(PrivacyNoticeImpl.CheckPrivacyNoticeApprovalStateForOrganization(Id));
     end;
 
     /// <summary>

@@ -112,6 +112,12 @@
       "name": "User Selection",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
+    },
+    {
+      "id": "1a023056-d6fe-41af-a16e-da7d678cf266",
+      "name": "Server Settings",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
     }
   ],
   "screenshots": [],
