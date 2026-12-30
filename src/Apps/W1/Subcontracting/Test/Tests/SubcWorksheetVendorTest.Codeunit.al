@@ -943,8 +943,11 @@ codeunit 149915 "Subc. Worksheet Vendor Test"
             Fixture.CreateVendorRoutingForward(PurchaseHeader);
             Fixture.FindVendorRoutingTransfer(PurchaseHeader, Fixture.GetMainLocation().Code, false, TransferHeader);
             case Variant of
-                2, 3:
+                2:
                     LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+                3:
+                    // Direct posting closes the WIP-only order so a retained transfer line cannot mask the stock guard.
+                    Fixture.PostVendorRoutingDirect(TransferHeader, false);
                 4:
                     LibraryWarehouse.PostTransferOrder(TransferHeader, true, false);
             end;
