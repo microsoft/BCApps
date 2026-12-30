@@ -411,9 +411,25 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
         Line.Quantity := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity'));
         Line."Unit of Measure" := CopyStr(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode'), 1, MaxStrLen(Line."Unit of Measure"));
         Line."Unit Price" := GetNetUnitPrice(LineXml, XmlNamespaces);
+        Line."Total Discount" := GetLineAllowanceAmount(LineXml, XmlNamespaces);
         Line."Sub Total" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount'));
         Line."VAT Rate" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:RateApplicablePercent'));
         EDocumentXMLHelper.SetCurrencyIfForeign(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount/@currencyID'), Line."Currency Code");
+    end;
+
+    local procedure GetLineAllowanceAmount(LineXml: XmlDocument; XmlNamespaces: XmlNamespaceManager) AllowanceAmount: Decimal
+    var
+        AmountNodes: XmlNodeList;
+        AmountNode: XmlNode;
+        AllowancePath: Text;
+    begin
+        // BT-136 is not part of the net price, unlike the price discount BT-147. Charges have a true indicator and are not discounts.
+        AllowancePath := LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge[normalize-space(ram:ChargeIndicator/udt:Indicator)=''false'' or normalize-space(ram:ChargeIndicator/udt:Indicator)=''0'']';
+        if not LineXml.SelectNodes(AllowancePath + '/ram:ActualAmount', XmlNamespaces, AmountNodes) then
+            exit;
+
+        foreach AmountNode in AmountNodes do
+            AllowanceAmount += ReadDecimal(AmountNode.AsXmlElement().InnerText());
     end;
 
     local procedure GetNetUnitPrice(LineXml: XmlDocument; XmlNamespaces: XmlNamespaceManager): Decimal

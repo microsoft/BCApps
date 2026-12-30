@@ -314,6 +314,88 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
         CreatePurchaseLineFromDraft(PurchaseLine, EDocument);
         Assert.AreEqual(100000, PurchaseLine."Line Amount", 'The purchase line must have the invoiced line amount.');
     end;
+
+    [Test]
+    procedure ZUGFeRDLineAllowanceIsReadAsLineDiscount()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666830] An allowance on a ZUGFeRD invoice line becomes the line discount of the purchase line
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 3 pieces for a net price of 248.60, a line allowance of 223.74 (30%) and a line amount of 522.06
+        CreateInboundEDocumentWithLineAllowanceCharge(
+            EDocument, '<ram:ChargeAmount>248.60</ram:ChargeAmount>', '3', '522.06', GetLineAllowanceChargeXml('false', '223.74'));
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has a discount of 223.74, and the unit price is still 248.60
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(223.74, EDocumentPurchaseLine."Total Discount", 'The line allowance must be read as the discount of the draft line.');
+        Assert.AreEqual(248.6, EDocumentPurchaseLine."Unit Price", 'The line allowance must not change the unit price.');
+
+        // [THEN] The purchase line created from it has a line discount of 223.74 and a line amount of 522.06
+        CreatePurchaseLineFromDraft(PurchaseLine, EDocument);
+        Assert.AreEqual(223.74, PurchaseLine."Line Discount Amount", 'Wrong line discount on the purchase line.');
+        Assert.AreEqual(522.06, PurchaseLine."Line Amount", 'The purchase line must have the invoiced line amount.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDLineAllowancesAreAddedWithoutCharges()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666830] All allowances of a ZUGFeRD invoice line are added to the line discount, but a charge is not
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 2 pieces for a net price of 50, line allowances of 10 and 5.50 and a line charge of 3
+        CreateInboundEDocumentWithLineAllowanceCharge(
+            EDocument, '<ram:ChargeAmount>50.00</ram:ChargeAmount>', '2', '87.50',
+            GetLineAllowanceChargeXml('false', '10.00') + GetLineAllowanceChargeXml('true', '3.00') + GetLineAllowanceChargeXml('0', '5.50'));
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has a discount of 15.50
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(15.5, EDocumentPurchaseLine."Total Discount", 'The line discount must be the sum of the line allowances.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceDiscountIsNotReadAsLineDiscount()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        XmlContent: Text;
+        GrossPriceTok: Label '<ram:GrossPriceProductTradePrice><ram:ChargeAmount>60.00</ram:ChargeAmount><ram:AppliedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>10.00</ram:ActualAmount></ram:AppliedTradeAllowanceCharge></ram:GrossPriceProductTradePrice>', Locked = true;
+        NetPriceElementTok: Label '<ram:NetPriceProductTradePrice>', Locked = true;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666830] A price discount that is already part of the net price is not read as a line discount
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice line with a gross price of 60, a price discount of 10 and a net price of 50
+        XmlContent := NavApp.GetResourceAsText(ZUGFeRDInvoiceTok);
+        XmlContent := XmlContent.Replace(NetPriceElementTok, GrossPriceTok + NetPriceElementTok);
+        CreateInboundEDocumentFromText(EDocument, XmlContent);
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has the net price of 50 and no discount
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(50, EDocumentPurchaseLine."Unit Price", 'The unit price must be the net price.');
+        Assert.AreEqual(0, EDocumentPurchaseLine."Total Discount", 'A price discount must not be read as a line discount.');
+    end;
     #endregion
 
     #region PEPPOL BIS 3.0 DE
@@ -420,14 +502,28 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
     end;
 
     local procedure CreateInboundEDocumentWithLinePrice(var EDocument: Record "E-Document"; NetPriceXml: Text; BilledQuantity: Text; LineTotalAmount: Text)
+    begin
+        CreateInboundEDocumentWithLineAllowanceCharge(EDocument, NetPriceXml, BilledQuantity, LineTotalAmount, '');
+    end;
+
+    local procedure CreateInboundEDocumentWithLineAllowanceCharge(var EDocument: Record "E-Document"; NetPriceXml: Text; BilledQuantity: Text; LineTotalAmount: Text; AllowanceChargeXml: Text)
     var
         XmlContent: Text;
+        LineSummationElementTok: Label '<ram:SpecifiedTradeSettlementLineMonetarySummation>', Locked = true;
     begin
         XmlContent := NavApp.GetResourceAsText(ZUGFeRDInvoiceTok);
         XmlContent := XmlContent.Replace('<ram:ChargeAmount>50.00</ram:ChargeAmount>', NetPriceXml);
         XmlContent := XmlContent.Replace('<ram:BilledQuantity unitCode="H87">2<', '<ram:BilledQuantity unitCode="H87">' + BilledQuantity + '<');
         XmlContent := XmlContent.Replace('<ram:LineTotalAmount>100.00<', '<ram:LineTotalAmount>' + LineTotalAmount + '<');
+        XmlContent := XmlContent.Replace(LineSummationElementTok, AllowanceChargeXml + LineSummationElementTok);
         CreateInboundEDocumentFromText(EDocument, XmlContent);
+    end;
+
+    local procedure GetLineAllowanceChargeXml(ChargeIndicator: Text; ActualAmount: Text): Text
+    var
+        AllowanceChargeTok: Label '<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>%1</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>%2</ram:ActualAmount></ram:SpecifiedTradeAllowanceCharge>', Comment = '%1 = Charge indicator, %2 = Amount', Locked = true;
+    begin
+        exit(StrSubstNo(AllowanceChargeTok, ChargeIndicator, ActualAmount));
     end;
 
     local procedure ReadIntoDraft(var EDocument: Record "E-Document")
