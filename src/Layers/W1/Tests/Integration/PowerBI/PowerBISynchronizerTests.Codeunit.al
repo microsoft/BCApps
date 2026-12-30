@@ -26,7 +26,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The report run should be successful and reach Completed status with expected deployment states recorded
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -124,7 +124,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The synchronizer should complete with a failed status for the report and record the failure in deployment state
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -156,7 +156,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
 
         // [WHEN] The synchronizer runs
         // [THEN] The synchronizer should complete with a failed status for the report and record the failure in deployment state
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -378,7 +378,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         // [THEN] System blob should be completed
         Assert.RecordCount(PowerBIReportUploads, 1);
@@ -458,7 +458,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupDeployableReport();
         PowerBITestSubscriber.SetFailAtStep(FailStep::RefreshDataset);
         // [GIVEN] A deployable report that has failed deployment
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
         Assert.AreEqual(
@@ -531,7 +531,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         // [THEN] The report completes and the configured workspace id is the one passed to the Power BI service
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
@@ -558,7 +558,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
 
         // [WHEN] The synchronizer runs
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         // [THEN] The report completes and a null (My Workspace) id is passed to the Power BI service
         PowerBIDeployment.Get(Enum::"Power BI Deployable Report"::"Test Report");
@@ -710,7 +710,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         ReportDeployments.Deploy.Invoke();
         ReportDeployments.Close();
 
-        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed');
+        Assert.IsTrue(RunSynchronizer(), 'Synchronizer should succeed. Error: ' + GetLastErrorText() + ' Call stack: ' + GetLastErrorCallStack());
 
         // [THEN] The report was uploaded to the Company Information workspace
         Assert.AreEqual(
