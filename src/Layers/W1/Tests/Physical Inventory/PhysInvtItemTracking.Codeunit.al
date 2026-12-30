@@ -1021,8 +1021,6 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure NewLotWithExpirationDateRecordedAndPosted()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1033,6 +1031,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         ItemLedgerEntry: Record "Item Ledger Entry";
         LotNo: Code[50];
         ExpirationDate: Date;
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] A newly found lot that requires a manual expiration date can be recorded with the date and posted as a positive adjustment.
@@ -1088,8 +1088,6 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExistingLotExpirationDateIsTakenOverAndCannotBeChanged()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1098,6 +1096,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
         LotNo: Code[50];
         ExpirationDate: Date;
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] Selecting an existing lot fills its established expiration date, which cannot be changed on the recording line.
@@ -1213,14 +1213,14 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExpirationDateNotAllowedForItemWithoutExpirationDates()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] Expiration Date is neither editable nor mandatory and cannot be entered when the item tracking code doesn't use expiration dates.
@@ -1246,14 +1246,14 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ExpirationDateRequiresTrackingNo()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] Expiration Date cannot be entered on a recording line without serial, lot or package no.
@@ -1278,8 +1278,6 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure ChangingFromExistingToNewLotClearsExpirationDate()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1288,6 +1286,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
         ExistingLotNo: Code[50];
         ExpirationDate: Date;
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] The expiration date taken over from an existing lot is cleared and becomes editable when the lot is changed to a new one.
@@ -1726,8 +1726,6 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure BlankRequiredExpirationDateIsAllowedWhenFinishingButBlocksPosting()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         Item: Record Item;
         Location: Record Location;
         PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
@@ -1736,6 +1734,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         PhysInvtRecordLine: Record "Phys. Invt. Record Line";
         TrackingSpecification: Record "Tracking Specification";
         LotNo: Code[50];
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] A blank mandatory expiration date adds no validation when finishing the recording and the order, but posting is blocked.
@@ -1769,8 +1769,6 @@ codeunit 137460 "Phys. Invt. Item Tracking"
     [Test]
     procedure NewLotWithExpirationCalculationPostsWithDateFromOrderPostingDate()
     var
-        ExpirationDateEditable: Boolean;
-        ExpirationDateMandatory: Boolean;
         ItemTrackingCode: Record "Item Tracking Code";
         Item: Record Item;
         Location: Record Location;
@@ -1782,6 +1780,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         ExpirationCalculation: DateFormula;
         LotNo: Code[50];
         PostingDate: Date;
+        ExpirationDateEditable: Boolean;
+        ExpirationDateMandatory: Boolean;
     begin
         // [FEATURE] [Item Tracking] [Expiration Date]
         // [SCENARIO 361067] When manual entry isn't required and the item has an expiration calculation, posting calculates the date from the order posting date.
