@@ -3,6 +3,18 @@
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
 
+namespace Microsoft.Inventory.Test;
+
+using Microsoft.Inventory.Costing;
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Transfer;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
+using Microsoft.Sales.Document;
+using Microsoft.TestLibraries.Inventory;
+
 codeunit 137918 "SCM Transfer Trace Tests"
 {
     Subtype = Test;
@@ -62,6 +74,7 @@ codeunit 137918 "SCM Transfer Trace Tests"
         Source, Destination, Transit: Record Location;
         TransferHeader: Record "Transfer Header";
         SalesHeader: Record "Sales Header";
+        PurchaseEntry: Record "Item Ledger Entry";
         PurchRcptLine: Record "Purch. Rcpt. Line";
         ChargeHeader: Record "Purchase Header";
         ValueEntry: Record "Value Entry";
@@ -80,10 +93,17 @@ codeunit 137918 "SCM Transfer Trace Tests"
         VerifyMovements(Item, Quantities, 6, 10);
 
         // [WHEN] Charge the purchase after depletion and adjust for the first time.
-        PurchRcptLine.SetRange(Type, PurchRcptLine.Type::Item);
-        PurchRcptLine.SetRange("No.", Item."No.");
-        Assert.RecordCount(PurchRcptLine, 1);
-        PurchRcptLine.FindFirst();
+        PurchaseEntry.SetCurrentKey("Item No.", "Entry Type");
+        PurchaseEntry.SetRange("Item No.", Item."No.");
+        PurchaseEntry.SetRange("Entry Type", PurchaseEntry."Entry Type"::Purchase);
+        Assert.RecordCount(PurchaseEntry, 1);
+        PurchaseEntry.FindFirst();
+        PurchaseEntry.TestField("Document Type", PurchaseEntry."Document Type"::"Purchase Receipt");
+        PurchRcptLine.Get(PurchaseEntry."Document No.", PurchaseEntry."Document Line No.");
+        PurchRcptLine.TestField(Type, PurchRcptLine.Type::Item);
+        PurchRcptLine.TestField("No.", Item."No.");
+        PurchRcptLine.TestField("Location Code", Source.Code);
+        PurchRcptLine.TestField("Item Rcpt. Entry No.", PurchaseEntry."Entry No.");
         LibraryPurchase.CreatePurchHeader(ChargeHeader, ChargeHeader."Document Type"::Invoice, PurchRcptLine."Buy-from Vendor No.");
         ChargeHeader.Validate("Posting Date", WorkDate());
         ChargeHeader.Modify(true);
@@ -94,6 +114,7 @@ codeunit 137918 "SCM Transfer Trace Tests"
         Assert.RecordCount(ValueEntry, 1);
         ValueEntry.FindFirst();
         ValueEntry.TestField("Item Ledger Entry Type", ValueEntry."Item Ledger Entry Type"::Purchase);
+        ValueEntry.TestField("Item Ledger Entry No.", PurchaseEntry."Entry No.");
         ValueEntry.TestField("Cost Amount (Actual)", 10);
         AdjustAndVerifyTraces(Item, false);
 

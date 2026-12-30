@@ -57,6 +57,8 @@ codeunit 5844 "Item Application Traversal"
                 IncludeOrderOutputs(Root);
         end;
 
+        InboundIndex := 0;
+        OutboundIndex := 0;
         while (InboundIndex < Inbounds.Count()) or (OutboundIndex < Outbounds.Count()) do begin
             while InboundIndex < Inbounds.Count() do begin
                 InboundIndex += 1;
