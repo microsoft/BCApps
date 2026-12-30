@@ -29,10 +29,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice] [Invoice Discount]
         // [SCENARIO 298793] Invoice Discount Amount of Sales Invoice exports to multiple nodes in FatturaPA file
@@ -72,10 +72,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo] [Invoice Discount]
         // [SCENARIO 298793] Invoice Discount Amount of Sales Credit Memo exports to multiple nodes in FatturaPA file
@@ -116,9 +116,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceInvoiceHeader: Record "Service Invoice Header";
         ServiceInvoiceLine: Record "Service Invoice Line";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Invoice] [Invoice Discount]
         // [SCENARIO 298066] Invoice Discount Amount of Service Invoice exports to multiple nodes in FatturaPA file
@@ -162,9 +162,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Credit Memo] [Invoice Discount]
         // [SCENARIO 298066] Invoice Discount Amount of Service Credit Memo exports to multiple nodes in FatturaPA file
@@ -207,10 +207,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice] [Line Discount]
         // [SCENARIO 298793] Line Discount Percent of Sales Invoice must be exported to Percentuale node
@@ -244,10 +244,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo] [Line Discount]
         // [SCENARIO 298793] Line Discount Percent of Sales Credit Memo must be exported to Percentuale node
@@ -281,9 +281,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceLine: Record "Service Line";
         ServiceInvoiceHeader: Record "Service Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Invoice] [Line Discount]
         // [SCENARIO 298066] Line Discount Percent of Service Invoice must be exported to Percentuale node
@@ -317,9 +317,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceLine: Record "Service Line";
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Credit Memo] [Line Discount]
         // [SCENARIO 298066] Line Discount Percent of Service Credit Memo must be exported to Percentuale node
@@ -353,10 +353,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Invoice] [Line Discount] [Invoice Discount]
         // [SCENARIO 298793] Line Discount Percent and Invoice Discount Amount of Sales Invoice must be exported to specific nodes of FatturaPA file
@@ -390,10 +390,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales] [Credit Memo] [Line Discount] [Invoice Discount]
         // [SCENARIO 298793] Line Discount Percent and Invoice Discount Amount of Sales Credit Memo must be exported to specific nodes of FatturaPA file
@@ -427,9 +427,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceLine: Record "Service Line";
         ServiceInvoiceHeader: Record "Service Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Invoice] [Line Discount] [Invoice Discount]
         // [SCENARIO 298066] Line Discount Percent and Invoice Discount Amount of Service Invoice must be exported to specific nodes of FatturaPA file
@@ -463,9 +463,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceLine: Record "Service Line";
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service] [Credit Memo] [Line Discount] [Invoice Discount]
         // [SCENARIO 298066] Line Discount Percent and Invoice Discount Amount of Service Credit Memo must be exported to specific nodes of FatturaPA file
@@ -499,8 +499,8 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        ClientFileName: Text[250];
         TempBlob: Codeunit "Temp Blob";
+        ClientFileName: Text[250];
     begin
         // [FEATURE] [Line Discount]
         // [SCENARIO 300725] FatturaPA file has line XML nodes if Line Amount is zero because of hundred percent line discount
@@ -532,8 +532,8 @@ codeunit 144204 "FatturaPA Discount"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
         Item: Record Item;
-        ClientFileName: Text[250];
         TempBlob: Codeunit "Temp Blob";
+        ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Invoice] [Prices Including VAT] [Line Discount]
         // [SCENARIO 323459] PrezzoUnitario and PrezzoTotale get exported correctly when Document uses "Prices Including VAT" and Line Discount
@@ -565,10 +565,10 @@ codeunit 144204 "FatturaPA Discount"
         SalesLine: Record "Sales Line";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         DocumentNo: Code[20];
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Sales]
         // [SCENARIO 422467] PrezzoTotale considers both line discount and invoice discount of sales invoice
@@ -604,9 +604,9 @@ codeunit 144204 "FatturaPA Discount"
         ServiceLine: Record "Service Line";
         ServiceInvoiceHeader: Record "Service Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
+        TempBlob: Codeunit "Temp Blob";
         CustomerNo: Code[20];
         ClientFileName: Text[250];
-        TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Service]
         // [SCENARIO 422467] PrezzoTotale considers both line discount and invoice discount of service invoice

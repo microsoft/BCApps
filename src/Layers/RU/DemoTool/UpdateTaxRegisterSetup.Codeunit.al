@@ -42,6 +42,7 @@ codeunit 163407 "Update Tax Register Setup"
 
     var
         TaxRegSetup: Record "Tax Register Setup";
+        TranslateAccounting: Codeunit "Translate Accounting";
         XTAXOBJ: Label 'TAXOBJ';
         XTAXKIND: Label 'TAXKIND';
         XTAXACC: Label 'TAXACC';
@@ -53,5 +54,4 @@ codeunit 163407 "Update Tax Register Setup"
         XVATSalesLedgerAddSheet: Label 'VAT Sales Ledger (Add Sheet)';
         XTaxRegister: Label 'Tax Register';
         XVATIssuedJnl: Label 'VAT Iss./Rcvd. Journal';
-        TranslateAccounting: Codeunit "Translate Accounting";
 }

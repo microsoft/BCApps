@@ -16,12 +16,12 @@ report 12455 "Create VAT Purchase Ledger"
 
                 trigger OnAfterGetRecord()
                 var
-                    VATEntryNo: Integer;
                     VATEntry1: Record "VAT Entry";
                     Vend: Record Vendor;
                     VendLedgEntry: Record "Vendor Ledger Entry";
                     DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
                     FA: Record "Fixed Asset";
+                    VATEntryNo: Integer;
                     TransactionNo: Integer;
                 begin
                     if VATLedgMgt.SkipVATEntry(
@@ -1095,8 +1095,8 @@ report 12455 "Create VAT Purchase Ledger"
     [Scope('OnPrem')]
     procedure SavePurchLedger()
     var
-        StartNo: Integer;
         VATLedgerLine: Record "VAT Ledger Line";
+        StartNo: Integer;
     begin
         VATLedgerLineBuffer.Reset();
         if VATLedgerLineBuffer.Find('-') then

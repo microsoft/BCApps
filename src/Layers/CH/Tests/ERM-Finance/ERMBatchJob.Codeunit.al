@@ -2457,9 +2457,9 @@ codeunit 134900 "ERM Batch Job"
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
-        ErrorMessagesPage: TestPage "Error Messages";
         Workflow: Record Workflow;
         WorkflowSetup: Codeunit "Workflow Setup";
+        ErrorMessagesPage: TestPage "Error Messages";
     begin
         // [FEATURE] [Batch Post] [Sales] [Approval] [Workflow]
         // [SCENARIO 372886] When batch posting order while approval workflow is enabled, error "Can not be posted because of approval workflow restrictions" is shown
@@ -2495,9 +2495,9 @@ codeunit 134900 "ERM Batch Job"
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        ErrorMessagesPage: TestPage "Error Messages";
         Workflow: Record Workflow;
         WorkflowSetup: Codeunit "Workflow Setup";
+        ErrorMessagesPage: TestPage "Error Messages";
     begin
         // [FEATURE] [Batch Post] [Purchase] [Approval] [Workflow]
         // [GIVEN 372886] When batch posting order while approval workflow is enabled, error "Can not be posted because of approval workflow restrictions" is shown

@@ -840,9 +840,9 @@ codeunit 134981 "ERM Fixed Assets Reports - II"
     [Scope('OnPrem')]
     procedure SetFAPostingGroupDoesNotClearFAPostingGroupWhenDepreciationBookPostingGroupIsBlank()
     var
-        FAGenReport: Codeunit "FA General Report";
         FixedAsset: Record "Fixed Asset";
         FADepreciationBook: Record "FA Depreciation Book";
+        FAGenReport: Codeunit "FA General Report";
         FAPostingGroupCode: Code[20];
     begin
         // [SCENARIO] SetFAPostingGroup does not clear FA Posting Group on Fixed Asset
@@ -869,10 +869,10 @@ codeunit 134981 "ERM Fixed Assets Reports - II"
     [Scope('OnPrem')]
     procedure SetFAPostingGroupUpdatesFAPostingGroupWhenDepreciationBookPostingGroupIsDifferentAndNotBlank()
     var
-        FAGenReport: Codeunit "FA General Report";
         FixedAsset: Record "Fixed Asset";
         FADepreciationBook: Record "FA Depreciation Book";
         FAPostingGroup: Record "FA Posting Group";
+        FAGenReport: Codeunit "FA General Report";
         NewFAPostingGroupCode: Code[20];
     begin
         // [SCENARIO] SetFAPostingGroup updates FA Posting Group on Fixed Asset

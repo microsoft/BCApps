@@ -290,12 +290,12 @@ report 10843 "Recapitulation Form"
     }
 
     var
-        Text001: Label 'The %1';
         CompanyInfo: Record "Company Information";
         GLSetup: Record "General Ledger Setup";
         CustBankAcc: Record "Customer Bank Account";
         GenJnlLine: Record "Gen. Journal Line";
         FormatAddr: Codeunit "Format Address";
+        Text001: Label 'The %1';
         CompanyAddr: array[8] of Text[100];
         BankAccAddr: array[8] of Text[100];
         CustBankAccNo: Text[250];

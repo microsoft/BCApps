@@ -320,6 +320,7 @@ report 10053 "Open Customer Entries"
         Currency: Record Currency;
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         FilterString2: Text;
         CustomerBlockedText: Text[80];
@@ -329,7 +330,6 @@ report 10053 "Open Customer Entries"
         ToDate: Date;
         OverDueDays: Integer;
         RemainAmountToPrint: Decimal;
-        CompanyInformation: Record "Company Information";
         Text000: Label '(Open Entries Due as of';
         Text1020000: Label ' *** Customer is Blocked for %1 processing ***';
         PrivacyBlockedTxt: Label ' *** Customer is Blocked for privacy***.';

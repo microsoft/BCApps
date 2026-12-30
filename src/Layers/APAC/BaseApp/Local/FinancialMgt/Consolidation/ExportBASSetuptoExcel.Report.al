@@ -104,8 +104,8 @@ report 11605 "Export BAS Setup to Excel"
 
     var
         ExcelBuf: Record "Excel Buffer" temporary;
-        BASUpdate: Report "BAS-Update";
         BASCalcSheet: Record "BAS Calculation Sheet";
+        BASUpdate: Report "BAS-Update";
         RowNo: Integer;
         HeaderRowNo: Integer;
         ExcludeClosingEntries: Boolean;

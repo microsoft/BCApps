@@ -763,9 +763,9 @@ report 17117 "Aged Acc. Pay. (BackDating)"
         CVLedgerEntryBuffer4: Record "CV Ledger Entry Buffer" temporary;
         CVLedgerEntryBuffer5: Record "CV Ledger Entry Buffer" temporary;
         CurrencyExchangeRate: Record "Currency Exchange Rate";
+        PeriodLength: DateFormula;
         PeriodStartDate: array[6] of Date;
         EntryDate: Date;
-        PeriodLength: DateFormula;
         AccountFilter: Text[250];
         ColumnHeader: array[5] of Text[30];
         ColumnHeaderHeader: Text[30];

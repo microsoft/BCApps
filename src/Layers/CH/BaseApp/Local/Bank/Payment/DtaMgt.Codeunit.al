@@ -21,6 +21,13 @@ codeunit 3010541 DtaMgt
     end;
 
     var
+        VendBank: Record "Vendor Bank Account";
+        VB2: Record "Vendor Bank Account";
+        DtaSetup: Record "DTA Setup";
+        GlLine: Record "Gen. Journal Line";
+        GlSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        BankMgt: Codeunit BankMgt;
         Text000Err: Label 'The length of the Coding Line is not correct. It has %1 digits instead:\\52 for ESR 9/27 \42 for ESR+ 9/27 \41 for ESR 9/16 \31 for ESR+ 9/16 \39 for ESR 5/15 \22 for ESR+ 5/15 \38 for Pmt. Bank \10 for Pmt. Post.';
         Text009Err: Label 'No vendor bank was found for payment type %1 and vendor %2. \Select the vendor no. on the general ledger line and read the document again. \%3 will try to find a bank based on the coding line.', Comment = '%3 - product name';
         Text012Qst: Label 'There is no vendor bank account with payment type %2 for vendor %1. Do you want to create it?';
@@ -57,13 +64,6 @@ codeunit 3010541 DtaMgt
         Text114Err: Label 'The ISO code %1 of currency %2 is invalid. It must have 3 characters.';
         Text115Err: Label 'Payment type %1 is only allowed in CHF/EUR. Vendor %2, Amount %3.';
         Text116Err: Label 'Payment type %1 is not allowed for DTA.\Vendor: %2, Bank Code: %3.';
-        VendBank: Record "Vendor Bank Account";
-        VB2: Record "Vendor Bank Account";
-        DtaSetup: Record "DTA Setup";
-        GlLine: Record "Gen. Journal Line";
-        GlSetup: Record "General Ledger Setup";
-        Currency: Record Currency;
-        BankMgt: Codeunit BankMgt;
         RefNo: Text[30];
         ChkDig: Text[10];
         EsrAmt: Decimal;

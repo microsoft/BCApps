@@ -178,10 +178,10 @@ report 28028 "VAT Report - Customer"
     end;
 
     var
+        Cust: Record Customer;
         LastFieldNo: Integer;
         Address: Text[100];
         TIN: Text[30];
-        Cust: Record Customer;
         BaseAmtgoods: Decimal;
         VATGoods: Decimal;
         BaseAmtServices: Decimal;

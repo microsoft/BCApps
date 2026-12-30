@@ -287,9 +287,9 @@ report 11006 "Vendor Detailed Aging"
     end;
 
     var
-        Text1140000: Label 'As of %1';
         CurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         CurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
+        Text1140000: Label 'As of %1';
         VendFilter: Text;
         OverDueMonths: Integer;
         OK: Boolean;

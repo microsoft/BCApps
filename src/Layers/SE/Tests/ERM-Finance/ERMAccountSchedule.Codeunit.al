@@ -5777,13 +5777,13 @@ codeunit 134902 "ERM Account Schedule"
     // Adapted ImportAccScheduleNameColumnLayoutConflict since Column Definition now exists on Financial Reports
     procedure ImportFinancialReportColumnDefinitionConflict()
     var
-        FinancialReportMgt: Codeunit "Financial Report Mgt.";
         FinancialReport: Record "Financial Report";
         ColumnLayout: Record "Column Layout";
         ColumnLayoutName: Record "Column Layout Name";
         ConfigPackage: Record "Config. Package";
         AccScheduleLine: Record "Acc. Schedule Line";
         AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReportMgt: Codeunit "Financial Report Mgt.";
         FinancialReports: TestPage "Financial Reports";
         PackageCode: Code[20];
         NewName: Code[10];

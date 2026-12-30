@@ -1249,8 +1249,8 @@ table 23 Vendor
 
             trigger OnValidate()
             var
-                AccountType: Option Customer,Vendor,Employee;
                 TransactionMode: Record "Transaction Mode";
+                AccountType: Option Customer,Vendor,Employee;
             begin
                 if not TransactionMode.CheckTransactionModePartnerType(AccountType::Vendor, "Transaction Mode Code", "Partner Type") then
                     if not Confirm(PartnerTypeMismatchMsg, false) then
@@ -1909,8 +1909,8 @@ table 23 Vendor
 
     trigger OnModify()
     var
-        AccountType: Option Customer,Vendor,Employee;
         TransactionMode: Record "Transaction Mode";
+        AccountType: Option Customer,Vendor,Employee;
     begin
         UpdateReferencedIds();
         SetLastModifiedDateTime();

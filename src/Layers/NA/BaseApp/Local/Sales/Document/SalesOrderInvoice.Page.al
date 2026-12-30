@@ -462,11 +462,11 @@ page 10028 "Sales Order Invoice"
     end;
 
     var
-        Text000: Label 'Unable to run this function while in View mode.';
-        ReportPrint: Codeunit "Test Report-Print";
         SalesSetup: Record "Sales & Receivables Setup";
-        ChangeExchangeRate: Page "Change Exchange Rate";
+        ReportPrint: Codeunit "Test Report-Print";
         UserMgt: Codeunit "User Setup Management";
+        ChangeExchangeRate: Page "Change Exchange Rate";
+        Text000: Label 'Unable to run this function while in View mode.';
         Text001: Label 'There are non posted Prepayment Amounts on %1 %2.';
         Text002: Label 'There are unpaid Prepayment Invoices related to %1 %2.';
 

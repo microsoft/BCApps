@@ -13,6 +13,7 @@ codeunit 118826 "Dist. Create Receipt Lines"
     var
         WhseReceiptHeader: Record "Warehouse Receipt Header";
         WhseRequest: Record "Warehouse Request";
+        GetSourceDocuments: Report "Get Source Documents";
         XRE000001: Label 'RE000001';
         XRE000002: Label 'RE000002';
         XRE000003: Label 'RE000003';
@@ -20,7 +21,6 @@ codeunit 118826 "Dist. Create Receipt Lines"
         XGREEN: Label 'GREEN';
         XYELLOW: Label 'YELLOW';
         XWHITE: Label 'WHITE';
-        GetSourceDocuments: Report "Get Source Documents";
 
     procedure InsertData(WhseReceiptNo: Code[20]; Type: Option; Location: Code[10]; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20])
     begin

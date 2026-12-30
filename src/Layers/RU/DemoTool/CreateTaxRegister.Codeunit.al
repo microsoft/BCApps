@@ -33,13 +33,13 @@ codeunit 163410 "Create Tax Register"
         NormTerm: Record "Tax Reg. Norm Term";
         TaxCalcLine: Record "Tax Calc. Line";
         TaxCalcTerm: Record "Tax Calc. Term";
+        MakeAdjustment: Codeunit "Make Adjustments";
+        TranslateAccounting: Codeunit "Translate Accounting";
         XTAXACC: Label 'TAXACC';
         XFETAX: Label 'FETAX';
-        MakeAdjustment: Codeunit "Make Adjustments";
         XTAXOBJ: Label 'TAXOBJ';
         XTAXKIND: Label 'TAXKIND';
         XEXFA: Label 'EX-FA';
-        TranslateAccounting: Codeunit "Translate Accounting";
 
     procedure InitTaxReg()
     begin

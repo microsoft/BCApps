@@ -230,8 +230,8 @@ codeunit 144706 "ERM Sales Shipment M-15"
 
     local procedure PrintM15SalesOrder(var SalesHeader: Record "Sales Header"; var LineQty: Integer; Preview: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesShipmentM15: Report "Sales Shipment M-15";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();
@@ -253,10 +253,10 @@ codeunit 144706 "ERM Sales Shipment M-15"
 
     local procedure PrintM15SalesShipment(var LineQty: Integer) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         PostedSalesShipmentM15: Report "Posted Sales Shipment M-15";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();

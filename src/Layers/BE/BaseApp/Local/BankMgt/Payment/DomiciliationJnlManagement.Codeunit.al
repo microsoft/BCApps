@@ -19,13 +19,13 @@ codeunit 2000020 DomiciliationJnlManagement
     end;
 
     var
-        Text000: Label 'DEFAULT', Comment = 'DEFAULT means default batch name.';
-        Text001: Label 'Default Domiciliation Journal';
-        Text002: Label 'Default Journal';
         LastDomJnlLine: Record "Domiciliation Journal Line";
         DomJnlTemplate: Record "Domiciliation Journal Template";
         DomJnlLine: Record "Domiciliation Journal Line";
         PaymJnlManagement: Codeunit PmtJrnlManagement;
+        Text000: Label 'DEFAULT', Comment = 'DEFAULT means default batch name.';
+        Text001: Label 'Default Domiciliation Journal';
+        Text002: Label 'Default Journal';
 
     [Scope('OnPrem')]
     procedure TemplateSelection(var DomJnlLine: Record "Domiciliation Journal Line"; var JnlSelected: Boolean)

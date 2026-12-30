@@ -176,10 +176,10 @@ page 475 "VAT Statement Preview Line"
     protected var
         GLEntry: Record "G/L Entry";
         VATEntry: Record "VAT Entry";
+        VATStatementGermany: Report "VAT Statement Germany";
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelection: Enum "VAT Statement Report Period Selection";
         UseAmtsInAddCurr: Boolean;
-        VATStatementGermany: Report "VAT Statement Germany";
         TotalAmount: Decimal;
         TotalEmpty: Decimal;
         TotalBase: Decimal;

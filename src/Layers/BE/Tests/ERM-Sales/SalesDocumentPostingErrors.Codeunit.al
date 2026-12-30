@@ -16,7 +16,6 @@ codeunit 132501 "Sales Document Posting Errors"
         LibraryMarketing: Codeunit "Library - Marketing";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
-        PostingDateNotAllowedErr: Label 'Posting Date is not within your range of allowed posting dates.';
         LibraryTimeSheet: Codeunit "Library - Time Sheet";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -24,6 +23,7 @@ codeunit 132501 "Sales Document Posting Errors"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryPlanning: Codeunit "Library - Planning";
+        PostingDateNotAllowedErr: Label 'Posting Date is not within your range of allowed posting dates.';
         IsInitialized: Boolean;
         CheckSalesLineMsg: Label 'Check sales document line.';
 
@@ -335,9 +335,9 @@ codeunit 132501 "Sales Document Posting Errors"
         GenJournalTemplate: Record "Gen. Journal Template";
         SalesHeader: Record "Sales Header";
         TempErrorMessage: Record "Error Message" temporary;
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         SalesInvoicePage: TestPage "Sales Invoice";
         GeneralJournalTemplates: TestPage "General Journal Templates";
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         OriginalAllowPostingTo: Date;
     begin
         // [FEATURE] [Country:BE]
@@ -585,8 +585,8 @@ codeunit 132501 "Sales Document Posting Errors"
         ReturnRcptHeader: Record "Return Receipt Header";
         SalesSetup: Record "Sales & Receivables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting sales credit memo when the reserved Return Receipt No. is already existing.
         // This can occur when a user manually changes the Last No. Used of the No Series Line such that the next number
@@ -646,8 +646,8 @@ codeunit 132501 "Sales Document Posting Errors"
         SalesShptHeader: Record "Sales Shipment Header";
         SalesSetup: Record "Sales & Receivables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting sales invoice when the reserved Shipping No. is already existing.
         // This can occur when a user manually changes the Last No. Used of the No Series Line such that the next number
@@ -707,8 +707,8 @@ codeunit 132501 "Sales Document Posting Errors"
         SalesInvHeader: Record "Sales Invoice Header";
         SalesSetup: Record "Sales & Receivables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting sales invoice when the reserved Posting No. is already existing.
         // This can occur when a user manually changes the Last No. Used of the No Series Line such that the next number

@@ -1339,13 +1339,13 @@ codeunit 5812 "Calculate Standard Cost"
     internal procedure CalcRtngLineCostSKU(RoutingLine: Record "Routing Line"; MainItem: Record Item; MfgItemQtyBase: Decimal; var SLCap: Decimal; var SLSub: Decimal; var SLCapOvhd: Decimal)
     var
         WorkCenter: Record "Work Center";
+        DummyParentItem: Record Item;
         UnitCost: Decimal;
         DirUnitCost: Decimal;
         IndirCostPct: Decimal;
         OvhdRate: Decimal;
         CostTime: Decimal;
         UnitCostCalculation: Enum "Unit Cost Calculation Type";
-        DummyParentItem: Record Item;
     begin
         OnBeforeCalcRtngLineCost(RoutingLine, MfgItemQtyBase, DummyParentItem);
         if (RoutingLine.Type = RoutingLine.Type::"Work Center") and (RoutingLine."No." <> '') then

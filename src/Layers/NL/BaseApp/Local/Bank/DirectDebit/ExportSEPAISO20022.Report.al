@@ -88,9 +88,9 @@ report 11000011 "Export SEPA ISO20022"
     var
         PaymentHistoryLine: Record "Payment History Line";
         CompanyInfo: Record "Company Information";
-        XMLDoc: DotNet XmlDocument;
         FileMgt: Codeunit "File Management";
         XMLDOMMgt: Codeunit "XML DOM Management";
+        XMLDoc: DotNet XmlDocument;
         ExportFileName: Text[250];
         AlwaysNewFileName: Boolean;
         ExportProtocolCode: Code[20];

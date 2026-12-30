@@ -5331,8 +5331,8 @@ codeunit 134387 "ERM Sales Documents III"
         Customer: Record Customer;
         ShippingAgent: Record "Shipping Agent";
         ShippingAgentServices: Record "Shipping Agent Services";
-        SalesOrder: TestPage "Sales Order";
         ShippingTime: DateFormula;
+        SalesOrder: TestPage "Sales Order";
     begin
         // [FEATURE] [UT]
         // [SCENARIO 372368] Shipping Time is populated with a value from Sipping Agent Service when Sell-to Customer No. is validated on Sales Order by LookUp.
@@ -5827,8 +5827,8 @@ codeunit 134387 "ERM Sales Documents III"
     procedure EditDescriptionCustLedgerEntryLoggedInChangeLog()
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        CustomerLedgerEntries: TestPage "Customer Ledger Entries";
         RecordRef: RecordRef;
+        CustomerLedgerEntries: TestPage "Customer Ledger Entries";
         NewDescription, OldDescription : Text;
     begin
         Initialize();

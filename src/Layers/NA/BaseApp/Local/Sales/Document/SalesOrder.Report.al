@@ -710,9 +710,6 @@ report 10075 "Sales Order"
     end;
 
     var
-        TaxLiable: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -733,6 +730,9 @@ report 10075 "Sales Order"
         SegManagement: Codeunit SegManagement;
         ArchiveManagement: Codeunit ArchiveManagement;
         SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        TaxLiable: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];

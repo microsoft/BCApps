@@ -26,9 +26,9 @@ codeunit 101700 "Create Unit of Measure Trans."
 
     var
         UnitOfMeasureTranslation: Record "Unit of Measure Translation";
+        DemoDataSetup: Record "Demo Data Setup";
         XPCS: Label 'PCS';
         XCAN: Label 'CAN';
-        DemoDataSetup: Record "Demo Data Setup";
         XHOUR: Label 'HOUR';
         XDAY: Label 'DAY';
         XBOX: Label 'BOX';

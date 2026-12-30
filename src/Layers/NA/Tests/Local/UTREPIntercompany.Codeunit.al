@@ -14,6 +14,9 @@ codeunit 141010 "UT REP Intercompany"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryWarehouse: Codeunit "Library - Warehouse";
+        LibraryInventory: Codeunit "Library - Inventory";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         ItemNoLbl: Label 'Item__No__';
         DialogErr: Label 'Dialog';
         PurchaseLbl: Label 'PurchasesText';
@@ -23,9 +26,6 @@ codeunit 141010 "UT REP Intercompany"
         QuantitiesAndValuesLbl: Label 'Quantities and Values As Of %1';
         SubTitleLbl: Label 'SubTitle';
         ItemFilterTxt: Label '%1|%2', Comment = '%1=Field value,%2=Field value';
-        LibraryWarehouse: Codeunit "Library - Warehouse";
-        LibraryInventory: Codeunit "Library - Inventory";
-        LibraryApplicationArea: Codeunit "Library - Application Area";
 
     [Test]
     [HandlerFunctions('InventoryLabelsRequestPageHandler')]

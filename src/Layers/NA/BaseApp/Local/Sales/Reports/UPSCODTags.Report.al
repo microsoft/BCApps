@@ -151,13 +151,13 @@ report 10079 "UPS COD Tags"
 
     var
         CompanyInformation: Record "Company Information";
+        FormatAddress: Codeunit "Format Address";
         ShipToAddress: array[8] of Text[30];
         CompanyAddress: array[6] of Text[100];
         Instructions: Text[30];
         UPSshipperNumber: Code[20];
         AlternateControlNum: Code[10];
         UseAlternateCtrlNum: Boolean;
-        FormatAddress: Codeunit "Format Address";
 
     procedure FormatCompanyAddress()
     begin

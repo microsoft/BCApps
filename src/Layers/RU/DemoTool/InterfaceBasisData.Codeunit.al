@@ -17,10 +17,11 @@
         CalcQty: Codeunit "Create Item Ledger,Phys. Invt.";
         "Adjust Inventory Value": Codeunit "Adjust Inventory Value";
         CreateTaxDiffSetup: Codeunit "Create Tax Diff. Setup";
+        JobTaskIndent: Codeunit "Job Task-Indent";
+        "0DF": DateFormula;
         Window: Dialog;
         Steps: Integer;
         MaxSteps: Integer;
-        "0DF": DateFormula;
         XBasisData: Label 'Basis Data';
         XCurrency: Label 'Currency';
         XSTART: Label 'START';
@@ -31,7 +32,6 @@
         XTEN: Label 'TEN';
         XDEERFIELD8WP: Label 'DEERFIELD, 8 WP';
         XGUILDFORD10CR: Label 'GUILDFORD, 10 CR';
-        JobTaskIndent: Codeunit "Job Task-Indent";
         JobNo: Code[20];
         XVATSET: Label 'VATSET';
         XExchRateAdjustment: Label 'Exch. Rate Adj. as of %1';
@@ -826,8 +826,8 @@
     var
         Dim: Record Dimension;
         SelectedDim: Record "Selected Dimension";
-        UpdateAnalysisView: Codeunit "Update Analysis View";
         CopyGLBudget: Report "Copy G/L Budget";
+        UpdateAnalysisView: Codeunit "Update Analysis View";
         DateFilter: Text[30];
     begin
         if Dim.Find('-') then
@@ -856,8 +856,8 @@
 
     procedure CopyYearBudget(MonthAdjustmentFactor: Decimal; BudgetYear: Integer)
     var
-        BudgetDateFilter: Text[30];
         CopyGLBudget: Report "Copy G/L Budget";
+        BudgetDateFilter: Text[30];
         AccountGroup: Integer;
     begin
         AccountGroup := 0;

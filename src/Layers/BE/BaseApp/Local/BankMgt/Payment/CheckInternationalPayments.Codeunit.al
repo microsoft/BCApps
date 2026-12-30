@@ -48,11 +48,11 @@ codeunit 2000003 "Check International Payments"
         TempBankAcc: Record "Bank Account" temporary;
         BankAcc: Record "Bank Account";
         CheckPaymJnlLine: Codeunit CheckPaymJnlLine;
+        PmtJnlManagement: Codeunit PmtJrnlManagement;
         Text000: Label 'Beneficiary bank account number %1 did not pass the MOD97 test in payment journal line number %2.';
         Text001: Label 'The beneficiary bank account number cannot be blank in payment journal line number %1.';
         Text002: Label 'Only one valid bank account should appear within the filter for this export protocol. ';
         Text003: Label 'There are no payment records to be processed.';
-        PmtJnlManagement: Codeunit PmtJrnlManagement;
 
     [Scope('OnPrem')]
     procedure CheckBenBankAccountNumber(var PmtJnlLine: Record "Payment Journal Line")

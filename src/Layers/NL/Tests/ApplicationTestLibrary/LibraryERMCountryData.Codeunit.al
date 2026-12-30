@@ -9,9 +9,9 @@ codeunit 131305 "Library - ERM Country Data"
     end;
 
     var
+        LibraryERM: Codeunit "Library - ERM";
         PCS: Label 'PCS';
         BOX: Label 'BOX';
-        LibraryERM: Codeunit "Library - ERM";
 
     procedure InitializeCountry()
     begin

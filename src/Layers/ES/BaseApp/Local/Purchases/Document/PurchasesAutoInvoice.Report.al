@@ -679,12 +679,6 @@ report 10712 "Purchases - AutoInvoice"
     end;
 
     var
-        Text1100000: Label 'Please, specify the VAT Registration Nº of your Company in the Company information Window';
-        Text1100001: Label 'Purchaser';
-        Text1100002: Label 'Total %1';
-        Text1100003: Label 'Total %1 Incl. VAT+EC';
-        Text1100004: Label 'COPY';
-        Text1100005: Label 'AutoInvoice %1';
         GLSetup: Record "General Ledger Setup";
         CompanyInfo: Record "Company Information";
         ShipmentMethod: Record "Shipment Method";
@@ -693,6 +687,12 @@ report 10712 "Purchases - AutoInvoice"
         VATAmountLine: Record "VAT Amount Line" temporary;
         VATPostingSetup: Record "VAT Posting Setup";
         FormatAddr: Codeunit "Format Address";
+        Text1100000: Label 'Please, specify the VAT Registration Nº of your Company in the Company information Window';
+        Text1100001: Label 'Purchaser';
+        Text1100002: Label 'Total %1';
+        Text1100003: Label 'Total %1 Incl. VAT+EC';
+        Text1100004: Label 'COPY';
+        Text1100005: Label 'AutoInvoice %1';
         VendAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];

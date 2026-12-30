@@ -1146,12 +1146,12 @@ table 110 "Sales Shipment Header"
         SalesShptHeader: Record "Sales Shipment Header";
         SalesCommentLine: Record "Sales Comment Line";
         ShippingAgent: Record "Shipping Agent";
+        ShipmentMethod: Record "Shipment Method";
         PostSalesLinesDelete: Codeunit "PostSales-Delete";
         DimMgt: Codeunit DimensionManagement;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         UserSetupMgt: Codeunit "User Setup Management";
         Text12100: Label ' %1 %2 must be Vendor/Contact for %3 %4 3rd-Party Loader.';
-        ShipmentMethod: Record "Shipment Method";
 
     /// <summary>
     /// Sends the shipment document using the specified document sending profile.

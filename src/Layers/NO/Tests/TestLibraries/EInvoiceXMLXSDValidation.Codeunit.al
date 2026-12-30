@@ -6,16 +6,16 @@ codeunit 143002 "E-Invoice XML XSD Validation"
     end;
 
     var
-        FileDoesNotExistMsg: Label 'File does not exist.';
         Assert: Codeunit Assert;
-        NodeDoesNotExistErr: Label 'Node does not exist.';
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
+        NOXMLReadHelper: Codeunit "NO XML Read Helper";
+        FileDoesNotExistMsg: Label 'File does not exist.';
+        NodeDoesNotExistErr: Label 'Node does not exist.';
         UnsupportedVATRateErr: Label 'Unsupported VAT rate %1.';
         WrongVATCategoryTxt: Label 'VAT Category is wrong.';
         WrongVATExemptionReasonTxt: Label 'Tax Exemption reason is wrong.';
         WrongTransactionAmountTxt: Label 'The transaction amounts does not match.';
-        NOXMLReadHelper: Codeunit "NO XML Read Helper";
 
     [Scope('OnPrem')]
     procedure CheckIfFileExists(FileName: Text[1024])

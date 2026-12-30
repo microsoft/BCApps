@@ -572,6 +572,14 @@ report 7000009 "Payment Order - Test"
     end;
 
     var
+        BankAcc2: Record "Bank Account";
+        Vend: Record Vendor;
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        VendPostingGr: Record "Vendor Posting Group";
+        DocPostBuffer: Record "Doc. Post. Buffer" temporary;
+        BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
+        FeeRange: Record "Fee Range";
+        FormatAddress: Codeunit "Format Address";
         Text1100000: Label '%1 must be %2 in %3 %4.';
         Text1100001: Label '%1 must be specified in %2 %3.';
         Text1100002: Label '%1 must be specified.';
@@ -584,14 +592,6 @@ report 7000009 "Payment Order - Test"
         Text1100009: Label '%1 must not be zero.';
         Text1100010: Label '%1 cannot be %2.';
         Text1100011: Label 'Specify %1 in %2 %3.';
-        BankAcc2: Record "Bank Account";
-        Vend: Record Vendor;
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        VendPostingGr: Record "Vendor Posting Group";
-        DocPostBuffer: Record "Doc. Post. Buffer" temporary;
-        BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
-        FeeRange: Record "Fee Range";
-        FormatAddress: Codeunit "Format Address";
         PmtOrdFilter: Text[250];
         BankAccAddr: array[8] of Text[100];
         ErrorText: array[99] of Text[250];

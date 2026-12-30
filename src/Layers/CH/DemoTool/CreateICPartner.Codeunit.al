@@ -53,8 +53,8 @@ codeunit 101413 "Create IC Partner"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
-        CreateCHGenPostingSetup: Codeunit "Create CH Gen. Posting Setup";
         ICPartner: Record "IC Partner";
+        CreateCHGenPostingSetup: Codeunit "Create CH Gen. Posting Setup";
         XINTERCOMP: Label 'INTERCOMP';
         XICGJNL: Label 'IC_GJNL';
         XInterCompanyGenJnl: Label 'InterCompany Gen. Jnl';

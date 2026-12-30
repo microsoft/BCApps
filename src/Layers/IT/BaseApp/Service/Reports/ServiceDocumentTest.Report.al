@@ -1006,9 +1006,9 @@ report 5915 "Service Document - Test"
             trigger OnAfterGetRecord()
             var
                 ServiceFormatAddress: Codeunit "Service Format Address";
+                ServVATReportValidation: Codeunit "Serv. VAT Report Validation";
                 TableID: array[10] of Integer;
                 No: array[10] of Code[20];
-                ServVATReportValidation: Codeunit "Serv. VAT Report Validation";
             begin
                 ServiceFormatAddress.ServiceHeaderSellTo(SellToAddr, "Service Header");
                 ServiceFormatAddress.ServiceHeaderBillTo(BillToAddr, "Service Header");

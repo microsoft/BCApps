@@ -366,12 +366,12 @@ report 7000011 "Posted Payment Order Listing"
     }
 
     var
-        Text1100000: Label 'COPY';
-        Text1100001: Label 'Payment Order %1';
         CompanyInfo: Record "Company Information";
         BankAcc: Record "Bank Account";
         Vendor: Record Vendor;
         FormatAddress: Codeunit "Format Address";
+        Text1100000: Label 'COPY';
+        Text1100001: Label 'Payment Order %1';
         BankAccAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         NoOfLoops: Integer;

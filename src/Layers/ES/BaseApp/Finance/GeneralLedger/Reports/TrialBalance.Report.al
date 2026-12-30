@@ -472,6 +472,9 @@ report 6 "Trial Balance"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        GLAcc: Record "G/L Account";
+        GLAcc2: Record "G/L Account";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1100002: Label 'The date %1 is not a Closing Date';
@@ -483,9 +486,6 @@ report 6 "Trial Balance"
         Text1100008: Label 'The fiscal year does not exist';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GLSetup: Record "General Ledger Setup";
-        GLAcc: Record "G/L Account";
-        GLAcc2: Record "G/L Account";
         AccumulateAccountsFilter: TextBuilder;
         HeaderText: Text[30];
         PeriodText: Text[30];

@@ -211,8 +211,8 @@ page 10007 "Customer Credit Information"
 
     var
         LatestCustLedgerEntry: Record "Cust. Ledger Entry";
-        AgingTitle: array[4] of Text[30];
         AgingPeriod: DateFormula;
+        AgingTitle: array[4] of Text[30];
         I: Integer;
         PeriodStart: Date;
         PeriodEnd: Date;

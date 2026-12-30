@@ -29,11 +29,11 @@ codeunit 144072 "UT REP Fiscal Year"
         Assert: Codeunit Assert;
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryRandom: Codeunit "Library - Random";
         DialogTxt: Label 'Dialog';
         PeriodStartFilterTxt: Label '%1..%2';
         TestValidationTxt: Label 'TestValidation';
-        LibraryERM: Codeunit "Library - ERM";
-        LibraryRandom: Codeunit "Library - Random";
 
     [Test]
     [HandlerFunctions('GLJournalRequestPageHandler')]

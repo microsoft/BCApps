@@ -15,6 +15,9 @@ codeunit 144093 "UT REP Withhold"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryITLocalization: Codeunit "Library - IT Localization";
         DialogErr: Label 'Dialog';
         INPSVendorNoCap: Label 'INPS_INPS__Vendor_No__';
         INPSGrossAmountCap: Label 'INPS__Gross_Amount_';
@@ -26,7 +29,6 @@ codeunit 144093 "UT REP Withhold"
         TotalAmountCap: Label 'TotalAmount';
         VendNoCap: Label 'VendNo';
         VendorNumberCap: Label 'Vendor__No__';
-        LibraryRandom: Codeunit "Library - Random";
         WithholdingTaxDocumentNumberCap: Label 'Withholding_Tax__Document_No__';
         WithholdingTaxPercentageCap: Label 'Withholding_Tax__Withholding_Tax___';
         WithholdingTaxTotalAmountCap: Label 'Withholding_Tax__Total_Amount_';
@@ -42,8 +44,6 @@ codeunit 144093 "UT REP Withhold"
         VendorBirthDateCap: Label 'Vendor__Birth_Date_';
         VendoFiscalCodeCap: Label 'Vendor__Fiscal_Code_';
         IncorrectValueErr: Label '%1 value is incorrect.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
 
     [Test]

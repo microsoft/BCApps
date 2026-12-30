@@ -17,13 +17,13 @@ codeunit 141012 "ERM WHT"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryUtility: Codeunit "Library - Utility";
         AmountErr: Label '%1 must be %2.';
         GreaterThan: Label '>%1';
         LesserThan: Label '<%1';
         WithoutAppliedIdErr: Label 'Cannot post the payment journal because one or more journal lines must be applied to an invoice line when the WHT Realized Type Payment';
         IncorrectFieldValueErr: Label 'Incorrect value of %1 in WHT Entry.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
 
     [Test]

@@ -45,10 +45,10 @@ codeunit 11501 GeneralMgt
     [Scope('OnPrem')]
     procedure RemoveCrLf(FileName: Text[1024]; TempFileName: Text[1024]; A2A: Boolean): Text[1024]
     var
+        FileMgt: Codeunit "File Management";
         SourceFile: File;
         TargetFile: File;
         Z: Char;
-        FileMgt: Codeunit "File Management";
     begin
         // Removes CR/LF in File. Rename Original file and write again w/o CR/LF.
         SourceFile.TextMode := false;

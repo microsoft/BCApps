@@ -1704,13 +1704,13 @@ page 52 "Purchase Credit Memo"
         MoveNegPurchLines: Report "Move Negative Purchase Lines";
         ReportPrint: Codeunit "Test Report-Print";
         UserMgt: Codeunit "User Setup Management";
-        VendorExchangeRateACYEditable: Boolean;
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         LinesInstructionMgt: Codeunit "Lines Instruction Mgt.";
         FormatAddress: Codeunit "Format Address";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
         ChangeExchangeRate: Page "Change Exchange Rate";
+        VendorExchangeRateACYEditable: Boolean;
         JobQueueVisible: Boolean;
         JobQueueUsed: Boolean;
         StatusStyleTxt: Text;

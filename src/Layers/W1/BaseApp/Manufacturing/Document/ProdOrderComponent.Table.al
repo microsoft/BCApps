@@ -1089,18 +1089,6 @@ table 5407 "Prod. Order Component"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'A finished production order component cannot be inserted, modified, or deleted.';
-#pragma warning disable AA0470
-        Text001: Label 'The changed %1 now points to bin %2. Do you want to update the bin on this line?';
-        Text99000000: Label 'You cannot delete item %1 in line %2 because at least one item ledger entry is associated with it.';
-        Text99000001: Label 'You cannot rename a %1.';
-        Text99000002: Label 'You cannot change flushing method to %1 when there is at least one record in table %2 associated with it.';
-        Text99000003: Label 'You cannot change %1 when %2 is %3.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
-        WrongPrecisionItemAndUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page, and %3 field on the %4 page, are causing the rounding precision for the %5 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption, %4 = table caption, %5 = field caption';
-        WrongPrecOnUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page is causing the rounding precision for the %3 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption';
         Item: Record Item;
         ReservEntry: Record "Reservation Entry";
         GLSetup: Record "General Ledger Setup";
@@ -1113,6 +1101,18 @@ table 5407 "Prod. Order Component"
         DimMgt: Codeunit DimensionManagement;
         WhseProdRelease: Codeunit "Whse.-Production Release";
         Reservation: Page Reservation;
+#pragma warning disable AA0074
+        Text000: Label 'A finished production order component cannot be inserted, modified, or deleted.';
+#pragma warning disable AA0470
+        Text001: Label 'The changed %1 now points to bin %2. Do you want to update the bin on this line?';
+        Text99000000: Label 'You cannot delete item %1 in line %2 because at least one item ledger entry is associated with it.';
+        Text99000001: Label 'You cannot rename a %1.';
+        Text99000002: Label 'You cannot change flushing method to %1 when there is at least one record in table %2 associated with it.';
+        Text99000003: Label 'You cannot change %1 when %2 is %3.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
+        WrongPrecisionItemAndUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page, and %3 field on the %4 page, are causing the rounding precision for the %5 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption, %4 = table caption, %5 = field caption';
+        WrongPrecOnUOMExpectedQtyErr: Label 'The value in the %1 field on the %2 page is causing the rounding precision for the %3 field to be incorrect.', Comment = '%1 = field caption, %2 = table caption, %3 field caption';
         Blocked: Boolean;
         GLSetupRead: Boolean;
 #pragma warning disable AA0074

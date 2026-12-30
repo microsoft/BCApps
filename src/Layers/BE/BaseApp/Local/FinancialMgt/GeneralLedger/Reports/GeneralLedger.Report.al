@@ -738,6 +738,18 @@ report 11302 "General Ledger"
     end;
 
     var
+        GLAccount: Record "G/L Account";
+        Customer: Record Customer;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        GLSetup: Record "General Ledger Setup";
+        VATStatName: Record "VAT Statement Name";
+        VATSumBuffer: Record "VAT Summary Buffer" temporary;
+        VATDetail: Record "VAT Entry";
+        VATStmt: Report "VAT Statement";
+        VATStmtAddCurr: Report "VAT Statement";
+        PeriodLength: DateFormula;
         Text11300: Label 'Date Filter : ';
         Text11301: Label 'Journal Template Name: ';
         Text11302: Label 'Add.-Curr. VAT Amount';
@@ -746,15 +758,6 @@ report 11302 "General Ledger"
         OldDocno: Code[20];
         PrnDate: Date;
         PrnDocno: Code[20];
-        GLAccount: Record "G/L Account";
-        Customer: Record Customer;
-        CustLedgerEntry: Record "Cust. Ledger Entry";
-        Vendor: Record Vendor;
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        GLSetup: Record "General Ledger Setup";
-        VATStmt: Report "VAT Statement";
-        VATStmtAddCurr: Report "VAT Statement";
-        VATStatName: Record "VAT Statement Name";
         CurrencyCode: Code[10];
         CurrencyAmount: Decimal;
         TotalAmount: Decimal;
@@ -765,16 +768,13 @@ report 11302 "General Ledger"
         NetAmountLCY: Decimal;
         UseAmtsInAddCurr: Boolean;
         VatAddCurrText: Text[30];
-        VATSumBuffer: Record "VAT Summary Buffer" temporary;
         VATPostingDescription: Text[250];
         StartDate: Date;
         PeriodStartDate: Date;
         PeriodEndDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         Startpage: Integer;
         MultipleVATEntries: Integer;
-        VATDetail: Record "VAT Entry";
         OldTransactionNo: Integer;
         GLPostingDescription: Text;
         PageCaptionLbl: Label 'Page';

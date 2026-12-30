@@ -31,6 +31,11 @@ codeunit 11000000 "Process Proposal Lines"
     end;
 
     var
+        ProposalLine: Record "Proposal Line";
+        PaymentHistory: Record "Payment History";
+        GenJnlLine: Record "Gen. Journal Line" temporary;
+        FinancialInterfaceTelebank: Codeunit "Financial Interface Telebank";
+        LocalFuncMgt: Codeunit "Local Functionality Mgt.";
         Text1000000: Label 'There is nothing to check.';
         Text1000001: Label '%1 %4 have been checked\';
         Text1000002: Label 'This contains:\\';
@@ -61,11 +66,6 @@ codeunit 11000000 "Process Proposal Lines"
         Text1000028: Label '%1 is filled in, but %2 is 0.';
         Text1000029: Label '%1 must not be zero in detail line for %2 %3.';
         Text1000030: Label 'No Check ID entered in %1 %2.';
-        ProposalLine: Record "Proposal Line";
-        PaymentHistory: Record "Payment History";
-        GenJnlLine: Record "Gen. Journal Line" temporary;
-        FinancialInterfaceTelebank: Codeunit "Financial Interface Telebank";
-        LocalFuncMgt: Codeunit "Local Functionality Mgt.";
         NumberPosted: Integer;
         ErrorNumber: Integer;
         ErrorText: Text[125];

@@ -76,8 +76,8 @@ codeunit 147150 "ERM Statistic Form FNS-1"
 
     local procedure RunStatisticReport()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ResponsibleEmployee: Record Employee;
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         StatisticFormFNS1.UseRequestPage(true);

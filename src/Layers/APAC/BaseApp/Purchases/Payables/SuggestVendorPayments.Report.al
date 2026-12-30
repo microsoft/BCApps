@@ -513,8 +513,9 @@ report 393 "Suggest Vendor Payments"
     end;
 
     protected var
-        EFTPayment: Boolean;
         GenJnlLine2: Record "Gen. Journal Line";
+        DueDateOffset: DateFormula;
+        EFTPayment: Boolean;
         LastDueDateToPayReq: Date;
         UsePaymentDisc: Boolean;
         UsePriority: Boolean;
@@ -525,7 +526,6 @@ report 393 "Suggest Vendor Payments"
         SummarizePerDimText: Text[250];
         PostingDate: Date;
         UseDueDateAsPostingDate: Boolean;
-        DueDateOffset: DateFormula;
         NextDocNo: Code[20];
         DocNoPerLine: Boolean;
 

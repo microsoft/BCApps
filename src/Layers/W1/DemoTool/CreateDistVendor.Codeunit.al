@@ -18,6 +18,7 @@ codeunit 118843 "Create Dist. Vendor"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XGrassblueLtd: Label 'Grassblue Ltd.';
         X8OneWay: Label '8 One Way';
         XLondon: Label 'London';
@@ -31,7 +32,6 @@ codeunit 118843 "Create Dist. Vendor"
         X354OxfordStreet: Label '354 Oxford Street';
         XWalkerHolland: Label 'WalkerHolland';
         X116KensingtonRoad: Label '116 Kensington Road';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(No: Code[20]; Name: Text[30]; Address: Text[30]; "Post Code": Text[30]; CountryCode: Code[10]; SearchName: Code[30]; PurchaserCode: Code[10]; RespCenterCode: Code[10]; GenBusPostGrCode: Code[10]; VATBusPostGrCode: Code[10]; CustPostingGroupCode: Code[10]; ApplMethod: Option; PaymentTermCode: Code[10]; Priority: Decimal; LocationCode: Code[10]; ShipMethodCode: Code[10]; CurrencyCode: Code[10])
     var

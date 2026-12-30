@@ -21,6 +21,8 @@ codeunit 12104 LocalApplicationManagement
     end;
 
     var
+        CheckFiscalCodeSetup: Record "Check Fiscal Code Setup";
+        Date: Record Date;
         Text1033: Label 'AA';
         Text1034: Label 'ZZ';
         Text1035: Label 'aa';
@@ -34,8 +36,6 @@ codeunit 12104 LocalApplicationManagement
         Text1043: Label 'Dates must have the same Month/Year.';
         Text1044: Label 'This month does not exist.';
         Text1045: Label '<Month Text>', Locked = true;
-        CheckFiscalCodeSetup: Record "Check Fiscal Code Setup";
-        Date: Record Date;
         StrLengthOfVar: Integer;
         i: Integer;
         Pos: Integer;

@@ -24,6 +24,11 @@ codeunit 160000 "Create Local Funct. Demo Data"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
+        CreateNoSeries: Codeunit "Create No. Series";
+        CreateGLAccount: Codeunit "Create G/L Account";
+        CreateBankAcct: Codeunit "Create Bank Account";
+        CreateBankAcctPostGrp: Codeunit "Create Bank Acc. Posting Group";
         XRABOBBV: Label 'RABO-BBV';
         XPaymentVendor: Label 'Payment Vendor';
         XABNUSD: Label 'ABN-USD';
@@ -43,9 +48,6 @@ codeunit 160000 "Create Local Funct. Demo Data"
         XReceiptsInProcess: Label 'Receipts in Process';
         XRABOMUTASC: Label 'RABO MUT.ASC';
         XRABOLEEN: Label 'RABO-LEEN';
-        DemoDataSetup: Record "Demo Data Setup";
-        CreateNoSeries: Codeunit "Create No. Series";
-        CreateGLAccount: Codeunit "Create G/L Account";
         XCollectionInProcess: Label 'Collection in Process';
         XABNAMROForeignPaymts: Label 'ABN-AMRO Foreign Payments';
         XRABOForeignPaymts: Label 'RABO Foreign Payments';
@@ -67,8 +69,6 @@ codeunit 160000 "Create Local Funct. Demo Data"
         XGiroJournal: Label 'Giro Journal';
         XGIROJNL: Label 'GIROJNL';
         XGIRO0001: Label 'GIRO0001';
-        CreateBankAcct: Codeunit "Create Bank Account";
-        CreateBankAcctPostGrp: Codeunit "Create Bank Acc. Posting Group";
         LastNoSeries: Code[20];
         XDamrak1: Label 'Damrak 1';
         X1012LX: Label '1012 LX';

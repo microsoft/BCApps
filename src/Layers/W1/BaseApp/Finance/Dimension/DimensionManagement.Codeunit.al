@@ -62,6 +62,11 @@ codeunit 408 DimensionManagement
     end;
 
     var
+        LastErrorMessage: Record "Error Message";
+        TempJobTaskDimBuffer: Record "Job Task Dimension" temporary;
+        TempDimSetEntryBuffer: Record "Dimension Set Entry" temporary;
+        ErrorMessageMgt: Codeunit "Error Message Management";
+        InstructionMgt: Codeunit "Instruction Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Dimensions %1 and %2 can''t be used concurrently.';
@@ -105,11 +110,6 @@ codeunit 408 DimensionManagement
         AllowedDimensionValueConfirmTxt: Label 'Do you want dimension value %1 to be included in %2 in %3 default dimensions? Updating default dimensions may take some time.', Comment = '%1 = Dimension Value, %2 = Allowed Values Filter, %3 = No. of Default Dimension records that will be updated.';
         HideNotificationTxt: Label 'Don''t show again';
         OpenDefaultDimPrioritiesLbl: Label 'Do you want to initialize Dimension Priorities?';
-        LastErrorMessage: Record "Error Message";
-        TempJobTaskDimBuffer: Record "Job Task Dimension" temporary;
-        TempDimSetEntryBuffer: Record "Dimension Set Entry" temporary;
-        ErrorMessageMgt: Codeunit "Error Message Management";
-        InstructionMgt: Codeunit "Instruction Mgt.";
         TempDimCombInitialized: Boolean;
         TempDimCombEmpty: Boolean;
         HasGotGLSetup: Boolean;
@@ -1627,9 +1627,9 @@ codeunit 408 DimensionManagement
 
     local procedure KeyContainsOneCodeField(TableID: Integer) Result: Boolean
     var
+        RecRef: RecordRef;
         FieldRef: FieldRef;
         KeyRef: KeyRef;
-        RecRef: RecordRef;
     begin
         RecRef.Open(TableID);
         KeyRef := RecRef.KeyIndex(1);

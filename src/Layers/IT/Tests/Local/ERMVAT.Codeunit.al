@@ -54,13 +54,13 @@ codeunit 144139 "ERM VAT"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibraryUTUtility: Codeunit "Library UT Utility";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         AmountIncludingVATCap: Label 'Amount Including VAT';
         CannotUnapplyErr: Label 'You cannot unapply %1 No. %2 because the VAT settlement has been calculated and posted.';
         CaptionMsg: Label 'Caption must be same.';
         EntryDoesNotExistErr: Label '%1 with filters %2 does not exist.';
         WrongValueErr: Label 'Wrong value of field %2 in table %1.';
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         VATCalculationType: Enum "Tax Calculation Type";
         GenPostingType: Enum "General Posting Type";
         isInitialized: Boolean;

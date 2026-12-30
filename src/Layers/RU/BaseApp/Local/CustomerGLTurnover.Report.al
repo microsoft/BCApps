@@ -387,11 +387,11 @@ report 12450 "Customer G/L Turnover"
     end;
 
     var
+        CustPostingGr: Record "Customer Posting Group";
+        LocMgt: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text003: Label 'Zero values are replaced by spacebar';
 #pragma warning restore AA0074
-        CustPostingGr: Record "Customer Posting Group";
-        LocMgt: Codeunit "Localisation Management";
         GLAccFilter: Text;
         StartDate: Date;
         EndDate: Date;

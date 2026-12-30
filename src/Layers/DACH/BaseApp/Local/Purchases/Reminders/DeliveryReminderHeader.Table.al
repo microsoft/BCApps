@@ -290,10 +290,6 @@ table 5005270 "Delivery Reminder Header"
     end;
 
     var
-        Text1140000: Label 'Reminder %1';
-        Text1140001: Label 'All entered Lines will be deleted?';
-        Text1140002: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
-        Text1140003: Label 'Do you want to continue?';
         PurchSetup: Record "Purchases & Payables Setup";
         DeliveryReminderHeader: Record "Delivery Reminder Header";
         DeliveryReminderLine: Record "Delivery Reminder Line";
@@ -301,6 +297,10 @@ table 5005270 "Delivery Reminder Header"
         DeliveryReminderLevel: Record "Delivery Reminder Level";
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
         Vend: Record Vendor;
+        Text1140000: Label 'Reminder %1';
+        Text1140001: Label 'All entered Lines will be deleted?';
+        Text1140002: Label 'This change will cause the existing lines to be deleted for this reminder.\\';
+        Text1140003: Label 'Do you want to continue?';
 
     [Scope('OnPrem')]
     procedure AssistEdit(OldReminderHeader: Record "Delivery Reminder Header"): Boolean

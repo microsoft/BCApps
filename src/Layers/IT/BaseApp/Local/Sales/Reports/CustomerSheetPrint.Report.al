@@ -411,12 +411,12 @@ report 12104 "Customer Sheet - Print"
     end;
 
     var
-        Text001: Label 'ALL';
-        Text002: Label 'Amounts are in ';
-        Text003: Label 'Customer';
         GLSetup: Record "General Ledger Setup";
         CompanyInfo: Record "Company Information";
         DetCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        Text001: Label 'ALL';
+        Text002: Label 'Amounts are in ';
+        Text003: Label 'Customer';
         CompAddr: array[5] of Text[100];
         CustFilterNo: Text[30];
         CustDateFilter: Text;

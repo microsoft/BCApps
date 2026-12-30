@@ -421,6 +421,9 @@ report 10124 "Purchase Receipt NA"
         OrderLine: Record "Purchase Line";
         RespCenter: Record "Responsibility Center";
         LanguageMgt: Codeunit Language;
+        PurchaseRcptPrinted: Codeunit "Purch.Rcpt.-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SegManagement: Codeunit SegManagement;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -433,11 +436,8 @@ report 10124 "Purchase Receipt NA"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchaseRcptPrinted: Codeunit "Purch.Rcpt.-Printed";
-        FormatAddress: Codeunit "Format Address";
         OrderedQuantity: Decimal;
         BackOrderedQuantity: Decimal;
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         Text000: Label 'COPY';
         Text009: Label 'VOID RECEIPT';

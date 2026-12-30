@@ -20,14 +20,14 @@ codeunit 17308 "FA Entry - Edit"
     end;
 
     var
+        FALedgerEntry: Record "FA Ledger Entry";
+        DepreciationBook: Record "Depreciation Book";
+        TaxRegisterSetup: Record "Tax Register Setup";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label '%1 cannot be changed.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FALedgerEntry: Record "FA Ledger Entry";
-        DepreciationBook: Record "Depreciation Book";
-        TaxRegisterSetup: Record "Tax Register Setup";
 
     [Scope('OnPrem')]
     procedure CheckTaxDifference(OldFALedgerEntry: Record "FA Ledger Entry"; NewTaxDiffCode: Code[10])

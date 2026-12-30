@@ -610,8 +610,6 @@ report 10069 "Sales Blanket Order"
     end;
 
     var
-        Text000: Label 'COPY';
-        UnitPriceToPrint: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -628,6 +626,8 @@ report 10069 "Sales Blanket Order"
         SegManagement: Codeunit SegManagement;
         SalesTaxCalc: Codeunit "Sales Tax Calculate";
         SalesPrinted: Codeunit "Sales-Printed";
+        Text000: Label 'COPY';
+        UnitPriceToPrint: Decimal;
         ShipToAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         CompanyAddress: array[8] of Text[100];

@@ -207,14 +207,6 @@ report 2000004 "Payment Journal Post"
     end;
 
     var
-        Text001: Label 'The %1 for posting is not specified.';
-        Text002: Label '%1 in %2 must be G/L Account.';
-        Text003: Label '%1 in %2 is not a valid G/L Account No.';
-        Text004: Label '%1 in Journal Template is not a G/L Account No.';
-        Text005: Label '%1 in G/L Account %2 must be %3.';
-        Text009: Label 'There are no payment records in the selection.';
-        Text014: Label 'Payment %1';
-        Text016: Label 'The combination of invoices and credit memos for %1 %2 has caused an attempt to write a negative amount to the payment file. The format of the file does not allow this.', Comment = 'Parameter 1 - account type (,Customer,Vendor), 2 - account number.';
         GLSetup: Record "General Ledger Setup";
         EBSetup: Record "Electronic Banking Setup";
         GLAcc: Record "G/L Account";
@@ -232,6 +224,14 @@ report 2000004 "Payment Journal Post"
         NoSeriesBatch: Codeunit "No. Series - Batch";
         DimMgt: Codeunit DimensionManagement;
         DimBufMgt: Codeunit "Dimension Buffer Management";
+        Text001: Label 'The %1 for posting is not specified.';
+        Text002: Label '%1 in %2 must be G/L Account.';
+        Text003: Label '%1 in %2 is not a valid G/L Account No.';
+        Text004: Label '%1 in Journal Template is not a G/L Account No.';
+        Text005: Label '%1 in G/L Account %2 must be %3.';
+        Text009: Label 'There are no payment records in the selection.';
+        Text014: Label 'Payment %1';
+        Text016: Label 'The combination of invoices and credit memos for %1 %2 has caused an attempt to write a negative amount to the payment file. The format of the file does not allow this.', Comment = 'Parameter 1 - account type (,Customer,Vendor), 2 - account number.';
         BalancingPostingDate: Date;
         PJBatchName: Code[10];
         DocumentNo: Code[20];

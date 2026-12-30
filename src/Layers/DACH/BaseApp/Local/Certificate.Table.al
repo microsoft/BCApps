@@ -78,8 +78,8 @@ table 11014 Certificate
     end;
 
     var
-        Text1140000: Label 'Only Certificates of type %1 are supported until now.';
         CryptographyManagement: Codeunit "Cryptography Management";
+        Text1140000: Label 'Only Certificates of type %1 are supported until now.';
         EncryptionMustBeEnabledErr: Label 'You must enable encryption before you can perform this action.';
         RenameNotAllowedErr: Label 'Modification of %1 is not allowed.', Comment = '%1=Field name';
 

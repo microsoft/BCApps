@@ -977,12 +977,6 @@ report 14911 "Vendor - Reconciliation Act"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'There is no debt between %2 and %3 at %1', Comment = 'Must be translated: ìá %1 ¼ÑªñÒ %2 ¿ %3 ºáñ«½ªÑ¡¡«ßÔý «ÔßÒÔßÔóÒÑÔ';
-#pragma warning restore AA0074
-#pragma warning disable AA0074
-        Text001: Label '%2 debt amount to %3 is %4 (%5) %6 at %1.', Comment = 'Must be translated: ìá %1 ºáñ«½ªÑ¡¡«ßÔý %2 »ÑÓÑñ %3 ß«ßÔáó½´ÑÔ %4 (%5) %6.';
-#pragma warning restore AA0074
         GLSetup: Record "General Ledger Setup";
         CompanyInfo: Record "Company Information";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -990,6 +984,15 @@ report 14911 "Vendor - Reconciliation Act"
         VendLedgEntry: Record "Vendor Ledger Entry";
         DetailedVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         AppldVendLedgEntryTmp: Record "Detailed Vendor Ledg. Entry" temporary;
+        ProcessedPayEntries: Record "Detailed Vendor Ledg. Entry" temporary;
+        ProcessedVendInvoices: Record "Vendor Ledger Entry" temporary;
+        ReconActReportHelper: Codeunit "Recon. Act Report Helper";
+#pragma warning disable AA0074
+        Text000: Label 'There is no debt between %2 and %3 at %1', Comment = 'Must be translated: ìá %1 ¼ÑªñÒ %2 ¿ %3 ºáñ«½ªÑ¡¡«ßÔý «ÔßÒÔßÔóÒÑÔ';
+#pragma warning restore AA0074
+#pragma warning disable AA0074
+        Text001: Label '%2 debt amount to %3 is %4 (%5) %6 at %1.', Comment = 'Must be translated: ìá %1 ºáñ«½ªÑ¡¡«ßÔý %2 »ÑÓÑñ %3 ß«ßÔáó½´ÑÔ %4 (%5) %6.';
+#pragma warning restore AA0074
         CurrencyCode: Code[10];
         CurrencyClaim: Text[100];
         DateFilter: Text[250];
@@ -1038,13 +1041,10 @@ report 14911 "Vendor - Reconciliation Act"
         OppositeText: Text[30];
         CreditTotalBalance: Decimal;
         DebitTotalBalance: Decimal;
-        ProcessedPayEntries: Record "Detailed Vendor Ledg. Entry" temporary;
-        ProcessedVendInvoices: Record "Vendor Ledger Entry" temporary;
 #pragma warning disable AA0074
         Text007: Label '(AR)';
 #pragma warning restore AA0074
         FileName: Text;
-        ReconActReportHelper: Codeunit "Recon. Act Report Helper";
         FirstVendor: Boolean;
 
     local procedure ExchAmount(Amount: Decimal; FromCurrencyCode: Code[10]; ToCurrencyCode: Code[10]; UsePostingDate: Date): Decimal

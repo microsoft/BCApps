@@ -384,14 +384,15 @@ report 10049 "Cust./Item Stat. by Salespers."
 
     var
         ExcelBuf: Record "Excel Buffer" temporary;
+        Item: Record Item;
+        CompanyInformation: Record "Company Information";
+        ValueEntryTotalForItem: Record "Value Entry";
         FilterString: Text;
         FilterString2: Text;
         FilterString3: Text;
         Profit: Decimal;
         "Profit%": Decimal;
         OnlyOnePerPage: Boolean;
-        Item: Record Item;
-        CompanyInformation: Record "Company Information";
         SalespersonToUse: Option "Assigned To Customer","Assigned To Sales Order";
         SalespersonString: Text[250];
         Text001: Label 'Invalid option chosen for Salesperson To Use.';
@@ -413,7 +414,6 @@ report 10049 "Cust./Item Stat. by Salespers."
         Text113: Label 'Contribution Ratio';
         Text114: Label 'Salesperson';
         PageGroupNo: Integer;
-        ValueEntryTotalForItem: Record "Value Entry";
         ProfitTotalForItem: Decimal;
         Customer_Item_Statistics_by_SalespersonCaptionLbl: Label 'Customer/Item Statistics by Salesperson';
         CurrReport_PAGENOCaptionLbl: Label 'Page';

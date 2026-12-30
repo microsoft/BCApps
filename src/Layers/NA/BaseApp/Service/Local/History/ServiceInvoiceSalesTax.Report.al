@@ -658,10 +658,6 @@ report 10474 "Service Invoice-Sales Tax"
     end;
 
     var
-        TaxLiable: Decimal;
-        OrderedQuantity: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         GLSetup: Record "General Ledger Setup";
@@ -674,7 +670,16 @@ report 10474 "Service Invoice-Sales Tax"
         TempSalesTaxAmtLine: Record "Sales Tax Amount Line" temporary;
         TempLineFeeNoteOnReportHist: Record "Line Fee Note on Report Hist." temporary;
         TaxArea: Record "Tax Area";
+        ServiceShipmentBuffer: Record "Service Shipment Buffer" temporary;
         LanguageMgt: Codeunit Language;
+        ServiceInvCountPrinted: Codeunit "Service Inv.-Printed";
+        FormatAddress: Codeunit "Format Address";
+        ServiceFormatAddress: Codeunit "Service Format Address";
+        ServSalesTaxCalc: Codeunit "Serv. Sales Tax Calculate";
+        TaxLiable: Decimal;
+        OrderedQuantity: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -687,11 +692,6 @@ report 10474 "Service Invoice-Sales Tax"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        ServiceShipmentBuffer: Record "Service Shipment Buffer" temporary;
-        ServiceInvCountPrinted: Codeunit "Service Inv.-Printed";
-        FormatAddress: Codeunit "Format Address";
-        ServiceFormatAddress: Codeunit "Service Format Address";
-        ServSalesTaxCalc: Codeunit "Serv. Sales Tax Calculate";
         NextEntryNo: Integer;
         FirstValueEntryNo: Integer;
         Text000: Label 'COPY';

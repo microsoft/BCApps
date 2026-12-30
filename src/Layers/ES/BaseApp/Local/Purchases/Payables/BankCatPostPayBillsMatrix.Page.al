@@ -439,10 +439,10 @@ page 36850 "Bank Cat.Post.Pay.Bills Matrix"
     end;
 
     var
+        MatrixRecords: array[32] of Record Date;
         CalcAmt: Decimal;
         CategoryFilter: Code[250];
         StatusFilterOption: Option Open,Honored,Rejected,All;
-        MatrixRecords: array[32] of Record Date;
         MATRIX_ColumnCaption: array[32] of Text[1024];
         MATRIX_CellData: array[32] of Decimal;
 

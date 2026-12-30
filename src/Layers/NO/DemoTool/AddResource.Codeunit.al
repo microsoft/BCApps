@@ -10,12 +10,12 @@ codeunit 117562 "Add Resource"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XKatherine: Label 'Katherine';
         XKatherineHulllc: Label 'Katherine Hull';
         xKATHERINEHULL: Label 'KATHERINE HULL';
         XHOUR: Label 'HOUR';
         XSERVICES: Label 'SERVICES';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XHIGHVAT: Label 'HIGH';
 
     procedure InsertRec(Fld1: Text[250]; Fld3: Text[250]; Fld4: Text[250]; Fld18: Text[250]; Fld19: Decimal; Fld20: Decimal; Fld21: Decimal; Fld22: Decimal; Fld24: Decimal; Fld26: Date; Fld51: Text[250]; Fld53: Text[250]; Fld58: Text[250])

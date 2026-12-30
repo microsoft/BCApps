@@ -821,8 +821,8 @@ codeunit 144017 "Test PmtJrnlManagement"
     var
         CountryRegion: Record "Country/Region";
         PaymentJnlLine: Record "Payment Journal Line";
-        ExportCheckErrorLogs: TestPage "Export Check Error Logs";
         CheckPaymJnlLine: Codeunit CheckPaymJnlLine;
+        ExportCheckErrorLogs: TestPage "Export Check Error Logs";
     begin
         // [FEATURE] [UT]
         // [SCENARIO 338364] A CheckBeneficiaryBankForSEPA function of the codeunit CheckPaymJnlLine passes for the foreign bank without SWIFT code specified

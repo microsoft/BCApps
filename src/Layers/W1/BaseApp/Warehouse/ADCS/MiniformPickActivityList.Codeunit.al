@@ -32,6 +32,7 @@ codeunit 7708 "Miniform Pick Activity List"
         MiniformHeader2: Record "Miniform Header";
         ADCSCommunication: Codeunit "ADCS Communication";
         ADCSMgt: Codeunit "ADCS Management";
+        RecRef: RecordRef;
         ReturnedNode: XmlNode;
         DOMxmlin: XmlDocument;
         RootNode: XmlNode;
@@ -39,7 +40,6 @@ codeunit 7708 "Miniform Pick Activity List"
         Text000: Label 'Function not Found.';
         Text006: Label 'No input Node found.';
 #pragma warning restore AA0074
-        RecRef: RecordRef;
         TextValue: Text[250];
         ADCSUserId: Text[250];
         WhseEmpId: Text[250];

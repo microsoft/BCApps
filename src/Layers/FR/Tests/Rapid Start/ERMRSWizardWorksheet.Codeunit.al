@@ -17,6 +17,10 @@ codeunit 136606 "ERM RS Wizard & Worksheet"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         ConfigPackageMgt: Codeunit "Config. Package Management";
         APIMockEvents: Codeunit "API Mock Events";
+        ConfigMgt: Codeunit "Config. Management";
+        ConfigXMLExchange: Codeunit "Config. XML Exchange";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryInventory: Codeunit "Library - Inventory";
         IncorrectNumOfTablesWithDataErr: Label 'Incorrect number of tables for Get Config. Tables report with IncludeWithDataOnly option.';
         IncorrectNumOfRelatedTablesErr: Label 'Incorrect number of tables for Get Config. Tables report with IncludeRelatedTables option.';
         ConfigPackageTblNotFoundErr: Label 'Config Package Table is not found.';
@@ -41,8 +45,6 @@ codeunit 136606 "ERM RS Wizard & Worksheet"
         RecordAppliedErr: Label 'Record must not be applied.';
         RecordNotAppliedErr: Label 'Record must be applied.';
         TestPageNotOpenedErr: Label 'The TestPage is already open.';
-        ConfigMgt: Codeunit "Config. Management";
-        ConfigXMLExchange: Codeunit "Config. XML Exchange";
         WrongConfigCreatedErr: Label 'No Config. Line or more than one line created.';
         ConfigLineCreatedErr: Label 'Config. Line created for package without config lines.';
         AssignmentErr: Label 'Config. Line was assigned to package.';
@@ -57,10 +59,8 @@ codeunit 136606 "ERM RS Wizard & Worksheet"
         WrongQuestionAreaErr: Label 'Wrong question area opened.';
         DimAsColTestFieldExpectedErr: Label 'Dimensions as Columns must be equal to ''No''  in Config. Line';
         CodeCannotBeEmptyErr: Label '%1 must have a value in %2', Comment = '%1 - Field caption; %2 - Table caption.';
-        LibraryERM: Codeunit "Library - ERM";
         FieldShouldBeDisabledErr: Label 'Field should be disabled when user does not have write access to table.';
         FieldShouldBeEnabledErr: Label 'Field should be enabled when user has write access to table.';
-        LibraryInventory: Codeunit "Library - Inventory";
 
     [Test]
     [Scope('OnPrem')]

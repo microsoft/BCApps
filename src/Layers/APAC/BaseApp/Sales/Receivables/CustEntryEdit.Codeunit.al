@@ -77,8 +77,8 @@ codeunit 103 "Cust. Entry-Edit"
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        NotIdenticalErr: Label '%1 and %2 must be identical or %1 must be Blank.', Comment = '%1 and %2 = document nos.';
         BASManagement: Codeunit "BAS Management";
+        NotIdenticalErr: Label '%1 and %2 must be identical or %1 must be Blank.', Comment = '%1 and %2 = document nos.';
 
     /// <summary>
     /// Sets the On Hold status of a customer ledger entry.

@@ -304,10 +304,10 @@ report 12447 "Bank Account G/L Turnover"
     end;
 
     var
+        LocMgt: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text003: Label 'Zero values are replaced by spacebar';
 #pragma warning restore AA0074
-        LocMgt: Codeunit "Localisation Management";
         BalanceDebitBegining: Decimal;
         BalanceCreditBegining: Decimal;
         NetChangeDebit: Decimal;

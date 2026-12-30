@@ -1649,8 +1649,8 @@ table 254 "VAT Entry"
     [Scope('OnPrem')]
     procedure ShowAllocation()
     var
-        VATAllocationForm: Page "VAT Allocation";
         VATAllocationLine: Record "VAT Allocation Line";
+        VATAllocationForm: Page "VAT Allocation";
     begin
         TestField("Remaining Unrealized Base");
         TestField("CV Ledg. Entry No.");

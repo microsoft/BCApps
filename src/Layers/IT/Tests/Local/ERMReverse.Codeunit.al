@@ -43,10 +43,6 @@ codeunit 144176 "ERM Reverse"
     end;
 
     var
-        CreditMemoErr: Label 'You cannot reverse the entry %1 because it''s an Credit Memo Document.';
-        GreaterFilterTxt: Label '>%1';
-        InvoiceErr: Label 'You cannot reverse the entry %1 because it''s an Invoice Document.';
-        LessFilterTxt: Label '<%1';
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -55,6 +51,10 @@ codeunit 144176 "ERM Reverse"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        CreditMemoErr: Label 'You cannot reverse the entry %1 because it''s an Credit Memo Document.';
+        GreaterFilterTxt: Label '>%1';
+        InvoiceErr: Label 'You cannot reverse the entry %1 because it''s an Invoice Document.';
+        LessFilterTxt: Label '<%1';
         WrongNoOfVATEntriesErr: Label 'Wrong no. of VAT Entries.';
 
     [Test]

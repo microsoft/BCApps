@@ -42,6 +42,13 @@ codeunit 101098 "Create General Ledger Setup"
     end;
 
     var
+        "General Ledger Setup": Record "General Ledger Setup";
+        DemoDataSetup: Record "Demo Data Setup";
+        Currency: Record Currency;
+        GLAccountCategory: Record "G/L Account Category";
+        "Create No. Series": Codeunit "Create No. Series";
+        VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         Text001: Label 'BANKDEP';
         Text002: Label 'Bank Deposit';
         Text003: Label 'BDEP1001';
@@ -50,13 +57,6 @@ codeunit 101098 "Create General Ledger Setup"
         Text006: Label 'Bank Rec Adjustment';
         Text007: Label 'BR1001';
         Text008: Label 'BDEP10099';
-        "General Ledger Setup": Record "General Ledger Setup";
-        DemoDataSetup: Record "Demo Data Setup";
-        Currency: Record Currency;
-        GLAccountCategory: Record "G/L Account Category";
-        "Create No. Series": Codeunit "Create No. Series";
-        VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XDEPARTMENT: Label 'DEPARTMENT';
         XPROJECT: Label 'PROJECT';
         XCUSTOMERGROUP: Label 'CUSTOMERGROUP';

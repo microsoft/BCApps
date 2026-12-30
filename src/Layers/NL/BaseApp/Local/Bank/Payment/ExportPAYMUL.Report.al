@@ -214,14 +214,15 @@ report 11000009 "Export PAYMUL"
     end;
 
     var
+        AccountingSetup: Record "General Ledger Setup";
+        Country: Record "Country/Region";
+        RBMgt: Codeunit "File Management";
         Text1000002: Label 'PAYMUL data has been exported to disk.\';
         Text1000003: Label 'File names can be found on payment history form';
         Text1000004: Label 'No PAYMUL data has been exported to disk.\';
         Text1000005: Label 'Check whether payment histories are present\';
         Text1000006: Label 'and/or %1 is activated';
         Text1000007: Label 'The maximum transaction number of 9999 is reached';
-        AccountingSetup: Record "General Ledger Setup";
-        Country: Record "Country/Region";
         Curfile: File;
         TotAmount: Decimal;
         UseAmount: Decimal;
@@ -241,7 +242,6 @@ report 11000009 "Export PAYMUL"
         SegmentCounter: Integer;
         TotalNumberOfMessages: Integer;
         LINCounter: Integer;
-        RBMgt: Codeunit "File Management";
         ClientFileName: Text;
         ExportProtocolCode: Code[20];
 

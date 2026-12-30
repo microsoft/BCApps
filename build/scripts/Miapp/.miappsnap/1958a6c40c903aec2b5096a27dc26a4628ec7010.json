@@ -1,0 +1,6 @@
+[
+  "src/Layers/MX/DemoTool/CreateGeneralLedgerSetup.Codeunit.al",
+  "src/Layers/MX/DemoTool/CreateGLAccount.Codeunit.al",
+  "src/Layers/MX/DemoTool/CreateVATStatementLine.Codeunit.al",
+  "src/Layers/US/DemoTool/CreateItemTemplate.Codeunit.al"
+]

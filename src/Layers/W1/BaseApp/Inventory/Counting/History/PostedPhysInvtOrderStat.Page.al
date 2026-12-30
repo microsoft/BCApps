@@ -238,9 +238,9 @@ page 5898 "Posted Phys. Invt. Order Stat."
     end;
 
     var
-        UnknownEntryTypeErr: Label 'Unknown Entry type.';
         PstdPhysInvtOrderLine: Record "Pstd. Phys. Invt. Order Line";
         PstdPhysInvtOrderLine2: Record "Pstd. Phys. Invt. Order Line";
+        UnknownEntryTypeErr: Label 'Unknown Entry type.';
         NoAllLines: Integer;
         NoCorrectLines: Integer;
         NoPosDiffLines: Integer;

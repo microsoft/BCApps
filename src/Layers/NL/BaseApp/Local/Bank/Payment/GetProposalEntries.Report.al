@@ -458,6 +458,11 @@ report 11000000 "Get Proposal Entries"
     end;
 
     var
+        DetailLine: Record "Detail Line";
+        ProposalLine: Record "Proposal Line";
+        TrMode: Record "Transaction Mode";
+        CompanyInfo: Record "Company Information";
+        ProcessProposalLines: Codeunit "Process Proposal Lines";
         Text1000000: Label 'The currency date cannot be in the past.';
         Text1000001: Label 'CRONUS';
         Text1000002: Label 'The currency date will be reached in %1 days,';
@@ -476,11 +481,6 @@ report 11000000 "Get Proposal Entries"
         Text1000015: Label 'Invoice';
         Text1000016: Label 'Collection order, see docket';
         Text1000017: Label 'Account No. %1';
-        DetailLine: Record "Detail Line";
-        ProposalLine: Record "Proposal Line";
-        TrMode: Record "Transaction Mode";
-        CompanyInfo: Record "Company Information";
-        ProcessProposalLines: Codeunit "Process Proposal Lines";
         NumberOfEntries: Integer;
         NumeratorPostings: Integer;
         NumberOfDetailLines: Integer;

@@ -311,14 +311,14 @@ table 12117 Contributions
     end;
 
     var
+        SocSecCodeLine: Record "Contribution Code Line";
+        SocialSecurity: Record Contributions;
+        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
         Text1033: Label 'Paid and/or certified Social Security taxes cannot be modified.';
         Text1034: Label 'Caution, this contribution was not certified. Continue anyway?';
         Text1035: Label 'Operation cancelled.';
         Text1036: Label 'Paid and not certified Social Security taxes cannot be deleted.';
         Text1037: Label 'Certified and not paid Social Security taxes cannot be deleted.';
-        SocSecCodeLine: Record "Contribution Code Line";
-        SocialSecurity: Record Contributions;
-        WithholdingSocSecMgt: Codeunit "Withholding - Contribution";
 
     procedure ValorizzaINPS()
     begin

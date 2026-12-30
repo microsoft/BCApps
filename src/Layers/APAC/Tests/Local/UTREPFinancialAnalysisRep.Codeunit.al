@@ -9,12 +9,12 @@ codeunit 141068 "UT REP Financial Analysis Rep"
     end;
 
     var
-        ColumnAmountText1Cap: Label 'ColumnAmountText_1_';
-        GLAccountNoCap: Label 'G_L_Account_No_';
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        ColumnAmountText1Cap: Label 'ColumnAmountText_1_';
+        GLAccountNoCap: Label 'G_L_Account_No_';
         PrecisionCap: Label '<Precision,2:><Standard Format,1>', Locked = true;
         TodayDateCap: Label 'FORMAT_TODAY_0_4_';
 

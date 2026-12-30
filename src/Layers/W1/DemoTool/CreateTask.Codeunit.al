@@ -125,6 +125,7 @@ codeunit 101580 "Create Task"
 
     var
         Task: Record "To-do";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XTD100001: Label 'TD100001';
         XTD100002: Label 'TD100002';
         XTD100003: Label 'TD100003';
@@ -242,7 +243,6 @@ codeunit 101580 "Create Task"
         XImprovesalesrevenue: Label 'Improve sales revenue';
         XUpdateannualreports: Label 'Update annual reports';
         XMEETINV: Label 'MEETINV';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("No.": Code[20]; "Team Code": Code[10]; "Salesperson Code": Code[20]; "Campaign No.": Code[20]; "Contact No.": Code[20]; "Opportunity No.": Code[20]; "Segment No.": Code[20]; Type: Option; Date: Date; Status: Enum "Task Status"; Priority: Option; Description: Text[50]; Closed: Boolean; "Date Closed": Date; "No. Series": Code[10]; Canceled: Boolean; "Opportunity Entry No.": Integer; "Organizer Task No.": Code[20]; "System Task Type": Option)
     begin

@@ -24,6 +24,7 @@ codeunit 119030 "Create Machine Center"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XMikeSeamans: Label 'Mike Seamans';
         XBryanWalton: Label 'Bryan Walton';
         XLindaMitchell: Label 'Linda Mitchell';
@@ -38,7 +39,6 @@ codeunit 119030 "Create Machine Center"
         XCNCmachine: Label 'CNC machine';
         XMachinedeburr: Label 'Machine deburr';
         XMachineinspection: Label 'Machine inspection';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(No: Code[20]; Name: Text[30]; WorkCenterNo: Code[10]; QueueTime: Decimal; QueueUnitOfMeasure: Text[10]; Capacity: Decimal; Efficiency: Decimal; MaxEfficiency: Decimal; MinEfficiency: Decimal; GenProdPostGrp: Code[20])
     var

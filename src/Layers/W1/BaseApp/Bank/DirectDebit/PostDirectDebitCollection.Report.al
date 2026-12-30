@@ -215,14 +215,14 @@ report 1201 "Post Direct Debit Collection"
     end;
 
     var
-#pragma warning disable AA0470
-        TemplateTypeErr: Label 'Only General Journal templates of type %1, %2, %3, %4, or %5 are allowed.', Comment = '%1..5 lists Type=General,Purchases,Payments,Sales,Cash Receipts';
-#pragma warning restore AA0470
         DirectDebitCollection: Record "Direct Debit Collection";
         GenJnlLine: Record "Gen. Journal Line";
         GenJnlBatch: Record "Gen. Journal Batch";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DimMgt: Codeunit DimensionManagement;
+#pragma warning disable AA0470
+        TemplateTypeErr: Label 'Only General Journal templates of type %1, %2, %3, %4, or %5 are allowed.', Comment = '%1..5 lists Type=General,Purchases,Payments,Sales,Cash Receipts';
+#pragma warning restore AA0470
         Window: Dialog;
         DirectDebitCollectionNo: Integer;
         GeneralJournalTemplateName: Code[10];

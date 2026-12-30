@@ -1241,9 +1241,9 @@
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         PurchSetup: Record "Purchases & Payables Setup";
+        NoSeries: Codeunit "No. Series";
         PurchaseCreditMemo: TestPage "Purchase Credit Memo";
         PurchaseCreditMemo2: TestPage "Purchase Credit Memo";
-        NoSeries: Codeunit "No. Series";
         NextDocNo: Code[20];
     begin
         // [FEATURE] [UI]

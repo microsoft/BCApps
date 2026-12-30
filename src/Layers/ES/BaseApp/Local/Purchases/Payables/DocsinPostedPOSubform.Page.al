@@ -262,6 +262,9 @@ page 7000076 "Docs. in Posted PO Subform"
     end;
 
     var
+        PostedDoc: Record "Posted Cartera Doc.";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        CarteraManagement: Codeunit CarteraManagement;
         Text1100000: Label 'No documents have been found that can be settled. \';
         Text1100001: Label 'Please check that at least one open document was selected.';
         Text1100004: Label 'No documents have been found that can be redrawn. \';
@@ -269,9 +272,6 @@ page 7000076 "Docs. in Posted PO Subform"
         Text1100006: Label 'Only bills can be redrawn.';
         Text1100007: Label 'Please check that one open document was selected.';
         Text1100008: Label 'Only one open document can be selected';
-        PostedDoc: Record "Posted Cartera Doc.";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        CarteraManagement: Codeunit CarteraManagement;
 
     local procedure CategorizeDocs()
     begin

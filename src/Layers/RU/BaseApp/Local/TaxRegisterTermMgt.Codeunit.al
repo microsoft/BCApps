@@ -7,6 +7,11 @@ codeunit 17200 "Tax Register Term Mgt."
     end;
 
     var
+        GenTemplateProfile: Record "Gen. Template Profile";
+        GenTermProfile: Record "Gen. Term Profile";
+        TaxRegValueBuffer: Record "Drop Shpt. Post. Buffer" temporary;
+        TempTaxRegCalcBuf: Record "Tax Register Calc. Buffer" temporary;
+        LinkTableRecordRef: RecordRef;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         ErrorText1: Label '\\Following value has been calculated in the report\Line No.=%1, Column No.=%2.';
@@ -49,11 +54,6 @@ codeunit 17200 "Tax Register Term Mgt."
         ErrorDateFilter: Label 'Wrong value in Date Filter = %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        GenTemplateProfile: Record "Gen. Template Profile";
-        GenTermProfile: Record "Gen. Term Profile";
-        TaxRegValueBuffer: Record "Drop Shpt. Post. Buffer" temporary;
-        TempTaxRegCalcBuf: Record "Tax Register Calc. Buffer" temporary;
-        LinkTableRecordRef: RecordRef;
         Window: Dialog;
         RecurcLevel: Integer;
         CreateCalcBuf: Boolean;
@@ -1141,8 +1141,8 @@ codeunit 17200 "Tax Register Term Mgt."
         TaxRegNormGroup: Record "Tax Register Norm Group";
         TaxRegNormDetail: Record "Tax Register Norm Detail";
         TemplateRecordRef1: RecordRef;
-        TemplateFieldRef: FieldRef;
         TermNameRecordRef: RecordRef;
+        TemplateFieldRef: FieldRef;
         TermNameFieldRef: FieldRef;
         TemplatePeriod: Text[250];
         MinRangeDateFilter: Date;

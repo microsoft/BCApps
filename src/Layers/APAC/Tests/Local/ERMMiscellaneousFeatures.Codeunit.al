@@ -18,14 +18,14 @@ codeunit 141020 "ERM Miscellaneous Features"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryXMLRead: Codeunit "Library - XML Read";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         AmountMustEqualMsg: Label 'Amount must be equal';
         BankAccPostingGroupErr: Label 'Bank Acc. Posting Group must have a value in Bank Account';
         DirectPostingErr: Label 'Direct Posting must be equal to ''Yes''  in G/L Account';
         GLAccountCap: Label 'glAccount';
         LedgerEntryNotExistErr: Label '%1 %2 does not exist';
         NodeValueCap: Label 'no';
-        LibraryXMLRead: Codeunit "Library - XML Read";
-        LibraryApplicationArea: Codeunit "Library - Application Area";
 
     [Test]
     [Scope('OnPrem')]

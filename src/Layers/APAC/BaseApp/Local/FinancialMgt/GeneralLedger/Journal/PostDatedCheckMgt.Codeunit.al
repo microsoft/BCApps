@@ -24,7 +24,6 @@ codeunit 28090 PostDatedCheckMgt
     end;
 
     var
-        GenJnlManagement: Codeunit GenJnlManagement;
         GenJnlLine: Record "Gen. Journal Line";
         GenJnlLine2: Record "Gen. Journal Line";
         SalesSetup: Record "Sales & Receivables Setup";
@@ -35,16 +34,17 @@ codeunit 28090 PostDatedCheckMgt
         GLSetup: Record "General Ledger Setup";
         CurrExchRate: Record "Currency Exchange Rate";
         CreateVendorPmtSuggestion: Report "Suggest Vendor Payments";
+        GenJnlManagement: Codeunit GenJnlManagement;
+        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
+        DocPrint: Codeunit "Document-Print";
+        CheckManagement: Codeunit CheckManagement;
         Text1500000: Label '%1 %2 %3 lines created.';
         Text1500001: Label 'Journal Template %1, Batch Name %2, Line Number %3 was not a Post Dated Check Entry.';
         Text1500002: Label 'Are you sure you want to cancel the post dated check?';
         Text1500003: Label 'Cancelled from Cash Receipt Journal.';
         Text1500004: Label 'Cancelled from Payment Journal.';
-        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
         Text1500005: Label 'Account Type shall be vendor';
-        DocPrint: Codeunit "Document-Print";
         Text1500006: Label 'Void Check %1?';
-        CheckManagement: Codeunit CheckManagement;
         LineNumber: Integer;
         CheckCount: Integer;
 

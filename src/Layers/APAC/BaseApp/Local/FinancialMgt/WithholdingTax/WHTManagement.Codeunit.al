@@ -50,6 +50,9 @@ codeunit 28040 WHTManagement
         SourceCodeSetup: Record "Source Code Setup";
         Vendor: Record Vendor;
         GLSetup: Record "General Ledger Setup";
+        TempGenJnlLine: Record "Gen. Journal Line" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line";
+        TempPurchCreditLine: Record "Purch. Cr. Memo Line";
         PurchasePostPrepayments: Codeunit "Purchase-Post Prepayments";
         WHTBusPostGrp: Code[20];
         WHTProdPostGrp: Code[20];
@@ -93,9 +96,6 @@ codeunit 28040 WHTManagement
         ExitLoop: Boolean;
         Text1500001: Label 'You cannot reprint the certificate from here. Go to reports and reprint.';
         Text1500003: Label 'The WHT posting groups are different and thus the entries cannot be apply.';
-        TempGenJnlLine: Record "Gen. Journal Line" temporary;
-        TempPurchInvLine: Record "Purch. Inv. Line";
-        TempPurchCreditLine: Record "Purch. Cr. Memo Line";
         TotalInvoiceAmount: Decimal;
         TotalInvoiceAmountLCY: Decimal;
         WHTMinInvoiceAmt: Decimal;
@@ -1418,10 +1418,10 @@ codeunit 28040 WHTManagement
         WHTEntry: Record "WHT Entry";
         WHTEntry2: Record "WHT Entry";
         WHTEntry3: Record "WHT Entry";
+        WHTEntryTemp: Record "WHT Entry";
         PaymentAmount: Decimal;
         PaymentAmountLCY: Decimal;
         AppldAmount: Decimal;
-        WHTEntryTemp: Record "WHT Entry";
         PaymentAmount1: Decimal;
         WHTAmount: Decimal;
     begin
@@ -1978,17 +1978,17 @@ codeunit 28040 WHTManagement
         VendLedgerEntry1: Record "Vendor Ledger Entry";
         CustLedgerEntry: Record "Cust. Ledger Entry";
         CustLedgerEntry1: Record "Cust. Ledger Entry";
-        NoSeries: Codeunit "No. Series";
-        TotalWHT: Decimal;
-        TotalWHTBase: Decimal;
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
-        ExpectedAmount: Decimal;
         WHTEntryTemp: Record "WHT Entry";
         VendLedgEntry1: Record "Vendor Ledger Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
+        WHTEntry3: Record "WHT Entry";
+        NoSeries: Codeunit "No. Series";
+        TotalWHT: Decimal;
+        TotalWHTBase: Decimal;
+        ExpectedAmount: Decimal;
         PaymentAmount1: Decimal;
         AppldAmount: Decimal;
-        WHTEntry3: Record "WHT Entry";
         IsRefund: Boolean;
         RemainingAmt: Decimal;
         WHTPart: Decimal;
@@ -3901,19 +3901,19 @@ codeunit 28040 WHTManagement
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry3: Record "WHT Entry";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        VendLedgEntry1: Record "Vendor Ledger Entry";
+        WHTEntryTemp: Record "WHT Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        GenJnlLine: Record "Gen. Journal Line";
         TotalWHTAmount: Decimal;
         TotalWHTAmount2: Decimal;
         TotalWHTAmount3: Decimal;
         PaymentAmount: Decimal;
         PaymentAmountLCY: Decimal;
-        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
-        VendLedgEntry1: Record "Vendor Ledger Entry";
-        WHTEntryTemp: Record "WHT Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
         PaymentAmount1: Decimal;
         AppldAmount: Decimal;
         ExpectedAmount: Decimal;
-        GenJnlLine: Record "Gen. Journal Line";
         TotalWHTAmount4: Decimal;
         WHTAmount1: Decimal;
         RemainingAmt: Decimal;
@@ -4587,18 +4587,18 @@ codeunit 28040 WHTManagement
     var
         WHTEntry: Record "WHT Entry";
         WHTEntry3: Record "WHT Entry";
-        PaymentAmount: Decimal;
-        PaymentAmountLCY: Decimal;
-        AppldAmount: Decimal;
         WHTEntryTemp: Record "WHT Entry";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         VendLedgEntry1: Record "Vendor Ledger Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
-        ExpectedAmount: Decimal;
-        PaymentAmount1: Decimal;
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         CustLedgEntry1: Record "Cust. Ledger Entry";
         CustLedgEntry: Record "Cust. Ledger Entry";
+        PaymentAmount: Decimal;
+        PaymentAmountLCY: Decimal;
+        AppldAmount: Decimal;
+        ExpectedAmount: Decimal;
+        PaymentAmount1: Decimal;
         WHTAmount1: Decimal;
         WHTTotAmt: Decimal;
     begin
@@ -5028,8 +5028,8 @@ codeunit 28040 WHTManagement
     [Scope('OnPrem')]
     procedure ApplyTempVendInvoiceWHT(var GenJnlLine: Record "Gen. Journal Line") EntryNo: Integer
     var
-        Currency: Option Vendor,Customer;
         GenJnlLineTemp: Record "Gen. Journal Line";
+        Currency: Option Vendor,Customer;
         RemainingAmt: Decimal;
     begin
         GenJnlLineTemp.Copy(GenJnlLine);
@@ -6185,19 +6185,19 @@ codeunit 28040 WHTManagement
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         WHTEntry: Record "WHT Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        VendLedgEntry1: Record "Vendor Ledger Entry";
+        WHTEntryTemp: Record "WHT Entry";
+        WHTEntry3: Record "WHT Entry";
         TotalWHTBase: Decimal;
         WHTBase: Decimal;
         TotalWHTAmount: Decimal;
         TotalWHTAmount2: Decimal;
         TotalWHTAmount3: Decimal;
-        VendLedgEntry: Record "Vendor Ledger Entry";
         PaymentAmount1: Decimal;
-        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
-        VendLedgEntry1: Record "Vendor Ledger Entry";
-        WHTEntryTemp: Record "WHT Entry";
         AppldAmount: Decimal;
         ExpectedAmount: Decimal;
-        WHTEntry3: Record "WHT Entry";
         Diff: Decimal;
         RemainingAmt: Decimal;
     begin

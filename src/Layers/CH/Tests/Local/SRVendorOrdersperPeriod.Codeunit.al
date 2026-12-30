@@ -57,8 +57,8 @@ codeunit 144037 "SR Vendor Orders per Period"
     local procedure VendOrdersPerPeriodReportTest(ShowAmtInLCY: Boolean)
     var
         Vendor: Record Vendor;
-        ExpectedPurchAmtInOrderLCY: array[5] of Decimal;
         PeriodLength: DateFormula;
+        ExpectedPurchAmtInOrderLCY: array[5] of Decimal;
         PeriodLengthText: Text;
     begin
         Initialize();
@@ -98,8 +98,8 @@ codeunit 144037 "SR Vendor Orders per Period"
 
     local procedure CreatePurchaseOrders(Vendor: Record Vendor; PeriodLength: Text; var ExpectedPurchAmtInOrderLCY: array[5] of Decimal)
     var
-        ReceiptDate: Date;
         PeriodLengthDateFormula: DateFormula;
+        ReceiptDate: Date;
         Index: Integer;
     begin
         Evaluate(PeriodLengthDateFormula, PeriodLength);

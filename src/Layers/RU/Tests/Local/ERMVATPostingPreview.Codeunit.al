@@ -20,18 +20,18 @@ codeunit 147123 "ERM VAT Posting Preview"
     end;
 
     var
-        PurchPostingPreviewErr: Label 'Purchase %1 preview created Ledger Entries, though it should not.', Comment = '%1=Document Type';
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryERM: Codeunit "Library - ERM";
-        SalesPostingPreviewErr: Label 'Sales %1 preview create Ledger Entries, though it should not.', Comment = '%1=Document Type';
-        MissingSalesEntriesErr: Label 'Missing entries in Sales %1 Preview. Only %2 entries shown.', Comment = '%1=Document Type;%2=number of entries';
         LibraryRandom: Codeunit "Library - Random";
         LibraryFixedAsset: Codeunit "Library - Fixed Asset";
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         Assert: Codeunit Assert;
+        PurchPostingPreviewErr: Label 'Purchase %1 preview created Ledger Entries, though it should not.', Comment = '%1=Document Type';
+        SalesPostingPreviewErr: Label 'Sales %1 preview create Ledger Entries, though it should not.', Comment = '%1=Document Type';
+        MissingSalesEntriesErr: Label 'Missing entries in Sales %1 Preview. Only %2 entries shown.', Comment = '%1=Document Type;%2=number of entries';
         IsInitialized: Boolean;
         PreviewDocExistsErr: Label 'Preview %1 exists.', Comment = '%1=Purchase Invoice Header table caption';
         PreviewEntryErr: Label 'G/L Entry in preview mode does not exist for G/L Account = %1', Comment = '%1 = G/L Account Code';

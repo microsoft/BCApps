@@ -121,8 +121,8 @@ codeunit 132230 "Library - E2E Plan Permissions"
 
     local procedure SetPlanPermissions(PlanID: Guid)
     var
-        PlanConfiguration: Codeunit "Plan Configuration";
         PermissionSetInPlanBuffer: Record "Permission Set In Plan Buffer";
+        PlanConfiguration: Codeunit "Plan Configuration";
     begin
         PlanConfiguration.GetDefaultPermissions(PermissionSetInPlanBuffer);
         PermissionSetInPlanBuffer.SetRange("Plan ID", PlanID);

@@ -419,10 +419,6 @@ table 12137 "Purch. Withh. Contribution"
     }
 
     var
-        InvalidBaseExcludedAmountErr: Label 'The Base - Excluded Amount must not be greater than %1.';
-        BaseExcludedAmtGreaterThanTotalErr: Label 'The Base - Excluded Amount must not be greater than Total Amount.';
-        InvalidNonTaxableAmountByTreatyErr: Label 'The Non Taxable Amount By Treaty must not be greater than %1.';
-        ResidentVendorWarningQst: Label 'Vendor %1 is resident. Do you want to continue?';
         Curr: Record Currency;
         Vend: Record Vendor;
         PurchHeader: Record "Purchase Header";
@@ -432,6 +428,10 @@ table 12137 "Purch. Withh. Contribution"
         WithholdFilter: Record "Contribution Code Line";
         RigheScaglioniINAIL: Record "Contribution Bracket Line";
         SocSecBracketLine: Codeunit "Withholding - Contribution";
+        InvalidBaseExcludedAmountErr: Label 'The Base - Excluded Amount must not be greater than %1.';
+        BaseExcludedAmtGreaterThanTotalErr: Label 'The Base - Excluded Amount must not be greater than Total Amount.';
+        InvalidNonTaxableAmountByTreatyErr: Label 'The Non Taxable Amount By Treaty must not be greater than %1.';
+        ResidentVendorWarningQst: Label 'Vendor %1 is resident. Do you want to continue?';
         WHTAmtManualEqWHTAmtErr: Label '%1 must not be equal to %2 in %3.', Comment = '%1=FIELDCAPTION("WHT Amount Manual"),%2=FIELDCAPTION("Withholding Tax Amount"),%3=TABLECAPTION("Purch. Withh. Contribution")';
 
     procedure ValorizzaRitenute()

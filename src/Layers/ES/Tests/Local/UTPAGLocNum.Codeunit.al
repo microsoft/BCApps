@@ -162,8 +162,8 @@ codeunit 144071 "UT PAG LocNum"
     local procedure VerifyCheckPreviewPage(DocumentNo: Code[20]; CheckAmount: Decimal)
     var
         CompanyInformation: Record "Company Information";
-        CheckPreview: TestPage "Check Preview";
         Check: Report Check;
+        CheckPreview: TestPage "Check Preview";
         AmountText: array[2] of Text[80];
     begin
         CompanyInformation.Get();

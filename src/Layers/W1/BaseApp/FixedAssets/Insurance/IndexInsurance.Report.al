@@ -171,10 +171,10 @@ report 5691 "Index Insurance"
 #pragma warning restore AA0074
 
     protected var
+        DeprBook: Record "Depreciation Book";
         PostingDate: Date;
         IndexFigure: Decimal;
         PostingDescription: Text[100];
-        DeprBook: Record "Depreciation Book";
 
     procedure InitializeRequest(DocumentNoFrom: Code[20]; PostingDescriptionFrom: Text[100]; PostingDateFrom: Date; IndexFigureFrom: Decimal)
     begin

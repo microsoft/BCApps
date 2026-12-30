@@ -898,14 +898,6 @@ table 5080 "To-do"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label '%1 must be specified.';
-        Text001: Label '%1 No. %2 has been created from recurring %3 %4.';
-#pragma warning restore AA0470
-        Text002: Label 'Do you want to create a Task for all contacts in the %1 Segment', Comment = '%1 = Segment Header No.';
-        Text003: Label 'Do you want to assign an activity to all Contacts in the %1 Segment', Comment = '%1 = Segment Header No.';
-#pragma warning restore AA0074
         RMSetup: Record "Marketing Setup";
         Cont: Record Contact;
         Salesperson: Record "Salesperson/Purchaser";
@@ -916,6 +908,14 @@ table 5080 "To-do"
         SegHeader: Record "Segment Header";
         TempAttendee: Record Attendee temporary;
         NoSeries: Codeunit "No. Series";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label '%1 must be specified.';
+        Text001: Label '%1 No. %2 has been created from recurring %3 %4.';
+#pragma warning restore AA0470
+        Text002: Label 'Do you want to create a Task for all contacts in the %1 Segment', Comment = '%1 = Segment Header No.';
+        Text003: Label 'Do you want to assign an activity to all Contacts in the %1 Segment', Comment = '%1 = Segment Header No.';
+#pragma warning restore AA0074
 #pragma warning disable AA0074
         Text004: Label 'Do you want to register an Interaction Log Entry?';
         Text005: Label 'Information that you have entered in this field will cause the duration to be negative which is not allowed. Please modify the ending date/time value.';

@@ -38,12 +38,13 @@ codeunit 103421 Corsica_UpdateSalesStatistics
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         GLSetup: Record "General Ledger Setup";
-        CalcInvValue: Report "Calculate Inventory Value";
         Item: Record Item;
+        SalesInvLine: Record "Sales Invoice Line";
+        currency: Record Currency;
+        CalcInvValue: Report "Calculate Inventory Value";
+        CostCalcMgt: Codeunit "Cost Calculation Management";
         ValidAdjCost: Boolean;
         AdjCostLCY: Decimal;
-        CostCalcMgt: Codeunit "Cost Calculation Management";
-        SalesInvLine: Record "Sales Invoice Line";
         TotalAdjCostLCY: Decimal;
         CostLCY: Decimal;
         ProfitLCY: Decimal;
@@ -52,7 +53,6 @@ codeunit 103421 Corsica_UpdateSalesStatistics
         CustAmount: Decimal;
         AdjProfitLCY: Decimal;
         AdjProfitPct: Decimal;
-        currency: Record Currency;
     begin
         // TC-1-1 Positive Revaluation with Adjustment
 
@@ -2603,9 +2603,9 @@ codeunit 103421 Corsica_UpdateSalesStatistics
     [Scope('OnPrem')]
     procedure VerifySalesOrderStats(parTestCaseName: Text[30];parSalesHeader: Record "Sales Header";parOrgCost: Decimal;parAdjCost: Decimal;parOrgProfit: Decimal;parAdjProfit: Decimal;parOrgProfitPct: Decimal;parAdjProfitPct: Decimal)
     var
-        SalesPost: Codeunit "Sales-Post";
         TotalSalesLine: array [3] of Record "Sales Line";
         TotalSalesLineLCY: array [3] of Record "Sales Line";
+        SalesPost: Codeunit "Sales-Post";
         VATAmount: array [3] of Decimal;
         VATAmountText: array [3] of Text[30];
         ProfitLCY: array [3] of Decimal;
@@ -2643,6 +2643,8 @@ codeunit 103421 Corsica_UpdateSalesStatistics
     [Scope('OnPrem')]
     procedure VerifyCustomerStats(parTestCaseName: Text[30];parCustNo: Code[20];parOrgCost: Decimal;parAdjCost: Decimal;parOrgProfit: Decimal;parAdjProfit: Decimal;parOrgProfitPct: Decimal;parAdjProfitPct: Decimal;parColumn: Integer)
     var
+        Cust: Record Customer;
+        ValueEntry: Record "Value Entry";
         CostCalcMgt: Codeunit "Cost Calculation Management";
         DateFilterCalc: Codeunit "DateFilter-Calc";
         CustDateFilter: array [4] of Text[30];
@@ -2657,8 +2659,6 @@ codeunit 103421 Corsica_UpdateSalesStatistics
         AdjProfitPct: array [4] of Decimal;
         i: Integer;
         InvAmountsLCY: array [4] of Decimal;
-        Cust: Record Customer;
-        ValueEntry: Record "Value Entry";
     begin
         Cust.GET(parCustNo);
         WITH Cust DO BEGIN
@@ -2804,11 +2804,11 @@ codeunit 103421 Corsica_UpdateSalesStatistics
     [Scope('OnPrem')]
     procedure VerifyCRMemoStats(parTestCaseName: Text[30];parCRMemoNo: Code[20];parOrgCost: Decimal;parAdjCost: Decimal;parOrgProfit: Decimal;parAdjProfit: Decimal;parOrgProfitPct: Decimal;parAdjProfitPct: Decimal)
     var
-        CostCalcMgt: Codeunit "Cost Calculation Management";
         SalesCRMemo: Record "Sales Cr.Memo Header";
         CurrExchRate: Record "Currency Exchange Rate";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         Currency: Record Currency;
+        CostCalcMgt: Codeunit "Cost Calculation Management";
         TotalAdjCostLCY: Decimal;
         CustAmount: Decimal;
         CostLCY: Decimal;

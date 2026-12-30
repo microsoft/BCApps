@@ -13,9 +13,9 @@ codeunit 144082 "Mandatory Fields Tests CH"
         SalesLine: Record "Sales Line";
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
-        UnexpectedShowMandatoryValueErr: Label 'Unexpected value of ShowMandatory property.';
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryUtility: Codeunit "Library - Utility";
+        UnexpectedShowMandatoryValueErr: Label 'Unexpected value of ShowMandatory property.';
 
     [Test]
     [Scope('OnPrem')]

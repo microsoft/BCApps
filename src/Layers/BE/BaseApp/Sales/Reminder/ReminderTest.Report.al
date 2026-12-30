@@ -825,6 +825,16 @@ report 122 "Reminder - Test"
     end;
 
     var
+        PrimaryContact: Record Contact;
+        GLSetup: Record "General Ledger Setup";
+        Cust: Record Customer;
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        DimSetEntry: Record "Dimension Set Entry";
+        CurrExchRate: Record "Currency Exchange Rate";
+        Country: Record "Country/Region";
+        LanguageMgt: Codeunit Language;
+        DimMgt: Codeunit DimensionManagement;
+        FormatAddr: Codeunit "Format Address";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label '%1 must be specified.';
@@ -834,16 +844,6 @@ report 122 "Reminder - Test"
         Text008: Label 'Reminder: %1';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        PrimaryContact: Record Contact;
-        GLSetup: Record "General Ledger Setup";
-        Cust: Record Customer;
-        TempVATAmountLine: Record "VAT Amount Line" temporary;
-        DimSetEntry: Record "Dimension Set Entry";
-        CurrExchRate: Record "Currency Exchange Rate";
-        LanguageMgt: Codeunit Language;
-        Country: Record "Country/Region";
-        DimMgt: Codeunit DimensionManagement;
-        FormatAddr: Codeunit "Format Address";
         CustAddr: array[8] of Text[100];
         ReminderHeaderFilter: Text;
         ReminderInterestAmount: Decimal;

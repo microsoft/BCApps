@@ -19,15 +19,15 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibraryTemplates: Codeunit "Library - Templates";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         WrongLogEntryOnPageErr: Label 'Unexpected entry in VAT Registration Log page.';
         NamespaceTxt: Label 'urn:ec.europa.eu:taxud:vies:services:checkVat:types', Locked = true;
         VATTxt: Label 'vat';
         ValidTxt: Label 'valid';
         NameTxt: Label 'traderName';
         AddressTxt: Label 'traderAddress';
-        LibraryERM: Codeunit "Library - ERM";
         WrongLogEntryCountErr: Label 'Unexpected entry count in VAT Registration Log table.';
-        LibraryApplicationArea: Codeunit "Library - Application Area";
         IsInitialized: Boolean;
         CapturedVATRegNo: Text[20];
         CapturedCountryCode: Code[10];
@@ -1277,9 +1277,9 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
     [Scope('OnPrem')]
     procedure ThrowErrorWhenCountryCodeIsNotSet()
     var
-        CustomerCard: TestPage "Customer Card";
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
         VATRegistrationNoFormat: Record "VAT Registration No. Format";
+        CustomerCard: TestPage "Customer Card";
     begin
         // [SCENARIO] 
         // An error is thrown when a user try to validate a VAT number
@@ -1307,9 +1307,9 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
     [Scope('OnPrem')]
     procedure ThrowErrorWhenEUCountryCodeIsNotSet()
     var
-        CustomerCard: TestPage "Customer Card";
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
         CountryRegion: Record "Country/Region";
+        CustomerCard: TestPage "Customer Card";
     begin
         // [SCENARIO] 
         // An error is thrown when a user try to validate a VAT number

@@ -246,6 +246,11 @@ report 3010832 "LSV Collection Journal"
     end;
 
     var
+        LsvSetup: Record "LSV Setup";
+        DebBank: Record "Customer Bank Account";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        CrMemoCustEntry: Record "Cust. Ledger Entry";
+        LsvJournal: Record "LSV Journal";
         Text000: Label 'Missing application no.';
         Text001: Label 'Customer ledger entry not found';
         Text002: Label 'Customer entry is not open';
@@ -257,11 +262,6 @@ report 3010832 "LSV Collection Journal"
         Text008: Label 'Bank Account No. or IBAN missing';
         Text009: Label 'Post Account missing';
         Text020: Label 'You can start this report only from LSV Journal.';
-        LsvSetup: Record "LSV Setup";
-        DebBank: Record "Customer Bank Account";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        CrMemoCustEntry: Record "Cust. Ledger Entry";
-        LsvJournal: Record "LSV Journal";
         NoOfLines: Integer;
         WithBlankLine: Boolean;
         xTxt: Text[80];

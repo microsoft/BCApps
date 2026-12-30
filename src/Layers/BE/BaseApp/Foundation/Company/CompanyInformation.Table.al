@@ -595,6 +595,8 @@ table 79 "Company Information"
 
     var
         PostCode: Record "Post Code";
+        Country: Record "Country/Region";
+        EnterpriseNoMgt: Codeunit VATLogicalTests;
         PictureUpdated: Boolean;
         RecordHasBeenRead: Boolean;
 
@@ -602,8 +604,6 @@ table 79 "Company Information"
         Text11300: Label '%1 is not valid.';
         Text11301: Label 'You must use %1 for Belgian companies.';
         Text11302: Label 'You cannot use %1 for foreign companies.';
-        Country: Record "Country/Region";
-        EnterpriseNoMgt: Codeunit VATLogicalTests;
         NoPaymentInfoQst: Label 'No payment information is provided in %1. Do you want to update it now?', Comment = '%1 = Company Information';
 #pragma warning disable AA0470
         NoPaymentInfoMsg: Label 'No payment information is provided in %1. Review the report.';

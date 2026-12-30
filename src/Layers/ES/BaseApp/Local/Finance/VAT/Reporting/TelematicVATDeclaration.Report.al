@@ -186,7 +186,16 @@ report 10715 "Telematic VAT Declaration"
     end;
 
     var
+        GLAccount: Record "G/L Account";
+        VATEntry: Record "VAT Entry";
+        VATPostSetup: Record "VAT Posting Setup";
+        VATDeclarationName: Record "VAT Statement Name";
+        GLSetup: Record "General Ledger Setup";
+        TransferenceFormat: Record "AEAT Transference Format" temporary;
+        TemplateTransfFormat: Record "AEAT Transference Format";
+        Currency: Record Currency;
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        RBMgt: Codeunit "File Management";
         ESTelematicVATTok: Label 'ES Create Templates for Telematic VAT Statements in Text File Format', Locked = true;
         Text1100000: Label 'Previous and within the period VAT entries';
         Text1100001: Label 'Period: ';
@@ -201,13 +210,6 @@ report 10715 "Telematic VAT Declaration"
         Text1100011: Label '><Integer><Decimal>', Locked = true;
         Text1100012: Label '<Integer>', Locked = true;
         Text1100013: Label '><Decimal>', Locked = true;
-        GLAccount: Record "G/L Account";
-        VATEntry: Record "VAT Entry";
-        VATPostSetup: Record "VAT Posting Setup";
-        VATDeclarationName: Record "VAT Statement Name";
-        GLSetup: Record "General Ledger Setup";
-        TransferenceFormat: Record "AEAT Transference Format" temporary;
-        TemplateTransfFormat: Record "AEAT Transference Format";
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelected: Enum "VAT Statement Report Period Selection";
         IntegerPrinted: Boolean;
@@ -238,10 +240,8 @@ report 10715 "Telematic VAT Declaration"
         Line: Text[250];
         LineLen: Integer;
         OutFile: Text[30];
-        RBMgt: Codeunit "File Management";
         FromFile: Text[1024];
         ToFile: Text[1024];
-        Currency: Record Currency;
         SilentMode: Boolean;
         SilentModeFileName: Text;
 

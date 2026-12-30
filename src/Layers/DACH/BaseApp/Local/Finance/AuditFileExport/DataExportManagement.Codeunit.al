@@ -35,10 +35,10 @@ codeunit 11000 "Data Export Management"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
         IndentQst: Label 'There are table relations defined for the table %1. If you indent the table, the relation will be deleted. Do you want to continue?';
         UnindentQst: Label 'There are table relations defined for the table %1. If you unindent the table, the relation will be deleted. Do you want to continue?';
         RelationsExistErr: Label 'Table relations only exist for indented tables.';
-        GLSetup: Record "General Ledger Setup";
         IndexNotCreatedErr: Label 'The index.xml file was not created.';
         GLAccTxt: Label 'GLAcc 2022', Locked = true;
         FAAccTxt: Label 'FAAcc 2022', Locked = true;
@@ -323,9 +323,9 @@ codeunit 11000 "Data Export Management"
     var
         DataExportRecordField2: Record "Data Export Record Field";
         XMLDOMManagement: Codeunit "XML DOM Management";
-        XMLCurrNode: DotNet XmlElement;
         RecRef: RecordRef;
         FieldRef: FieldRef;
+        XMLCurrNode: DotNet XmlElement;
     begin
         DataExportRecordField2.CopyFilters(DataExportRecordField);
         if DataExportRecordField2.FindFirst() then;

@@ -58,10 +58,10 @@ codeunit 144110 "ERM CASHVAT"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryRandom: Codeunit "Library - Random";
         CashVATFooterTextCap: Label 'CashVATFooterText';
         VATIdentifierPurchInvLineCap: Label 'VATIdentifier_PurchInvLine';
         VATIdentifierPurchCrMemoLineCap: Label 'VATIdentifier_PurchCrMemoLine';
-        LibraryRandom: Codeunit "Library - Random";
 
     [Test]
     [HandlerFunctions('PurchaseInvoiceRequestPageHandler')]

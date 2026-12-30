@@ -20,8 +20,8 @@ codeunit 134768 "Test Posting Preview"
     var
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
-        AmountsNotEqualErr: Label 'The amount in the preview page was not expected.';
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        AmountsNotEqualErr: Label 'The amount in the preview page was not expected.';
 
     [Test]
     [Scope('OnPrem')]
@@ -398,8 +398,8 @@ codeunit 134768 "Test Posting Preview"
     local procedure RunPreview(LibraryPostPrevHandler: Codeunit "Library - Post. Prev. Handler"; RecVar: Variant)
     var
         GenJnlPostPreview: Codeunit "Gen. Jnl.-Post Preview";
-        GLPostingPreview: TestPage "G/L Posting Preview";
         RecRef: RecordRef;
+        GLPostingPreview: TestPage "G/L Posting Preview";
     begin
         RecRef.GetTable(RecVar);
         GLPostingPreview.Trap();

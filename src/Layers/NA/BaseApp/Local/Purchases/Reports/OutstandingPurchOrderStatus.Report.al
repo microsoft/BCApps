@@ -361,6 +361,7 @@ report 10096 "Outstanding Purch.Order Status"
         Currency: Record Currency;
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         PeriodText: Text;
         OutstandExclInvDisc: Decimal;
@@ -371,7 +372,6 @@ report 10096 "Outstanding Purch.Order Status"
         "UnitCost($)": Decimal;
         PrintAmountsInLocal: Boolean;
         OnlyOnePerPage: Boolean;
-        CompanyInformation: Record "Company Information";
         Text001: Label 'Currency: %1';
         Text004: Label 'Amounts are in the vendor''s local currency (report totals are in %1).';
         Text005: Label 'Report Totals (%1)';

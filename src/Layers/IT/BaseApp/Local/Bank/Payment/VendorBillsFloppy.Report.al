@@ -148,6 +148,13 @@ report 12175 "Vendor Bills Floppy"
     end;
 
     var
+        CompanyInfo: Record "Company Information";
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        OldVendorBillLine: Record "Vendor Bill Line";
+        RBMgt: Codeunit "File Management";
+        FormVendorBillListSentCard: Page "Vendor Bill List Sent Card";
         Text000: Label 'Please run this batch from %1.';
         Text001: Label 'File %1 still exists.';
         ReplaceExistingFileQst: Label 'File %1 still exists.\Do you want to replace the existing file?';
@@ -156,13 +163,6 @@ report 12175 "Vendor Bills Floppy"
         Text008: Label 'C:\BONIFICI.TXT';
         Text012: Label 'Sundry invoices';
         Text014: Label 'Please specify %1 and %2 and %3 for %4 %5.';
-        CompanyInfo: Record "Company Information";
-        BankAccount: Record "Bank Account";
-        Vendor: Record Vendor;
-        VendorBankAccount: Record "Vendor Bank Account";
-        OldVendorBillLine: Record "Vendor Bill Line";
-        RBMgt: Codeunit "File Management";
-        FormVendorBillListSentCard: Page "Vendor Bill List Sent Card";
         OutFile: File;
         FileName: Text[1024];
         OutText: Text[120];

@@ -202,9 +202,9 @@ table 7000007 "Closed Bill Group"
     end;
 
     var
-        Text1100000: Label 'untitled';
         ClosedDoc: Record "Closed Cartera Doc.";
         BGPOCommentLine: Record "BG/PO Comment Line";
+        Text1100000: Label 'untitled';
 
     procedure Caption(): Text
     begin

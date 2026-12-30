@@ -187,6 +187,8 @@ table 11400 "CBG Statement"
     end;
 
     var
+        CBGStatementLine: Record "CBG Statement Line";
+        DimManagement: Codeunit DimensionManagement;
         Text1000000: Label '%1 is not allowed as default %2 in a Cash, Bank or Giro Journal.';
         Text1000001: Label 'Bank?';
         Text1000002: Label 'Bank posting grp?';
@@ -200,8 +202,6 @@ table 11400 "CBG Statement"
         Text1000011: Label 'Bal. Account Type must be "Bank" in/';
         Text1000012: Label 'General Journal Template %1 when/';
         Text1000013: Label 'the identification must be applied.';
-        DimManagement: Codeunit DimensionManagement;
-        CBGStatementLine: Record "CBG Statement Line";
         Text1000014: Label 'You have modified %1.\\';
         Text1000015: Label 'Do you want to update the lines?';
         DefaultJnlBatchNameTxt: Label 'DEFAULT', Locked = true;

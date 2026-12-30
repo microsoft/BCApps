@@ -520,8 +520,8 @@ codeunit 134386 "ERM Sales Documents II"
         SalesHeader: Record "Sales Header";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         SalesPrice: Record "Sales Price";
-        SalesInvoice: TestPage "Sales Invoice";
         PriceListLine: Record "Price List Line";
+        SalesInvoice: TestPage "Sales Invoice";
     begin
         // Verify that the Unit Price of the Sales Price of the Item gets populated on the Sales Invoice Line created for that particular Customer and Item.
 
@@ -4069,9 +4069,9 @@ codeunit 134386 "ERM Sales Documents II"
         SalesInvoiceHeader: Record "Sales Header";
         SalesQuoteLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Line";
+        LibraryItemTracking: Codeunit "Library - Item Tracking";
         SalesQuoteTestPage: TestPage "Sales Quote";
         SalesInvoiceTestPage: TestPage "Sales Invoice";
-        LibraryItemTracking: Codeunit "Library - Item Tracking";
         ReservationStatus: Enum "Reservation Status";
     begin
         // [SCENARIO 451374] Makes Invoice action transfers tracking details from Sales Quote to Sales Invoice.
@@ -4121,9 +4121,9 @@ codeunit 134386 "ERM Sales Documents II"
         SalesInvoiceHeader: Record "Sales Header";
         SalesQuoteLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Line";
+        LibraryItemTracking: Codeunit "Library - Item Tracking";
         SalesQuoteTestPage: TestPage "Sales Quote";
         SalesInvoiceTestPage: TestPage "Sales Invoice";
-        LibraryItemTracking: Codeunit "Library - Item Tracking";
         ReservationStatus: Enum "Reservation Status";
     begin
         // [SCENARIO 451374] Makes Invoice action transfers tracking details from Sales Quote to Sales Invoice.

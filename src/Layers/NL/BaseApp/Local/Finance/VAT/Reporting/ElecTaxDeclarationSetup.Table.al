@@ -250,10 +250,10 @@ table 11408 "Elec. Tax Declaration Setup"
     }
 
     var
+        ElecTaxDeclarationHeader: Record "Elec. Tax Declaration Header";
         Text000: Label '%1 must be blank if %2 and %3 are %4.';
         Text001: Label 'Length of %1 must be exactly %2 characters if %3 or %4 is %5.';
         Text002: Label '%1 is not a valid BECON ID.';
-        ElecTaxDeclarationHeader: Record "Elec. Tax Declaration Header";
         Text003: Label 'You cannot change %1 when you have %2 with %3 %4.';
         DigipoortServiceNameTxt: Label 'Digipoort', Locked = true;
         SecurityAuditDeliveryUrlChangedTxt: Label 'Digipoort Delivery URL host was changed from %1 to %2.', Locked = true, Comment = '%1 - old host, %2 - new host';

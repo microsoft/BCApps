@@ -488,8 +488,8 @@ codeunit 144723 "ERM Cash Orders"
     [Scope('OnPrem')]
     procedure CashReportCO4PageNumberingTwoBanks()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         GenJournalLine: Record "Gen. Journal Line";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         BankAccountNo: array[2] of Code[20];
         PageNumber: array[2] of Integer;
         FileName: Text;
@@ -1057,8 +1057,8 @@ codeunit 144723 "ERM Cash Orders"
 
     local procedure RunCashOutgoingOrderReport(var GenJournalLine: Record "Gen. Journal Line")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashOutgoingOrder: Report "Cash Outgoing Order";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileManagement: Codeunit "File Management";
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -1072,8 +1072,8 @@ codeunit 144723 "ERM Cash Orders"
 
     local procedure RunCashIngoingOrderReport(var GenJournalLine: Record "Gen. Journal Line")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashIngoingOrder: Report "Cash Ingoing Order";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileManagement: Codeunit "File Management";
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -1087,8 +1087,8 @@ codeunit 144723 "ERM Cash Orders"
 
     local procedure RunCashReportCO4(BankAccountNo: Code[20]; CashReportType: Option; PrintTitleSheet: Boolean; PrintLastSheet: Boolean; ReportDate: Date)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashReportCO4: Report "Cash Report CO-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileManagement: Codeunit "File Management";
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -1102,8 +1102,8 @@ codeunit 144723 "ERM Cash Orders"
 
     local procedure RunCashReportCO4WithRequestPage(BankAccountNo: Code[20]; CashReportType: Option; PrintTitleSheet: Boolean; PrintLastSheet: Boolean; ReportDate: Date)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashReportCO4: Report "Cash Report CO-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileManagement: Codeunit "File Management";
     begin
         BindSubscription(RUReportDownloadHandler);

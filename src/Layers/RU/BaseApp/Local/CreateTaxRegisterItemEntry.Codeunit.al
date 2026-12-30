@@ -8,6 +8,7 @@ codeunit 17206 "Create Tax Register Item Entry"
     end;
 
     var
+        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text21000900: Label 'Search Table    #4############################\Begin period    #1##########\End period      #2##########\@3@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@';
@@ -18,7 +19,6 @@ codeunit 17206 "Create Tax Register Item Entry"
         Text21000901: Label '%1 %2 from %3';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 #pragma warning disable AA0074
         Text21000902: Label 'Adjust Cost Item Entries & Post Inventory Cost to G/L needed.';
 #pragma warning restore AA0074

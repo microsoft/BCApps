@@ -255,7 +255,6 @@ report 12414 "Posted Ship. Shipment TORG-12"
     end;
 
     var
-        DollarUSATxt: Label 'USD';
         CompanyInfo: Record "Company Information";
         Cust: Record Customer;
         SalesLine1: Record "Sales Shipment Line";
@@ -269,6 +268,7 @@ report 12414 "Posted Ship. Shipment TORG-12"
         StdRepMgt: Codeunit "Local Report Management";
         SegManagement: Codeunit SegManagement;
         TORG12Helper: Codeunit "TORG-12 Report Helper";
+        DollarUSATxt: Label 'USD';
         CopiesNumber: Integer;
         DocumentDate: Date;
         DocumentNo: Code[20];

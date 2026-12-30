@@ -618,16 +618,16 @@ report 10706 "Account - Official Acc. Book"
     end;
 
     var
+        GLAccount: Record "G/L Account";
+        AccPeriod: Record "Accounting Period";
+        NextAccPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
         Text1100000: Label 'Period Opening Transaction';
         Text1100001: Label 'Period Closing Transaction';
         Text1100003: Label 'Period: ';
         Text1100004: Label 'All amounts are in ';
         Text1100005: Label 'There are no more AccPeriods in your registers. Transaction: %1', Comment = '%1=GL register number';
         Text1100006: Label 'There is not any period in this range of date';
-        GLAccount: Record "G/L Account";
-        AccPeriod: Record "Accounting Period";
-        NextAccPeriod: Record "Accounting Period";
-        GLSetup: Record "General Ledger Setup";
         GLFilter: Text;
         LoopEnd: Boolean;
         FirstRec: Boolean;

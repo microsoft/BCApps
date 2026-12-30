@@ -290,8 +290,8 @@ codeunit 144717 "ERM FA-4 Report Test"
 
     local procedure RunFAWriteOffFA4(FADocHeader: Record "FA Document Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAWriteoffActFA4: Report "FA Write-off Act FA-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(FADocHeader."No.");
@@ -305,8 +305,8 @@ codeunit 144717 "ERM FA-4 Report Test"
 
     local procedure RunPostedFAWriteOffFA4(PostedFADocHeader: Record "Posted FA Doc. Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PostedFAWriteoffActFA4: Report "FA Posted Writeoff Act FA-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(PostedFADocHeader."No.");
@@ -320,8 +320,8 @@ codeunit 144717 "ERM FA-4 Report Test"
 
     local procedure RunFAWriteOffFA4a(FADocHeader: Record "FA Document Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAWriteoffActFA4a: Report "FA Writeoff Act FA-4a";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(FADocHeader."No.");
@@ -335,8 +335,8 @@ codeunit 144717 "ERM FA-4 Report Test"
 
     local procedure RunPostedFAWriteOffFA4a(PostedFADocHeader: Record "Posted FA Doc. Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PostedFAWriteoffActFA4a: Report "Posted FA Writeoff Act FA-4a";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(PostedFADocHeader."No.");

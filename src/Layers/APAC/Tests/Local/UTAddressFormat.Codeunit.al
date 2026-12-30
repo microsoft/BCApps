@@ -13,10 +13,10 @@ codeunit 141066 "UT Address Format"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        ValidationErr: Label 'Validation';
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
         LibraryRandom: Codeunit "Library - Random";
+        ValidationErr: Label 'Validation';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

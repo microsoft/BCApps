@@ -7,11 +7,11 @@ codeunit 130030 "License Mgt. Limited User"
     end;
 
     var
-        SetupDataCreatedSuccessfullyMsg: Label 'The setup data for Limited-User license testing was created successfully.';
-        LimitedUserCreatedSuccessfullyMsg: Label 'The current user %1 was created successfully with SUPER permission and Limited User type.', Comment = '%1=USERID';
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibrarySales: Codeunit "Library - Sales";
+        SetupDataCreatedSuccessfullyMsg: Label 'The setup data for Limited-User license testing was created successfully.';
+        LimitedUserCreatedSuccessfullyMsg: Label 'The current user %1 was created successfully with SUPER permission and Limited User type.', Comment = '%1=USERID';
 
     [Scope('OnPrem')]
     procedure ReduceDemoData()

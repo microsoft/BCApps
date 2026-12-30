@@ -225,14 +225,14 @@ report 10041 "Cash Applied"
     end;
 
     var
-        FilterString: Text;
-        SalespersonFilterString: Text;
-        TotalApplied: Decimal;
-        TotalDiscounts: Decimal;
         CompanyInformation: Record "Company Information";
         Customer: Record Customer;
         TempAppliedCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         EntryAppMgt: Codeunit "Entry Application Management";
+        FilterString: Text;
+        SalespersonFilterString: Text;
+        TotalApplied: Decimal;
+        TotalDiscounts: Decimal;
         OldCustomerno: Code[20];
         TotalAmout: Decimal;
         GetTotalApplied: Decimal;

@@ -193,8 +193,8 @@ codeunit 144028 "Test Vend. Due Amt. Report"
 
     local procedure PostInvoicesAcrossKeyDateIntervals(Vendor: Record Vendor; PeriodLength: Text; var Balance: array[5] of Decimal; CurrencyCode: Code[10])
     var
-        DueDate: Date;
         PeriodLengthDateFormula: DateFormula;
+        DueDate: Date;
         "count": Integer;
     begin
         DueDate := WorkDate();
@@ -211,9 +211,9 @@ codeunit 144028 "Test Vend. Due Amt. Report"
 
     local procedure PostMultipleInvoicesAcrossKeyDateIntervals(Vendor: Record Vendor; PeriodLength: Text; var Balance: array[5] of Decimal; var DueDate: array[5] of Date; CurrencyCode: Code[10])
     var
+        PeriodLengthDateFormula: DateFormula;
         "count": Integer;
         PostingDate: Date;
-        PeriodLengthDateFormula: DateFormula;
     begin
         Evaluate(PeriodLengthDateFormula, PeriodLength);
         PostingDate := CalcDate('<-2M>', WorkDate());

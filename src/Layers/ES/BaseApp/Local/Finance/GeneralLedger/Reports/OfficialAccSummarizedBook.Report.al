@@ -419,6 +419,8 @@ report 10716 "Official Acc.Summarized Book"
     }
 
     var
+        AccountingPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
         Text1100000: Label 'All Amounts in %1';
         Text1100001: Label 'Period:';
         Text1100002: Label 'Closing entries';
@@ -427,8 +429,6 @@ report 10716 "Official Acc.Summarized Book"
         Text1100005: Label 'You cannot execute this report for more than one Fiscal Year';
         Text1100006: Label 'The date %1 is not a Period Starting Date';
         Text1100007: Label 'Check the ending date of the Fiscal Year';
-        AccountingPeriod: Record "Accounting Period";
-        GLSetup: Record "General Ledger Setup";
         FromDate: Date;
         ToDate: Date;
         FromFec: Date;

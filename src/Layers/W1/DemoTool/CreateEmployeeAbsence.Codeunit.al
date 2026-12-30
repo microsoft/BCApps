@@ -683,9 +683,9 @@ codeunit 101606 "Create Employee Absence"
     end;
 
     var
-        CA: Codeunit "Make Adjustments";
         Employee: Record Employee;
         EmployeeAbsence: Record "Employee Absence";
+        CA: Codeunit "Make Adjustments";
         OffsetYear: array[5] of Integer;
         XTD: Label 'TD';
         XEH: Label 'EH';

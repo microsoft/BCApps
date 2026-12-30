@@ -3365,8 +3365,8 @@
         PurchaseLine: Record "Purchase Line";
         GeneralPostingSetup: Record "General Posting Setup";
         GLAccount: Record "G/L Account";
-        ErrorMessages: TestPage "Error Messages";
         PurchPostYNPrepmt: Codeunit "Purch.-Post Prepmt. (Yes/No)";
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [Posting Groups] [Purchase]
         // [SCENARIO 391612] Create Purchase Order with Prepayment and empty "Gen. Prod. Posting Group" for "Purch. Prepayments Account"
@@ -3413,8 +3413,8 @@
         SalesLine: Record "Sales Line";
         GeneralPostingSetup: Record "General Posting Setup";
         GLAccount: Record "G/L Account";
-        ErrorMessages: TestPage "Error Messages";
         SalesPostPrepaymentYesNo: Codeunit "Sales-Post Prepayment (Yes/No)";
+        ErrorMessages: TestPage "Error Messages";
     begin
         // [Posting Groups] [Sales]
         // [SCENARIO 391612] Create Sales Order with Prepayment and empty "Gen. Prod. Posting Group" for "Purch. Prepayments Account"
@@ -4960,8 +4960,8 @@
 
     local procedure Initialize()
     var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         CompanyInformation: Record "Company Information";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Prepayment V");
         LibraryVariableStorage.Clear();

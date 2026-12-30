@@ -18,6 +18,11 @@ codeunit 2000040 "Coda Import Management"
     end;
 
     var
+        CompanyInfo: Record "Company Information";
+        BankAcc: Record "Bank Account";
+        CodBankStmtSrcLine: Record "CODA Statement Source Line";
+        PaymJnlManagement: Codeunit PmtJrnlManagement;
+        EnterpriseNoCheck: Codeunit VATLogicalTests;
         Text000: Label 'The enterprise number that is specified in the company information is not valid.';
         Text001: Label 'CODA statement source line %1 is not a %2 line.', Comment = 'Parameter 1 - integer number, 2 - type (Header,Old Balance,Movement,Information,Free Message,,,,New Balance,Trailer)';
         Text002: Label 'Enterprise number %1 does not match ID %2 of %3 record.';
@@ -30,11 +35,6 @@ codeunit 2000040 "Coda Import Management"
         Text010: Label '%1 in %2.';
         Text012: Label '%1 on line %2 cannot be %3.';
         Text013: Label '%1 records read\%2 total debit amount\%3 total credit amount\%4 lines skipped (before first or after last record).';
-        CompanyInfo: Record "Company Information";
-        BankAcc: Record "Bank Account";
-        CodBankStmtSrcLine: Record "CODA Statement Source Line";
-        PaymJnlManagement: Codeunit PmtJrnlManagement;
-        EnterpriseNoCheck: Codeunit VATLogicalTests;
         LineCounter: array[2] of Integer;
         SkippedLines: Integer;
         TotalDebit: array[2] of Decimal;

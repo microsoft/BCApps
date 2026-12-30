@@ -644,13 +644,14 @@ report 10071 "Customer Stmt. (Pre-Printed)"
         LanguageMgt: Codeunit Language;
         FormatAddress: Codeunit "Format Address";
         EntryAppMgt: Codeunit "Entry Application Management";
+        SegManagement: Codeunit SegManagement;
+        PeriodCalculation: DateFormula;
         StatementStyle: Option "Open Item",Balance;
         AllHavingEntries: Boolean;
         AllHavingBalance: Boolean;
         UpdateNumbers: Boolean;
         AgingMethod: Option "None","Due Date","Trans Date","Doc Date";
         PrintCompany: Boolean;
-        PeriodCalculation: DateFormula;
         Print: Boolean;
         FromDate: Date;
         ToDate: Date;
@@ -668,7 +669,6 @@ report 10071 "Customer Stmt. (Pre-Printed)"
         StatementComplete: Boolean;
         i: Integer;
         CurrencyDesc: Text[80];
-        SegManagement: Codeunit SegManagement;
         Text000: Label 'You must select either All with Entries or All with Balance.';
         Text001: Label 'You must print statements if you want to update statement numbers.';
         Text002: Label 'You must enter a range of dates (not just one date) in the';

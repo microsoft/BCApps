@@ -193,9 +193,9 @@ report 10811 "FR Account Schedule"
     end;
 
     var
-        Text10801: Label 'Period: ';
         GLAcc: Record "G/L Account";
         GLAcc2: Record "G/L Account";
+        Text10801: Label 'Period: ';
         PeriodText: Text;
         PeriodText2: Text;
         AccSchedLineFilter: Text;

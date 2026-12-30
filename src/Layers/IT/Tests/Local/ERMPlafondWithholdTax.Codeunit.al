@@ -58,7 +58,6 @@ codeunit 144089 "ERM Plafond - Withhold Tax"
     end;
 
     var
-        StringTxt: Label 'A', Comment = 'Single character string is required for the field 770 Code which is of 1 character';
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryITLocalization: Codeunit "Library - IT Localization";
@@ -66,10 +65,11 @@ codeunit 144089 "ERM Plafond - Withhold Tax"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        WithholdCodeErr: Label 'You have not specified any withhold code lines for withhold code';
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryDimension: Codeunit "Library - Dimension";
         LibrarySales: Codeunit "Library - Sales";
+        StringTxt: Label 'A', Comment = 'Single character string is required for the field 770 Code which is of 1 character';
+        WithholdCodeErr: Label 'You have not specified any withhold code lines for withhold code';
         BillReferenceCap: Label 'BillReference';
         WithHoldTaxAmountErr: Label '%1 should be equal to %2.', Comment = '%1 = Field Caption,%2 = Field Value';
         RecalculateINPSMsg: Label 'Please recalculate %1 and %2 from the Withholding - INPS.', Comment = '%1 = FIELDCAPTION("Withholding Tax Amount"), %2 = FIELDCAPTION("Social Security Amount")';

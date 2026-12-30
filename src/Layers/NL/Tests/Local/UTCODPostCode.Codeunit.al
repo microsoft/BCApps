@@ -13,8 +13,8 @@ codeunit 144021 "UT COD Post Code"
         Assert: Codeunit Assert;
         LibraryRandom: Codeunit "Library - Random";
         LibraryUTUtility: Codeunit "Library UT Utility";
-        ValueMustEqualMsg: Label 'Value must be Equal.';
         PostCodeMgt: Codeunit "Post Code Management";
+        ValueMustEqualMsg: Label 'Value must be Equal.';
         StreetNameErr: Label 'Wrong StreetName';
         HouseNoErr: Label 'Wrong HouseNo';
         AdditionHouseNoErr: Label 'Wrong AdditionHouseNo';

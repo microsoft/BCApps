@@ -152,13 +152,6 @@ report 2000039 "Suggest domicilations"
     end;
 
     var
-        Text000: Label 'Please enter the Due Date.';
-        Text001: Label 'You must enter the Payment Discount Date.';
-        Text002: Label 'The Payment Discount Date is earlier than %1.\\Do you want to continue?';
-        Text004: Label 'The batch job was interrupted.';
-        Text005: Label 'Processing customers        #1########';
-        Text006: Label 'BEF';
-        Text007: Label 'EUR';
         Cust2: Record Customer;
         DomJnlTemplate: Record "Domiciliation Journal Template";
         DomJnlBatch: Record "Domiciliation Journal Batch";
@@ -167,6 +160,13 @@ report 2000039 "Suggest domicilations"
         CustLedgEntry: Record "Cust. Ledger Entry";
         GLSetup: Record "General Ledger Setup";
         GenJnlManagement: Codeunit DomiciliationJnlManagement;
+        Text000: Label 'Please enter the Due Date.';
+        Text001: Label 'You must enter the Payment Discount Date.';
+        Text002: Label 'The Payment Discount Date is earlier than %1.\\Do you want to continue?';
+        Text004: Label 'The batch job was interrupted.';
+        Text005: Label 'Processing customers        #1########';
+        Text006: Label 'BEF';
+        Text007: Label 'EUR';
         Window: Dialog;
         IncPmtDiscount: Boolean;
         Refund: Boolean;

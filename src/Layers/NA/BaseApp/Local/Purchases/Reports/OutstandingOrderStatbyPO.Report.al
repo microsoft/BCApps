@@ -248,6 +248,7 @@ report 10094 "Outstanding Order Stat. by PO"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         PeriodText: Text;
         CurrencyCodeToPrint: Text[20];
@@ -255,7 +256,6 @@ report 10094 "Outstanding Order Stat. by PO"
         OutstandingExclTax: Decimal;
         "OutstandingExclTax$": Decimal;
         BackOrderQuantity: Decimal;
-        CompanyInformation: Record "Company Information";
         Text000: Label 'Currency:';
         Text001Lbl: Label '(by Purchase Order Number)';
         Outstanding_Orders_StatusCaptionLbl: Label 'Outstanding Orders Status';

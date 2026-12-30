@@ -98,6 +98,7 @@ codeunit 144037 "ERM Telebank"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryHumanResource: Codeunit "Library - Human Resource";
         AmountExceedsMsg: Label 'Amount exceeds the maximum limit, Nature of the Payment must be entered. The default value is ''goods''.';
         BankAccountNoTxt: Label 'P5234567', Comment = 'aejhdwjqedf';
         CheckIDTxt: Label 'No Check ID entered in Export Protocol ';
@@ -112,7 +113,6 @@ codeunit 144037 "ERM Telebank"
         OwnAccountMsg: Label 'Nature of the Payment is transfer or sundry, Description Payment and Registration No. DNB must be filled in.';
         ProposalLinesQst: Label 'Process proposal lines?';
         WrongIBANErr: Label 'Wrong number in the field IBAN.';
-        LibraryHumanResource: Codeunit "Library - Human Resource";
         AccountType: Option Vendor,Customer,Employee;
         WrongValueReturnedErr: Label 'Function returned wrong value';
         ExceedsMaximumLimitErr: Label '%1 exceeds the maximum limit, %2 must be entered. The default value is ''goods''.';
@@ -1226,8 +1226,8 @@ codeunit 144037 "ERM Telebank"
         ProposalLine: Record "Proposal Line";
         Customer: Record Customer;
         BankAccount: Record "Bank Account";
-        BankAccountNo: Code[20];
         CustomerBankAccount: Record "Customer Bank Account";
+        BankAccountNo: Code[20];
     begin
         // [FEATURE] [UT]
         // [SCENARIO 420340] Fields IBAN, SWIFT, "Bank Account No.", "Direct Debit Mandate ID" updated in "Proposal Line" from "Customer Bank Account"

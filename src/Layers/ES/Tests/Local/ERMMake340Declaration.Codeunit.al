@@ -61,12 +61,12 @@ codeunit 144048 "ERM Make 340 Declaration"
         LibraryVariableStorageVerifyValues: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryJournals: Codeunit "Library - Journals";
         ExpectedValueTxt: Label 'D';
         NoOfRegistersTxt: Label '01';
         ValueNotFoundMsg: Label 'Value Not found.';
         IncorrectLineCountErr: Label 'Incorrect Line Count for %1';
         Decl340LinesCountErr: Label 'Expected only one declaration line';
-        LibraryJournals: Codeunit "Library - Journals";
         IsInitialized: Boolean;
         LineNotFoundErr: Label 'File line is not found';
         IncorrectValueErr: Label 'Incorrect value';

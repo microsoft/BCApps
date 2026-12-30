@@ -924,7 +924,11 @@ report 2 "General Journal - Test"
         FASetup: Record "FA Setup";
         DimSetEntry: Record "Dimension Set Entry";
         Employee: Record Employee;
+        MYGenJnlLine: Record "Gen. Journal Line";
+        WHTPostingSetup: Record "WHT Posting Setup";
+        CurrExchRate: Record "Currency Exchange Rate";
         GenJnlManagement: Codeunit GenJnlManagement;
+        WHTManagement: Codeunit WHTManagement;
         GenJnlLineFilter: Text;
         AllowFAPostingFrom: Date;
         AllowFAPostingTo: Date;
@@ -1033,11 +1037,8 @@ report 2 "General Journal - Test"
         Text073: Label '%1 %2 already exists.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        MYGenJnlLine: Record "Gen. Journal Line";
-        WHTManagement: Codeunit WHTManagement;
         WHTAmount: Decimal;
         TotalWHTAmount: Decimal;
-        WHTPostingSetup: Record "WHT Posting Setup";
         GeneralJnlTestCap: Label 'General Journal - Test';
         PageNoCap: Label 'Page';
         JnlBatchNameCap: Label 'Journal Batch';
@@ -1058,7 +1059,6 @@ report 2 "General Journal - Test"
         NetChangeinJnlCap: Label 'Net Change in Jnl.';
         BalafterPostingCap: Label 'Balance after Posting';
         DimensionAllocationsCap: Label 'Allocation Dimensions';
-        CurrExchRate: Record "Currency Exchange Rate";
 
     protected var
         TempGLAccNetChange: Record "G/L Account Net Change" temporary;

@@ -12,12 +12,12 @@ codeunit 141019 "UT TAB Sales Tax"
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryUtility: Codeunit "Library - Utility";
-        TestFieldErr: Label 'TestField';
         LibraryRandom: Codeunit "Library - Random";
+        LibraryTablesUT: Codeunit "Library - Tables UT";
+        TestFieldErr: Label 'TestField';
         ValueMustNotExistMsg: Label '%1 must not exist.';
         DialogErr: Label 'Dialog';
         ValueMustEqualMsg: Label 'Value must be equal.';
-        LibraryTablesUT: Codeunit "Library - Tables UT";
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

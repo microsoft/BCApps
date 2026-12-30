@@ -405,6 +405,9 @@ report 10127 "Return Shipment"
         OrderLine: Record "Purchase Line";
         RespCenter: Record "Responsibility Center";
         LanguageMgt: Codeunit Language;
+        PurchaseShptPrinted: Codeunit "Return Shipment - Printed";
+        FormatAddress: Codeunit "Format Address";
+        SegManagement: Codeunit SegManagement;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -415,11 +418,8 @@ report 10127 "Return Shipment"
         NoLoops: Integer;
         CopyNo: Integer;
         OnLineNumber: Integer;
-        PurchaseShptPrinted: Codeunit "Return Shipment - Printed";
-        FormatAddress: Codeunit "Format Address";
         OrderedQuantity: Decimal;
         BackOrderedQuantity: Decimal;
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         Text000: Label 'COPY';
         Text009: Label 'VOID SHIPMENT';

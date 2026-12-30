@@ -458,13 +458,6 @@ report 1003 "Post Invt. Cost to G/L - Test"
     end;
 
     var
-        EnterWhenPostingErr: Label 'Please enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
-        DoNotEnterWhenPostingErr: Label 'Do not enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
-        FieldCombinationErr: Label 'The following combination %1 = %2, %3 = %4, and %5 = %6 is not allowed.', Comment = '%1, %3, %5 - field captions, %2, %4, %6 - field values';
-        PostedPostingTypeTxt: Label 'Posted %1', Comment = '%1 - posting type';
-        PostingTypeTxt: Label 'per Posting Group,per Entry';
-        DoesNotExistErr: Label '%1 %2 does not exist.', Comment = '%1 - field caption, %2 - field value';
-        MustBeForErr: Label '%1 must be %2 for %3 %4.', Comment = '%1 and %3 - field captions, %2 and %4 - field values';
         GLSetup: Record "General Ledger Setup";
         GLAcc: Record "G/L Account";
         TempInvtPostToGLTestBuf: Record "Invt. Post to G/L Test Buffer" temporary;
@@ -476,6 +469,13 @@ report 1003 "Post Invt. Cost to G/L - Test"
         GenJnlBatch: Record "Gen. Journal Batch";
         GenJnlLineReq: Record "Gen. Journal Line";
         InvtPostToGL: Codeunit "Inventory Posting To G/L";
+        EnterWhenPostingErr: Label 'Please enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
+        DoNotEnterWhenPostingErr: Label 'Do not enter a %1 when posting %2.', Comment = '%1 - field caption, %2 - posting type';
+        FieldCombinationErr: Label 'The following combination %1 = %2, %3 = %4, and %5 = %6 is not allowed.', Comment = '%1, %3, %5 - field captions, %2, %4, %6 - field values';
+        PostedPostingTypeTxt: Label 'Posted %1', Comment = '%1 - posting type';
+        PostingTypeTxt: Label 'per Posting Group,per Entry';
+        DoesNotExistErr: Label '%1 %2 does not exist.', Comment = '%1 - field caption, %2 - field value';
+        MustBeForErr: Label '%1 must be %2 for %3 %4.', Comment = '%1 and %3 - field captions, %2 and %4 - field values';
         PostMethod: Option "per Posting Group","per Entry";
         DocNo: Code[20];
         ValueEntryFilter: Text;

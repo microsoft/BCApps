@@ -276,8 +276,8 @@ table 5813 "Inventory Posting Setup"
     procedure SuggestAccount(var RecRef: RecordRef; AccountFieldNo: Integer)
     var
         TempAccountUseBuffer: Record "Account Use Buffer" temporary;
-        RecFieldRef: FieldRef;
         InvtPostingSetupRecRef: RecordRef;
+        RecFieldRef: FieldRef;
         InvtPostingSetupFieldRef: FieldRef;
     begin
         InvtPostingSetupRecRef.Open(DATABASE::"Inventory Posting Setup");

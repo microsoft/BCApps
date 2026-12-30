@@ -1039,9 +1039,6 @@ report 11312 "Checklist Revenue and VAT"
     end;
 
     var
-        Text11300: Label 'Unable to find period.';
-        Text11301: Label 'Total';
-        Text11302: Label 'Period: ';
         GLSetup: Record "General Ledger Setup";
         AccountingPeriod: Record "Accounting Period";
         Cust: Record Customer;
@@ -1055,6 +1052,9 @@ report 11312 "Checklist Revenue and VAT"
         VATStatLine: Record "VAT Statement Line";
         VATStatement: Report "VAT Statement";
         PeriodPageManagement: Codeunit PeriodPageManagement;
+        Text11300: Label 'Unable to find period.';
+        Text11301: Label 'Total';
+        Text11302: Label 'Period: ';
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelection: Enum "VAT Statement Report Period Selection";
         PeriodType: Enum "Analysis Period Type";

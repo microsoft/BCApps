@@ -201,13 +201,13 @@ page 7000007 "Closed Cartera Documents"
     }
 
     var
+        ClosedDoc: Record "Closed Cartera Doc.";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        CarteraManagement: Codeunit CarteraManagement;
         Text1100000: Label 'Only bills can be redrawn.';
         Text1100001: Label 'Only receivable bills can be redrawn.';
         Text1100002: Label 'No bills have been found that can be redrawn. \';
         Text1100003: Label 'Please check that at least one rejected bill was selected.';
-        ClosedDoc: Record "Closed Cartera Doc.";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        CarteraManagement: Codeunit CarteraManagement;
 
     [Scope('OnPrem')]
     procedure RedrawDoc()

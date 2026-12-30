@@ -156,12 +156,12 @@ page 11611 "BAS - XML Field IDs"
     end;
 
     var
-        CurrentBASSetupName: Code[20];
         BASSetupName: Record "BAS XML Field Setup Name";
         BasXMLFieldID: Record "BAS XML Field ID";
         BasXMLFieldIDSetup: Record "BAS XML Field ID Setup";
-        LineNo: Integer;
         BASImportExport: Report "BAS - Import/Export";
+        CurrentBASSetupName: Code[20];
+        LineNo: Integer;
 
     local procedure AfterGetCurrentRecord()
     begin

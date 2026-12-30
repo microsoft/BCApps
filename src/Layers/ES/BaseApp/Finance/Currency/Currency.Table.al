@@ -1332,8 +1332,8 @@ table 4 Currency
     local procedure SuggestAccount(var RecRef: RecordRef; AccountFieldNo: Integer)
     var
         TempAccountUseBuffer: Record "Account Use Buffer" temporary;
-        RecFieldRef: FieldRef;
         CurrencyRecRef: RecordRef;
+        RecFieldRef: FieldRef;
         CurrencyFieldRef: FieldRef;
     begin
         CurrencyRecRef.Open(DATABASE::Currency);

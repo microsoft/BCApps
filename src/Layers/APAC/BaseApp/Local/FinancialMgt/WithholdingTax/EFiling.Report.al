@@ -92,12 +92,12 @@ report 16630 "E-Filing"
     }
 
     var
-        LastFieldNo: Integer;
         WHTEntry1: Record "WHT Entry";
-        rcount: Integer;
-        VendName: Text[30];
         Vend: Record Vendor;
         TempWHTEntry: Record "Temp WHT Entry - EFiling";
+        LastFieldNo: Integer;
+        rcount: Integer;
+        VendName: Text[30];
         revtype: Code[10];
         VendNo: Code[20];
         WHTAmount: Decimal;

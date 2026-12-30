@@ -236,20 +236,20 @@ codeunit 163406 "Create FA Doc. Sign. Setup"
 
     var
         DefaultSignSetup: Record "Default Signature Setup";
-        DocSignMgt: Codeunit "Doc. Signature Management";
         FADocHeader: Record "FA Document Header";
         SalesHeader: Record "Sales Header";
         PurchHeader: Record "Purchase Header";
         DocSign: Record "Document Signature";
-        XD: Label 'D';
         InvtDocHeader: Record "Invt. Document Header";
+        DemoSetup: Record "Demo Data Setup";
+        DocSignMgt: Codeunit "Doc. Signature Management";
+        XD: Label 'D';
         XEH: Label 'EH';
         XJO: Label 'JO';
         XLT: Label 'LT';
         XRB: Label 'RB';
         XMH: Label 'MH';
         XTD: Label 'TD';
-        DemoSetup: Record "Demo Data Setup";
         XGivenByCEO: Label 'Given by CEO';
 
     procedure InsertData(TableID: Integer; DocType: Integer; EmpType: Option Director,Accountant,Cashier,ApprovedBy,ReleasedBy,ReceivedBy,PassedBy,RequestedBy,Chairman,Comm1,Comm2,Comm3,StoredBy; EmpNo: Code[20]; WarrantDesc: Text[30]; WarrantNo: Text[20]; WarrantDate: Date; Mandatory2: Boolean)

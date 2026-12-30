@@ -435,9 +435,11 @@ report 10107 "Vendor Purchase Statistics"
     end;
 
     var
+        VendLedgerEntry: Record "Vendor Ledger Entry";
+        CompanyInformation: Record "Company Information";
+        PeriodLength: DateFormula;
         FilterString: Text;
         PeriodStartingDate: array[6] of Date;
-        PeriodLength: DateFormula;
         i: Integer;
         "DiscountsTaken$": array[5] of Decimal;
         "DiscountsLost$": array[5] of Decimal;
@@ -446,8 +448,6 @@ report 10107 "Vendor Purchase Statistics"
         "FinanceCharges$": array[5] of Decimal;
         "InvoiceDiscounts$": array[5] of Decimal;
         "VendorBalance$": array[5] of Decimal;
-        VendLedgerEntry: Record "Vendor Ledger Entry";
-        CompanyInformation: Record "Company Information";
         Vendor_Purchase_StatisticsCaptionLbl: Label 'Vendor Purchase Statistics';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         BeforeCaptionLbl: Label 'Before';

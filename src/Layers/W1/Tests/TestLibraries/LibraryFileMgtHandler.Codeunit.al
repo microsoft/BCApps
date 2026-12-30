@@ -8,11 +8,11 @@ codeunit 131106 "Library - File Mgt Handler"
 
     var
         FileMgt: Codeunit "File Management";
+        TempBlob: Codeunit "Temp Blob";
         ServerTempFileName: Text;
         BeforeDownloadHandlerActivated: Boolean;
         BeforeDownloadFromStreamHandlerActivated: Boolean;
         DownloadFromSreamToFileName: Text;
-        TempBlob: Codeunit "Temp Blob";
         SaveFileActivated: Boolean;
 
     [Scope('OnPrem')]

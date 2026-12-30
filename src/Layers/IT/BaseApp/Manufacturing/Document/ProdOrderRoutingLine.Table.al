@@ -119,9 +119,9 @@ table 5409 "Prod. Order Routing Line"
             var
                 PurchLine: Record "Purchase Line";
                 PurchHeader: Record "Purchase Header";
+                LicensePermission: Record "License Permission";
                 SubcontractingManagement: Codeunit SubcontractingManagement;
                 LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
-                LicensePermission: Record "License Permission";
 #endif
             begin
 #if not CLEAN28
@@ -1002,10 +1002,18 @@ table 5409 "Prod. Order Routing Line"
         CapLedgEntry: Record "Capacity Ledger Entry";
 #if not CLEAN28
         PurchLine: Record "Purchase Line";
+#endif
+#if not CLEAN28
         PurchHeader: Record "Purchase Header";
-        SubcontractingManagement: Codeunit SubcontractingManagement;
-        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+#endif
+#if not CLEAN28
         SubcontractorPrices: Record "Subcontractor Prices";
+#endif
+#if not CLEAN28
+        SubcontractingManagement: Codeunit SubcontractingManagement;
+#endif
+#if not CLEAN28
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
     begin
         if Status = Status::Finished then
@@ -1066,14 +1074,6 @@ table 5409 "Prod. Order Routing Line"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'You cannot delete %1 %2 %3 because there is at least one %4 associated with it.', Comment = '%1 = Document status; %2 = Table Caption; %3 = Field Value; %4 = Table Caption';
-#pragma warning disable AA0470
-        Text001: Label 'You cannot rename a %1.';
-#pragma warning restore AA0470
-        Text002: Label 'This routing line cannot be moved because of critical work centers in previous operations';
-        Text003: Label 'This routing line cannot be moved because of critical work centers in next operations';
-#pragma warning restore AA0074
         WorkCenter: Record "Work Center";
         MachineCenter: Record "Machine Center";
         ProdOrderLine: Record "Prod. Order Line";
@@ -1084,6 +1084,14 @@ table 5409 "Prod. Order Routing Line"
         CalcProdOrder: Codeunit "Calculate Prod. Order";
         ConfirmManagement: Codeunit "Confirm Management";
         ProdOrderRouteMgt: Codeunit "Prod. Order Route Management";
+#pragma warning disable AA0074
+        Text000: Label 'You cannot delete %1 %2 %3 because there is at least one %4 associated with it.', Comment = '%1 = Document status; %2 = Table Caption; %3 = Field Value; %4 = Table Caption';
+#pragma warning disable AA0470
+        Text001: Label 'You cannot rename a %1.';
+#pragma warning restore AA0470
+        Text002: Label 'This routing line cannot be moved because of critical work centers in previous operations';
+        Text003: Label 'This routing line cannot be moved because of critical work centers in next operations';
+#pragma warning restore AA0074
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text004: Label 'Some routing lines are referring to the operation just deleted. The references are\in the fields %1 and %2.\\This may have to be corrected as a routing line referring to a non-existent\operation will lead to serious errors in capacity planning.\\Do you want to see a list of the lines in question?\(Access the columns Next Operation No. and Previous Operation No.)';

@@ -423,9 +423,9 @@ table 11000002 "Payment History Line"
     end;
 
     var
+        PostCode: Record "Post Code";
         Text1000000: Label 'Entries with status "New", "Transmitted" or\';
         Text1000001: Label '"Request for cancellation" cannot be deleted.';
-        PostCode: Record "Post Code";
 
     local procedure AddDocumentNoToList(var List: Text; DocumentNo: Code[35]; LenToCut: Integer)
     var

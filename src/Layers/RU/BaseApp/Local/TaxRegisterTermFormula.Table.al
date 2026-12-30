@@ -225,6 +225,7 @@ table 17205 "Tax Register Term Formula"
 
     var
         TaxRegTermFormula: Record "Tax Register Term Formula";
+        TaxRegSection: Record "Tax Register Section";
 #pragma warning disable AA0074
         Text000: Label 'Operation must be + or -.';
 #pragma warning restore AA0074
@@ -234,7 +235,6 @@ table 17205 "Tax Register Term Formula"
 #pragma warning disable AA0074
         Text002: Label 'Operation must be Compare.';
 #pragma warning restore AA0074
-        TaxRegSection: Record "Tax Register Section";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'cannot be %1 if Account Type is %2.';

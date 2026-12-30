@@ -245,11 +245,11 @@ report 11306 "Trial Balance - Debit/Credit"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
         Text11300: Label 'D', Locked = true;
         Text11301: Label 'C', Locked = true;
         Text11302: Label 'Period: ';
         Text11303: Label 'Amounts are in %1.';
-        GLSetup: Record "General Ledger Setup";
         GLFilter: Text[250];
         PeriodText: Text[30];
         FromDate: Date;

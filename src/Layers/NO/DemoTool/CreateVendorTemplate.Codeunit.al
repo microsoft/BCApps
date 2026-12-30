@@ -6,10 +6,11 @@ codeunit 101999 "Create Vendor Template"
     end;
 
     var
-        xBlankDescrTxt: Label 'Blank Vendor Card', Comment = 'Translate.';
-        xCashDescriptionTxt: Label 'Cash-Payment Vendor (Cash, VAT)', Comment = 'Translate.';
         DemoDataSetup: Record "Demo Data Setup";
         Vendor: Record Vendor;
+        CreateTemplateHelper: Codeunit "Create Template Helper";
+        xBlankDescrTxt: Label 'Blank Vendor Card', Comment = 'Translate.';
+        xCashDescriptionTxt: Label 'Cash-Payment Vendor (Cash, VAT)', Comment = 'Translate.';
         xPrivateDescriptionTxt: Label 'Private Vendor (Giro, No VAT)', Comment = 'Translate.';
         xBusinessDescriptionTxt: Label 'Business-to-Business Vendor (Bank, VAT)', Comment = 'Translate.';
         xEuDescriptionTxt: Label 'EU Vendor (EUR, Bank)', Comment = 'Translate.';
@@ -21,7 +22,6 @@ codeunit 101999 "Create Vendor Template"
         xGIROTxt: Label 'GIRO', Comment = 'To be translated.';
         xBANKTxt: Label 'BANK', Comment = 'To be translated.';
         xCASHCAPTxt: Label 'CASH', Comment = 'Translated.';
-        CreateTemplateHelper: Codeunit "Create Template Helper";
         xVENDDOMTxt: Label 'VENDDOM';
         xVENDFORTxt: Label 'VENDFOR';
         xVENDHIGHTxt: Label 'VENDHIGH';

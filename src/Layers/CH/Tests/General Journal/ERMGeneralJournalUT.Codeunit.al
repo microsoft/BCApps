@@ -5244,9 +5244,9 @@ codeunit 134920 "ERM General Journal UT"
         GLAccount: Record "G/L Account";
         GLAccount2: Record "G/L Account";
         GenJournalLine: Record "Gen. Journal Line";
-        NoSeriesBatch: Codeunit "No. Series - Batch";
         NoSeries: Record "No. Series";
         NoSeriesLine: array[3] of Record "No. Series Line";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
         GenJnlPost: Codeunit "Gen. Jnl.-Post";
         NewDocNo: Code[20];
     begin

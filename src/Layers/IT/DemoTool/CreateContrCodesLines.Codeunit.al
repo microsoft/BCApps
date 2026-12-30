@@ -10,12 +10,12 @@ codeunit 161307 "Create Contr. Codes Lines"
     end;
 
     var
+        ContributionCodeLine: Record "Contribution Code Line";
         XxCONPROV: Label 'CONPROV';
         XxA2000P: Label 'A2000P';
         XxCPAV: Label 'CPAV';
         XxA2000V: Label 'A2000V';
         XxNOPROV: Label 'NOPROV';
-        ContributionCodeLine: Record "Contribution Code Line";
 
     procedure InsertData("Code": Code[20]; "Starting Date": Date; "Social Security Bracket Code": Code[10]; "Social Security %": Decimal; "Free-Lance Amount %": Decimal; "Contribution Type": Option)
     begin

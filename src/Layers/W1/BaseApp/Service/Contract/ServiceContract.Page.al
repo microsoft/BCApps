@@ -1332,6 +1332,15 @@ page 6050 "Service Contract"
     end;
 
     var
+        ServContractLine: Record "Service Contract Line";
+        ServContractLine1: Record "Service Contract Line";
+        SellToContact: Record Contact;
+        BillToContact: Record Contact;
+        ChangeCustomerinContract: Report "Change Customer in Contract";
+        CopyServDoc: Report "Copy Service Document";
+        ServContractMgt: Codeunit ServContractManagement;
+        UserMgt: Codeunit "User Setup Management";
+        FormatAddress: Codeunit "Format Address";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label '%1 must not be blank in %2 %3', Comment = 'Contract No. must not be blank in Service Contract Header SC00004';
@@ -1353,21 +1362,12 @@ page 6050 "Service Contract"
         Text013: Label 'A credit memo cannot be created. There must be at least one invoiced and expired service contract line which has not yet been credited.';
         Text014: Label 'Do you want to file the contract?';
 #pragma warning restore AA0074
-        ServContractLine: Record "Service Contract Line";
-        ServContractLine1: Record "Service Contract Line";
-        SellToContact: Record Contact;
-        BillToContact: Record Contact;
-        ChangeCustomerinContract: Report "Change Customer in Contract";
-        CopyServDoc: Report "Copy Service Document";
-        ServContractMgt: Codeunit ServContractManagement;
-        UserMgt: Codeunit "User Setup Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text015: Label '%1 must not be %2 in %3 %4', Comment = 'Status must not be Locked in Service Contract Header SC00005';
         Text016: Label 'A credit memo cannot be created, because the %1 %2 is after the work date.', Comment = 'A credit memo cannot be created, because the Credit Memo Date 03-02-11 is after the work date.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FormatAddress: Codeunit "Format Address";
         FirstServiceDateEditable: Boolean;
         PrepaidEnable: Boolean;
         InvoiceAfterServiceEnable: Boolean;

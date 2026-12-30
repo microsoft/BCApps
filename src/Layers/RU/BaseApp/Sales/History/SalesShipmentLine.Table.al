@@ -1427,14 +1427,14 @@ table 111 "Sales Shipment Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        SalesSetup: Record "Sales & Receivables Setup";
+        CurrExchRate: Record "Currency Exchange Rate";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
         VATAmount: Decimal;
-        SalesSetup: Record "Sales & Receivables Setup";
         Totals: array[4] of Decimal;
         LineAmount: Decimal;
-        CurrExchRate: Record "Currency Exchange Rate";
         LineDiscountAmount: Decimal;
     begin
         Clear(Totals);
@@ -1555,8 +1555,8 @@ table 111 "Sales Shipment Line"
     var
         PrevVatAmountLine: Record "VAT Amount Line";
         Currency: Record Currency;
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesSetup: Record "Sales & Receivables Setup";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         LineDiscountAmount: Decimal;
     begin
         if SalesShptHeader."Currency Code" = '' then

@@ -185,14 +185,14 @@ report 10803 "G/L Trial Balance"
     end;
 
     var
+        GLAccount2: Record "G/L Account";
+        DateFilterCalc: Codeunit "DateFilter-Calc";
+        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
         Text004: Label 'Fiscal Year Start Date : %1';
         Text005: Label 'Page %1';
-        GLAccount2: Record "G/L Account";
-        DateFilterCalc: Codeunit "DateFilter-Calc";
-        FiscalYearFiscalClose: Codeunit "Fiscal Year-FiscalClose";
         StartDate: Date;
         PreviousStartDate: Date;
         PreviousEndDate: Date;

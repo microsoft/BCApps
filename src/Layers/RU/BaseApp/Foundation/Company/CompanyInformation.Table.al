@@ -854,6 +854,8 @@ table 79 "Company Information"
 
     var
         PostCode: Record "Post Code";
+        BankDir: Record "Bank Directory";
+        StdRepMgt: Codeunit "Local Report Management";
         PictureUpdated: Boolean;
         RecordHasBeenRead: Boolean;
 
@@ -862,8 +864,6 @@ table 79 "Company Information"
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         NoPaymentInfoMsg: Label 'No payment information is provided in %1. Review the report.';
-        BankDir: Record "Bank Directory";
-        StdRepMgt: Codeunit "Local Report Management";
         Text14900: Label 'Currency %1 exchange rate in company %2 on %3 already exists. Do you want to replace it?';
         GLNCheckDigitErr: Label 'The %1 is not valid.';
 #pragma warning restore AA0074

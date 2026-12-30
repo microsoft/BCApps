@@ -796,8 +796,8 @@ codeunit 27000 "Export Accounts"
     local procedure CreateOtrMetodoPagoNode(LedgerEntryTableNo: Integer; TransactionNo: Integer)
     var
         PaymentMethod: Record "Payment Method";
-        PaymentMethodFieldRef: FieldRef;
         LedgerEntryRecordRef: RecordRef;
+        PaymentMethodFieldRef: FieldRef;
         TransactionNoFieldRef: FieldRef;
         AmountFieldRef: FieldRef;
         CountryRegion: Code[10];

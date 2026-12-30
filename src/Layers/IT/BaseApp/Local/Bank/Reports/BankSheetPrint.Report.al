@@ -265,10 +265,10 @@ report 12112 "Bank Sheet - Print"
     end;
 
     var
+        CompanyInfo: Record "Company Information";
         Text1035: Label 'Period: ';
         Text1036: Label 'ALL';
         Text1038: Label 'Bank Account ';
-        CompanyInfo: Record "Company Information";
         CompAddr: array[5] of Text[100];
         BankFilterNo: Text[30];
         BankDateFilter: Text;

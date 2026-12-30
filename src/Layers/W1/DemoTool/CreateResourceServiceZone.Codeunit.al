@@ -16,6 +16,7 @@ codeunit 117059 "Create Resource Service Zone"
     end;
 
     var
+        MakeAdjustments: Codeunit "Make Adjustments";
         XKatherine: Label 'Katherine';
         XM: Label 'M';
         XLina: Label 'Lina';
@@ -25,7 +26,6 @@ codeunit 117059 "Create Resource Service Zone"
         XW: Label 'W';
         XMarty: Label 'Marty';
         XTerry: Label 'Terry';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Resource No.": Text[250]; "Service Zone Code": Text[250]; "Starting Date": Date; Description: Text[250])
     var

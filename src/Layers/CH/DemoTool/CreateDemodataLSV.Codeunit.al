@@ -14,6 +14,13 @@ codeunit 161558 "Create Demodata LSV"
     end;
 
     var
+        LsvSetup: Record "LSV Setup";
+        CustomerBankAccount: Record "Customer Bank Account";
+        PaymentMethod: Record "Payment Method";
+        Customer: Record Customer;
+        LsvJournal: Record "LSV Journal";
+        LSVJournalLine: Record "LSV Journal Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
         Text11509: Label 'Generate LSV demo data.';
         XGIRO: Label 'GIRO';
         Text11512: Label 'CRON2';
@@ -39,13 +46,6 @@ codeunit 161558 "Create Demodata LSV"
         Text11537: Label 'Luzerner Kantonalbank';
         Text11538: Label 'Customer with LSV Collection';
         XNBL: Label 'NBL';
-        LsvSetup: Record "LSV Setup";
-        CustomerBankAccount: Record "Customer Bank Account";
-        PaymentMethod: Record "Payment Method";
-        Customer: Record Customer;
-        LsvJournal: Record "LSV Journal";
-        LSVJournalLine: Record "LSV Journal Line";
-        CustLedgerEntry: Record "Cust. Ledger Entry";
         d: Dialog;
         XWWBEUR: Label 'WWB-EUR';
 

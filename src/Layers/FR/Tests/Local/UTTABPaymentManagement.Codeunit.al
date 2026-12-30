@@ -57,11 +57,11 @@ codeunit 144046 "UT TAB Payment Management"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
         DialogErr: Label 'Dialog';
         PaymentClassErr: Label 'Payment Class should not exist.';
         TestFieldErr: Label 'TestField';
         UnexpectedErr: Label 'Expected and Actual value are not same.';
-        LibraryUtility: Codeunit "Library - Utility";
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

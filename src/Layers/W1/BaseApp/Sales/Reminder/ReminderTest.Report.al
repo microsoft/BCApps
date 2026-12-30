@@ -812,15 +812,6 @@ report 122 "Reminder - Test"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label '%1 must be specified.';
-        Text003: Label '%1 %2 does not exist.';
-        Text005: Label 'Total %1';
-        Text006: Label 'Total %1 Incl. VAT';
-        Text008: Label 'Reminder: %1';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         PrimaryContact: Record Contact;
         GLSetup: Record "General Ledger Setup";
         Cust: Record Customer;
@@ -830,6 +821,15 @@ report 122 "Reminder - Test"
         LanguageMgt: Codeunit Language;
         DimMgt: Codeunit DimensionManagement;
         FormatAddr: Codeunit "Format Address";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label '%1 must be specified.';
+        Text003: Label '%1 %2 does not exist.';
+        Text005: Label 'Total %1';
+        Text006: Label 'Total %1 Incl. VAT';
+        Text008: Label 'Reminder: %1';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         CustAddr: array[8] of Text[100];
         ReminderHeaderFilter: Text;
         ReminderInterestAmount: Decimal;

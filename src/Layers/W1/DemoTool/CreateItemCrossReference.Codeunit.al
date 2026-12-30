@@ -21,10 +21,10 @@ codeunit 118802 "Create Item Cross Reference"
 
     var
         ItemReference: Record "Item Reference";
+        DemoDataSetup: Record "Demo Data Setup";
         XSwivelChairBlue: Label 'Armless swivel chair, blue';
         XBlueSwivelChair: Label 'Blue armless swivel chair';
         XRedSwivelLamp: Label 'Red Swivel Lamp';
-        DemoDataSetup: Record "Demo Data Setup";
         XDeskSwivelLamp: Label 'Desk Swivel Lamp';
         XBlueSwivel: Label 'BLUESWIVEL', Locked = true;
         XC100425: Label 'C100425', Locked = true;

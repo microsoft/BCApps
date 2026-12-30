@@ -12,6 +12,7 @@ codeunit 2114 "O365 HTML Templ. Mgt."
     end;
 
     var
+        CompanyInformation: Record "Company Information";
         InvoiceNoTxt: Label 'Invoice No.';
         EstimateNoTxt: Label 'Estimate No.';
         ValidUntilTxt: Label 'Valid until';
@@ -20,7 +21,6 @@ codeunit 2114 "O365 HTML Templ. Mgt."
         YourEstimateTxt: Label 'Your Estimate';
         WantToPayOnlineQst: Label 'Want to pay online?';
         PaymentInvitationTxt: Label 'You can pay this invoice online. It''s quick and easy.';
-        CompanyInformation: Record "Company Information";
         CompanyInfoRead: Boolean;
         EmailSentToTxt: Label 'This email was sent to';
         ThankYouForYourBusinessTxt: Label 'Thank you for your business.';

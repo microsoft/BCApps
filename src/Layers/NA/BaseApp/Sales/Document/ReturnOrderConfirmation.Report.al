@@ -900,6 +900,7 @@ report 6631 "Return Order Confirmation"
         SellToContact: Record Contact;
         BillToContact: Record Contact;
         Cust: Record Customer;
+        SalesSetup: Record "Sales & Receivables Setup";
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
@@ -951,7 +952,6 @@ report 6631 "Return Order Confirmation"
         TotalSubTotal: Decimal;
         TotalAmount: Decimal;
         TotalInvoiceDiscountAmount: Decimal;
-        SalesSetup: Record "Sales & Receivables Setup";
         PhoneNoCaptionLbl: Label 'Phone No.';
         VATRegistrationNoCaptionLbl: Label 'VAT Registration No.';
         GiroNoCaptionLbl: Label 'Giro No.';

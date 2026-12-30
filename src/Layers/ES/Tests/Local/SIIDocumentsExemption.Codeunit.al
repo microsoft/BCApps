@@ -13,12 +13,12 @@ codeunit 147525 "SII Documents Exemption"
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
-        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
         LibrarySII: Codeunit "Library - SII";
         SIIXMLCreator: Codeunit "SII XML Creator";
+        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         XPathPurchBaseImponibleTok: Label '//soapenv:Body/siiRL:SuministroLRFacturasRecibidas/siiRL:RegistroLRFacturasRecibidas/siiRL:FacturaRecibida/sii:DesgloseFactura/sii:DesgloseIVA/sii:DetalleIVA/';
         IsInitialized: Boolean;
         UploadType: Option Regular,Intracommunity,RetryAccepted;

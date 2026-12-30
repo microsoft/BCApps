@@ -183,15 +183,6 @@ report 15000003 "Rem. payment order - Import"
     end;
 
     var
-        Text000: Label ' %1 journal should be empty before import.';
-        Text001: Label 'This was a check.\Import of return data is cancelled.';
-        Text002: Label 'There are no return files to import.';
-        Text004: Label 'Note:\With Control, return files are read in advance to check if the import can be made.\Return data is not imported to %1.', Comment = '%1 - product name';
-        Text007: Label 'Return file format "%1" is unknown.\Import is aborted.';
-        Text009: Label '*.tmp|*~';
-        Text012: Label 'Number of files found: %1.\Number of files selected for import: %2.';
-        Text013: Label 'AH';
-        Text014: Label 'NY';
         RemAgreement: Record "Remittance Agreement";
         CurrentGenJournalLine: Record "Gen. Journal Line";
         GenJnlLine: Record "Gen. Journal Line";
@@ -201,6 +192,15 @@ report 15000003 "Rem. payment order - Import"
         RemTools: Codeunit "Remittance Tools";
         FileList: Page "Return Files";
         SettlementStatus: Page "Payment Order - Settl. Status";
+        Text000: Label ' %1 journal should be empty before import.';
+        Text001: Label 'This was a check.\Import of return data is cancelled.';
+        Text002: Label 'There are no return files to import.';
+        Text004: Label 'Note:\With Control, return files are read in advance to check if the import can be made.\Return data is not imported to %1.', Comment = '%1 - product name';
+        Text007: Label 'Return file format "%1" is unknown.\Import is aborted.';
+        Text009: Label '*.tmp|*~';
+        Text012: Label 'Number of files found: %1.\Number of files selected for import: %2.';
+        Text013: Label 'AH';
+        Text014: Label 'NY';
         Note: Text[50];
         ControlBatch: Boolean;
         StatusText: Text[200];

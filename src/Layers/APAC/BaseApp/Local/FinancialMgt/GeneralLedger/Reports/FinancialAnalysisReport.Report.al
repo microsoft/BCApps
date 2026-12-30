@@ -300,6 +300,7 @@ report 28026 "Financial Analysis Report"
 
     var
         AccPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
         ReportMngmt: Codeunit "Report Management APAC";
         GLFilter: Text[250];
         LongText: Text[250];
@@ -343,7 +344,6 @@ report 28026 "Financial Analysis Report"
         Text1450017: Label 'Period: %1..%2 versus %3..%4 and %5..%6 versus %7..%8';
         GroupNo: Integer;
         bShowTLine: Boolean;
-        GLSetup: Record "General Ledger Setup";
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         AccountName_Control1500031CaptionLbl: Label 'Name';
         No_CaptionLbl: Label 'No.';

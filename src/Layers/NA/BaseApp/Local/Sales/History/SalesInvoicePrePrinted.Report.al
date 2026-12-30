@@ -569,10 +569,6 @@ report 10070 "Sales Invoice (Pre-Printed)"
     end;
 
     var
-        TaxLiable: Decimal;
-        OrderedQuantity: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -591,6 +587,10 @@ report 10070 "Sales Invoice (Pre-Printed)"
         FormatDocument: Codeunit "Format Document";
         SalesTaxCalc: Codeunit "Sales Tax Calculate";
         SegManagement: Codeunit SegManagement;
+        TaxLiable: Decimal;
+        OrderedQuantity: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];

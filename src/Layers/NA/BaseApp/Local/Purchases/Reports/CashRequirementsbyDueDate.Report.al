@@ -296,15 +296,15 @@ report 10088 "Cash Requirements by Due Date"
     end;
 
     var
+        Vendor: Record Vendor;
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         Subtitle: Text[88];
-        Vendor: Record Vendor;
         NetRequired: Decimal;
         RequiredToDate: Decimal;
         PaymentDiscToPrint: Decimal;
         BeginProjectionDate: Date;
         PrintDetail: Boolean;
-        CompanyInformation: Record "Company Information";
         UseExternalDocNo: Boolean;
         DocNo: Code[35];
         Text000: Label 'Detail for payments as of';

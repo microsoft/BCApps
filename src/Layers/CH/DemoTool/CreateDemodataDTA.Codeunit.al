@@ -53,6 +53,16 @@ codeunit 161553 "Create Demodata DTA"
     end;
 
     var
+        DTASetup: Record "DTA Setup";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenJournalLine: Record "Gen. Journal Line";
+        ReasonCode: Record "Reason Code";
+        BankDirectory: Record "Bank Directory";
+        DemoDataSetup: Record "Demo Data Setup";
+        CompanyInfo: Record "Company Information";
         Text11507: Label 'There are already vendors in the number range 100000 - 100100. The demo data cannot be generated.';
         Text11510: Label 'DTA RG';
         Text11511: Label 'DTA Invoices';
@@ -127,16 +137,6 @@ codeunit 161553 "Create Demodata DTA"
         xPABROAD: Label 'PABROAD';
         xSWIFT: Label 'SWIFT';
         xCASHOUTABR: Label 'CASHOUTABR';
-        DTASetup: Record "DTA Setup";
-        Vendor: Record Vendor;
-        VendorBankAccount: Record "Vendor Bank Account";
-        GenJournalBatch: Record "Gen. Journal Batch";
-        GenJournalTemplate: Record "Gen. Journal Template";
-        GenJournalLine: Record "Gen. Journal Line";
-        ReasonCode: Record "Reason Code";
-        BankDirectory: Record "Bank Directory";
-        DemoDataSetup: Record "Demo Data Setup";
-        CompanyInfo: Record "Company Information";
         Window: Dialog;
         WorkDate2: Date;
         NextLineNo: Integer;

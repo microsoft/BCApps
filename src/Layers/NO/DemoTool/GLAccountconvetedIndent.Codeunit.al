@@ -17,14 +17,14 @@ codeunit 160800 "G/L Account conveted -Indent"
     end;
 
     var
+        GLAcc: Record "G/L Account";
+        icglacc: Record "IC G/L Account";
         Text004: Label 'Indenting the Chart of Accounts #1##########';
         Text005: Label 'End-Total %1 is missing a matching Begin-Total.';
         ArrayExceededErr: Label 'You can only indent %1 levels for accounts of the type Begin-Total.', Comment = '%1 = A number bigger than 1';
-        GLAcc: Record "G/L Account";
         Window: Dialog;
         AccNo: array[10] of Code[20];
         i: Integer;
-        icglacc: Record "IC G/L Account";
 
     procedure Indent()
     begin

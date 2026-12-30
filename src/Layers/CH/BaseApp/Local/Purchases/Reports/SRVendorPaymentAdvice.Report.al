@@ -479,11 +479,6 @@ report 11561 "SR Vendor Payment Advice"
     end;
 
     var
-        Text000: Label 'CHF';
-        Text001: Label 'Payment advice processed for %1 vendors. %2 payments processed from journal %3.';
-        Text002: Label 'Bank %1 does not exist for vendor %2.';
-        Text003: Label 'More than %1 currencies cannot be processed.';
-        Text004: Label 'We have advices our bank to remit the following amount to your account in the next few days.';
         CompanyInformation: Record "Company Information";
         GlSetup: Record "General Ledger Setup";
         VendEntry: Record "Vendor Ledger Entry";
@@ -493,6 +488,11 @@ report 11561 "SR Vendor Payment Advice"
         ExchRate: Record "Currency Exchange Rate";
         TempGenJourLine: Record "Gen. Journal Line";
         FormatAdr: Codeunit "Format Address";
+        Text000: Label 'CHF';
+        Text001: Label 'Payment advice processed for %1 vendors. %2 payments processed from journal %3.';
+        Text002: Label 'Bank %1 does not exist for vendor %2.';
+        Text003: Label 'More than %1 currencies cannot be processed.';
+        Text004: Label 'We have advices our bank to remit the following amount to your account in the next few days.';
         JourBatch: Code[20];
         JourBatchName: Code[20];
         ShowEsrPayments: Boolean;

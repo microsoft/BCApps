@@ -24,12 +24,12 @@ codeunit 134329 "ERM Purchase Return Order"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryUtility: Codeunit "Library - Utility";
+        CodeCoverageMgt: Codeunit "Code Coverage Mgt.";
         VATAmountError: Label 'VAT %1 must be %2 in %3.';
         LineAmountError: Label 'Total Amount must be equal to %1 in %2.';
         AmountError: Label '%1 must be equal to %2 in %3.';
         FieldError: Label '%1 must be %2 in %3.';
         ExpectedMessage: Label 'The Credit Memo doesn''t have a Corrected Invoice No. Do you want to continue?';
-        CodeCoverageMgt: Codeunit "Code Coverage Mgt.";
         PostingDateReq: Date;
         isInitialized: Boolean;
         ShipReq: Boolean;

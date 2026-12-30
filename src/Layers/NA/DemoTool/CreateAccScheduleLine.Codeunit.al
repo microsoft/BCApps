@@ -256,9 +256,9 @@ codeunit 101085 "Create Acc. Schedule Line"
     end;
 
     var
+        GLAccountCategory: Record "G/L Account Category";
         CA: Codeunit "Make Adjustments";
         GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
-        GLAccountCategory: Record "G/L Account Category";
         "Line No.": Integer;
         "Previous Schedule Name": Code[10];
         XANALYSIS: Label 'ANALYSIS';

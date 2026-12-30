@@ -38,11 +38,11 @@ codeunit 144055 "UT TAB Telebank"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryUTUtility: Codeunit "Library UT Utility";
-        AppliedDocNoListErr: Label 'Wrong list of applied document numbers.';
         LibraryRandom: Codeunit "Library - Random";
+        LibraryHumanResource: Codeunit "Library - Human Resource";
+        AppliedDocNoListErr: Label 'Wrong list of applied document numbers.';
         MustHaveValueErr: Label '%1 must have a value';
         CannotBeFoundErr: Label 'cannot be found in the related table';
-        LibraryHumanResource: Codeunit "Library - Human Resource";
         ExportErrorsPerLine: Integer;
         LinesPerPaymentHistory: Integer;
 

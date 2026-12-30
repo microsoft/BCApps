@@ -20,8 +20,8 @@ codeunit 144010 "Company Field Report Test"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        TenDigitsTxt: Label '0123456789';
         LibraryERM: Codeunit "Library - ERM";
+        TenDigitsTxt: Label '0123456789';
         VendorCrMemoNoTxt: Label '123';
 
     local procedure Initialize()

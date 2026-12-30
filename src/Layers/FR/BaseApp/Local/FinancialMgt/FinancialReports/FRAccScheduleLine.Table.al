@@ -167,9 +167,9 @@ table 10801 "FR Acc. Schedule Line"
     end;
 
     var
-        Text10800: Label 'Default Schedule';
         AccSchedName: Record "FR Acc. Schedule Name";
         DimManagement: Codeunit DimensionManagement;
+        Text10800: Label 'Default Schedule';
 
     [Scope('OnPrem')]
     procedure LookupShortcutDimCode(FieldNo: Integer; var ShortcutDimCode: Code[20])

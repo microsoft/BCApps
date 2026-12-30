@@ -295,8 +295,8 @@ table 101900 "Demo Data Setup"
     }
 
     var
-        DistributionDataErr: Label 'The Distribution demonstration data must be created prior to the ADCS data.';
         WindLanguage: Record "Windows Language";
+        DistributionDataErr: Label 'The Distribution demonstration data must be created prior to the ADCS data.';
         XVAT: Label 'VAT';
         XVATSrv: Label 'VATSRV', Locked = true;
         XNOVAT: Label 'NO VAT';

@@ -386,8 +386,8 @@ page 11404 "Cash Journal Subform"
     end;
 
     var
-        Text1000000: Label 'CBI';
         CBGStatement: Record "CBG Statement";
+        Text1000000: Label 'CBI';
         ShortcutDimCode: array[8] of Code[20];
         VATStatusEnable: Boolean;
         StatusVATAmountEnable: Boolean;

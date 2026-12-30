@@ -392,10 +392,10 @@ table 91 "User Setup"
 
     var
         SalesPersonPurchaser: Record "Salesperson/Purchaser";
-        UserSetupManagement: Codeunit "User Setup Management";
 #if not CLEAN28
         GLSetup: Record "General Ledger Setup";
 #endif
+        UserSetupManagement: Codeunit "User Setup Management";
 
 #pragma warning disable AA0470
         DuplicateSalesPersonErr: Label 'The %1 Salesperson/Purchaser code is already assigned to another User ID %2.';

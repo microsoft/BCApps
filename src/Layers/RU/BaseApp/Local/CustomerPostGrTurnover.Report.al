@@ -330,13 +330,14 @@ report 12440 "Customer Post. Gr. Turnover"
     end;
 
     var
+        LocMgt: Codeunit "Localisation Management";
+        CustomerPostingGroupURL: RecordRef;
 #pragma warning disable AA0074
         Text005: Label 'for period from ';
 #pragma warning restore AA0074
 #pragma warning disable AA0074
         Text006: Label ' to ';
 #pragma warning restore AA0074
-        LocMgt: Codeunit "Localisation Management";
         LineAmount: array[10] of Decimal;
         TotalAmount: array[10] of Decimal;
         LineText: array[10] of Text[30];
@@ -359,7 +360,6 @@ report 12440 "Customer Post. Gr. Turnover"
         PeriodText: Text[100];
         Counter: Integer;
         I: Integer;
-        CustomerPostingGroupURL: RecordRef;
         ShowChart: Boolean;
         Customer_Posting_GroupCaptionLbl: Label 'Customer Posting Group';
         PageCaptionLbl: Label 'Page';

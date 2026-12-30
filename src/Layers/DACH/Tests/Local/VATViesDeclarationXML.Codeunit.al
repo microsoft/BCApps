@@ -27,11 +27,11 @@ codeunit 142077 "VAT - Vies Declaration XML"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
-        XMLErr: Label 'XML file does not contains expected value: %1 %2.';
         LibraryRandom: Codeunit "Library - Random";
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
         XMLDOMManagement: Codeunit "XML DOM Management";
+        XMLErr: Label 'XML file does not contains expected value: %1 %2.';
         XmlDoc: DotNet XmlDocument;
         XMLHasElementErr: Label 'XML file contains unexpected value: %1 %2.';
         InvalidCompanyNameTok: Label 'Name - LabÔÇÜ';

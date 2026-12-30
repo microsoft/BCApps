@@ -16,10 +16,10 @@ codeunit 134098 "ERM Invoice Disc. Distribution"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryInventory: Codeunit "Library - Inventory";
-        InvoiceDiscountGeneralTabErr: Label 'Wrong invoice discount on statistic general tab.';
-        InvoiceDiscountInvoicingTabErr: Label 'Wrong invoice discount on statistic invoicing tab.';
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        InvoiceDiscountGeneralTabErr: Label 'Wrong invoice discount on statistic general tab.';
+        InvoiceDiscountInvoicingTabErr: Label 'Wrong invoice discount on statistic invoicing tab.';
         IsInitialized: Boolean;
 
     [Test]

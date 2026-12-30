@@ -12,6 +12,7 @@ codeunit 161347 "Create VAT Register"
     end;
 
     var
+        VATRegister: Record "VAT Register";
         XxEUPURCH: Label 'EUPURCH';
         XEUPurchaseRegister: Label 'EU Purchase Register';
         XxEXTPURCH: Label 'EXTPURCH';
@@ -24,7 +25,6 @@ codeunit 161347 "Create VAT Register"
         XExtraEUSalesRegister: Label 'ExtraEU Sales Register';
         XxNATSALES: Label 'NATSALES';
         XNationalSalesRegister: Label 'National Sales Register';
-        VATRegister: Record "VAT Register";
 
     procedure InsertData("Code": Code[10]; Type: Option; Description: Text[30]; LastPrintingDate: Date)
     begin

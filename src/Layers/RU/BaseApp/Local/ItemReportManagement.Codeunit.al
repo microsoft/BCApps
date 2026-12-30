@@ -7,9 +7,9 @@ codeunit 12462 "Item Report Management"
     end;
 
     var
+        ExcelReportBuilderMgr: Codeunit "Excel Report Builder Manager";
         NoItemDeviationsErr: Label 'There are no item deviations for the document.';
         TelTxt: Label 'tel.: ';
-        ExcelReportBuilderMgr: Codeunit "Excel Report Builder Manager";
         Torg2RHeaderId: Integer;
 
     [Scope('OnPrem')]

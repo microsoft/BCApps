@@ -633,8 +633,8 @@ codeunit 134984 "ERM Sales Report III"
     procedure DocumentEntriesForSalesShipment()
     var
         SalesShipmentHeader: Record "Sales Shipment Header";
-        PostedSalesShipment: TestPage "Posted Sales Shipment";
         PostedSalesShipmentPage: Page "Posted Sales Shipment";
+        PostedSalesShipment: TestPage "Posted Sales Shipment";
         DocumentNo: Code[20];
     begin
         // Verify Document Entries for Sales Shipment with Tables and No of Records as per Navigate.
@@ -698,8 +698,8 @@ codeunit 134984 "ERM Sales Report III"
     var
         SalesLine: Record "Sales Line";
         ReturnReceiptHeader: Record "Return Receipt Header";
-        PostedReturnReceipt: TestPage "Posted Return Receipt";
         PostedReturnReceiptPage: Page "Posted Return Receipt";
+        PostedReturnReceipt: TestPage "Posted Return Receipt";
         DocumentNo: Code[20];
     begin
         // Verify Document Entries for Sales Return Order with Tables and No of Records as per Navigate.
@@ -1391,8 +1391,8 @@ codeunit 134984 "ERM Sales Report III"
     var
         GenJournalLine: array[3] of Record "Gen. Journal Line";
         Customer: Record Customer;
-        AutoFormat: Codeunit "Auto Format";
         CustomerBalanceToDate: Report "Customer - Balance to Date";
+        AutoFormat: Codeunit "Auto Format";
     begin
         // [FEATURE] [Customer - Balance to Date]
         // [SCENARIO 288122] Remaining Amount in "Customer - Balance to Date" report shows sum of invoice that is closed at a later date.
@@ -2913,8 +2913,8 @@ codeunit 134984 "ERM Sales Report III"
     local procedure DocumentEntriesForSalesInvoice(var SalesInvoiceHeader: Record "Sales Invoice Header"; ShowInLCY: Boolean)
     var
         SalesLine: Record "Sales Line";
-        PostedSalesInvoice: TestPage "Posted Sales Invoice";
         PostedSalesInvoicePage: Page "Posted Sales Invoice";
+        PostedSalesInvoice: TestPage "Posted Sales Invoice";
         DocumentNo: Code[20];
     begin
         // Setup: Create and Post Sales Order.
@@ -2940,8 +2940,8 @@ codeunit 134984 "ERM Sales Report III"
     local procedure DocumentEntriesForSalesCrMemo(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; ShowInLCY: Boolean)
     var
         SalesLine: Record "Sales Line";
-        PostedSalesCreditMemo: TestPage "Posted Sales Credit Memo";
         PostedSalesCreditMemoPage: Page "Posted Sales Credit Memo";
+        PostedSalesCreditMemo: TestPage "Posted Sales Credit Memo";
         DocumentNo: Code[20];
     begin
         // Setup: Create and Post Sales Credit Memo.

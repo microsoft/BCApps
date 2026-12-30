@@ -2663,8 +2663,8 @@ page 42 "Sales Order"
         SellToContact: Record Contact;
         SalesSetup: Record "Sales & Receivables Setup";
         GLSetup: Record "General Ledger Setup";
-        MoveNegSalesLines: Report "Move Negative Sales Lines";
         SalesHead: Record "Sales Header";
+        MoveNegSalesLines: Report "Move Negative Sales Lines";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         ReportPrint: Codeunit "Test Report-Print";
         DocPrint: Codeunit "Document-Print";

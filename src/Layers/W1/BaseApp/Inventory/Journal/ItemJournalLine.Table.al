@@ -1958,13 +1958,6 @@ table 83 "Item Journal Line"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text001: Label '%1 must be reduced.';
-        Text002: Label 'You cannot change %1 when %2 is %3.';
-        Text006: Label 'You must not enter %1 in a revaluation sum line.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         ItemJnlTemplate: Record "Item Journal Template";
         ItemJnlBatch: Record "Item Journal Batch";
         Item: Record Item;
@@ -1980,6 +1973,13 @@ table 83 "Item Journal Line"
         WMSManagement: Codeunit "WMS Management";
         ItemReferenceManagement: Codeunit "Item Reference Management";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text001: Label '%1 must be reduced.';
+        Text002: Label 'You cannot change %1 when %2 is %3.';
+        Text006: Label 'You must not enter %1 in a revaluation sum line.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         GLSetupRead: Boolean;
 #pragma warning disable AA0074
         Text007: Label 'New ';
@@ -2007,8 +2007,8 @@ table 83 "Item Journal Line"
     protected var
         ItemJnlLine: Record "Item Journal Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
-        GeneralLedgerSetupRead: Boolean;
         DimMgt: Codeunit DimensionManagement;
+        GeneralLedgerSetupRead: Boolean;
         PhysInvtEntered: Boolean;
         UnitCost: Decimal;
 

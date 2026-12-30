@@ -519,8 +519,8 @@ report 10709 "Make 349 Declaration Labels"
     end;
 
     var
-        Text1100000: Label '720KB';
         CompanyInfo: Record "Company Information";
+        Text1100000: Label '720KB';
         A: Code[4];
         B: Code[2];
         B1: Code[2];

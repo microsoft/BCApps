@@ -12,6 +12,11 @@ codeunit 101029 "Create Cash Flow Data"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
+        CFSetup: Record "Cash Flow Setup";
+        CashFlowForecast: Record "Cash Flow Forecast";
+        CFReportSelection: Record "Cash Flow Report Selection";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XCASHFLOW: Label 'CASHFLOW', Comment = 'Cashflow is a name of Cash Flow Forecast No. Series.';
         XxCashFlow: Label 'CashFlow';
         XCashFlowJanuary: Label 'CashFlow January 2008';
@@ -43,11 +48,6 @@ codeunit 101029 "Create Cash Flow Data"
         XTotalofCashReceipts: Label 'Total of Cash Receipts';
         XOpenPurchaseOrders: Label 'Open Purchase Orders';
         XCashFlowDateListTxt: Label 'Cash Flow Date List';
-        DemoDataSetup: Record "Demo Data Setup";
-        CFSetup: Record "Cash Flow Setup";
-        CashFlowForecast: Record "Cash Flow Forecast";
-        CFReportSelection: Record "Cash Flow Report Selection";
-        MakeAdjustments: Codeunit "Make Adjustments";
         xME: Label 'ME';
         xMR: Label 'MR';
         XDefaultCFCardNo: Label 'CF100001', Comment = 'CF stands for Cash Flow.';

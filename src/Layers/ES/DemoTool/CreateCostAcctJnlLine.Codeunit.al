@@ -107,6 +107,7 @@ codeunit 119088 "Create Cost Acct. Jnl Line"
     end;
 
     var
+        CostJournalLine: Record "Cost Journal Line";
         XINTINVC: Label 'INTINVC', Comment = 'INTINVC stands for Internal Invoicing.';
         XDEPRECIAT: Label 'DEPRECIAT', Comment = 'DEPRECIAT stands for Depreciation.';
         XCOSTACCT: Label 'COSTACCT', Comment = 'COSTACCT stands for Cost Accounting.';
@@ -149,7 +150,6 @@ codeunit 119088 "Create Cost Acct. Jnl Line"
         Text149: Label 'Depreciation Costs Furniture 2/2001';
         Text150: Label 'Depreciation Costs Vehicles 2/2001';
         Text151: Label 'Depreciation Costs Misc. 2/2001';
-        CostJournalLine: Record "Cost Journal Line";
 
     procedure InsertData(JournalBatch: Code[10]; PostingDate: Date; DocumentNo: Code[10]; CostTypeNo: Code[20]; CostCenterCode: Code[20]; CostObjectCode: Code[20]; BalCostTypeNo: Code[20]; BalCostCenterCode: Code[20]; BalCostObjectCode: Code[20]; JournalLineText: Text[80]; AmountVar: Decimal)
     var

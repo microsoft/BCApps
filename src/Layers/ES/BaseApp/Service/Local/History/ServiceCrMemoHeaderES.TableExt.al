@@ -20,8 +20,8 @@ tableextension 10794 "Service Cr.Memo Header ES" extends "Service Cr.Memo Header
 
             trigger OnLookup()
             var
-                PostedServiceInvoices: Page "Posted Service Invoices";
                 ServiceInvoiceHeader: Record "Service Invoice Header";
+                PostedServiceInvoices: Page "Posted Service Invoices";
             begin
                 ServiceInvoiceHeader.SetCurrentKey("No.");
                 ServiceInvoiceHeader.SetRange("Bill-to Customer No.", "Bill-to Customer No.");

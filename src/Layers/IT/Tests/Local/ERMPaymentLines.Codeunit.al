@@ -72,12 +72,12 @@ codeunit 144164 "ERM Payment Lines"
         LibrarySales: Codeunit "Library - Sales";
         LibraryService: Codeunit "Library - Service";
         LibraryRandom: Codeunit "Library - Random";
-        AmountErr: Label '%1 must be %2 in %3.', Comment = '%1 = Field Caption,%2 =  Field Value, %3 = Table Caption.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        WrongBalanceErr: Label 'Wrong balance on page.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
+        AmountErr: Label '%1 must be %2 in %3.', Comment = '%1 = Field Caption,%2 =  Field Value, %3 = Table Caption.';
+        WrongBalanceErr: Label 'Wrong balance on page.';
         IsInitialized: Boolean;
         VendorBalanceErr: Label 'Vendor Ledger Entries are not applied.';
         RemainingAmountErr: Label 'Remaining Amount must be %1.', Comment = 'Field Value.';
@@ -514,9 +514,9 @@ codeunit 144164 "ERM Payment Lines"
     procedure InvoiceAmountOnVendorLedgerEntry()
     var
         PurchaseHeader: Record "Purchase Header";
-        AmountIncludingVAT: Decimal;
         SecondDueDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        AmountIncludingVAT: Decimal;
         DocumentNo: Code[20];
     begin
         // Test to verify Amount on Vendor Ledger Entry after posting Purchase Invoice.
@@ -538,9 +538,9 @@ codeunit 144164 "ERM Payment Lines"
     procedure InvoiceAmountOnCustomerLedgerEntry()
     var
         SalesHeader: Record "Sales Header";
-        AmountIncludingVAT: Decimal;
         SecondDueDateCalculation: DateFormula;
         DueDateCalculation: DateFormula;
+        AmountIncludingVAT: Decimal;
         DocumentNo: Code[20];
     begin
         // Test to verify Amount on Customer Ledger Entry after posting Sales Invoice.

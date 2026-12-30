@@ -12,8 +12,8 @@ codeunit 118826 "Dist. Create Receipt Lines"
 
     var
         WhseReceiptHeader: Record "Warehouse Receipt Header";
-        GetSourceDocuments: Report "Get Source Documents";
         WhseRequest: Record "Warehouse Request";
+        GetSourceDocuments: Report "Get Source Documents";
         XRE000001: Label 'RE000001';
         XRE000002: Label 'RE000002';
         XRE000003: Label 'RE000003';

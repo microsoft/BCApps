@@ -3274,6 +3274,7 @@ codeunit 101225 "Create Post Code"
 
     var
         "Post Code": Record "Post Code";
+        DemoDataSetup: Record "Demo Data Setup";
         XKobenhavn: Label 'Copenhagen', Comment = 'Translate';
         XVedbek: Label 'Vedbaek', Comment = 'Translate';
         XKoge: Label 'Koge', Comment = 'Translate';
@@ -3593,7 +3594,6 @@ codeunit 101225 "Create Post Code"
         XPortoAlegreRS: Label 'Porto Alegre RS';
         XWrongPostCode: Label 'Wrong Postcode %1';
         XEningen: Label 'Eningen';
-        DemoDataSetup: Record "Demo Data Setup";
 
     local procedure ImportLocalPostCodes()
     var

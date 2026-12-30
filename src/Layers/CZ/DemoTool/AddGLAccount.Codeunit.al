@@ -26,10 +26,10 @@ codeunit 117559 "Add G/L Account"
         DemoDataSetup: Record "Demo Data Setup";
         GLAccountCategory: Record "G/L Account Category";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        CreateGLAccount: Codeunit "Create G/L Account";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
         XPrepaidSoftwareContractslc: Label 'Prepaid Software Contracts';
         XServiceContractSalelc: Label 'Service Contract Sale';
-        CreateGLAccount: Codeunit "Create G/L Account";
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
 }
 

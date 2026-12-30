@@ -1067,8 +1067,8 @@ table 113 "Sales Invoice Line"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Currency: Record Currency;
-        DimMgt: Codeunit DimensionManagement;
         SalesInvLine: Record "Sales Invoice Line";
+        DimMgt: Codeunit DimensionManagement;
         UOMMgt: Codeunit "Unit of Measure Management";
         DeferralUtilities: Codeunit "Deferral Utilities";
         PriceDescriptionTxt: Label 'x%1 (%2%3/%4)', Locked = true;

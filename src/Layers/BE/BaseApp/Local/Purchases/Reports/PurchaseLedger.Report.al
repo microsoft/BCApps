@@ -743,9 +743,6 @@ report 11301 "Purchase Ledger"
     end;
 
     var
-        Text11300: Label 'Date Filter : ';
-        Text11301: Label 'Journal Template Name: ';
-        Text11302: Label 'Add.-Curr. VAT Amount';
         VATStatementName: Record "VAT Statement Name";
         GLAccount: Record "G/L Account";
         Vendor: Record Vendor;
@@ -753,8 +750,13 @@ report 11301 "Purchase Ledger"
         GLSetup: Record "General Ledger Setup";
         VATSumBuffer: Record "VAT Summary Buffer" temporary;
         SourceCodeSetup: Record "Source Code Setup";
+        TempPurchLedgerVATBuffer: Record "Purch. Ledger VAT Buffer" temporary;
         VATStmt: Report "VAT Statement";
         VATStmtAddCurr: Report "VAT Statement";
+        PeriodLength: DateFormula;
+        Text11300: Label 'Date Filter : ';
+        Text11301: Label 'Journal Template Name: ';
+        Text11302: Label 'Add.-Curr. VAT Amount';
         OldName: Code[10];
         OldDate: Date;
         OldDocno: Code[20];
@@ -773,11 +775,9 @@ report 11301 "Purchase Ledger"
         VATPostingDescription: Text[250];
         StartDate: Date;
         NoOfPeriods: Integer;
-        PeriodLength: DateFormula;
         Startpage: Integer;
         VATDetailBaseAmount: Decimal;
         VATDetailVATAmount: Decimal;
-        TempPurchLedgerVATBuffer: Record "Purch. Ledger VAT Buffer" temporary;
         GLPostingDescription: Text;
         DateCaption: Text;
         ExcludeDeferrals: Boolean;

@@ -20,8 +20,8 @@ codeunit 144018 QuoteManagement
         Assert: Codeunit Assert;
         LibraryUtility: Codeunit "Library - Utility";
         QuoteMgt: Codeunit QuoteMgt;
-        TotalTxt: Label 'Total';
         LibraryNotificationMgt: Codeunit "Library - Notification Mgt.";
+        TotalTxt: Label 'Total';
         Initialized: Boolean;
         TotalErr: Label 'Total should be the first word in end-total';
         ExpectRecTxt: Label 'Expect to find a record';

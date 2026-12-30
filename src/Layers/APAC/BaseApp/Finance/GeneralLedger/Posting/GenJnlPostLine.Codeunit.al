@@ -131,6 +131,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempSummarizedVATEntryLink: Record "G/L Entry - VAT Entry Link" temporary;
         TempVATEntry: Record "VAT Entry" temporary;
         SourceCodeSetup: Record "Source Code Setup";
+        WHTEntry: Record "WHT Entry";
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
         FAJnlPostLine: Codeunit "FA Jnl.-Post Line";
@@ -186,7 +187,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         GLSetupRead: Boolean;
         PreviewMode: Boolean;
         GLEntryInconsistent: Boolean;
-        WHTEntry: Record "WHT Entry";
         NextWHTEntryNo: Integer;
         CurrFactor: Decimal;
         KeepWHTEntryNo: Integer;
@@ -3928,6 +3928,11 @@ codeunit 12 "Gen. Jnl.-Post Line"
         TempOldCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         WHTPostingSetup: Record "WHT Posting Setup";
         SavedTempOldCustLedgEntry: Record "Cust. Ledger Entry" temporary;
+        SourceCodeSetup: Record "Source Code Setup";
+        ApplyingCustLedgEntry: Record "Cust. Ledger Entry";
+        WHTEntry1: Record "WHT Entry";
+        PostedWHTEntry: Record "WHT Entry";
+        LastWHtEntry: Record "WHT Entry";
         Completed: Boolean;
         AppliedAmount: Decimal;
         OldAppliedAmount: Decimal;
@@ -3936,12 +3941,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         PmtTolAmtToBeApplied: Decimal;
         AllApplied: Boolean;
         IsAmountToApplyCheckHandled: Boolean;
-        SourceCodeSetup: Record "Source Code Setup";
-        ApplyingCustLedgEntry: Record "Cust. Ledger Entry";
-        WHTEntry1: Record "WHT Entry";
         WHTEntryInserted: Boolean;
-        PostedWHTEntry: Record "WHT Entry";
-        LastWHtEntry: Record "WHT Entry";
         RemAmtWHT: Decimal;
         ShouldUpdateCalcInterest: Boolean;
         IsHandled: Boolean;
@@ -4838,6 +4838,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         NewCVLedgEntryBuf2: Record "CV Ledger Entry Buffer";
         TempOldVendLedgEntry: Record "Vendor Ledger Entry" temporary;
         WHTPostingSetup: Record "WHT Posting Setup";
+        SourceCodeSetup: Record "Source Code Setup";
         Completed: Boolean;
         AppliedAmount: Decimal;
         OldAppliedAmount: Decimal;
@@ -4847,7 +4848,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         RemainingTaxAmount: Decimal;
         AllApplied: Boolean;
         IsAmountToApplyCheckHandled: Boolean;
-        SourceCodeSetup: Record "Source Code Setup";
         RemAmtWHT: Decimal;
         IsHandled: Boolean;
     begin

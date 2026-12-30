@@ -176,10 +176,10 @@ page 7000077 "Docs. in Closed PO Subform"
     }
 
     var
-        Text1100000: Label 'Only bills can be redrawn.';
         ClosedDoc: Record "Closed Cartera Doc.";
         VendLedgEntry: Record "Vendor Ledger Entry";
         CarteraManagement: Codeunit CarteraManagement;
+        Text1100000: Label 'Only bills can be redrawn.';
 
     [Scope('OnPrem')]
     procedure NavigateDoc()

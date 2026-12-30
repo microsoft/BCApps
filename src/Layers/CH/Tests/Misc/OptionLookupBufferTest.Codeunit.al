@@ -59,8 +59,8 @@
     procedure FillOptionBufferWithCustomValuesForSalesTest()
     var
         TempOptionLookupBuffer: Record "Option Lookup Buffer" temporary;
-        OptionLookupBufferTest: Codeunit "Option Lookup Buffer Test";
         SalesLine: Record "Sales Line";
+        OptionLookupBufferTest: Codeunit "Option Lookup Buffer Test";
     begin
         // [SCENARIO 412825] Fill OptionLookupBuffer with custom values for Sales
         Initialize();

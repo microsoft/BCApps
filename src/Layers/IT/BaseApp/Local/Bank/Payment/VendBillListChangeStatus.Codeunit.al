@@ -22,15 +22,15 @@ codeunit 12171 "Vend. Bill List-Change Status"
     end;
 
     var
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        PaymentMethod: Record "Payment Method";
+        BillCode: Record Bill;
+        VendorBillLine: Record "Vendor Bill Line";
         Text000: Label 'Do you want to send the bill?';
         Text001: Label 'There are not lines to send.';
         Text002: Label '%1 or %2 for this %3 has not yet inserted. Please specify it in table %4 before running this function.';
         Text003: Label '%1 is not specified in %2 %3. Please specify it before running this function.';
         Text004: Label 'This operation will cause a gap in the numbering of %1. Continue anyway?';
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        PaymentMethod: Record "Payment Method";
-        BillCode: Record Bill;
-        VendorBillLine: Record "Vendor Bill Line";
         NextVendBillNo: Code[20];
 
     procedure FromOpenToSent(var VendorBillHeader: Record "Vendor Bill Header")

@@ -32,14 +32,14 @@ codeunit 161503 "Create CH VAT Posting Setup"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
         xCodeNormal: Label 'NORMAL';
         xCodeRed: Label 'RED';
         xCodeBetrieb: Label 'OPEXP';
         xCodeHalbNor: Label 'HALF NORM';
         xCodeHotel: Label 'HOTEL';
         xCodeImport: Label 'IMPORT';
-        DemoDataSetup: Record "Demo Data Setup";
-        VATPostingSetup: Record "VAT Posting Setup";
 
     procedure InsertLine(VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; Percent: Decimal; SalesVATAccount: Code[20]; PurchaseVATAccount: Code[20]; VATID: Code[10]; TaxCategory: Code[10])
     begin

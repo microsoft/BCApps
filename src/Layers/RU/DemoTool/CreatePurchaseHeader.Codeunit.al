@@ -371,6 +371,7 @@ codeunit 101038 "Create Purchase Header"
         "Purchase Header": Record "Purchase Header";
         CA: Codeunit "Make Adjustments";
         CreateUnitOfMeasure: Codeunit "Create Unit of Measure";
+        CreatePurchLine: Codeunit "Create Purchase Line";
         XBTZ009: Label 'BTZ-009';
         XAWE1: Label 'AWE1';
         XAWE2: Label 'AWE2';
@@ -378,7 +379,6 @@ codeunit 101038 "Create Purchase Header"
         XVSH: Label 'VSH';
         XVLE: Label 'VLE';
         XVOB: Label 'VOB';
-        CreatePurchLine: Codeunit "Create Purchase Line";
         XGREEN: Label 'GREEN';
         XBLUE: Label 'BLUE';
         XRED: Label 'RED';

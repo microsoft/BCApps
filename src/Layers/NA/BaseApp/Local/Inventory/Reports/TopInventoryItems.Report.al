@@ -383,6 +383,7 @@ report 10162 "Top __ Inventory Items"
         ValueEntry: Record "Value Entry";
         CompanyInformation: Record "Company Information";
         ExcelBuf: Record "Excel Buffer" temporary;
+        ParagraphHandling: Codeunit "Paragraph Handling";
         ItemFilter: Text;
         MainTitle: Text;
         SubTitle: Text;
@@ -413,7 +414,6 @@ report 10162 "Top __ Inventory Items"
         TopSorting: Option Largest,Smallest;
         PrintAlsoIfZero: Boolean;
         Window: Dialog;
-        ParagraphHandling: Codeunit "Paragraph Handling";
         Text000: Label 'Top %1 Inventory Items';
         Text001: Label 'Largest';
         Text002: Label 'Smallest';

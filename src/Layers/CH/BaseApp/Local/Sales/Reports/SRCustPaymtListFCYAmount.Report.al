@@ -235,13 +235,13 @@ report 11569 "SR Cust. Paymt List FCY Amount"
     end;
 
     var
+        GlSetup: Record "General Ledger Setup";
+        Customer: Record Customer;
+        TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
         Text000: Label 'C', Locked = true;
         Text001: Label 'O', Locked = true;
         Text002: Label 'PP', Locked = true;
         Text005: Label 'Total Customer';
-        GlSetup: Record "General Ledger Setup";
-        Customer: Record Customer;
-        TempCustLedgerEntry: Record "Cust. Ledger Entry" temporary;
         Sorting: Option Customer,Chronological;
         LinesPerGrp: Integer;
         NoOfPmts: Integer;

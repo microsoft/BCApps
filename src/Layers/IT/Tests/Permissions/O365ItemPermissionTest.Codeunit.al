@@ -17,9 +17,9 @@ codeunit 139451 "O365 Item Permission Test"
     [Scope('OnPrem')]
     procedure TestO365ItemEdit()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // [GIVEN] A user with O365 Basic and Item Edit permissions
         Initialize();
@@ -42,9 +42,9 @@ codeunit 139451 "O365 Item Permission Test"
     [Scope('OnPrem')]
     procedure TestO365ItemView()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // [GIVEN] An Item with related records and a user with O365 Basic and Item View
         Initialize();

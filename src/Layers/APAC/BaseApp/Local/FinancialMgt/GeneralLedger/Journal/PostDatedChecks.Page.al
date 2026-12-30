@@ -431,13 +431,13 @@ page 28090 "Post Dated Checks"
     end;
 
     var
-        CustomerNo: Code[20];
         Customer: Record Customer;
         PostDatedCheck: Record "Post Dated Check Line";
         GLAccount: Record "G/L Account";
-        CustomerList: Page "Customer List";
         PostDatedCheckMgt: Codeunit PostDatedCheckMgt;
         FilterTokens: Codeunit "Filter Tokens";
+        CustomerList: Page "Customer List";
+        CustomerNo: Code[20];
         CountCheck: Integer;
         LineCount: Integer;
         CustomerBalance: Decimal;

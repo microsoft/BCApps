@@ -251,6 +251,10 @@ report 10113 "Vendor/Item Statistics"
     end;
 
     var
+        Item: Record Item;
+        CompanyInformation: Record "Company Information";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        ItemCostMgt: Codeunit ItemCostManagement;
         FilterString: Text;
         FilterString2: Text;
         OnlyOnePerPage: Boolean;
@@ -258,11 +262,7 @@ report 10113 "Vendor/Item Statistics"
         AvgCost: Decimal;
         AvgDays: Decimal;
         AverageCostACY: Decimal;
-        Item: Record Item;
-        CompanyInformation: Record "Company Information";
-        PurchInvHeader: Record "Purch. Inv. Header";
         PageGroupNo: Integer;
-        ItemCostMgt: Codeunit ItemCostManagement;
         Vendor___Item_StatisticsCaptionLbl: Label 'Vendor / Item Statistics';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Vendor__No__CaptionLbl: Label 'Vendor';

@@ -14,12 +14,12 @@ codeunit 101734 "Create Item Budget Entry"
 
     var
         ItemBudgetEntry: Record "Item Budget Entry";
+        DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XBUDGET: Label 'BUDGET';
         XLARGE: Label 'LARGE';
         XMEDIUM: Label 'MEDIUM';
         XSMALL: Label 'SMALL';
-        DemoDataSetup: Record "Demo Data Setup";
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData(EntryNo: Integer; AnalysisArea: Option Sales,Purchase,Inventory; BudgetName: Code[10]; Date: Date; Qty: Decimal; CostAmount: Decimal; SalesAmount: Decimal; BudgetDim1Code: Code[20])
     begin

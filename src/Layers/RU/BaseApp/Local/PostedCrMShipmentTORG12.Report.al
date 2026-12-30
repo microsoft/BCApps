@@ -268,7 +268,6 @@ report 14916 "Posted Cr. M. Shipment TORG-12"
     end;
 
     var
-        DollarUSATxt: Label 'USD';
         CompanyInfo: Record "Company Information";
         Cust: Record Customer;
         SalesLine1: Record "Sales Cr.Memo Line";
@@ -280,6 +279,7 @@ report 14916 "Posted Cr. M. Shipment TORG-12"
         StdRepMgt: Codeunit "Local Report Management";
         SegManagement: Codeunit SegManagement;
         TORG12Helper: Codeunit "TORG-12 Report Helper";
+        DollarUSATxt: Label 'USD';
         CopiesNumber: Integer;
         DocumentDate: Date;
         SerialNumbers: Integer;

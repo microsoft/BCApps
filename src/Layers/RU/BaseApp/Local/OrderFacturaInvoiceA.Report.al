@@ -326,7 +326,6 @@ report 12411 "Order Factura-Invoice (A)"
     end;
 
     var
-        DollarUSATxt: Label 'US Dollar';
         CompanyInfo: Record "Company Information";
         Customer: Record Customer;
         SalesLine1: Record "Sales Line";
@@ -341,6 +340,7 @@ report 12411 "Order Factura-Invoice (A)"
         SegManagement: Codeunit SegManagement;
         ItemTrackingDocMgt: Codeunit "Item Tracking Doc. Management";
         FacturaInvoiceHelper: Codeunit "Factura-Invoice Report Helper";
+        DollarUSATxt: Label 'US Dollar';
         CurrencyDescription: Text;
         TotalAmount: array[3] of Decimal;
         LastTotalAmount: array[3] of Decimal;

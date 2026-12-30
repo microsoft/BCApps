@@ -48,6 +48,10 @@ codeunit 144051 "ERM EVAT"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryPermissions: Codeunit "Library - Permissions";
+        FileMgt: Codeunit "File Management";
+        LibraryXMLRead: Codeunit "Library - XML Read";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         TotalAmountCap: Label 'TotalAmount';
         RowMustNotExistsMsg: Label 'Row must not exists for Row No %1';
         VatStmtLineRowNoCap: Label 'VatStmtLineRowNo';
@@ -55,10 +59,6 @@ codeunit 144051 "ERM EVAT"
         StatusMustBeCreatedErr: Label 'Status must be equal to ''Created''';
         CannotDeleteSubmittedErr: Label 'You cannot delete a Elec. Tax Declaration Header if Status is Submitted';
         DigipoortError: Label 'Cannot find the X.509 certificate using the following search criteria: StoreName ''My'', StoreLocation ''LocalMachine'', F';
-        LibraryPermissions: Codeunit "Library - Permissions";
-        FileMgt: Codeunit "File Management";
-        LibraryXMLRead: Codeunit "Library - XML Read";
-        LibraryApplicationArea: Codeunit "Library - Application Area";
         AgentConAddressErr: Label 'Agent Contact Address must have a value in Elec. Tax Declaration Setup';
         XbrliXbrlTok: Label 'xbrli:xbrl';
         AttrBdTTok: Label 'xmlns:bd-t';

@@ -20,7 +20,6 @@ codeunit 122000 "Interface Trial Data"
         CreatePaymentMethod: Codeunit "Create Payment Method";
         CreateInventoryPostingSetup: Codeunit "Create Inventory Posting Setup";
         CreateItemPostingGroup: Codeunit "Create Item Posting Group";
-        XMiniAppDataMsg: Label 'Create trial demo data';
         CreateGenJournalTemplate: Codeunit "Create Gen. Journal Template";
         CreateGenJournalBatch: Codeunit "Create Gen. Journal Batch";
         CreateCashFlowData: Codeunit "Create Cash Flow Data";
@@ -29,6 +28,7 @@ codeunit 122000 "Interface Trial Data"
         CreateFALocation: Codeunit "Create FA Location";
         CreateDepreciationBook: Codeunit "Create Depreciation Book";
         CreateTariffNumber: Codeunit "Create Tariff Number";
+        XMiniAppDataMsg: Label 'Create trial demo data';
         Window: Dialog;
 
     procedure CreateSetupData()

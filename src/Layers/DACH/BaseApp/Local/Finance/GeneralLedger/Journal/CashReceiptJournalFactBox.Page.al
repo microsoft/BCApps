@@ -188,6 +188,8 @@ page 35516 "Cash Receipt Journal FactBox"
     end;
 
     var
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        Cust: Record Customer;
         GenJnlManagement: Codeunit GenJnlManagement;
         AccName: Text[100];
         BalAccName: Text[100];
@@ -195,8 +197,6 @@ page 35516 "Cash Receipt Journal FactBox"
         RemainAfterPaymentText: Text[30];
         Balance: Decimal;
         TotalBalance: Decimal;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        Cust: Record Customer;
         AgeDays: Integer;
         PaymDiscDays: Integer;
         DueDays: Integer;

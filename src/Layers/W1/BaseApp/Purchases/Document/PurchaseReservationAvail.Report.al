@@ -326,14 +326,14 @@ report 409 "Purchase Reservation Avail."
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'Purchase lines must be shown.';
-#pragma warning restore AA0074
         PurchHeader: Record "Purchase Header";
         ReservEntry: Record "Reservation Entry";
         ReservEngineMgt: Codeunit "Reservation Engine Mgt.";
         PurchLineReserve: Codeunit "Purch. Line-Reserve";
         UOMMgt: Codeunit "Unit of Measure Management";
+#pragma warning disable AA0074
+        Text000: Label 'Purchase lines must be shown.';
+#pragma warning restore AA0074
         ShowPurchLines: Boolean;
         ShowReservationEntries: Boolean;
         ModifyQtyToShip: Boolean;

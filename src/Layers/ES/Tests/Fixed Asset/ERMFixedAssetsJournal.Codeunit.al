@@ -25,6 +25,7 @@
         LibraryHumanResource: Codeunit "Library - Human Resource";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryNotificationMgt: Codeunit "Library - Notification Mgt.";
         CopyFixedAssetError: Label '%1 must be equal to %2.';
         FAAllocationError: Label 'Number of FA Allocation must be equal.';
         NoSeriesError: Label 'Only the %1 field can be filled in on recurring journals.';
@@ -44,7 +45,6 @@
         FAJnlTemplateDescFAJnl: Label 'Fixed Asset Journal';
         CompletionStatsGenJnlQst: Label 'The depreciation has been calculated.\\1 fixed asset G/L journal lines were created.\\Do you want to open the Fixed Asset G/L Journal window?', Comment = 'The depreciation has been calculated.\\2 fixed asset G/L  journal lines were created.\\Do you want to open the Fixed Asset G/L Journal window?';
         ExtDocNoTok: Label 'ExtDocNo';
-        LibraryNotificationMgt: Codeunit "Library - Notification Mgt.";
         isInitialized: Boolean;
         SalvageValueErr: Label 'There is a reclassification salvage amount that must be posted first. Open the FA Journal page, and then post the relevant reclassification entry.';
         DepreciationAmountShouldBeRoundedErr: Label 'Depreciation amount should be rounded to whole number';

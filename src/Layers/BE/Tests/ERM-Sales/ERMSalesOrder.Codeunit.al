@@ -1943,9 +1943,9 @@
         Item2: Record Item;
         Item3: Record Item;
         Item4: Record Item;
-        Qty: Decimal;
         Loc1: Record Location;
         Loc2: Record Location;
+        Qty: Decimal;
     begin
         Initialize();
 
@@ -4567,8 +4567,8 @@
     var
         FixedAsset: Record "Fixed Asset";
         SalesLine: Record "Sales Line";
-        SalesOrderCard: TestPage "Sales Order";
         ERMSalesOrder: Codeunit "ERM Sales Order";
+        SalesOrderCard: TestPage "Sales Order";
         SalesOrderNo: Code[20];
     begin
         // [FEATURE] [UI]

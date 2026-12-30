@@ -21,6 +21,10 @@ codeunit 144068 "UT REP Posting Routine"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryJournals: Codeunit "Library - Journals";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryUtility: Codeunit "Library - Utility";
         AmountCap: Label 'Amnt';
         AmountLCYCap: Label 'AmountLCY';
         CompanyInfoAddressCap: Label 'CompanyInformation_2_';
@@ -64,10 +68,6 @@ codeunit 144068 "UT REP Posting Routine"
         VATBookEntrySellToBuyFromNumberCap: Label 'VAT_Book_Entry__Sell_to_Buy_from_No__';
         VATBookEntryNumberCap: Label 'VATBookEntry__Entry_No__';
         LedgerAmountCap: Label 'LedgAmount';
-        LibraryERM: Codeunit "Library - ERM";
-        LibraryJournals: Codeunit "Library - Journals";
-        LibraryPurchase: Codeunit "Library - Purchase";
-        LibraryUtility: Codeunit "Library - Utility";
         UnpostedSalesDocumentsMsg: Label 'An unposted sales document with posting number %1 exists.\\%2.', Comment = '%1=Posting No.,%2=Sales Header RecordID';
         UnpostedPurchDocumentsMsg: Label 'An unposted puchase document with posting number %1 exists.\\%2.', Comment = '%1=Posting No.,%2=Purchase Header RecordID';
         CorrectionDLEExpectedErr: Label 'Expected at least one Correction of Remaining Amount DLE';

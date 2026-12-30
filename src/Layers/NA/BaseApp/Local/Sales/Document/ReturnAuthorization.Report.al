@@ -482,6 +482,9 @@ report 10081 "Return Authorization"
         TempSalesLine: Record "Sales Line" temporary;
         RespCenter: Record "Responsibility Center";
         LanguageMgt: Codeunit Language;
+        SalesPrinted: Codeunit "Sales-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SegManagement: Codeunit SegManagement;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -494,9 +497,6 @@ report 10081 "Return Authorization"
         OnLineNumber: Integer;
         HighestLineNo: Integer;
         SpacePointer: Integer;
-        SalesPrinted: Codeunit "Sales-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SegManagement: Codeunit SegManagement;
         Text000: Label 'COPY';
         LogInteraction: Boolean;
         TaxRegNo: Text[30];

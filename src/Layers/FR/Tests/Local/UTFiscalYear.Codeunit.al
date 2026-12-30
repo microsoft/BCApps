@@ -38,9 +38,9 @@ codeunit 144073 "UT Fiscal Year"
     end;
 
     var
+        Assert: Codeunit Assert;
         DialogTxt: Label 'Dialog';
         UneditableErr: Label '%1 Field must be uneditable.';
-        Assert: Codeunit Assert;
 
     [Test]
     [HandlerFunctions('AccountingPeriodsPageHandler')]

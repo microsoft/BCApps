@@ -17,9 +17,9 @@ codeunit 141052 "Price List Line Cost Plus"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryTestInitialize: Codeunit "Library - Test Initialize";
         UnitPriceMustBeSameMsg: Label 'Unit Price must be same.';
         IsInitialized: Boolean;
-        LibraryTestInitialize: Codeunit "Library - Test Initialize";
         ModifiedLines: Dictionary of [Integer, Integer];
 
     [Test]

@@ -7,9 +7,9 @@ codeunit 132470 "Bank Acc. Linking Mock Events"
     end;
 
     var
+        Assert: Codeunit Assert;
         TestServiceFriendlyNameTxt: Label 'Test Statement Provider Service';
         TestServiceKeyTxt: Label 'TestProvider';
-        Assert: Codeunit Assert;
 
     [EventSubscriber(ObjectType::Table, Database::"Bank Account", 'OnGetStatementProvidersEvent', '', false, false)]
     local procedure OnGetStatementProviders(var TempNameValueBuffer: Record "Name/Value Buffer" temporary)

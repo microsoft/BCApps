@@ -13,12 +13,12 @@
 
     var
         Assert: Codeunit Assert;
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         EmptyMsg: Label '%1 is not empty.';
         EditingAllowedErr: Label 'Editing is not allowed because the report is marked as %1.';
         CheckReopenedErr: Label 'This is not allowed because of the setup in the %1 window.';
         CheckRealesedErr: Label 'You must specify an original report for a report of type %1.';
         CheckEndDateErr: Label 'The end date cannot be earlier than the start date.';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         IsInitialized: Boolean;
         CheckOnRenameErr: Label 'You cannot rename the report because it has been assigned a report number.';
         CheckOriginalRepNo1Err: Label 'You cannot specify an original report for a report of type %1.';

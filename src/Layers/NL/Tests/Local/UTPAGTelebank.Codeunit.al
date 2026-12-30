@@ -60,16 +60,16 @@ codeunit 144036 "UT PAG Telebank"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        BankAccountCodeValidationErr: Label 'DB:RecordNotFound';
         LibraryRandom: Codeunit "Library - Random";
-        ExportProtocolMsg: Label 'BTL91 data has been exported to disk.';
-        ExportProtocol2Msg: Label 'File names can be found on payment history form';
-        UnexpectedMsg: Label 'Unexpected Message.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryHumanResource: Codeunit "Library - Human Resource";
         CodeCoverageMgt: Codeunit "Code Coverage Mgt.";
         LibraryERM: Codeunit "Library - ERM";
         LibraryUtility: Codeunit "Library - Utility";
+        BankAccountCodeValidationErr: Label 'DB:RecordNotFound';
+        ExportProtocolMsg: Label 'BTL91 data has been exported to disk.';
+        ExportProtocol2Msg: Label 'File names can be found on payment history form';
+        UnexpectedMsg: Label 'Unexpected Message.';
 
     [Test]
     [HandlerFunctions('ObjectListHandler')]

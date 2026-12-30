@@ -182,8 +182,8 @@ page 11000002 "Proposal Detail Line"
                     trigger OnAction()
                     var
                         BankAcc: Record "Bank Account";
-                        "Bank Account List": Page "Bank Account List";
                         Propline: Record "Proposal Line";
+                        "Bank Account List": Page "Bank Account List";
                     begin
                         BankAcc.Get(Rec."Our Bank No.");
                         "Bank Account List".SetRecord(BankAcc);
@@ -339,14 +339,14 @@ page 11000002 "Proposal Detail Line"
     end;
 
     var
+        "Detail line": Record "Detail Line";
+        "Detail line2": Record "Detail Line";
+        ProcessingLines: Codeunit "Process Proposal Lines";
         Text1000000: Label 'Moving %1 from %2 to %3';
         Text1000001: Label 'Invoice';
         Text1000002: Label 'Combined order, see docket';
         Text1000003: Label 'Vendor No. %1';
         Text1000004: Label 'CustomerNo. %1';
-        "Detail line": Record "Detail Line";
-        "Detail line2": Record "Detail Line";
-        ProcessingLines: Codeunit "Process Proposal Lines";
 
     local procedure AfterGetCurrentRecord()
     begin

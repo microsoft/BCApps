@@ -13,10 +13,10 @@ codeunit 118825 "Dist. Create Receipts"
 
     var
         WhseReceiptHeader: Record "Warehouse Receipt Header";
+        CA: Codeunit "Make Adjustments";
         XGREEN: Label 'GREEN';
         XYELLOW: Label 'YELLOW';
         XWHITE: Label 'WHITE';
-        CA: Codeunit "Make Adjustments";
 
     procedure InsertData(Location: Code[10])
     begin

@@ -35,21 +35,21 @@ codeunit 144097 "ERM Reports"
         LibraryService: Codeunit "Library - Service";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryReportValidation: Codeunit "Library - Report Validation";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryERM: Codeunit "Library - ERM";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LineAmtInvDiscAmtPurchLineCap: Label 'LineAmtInvDiscAmt_PurchLine';
         PeriodLengthTxt: Label '1M';
         CustBalDueTxt: Label 'CustBalDue';
         CustBalanceDueTxt: Label 'CustBalanceDue';
         LineTotalCustBalTxt: Label 'LineTotalCustBal';
         LineTotalCustBal1Txt: Label 'LineTotalCustBal1';
-        LibraryReportValidation: Codeunit "Library - Report Validation";
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryERM: Codeunit "Library - ERM";
         TotalInclVAT_EC_Lbl: Label 'Total %1 Incl. VAT+EC', Comment = '%1 - Currency Code';
         TotalExclVAT_EC_Lbl: Label 'Total %1 Excl. VAT+EC', Comment = '%1 - Currency Code';
         VAT_EC_Base_CaptionLbl: Label 'VAT + EC Base';
         EC_Pct_CaptionLbl: Label 'EC %';
         EC_Amount_CaptionLbl: Label 'EC Amount';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
 
     [Test]

@@ -71,8 +71,8 @@ table 10000 "PAC Web Service"
     end;
 
     var
-        Text000: Label 'You cannot delete the code %1 because it is used in the %2 window.';
         PACWebServiceDetail: Record "PAC Web Service Detail";
+        Text000: Label 'You cannot delete the code %1 because it is used in the %2 window.';
         CFDIServiceNameTxt: Label 'CFDI', Locked = true;
         SecurityAuditPACCertificateChangedTxt: Label 'PAC Web Service %1 certificate was changed from %2 to %3.', Locked = true, Comment = '%1 - PAC Code, %2 - old Certificate code, %3 - new Certificate code';
 

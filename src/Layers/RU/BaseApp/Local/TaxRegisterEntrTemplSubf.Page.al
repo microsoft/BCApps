@@ -134,10 +134,10 @@ page 17206 "Tax Register Entr. Templ. Subf"
     end;
 
     var
+        TaxRegisterName: Record "Tax Register";
 #pragma warning disable AA0074
         Text1001: Label 'Present';
 #pragma warning restore AA0074
-        TaxRegisterName: Record "Tax Register";
         DimFilters: Text[30];
         GLCorrDimFilters: Text[30];
 #pragma warning disable AA0074

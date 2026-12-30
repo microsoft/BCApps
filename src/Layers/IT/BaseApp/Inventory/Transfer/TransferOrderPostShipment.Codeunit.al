@@ -266,16 +266,6 @@ codeunit 5704 "TransferOrder-Post Shipment"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text002: Label 'Warehouse handling is required for Transfer order = %1, %2 = %3.';
-        Text003: Label 'Posting transfer lines     #2######';
-        Text004: Label 'Transfer Order %1';
-        Text005: Label 'The combination of dimensions used in transfer order %1 is blocked. %2';
-        Text006: Label 'The combination of dimensions used in transfer order %1, line no. %2 is blocked. %3';
-        Text007: Label 'The dimensions that are used in transfer order %1, line no. %2 are not valid. %3.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         InvtSetup: Record "Inventory Setup";
         TransShptHeader: Record "Transfer Shipment Header";
         TransShptLine: Record "Transfer Shipment Line";
@@ -305,6 +295,16 @@ codeunit 5704 "TransferOrder-Post Shipment"
 #if not CLEAN28
         UOMMgt: Codeunit "Unit of Measure Management";
 #endif
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text002: Label 'Warehouse handling is required for Transfer order = %1, %2 = %3.';
+        Text003: Label 'Posting transfer lines     #2######';
+        Text004: Label 'Transfer Order %1';
+        Text005: Label 'The combination of dimensions used in transfer order %1 is blocked. %2';
+        Text006: Label 'The combination of dimensions used in transfer order %1, line no. %2 is blocked. %3';
+        Text007: Label 'The dimensions that are used in transfer order %1, line no. %2 are not valid. %3.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         PostponedValueEntries: List of [BigInteger];
         ItemsToAdjust: List of [Code[20]];
         SourceCode: Code[10];

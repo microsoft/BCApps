@@ -837,8 +837,8 @@
         ServiceItem: Record "Service Item";
         ServiceItemLine: array[2] of Record "Service Item Line";
         VATPostingSetup: Record "VAT Posting Setup";
-        PostedServiceInvoice: TestPage "Posted Service Invoice";
         ServiceInvoice: Report "Service - Invoice";
+        PostedServiceInvoice: TestPage "Posted Service Invoice";
     begin
         // [FEATURE] [Invoice]
         // [SCENARIO 428385] Service Lines are shown in groups per Service Item Line.

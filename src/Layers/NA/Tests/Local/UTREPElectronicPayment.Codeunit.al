@@ -15,15 +15,15 @@ codeunit 141038 "UT REP Electronic Payment"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DialogErr: Label 'Dialog';
-        AmountCap: Label 'Amt';
-        ValueMustEqualMsg: Label 'Value must be equal.';
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryReportValidation: Codeunit "Library - Report Validation";
-        RowsExpectedMsg: Label 'There must be %1 rows in this report.', Comment = 'There must be 3 rows in this report.';
         LibraryJournals: Codeunit "Library - Journals";
+        DialogErr: Label 'Dialog';
+        AmountCap: Label 'Amt';
+        ValueMustEqualMsg: Label 'Value must be equal.';
+        RowsExpectedMsg: Label 'There must be %1 rows in this report.', Comment = 'There must be 3 rows in this report.';
         PaymentJournalTestCaptionTxt: Label 'Payment Journal - Test';
 
     [Test]

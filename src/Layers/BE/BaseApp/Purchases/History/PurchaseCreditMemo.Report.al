@@ -898,12 +898,6 @@ report 407 "Purchase - Credit Memo"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text003: Label '(Applies to %1 %2)';
-#pragma warning restore AA0470
-        Text005: Label 'Purchase - Credit Memo %1', Comment = '%1 = Document No.';
-#pragma warning restore AA0074
         DummyCompanyInfo: Record "Company Information";
         GLSetup: Record "General Ledger Setup";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -919,6 +913,12 @@ report 407 "Purchase - Credit Memo"
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text003: Label '(Applies to %1 %2)';
+#pragma warning restore AA0470
+        Text005: Label 'Purchase - Credit Memo %1', Comment = '%1 = Document No.';
+#pragma warning restore AA0074
         VendAddr: array[8] of Text[100];
         ReturnOrderNoText: Text[80];
         PurchaserText: Text[50];

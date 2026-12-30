@@ -216,8 +216,8 @@ table 7000021 "Posted Payment Order"
     }
 
     var
-        Text1100000: Label 'untitled';
         PostedPmtOrd: Record "Posted Payment Order";
+        Text1100000: Label 'untitled';
 
     [Scope('OnPrem')]
     procedure PrintRecords(ShowRequestForm: Boolean)

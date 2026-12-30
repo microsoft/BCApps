@@ -164,10 +164,6 @@ report 10718 "XML VAT Declaration"
     end;
 
     var
-        Text1100000: Label 'VAT declaration must have Template Type %1.';
-        Text1100001: Label 'The declaration does not exist.';
-        Text1100002: Label 'Path XML VAT Declaration';
-        ESVATXMLTok: Label 'ES Export VAT Statements in XML Format', Locked = true;
         AEATTransFormatXML: Record "AEAT Transference Format XML";
         TempAEATTransFormatXML: Record "AEAT Transference Format XML" temporary;
         GLAccount: Record "G/L Account";
@@ -176,6 +172,10 @@ report 10718 "XML VAT Declaration"
         VATStatementName: Record "VAT Statement Name";
         XMLDOMMgt: Codeunit "XML DOM Management";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        Text1100000: Label 'VAT declaration must have Template Type %1.';
+        Text1100001: Label 'The declaration does not exist.';
+        Text1100002: Label 'Path XML VAT Declaration';
+        ESVATXMLTok: Label 'ES Export VAT Statements in XML Format', Locked = true;
         XMLDoc: DotNet XmlDocument;
         XMLProcessingInstruction: DotNet XmlProcessingInstruction;
         RowNo: array[6] of Code[10];

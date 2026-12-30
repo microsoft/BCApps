@@ -663,6 +663,12 @@ report 10713 "Purchases - AutoCredit Memo"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        CompanyInfo: Record "Company Information";
+        SalesPurchPerson: Record "Salesperson/Purchaser";
+        VATAmountLine: Record "VAT Amount Line" temporary;
+        VATPostingSetup: Record "VAT Posting Setup";
+        FormatAddr: Codeunit "Format Address";
         Text1100000: Label 'Please, specify the VAT Registration Nº of your Company in the Company information Window';
         Text1100001: Label 'Purchaser';
         Text1100002: Label 'Total %1';
@@ -671,12 +677,6 @@ report 10713 "Purchases - AutoCredit Memo"
         Text1100005: Label 'COPY';
         Text1100006: Label 'AutoCredit Memo %1';
         Text1100007: Label 'Page %1';
-        GLSetup: Record "General Ledger Setup";
-        CompanyInfo: Record "Company Information";
-        SalesPurchPerson: Record "Salesperson/Purchaser";
-        VATAmountLine: Record "VAT Amount Line" temporary;
-        VATPostingSetup: Record "VAT Posting Setup";
-        FormatAddr: Codeunit "Format Address";
         ShipToAddr: array[8] of Text[100];
         CompanyAddr: array[8] of Text[100];
         PurchaserText: Text[30];

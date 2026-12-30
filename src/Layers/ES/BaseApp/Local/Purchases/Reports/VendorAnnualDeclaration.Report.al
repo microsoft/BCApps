@@ -203,11 +203,11 @@ report 10703 "Vendor - Annual Declaration"
     end;
 
     var
-        Text1100000: Label 'Amounts greater than ';
         VendEntries: Record "Vendor Ledger Entry";
         GLEntries: Record "G/L Entry";
         Account: Record "G/L Account";
         FormatAddress: Codeunit "Format Address";
+        Text1100000: Label 'Amounts greater than ';
         VendFilter: Text[250];
         VendAddr: array[8] of Text[100];
         PurchaseAmt: Decimal;

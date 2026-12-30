@@ -10,7 +10,6 @@ codeunit 147520 SIIDocumentTests
     end;
 
     var
-        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         Assert: Codeunit Assert;
         SIIXMLCreator: Codeunit "SII XML Creator";
         LibraryERM: Codeunit "Library - ERM";
@@ -24,6 +23,7 @@ codeunit 147520 SIIDocumentTests
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
         XmlType: Option Invoice,"Intra Community",Payment;
         IsInitialized: Boolean;
         GlobalCreditMemoType: Option " ",Replacement,Difference,Removal;

@@ -632,8 +632,6 @@ report 10077 "Sales Shipment NA"
     end;
 
     var
-        OrderedQuantity: Decimal;
-        BackOrderedQuantity: Decimal;
         ShipmentMethod: Record "Shipment Method";
         ReceiptLine: Record "Sales Shipment Line";
         OrderLine: Record "Sales Line";
@@ -652,6 +650,8 @@ report 10077 "Sales Shipment NA"
         FormatAddress: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
+        OrderedQuantity: Decimal;
+        BackOrderedQuantity: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];

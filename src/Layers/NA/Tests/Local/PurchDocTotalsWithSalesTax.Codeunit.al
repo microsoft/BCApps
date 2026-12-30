@@ -380,13 +380,13 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TaxDetail: Record "Tax Detail";
-        PurchaseInvoice: TestPage "Purchase Invoice";
-        TaxPercent: Decimal;
-        TaxAreaCode: Code[20];
         TaxArea: Record "Tax Area";
         TaxAreaLine: Record "Tax Area Line";
         TaxGroup: Record "Tax Group";
         Item: Record Item;
+        PurchaseInvoice: TestPage "Purchase Invoice";
+        TaxPercent: Decimal;
+        TaxAreaCode: Code[20];
         VendorCreated: Code[20];
         ItemCreated: Code[20];
     begin
@@ -439,18 +439,18 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TaxDetail: Record "Tax Detail";
-        PurchaseInvoice: TestPage "Purchase Invoice";
-        TaxPercent: Decimal;
-        TaxAreaCode: Code[20];
         TaxArea: Record "Tax Area";
         TaxAreaLine: Record "Tax Area Line";
         TaxGroup: Record "Tax Group";
         Item: Record Item;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        Assert: Codeunit Assert;
+        PurchaseInvoice: TestPage "Purchase Invoice";
+        TaxPercent: Decimal;
+        TaxAreaCode: Code[20];
         VendorCreated: Code[20];
         ItemCreated: Code[20];
-        PurchInvHeader: Record "Purch. Inv. Header";
         PostedPurchDocNo: Code[20];
-        Assert: Codeunit Assert;
     begin
         // The following verifies the posting of excise tax when there is no unit cost or amount per line.  Bug 313016 reported by customer.
         Initialize();

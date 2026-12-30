@@ -961,6 +961,17 @@ report 7000008 "Bill Group - Test"
     end;
 
     var
+        BankAcc2: Record "Bank Account";
+        Cust: Record Customer;
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        CustPostingGr: Record "Customer Posting Group";
+        DocPostBuffer: Record "Doc. Post. Buffer" temporary;
+        BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
+        BankAccPostingGr: Record "Bank Account Posting Group";
+        FeeRange: Record "Fee Range";
+        CustRating: Record "Customer Rating";
+        DocPost: Codeunit "Document-Post";
+        FormatAddress: Codeunit "Format Address";
         Text1100000: Label 'For Discount';
         Text1100001: Label 'For Collection';
         Text1100002: Label '%1 must be %2 in %3 %4.';
@@ -984,17 +995,6 @@ report 7000008 "Bill Group - Test"
         Text1100020: Label 'No. of bills';
         Text1100021: Label 'Risked Factoring Expenses';
         Text1100022: Label 'Unrisked Factoring Expenses';
-        BankAcc2: Record "Bank Account";
-        Cust: Record Customer;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        CustPostingGr: Record "Customer Posting Group";
-        DocPostBuffer: Record "Doc. Post. Buffer" temporary;
-        BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
-        BankAccPostingGr: Record "Bank Account Posting Group";
-        FeeRange: Record "Fee Range";
-        CustRating: Record "Customer Rating";
-        DocPost: Codeunit "Document-Post";
-        FormatAddress: Codeunit "Format Address";
         BillGrFilter: Text[250];
         BankAccAddr: array[8] of Text[100];
         OperationText: Text[80];

@@ -529,6 +529,12 @@ report 11311 "VAT Statement Summary"
     end;
 
     var
+        GLSetup: Record "General Ledger Setup";
+        AccountingPeriod: Record "Accounting Period";
+        Calender: Record Date;
+        VATStatement: Report "VAT Statement";
+        PeriodPageManagement: Codeunit PeriodPageManagement;
+        VATLogicalControls: Codeunit VATLogicalTests;
         BEFTok: Label 'BEF';
         EURTok: Label 'EUR';
         Text11301: Label 'Unable to find period.';
@@ -536,12 +542,6 @@ report 11311 "VAT Statement Summary"
         Text11304: Label 'Period: ';
         Text11305: Label 'All amounts are in ';
         Text11306: Label 'Amounts are in whole %1.';
-        GLSetup: Record "General Ledger Setup";
-        AccountingPeriod: Record "Accounting Period";
-        Calender: Record Date;
-        VATStatement: Report "VAT Statement";
-        PeriodPageManagement: Codeunit PeriodPageManagement;
-        VATLogicalControls: Codeunit VATLogicalTests;
         Selection: Enum "VAT Statement Report Selection";
         PeriodSelection: Enum "VAT Statement Report Period Selection";
         PeriodType: Enum "Analysis Period Type";

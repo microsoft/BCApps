@@ -71,11 +71,11 @@ codeunit 144123 "ERM Details Purchase"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        Assert: Codeunit Assert;
         AmountLCYCap: Label 'AmountLCY';
         VendoNoCap: Label 'No_Vendor';
         WrongDueDateDetailedVendorLedgEntryErr: Label 'Wrong Initial Entry Due Date in Detailed Vendor Ledger Entry.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        Assert: Codeunit Assert;
 
     [Test]
     [Scope('OnPrem')]

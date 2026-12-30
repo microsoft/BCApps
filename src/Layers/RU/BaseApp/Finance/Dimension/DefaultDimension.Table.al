@@ -1192,8 +1192,8 @@ table 352 "Default Dimension"
         Item: Record Item;
         Vendor: Record Vendor;
         Employee: Record Employee;
-        ParentRecordRef: RecordRef;
         ParentRecordRefId: RecordId;
+        ParentRecordRef: RecordRef;
     begin
         if not GetRecordRefFromFilter(Id, ParentRecordRef) then
             Error(ParentIdDoesNotMatchAnIntegrationRecordErr);

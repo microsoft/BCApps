@@ -463,10 +463,10 @@ report 12116 "Vendor Account Bills List"
     end;
 
     var
-        EmptyEndingDateErr: Label 'Specify the Ending Date.';
         VendorBillLine: Record "Vendor Bill Line";
         VendLedgEntry3: Record "Vendor Ledger Entry";
         TempDetailedVendorLedgEntryApplied: Record "Detailed Vendor Ledg. Entry" temporary;
+        EmptyEndingDateErr: Label 'Specify the Ending Date.';
         EndingDate: Date;
         RemainingAmountLCY: Decimal;
         ClosedByAmountLCY: Decimal;

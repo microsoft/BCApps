@@ -364,6 +364,7 @@ report 10095 "Outstanding Purch. Order Aging"
         Currency: Record Currency;
         CurrExchRate: Record "Currency Exchange Rate";
         GLSetup: Record "General Ledger Setup";
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         Subtitle: Text[126];
         PreviousDocNo: Code[20];
@@ -379,7 +380,6 @@ report 10095 "Outstanding Purch. Order Aging"
         PrintDetail: Boolean;
         i: Integer;
         PeriodNo: Integer;
-        CompanyInformation: Record "Company Information";
         Text001: Label 'Currency: %1';
         Text002: Label '(Detail)';
         Text003: Label '(Summary)';

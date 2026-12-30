@@ -357,14 +357,14 @@ table 11000003 "Detail Line"
     end;
 
     var
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        EntryCurrency: Record Currency;
+        BankCur: Record Currency;
         Text1000000: Label '%1 cannot be renamed';
         Text1000001: Label '%1 %2 vendor no. %3';
         Text1000002: Label '%1 %2 customer no. %3';
         Text1000004: Label 'The outstanding amount is exceeded by %1.';
-        CurrencyExchangeRate: Record "Currency Exchange Rate";
         AmountValidate: Boolean;
-        EntryCurrency: Record Currency;
-        BankCur: Record Currency;
         AmountSignErr: Label 'The sign does not correspond with the outstanding %1 %2 %3.', Comment = '%1 - table caption, %2 - field caption, %3 - field value';
 
     protected var

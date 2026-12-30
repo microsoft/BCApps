@@ -18,6 +18,7 @@ codeunit 118843 "Create Dist. Vendor"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XGrassblueLtd: Label 'Grassblue Ltd.';
         X8OneWay: Label '8 One Way';
         XLondon: Label 'London';
@@ -32,7 +33,6 @@ codeunit 118843 "Create Dist. Vendor"
         X354OxfordStreet: Label '354 Oxford Street';
         XWalkerHolland: Label 'WalkerHolland';
         X116KensingtonRoad: Label '116 Kensington Road';
-        DemoDataSetup: Record "Demo Data Setup";
         XBUSINESS: Label 'BUSINESS';
         XPURCHASE: Label 'PURCHASE';
 

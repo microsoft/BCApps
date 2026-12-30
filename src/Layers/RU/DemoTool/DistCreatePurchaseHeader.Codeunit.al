@@ -86,9 +86,9 @@ codeunit 118822 "Dist. Create Purchase Header"
     end;
 
     var
+        "Purchases & Payables Setup": Record "Purchases & Payables Setup";
         CreatePurchaseHeader: Codeunit "Create Purchase Header";
         CreatePurchaseLine: Codeunit "Create Purchase Line";
-        "Purchases & Payables Setup": Record "Purchases & Payables Setup";
         "Create No. Series": Codeunit "Create No. Series";
         XD010: Label 'D-010';
         XD101: Label 'D-101';

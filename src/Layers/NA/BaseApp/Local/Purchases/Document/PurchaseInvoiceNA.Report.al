@@ -538,8 +538,6 @@ report 10121 "Purchase Invoice NA"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -550,6 +548,12 @@ report 10121 "Purchase Invoice NA"
         Vend: Record Vendor;
         GLSetup: Record "General Ledger Setup";
         LanguageMgt: Codeunit Language;
+        PurchaseInvPrinted: Codeunit "Purch. Inv.-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        SegManagement: Codeunit SegManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -562,10 +566,6 @@ report 10121 "Purchase Invoice NA"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchaseInvPrinted: Codeunit "Purch. Inv.-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         TotalTaxLabel: Text[30];
         BreakdownTitle: Text[30];

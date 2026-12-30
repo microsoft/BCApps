@@ -12,8 +12,8 @@ codeunit 144716 "ERM FA Inventory Test"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
         LibraryReportValidation: Codeunit "Library - Report Validation";
-        ValueNotExistErr: Label 'Value %1 does not exist on worksheet %2';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        ValueNotExistErr: Label 'Value %1 does not exist on worksheet %2';
 
     [Test]
     [HandlerFunctions('FAPhysInventoryINV1RPH')]
@@ -214,9 +214,9 @@ codeunit 144716 "ERM FA Inventory Test"
 
     local procedure RunFAINV1Report(FAJournalBatch: Record "FA Journal Batch"; EmployeeNo: Code[20]; FALocationCode: Code[10])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAJournalLine: Record "FA Journal Line";
         FAPhysInventoryINV1: Report "FA Phys. Inventory INV-1";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -235,9 +235,9 @@ codeunit 144716 "ERM FA Inventory Test"
 
     local procedure RunFAINV1aReport(FAJournalBatch: Record "FA Journal Batch")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FAJournalLine: Record "FA Journal Line";
         FAPhysInventoryINV1a: Report "FA Phys. Inventory INV-1a";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         ClearPrintingData(FAJournalBatch);

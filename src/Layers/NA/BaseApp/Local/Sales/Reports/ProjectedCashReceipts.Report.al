@@ -596,10 +596,10 @@ report 10057 "Projected Cash Receipts"
         CurrExchRate: Record "Currency Exchange Rate";
         CustLedgEntry2: Record "Cust. Ledger Entry";
         GLSetup: Record "General Ledger Setup";
+        PeriodCalculation: DateFormula;
         FilterString: Text;
         SubTitle: Text[88];
         CustTotalLabel: Text[50];
-        PeriodCalculation: DateFormula;
         PeriodStartingDate: array[6] of Date;
         BeginProjectionDate: Date;
         DateToSelectColumn: Date;

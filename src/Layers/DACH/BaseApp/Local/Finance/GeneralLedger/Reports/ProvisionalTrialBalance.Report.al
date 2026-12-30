@@ -290,13 +290,13 @@ report 11500 "Provisional Trial Balance"
     end;
 
     var
-        Text000: Label 'Ending Date must be defined.';
-        Text001: Label 'Calculating Balance\';
-        Text002: Label 'Acc   #1#############';
         GlJourName: Record "Gen. Journal Batch";
         GlLines: Record "Gen. Journal Line";
         GenJourTemplate: Record "Gen. Journal Template";
         GLSetup: Record "General Ledger Setup";
+        Text000: Label 'Ending Date must be defined.';
+        Text001: Label 'Calculating Balance\';
+        Text002: Label 'Acc   #1#############';
         d: Dialog;
         GlAccFilter: Text;
         JourNameFilter: Text[100];

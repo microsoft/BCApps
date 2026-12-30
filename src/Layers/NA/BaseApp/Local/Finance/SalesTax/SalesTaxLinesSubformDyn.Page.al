@@ -135,9 +135,9 @@ page 36740 "Sales Tax Lines Subform Dyn"
     end;
 
     var
+        Currency: Record Currency;
         Text000: Label '%1 can only be modified on the Invoicing tab.';
         Text001: Label 'The total %1 for a document must not exceed %2 = %3.';
-        Currency: Record Currency;
         CurrencyCode: Code[10];
         AllowVATDifference: Boolean;
         AllowVATDifferenceOnThisTab: Boolean;

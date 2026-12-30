@@ -529,9 +529,6 @@ table 14901 "Vendor Agreement"
     end;
 
     var
-#pragma warning disable AA0074
-        Text001: Label 'You cannot delete agreement if you already have ledger entries.';
-#pragma warning restore AA0074
         PurchSetup: Record "Purchases & Payables Setup";
         Vend: Record Vendor;
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -541,6 +538,9 @@ table 14901 "Vendor Agreement"
         DefaultDim2: Record "Default Dimension";
         VendAgrmt: Record "Vendor Agreement";
         DimMgt: Codeunit DimensionManagement;
+#pragma warning disable AA0074
+        Text001: Label 'You cannot delete agreement if you already have ledger entries.';
+#pragma warning restore AA0074
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text003: Label 'You cannot rename %1.';

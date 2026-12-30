@@ -404,6 +404,7 @@ codeunit 101225 "Create Post Code"
 
     var
         "Post Code": Record "Post Code";
+        DemoDataSetup: Record "Demo Data Setup";
         XKobenhavn: Label 'Copenhagen', Comment = 'Translate';
         XVedbek: Label 'Vedbaek', Comment = 'Translate';
         XKoge: Label 'Koge', Comment = 'Translate';
@@ -734,7 +735,6 @@ codeunit 101225 "Create Post Code"
         XLogrono: Label 'Logrono';
         XBoadilladelMonte: Label 'Boadilla del Monte';
         XSantander: Label 'Santander';
-        DemoDataSetup: Record "Demo Data Setup";
 
     local procedure ImportLocalPostCodes()
     var
@@ -931,8 +931,8 @@ codeunit 101225 "Create Post Code"
 
     procedure FindCounty(PostCode: Code[20]) CountyName: Text[30]
     var
-        County: Text[30];
         "Area": Record "Area";
+        County: Text[30];
     begin
         if PostCode <> '' then begin
             RemoveCountryPrefix(PostCode);

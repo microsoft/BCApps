@@ -644,10 +644,10 @@ table 179 "Reversal Entry"
     local procedure CheckGLAcc(GLEntry: Record "G/L Entry"; var BalanceCheckAmount: Decimal; var BalanceCheckAddCurrAmount: Decimal)
     var
         GLAccount: Record "G/L Account";
-        Text1100100: Label 'The entry cannot be reversed';
-        GLRegDoc: Codeunit "G/L Reg.-Docs.";
         CarteraDoc: Record "Cartera Doc.";
         CarteraSetup: Record "Cartera Setup";
+        GLRegDoc: Codeunit "G/L Reg.-Docs.";
+        Text1100100: Label 'The entry cannot be reversed';
         IsHandled: Boolean;
     begin
         OnBeforeCheckGLAcc(GLEntry);

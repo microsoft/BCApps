@@ -295,13 +295,14 @@ report 10048 "Customer/Item Statistics"
 
     var
         ExcelBuf: Record "Excel Buffer" temporary;
+        Item: Record Item;
+        CompanyInformation: Record "Company Information";
+        ValueEntryTotalForItem: Record "Value Entry";
         FilterString: Text;
         FilterString2: Text;
         Profit: Decimal;
         "Profit%": Decimal;
         OnlyOnePerPage: Boolean;
-        Item: Record Item;
-        CompanyInformation: Record "Company Information";
         PrintToExcel: Boolean;
         Text000: Label 'Invalid Item';
         Text001: Label 'Data';
@@ -316,7 +317,6 @@ report 10048 "Customer/Item Statistics"
         Text010: Label 'Contribution Margin';
         Text011: Label 'Contribution Ratio';
         groupno: Integer;
-        ValueEntryTotalForItem: Record "Value Entry";
         ProfitTotalForItem: Decimal;
         Customer_Item_StatisticsCaptionLbl: Label 'Customer/Item Statistics';
         CurrReport_PAGENOCaptionLbl: Label 'Page';

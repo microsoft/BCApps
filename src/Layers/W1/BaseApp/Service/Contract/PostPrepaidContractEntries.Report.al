@@ -258,13 +258,6 @@ report 6032 "Post Prepaid Contract Entries"
     end;
 
     var
-        Text000Err: Label 'You must fill in the Post Until Date field.';
-        Text001Err: Label 'You must fill in the Posting Date field.';
-        Text002Txt: Label 'Posting prepaid contract entries...\';
-#pragma warning disable AA0470
-        Text003Txt: Label 'Service Contract: #1###############\\';
-#pragma warning restore AA0470
-        Text004Txt: Label 'Service Contract';
         GLSetup: Record "General Ledger Setup";
         GenJnlLine: Record "Gen. Journal Line";
         ServLedgEntry: Record "Service Ledger Entry";
@@ -278,6 +271,13 @@ report 6032 "Post Prepaid Contract Entries"
         GenJnlBatch: Record "Gen. Journal Batch";
         PrepaidContractEntriesTest: Report "Prepaid Contr. Entries - Test";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        Text000Err: Label 'You must fill in the Post Until Date field.';
+        Text001Err: Label 'You must fill in the Posting Date field.';
+        Text002Txt: Label 'Posting prepaid contract entries...\';
+#pragma warning disable AA0470
+        Text003Txt: Label 'Service Contract: #1###############\\';
+#pragma warning restore AA0470
+        Text004Txt: Label 'Service Contract';
         Window: Dialog;
         PostPrepaidContracts: Option "Post Prepaid Transactions","Print Only";
         DocNo: Code[20];

@@ -2505,8 +2505,8 @@ codeunit 134101 "ERM Prepayment II"
     var
         Currency: Record Currency;
         SalesLine: Record "Sales Line";
-        PrepaymentLineAmount: Decimal;
         SalesPostPrepayments: Codeunit "Sales-Post Prepayments";
+        PrepaymentLineAmount: Decimal;
     begin
         Currency.Initialize(SalesHeader."Currency Code");
         SalesPostPrepayments.ApplyFilter(SalesHeader, 2, SalesLine);

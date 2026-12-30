@@ -265,6 +265,9 @@ table 17307 "Tax Calc. Section"
 
     var
         TaxCalcHeader: Record "Tax Calc. Header";
+        TaxCalcTerm: Record "Tax Calc. Term";
+        TaxCalcMgt: Codeunit "Tax Calc. Mgt.";
+        FileMgt: Codeunit "File Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1001: Label 'You cannot use the same dimension twice in the same %1.';
@@ -298,14 +301,11 @@ table 17307 "Tax Calc. Section"
         Text1009: Label 'You cannot delete section if Status is %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxCalcTerm: Record "Tax Calc. Term";
-        TaxCalcMgt: Codeunit "Tax Calc. Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1010: Label '%1 and %2 are in different year';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FileMgt: Codeunit "File Management";
         FileName: Text[250];
 #pragma warning disable AA0074
         Text1015: Label 'Select a filename to export settings to.';

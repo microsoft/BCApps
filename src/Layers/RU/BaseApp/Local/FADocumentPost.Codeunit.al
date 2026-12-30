@@ -107,13 +107,13 @@ codeunit 12471 "FA Document-Post"
         DimMgt: Codeunit DimensionManagement;
         FAReclassTransferLine: Codeunit "FA Reclass. Transfer Line";
         FAReclassCheckLine: Codeunit "FA Reclass. Check Line";
+        DocSignMgt: Codeunit "Doc. Signature Management";
+        InvtRcptPost: Codeunit "Invt. Doc.-Post Receipt";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label '%1 must be last Operation.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        DocSignMgt: Codeunit "Doc. Signature Management";
-        InvtRcptPost: Codeunit "Invt. Doc.-Post Receipt";
         ReclassDone: Boolean;
         PreviewMode: Boolean;
 #pragma warning disable AA0074

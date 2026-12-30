@@ -23,6 +23,7 @@ codeunit 101259 "Create Transport Method"
 
     var
         "Transport Method": Record "Transport Method";
+        Regime: Record "Transaction Specification";
         XSea: Label 'Sea';
         XRail: Label 'Rail';
         XRoad: Label 'Road';
@@ -30,7 +31,6 @@ codeunit 101259 "Create Transport Method"
         XPost: Label 'Post';
         XFixedinstallations: Label 'Fixed installations';
         XOwnpropulsion: Label 'Own propulsion';
-        Regime: Record "Transaction Specification";
         XTransByIntNav: Label 'Transportation by internal navigation';
         XTaxablesAcq: Label 'Taxables Acquisitions';
         XIntroRegardJobWork: Label 'Introduction Regarding a Job Work';

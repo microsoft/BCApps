@@ -220,12 +220,12 @@ report 12170 "List of Bank Receipts"
     }
 
     var
-        Text000: Label 'Testreport';
-        ListOfRcptPresentedToBankTxt: Label 'List of bank receipts presented to: %1 - branch %2  - ABI: %3 - CAB: %4.', Comment = '%1 - bank name, %2 - bank branch number, %3 - bank ABI code, %4 - bank CAB code.';
         CustomerRec: Record Customer;
         CustBankAcc: Record "Customer Bank Account";
         Company: Record "Company Information";
         BankAccount: Record "Bank Account";
+        Text000: Label 'Testreport';
+        ListOfRcptPresentedToBankTxt: Label 'List of bank receipts presented to: %1 - branch %2  - ABI: %3 - CAB: %4.', Comment = '%1 - bank name, %2 - bank branch number, %3 - bank ABI code, %4 - bank CAB code.';
         TestreportText: Text[30];
         ReceiptNo: Code[20];
         ShowLine: Boolean;

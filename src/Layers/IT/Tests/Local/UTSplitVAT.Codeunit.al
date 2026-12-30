@@ -11,15 +11,15 @@ codeunit 144560 "UT Split VAT"
 
     var
         Assert: Codeunit Assert;
-        IncorrectLineNoTxt: Label 'Incorrect implementation of IncrementLineNo.';
         LibraryInventory: Codeunit "Library - Inventory";
-        MessageContainsErr: Label 'AssertMessageContains failed. Message: %1. Substring: %2.', Comment = '%1=Message,%2=Substring';
-        MessageDoesntContainFailedErr: Label 'AssertMessageDoesNotContain failed. Message: %1. Substring: %2.', Comment = '%1=Message,%2=Substring';
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryService: Codeunit "Library - Service";
         LibrarySplitVAT: Codeunit "Library - Split VAT";
         LibraryERM: Codeunit "Library - ERM";
+        IncorrectLineNoTxt: Label 'Incorrect implementation of IncrementLineNo.';
+        MessageContainsErr: Label 'AssertMessageContains failed. Message: %1. Substring: %2.', Comment = '%1=Message,%2=Substring';
+        MessageDoesntContainFailedErr: Label 'AssertMessageDoesNotContain failed. Message: %1. Substring: %2.', Comment = '%1=Message,%2=Substring';
 
     [Test]
     [Scope('OnPrem')]

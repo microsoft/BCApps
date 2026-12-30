@@ -425,6 +425,10 @@ report 10808 "Vendor Detail Trial Balance FR"
     end;
 
     var
+        VendLedgEntry: Record "Detailed Vendor Ledg. Entry";
+        OriginalLedgerEntry: Record "Vendor Ledger Entry";
+        VendLedgEntry2: Record "Detailed Vendor Ledg. Entry";
+        FiltreDateCalc: Codeunit "DateFilter-Calc";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
@@ -433,10 +437,6 @@ report 10808 "Vendor Detail Trial Balance FR"
         Text006: Label 'Balance at %1 ';
         Text007: Label 'Balance at %1';
         Text008: Label 'Total';
-        VendLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        OriginalLedgerEntry: Record "Vendor Ledger Entry";
-        VendLedgEntry2: Record "Detailed Vendor Ledg. Entry";
-        FiltreDateCalc: Codeunit "DateFilter-Calc";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

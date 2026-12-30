@@ -14,13 +14,13 @@ codeunit 144181 "ERM NO KID Reports"
         Assert: Codeunit Assert;
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
-        TotalTxt: Label 'Total %1';
-        AddnlFeeTxt: Label 'Additional Fee';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        TotalTxt: Label 'Total %1';
+        AddnlFeeTxt: Label 'Additional Fee';
         RowNotFoundErr: Label 'There is no dataset row corresponding to Element Name %1 with value %2';
         ValueNotFoundErrorTxt: Label 'Value %1 not found in report.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
         KundeIDTxt: Label 'KID', Comment = 'Kundenummer';
 

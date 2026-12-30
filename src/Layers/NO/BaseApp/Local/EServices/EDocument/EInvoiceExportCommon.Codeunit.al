@@ -35,12 +35,12 @@ codeunit 10628 "E-Invoice Export Common"
     var
         TempEInvoiceExportHeader: Record "E-Invoice Export Header" temporary;
         TempEInvoiceExportLine: Record "E-Invoice Export Line" temporary;
+        XMLDOMMgt: Codeunit "XML DOM Management";
+        EInvoiceDocumentEncode: Codeunit "E-Invoice Document Encode";
         CBCTxt: Label 'cbc', Locked = true;
         CACTxt: Label 'cac', Locked = true;
         BasicCompSpaceNameTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
         AggregateCompSpaceNameTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
-        XMLDOMMgt: Codeunit "XML DOM Management";
-        EInvoiceDocumentEncode: Codeunit "E-Invoice Document Encode";
         XMLCurrNode: DotNet XmlNode;
         XMLdocOut: DotNet XmlDocument;
         XMLRootNode: DotNet XmlNode;

@@ -12,8 +12,8 @@ codeunit 142071 "UT REP GERREPORTS - II"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        AdjustmentCap: Label 'AdjustText';
         LibraryRandom: Codeunit "Library - Random";
+        AdjustmentCap: Label 'AdjustText';
         AdjustmentValueTxt: Label 'No Exch. Rate Differences Adjustment%1 Debit and credit amounts are not adjusted by real. losses and gains';
         PeriodCreditAmountCap: Label 'PeriodCreditAmount';
 

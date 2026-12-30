@@ -11,14 +11,14 @@
     var
         Assert: Codeunit Assert;
         LibrarySales: Codeunit "Library - Sales";
-        ErrorEventSuscriptionErr: Label 'There are %1 events with error:%2.';
-        OnBeforeCalculateSalesTaxStatisticsTxt: Label 'OnBeforeCalculateSalesTaxStats';
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryService: Codeunit "Library - Service";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUtility: Codeunit "Library - Utility";
+        ErrorEventSuscriptionErr: Label 'There are %1 events with error:%2.';
+        OnBeforeCalculateSalesTaxStatisticsTxt: Label 'OnBeforeCalculateSalesTaxStats';
         IsInitialized: Boolean;
         OnAfterCalculateSalesTaxStatisticsTxt: Label 'OnAfterCalculateSalesTaxStats';
         SalesStatsTxt: Label 'OnBeforeSalesStats';

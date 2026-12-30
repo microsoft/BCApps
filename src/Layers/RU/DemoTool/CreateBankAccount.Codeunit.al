@@ -68,6 +68,7 @@ codeunit 101270 "Create Bank Account"
         BankAcc: Record "Bank Account";
         CA: Codeunit "Make Adjustments";
         CreatePostCode: Codeunit "Create Post Code";
+        "Create No. Series": Codeunit "Create No. Series";
         XSEPACTMSGTxt: Label 'SEPACT-MSG', Comment = 'SEPA Credit Transfer Message';
         XSEPACTMessageIDTxt: Label 'SEPA Credit Transfer Msg. ID', Comment = 'Msg. = Message';
         XSEPADDMSGTxt: Label 'SEPADD-MSG', Comment = 'SEPA Direct Debit Message';
@@ -90,7 +91,6 @@ codeunit 101270 "Create Bank Account"
         XGB80RBOS16173241116737: Label 'GB 80 RBOS 161732 41116737';
         XCASH: Label 'CASH';
         XCashDesk: Label 'Cash Desk';
-        "Create No. Series": Codeunit "Create No. Series";
         XWWBRUR: Label 'WWB-RUR';
         XIngoingCashOrders: Label 'Ingoing Cash Orders';
         XICO: Label 'ICO';

@@ -214,6 +214,7 @@ codeunit 101030 "Create Item Translation"
     var
         "Item Translation": Record "Item Translation";
         DemoDataSetup: Record "Demo Data Setup";
+        Item: Record Item;
         X1925W: Label '1925-W', Comment = 'Item number';
         XConferenceBundle16: Label 'Conference Bundle 1-6';
         X1929W: Label '1929-W', Comment = 'Item number';
@@ -315,7 +316,6 @@ codeunit 101030 "Create Item Translation"
         XCONTOSOOfficeSystem: Label 'CONTOSO Office System';
         X766BCC: Label '766BC-C';
         XCONTOSOStorageSystem: Label 'CONTOSO Storage System';
-        Item: Record Item;
 
     procedure InsertData("Item No.": Code[20]; "Language Code": Code[10]; Description: Text[30])
     var

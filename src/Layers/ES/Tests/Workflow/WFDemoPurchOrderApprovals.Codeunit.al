@@ -15,17 +15,17 @@ codeunit 134180 "WF Demo Purch. Order Approvals"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibraryUtility: Codeunit "Library - Utility";
+        LibraryWorkflow: Codeunit "Library - Workflow";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryFixedAsset: Codeunit "Library - Fixed Asset";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
         DocCannotBeReleasedErr: Label 'This document can only be released when the approval process is complete.';
         DocCannotBePostedErr: Label '%1 %2 must be approved and released before you can perform this action.', Comment = '%1 = PurchHeader."Document Type", %2 = PurchHeader."No."';
-        LibraryWorkflow: Codeunit "Library - Workflow";
         NoWorkflowEnabledErr: Label 'No approval workflow for this record type is enabled.';
         ApprovalRequestSendMsg: Label 'An approval request has been sent.';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         RecordIsRestrictedErr: Label 'You cannot use %1 for this action.', Comment = '%1=Record Id';
         ApprovalShouldBeHandledErr: Label 'The approval process must be cancelled or completed to reopen this document.';
-        LibraryFixedAsset: Codeunit "Library - Fixed Asset";
         UnexpectedNoOfApprovalEntriesErr: Label 'Unexpected number of approval entries found.';
-        LibraryJobQueue: Codeunit "Library - Job Queue";
         IsInitialized: Boolean;
         DynamicRequestPageParametersTxt: Label '<?xml version="1.0" encoding="utf-8" standalone="yes"?><ReportParameters><DataItems><DataItem name="Purchase Header">SORTING(Field1,Field3) where(Field1=1(1),Field120=1(0))</DataItem><DataItem name="Purchase Line">SORTING(Field1,Field3,Field4) where(Field5=1(%1))</DataItem></DataItems></ReportParameters>', Locked = true;
 

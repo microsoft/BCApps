@@ -349,12 +349,12 @@ table 5718 "Nonstock Item"
     end;
 
     var
-#pragma warning disable AA0074
-        Text001: Label 'Modification not allowed, item record already exists.';
-#pragma warning restore AA0074
         NonStockItem: Record "Nonstock Item";
         NonStockItemSetup: Record "Nonstock Item Setup";
         InvtSetup: Record "Inventory Setup";
+#pragma warning disable AA0074
+        Text001: Label 'Modification not allowed, item record already exists.';
+#pragma warning restore AA0074
         ItemNo: Code[20];
         TempItemNo: Code[20];
         MfrLength: Integer;

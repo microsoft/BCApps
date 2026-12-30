@@ -733,12 +733,6 @@ page 10053 "Service Stats."
     end;
 
     var
-        Text000: Label 'Service %1 Statistics';
-        Text001: Label 'Total';
-        Text002: Label 'Amount';
-        Text003: Label '%1 must not be 0.';
-        Text004: Label '%1 must not be greater than %2.';
-        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalServLine: array[7] of Record "Service Line";
         TotalServLineLCY: array[7] of Record "Service Line";
         Cust: Record Customer;
@@ -751,6 +745,12 @@ page 10053 "Service Stats."
         ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
         ServAmtsMgt: Codeunit "Serv-Amounts Mgt.";
         VATLinesForm: Page "Sales Tax Lines Subform";
+        Text000: Label 'Service %1 Statistics';
+        Text001: Label 'Total';
+        Text002: Label 'Amount';
+        Text003: Label '%1 must not be 0.';
+        Text004: Label '%1 must not be greater than %2.';
+        Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
         TotalAmount1: array[7] of Decimal;
         TotalAmount2: array[7] of Decimal;
         VATAmount: array[7] of Decimal;

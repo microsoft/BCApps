@@ -322,12 +322,12 @@ report 10815 "Bank Account Journal"
     end;
 
     var
+        SourceCode2: Record "Source Code";
+        FiltreDateCalc: Codeunit "DateFilter-Calc";
         Text004: Label 'You must fill in the %1 field.';
         Text005: Label 'You must specify a Starting Date.';
         Text006: Label 'Printed by %1';
         Text007: Label 'Page %1';
-        SourceCode2: Record "Source Code";
-        FiltreDateCalc: Codeunit "DateFilter-Calc";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

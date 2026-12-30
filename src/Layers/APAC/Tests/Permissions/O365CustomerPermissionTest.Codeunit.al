@@ -172,9 +172,9 @@ codeunit 139453 "O365 Customer Permission Test"
     [Scope('OnPrem')]
     procedure TestO365CustomerEdit()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // Test was moved to the end of the codeunit, because LibraryPermissionsVerify.CreateRecWithRelatedFields() removes demo data.
 
@@ -199,9 +199,9 @@ codeunit 139453 "O365 Customer Permission Test"
     [Scope('OnPrem')]
     procedure TestO365CustomerView()
     var
-        ExcludedTables: DotNet GenericList1;
         RecordRef: RecordRef;
         RecordRefWithAllRelations: RecordRef;
+        ExcludedTables: DotNet GenericList1;
     begin
         // [GIVEN] An Customer with related records and a user with O365 Basic and Customer View
         LibraryLowerPermissions.SetOutsideO365Scope();

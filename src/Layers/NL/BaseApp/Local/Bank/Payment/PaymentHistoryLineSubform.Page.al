@@ -298,8 +298,8 @@ page 11000008 "Payment History Line Subform"
     [Scope('OnPrem')]
     procedure Zoom()
     var
-        SentLinesZoom: Page "Payment History Line Detail";
         PaymentHistLine: Record "Payment History Line";
+        SentLinesZoom: Page "Payment History Line Detail";
     begin
         PaymentHistLine := Rec;
         PaymentHistLine.FilterGroup(10);

@@ -69,17 +69,17 @@ codeunit 137063 "SCM Manufacturing 7.0"
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryUtility: Codeunit "Library - Utility";
-        ErrorDoNotMatchErr: Label 'Expected error: ''%1''\Actual error: ''%2''', Locked = true;
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryRandom: Codeunit "Library - Random";
-        DimensionErr: Label 'The %1 must be %2 for %3 %4 for %5 %6. Currently it''s %7.', Comment = '%1 = "Dimension value code" caption, %2 = expected "Dimension value code" value, %3 = "Dimension code" caption, %4 = "Dimension Code" value, %5 = Table caption (Vendor), %6 = Table value (XYZ), %7 = current "Dimension value code" value', Locked = true;
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         NoSeriesBatch: Codeunit "No. Series - Batch";
+        ErrorDoNotMatchErr: Label 'Expected error: ''%1''\Actual error: ''%2''', Locked = true;
+        DimensionErr: Label 'The %1 must be %2 for %3 %4 for %5 %6. Currently it''s %7.', Comment = '%1 = "Dimension value code" caption, %2 = expected "Dimension value code" value, %3 = "Dimension code" caption, %4 = "Dimension Code" value, %5 = Table caption (Vendor), %6 = Table value (XYZ), %7 = current "Dimension value code" value', Locked = true;
         Initialized: Boolean;
         PlanningLinesErr: Label 'Wrong number of Planning Lines.';
         ReservationEntriesErr: Label 'Wrong number of Reservation Entries.';
@@ -1457,8 +1457,8 @@ codeunit 137063 "SCM Manufacturing 7.0"
         SalesHeader: Record "Sales Header";
         ItemJournalLine: Record "Item Journal Line";
         AvailabilityManagement: Codeunit AvailabilityManagement;
-        Quantity: Integer;
         LeadDatesFormula: DateFormula;
+        Quantity: Integer;
     begin
         // Preparatiom
         Initialize();

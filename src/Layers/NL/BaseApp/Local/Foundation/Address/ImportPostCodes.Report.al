@@ -82,8 +82,8 @@ report 11414 "Import Post Codes"
 
     var
         PostCodeRange: Record "Post Code Range";
-        Text000: Label 'Importing a complete post code data file (as opposed to an upgrade file) will delete any existing %1 entries.\\Do you want to continue?';
         PostCodeUpdateLogEntry: Record "Post Code Update Log Entry";
+        Text000: Label 'Importing a complete post code data file (as opposed to an upgrade file) will delete any existing %1 entries.\\Do you want to continue?';
         ImportFileName: Text;
         Text002: Label 'Invalid file signature.\\%1';
         Text004: Label 'Invalid month %1 in file signature.\\Valid months are %2.';

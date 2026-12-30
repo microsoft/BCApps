@@ -546,8 +546,6 @@ report 10123 "Purchase Quote NA"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -557,6 +555,13 @@ report 10123 "Purchase Quote NA"
         TaxArea: Record "Tax Area";
         Vend: Record Vendor;
         LanguageMgt: Codeunit Language;
+        PurchasePrinted: Codeunit "Purch.Header-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        SegManagement: Codeunit SegManagement;
+        ArchiveManagement: Codeunit ArchiveManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -569,12 +574,7 @@ report 10123 "Purchase Quote NA"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchasePrinted: Codeunit "Purch.Header-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
         TaxAmount: Decimal;
-        SegManagement: Codeunit SegManagement;
-        ArchiveManagement: Codeunit ArchiveManagement;
         ArchiveDocument: Boolean;
         LogInteraction: Boolean;
         TotalTaxLabel: Text[30];

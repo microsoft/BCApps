@@ -3052,6 +3052,25 @@ table 5902 "Service Line"
     end;
 
     var
+        SalesSetup: Record "Sales & Receivables Setup";
+        ServMgtSetup: Record "Service Mgt. Setup";
+        ServiceLine: Record "Service Line";
+        ServItem: Record "Service Item";
+        ServItemLine: Record "Service Item Line";
+        Resource: Record Resource;
+        Location: Record Location;
+        FaultReasonCode: Record "Fault Reason Code";
+        Currency: Record Currency;
+        CurrExchRate: Record "Currency Exchange Rate";
+        SKU: Record "Stockkeeping Unit";
+        DimMgt: Codeunit DimensionManagement;
+        ServDimMgt: Codeunit "Serv. Dimension Management";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        ServCatalogItemMgt: Codeunit "Serv. Catalog Item Mgt.";
+        ServItemReferenceMgt: Codeunit "Serv. Item Reference Mgt.";
+        ServiceLineReserve: Codeunit "Service Line-Reserve";
+        ServiceWarehouseMgt: Codeunit "Service Warehouse Mgt.";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You cannot invoice more than %1 units.';
@@ -3081,25 +3100,6 @@ table 5902 "Service Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         CompAlreadyReplacedErr: Label 'The component that you selected has already been replaced in service line %1.', Comment = '%1 = Line No.';
-        SalesSetup: Record "Sales & Receivables Setup";
-        ServMgtSetup: Record "Service Mgt. Setup";
-        ServiceLine: Record "Service Line";
-        ServItem: Record "Service Item";
-        ServItemLine: Record "Service Item Line";
-        Resource: Record Resource;
-        Location: Record Location;
-        FaultReasonCode: Record "Fault Reason Code";
-        Currency: Record Currency;
-        CurrExchRate: Record "Currency Exchange Rate";
-        SKU: Record "Stockkeeping Unit";
-        DimMgt: Codeunit DimensionManagement;
-        ServDimMgt: Codeunit "Serv. Dimension Management";
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
-        UOMMgt: Codeunit "Unit of Measure Management";
-        ServCatalogItemMgt: Codeunit "Serv. Catalog Item Mgt.";
-        ServItemReferenceMgt: Codeunit "Serv. Item Reference Mgt.";
-        ServiceLineReserve: Codeunit "Service Line-Reserve";
-        ServiceWarehouseMgt: Codeunit "Service Warehouse Mgt.";
         FieldCausedPriceCalculation: Integer;
         Select: Integer;
         CalledFromServiceItemLine: Boolean;
@@ -6088,8 +6088,8 @@ table 5902 "Service Line"
 
     local procedure EvaluateDaysBack(InputFormula: DateFormula; InputDate: Date): Date
     var
-        DFCode: Code[10];
         DF: DateFormula;
+        DFCode: Code[10];
     begin
         if Format(InputFormula) = '' then
             exit(InputDate);

@@ -14,7 +14,6 @@ codeunit 144007 "ERM VAT Reinstatement"
         GLSetup: Record "General Ledger Setup";
         ReinstmtVATPostingSetup: Record "VAT Posting Setup";
         DimMgt: Codeunit DimensionManagement;
-        UnexpectedErr: Label 'Unexpected error.';
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -24,6 +23,7 @@ codeunit 144007 "ERM VAT Reinstatement"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryFixedAsset: Codeunit "Library - Fixed Asset";
         Assert: Codeunit Assert;
+        UnexpectedErr: Label 'Unexpected error.';
         DimErr: Label 'Dimension is not found';
         DimValueErr: Label 'Incorrect dimension value';
         PurchVATLedgerErr: Label 'VAT reinstatement must not affect on purchase VAT ledger';

@@ -58,6 +58,8 @@ codeunit 163413 "Create Tax Diff. Setup"
         DemoSetup: Record "Demo Data Setup";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         FAJnlPostLine: Codeunit "FA Jnl.-Post Line";
+        MakeAdjustments: Codeunit "Make Adjustments";
+        "Create No. Series": Codeunit "Create No. Series";
         XTAXDIFF: Label 'TAXDIFF';
         XTaxDifferenceAccounting: Label 'Tax Difference Accounting';
         XFUTEXP: Label 'FUTEXP';
@@ -66,7 +68,6 @@ codeunit 163413 "Create Tax Diff. Setup"
         XFutureExpensesJournal: Label 'Future Expenses Journal';
         XDEFAULT: Label 'DEFAULT';
         XDefaultJournal: Label 'Default Journal';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XGENERAL: Label 'GENERAL';
         XNORMS: Label 'NORMS';
         XACT00001: Label 'ACT00001';
@@ -117,7 +118,6 @@ codeunit 163413 "Create Tax Diff. Setup"
         XTD_FAAquis: Label 'Tax difference for Acquisition Cost FA';
         XTD_FADeprBonusRecov: Label 'Tax difference for Recovery Depr.Bonus';
         XTD_FADisposal: Label 'Tax Difference for disposal FA';
-        "Create No. Series": Codeunit "Create No. Series";
         XTDBatchFA: Label 'Tax Difference Calculation for FA';
         XTD_FA: Label 'Tax difference for FA';
         XJNL: Label 'JNL';

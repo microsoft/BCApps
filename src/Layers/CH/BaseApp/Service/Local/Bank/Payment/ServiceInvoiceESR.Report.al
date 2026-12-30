@@ -803,7 +803,6 @@ report 3010534 "Service - Invoice ESR"
     end;
 
     var
-        Text004: Label 'Service - Invoice %1';
         GLSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -824,6 +823,7 @@ report 3010534 "Service - Invoice ESR"
         ServiceInvPrinted: Codeunit "Service Inv.-Printed";
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        Text004: Label 'Service - Invoice %1';
         PostedShipmentDate: Date;
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];

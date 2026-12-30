@@ -102,10 +102,10 @@ report 2000059 "Post CODA Stmt. Lines"
     }
 
     var
-        Text000: Label 'Document No.          #2###### @3@@@@@@@@@@@@@';
-        Text001: Label 'Initializing %1 %2...', Comment = 'Parameter 1 - bank account number, 2 - statement number.';
         ManualApplication: Report "CODA Statement - List";
         CodBankStmtPost: Codeunit "Post Coded Bank Statement";
+        Text000: Label 'Document No.          #2###### @3@@@@@@@@@@@@@';
+        Text001: Label 'Initializing %1 %2...', Comment = 'Parameter 1 - bank account number, 2 - statement number.';
         Window: Dialog;
         DefaultApplication: Boolean;
         PrintReport: Boolean;

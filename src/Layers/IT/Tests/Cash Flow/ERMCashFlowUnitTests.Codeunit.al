@@ -21,6 +21,8 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         LibraryDimension: Codeunit "Library - Dimension";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        PlusOneDayFormula: DateFormula;
+        MinusOneDayFormula: DateFormula;
         Matrix1: Label 'Matrix 1x';
         Matrix2: Label 'Matrix 2x';
         Matrix3: Label 'Matrix 3x';
@@ -30,8 +32,6 @@ codeunit 134557 "ERM Cash Flow UnitTests"
         TestForEmptyDiscDateCalc: Label 'Test For Empty Discount Date Calculation Formula';
         IncorrectField: Label 'Incorrect %1. Expected %2 current %3.';
         IsInitialized: Boolean;
-        PlusOneDayFormula: DateFormula;
-        MinusOneDayFormula: DateFormula;
         PosNegErrMsg: Label 'Wrong Positive = <%1> for Amount (LCY) = <%2>.';
         NoDefaultCFMsg: Label 'Select the "Show in Chart on Role Center" field in the Cash Flow Forecast window to display the chart on the Role Center.';
         NotVisible: Label 'Control must not be visible.';

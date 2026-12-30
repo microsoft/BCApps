@@ -451,13 +451,13 @@ codeunit 144108 "ERM Service Invoice ES"
     var
         BankAccount: Record "Bank Account";
         BillGroup: Record "Bill Group";
-        BillInBillGroupNo: Code[20];
-        BillToApplyNo: Code[20];
         CarteraDoc: Record "Cartera Doc.";
         CompanyInformation: Record "Company Information";
         Customer: Record Customer;
         Item: Record Item;
         ServiceLine: Record "Service Line";
+        BillInBillGroupNo: Code[20];
+        BillToApplyNo: Code[20];
     begin
         // [SCENARIO 644547] A Service Credit Memo applied to a Bill that is NOT in a Bill Group can be posted, even when another Bill of the same customer is in an open Bill Group.
         Initialize();
@@ -491,12 +491,12 @@ codeunit 144108 "ERM Service Invoice ES"
     var
         BankAccount: Record "Bank Account";
         BillGroup: Record "Bill Group";
-        BillInBillGroupNo: Code[20];
         CarteraDoc: Record "Cartera Doc.";
         CompanyInformation: Record "Company Information";
         Customer: Record Customer;
         Item: Record Item;
         ServiceLine: Record "Service Line";
+        BillInBillGroupNo: Code[20];
     begin
         // [SCENARIO 644547] A Service Credit Memo with no applied document and a Manual customer settles nothing, so the Bill Group settlement check must be skipped.
         Initialize();
@@ -526,12 +526,12 @@ codeunit 144108 "ERM Service Invoice ES"
     var
         BankAccount: Record "Bank Account";
         BillGroup: Record "Bill Group";
-        BillInBillGroupNo: Code[20];
         CarteraDoc: Record "Cartera Doc.";
         CompanyInformation: Record "Company Information";
         Customer: Record Customer;
         Item: Record Item;
         ServiceLine: Record "Service Line";
+        BillInBillGroupNo: Code[20];
     begin
         // [SCENARIO 644547] A Service Credit Memo for an Apply to Oldest customer is still blocked from posting when a Bill is in an open Bill Group.
         Initialize();

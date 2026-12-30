@@ -214,9 +214,9 @@ codeunit 144514 "ERM FacturaInvoiceGovReg451"
 
     local procedure FacturaInvoiceExcelExport(DocumentNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         OrderFacturaInvoice: Report "Order Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -233,9 +233,9 @@ codeunit 144514 "ERM FacturaInvoiceGovReg451"
 
     local procedure PostedFacturaInvoiceExcelExport(DocumentNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesInvHeader: Record "Sales Invoice Header";
         PostedFacturaInvoice: Report "Posted Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);

@@ -83,15 +83,15 @@ report 12429 "Calc. Recurring Journal"
     end;
 
     var
-#pragma warning disable AA0074
-        Text000: Label 'Your must define Template Name and Batch Name for calculation.';
-#pragma warning restore AA0074
         GenJournalLine: Record "Gen. Journal Line";
         AccScheduleName: Record "Acc. Schedule Name";
         AccScheduleLine: Record "Acc. Schedule Line";
         ColumnLayout: Record "Column Layout";
         AnalysisView: Record "Analysis View";
         AccSchedManagement: Codeunit AccSchedManagement;
+#pragma warning disable AA0074
+        Text000: Label 'Your must define Template Name and Batch Name for calculation.';
+#pragma warning restore AA0074
         StartingDate: Date;
         EndingDate: Date;
 #pragma warning disable AA0074

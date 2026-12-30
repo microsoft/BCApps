@@ -98,6 +98,18 @@ report 3010834 "Write LSV File"
     end;
 
     var
+        LsvSetup: Record "LSV Setup";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        LsvJour: Record "LSV Journal";
+        Customer: Record Customer;
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EsrSetup: Record "ESR Setup";
+        GLSetup: Record "General Ledger Setup";
+        CHMgt: Codeunit CHMgt;
+        GeneralMgt: Codeunit GeneralMgt;
+        BankMgt: Codeunit BankMgt;
+        FileMgt: Codeunit "File Management";
         Text000: Label 'Only one journal can be processed. Set a filter to the journal number.';
         Text001: Label 'The file for journal %1 was already written on %2. Do you want to write it again?';
         Text003: Label 'Do you want to write the LSV file for journal %1?';
@@ -114,18 +126,6 @@ report 3010834 "Write LSV File"
         Text037: Label 'Bank Account No. %1 is to long, only entries with 16 chars are allowed.';
         Text038: Label 'The entry %1 has length %2 and exceeds the allowed length of %3.';
         Text039: Label '%1 entry %2 (Document No. %4) for Customer %3 is not open.';
-        LsvSetup: Record "LSV Setup";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        LsvJour: Record "LSV Journal";
-        Customer: Record Customer;
-        CustomerBankAccount: Record "Customer Bank Account";
-        SalesInvoiceHeader: Record "Sales Invoice Header";
-        EsrSetup: Record "ESR Setup";
-        GLSetup: Record "General Ledger Setup";
-        CHMgt: Codeunit CHMgt;
-        GeneralMgt: Codeunit GeneralMgt;
-        BankMgt: Codeunit BankMgt;
-        FileMgt: Codeunit "File Management";
         Filename: File;
         Window: Dialog;
         TotalAmt: Decimal;

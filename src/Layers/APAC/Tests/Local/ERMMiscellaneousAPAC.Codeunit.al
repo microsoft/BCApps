@@ -20,6 +20,9 @@ codeunit 141008 "ERM - Miscellaneous APAC"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryService: Codeunit "Library - Service";
+        LibraryUtility: Codeunit "Library - Utility";
         AmountMustBeEqualMsg: Label 'Amount must be equal.';
         PurchaseLineNoCap: Label 'Purchase_Line___No__';
         PurchaseLineQuantityCap: Label 'Purchase_Line__Quantity';
@@ -27,9 +30,6 @@ codeunit 141008 "ERM - Miscellaneous APAC"
         PurchaseLinePrepmtLineAmountCap: Label 'Purchase_Line___Prepmt__Line_Amount_';
         JournalLinesCreatedMsg: Label 'The journal lines have successfully been created.';
         MessageDoesNotMatchErr: Label 'Message does not match Error.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        LibraryService: Codeunit "Library - Service";
-        LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
         CurrentSaveValuesId: Integer;
         QtyType: Option General,Invoicing,Shipping;

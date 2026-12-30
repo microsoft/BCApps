@@ -17,6 +17,8 @@ codeunit 119201 "Create Web Services"
     end;
 
     var
+        WebServiceManagement: Codeunit "Web Service Management";
+        ODataUtility: Codeunit ODataUtility;
         JobListTxt: Label 'Job List', Locked = true;
         JobTaskLinesTxt: Label 'Job Task Lines', Locked = true;
         JobPlanningLinesTxt: Label 'Job Planning Lines', Locked = true;
@@ -29,7 +31,6 @@ codeunit 119201 "Create Web Services"
         PowerBIItemSalesListTxt: Label 'Power BI Item Sales List', Locked = true;
         PowerBIGLAmountListTxt: Label 'Power BI GL Amount List', Locked = true;
         PowerBIGLBudgetedAmountListTxt: Label 'Power BI GL BudgetedAmount', Locked = true;
-        WebServiceManagement: Codeunit "Web Service Management";
         PowerBITopCustOverviewTxt: Label 'Power BI Top Cust. Overview', Locked = true;
         PowerBISalesHdrCustTxt: Label 'Power BI Sales Hdr. Cust.', Locked = true;
         PowerBICustItemLedgEntTxt: Label 'Power BI Cust. Item Ledg. Ent.', Locked = true;
@@ -48,7 +49,6 @@ codeunit 119201 "Create Web Services"
         PowerBIWorkDateCalcTxt: Label 'Power BI WorkDate Calc.', Locked = true;
         AccountantPortalActivityCuesTxt: Label 'AccountantPortalActivityCues', Locked = true;
         AccountantPortalFinanceCuesTxt: Label 'AccountantPortalFinanceCues', Locked = true;
-        ODataUtility: Codeunit ODataUtility;
         ExcelTemplateIncomeStatementTxt: Label 'ExcelTemplateIncomeStatement', Locked = true;
         ExcelTemplateBalanceSheetTxt: Label 'ExcelTemplateBalanceSheet', Locked = true;
         ExcelTemplateTrialBalanceTxt: Label 'ExcelTemplateTrialBalance', Locked = true;

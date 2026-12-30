@@ -103,13 +103,13 @@ codeunit 142054 SalesDocTotalsWithSalesTax
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         TaxDetail: Record "Tax Detail";
-        SalesInvoice: TestPage "Sales Invoice";
-        TaxPercent: Decimal;
-        TaxAreaCode: Code[20];
         TaxArea: Record "Tax Area";
         TaxAreaLine: Record "Tax Area Line";
         TaxGroup: Record "Tax Group";
         Item: Record Item;
+        SalesInvoice: TestPage "Sales Invoice";
+        TaxPercent: Decimal;
+        TaxAreaCode: Code[20];
         CustomerCreated: Code[20];
         ItemCreated: Code[20];
     begin
@@ -163,18 +163,18 @@ codeunit 142054 SalesDocTotalsWithSalesTax
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
         TaxDetail: Record "Tax Detail";
-        SalesInvoice: TestPage "Sales Invoice";
-        TaxPercent: Decimal;
-        TaxAreaCode: Code[20];
         TaxArea: Record "Tax Area";
         TaxAreaLine: Record "Tax Area Line";
         TaxGroup: Record "Tax Group";
         Item: Record Item;
+        SalesInvHeader: Record "Sales Invoice Header";
+        Assert: Codeunit Assert;
+        SalesInvoice: TestPage "Sales Invoice";
+        TaxPercent: Decimal;
+        TaxAreaCode: Code[20];
         CustomerCreated: Code[20];
         ItemCreated: Code[20];
-        SalesInvHeader: Record "Sales Invoice Header";
         PostedSalesDocNo: Code[20];
-        Assert: Codeunit Assert;
     begin
         // The following verifies the posting of excise tax when there is no unit cost or amount per line.  Bug 313016 reported by customer.
         Initialize();

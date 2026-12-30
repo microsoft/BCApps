@@ -1417,6 +1417,25 @@ report 10412 "Check (Check/Stub/Stub)"
     end;
 
     var
+        SalespersonPurchaser: Record "Salesperson/Purchaser";
+        GenJnlLine2: Record "Gen. Journal Line";
+        GenJnlLine3: Record "Gen. Journal Line";
+        Cust: Record Customer;
+        Vend: Record Vendor;
+        BankAcc: Record "Bank Account";
+        BankAcc2: Record "Bank Account";
+        CheckLedgEntry: Record "Check Ledger Entry";
+        Currency: Record Currency;
+        GenJnlTemplate: Record "Gen. Journal Template";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        GLSetup: Record "General Ledger Setup";
+        Employee: Record Employee;
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        RemitAddress: Record "Remit Address";
+        CheckTranslationManagement: Report "Check Translation Management";
+        PrintCheckHelper: Codeunit "Print Check Helper";
+        FormatAddr: Codeunit "Format Address";
+        CheckManagement: Codeunit CheckManagement;
         Text000Err: Label 'Preview is not allowed.';
         Text001Err: Label 'Last Check No. must be filled in.';
         Text002Err: Label 'Filters on %1 and %2 are not allowed.', Comment = '%1=Field caption for "Line No." field, %2=Field caption for "Document No." field';
@@ -1438,25 +1457,6 @@ report 10412 "Check (Check/Stub/Stub)"
         Text025Txt: Label 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX', Locked = true;
         Text030Err: Label ' is already applied to %1 %2 for customer %3.', Comment = '%1=The document type, %2=The document number, %3=The customer number';
         Text031Err: Label ' is already applied to %1 %2 for vendor %3.', Comment = '%1=The document type, %2=The document number, %3=The vendor number';
-        SalespersonPurchaser: Record "Salesperson/Purchaser";
-        GenJnlLine2: Record "Gen. Journal Line";
-        GenJnlLine3: Record "Gen. Journal Line";
-        Cust: Record Customer;
-        Vend: Record Vendor;
-        BankAcc: Record "Bank Account";
-        BankAcc2: Record "Bank Account";
-        CheckLedgEntry: Record "Check Ledger Entry";
-        Currency: Record Currency;
-        GenJnlTemplate: Record "Gen. Journal Template";
-        CurrencyExchangeRate: Record "Currency Exchange Rate";
-        GLSetup: Record "General Ledger Setup";
-        Employee: Record Employee;
-        EmployeeLedgerEntry: Record "Employee Ledger Entry";
-        RemitAddress: Record "Remit Address";
-        CheckTranslationManagement: Report "Check Translation Management";
-        PrintCheckHelper: Codeunit "Print Check Helper";
-        FormatAddr: Codeunit "Format Address";
-        CheckManagement: Codeunit CheckManagement;
         DocNo: Text[30];
         ExtDocNo: Text[35];
         VoidText: Text[30];
@@ -1528,6 +1528,8 @@ report 10412 "Check (Check/Stub/Stub)"
         BlockedEmplForCheckErr: Label 'You cannot print check because employee %1 is blocked due to privacy.', Comment = '%1 - Employee no.';
 
     protected var
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
 
         PreprintedStub: Boolean;
         OneCheckPrVendor: Boolean;
@@ -1535,8 +1537,6 @@ report 10412 "Check (Check/Stub/Stub)"
         BalancingType: Enum "Gen. Journal Account Type";
         CompanyAddr: array[8] of Text[100];
         CheckToAddr: array[8] of Text[100];
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
         RemainingAmount: Decimal;
         CurrentLineAmount: Decimal;
         LineAmount: Decimal;

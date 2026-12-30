@@ -619,6 +619,13 @@ page 403 "Purchase Order Statistics"
     end;
 
     var
+        Vend: Record Vendor;
+        TempVATAmountLine1: Record "VAT Amount Line" temporary;
+        TempVATAmountLine2: Record "VAT Amount Line" temporary;
+        TempVATAmountLine3: Record "VAT Amount Line" temporary;
+        TempVATAmountLine4: Record "VAT Amount Line" temporary;
+        PurchSetup: Record "Purchases & Payables Setup";
+        VATLinesForm: Page "VAT Amount Lines";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'Purchase %1 Statistics';
@@ -631,13 +638,6 @@ page 403 "Purchase Order Statistics"
         Text005: Label 'You cannot change the invoice discount because there is a %1 record for %2 %3.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        Vend: Record Vendor;
-        TempVATAmountLine1: Record "VAT Amount Line" temporary;
-        TempVATAmountLine2: Record "VAT Amount Line" temporary;
-        TempVATAmountLine3: Record "VAT Amount Line" temporary;
-        TempVATAmountLine4: Record "VAT Amount Line" temporary;
-        PurchSetup: Record "Purchases & Payables Setup";
-        VATLinesForm: Page "VAT Amount Lines";
         VATAmountText: array[3] of Text[30];
         PrepmtVATAmountText: Text[30];
         PrepmtInvPct: Decimal;

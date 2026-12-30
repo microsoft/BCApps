@@ -14,10 +14,10 @@ codeunit 141018 "UT PAG Sales Tax Statistics"
         LibraryRandom: Codeunit "Library - Random";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        AmountMustEqualMsg: Label 'Amount must be equal';
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERMTax: Codeunit "Library - ERM Tax";
+        AmountMustEqualMsg: Label 'Amount must be equal';
 
     [Test]
     [Scope('OnPrem')]

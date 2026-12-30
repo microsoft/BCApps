@@ -9,6 +9,7 @@ codeunit 144002 "Bank Payments"
     end;
 
     var
+        CountryRegion: Record "Country/Region";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryERM: Codeunit "Library - ERM";
@@ -20,7 +21,6 @@ codeunit 144002 "Bank Payments"
         MessageTypeErr: Label 'Ref. Payment in document %1 for Vendor %2 has incorrect Message Type';
         InvoiceMessageErr: Label 'Ref. Payment in document %1 for Vendor %2 has incorrect Invoice Message';
         FullPathErr: Label 'File full path ''%1'' exceeds length (%3) of field ''%2'' ';
-        CountryRegion: Record "Country/Region";
         IsInitialized: Boolean;
         FileExportHasErrorsErr: Label 'The file export has one or more errors';
         NotAppliedErr: Label 'Entries not applied';
@@ -177,11 +177,11 @@ codeunit 144002 "Bank Payments"
         RefFileSetup: Record "Reference File Setup";
         PaymentExportData: Record "Payment Export Data";
         GenJnlLine: Record "Gen. Journal Line";
-        SEPACreatePayment: Codeunit "SEPA CT-Fill Export Buffer";
         CreditTransferEntry: Record "Credit Transfer Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        SEPACreatePayment: Codeunit "SEPA CT-Fill Export Buffer";
         BankAccountNo: Code[20];
         VendorNo: Code[20];
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         // [SCENARIO 448616] Verify the Application after creating Payment Export Lines on Credit Tarnsfer Entry.
         Initialize();

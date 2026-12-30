@@ -19,14 +19,14 @@ codeunit 134060 "ERM VAT Reg. No Validity Check"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
         LibraryTemplates: Codeunit "Library - Templates";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
         NamespaceTxt: Label 'urn:ec.europa.eu:taxud:vies:services:checkVat:types', Locked = true;
         VATTxt: Label 'vat';
         ValidTxt: Label 'valid';
         NameTxt: Label 'traderName';
         AddressTxt: Label 'traderAddress';
-        LibraryERM: Codeunit "Library - ERM";
         WrongLogEntryCountErr: Label 'Unexpected entry count in VAT Registration Log table.';
-        LibraryApplicationArea: Codeunit "Library - Application Area";
         IsInitialized: Boolean;
         CapturedVATRegNo: Text[20];
         CapturedCountryCode: Code[10];

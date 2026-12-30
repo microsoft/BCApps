@@ -5346,9 +5346,9 @@
         PurchaseHeader: Record "Purchase Header";
         GLSetup: Record "General Ledger Setup";
         VATSetup: Record "VAT Setup";
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM VAT Sales/Purchase");
         LibrarySetupStorage.Restore();

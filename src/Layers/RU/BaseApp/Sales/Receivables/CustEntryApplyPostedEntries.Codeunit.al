@@ -59,8 +59,8 @@ codeunit 226 "CustEntry-Apply Posted Entries"
         GLSetup: Record "General Ledger Setup";
         GenJnlBatch: Record "Gen. Journal Batch";
         DetailedCustLedgEntryPreviewContext: Record "Detailed Cust. Ledg. Entry";
-        AmtDiffManagement: Codeunit PrepmtDiffManagement;
         ApplyUnapplyParametersContext: Record "Apply Unapply Parameters";
+        AmtDiffManagement: Codeunit PrepmtDiffManagement;
         RunOptionPreview: Option Apply,Unapply;
         RunOptionPreviewContext: Option Apply,Unapply;
         PreviewMode: Boolean;

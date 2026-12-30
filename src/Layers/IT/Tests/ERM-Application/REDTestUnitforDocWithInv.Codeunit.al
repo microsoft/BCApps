@@ -10,7 +10,6 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
     end;
 
     var
-        ChangedInvDiscountAmountErr: Label 'Invoice Discount Amount must not be changed';
         Currency: Record Currency;
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
@@ -21,6 +20,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         LibraryInventory: Codeunit "Library - Inventory";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        ChangedInvDiscountAmountErr: Label 'Invoice Discount Amount must not be changed';
         IsInitialized: Boolean;
         CalcMethod: Enum "Deferral Calculation Method";
         StartDate: Enum "Deferral Calculation Start Date";

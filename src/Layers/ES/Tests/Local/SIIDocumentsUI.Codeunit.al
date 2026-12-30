@@ -11,8 +11,6 @@ codeunit 147521 "SII Documents - UI"
 
     var
         Assert: Codeunit Assert;
-        OperationDescriptionNotEditableErr: Label 'Operation Desciption is not editable on the page';
-        OperationDescriptionEditableErr: Label 'Operation Desciption is editable on the page';
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryService: Codeunit "Library - Service";
@@ -23,6 +21,8 @@ codeunit 147521 "SII Documents - UI"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
+        OperationDescriptionNotEditableErr: Label 'Operation Desciption is not editable on the page';
+        OperationDescriptionEditableErr: Label 'Operation Desciption is editable on the page';
         IsInitialized: Boolean;
         FacturaDuplicadaFragmentTxt: Label 'Factura Duplicada', Locked = true;
         ExactlyOneNotificationErr: Label 'Exactly one notification is expected.';

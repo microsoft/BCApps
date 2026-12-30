@@ -22,6 +22,8 @@ codeunit 166500 "Create Post Dated ChecK"
     end;
 
     var
+        PostDatedCheck: Record "Post Dated Check Line";
+        DemoDataSetup: Record "Demo Data Setup";
         XCallcustomerbeforebanking: Label 'Call customer before banking';
         XReplacesCheck: Label 'Replaces Check';
         XWWBOPERATING: Label 'WWB-OPERATING';
@@ -36,8 +38,6 @@ codeunit 166500 "Create Post Dated ChecK"
         X2003: Label '2003';
         X2004: Label '2004';
         X2005: Label '2005';
-        PostDatedCheck: Record "Post Dated Check Line";
-        DemoDataSetup: Record "Demo Data Setup";
         LineNumber: Integer;
 
     procedure InsertLine(No: Code[20]; "Account Type": Integer; "Document No": Text[30]; CheckDate: Date; CheckNo: Code[20]; Amount: Decimal; Received: Date; Currency: Code[20]; Comments: Text[90]; "Bank Account": Text[30])

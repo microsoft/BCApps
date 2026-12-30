@@ -10,9 +10,9 @@ codeunit 119063 "Create Prod. Forecast Name"
 
     var
         ProductionForecastName: Record "Production Forecast Name";
+        DemoDataSetup: Record "Demo Data Setup";
         XForecast: Label 'Forecast';
         Text000: Label '%1 %2';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(Name: Code[10])
     begin

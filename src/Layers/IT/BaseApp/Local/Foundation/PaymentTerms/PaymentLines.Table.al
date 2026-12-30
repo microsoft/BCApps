@@ -155,10 +155,10 @@ table 12170 "Payment Lines"
     end;
 
     var
-        InvalidDueDateErr: Label 'The Due Date must be greater than or equal to the Document Date';
         GenJnlLine: Record "Gen. Journal Line";
         SalesHeader: Record "Sales Header";
         PurchaseHeader: Record "Purchase Header";
+        InvalidDueDateErr: Label 'The Due Date must be greater than or equal to the Document Date';
         DocumentDate: Date;
         InvalidPmtDiscountDateErr: Label 'The Pmt. Discount Date must be greater than or equal to Document Date.';
         OnlyOnePaymLineAllowedVendorErr: Label 'Only one payment line is allowed for payment terms %1 if it is defined as Prepmt. Payment Terms Code at least for one vendor.';

@@ -838,10 +838,10 @@ page 232 "Apply Customer Entries"
     /// <param name="ApplnTypeSelect">The field number indicating the application type selection.</param>
     procedure SetSales(NewSalesHeader: Record "Sales Header"; var NewCustLedgEntry: Record "Cust. Ledger Entry"; ApplnTypeSelect: Integer)
     var
-        TotalAdjCostLCY: Decimal;
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         SalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         SalesLine: Record "Sales Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        TotalAdjCostLCY: Decimal;
     begin
         SalesHeader := NewSalesHeader;
         Rec.CopyFilters(NewCustLedgEntry);

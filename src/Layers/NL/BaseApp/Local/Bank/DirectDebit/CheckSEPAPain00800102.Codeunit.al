@@ -78,6 +78,7 @@ codeunit 11000011 "Check SEPA Pain 008.001.02"
     end;
 
     var
+        BankAcc: Record "Bank Account";
         ClosedMandateErr: Label 'The Mandate is already used for specified number of direct debit transactions and cannot be used anymore.';
         InvalidMandateDatesErr: Label 'The Transaction Date is not within the date interval specified in the mandate or the mandate is closed.';
         MissingMandateErr: Label 'The Mandate ID must be entered on the Customer Bank Account card.';
@@ -86,7 +87,6 @@ codeunit 11000011 "Check SEPA Pain 008.001.02"
         MissingDateOfSignatureErr: Label 'The Date of Signature must be entered in the Mandate List window.';
         PropLinesPartnerTypeErr: Label 'All transactions must have the same value for Partner Type.';
         PartnerTypeMismatchErr: Label 'The Partner Type must be the same for the selected Transaction Mode and the Customer.';
-        BankAcc: Record "Bank Account";
 
     [Scope('OnPrem')]
     procedure CheckProposalPartnerType(var ProposalLine: Record "Proposal Line"): Boolean

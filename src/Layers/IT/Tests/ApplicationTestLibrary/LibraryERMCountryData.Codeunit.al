@@ -9,9 +9,9 @@ codeunit 131305 "Library - ERM Country Data"
     end;
 
     var
+        LibrarySplitVAT: Codeunit "Library - Split VAT";
         PCS: Label 'PCS';
         BOX: Label 'BOX';
-        LibrarySplitVAT: Codeunit "Library - Split VAT";
 
     procedure InitializeCountry()
     begin

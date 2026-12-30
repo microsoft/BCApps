@@ -35,9 +35,9 @@ page 9852 "Effective Permissions"
 
                     trigger OnLookup(var Text: Text): Boolean
                     var
-                        UserSelection: Codeunit "User Selection";
                         ChosenUser: Record User;
                         User: Record User;
+                        UserSelection: Codeunit "User Selection";
                         Users: Page Users;
                     begin
                         UserSelection.FilterSystemUserAndGroupUsers(User);

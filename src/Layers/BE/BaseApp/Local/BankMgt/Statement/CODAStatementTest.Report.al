@@ -227,13 +227,13 @@ report 2000040 "CODA Statement - Test"
     end;
 
     var
+        BankAcc: Record "Bank Account";
+        CodBankStmtPost: Codeunit "Post Coded Bank Statement";
         Text000: Label 'The statement date must be specified.';
         Text001: Label 'Statement ending balance is not equal to total balance.';
         Text002: Label 'The Blocked field must be No for bank account %1.';
         Text003: Label 'Bank account %1 does not exist.';
         Text004: Label 'Transaction %1 %2 %3 for bank account %4 was not found.', Comment = 'Parameters 1-3 - integer numbers , 4 - bank account number.';
-        BankAcc: Record "Bank Account";
-        CodBankStmtPost: Codeunit "Post Coded Bank Statement";
         ErrorCounter: Integer;
         ErrorText: array[99] of Text[250];
         ErrorMsg: Text[250];

@@ -18,9 +18,9 @@ codeunit 10011 "Ship-Post (Yes/No)"
     end;
 
     var
-        Text1020001: Label 'Do you want to ship the %1?';
         SalesHeader: Record "Sales Header";
         SalesPost: Codeunit "Sales-Post";
+        Text1020001: Label 'Do you want to ship the %1?';
 
     local procedure "Code"()
     begin

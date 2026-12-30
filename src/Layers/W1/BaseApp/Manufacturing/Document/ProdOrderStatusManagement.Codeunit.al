@@ -59,16 +59,6 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label '%2 %3  with status %1 has been changed to %5 %6 with status %4.';
-#pragma warning restore AA0470
-        Text002: Label 'Posting Automatic consumption...\\';
-#pragma warning disable AA0470
-        Text003: Label 'Posting lines         #1###### @2@@@@@@@@@@@@@';
-#pragma warning restore AA0470
-        Text005: Label 'The update has been interrupted to respect the warning.';
-#pragma warning disable AA0470
         ToProdOrder: Record "Production Order";
         SourceCodeSetup: Record "Source Code Setup";
         Item: Record Item;
@@ -91,6 +81,16 @@ codeunit 5407 "Prod. Order Status Management"
         NewUpdateUnitCost: Boolean;
         SourceCodeSetupRead: Boolean;
         FinishOrderWithoutOutput: Boolean;
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label '%2 %3  with status %1 has been changed to %5 %6 with status %4.';
+#pragma warning restore AA0470
+        Text002: Label 'Posting Automatic consumption...\\';
+#pragma warning disable AA0470
+        Text003: Label 'Posting lines         #1###### @2@@@@@@@@@@@@@';
+#pragma warning restore AA0470
+        Text005: Label 'The update has been interrupted to respect the warning.';
+#pragma warning disable AA0470
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text008: Label '%1 %2 cannot be finished as the associated subcontract order %3 has not been fully delivered.';

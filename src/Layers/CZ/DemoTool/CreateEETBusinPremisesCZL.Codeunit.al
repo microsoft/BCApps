@@ -7,10 +7,10 @@ codeunit 163540 "Create EET Busin. Premises CZL"
     end;
 
     var
+        EETBusinessPremisesCZL: Record "EET Business Premises CZL";
         XEETBP: Label 'EETBP';
         XBusinessPremisesForEET: Label 'Business premises for EET';
         X181: Label '181', Locked = true;
-        EETBusinessPremisesCZL: Record "EET Business Premises CZL";
 
     procedure InsertData("Code": Code[10]; Description: Text[50]; Identification: Code[6])
     begin

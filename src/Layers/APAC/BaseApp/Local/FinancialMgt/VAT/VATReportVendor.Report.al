@@ -178,10 +178,10 @@ report 28027 "VAT Report - Vendor"
     end;
 
     var
+        Vend: Record Vendor;
         LastFieldNo: Integer;
         Address: Text[100];
         TIN: Text[30];
-        Vend: Record Vendor;
         BaseAmtgoods: Decimal;
         VATGoods: Decimal;
         BaseAmtServices: Decimal;

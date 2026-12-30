@@ -48,6 +48,7 @@ codeunit 101270 "Create Bank Account"
     var
         BankAcc: Record "Bank Account";
         DemoDataSetup: Record "Demo Data Setup";
+        "Company Information": Record "Company Information";
         CA: Codeunit "Make Adjustments";
         CreatePostCode: Codeunit "Create Post Code";
         XSEPACTMSGTxt: Label 'SEPACT-MSG', Comment = 'SEPA Credit Transfer Message';
@@ -77,7 +78,6 @@ codeunit 101270 "Create Bank Account"
         XLCY2: Label 'LCY2';
         XOF: Label 'OF';
         XGB80RBOS16173241116737: Label 'GB 80 RBOS 161732 41116737';
-        "Company Information": Record "Company Information";
         XWWBTRANSFERSTxt: Label 'WWB-TRANSFERS', Locked = true;
         XSEPACAMTImpFmtTxt: Label 'SEPA CAMT', Locked = true;
         XCHECKING: Label 'CHECKING', Comment = 'To be translated.', MaxLength = 20;

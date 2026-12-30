@@ -46,10 +46,10 @@
     var
         CostBudgetEntry: Record "Cost Budget Entry";
         CostAccMgt: Codeunit "Cost Account Mgt";
+        DateFormula: DateFormula;
         i: Integer;
         LastCostBudgetLineNo: Integer;
         BudDatum: Date;
-        DateFormula: DateFormula;
     begin
         Evaluate(DateFormula, '<1M>');
         BudDatum := DMY2Date(1, 1, DemoDataSetup."Starting Year");

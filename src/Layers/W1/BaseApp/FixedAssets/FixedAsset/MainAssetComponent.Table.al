@@ -109,6 +109,10 @@ table 5640 "Main Asset Component"
     end;
 
     var
+        FA: Record "Fixed Asset";
+        FADeprBook: Record "FA Depreciation Book";
+        MainAssetComp: Record "Main Asset Component";
+        DepreciationCalc: Codeunit "Depreciation Calculation";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'You cannot rename a %1.';
@@ -116,10 +120,6 @@ table 5640 "Main Asset Component"
         Text002: Label '%1 is a %2.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        FA: Record "Fixed Asset";
-        FADeprBook: Record "FA Depreciation Book";
-        MainAssetComp: Record "Main Asset Component";
-        DepreciationCalc: Codeunit "Depreciation Calculation";
 #pragma warning disable AA0074
         Text003: Label 'Main Asset,Component';
 #pragma warning restore AA0074

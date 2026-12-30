@@ -12,12 +12,12 @@ codeunit 144013 "ERM Print Corr. Documents"
     end;
 
     var
-        RepNotOnPrintErr: Label 'The Corrective Document Report is not in the list.';
-        RepOnPrintErr: Label 'The Corrective Document Report is in the list.';
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
+        RepNotOnPrintErr: Label 'The Corrective Document Report is not in the list.';
+        RepOnPrintErr: Label 'The Corrective Document Report is in the list.';
         isInitialized: Boolean;
 
     [Test]

@@ -233,8 +233,8 @@ codeunit 144206 "Self-Billing Documents"
         VATEntry: Record "VAT Entry";
         NoSeriesCodeunit: Codeunit "No. Series";
         ExportSelfBillingDocuments: Codeunit "Export Self-Billing Documents";
-        ProgressiveNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        ProgressiveNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [SCENARIO 303491] Stan can export a single Self-Billing Document
@@ -276,8 +276,8 @@ codeunit 144206 "Self-Billing Documents"
         ExportSelfBillingDocuments: Codeunit "Export Self-Billing Documents";
         FatturaDocHelper: Codeunit "Fattura Doc. Helper";
         NoSeriesCodeunit: Codeunit "No. Series";
-        ProgressiveNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        ProgressiveNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [SCENARIO 303491] Stan can export a single Self-Billing Document contains multiple VAT Entries
@@ -322,8 +322,8 @@ codeunit 144206 "Self-Billing Documents"
         TempVATEntry: Record "VAT Entry" temporary;
         ExportSelfBillingDocuments: Codeunit "Export Self-Billing Documents";
         NoSeriesBatch: Codeunit "No. Series - Batch";
-        ProgressiveNo: array[2] of Code[20];
         TempBlob: Codeunit "Temp Blob";
+        ProgressiveNo: array[2] of Code[20];
         ClientFileName: Text[250];
         i: Integer;
     begin

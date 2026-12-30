@@ -34,6 +34,20 @@ codeunit 2000042 "Post Coded Bank Statement"
     end;
 
     var
+        EBSetup: Record "Electronic Banking Setup";
+        CodBankStmtLine: Record "CODA Statement Line";
+        CodedTrans: Record "Transaction Coding";
+        BankAcc: Record "Bank Account";
+        GenJnlTemplate: Record "Gen. Journal Template";
+        GenJnlLine: Record "Gen. Journal Line";
+        Cust: Record Customer;
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        Vend: Record Vendor;
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        GLAcc: Record "G/L Account";
+        CurrExchRate: Record "Currency Exchange Rate";
+        PaymJnlManagement: Codeunit PmtJrnlManagement;
+        GenJnlManagement: Codeunit GenJnlManagement;
         Text000: Label 'There are unapplied Statement lines.';
         Text001: Label 'Do you want to transfer the statement lines to the General Ledger ?';
         Text002: Label 'There is no general journal template for bank account number %1.';
@@ -50,20 +64,6 @@ codeunit 2000042 "Post Coded Bank Statement"
         Text013: Label 'The Open field in customer ledger entry is %1.';
         Text014: Label '%1 is partially applied.';
         Text015: Label '%1 was not found.';
-        EBSetup: Record "Electronic Banking Setup";
-        CodBankStmtLine: Record "CODA Statement Line";
-        CodedTrans: Record "Transaction Coding";
-        BankAcc: Record "Bank Account";
-        GenJnlTemplate: Record "Gen. Journal Template";
-        GenJnlLine: Record "Gen. Journal Line";
-        Cust: Record Customer;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        Vend: Record Vendor;
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        GLAcc: Record "G/L Account";
-        CurrExchRate: Record "Currency Exchange Rate";
-        PaymJnlManagement: Codeunit PmtJrnlManagement;
-        GenJnlManagement: Codeunit GenJnlManagement;
         CodeFound: Boolean;
         ProcessingDefaultPosting: Boolean;
         Testing: Boolean;

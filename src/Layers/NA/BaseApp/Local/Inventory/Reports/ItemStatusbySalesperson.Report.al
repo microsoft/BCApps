@@ -220,13 +220,13 @@ report 10052 "Item Status by Salesperson"
     end;
 
     var
+        Item: Record Item;
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         FilterString2: Text;
         Profit: Decimal;
         "Profit%": Decimal;
         OnlyOnePerPage: Boolean;
-        Item: Record Item;
-        CompanyInformation: Record "Company Information";
         Item_Statistics_by_SalespersonCaptionLbl: Label 'Item Statistics by Salesperson';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Salesperson_Purchaser_CodeCaptionLbl: Label 'Salesperson';

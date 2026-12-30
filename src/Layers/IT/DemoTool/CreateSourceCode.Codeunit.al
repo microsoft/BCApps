@@ -19,11 +19,11 @@ codeunit 101230 "Create Source Code"
     end;
 
     var
+        "Source Code": Record "Source Code";
         XxRIBA: Label 'RIBA';
         XBankReceipts: Label 'Bank Receipts';
         XxBANKTRANSF: Label 'BANKTRANSF';
         XBankTransfers: Label 'Bank Transfers';
-        "Source Code": Record "Source Code";
         XSTART: Label 'START';
         XOpeningEntries: Label 'Opening Entries';
 }

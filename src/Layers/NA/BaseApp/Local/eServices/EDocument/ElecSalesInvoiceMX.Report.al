@@ -916,9 +916,6 @@ report 10477 "Elec. Sales Invoice MX"
     end;
 
     var
-        OrderedQuantity: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -933,6 +930,12 @@ report 10477 "Elec. Sales Invoice MX"
         SourceCodeSetup: Record "Source Code Setup";
         TranslationManagement: Report "Check Translation Management";
         LanguageMgt: Codeunit Language;
+        SalesInvPrinted: Codeunit "Sales Inv.-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SegManagement: Codeunit SegManagement;
+        OrderedQuantity: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -949,9 +952,6 @@ report 10477 "Elec. Sales Invoice MX"
         OnLineNumber: Integer;
         HighestLineNo: Integer;
         SpacePointer: Integer;
-        SalesInvPrinted: Codeunit "Sales Inv.-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SegManagement: Codeunit SegManagement;
         Position: Integer;
         LogInteraction: Boolean;
         Text000: Label 'COPY';

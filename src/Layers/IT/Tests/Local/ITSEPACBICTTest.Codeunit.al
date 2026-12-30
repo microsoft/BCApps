@@ -17,12 +17,12 @@ codeunit 144020 "IT - SEPA CBI CT Test"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        LibraryPaymentExport: Codeunit "Library - Payment Export";
         UnexpectedEmptyNodeErr: Label 'Unexpected empty value for node <%1> of subtree <%2>.';
         JournalLineErr: Label 'The file export has one or more errors.\\For each line to be exported, resolve the errors displayed to the right and then try to export again.';
         PostingDateInPastErr: Label 'The earliest possible transfer date is today.';
         CdtrAgtNodeTxt: Label '/CBIPaymentRequest/PmtInf/CdtTrfTxInf/CdtrAgt';
         FinInstnIdBICTxt: Label '/CBIPaymentRequest/PmtInf/CdtTrfTxInf/CdtrAgt/FinInstnId/BIC';
-        LibraryPaymentExport: Codeunit "Library - Payment Export";
 
     [Test]
     [Scope('OnPrem')]

@@ -22,8 +22,8 @@ report 11000003 "Paymt. History - Change Status"
             trigger OnAfterGetRecord()
             var
                 PaymentHistLine: Record "Payment History Line";
-                "Financial interface": Codeunit "Financial Interface Telebank";
                 GenJnlLine: Record "Gen. Journal Line" temporary;
+                "Financial interface": Codeunit "Financial Interface Telebank";
             begin
                 if Status <> Newstatus then begin
                     PaymentHistLine := "Payment History Line";
@@ -101,10 +101,10 @@ report 11000003 "Paymt. History - Change Status"
     end;
 
     var
+        PaymHist: Record "Payment History";
         Text1000000: Label 'Once Rejected, Cancelled and Posted Entries cannot be modified anymore.\';
         Text1000001: Label 'Line %1';
         Text1000002: Label '%1 cannot be changed back to %2';
-        PaymHist: Record "Payment History";
         Text19009884: Label 'The status of all payment history lines in the present filter will be modified into the new status mentioned below. The necessary ledger entries will be created automatically.';
 
     protected var

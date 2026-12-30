@@ -108,20 +108,20 @@ codeunit 144049 "UT REP EVAT"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUTUtility: Codeunit "Library UT Utility";
-        DialogErr: Label 'Dialog';
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        TestFieldErr: Label 'TestField';
-        ContactPrefixTok: Label 'bd-alg:ContactPrefix';
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERM: Codeunit "Library - ERM";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        DialogErr: Label 'Dialog';
+        TestFieldErr: Label 'TestField';
+        ContactPrefixTok: Label 'bd-alg:ContactPrefix';
         TaxedTurnoverSuppliesServicesReducedTariffTok: Label 'bd-i:TaxedTurnoverSuppliesServicesReducedTariff';
         TaxedTurnoverSuppliesServicesOtherRatesTok: Label 'bd-i:TaxedTurnoverSuppliesServicesOtherRates';
         ValueAddedTaxSuppliesServicesReducedTariffTok: Label 'bd-i:ValueAddedTaxSuppliesServicesReducedTariff';
         ValueAddedTaxSuppliesServicesOtherRatesTok: Label 'bd-i:ValueAddedTaxSuppliesServicesOtherRates';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
 
     [Test]

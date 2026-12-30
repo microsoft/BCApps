@@ -28,12 +28,12 @@ codeunit 142059 "UT REP FIXEDASSET"
         Assert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        GroupCodeNameTxt: Label 'Group Totals: %1';
-        GroupCodeNameCap: Label 'GroupCodeName';
-        GroupFieldIndexCap: Label 'GroupFieldIndex';
         LibraryFixedAsset: Codeunit "Library - Fixed Asset";
         LibraryERM: Codeunit "Library - ERM";
         LibraryUtility: Codeunit "Library - Utility";
+        GroupCodeNameTxt: Label 'Group Totals: %1';
+        GroupCodeNameCap: Label 'GroupCodeName';
+        GroupFieldIndexCap: Label 'GroupFieldIndex';
 
     [Test]
     [HandlerFunctions('FixedAssetBookValue03FAPostingGroupReportHandler')]

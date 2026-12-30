@@ -23,8 +23,8 @@ codeunit 103310 "WMS Test Use Case 27"
         Item: Record Item;
         TestCase: Record Table103301;
         UseCase: Record Table103300;
-        SelectionForm: Page Page103317;
         TestScriptMgmt: Codeunit Codeunit103303;
+        SelectionForm: Page Page103317;
         ShowAlsoPassTests: Boolean;
         TestUseCase: array [50] of Boolean;
         LastILENo: Integer;

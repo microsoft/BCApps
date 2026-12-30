@@ -15,6 +15,11 @@ codeunit 26100 "Update VAT-CH"
     end;
 
     var
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATStatementTemplate: Record "VAT Statement Template";
+        VATStatementName: Record "VAT Statement Name";
+        VATStatementLine: Record "VAT Statement Line";
+        VATCipherSetup: Record "VAT Cipher Setup";
         Text001: Label 'Do you want to delete the existing %1 %2 and create a new one?';
         Text002: Label 'Do you want to create a new %1 %2?';
         Text003: Label 'The %1 %2 has been successfully updated or created.';
@@ -60,11 +65,6 @@ codeunit 26100 "Update VAT-CH"
         Text043: Label 'OTHER CASH FLOW';
         Text044: Label 'Total grants, visitor''s taxes, etc.';
         Text045: Label 'Donations, dividends, etc.';
-        VATPostingSetup: Record "VAT Posting Setup";
-        VATStatementTemplate: Record "VAT Statement Template";
-        VATStatementName: Record "VAT Statement Name";
-        VATStatementLine: Record "VAT Statement Line";
-        VATCipherSetup: Record "VAT Cipher Setup";
         LineNo: Integer;
         Text046: Label 'Revenue at normal rate (other rate)';
         Text047: Label 'Revenue at reduced rate (other rate)';

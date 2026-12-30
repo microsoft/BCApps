@@ -21,6 +21,7 @@ codeunit 1211 "Payment Export Gen. Jnl Check"
     end;
 
     var
+        TempGenJournalBatch: Record "Gen. Journal Batch" temporary;
         EmptyPaymentDetailsErr: Label '%1 or %2 must be used for payments.', Comment = '%1=Field;%2=Field';
         SimultaneousPaymentDetailsErr: Label '%1 and %2 cannot be used simultaneously for payments.', Comment = '%1=Field;%2=Field';
 #pragma warning disable AA0470
@@ -31,7 +32,6 @@ codeunit 1211 "Payment Export Gen. Jnl Check"
         MustBePositiveErr: Label 'The amount must be positive.';
         FieldBlankErr: Label '%1 must have a value in %2.', Comment = '%1=table name, %2=field name. Example: Customer must have a value in Name.';
         FieldKeyBlankErr: Label '%1 %2 must have a value in %3.', Comment = '%1=table name, %2=key field value, %3=field name. Example: Customer 10000 must have a value in Name.';
-        TempGenJournalBatch: Record "Gen. Journal Batch" temporary;
         WrongBankPaymentTypeErr: Label '%1 must be either %2 or %3.', Comment = '%1=Bank Payment Type field caption, %2=Electronic Payment bank payment type, %3=Electronic Payment-IAT bank payment type';
 
     local procedure CheckPaymentExportGenJnl(var GenJournalLine: Record "Gen. Journal Line")

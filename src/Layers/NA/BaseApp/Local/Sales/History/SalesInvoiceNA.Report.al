@@ -812,10 +812,6 @@ report 10074 "Sales Invoice NA"
     end;
 
     var
-        TaxLiable: Decimal;
-        OrderedQuantity: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -833,6 +829,14 @@ report 10074 "Sales Invoice NA"
         TempLineFeeNoteOnReportHist: Record "Line Fee Note on Report Hist." temporary;
         GLSetup: Record "General Ledger Setup";
         LanguageMgt: Codeunit Language;
+        SalesInvPrinted: Codeunit "Sales Inv.-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        SegManagement: Codeunit SegManagement;
+        TaxLiable: Decimal;
+        OrderedQuantity: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -848,10 +852,6 @@ report 10074 "Sales Invoice NA"
         OnLineNumber: Integer;
         HighestLineNo: Integer;
         SpacePointer: Integer;
-        SalesInvPrinted: Codeunit "Sales Inv.-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         Text000: Label 'COPY';
         TaxRegNo: Text;

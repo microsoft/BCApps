@@ -227,8 +227,11 @@ report 7000006 "Customer - Due Payments"
     end;
 
     var
-        Text1100000: Label 'Total %1 %2';
         SalesInv: Record "Sales Invoice Header";
+        Doc: Record "Cartera Doc.";
+        PostedDoc: Record "Posted Cartera Doc.";
+        ClosedDoc: Record "Closed Cartera Doc.";
+        Text1100000: Label 'Total %1 %2';
         DueDateFilter: Code[250];
         CLETableFilter: Code[250];
         FromDate: Date;
@@ -236,9 +239,6 @@ report 7000006 "Customer - Due Payments"
         StartFirstMonth: Date;
         EndLastMonth: Date;
         PaymentMethod: Code[10];
-        Doc: Record "Cartera Doc.";
-        PostedDoc: Record "Posted Cartera Doc.";
-        ClosedDoc: Record "Closed Cartera Doc.";
         AccumRemainingAmtLCY: Decimal;
         AccumRemainingAmtLCYTrans: Decimal;
         CurrReport_PAGENOCaptionLbl: Label 'Page';

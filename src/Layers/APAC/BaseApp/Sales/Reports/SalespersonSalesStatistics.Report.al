@@ -188,6 +188,7 @@ report 114 "Salesperson - Sales Statistics"
     end;
 
     var
+        ReportMgmnt: Codeunit "Report Management APAC";
         Text000: Label 'Period: %1';
         SalespersonFilter: Text;
         CustLedgEntryFilter: Text;
@@ -198,7 +199,6 @@ report 114 "Salesperson - Sales Statistics"
         InvDiscLCY: Decimal;
         PmtDiscGivenLCY: Decimal;
         PmtToleranceLCY: Decimal;
-        ReportMgmnt: Codeunit "Report Management APAC";
         RoundingText: Text[50];
         Rounding: Option " ",Tens,Hundreds,Thousands,"Hundred Thousands",Millions;
         RoundingNO: Integer;

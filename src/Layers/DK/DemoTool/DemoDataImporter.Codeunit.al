@@ -55,11 +55,11 @@ codeunit 101017 "Demo Data Importer"
     local procedure InsertEntry(RowObj: DotNet JObject; TableId: Integer)
     var
         "Field": Record "Field";
+        RecRef: RecordRef;
+        FRef: FieldRef;
         IEnumerable: DotNet GenericIEnumerable1;
         IEnumerator: DotNet GenericIEnumerator1;
         JProp: DotNet JProperty;
-        FRef: FieldRef;
-        RecRef: RecordRef;
         TempVar: Variant;
         ValToken: DotNet JToken;
         TempInt: Integer;

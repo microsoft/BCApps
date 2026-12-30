@@ -15,6 +15,9 @@ codeunit 141077 "UT APAC Miscellaneous Reports"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryReportValidation: Codeunit "Library - Report Validation";
+        ReportManagement: Codeunit "Report Management APAC";
+        LibraryXMLRead: Codeunit "Library - XML Read";
         BankAccountBalanceAtDateCap: Label 'Bank_Account__Balance_at_Date_';
         BankAccountBankBranchNoCap: Label 'BankAccount__Bank_Branch_No__';
         ColumnAmountOneCap: Label 'ColumnAmountText_1_';
@@ -29,14 +32,11 @@ codeunit 141077 "UT APAC Miscellaneous Reports"
         GenJournalLineDocumentNoCap: Label 'Gen__Journal_Line__Document_No__';
         LastYrCurrPeriodNetChangeCap: Label 'LastYrCurrPeriodNetChange';
         LastYearToDateNetChangeCap: Label 'LastYTDNetChange';
-        LibraryReportValidation: Codeunit "Library - Report Validation";
-        ReportManagement: Codeunit "Report Management APAC";
         PayToVendorNoCap: Label 'PaytoVendorNo_PurchRcptHeader';
         PayToVendorNoFilter: Label '%1|%2';
         TotalAmountCap: Label 'TotalAmount';
         TotalOneCap: Label 'Total1';
         TotalTwoCap: Label 'Total2';
-        LibraryXMLRead: Codeunit "Library - XML Read";
 
     [Test]
     [HandlerFunctions('BalanceSheetRequestPageHandler')]

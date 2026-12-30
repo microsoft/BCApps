@@ -298,12 +298,12 @@ report 3010838 "LSV Collection Advice"
     end;
 
     var
-        Text001: Label 'Processed collection advice for %1 customers and %2 invoices from LSV journal %3.';
-        Text002: Label 'We have adviced our bank to collect the following invoices in the near future.';
         LsvJour: Record "LSV Journal";
         CompanyInfo: Record "Company Information";
         GlSetup: Record "General Ledger Setup";
         FormatAdr: Codeunit "Format Address";
+        Text001: Label 'Processed collection advice for %1 customers and %2 invoices from LSV journal %3.';
+        Text002: Label 'We have adviced our bank to collect the following invoices in the near future.';
         PrintFromNoOfCollPerCust: Integer;
         ResponsiblePerson: Text[30];
         MessageTxt: Text[250];

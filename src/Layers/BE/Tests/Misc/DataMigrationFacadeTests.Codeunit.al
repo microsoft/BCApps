@@ -12,12 +12,12 @@ codeunit 135022 "Data Migration Facade Tests"
 
     var
         Assert: Codeunit Assert;
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        DataMigrationFacadeTests: Codeunit "Data Migration Facade Tests";
         InteralVendorNotSetErr: Label 'Internal Vendor is not set. Create it first.';
         InternalCustomerNotSetErr: Label 'Internal Customer is not set. Create it first.';
         JournalLinesPostedMsg: Label 'The journal lines were successfully posted.';
         InternalGenJournalLineNotSetErr: Label 'Internal Gen. Journal Line is not set. Create it first.';
-        LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DataMigrationFacadeTests: Codeunit "Data Migration Facade Tests";
         InternalItemNotSetErr: Label 'Internal item is not set. Create it first.';
         InternalItemJnlLIneNotSetErr: Label 'Internal item journal line is not set. Create it first.';
         InternalGLAccountNotSetErr: Label 'Internal G/L Account is not set. Create it first.';

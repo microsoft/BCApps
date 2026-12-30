@@ -290,12 +290,6 @@ report 15000060 "Remittance - export (BBS)"
     end;
 
     var
-        Text000: Label 'There are no payments to export.\Export aborted.';
-        Text001: Label 'Account and remittance agreement are different.';
-        Text002: Label 'REM';
-        Text003: Label 'Payment amount cannot be negative.\Balance for vendor %2 %3  is %1.', Comment = 'Parameter 1 - date, 2 - account number, 3 - decimal amount.';
-        Text004: Label 'Payment amount cannot be negative.\Balance for vendor %2 %3 is %1, currency %4 exch. rate %5.', Comment = 'Parameter 1 - decimal amount, 2 - account number, 3 - date, 4 - currency code, 5 - decimal amount.';
-        Text013: Label 'Line %1 is not 80 chars long.\%2';
         GenJournalLineRec: Record "Gen. Journal Line";
         RemAccount: Record "Remittance Account";
         RemAgreement: Record "Remittance Agreement";
@@ -306,6 +300,12 @@ report 15000060 "Remittance - export (BBS)"
         Vendor: Record Vendor;
         GenLedgSetup: Record "General Ledger Setup";
         RemTools: Codeunit "Remittance Tools";
+        Text000: Label 'There are no payments to export.\Export aborted.';
+        Text001: Label 'Account and remittance agreement are different.';
+        Text002: Label 'REM';
+        Text003: Label 'Payment amount cannot be negative.\Balance for vendor %2 %3  is %1.', Comment = 'Parameter 1 - date, 2 - account number, 3 - decimal amount.';
+        Text004: Label 'Payment amount cannot be negative.\Balance for vendor %2 %3 is %1, currency %4 exch. rate %5.', Comment = 'Parameter 1 - decimal amount, 2 - account number, 3 - date, 4 - currency code, 5 - decimal amount.';
+        Text013: Label 'Line %1 is not 80 chars long.\%2';
         BBSOwnRefNo: Integer;
         SpecificationCounter: Integer;
         SpecificationLineNo: Integer;

@@ -557,8 +557,8 @@ page 11000001 "Telebank Proposal"
                     trigger OnAction()
                     var
                         BankAcc: Record "Bank Account";
-                        "Bank Account List": Page "Bank Account List";
                         PropLine: Record "Proposal Line";
+                        "Bank Account List": Page "Bank Account List";
                     begin
                         BankAcc.Get(Rec."Our Bank No.");
                         "Bank Account List".SetRecord(BankAcc);
@@ -721,8 +721,8 @@ page 11000001 "Telebank Proposal"
                 trigger OnAction()
                 var
                     BankAcc: Record "Bank Account";
-                    "Bank Account List": Page "Bank Account List";
                     Propline: Record "Proposal Line";
+                    "Bank Account List": Page "Bank Account List";
                 begin
                     BankAcc.Get(Rec."Our Bank No.");
                     "Bank Account List".SetRecord(BankAcc);
@@ -876,15 +876,15 @@ page 11000001 "Telebank Proposal"
     end;
 
     var
+        BankAccount: Record "Bank Account";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        ProcessingLines: Codeunit "Process Proposal Lines";
         NLTeleBankingTok: Label 'NL Telebanking', Locked = true;
         Text1000000: Label '%1 cannot be processed manually when detail information is present.\';
         Text1000001: Label 'To modify go to line detail information.';
         Text1000002: Label 'Moving %1 from %2 to %3';
         Text1000003: Label 'Error Message';
         Text1000004: Label 'Warning';
-        BankAccount: Record "Bank Account";
-        ProcessingLines: Codeunit "Process Proposal Lines";
         Text1000005: Label 'Current Line,All Lines';
         ShortcutDimCode: array[8] of Code[20];
         TotalAmountEnable: Boolean;

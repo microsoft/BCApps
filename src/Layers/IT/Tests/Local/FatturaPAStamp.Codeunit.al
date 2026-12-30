@@ -30,8 +30,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Order]
@@ -54,8 +54,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Invoice]
@@ -78,8 +78,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Credit Memo]
@@ -171,8 +171,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Order]
@@ -195,8 +195,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Invoice]
@@ -219,8 +219,8 @@ codeunit 144203 "FatturaPA Stamp"
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         ElectronicDocumentFormat: Record "Electronic Document Format";
-        DocNo: Code[20];
         TempBlob: Codeunit "Temp Blob";
+        DocNo: Code[20];
         ClientFileName: Text[250];
     begin
         // [FEATURE] [Sales] [Credit Memo]

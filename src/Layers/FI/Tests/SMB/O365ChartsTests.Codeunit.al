@@ -11,16 +11,16 @@ codeunit 138022 "O365 Charts Tests"
     var
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
-        InventoryValueMeasureNameTxt: Label 'Inventory Value';
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibrarySmallBusiness: Codeunit "Library - Small Business";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        LibrarySales: Codeunit "Library - Sales";
+        InventoryValueMeasureNameTxt: Label 'Inventory Value';
         SalesLCYYCaptionTxt: Label 'Sales (LCY)';
         UnexpectedCustomerTxt: Label 'Unexpected customer.';
         UnexpectedSalesLCYTxt: Label 'Unexpected Sales (LCY) value.';
-        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
-        LibrarySales: Codeunit "Library - Sales";
         isInitialized: Boolean;
 
     [Test]

@@ -159,6 +159,14 @@ report 10864 "Suggest Customer Payments"
     }
 
     var
+        Cust2: Record Customer;
+        GenPayHead: Record "Payment Header";
+        GenPayLine: Record "Payment Line";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        PayableCustLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
+        TempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
+        OldTempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
+        PaymentClass: Record "Payment Class";
         Text000: Label 'Please enter the last payment date.';
         Text001: Label 'Please enter the posting date.';
         Text003: Label 'The selected last due date is earlier than %1.\\';
@@ -168,14 +176,6 @@ report 10864 "Suggest Customer Payments"
         Text007: Label 'Processing customers for payment discounts #1##########';
         Text008: Label 'Inserting payment journal lines #1##########';
         Text016: Label ' is already applied to %1 %2 for customer %3.';
-        Cust2: Record Customer;
-        GenPayHead: Record "Payment Header";
-        GenPayLine: Record "Payment Line";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        PayableCustLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
-        TempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
-        OldTempPaymentPostBuffer: Record "Payment Post. Buffer" temporary;
-        PaymentClass: Record "Payment Class";
         Window: Dialog;
         UsePaymentDisc: Boolean;
         PostingDate: Date;

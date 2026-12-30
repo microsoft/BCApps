@@ -131,6 +131,7 @@ codeunit 2 "Company-Initialize"
     end;
 
     var
+        EBSetup: Record "Electronic Banking Setup";
 #pragma warning disable AA0074
         Text000: Label 'Initializing company...';
 #pragma warning restore AA0074
@@ -265,7 +266,6 @@ codeunit 2 "Company-Initialize"
         InvtShipmentsTxt: Label 'INVTSHPT', Comment = 'INVENTORY SHIPMENTS';
         InvtOrderTxt: Label 'INVTORDER', Comment = 'INVENTORY ORDERS';
         Text11300: Label 'FINANJNL';
-        EBSetup: Record "Electronic Banking Setup";
 #if not CLEAN29
         PEPPOLBIS3_ElectronicFormatTxt: Label 'PEPPOL BIS3', Locked = true;
         PEPPOLBIS3_ElectronicFormatDescriptionTxt: Label 'PEPPOL BIS3 Format (Pan-European Public Procurement Online)';

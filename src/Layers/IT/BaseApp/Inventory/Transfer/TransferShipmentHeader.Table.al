@@ -459,10 +459,10 @@ table 5744 "Transfer Shipment Header"
     end;
 
     var
+        ShipmentMethod: Record "Shipment Method";
         DimMgt: Codeunit DimensionManagement;
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         Text12100: Label ' %1 %2 must be Vendor/Contact for %3 %4 3rd-Party Loader.';
-        ShipmentMethod: Record "Shipment Method";
 
     procedure Navigate()
     var

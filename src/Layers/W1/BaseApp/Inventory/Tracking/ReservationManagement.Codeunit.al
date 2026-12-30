@@ -34,9 +34,6 @@ codeunit 99000845 "Reservation Management"
     end;
 
     var
-#pragma warning disable AA0074
-        Text007: Label 'CU99000845 DeleteReservEntries2: Surplus order tracking double record detected.';
-#pragma warning restore AA0074
         CalcReservEntry: Record "Reservation Entry";
         CalcReservEntry2: Record "Reservation Entry";
         CalcItemLedgEntry: Record "Item Ledger Entry";
@@ -52,6 +49,9 @@ codeunit 99000845 "Reservation Management"
         UOMMgt: Codeunit "Unit of Measure Management";
         LateBindingMgt: Codeunit "Late Binding Management";
         SourceRecRef: RecordRef;
+#pragma warning disable AA0074
+        Text007: Label 'CU99000845 DeleteReservEntries2: Surplus order tracking double record detected.';
+#pragma warning restore AA0074
         RefOrderType: Enum "Requisition Ref. Order Type";
         PlanningLineOrigin: Enum "Planning Line Origin Type";
         Positive: Boolean;

@@ -17,9 +17,9 @@ codeunit 141082 "ERM Payment - Prepayment"
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
-        UnexpectedErr: Label 'Expected value is different from Actual value.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
+        UnexpectedErr: Label 'Expected value is different from Actual value.';
         IsInitialized: Boolean;
 
     [Test]

@@ -180,11 +180,11 @@ report 5405 "Calc. Consumption"
 #pragma warning restore AA0074
 
     protected var
-        LocationCode: Code[10];
-        ReservedFromStock: Enum "Reservation From Stock";
         Item: Record Item;
         ProdOrderLine: Record "Prod. Order Line";
         ItemJnlLine: Record "Item Journal Line";
+        LocationCode: Code[10];
+        ReservedFromStock: Enum "Reservation From Stock";
         NextConsumpJnlLineNo: Integer;
 
     procedure InitializeRequest(NewPostingDate: Date; NewCalcBasedOn: Option)
@@ -207,10 +207,16 @@ report 5405 "Calc. Consumption"
     var
         Location: Record Location;
 #if not CLEAN28
-        SubcontractingMgt: Codeunit SubcontractingManagement;
-        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
         WorkCenter: Record "Work Center";
+#endif
+#if not CLEAN28
         ProdOrdRoutLine: Record "Prod. Order Routing Line";
+#endif
+#if not CLEAN28
+        SubcontractingMgt: Codeunit SubcontractingManagement;
+#endif
+#if not CLEAN28
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
         QtyToPost: Decimal;
         ShouldModifyItemJnlLine: Boolean;

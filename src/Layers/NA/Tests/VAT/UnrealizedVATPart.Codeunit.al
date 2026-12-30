@@ -10,12 +10,12 @@ codeunit 132516 "Unrealized VAT Part"
     end;
 
     var
-        TestMethodName: Text[30];
-        TestCodeunitID: Integer;
         VATEntry: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
-        Failed: Label '%1 Failed';
         LibraryERM: Codeunit "Library - ERM";
+        TestMethodName: Text[30];
+        TestCodeunitID: Integer;
+        Failed: Label '%1 Failed';
         VATBus: Code[20];
         VATProd: Code[20];
         isInitialized: Boolean;

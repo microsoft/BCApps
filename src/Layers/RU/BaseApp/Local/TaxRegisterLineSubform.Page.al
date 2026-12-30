@@ -133,10 +133,10 @@ page 17204 "Tax Register Line Subform"
 
     var
         GLAcc: Record "G/L Account";
+        TaxRegisterName: Record "Tax Register";
 #pragma warning disable AA0074
         Text1001: Label 'Present';
 #pragma warning restore AA0074
-        TaxRegisterName: Record "Tax Register";
         DimFilters: Text[30];
         GLCorrDimFilters: Text[30];
 #pragma warning disable AA0074

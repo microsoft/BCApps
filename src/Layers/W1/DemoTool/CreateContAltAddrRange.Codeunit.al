@@ -41,6 +41,7 @@ codeunit 101552 "Create Cont. Alt. Addr. Range"
 
     var
         "Contact Alt. Addr. Date Range": Record "Contact Alt. Addr. Date Range";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XCT100121: Label 'CT100121';
         XCT100132: Label 'CT100132';
         XCT100148: Label 'CT100148';
@@ -70,7 +71,6 @@ codeunit 101552 "Create Cont. Alt. Addr. Range"
         XCT200095: Label 'CT200095';
         XCT200121: Label 'CT200121';
         XCT100152: Label 'CT100152';
-        MakeAdjustments: Codeunit "Make Adjustments";
         XBRISTOL: Label 'BRISTOL';
         XBUSINESS: Label 'BUSINESS';
         XCLOSED: Label 'CLOSED';

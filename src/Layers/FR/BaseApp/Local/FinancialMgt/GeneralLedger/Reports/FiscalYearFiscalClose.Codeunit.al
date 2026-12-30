@@ -21,13 +21,13 @@ codeunit 10862 "Fiscal Year-FiscalClose"
     end;
 
     var
+        AccountingPeriod: Record "Accounting Period";
         Text001: Label 'You must create a new fiscal year before you can fiscally close the old year.';
         Text002: Label 'This function fiscally closes the fiscal year from %1 to %2. ';
         Text003: Label 'Make sure to make a backup of the database before fiscally closing the fiscal year, because once the fiscal year is fiscally closed it cannot be opened again and no G/L entries can be posted anymore on a fiscally closed fiscal year.\\';
         Text004: Label 'Do you want to fiscally close the fiscal year?';
         Text006: Label 'To fiscally close the fiscal year from %1 to %2, you must first post or delete all unposted general journal lines for this fiscal year.\\%3=''%4'',%5=''%6'',%7=''%8''.';
         Text007: Label 'The Income Statement G/L accounts are not balanced at date %1. Please run the batch job Close Income Statement again before fiscally closing the fiscal year from %2 to %3.';
-        AccountingPeriod: Record "Accounting Period";
         FiscalYearStartDate: Date;
         FiscalYearEndDate: Date;
         Text008: Label 'The fiscal year from %1 to %2 must first be closed before it can be fiscally closed.';

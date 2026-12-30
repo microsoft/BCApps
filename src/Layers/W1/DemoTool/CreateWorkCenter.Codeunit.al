@@ -15,12 +15,12 @@ codeunit 119016 "Create Work Center"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XAssemblydepartment: Label 'Assembly department';
         XMINUTES: Label 'MINUTES';
         XPackingdepartment: Label 'Packing department';
         XPaintingdepartment: Label 'Painting department';
         XMachinedepartment: Label 'Machine department';
-        DemoDataSetup: Record "Demo Data Setup";
 
     procedure InsertData(No: Code[20]; Name: Text[30]; AltWorkCenter: Code[20]; WorkCenterGroupCode: Code[10]; DirectUnitCost: Decimal; IndirectCostPct: Decimal; QueueTime: Decimal; QueueUnitOfMeasure: Text[10]; UnitOfMeasureCode: Text[10]; Capacity: Decimal; Efficiency: Decimal; MaxEfficiency: Decimal; MinEfficiency: Decimal; CalRoundPrecision: Decimal; SimulationType: Option Moves,Critical,"Moves when necessary"; ShopCalendarCode: Code[10]; UnitCostCalc: Option Time,Units; SpecificUnitCost: Boolean; GenProdPostGrp: Code[20])
     var

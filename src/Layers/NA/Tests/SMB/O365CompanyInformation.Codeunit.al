@@ -9,12 +9,12 @@ codeunit 138041 "O365 Company Information"
     end;
 
     var
-        CompanyBankAccountTxt: Label 'CHECKING';
-        XPAYMENTTxt: Label 'PAYMENT', Comment = 'Payment';
-        XPmtRegTxt: Label 'PMT REG', Comment = 'Payment Registration';
         Assert: Codeunit Assert;
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
+        CompanyBankAccountTxt: Label 'CHECKING';
+        XPAYMENTTxt: Label 'PAYMENT', Comment = 'Payment';
+        XPmtRegTxt: Label 'PMT REG', Comment = 'Payment Registration';
 
     [Test]
     [Scope('OnPrem')]

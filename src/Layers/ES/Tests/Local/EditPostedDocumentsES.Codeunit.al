@@ -141,8 +141,8 @@ codeunit 147330 "Edit Posted Documents ES"
     procedure PostedSalesCrMemoUpdateSetValuesOK()
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        PostedSalesCreditMemo: TestPage "Posted Sales Credit Memo";
         SIIDocUploadState: Record "SII Doc. Upload State";
+        PostedSalesCreditMemo: TestPage "Posted Sales Credit Memo";
         PostedDocNo: Code[20];
     begin
         // [FEATURE] [Sales Credit Memo] [Permissions]

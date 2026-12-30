@@ -517,6 +517,13 @@ report 11011 "Fixed Asset - Book Value 03"
     end;
 
     var
+        FASetup: Record "FA Setup";
+        DeprBook: Record "Depreciation Book";
+        FADeprBook: Record "FA Depreciation Book";
+        FA: Record "Fixed Asset";
+        FAPostingTypeSetup: Record "FA Posting Type Setup";
+        FAGenReport: Codeunit "FA General Report";
+        BudgetDepreciation: Codeunit "Budget Depreciation";
         Text1140000: Label 'Fixed Asset - Book Value 03';
         Text1140001: Label '(Budget Report)';
         Text1140002: Label 'Group Total';
@@ -529,13 +536,6 @@ report 11011 "Fixed Asset - Book Value 03"
         Text1140009: Label 'Appreciation';
         Text1140010: Label 'Accum. Depr. until';
         Text1140011: Label 'Depreciation';
-        FASetup: Record "FA Setup";
-        DeprBook: Record "Depreciation Book";
-        FADeprBook: Record "FA Depreciation Book";
-        FA: Record "Fixed Asset";
-        FAPostingTypeSetup: Record "FA Posting Type Setup";
-        FAGenReport: Codeunit "FA General Report";
-        BudgetDepreciation: Codeunit "Budget Depreciation";
         DeprBookCode: Code[10];
         FAFilter: Text;
         MainHeadLineText: Text[100];

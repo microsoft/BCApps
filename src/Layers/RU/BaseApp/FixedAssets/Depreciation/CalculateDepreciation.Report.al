@@ -548,12 +548,15 @@ report 5692 "Calculate Depreciation"
         GeneralLedgerSetup: Record "General Ledger Setup";
         DeprBook2: Record "Depreciation Book";
         FADeprBook: Record "FA Depreciation Book";
+        CalendarPeriod: Record Date;
+        DatePeriod: Record Date;
         CalculateDepr: Codeunit "Calculate Depreciation";
         DerogatoryPostingMgt: Codeunit "Derogatory Posting Mgt.";
         FAInsertGLAcc: Codeunit "FA Insert G/L Account";
         ErrorMessageMgt: Codeunit "Error Message Management";
         ErrorContextElement: Codeunit "Error Context Element";
         ErrorMessageHandler: Codeunit "Error Message Handler";
+        PeriodReportManagement: Codeunit PeriodReportManagement;
         Window: Dialog;
         DeprAmount: Decimal;
         Custom1Amount: Decimal;
@@ -574,9 +577,6 @@ report 5692 "Calculate Depreciation"
         DeprUntilDateModified: Boolean;
         SuppressCommit: Boolean;
         Period: Date;
-        CalendarPeriod: Record Date;
-        DatePeriod: Record Date;
-        PeriodReportManagement: Codeunit PeriodReportManagement;
         AccountPeriod: Text[30];
         ProgressiveTotal: Boolean;
         DeprBonus: Boolean;

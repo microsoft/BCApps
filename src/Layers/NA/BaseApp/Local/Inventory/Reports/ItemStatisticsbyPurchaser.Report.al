@@ -226,11 +226,11 @@ report 10091 "Item Statistics by Purchaser"
     end;
 
     var
+        Item: Record Item;
+        CompanyInformation: Record "Company Information";
         FilterString: Text;
         FilterString2: Text;
         OnlyOnePerPage: Boolean;
-        Item: Record Item;
-        CompanyInformation: Record "Company Information";
         AverageCost: Decimal;
         PageGroupNo: Integer;
         Item_Statistics_by_PurchaserCaptionLbl: Label 'Item Statistics by Purchaser';

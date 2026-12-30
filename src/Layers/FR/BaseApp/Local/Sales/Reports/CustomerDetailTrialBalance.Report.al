@@ -428,6 +428,10 @@ report 10806 "Customer Detail Trial Balance"
     end;
 
     var
+        CustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        OriginalLedgerEntry: Record "Cust. Ledger Entry";
+        CustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
+        FiltreDateCalc: Codeunit "DateFilter-Calc";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
@@ -436,10 +440,6 @@ report 10806 "Customer Detail Trial Balance"
         Text006: Label 'Balance at %1 ';
         Text007: Label 'Balance at %1';
         Text008: Label 'Total';
-        CustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        OriginalLedgerEntry: Record "Cust. Ledger Entry";
-        CustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
-        FiltreDateCalc: Codeunit "DateFilter-Calc";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

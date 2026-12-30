@@ -13,9 +13,9 @@ codeunit 142075 "UT SWS"
         Assert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
         DialogErr: Label 'Dialog';
         CopyItemErr: Label 'Filed "Created From Nonstock Item" should not be transfered';
-        NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
 
     [Test]
     [HandlerFunctions('CalculateInventoryRequestPageHandler')]

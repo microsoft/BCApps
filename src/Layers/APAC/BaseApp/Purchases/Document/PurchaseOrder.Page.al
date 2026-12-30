@@ -2391,12 +2391,12 @@ page 50 "Purchase Order"
         ReportPrint: Codeunit "Test Report-Print";
         UserMgt: Codeunit "User Setup Management";
         ArchiveManagement: Codeunit ArchiveManagement;
-        VendorExchangeRateACYEditable: Boolean;
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         FormatAddress: Codeunit "Format Address";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
         ChangeExchangeRate: Page "Change Exchange Rate";
+        VendorExchangeRateACYEditable: Boolean;
         JobQueueVisible: Boolean;
         JobQueueUsed: Boolean;
         StatusStyleTxt: Text;

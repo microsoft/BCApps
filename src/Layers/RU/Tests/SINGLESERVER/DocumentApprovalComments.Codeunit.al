@@ -18,12 +18,12 @@ codeunit 134201 "Document Approval - Comments"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
-        WrongNumberOfApprovalEntriesMsg: Label 'Wrong number of Approval Entries.';
         LibraryWorkflow: Codeunit "Library - Workflow";
         LibraryIncomingDocuments: Codeunit "Library - Incoming Documents";
         LibraryERM: Codeunit "Library - ERM";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryJobQueue: Codeunit "Library - Job Queue";
+        WrongNumberOfApprovalEntriesMsg: Label 'Wrong number of Approval Entries.';
         IsInitialized: Boolean;
         FactBoxRecordExistErr: Label 'Approval Comment Factbox should be empty';
         FactBoxRecordDoesntExistErr: Label 'Approval Comment Factbox should not be empty';
@@ -1143,8 +1143,8 @@ codeunit 134201 "Document Approval - Comments"
         ApprovalCommentLine: Record "Approval Comment Line";
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         WorkflowSetup: Codeunit "Workflow Setup";
-        PurchaseOrder: TestPage "Purchase Order";
         BlankDateFormula: DateFormula;
+        PurchaseOrder: TestPage "Purchase Order";
     begin
         // [SCENARIO 326154] Approval comment for Purchase Document should be saved when created from Pending Approval FactBox
         Initialize();

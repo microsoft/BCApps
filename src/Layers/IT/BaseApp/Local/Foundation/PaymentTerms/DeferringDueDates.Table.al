@@ -86,8 +86,8 @@ table 12173 "Deferring Due Dates"
     end;
 
     var
+        DefDueDates: Record "Deferring Due Dates";
         PeriodConflictTxt: Label 'conflicts with another period';
         PeriodConflictErr: Label 'Period conflicts with another period.';
-        DefDueDates: Record "Deferring Due Dates";
 }
 

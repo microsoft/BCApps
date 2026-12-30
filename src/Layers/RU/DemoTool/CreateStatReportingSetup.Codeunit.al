@@ -20,8 +20,8 @@ codeunit 163422 "Create Stat. Reporting Setup"
     var
         DemoDataSetup: Record "Demo Data Setup";
         "Statutory Report Setup": Record "Statutory Report Setup";
-        XLEGAL: Label 'LEGAL';
         "Create No. Series": Codeunit "Create No. Series";
+        XLEGAL: Label 'LEGAL';
         XEREXPORT: Label 'ER-EXPORT';
         XElectronicReportingExport: Label 'Electronic Reporting Export Log';
         XERIMPORT: Label 'ER-IMPORT';

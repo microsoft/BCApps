@@ -7,6 +7,7 @@ codeunit 117000 "Interface Service Management"
 
     var
         DemoDataSetup: Record "Demo Data Setup";
+        MakeAdjustments: Codeunit "Make Adjustments";
         Window: Dialog;
         Steps: Integer;
         MaxSteps: Integer;
@@ -29,7 +30,6 @@ codeunit 117000 "Interface Service Management"
         XTerry: Label 'Terry';
         XSCIasterisk: Label 'XSCI*';
         XBLUE: Label 'BLUE';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure Create()
     begin

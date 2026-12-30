@@ -29,8 +29,8 @@ codeunit 144027 "Test Cust. Due Amt. Report"
     procedure CustInvoicesBeforeKeyDate()
     var
         Customer: Record Customer;
-        "Layout": Option "Columns before Key Date","Columns after Key Date";
         PeriodLength: DateFormula;
+        "Layout": Option "Columns before Key Date","Columns after Key Date";
         Balance: array[5] of Decimal;
     begin
         Initialize();
@@ -58,8 +58,8 @@ codeunit 144027 "Test Cust. Due Amt. Report"
     procedure CustInvoicesAfterKeyDate()
     var
         Customer: Record Customer;
-        "Layout": Option "Columns before Key Date","Columns after Key Date";
         PeriodLength: DateFormula;
+        "Layout": Option "Columns before Key Date","Columns after Key Date";
         Balance: array[5] of Decimal;
     begin
         Initialize();
@@ -114,8 +114,8 @@ codeunit 144027 "Test Cust. Due Amt. Report"
     procedure CustInvoicesDiffCurrencies()
     var
         Customer: Record Customer;
-        "Layout": Option "Columns before Key Date","Columns after Key Date";
         PeriodLength: DateFormula;
+        "Layout": Option "Columns before Key Date","Columns after Key Date";
         Balance: array[5] of Decimal;
         CurrencyCode: Code[10];
     begin
@@ -179,8 +179,8 @@ codeunit 144027 "Test Cust. Due Amt. Report"
 
     local procedure PostInvoicesAcrossKeyDateIntervals(Customer: Record Customer; PeriodLength: Text; CurrencyCode: Code[10]; var Balance: array[5] of Decimal)
     var
-        DueDate: Date;
         PeriodLengthDateFormula: DateFormula;
+        DueDate: Date;
         "count": Integer;
     begin
         DueDate := WorkDate();

@@ -10,8 +10,8 @@ codeunit 147127 "ERM Bank Statement RU"
     var
         LibraryUtility: Codeunit "Library - Utility";
         Assert: Codeunit Assert;
-        ExpectedVendorErr: Label 'Vendor was defined incorrectly.';
         LibraryRandom: Codeunit "Library - Random";
+        ExpectedVendorErr: Label 'Vendor was defined incorrectly.';
         FileDoesNotExistErr: Label 'File %1 does not exist.';
         ExportedDataIsWrongErr: Label 'The data from the export file does not match the expected value.';
 
@@ -36,8 +36,8 @@ codeunit 147127 "ERM Bank Statement RU"
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
         ProcessDataExch: Codeunit "Process Data Exch.";
-        InStream: InStream;
         RecRef: RecordRef;
+        InStream: InStream;
     begin
         CompanyInfo.Get();
         LibraryERM.CreateBankAccount(BankAcc);

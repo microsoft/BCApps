@@ -359,9 +359,9 @@ codeunit 134551 "ERM Cash Flow Filling I"
         FixedAsset: Record "Fixed Asset";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         FASetup: Record "FA Setup";
+        FAPostingDateFormula: DateFormula;
         ExpectedDueAndCFDate: Date;
         InvestmentAmount: Decimal;
-        FAPostingDateFormula: DateFormula;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal by using Fill batch with budgeted fixed asset acquisition costs (planned FA investment)
@@ -392,10 +392,10 @@ codeunit 134551 "ERM Cash Flow Filling I"
         FixedAsset: Record "Fixed Asset";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         FASetup: Record "FA Setup";
-        ExpectedDueAndCFDate: Date;
         ExpectedDisposalDateFormula: DateFormula;
         DeprecStartDateFormula: DateFormula;
         DeprecEndDateFormula: DateFormula;
+        ExpectedDueAndCFDate: Date;
         ExpectedDisposalAmount: Decimal;
         ConsiderSource: array[16] of Boolean;
     begin
@@ -477,8 +477,8 @@ codeunit 134551 "ERM Cash Flow Filling I"
         GeneralLedgerSetup: Record "General Ledger Setup";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         PaymentTerms: Record "Payment Terms";
-        ExpectedCFDate: Date;
         PmtDiscountGracePeriod: DateFormula;
+        ExpectedCFDate: Date;
         ConsiderSource: array[16] of Boolean;
     begin
         // Test filling a CF journal by using Fill batch with a 3-line sales order
@@ -1540,10 +1540,10 @@ codeunit 134551 "ERM Cash Flow Filling I"
         JobPlanningLine: Record "Job Planning Line";
         CFWorksheetLine: Record "Cash Flow Worksheet Line";
         PaymentTerms: Record "Payment Terms";
+        DueDateCalculation: DateFormula;
         ConsiderSource: array[16] of Boolean;
         OldDate: Date;
         NewDate: Date;
-        DueDateCalculation: DateFormula;
     begin
         // [FEATURE] [Jobs]
         // [SCENARIO 402915] Jobs with Payment Terms are included in the CF with recalculated Cash Flow Date

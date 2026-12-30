@@ -50,6 +50,7 @@ codeunit 144051 "UT REP AUTOPAY"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryRandom: Codeunit "Library - Random";
         BalanceDueCap: Label 'BalanceDue';
         CurrencyCodeCap: Label 'CurrencyCode';
         CustomerNoCap: Label 'No_Customer';
@@ -60,7 +61,6 @@ codeunit 144051 "UT REP AUTOPAY"
         PostedVendBillHdrNoCap: Label 'No_PostedVendBillHdr';
         RemainingAmountCap: Label 'RemainingAmountLCY';
         TestReportCap: Label 'TestReportText';
-        LibraryRandom: Codeunit "Library - Random";
         VendorBillAmountCap: Label 'VendorBillAmnt';
         VendorABICABCap: Label '%1/%2', Comment = '%1 = Vendor Bank Account ABI, %2 = Vendor Bank Account CAB';
         VendABICABCap: Label 'VendABICAB';

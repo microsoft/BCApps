@@ -574,9 +574,6 @@ report 10473 "Service Credit Memo-Sales Tax"
     end;
 
     var
-        TaxLiable: Decimal;
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyInformation: Record "Company Information";
         SalesSetup: Record "Sales & Receivables Setup";
@@ -587,6 +584,13 @@ report 10473 "Service Credit Memo-Sales Tax"
         TaxArea: Record "Tax Area";
         Cust: Record Customer;
         LanguageMgt: Codeunit Language;
+        ServiceCrMemoPrinted: Codeunit "Service Cr. Memo-Printed";
+        FormatAddress: Codeunit "Format Address";
+        ServiceFormatAddress: Codeunit "Service Format Address";
+        ServSalesTaxCalc: Codeunit "Serv. Sales Tax Calculate";
+        TaxLiable: Decimal;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -598,10 +602,6 @@ report 10473 "Service Credit Memo-Sales Tax"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        ServiceCrMemoPrinted: Codeunit "Service Cr. Memo-Printed";
-        FormatAddress: Codeunit "Format Address";
-        ServiceFormatAddress: Codeunit "Service Format Address";
-        ServSalesTaxCalc: Codeunit "Serv. Sales Tax Calculate";
         Text000: Label 'COPY';
         TaxRegNo: Text[30];
         TaxRegLabel: Text;

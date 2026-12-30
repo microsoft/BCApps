@@ -92,8 +92,8 @@ codeunit 117057 "Create Resource Skill"
 
     procedure RevalidateRelation(ItemNo: Code[20])
     var
-        ResSkillMgt: Codeunit "Resource Skill Mgt.";
         Item: Record Item;
+        ResSkillMgt: Codeunit "Resource Skill Mgt.";
     begin
         Item.Get(ItemNo);
         ResSkillMgt.SkipValidationDialogs();

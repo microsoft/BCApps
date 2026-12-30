@@ -453,11 +453,11 @@ table 288 "Vendor Bank Account"
         PostCode: Record "Post Code";
         BankDirectory: Record "Bank Directory";
         BankMgt: Codeunit BankMgt;
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         xPmtType: Integer;
         xEsrType: Integer;
         xBalAccount: Code[20];
         xDebitBank: Code[20];
-        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         Text000: Label 'The Clearing No is only used with Payment Type EZ Bank.';
         Text002: Label 'The Post Account is only used with domestic post remittance.';
         Text003: Label 'The ESR Account is only used with ESR and ESR+.';

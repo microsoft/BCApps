@@ -449,10 +449,6 @@ report 2000001 "File Domestic Payments"
     end;
 
     var
-        Text000: Label 'The enterprise number in table company information is not valid.';
-        Text006: Label 'You must enter a file name.';
-        Text011: Label 'Journal %1 is not a general journal.';
-        Text014: Label 'The combination of invoices and credit memos for %1 %2 has caused an attempt to write a negative amount to the payment file. The format of the file does not allow this.', Comment = 'Parameter 1 - account type (,Customer,Vendor), 2 - account number.';
         CompanyInfo: Record "Company Information";
         EBSetup: Record "Electronic Banking Setup";
         Cust: Record Customer;
@@ -466,6 +462,10 @@ report 2000001 "File Domestic Payments"
         EnterpriseNoCheck: Codeunit VATLogicalTests;
         RBMgt: Codeunit "File Management";
         ClientTypeManagement: Codeunit "Client Type Management";
+        Text000: Label 'The enterprise number in table company information is not valid.';
+        Text006: Label 'You must enter a file name.';
+        Text011: Label 'Journal %1 is not a general journal.';
+        Text014: Label 'The combination of invoices and credit memos for %1 %2 has caused an attempt to write a negative amount to the payment file. The format of the file does not allow this.', Comment = 'Parameter 1 - account type (,Customer,Vendor), 2 - account number.';
         xFile: File;
         ExecutionDate: Date;
         InscriptionNo: Code[10];

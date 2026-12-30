@@ -21,12 +21,12 @@ codeunit 7181 "Purchases Info-Pane Management"
     procedure CalcAvailability(var PurchLine: Record "Purchase Line"): Decimal
     var
         AvailableToPromise: Codeunit "Available to Promise";
+        LookaheadDateformula: DateFormula;
         GrossRequirement: Decimal;
         ScheduledReceipt: Decimal;
         AvailableQuantity: Decimal;
         PeriodType: Enum "Analysis Period Type";
         AvailabilityDate: Date;
-        LookaheadDateformula: DateFormula;
         IsHandled: Boolean;
     begin
         if GetItem(PurchLine) then begin

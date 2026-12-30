@@ -24,12 +24,12 @@ codeunit 12417 "VAT Allocation-Post"
         TempItemChargeAssgntPurch: Record "Item Charge Assignment (Purch)" temporary;
         TempItemChargeAssgntSales: Record "Item Charge Assignment (Sales)" temporary;
         GLSetup: Record "General Ledger Setup";
-#pragma warning disable AA0074
-        Text000: Label 'Related item ledger entries cannot be found.';
-#pragma warning restore AA0074
         TempValueEntry: Record "Value Entry" temporary;
         SourceCodeSetup: Record "Source Code Setup";
         ItemReg: Record "Item Register";
+#pragma warning disable AA0074
+        Text000: Label 'Related item ledger entries cannot be found.';
+#pragma warning restore AA0074
         TotalChargeAmt: Decimal;
         TotalChargeAmtLCY: Decimal;
 #pragma warning disable AA0074

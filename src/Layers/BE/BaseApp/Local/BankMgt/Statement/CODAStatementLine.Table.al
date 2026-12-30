@@ -432,12 +432,12 @@ table 2000041 "CODA Statement Line"
     end;
 
     var
-        Text000: Label 'You cannot rename a %1.';
-        Text001: Label 'The application status for the CODA statement line cannot be %1.';
-        Text002: Label 'The application status for the CODA statement line %1 %2 cannot be %3.', Comment = 'First parameter - line type (Global or Detail), second - document number, third - application status ( ,Partly applied,Applied,Indirectly applied)';
         GLAcc: Record "G/L Account";
         Cust: Record Customer;
         Vend: Record Vendor;
+        Text000: Label 'You cannot rename a %1.';
+        Text001: Label 'The application status for the CODA statement line cannot be %1.';
+        Text002: Label 'The application status for the CODA statement line %1 %2 cannot be %3.', Comment = 'First parameter - line type (Global or Detail), second - document number, third - application status ( ,Partly applied,Applied,Indirectly applied)';
 
     procedure UpdateStatus()
     var

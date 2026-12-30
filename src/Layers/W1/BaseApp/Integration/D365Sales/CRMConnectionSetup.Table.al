@@ -357,8 +357,8 @@ table 5330 "CRM Connection Setup"
 
             trigger OnValidate()
             var
-                CRMIntegrationManagement: Codeunit "CRM Integration Management";
                 JobQueueEntry: Record "Job Queue Entry";
+                CRMIntegrationManagement: Codeunit "CRM Integration Management";
                 JobQueueEntryId: Guid;
             begin
                 if "Unit Group Mapping Enabled" then

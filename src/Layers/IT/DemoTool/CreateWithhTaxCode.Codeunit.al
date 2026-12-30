@@ -22,6 +22,7 @@ codeunit 161304 "Create Withh. Tax Code"
     end;
 
     var
+        WithholdCode: Record "Withhold Code";
         XxADMINISTRATORS: Label 'ADMINISTRATORS';
         XxB: Label 'B';
         XAdministratorCompensation: Label 'Administrator compensation';
@@ -44,7 +45,6 @@ codeunit 161304 "Create Withh. Tax Code"
         X20PERCTaxableCommissForAg: Label '20% Taxable Commissions for agents';
         XAgentComm50PERC: Label 'AGENT COMM. - 50%';
         X50PERCTaxableCommissForAg: Label '50% Taxable Commissions for agents';
-        WithholdCode: Record "Withhold Code";
 
     procedure InsertData("Code": Code[20]; TaxCode: Text[4]; "770Code": Text[1]; Description: Text[50]; "770Form": Option; SourceWithholdingTax: Boolean; RecipientMayReportIncome: Boolean; WithholdingTaxesPayableAcc: Code[20])
     begin

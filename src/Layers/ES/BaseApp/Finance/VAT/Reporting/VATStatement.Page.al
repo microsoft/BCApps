@@ -305,12 +305,12 @@ page 317 "VAT Statement"
     end;
 
     var
+        TeleVATDecl: Report "Telematic VAT Declaration";
+        TeleVATDeclXML: Report "XML VAT Declaration";
         ReportPrint: Codeunit "Test Report-Print";
         VATStmtManagement: Codeunit VATStmtManagement;
         OpenedFromBatch: Boolean;
-        TeleVATDecl: Report "Telematic VAT Declaration";
         Text10700: Label 'The Statement name does not exist';
-        TeleVATDeclXML: Report "XML VAT Declaration";
 
     protected var
         CurrentStmtName: Code[10];

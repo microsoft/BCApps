@@ -134,13 +134,13 @@ report 12424 "Copy Payment Document"
     var
         GenJnlLine: Record "Gen. Journal Line";
         CheckLedgerEntry: Record "Check Ledger Entry";
+        BankLedgEntry: Record "Bank Account Ledger Entry";
+        BankAccount: Record "Bank Account";
         DocumentNo: Code[20];
         PostingDate: Date;
 #pragma warning disable AA0074
         Text001: Label 'Document not found';
 #pragma warning restore AA0074
-        BankLedgEntry: Record "Bank Account Ledger Entry";
-        BankAccount: Record "Bank Account";
         SourceAccType: Integer;
 }
 

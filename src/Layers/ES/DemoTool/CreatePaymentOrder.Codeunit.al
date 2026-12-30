@@ -161,17 +161,17 @@ codeunit 161006 "Create Payment Order"
     var
         CarteraDoc: Record "Cartera Doc.";
         OldCarteraDoc: Record "Cartera Doc.";
-        GJPostLine: Codeunit "Gen. Jnl.-Post Line";
-        FinanceCoType: Integer;
-        PmtOrdNo: Code[20];
-        i: Integer;
         PmtOrd: Record "Payment Order";
-        PostPmtOrd: Report "Post Payment Order";
-        SettleDocsInPostedPO: Report "Settle Docs. in Posted PO";
         PostedDoc: Record "Posted Cartera Doc.";
         GenJnlLine: Record "Gen. Journal Line";
         CGCta: Record "G/L Account";
         DemoDataSetup: Record "Demo Data Setup";
+        PostPmtOrd: Report "Post Payment Order";
+        SettleDocsInPostedPO: Report "Settle Docs. in Posted PO";
+        GJPostLine: Codeunit "Gen. Jnl.-Post Line";
+        FinanceCoType: Integer;
+        PmtOrdNo: Code[20];
+        i: Integer;
         XNBL: Label 'NBL';
         XCARTERA: Label 'CARTERA';
         XDEFAULT: Label 'DEFAULT';

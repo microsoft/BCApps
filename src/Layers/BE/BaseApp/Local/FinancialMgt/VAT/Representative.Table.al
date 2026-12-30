@@ -111,12 +111,12 @@ table 11308 Representative
     }
 
     var
+        PostCode: Record "Post Code";
+        INTERVATHelper: Codeunit "INTERVAT Helper";
         Text001: Label 'Unsupported value ''%1'' for Representative Identification Type.';
         Text002: Label 'The email address "%1" is invalid.';
         Text003: Label 'http://www.minfin.fgov.be/InputCommon', Locked = true;
         Text004: Label 'You have indicated that representative should be included. You must specify mandatory fields : %1.';
-        PostCode: Record "Post Code";
-        INTERVATHelper: Codeunit "INTERVAT Helper";
 
     procedure CheckCompletion(): Boolean
     var

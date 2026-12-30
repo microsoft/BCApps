@@ -284,8 +284,8 @@ codeunit 144512 "ERM Calculate VAT per Lines"
 
     local procedure FacturaInvoiceExcelExport(SalesHeader: Record "Sales Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         OrderFacturaInvoice: Report "Order Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -303,9 +303,9 @@ codeunit 144512 "ERM Calculate VAT per Lines"
 
     local procedure PostedFacturaInvoiceExcelExport(DocumentNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesInvHeader: Record "Sales Invoice Header";
         PostedFacturaInvoice: Report "Posted Factura-Invoice (A)";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);

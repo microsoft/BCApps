@@ -62,8 +62,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify issued invoice is printed correctly
         Initialize();
@@ -89,8 +89,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify issued invoice is printed correctly
         Initialize();
@@ -119,8 +119,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -145,8 +145,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify issued invoice is printed correctly
         Initialize();
@@ -175,8 +175,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify received invoice is printed correctly
         Initialize();
@@ -205,9 +205,9 @@
         VATReportLineA: Record "VAT Report Line";
         VATReportLineB: Record "VAT Report Line";
         VATEntry: Record "VAT Entry";
+        TextFile: BigText;
         VendorA: Code[20];
         VendorB: Code[20];
-        TextFile: BigText;
     begin
         // Verify received invoice is printed correctly
         Initialize();
@@ -245,9 +245,9 @@
         VATReportLineD: Record "VAT Report Line";
         VATReportLineE: Record "VAT Report Line";
         VATEntry: Record "VAT Entry";
+        TextFile: BigText;
         CustA: Code[20];
         VendorB: Code[20];
-        TextFile: BigText;
     begin
         // Verify received invoice is printed correctly
         Initialize();
@@ -281,8 +281,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -308,8 +308,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -335,8 +335,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -362,8 +362,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        VendorNo: Code[20];
         TextFile: BigText;
+        VendorNo: Code[20];
     begin
         Initialize();
 
@@ -390,9 +390,9 @@
         VATReportLine: Record "VAT Report Line";
         VATReportLine2: Record "VAT Report Line";
         VATReportLine3: Record "VAT Report Line";
+        TextFile: BigText;
         CustNo: Code[20];
         CustNo2: Code[20];
-        TextFile: BigText;
     begin
         // Tests the aggregated export with two customers which should be seperated properly. The order of the VAT Report Line is "scrampled" so the sorting is tested
         Initialize();
@@ -423,8 +423,8 @@
         VATReportLine: Record "VAT Report Line";
         VATReportLine2: Record "VAT Report Line";
         VATReportLine3: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -453,9 +453,9 @@
         VATReportLine: Record "VAT Report Line";
         VATReportLine2: Record "VAT Report Line";
         VATReportLine3: Record "VAT Report Line";
+        TextFile: BigText;
         VendorNoA: Code[20];
         VendorNoB: Code[20];
-        TextFile: BigText;
     begin
         Initialize();
         // Setup
@@ -483,10 +483,10 @@
         VATReportLine2: Record "VAT Report Line";
         VATReportLine3: Record "VAT Report Line";
         VATReportLine4: Record "VAT Report Line";
-        CustNo: Code[20];
-        CustNo2: Code[20];
         TextFileAgg: BigText;
         TextFileDetailed: BigText;
+        CustNo: Code[20];
+        CustNo2: Code[20];
     begin
         Initialize();
 
@@ -527,8 +527,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -554,8 +554,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -581,8 +581,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -608,8 +608,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -634,10 +634,10 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
+        TextFile: BigText;
         CustNo: Code[20];
         CustNo2: Code[20];
         CustNo3: Code[20];
-        TextFile: BigText;
         TotalVAT: Decimal;
         TotalVAT2: Decimal;
     begin
@@ -676,9 +676,9 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine, VATReportLine2 : Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile1: BigText;
         TextFile2: BigText;
+        CustNo: Code[20];
         Index: Integer;
         MaxRecordCount: Integer;
     begin
@@ -713,12 +713,12 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
         FlatFileManagement: Codeunit "Flat File Management";
-        CustNo: Code[20];
-        CustNo2: Code[20];
-        CustNo3: Code[20];
         TextFile1: BigText;
         TextFile2: BigText;
         TextFile3: BigText;
+        CustNo: Code[20];
+        CustNo2: Code[20];
+        CustNo3: Code[20];
         Index: Integer;
         MaxRecordCount: Integer;
     begin
@@ -773,8 +773,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
         Index: Integer;
         TotalAmount: Decimal;
     begin
@@ -805,8 +805,8 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
         Customer: Record Customer;
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify export is able to handle special characters and convert them accordingly.
         Initialize();
@@ -837,8 +837,8 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
         CompanyInfo: Record "Company Information";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify a phone number is "cleaned" correctly, i.e. removing all non-numering characters
         Initialize();
@@ -1125,8 +1125,8 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
         CompanyInfo: Record "Company Information";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         Initialize();
 
@@ -1175,8 +1175,8 @@
         Customer: Record Customer;
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Test that a block value can exceed 16 characters
         Initialize();
@@ -1205,8 +1205,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Test that intermediary information is exported correct
         Initialize();
@@ -1234,8 +1234,8 @@
         VATReportHeader: Record "VAT Report Header";
         OrgVATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Test that a corrective VAT report can be generated
         Initialize();
@@ -1297,8 +1297,8 @@
         VATReportHeader: Record "VAT Report Header";
         OrgVATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Test that a corrective VAT report can be generated
         Initialize();
@@ -1363,8 +1363,8 @@
         VATReportLine2: Record "VAT Report Line";
         VATReportLine3: Record "VAT Report Line";
         VATReportLine4: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify only selected lines are exported
         Initialize();
@@ -1403,6 +1403,7 @@
         Customer: Record Customer;
         Vendor: Record Vendor;
         CountryRegion: Record "Country/Region";
+        TextFile: BigText;
         CustNonInd: Code[20];
         CustInd: Code[20];
         CustNonRes: Code[20];
@@ -1411,7 +1412,6 @@
         VendInd: Code[20];
         VendNonRes: Code[20];
         VendNonResInd: Code[20];
-        TextFile: BigText;
         Country: Code[10];
     begin
         // Generate a report with all modules and their combinations for the validator tool
@@ -1528,9 +1528,9 @@
         VATReportLine: Record "VAT Report Line";
         Vendor: Record Vendor;
         CountryRegion: Record "Country/Region";
+        TextFile: BigText;
         VendSanMarino: Code[20];
         VendSanMarinoInd: Code[20];
-        TextFile: BigText;
     begin
         // Generate a report with all modules and their combinations for the validator tool
         Initialize();
@@ -1574,8 +1574,8 @@
         VATReportLine: Record "VAT Report Line";
         Customer: Record Customer;
         CompanyInfo: Record "Company Information";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // Verify self billed is checked
         Initialize();
@@ -2340,9 +2340,9 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLineA: Record "VAT Report Line";
         VATReportLineB: Record "VAT Report Line";
+        TextFile: BigText;
         VendorNo: Code[20];
         VendorNo2: Code[20];
-        TextFile: BigText;
     begin
         // [FEATURE] Appointment / Intermediary / Spesometro unification
         // [SCENARIO] BUG101089: Differentiate between purchase invoices received and summary documents declared
@@ -2380,8 +2380,8 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
         Vendor: Record Vendor;
-        VendorNo: Code[20];
         TextFile: BigText;
+        VendorNo: Code[20];
     begin
         // [FEATURE] Appointment / Intermediary / Spesometro unification
         // [SCENARIO] BUG101094: An individual vendors VAT reg. no exported to FA001001
@@ -2413,8 +2413,8 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile: BigText;
+        CustNo: Code[20];
     begin
         // [FEATURE] Appointment / Intermediary / Spesometro unification
         // [SCENARIO] BUG101095: Aggregate count should work even with summary documents
@@ -2505,8 +2505,8 @@
         Customer: Record Customer;
         CompanyInfo: Record "Company Information";
         CountryRegion: Record "Country/Region";
-        CustomerNo: Code[20];
         TextFile: BigText;
+        CustomerNo: Code[20];
     begin
         // Verify self billed is checked
         Initialize();
@@ -2538,8 +2538,8 @@
         Vendor: Record Vendor;
         CompanyInfo: Record "Company Information";
         CountryRegion: Record "Country/Region";
-        VendorNo: Code[20];
         TextFile: BigText;
+        VendorNo: Code[20];
     begin
         // Verify self billed is checked
         Initialize();
@@ -2622,9 +2622,9 @@
         VATReportHeader: Record "VAT Report Header";
         VATReportLine1: Record "VAT Report Line";
         VATReportLine2: Record "VAT Report Line";
+        TextFile: BigText;
         CustNo1: Code[20];
         CustNo2: Code[20];
-        TextFile: BigText;
     begin
         // [FEATURE] [SALES]
         // [SCENARIO 363440] Aggregated VAT Report for non-resident Customers creates detailed lines for each customers
@@ -2655,9 +2655,9 @@
     var
         VATReportHeader: Record "VAT Report Header";
         VATReportLine: Record "VAT Report Line";
-        CustNo: Code[20];
         TextFile1: BigText;
         TextFile2: BigText;
+        CustNo: Code[20];
         Index: Integer;
         MaxRecordCount: Integer;
     begin

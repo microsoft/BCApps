@@ -14,10 +14,10 @@ codeunit 144045 "Sales Document Confirmation"
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
-        TestPaymentTxt: Label 'Test Payment';
-        TestShipmentTxt: Label 'Test Shipment';
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
+        TestPaymentTxt: Label 'Test Payment';
+        TestShipmentTxt: Label 'Test Shipment';
         IsInitialized: Boolean;
 
     [Test]

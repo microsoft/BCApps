@@ -21,13 +21,13 @@ codeunit 141007 "ERM GST APAC"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryRandom: Codeunit "Library - Random";
-        UnexpectedErr: Label 'Value must be match.';
-        WrongValueInGSTEntryErr: Label 'Wrong %2 in %1.';
-        LineCountTxt: Label 'line count';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        UnexpectedErr: Label 'Value must be match.';
+        WrongValueInGSTEntryErr: Label 'Wrong %2 in %1.';
+        LineCountTxt: Label 'line count';
         IsInitialized: Boolean;
         FADescriptionErr: Label '%1 must be %2 in %3.', Comment = '%1= Field Name, %2= Expected Value, %3= Table Name';
 

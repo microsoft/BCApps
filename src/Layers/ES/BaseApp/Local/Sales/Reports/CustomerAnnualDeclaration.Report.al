@@ -205,15 +205,15 @@ report 10702 "Customer - Annual Declaration"
     end;
 
     var
-        Text1100000: Label 'Amounts greater than ';
         CustEntries: Record "Cust. Ledger Entry";
         GLEntries: Record "G/L Entry";
+        Account: Record "G/L Account";
         FormatAddress: Codeunit "Format Address";
+        Text1100000: Label 'Amounts greater than ';
         CustFilter: Text[250];
         CustAddr: array[8] of Text[100];
         SalesAmt: Decimal;
         MinAmount: Decimal;
-        Account: Record "G/L Account";
         AcumSalesAmount: Decimal;
         GroupNo: Integer;
         Counter: Integer;

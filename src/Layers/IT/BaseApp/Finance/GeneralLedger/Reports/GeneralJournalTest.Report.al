@@ -346,8 +346,8 @@ report 2 "General Journal - Test"
                     trigger OnAfterGetRecord()
                     var
                         PaymentTerms: Record "Payment Terms";
-                        UserSetupManagement: Codeunit "User Setup Management";
                         InclInVATReportErrorLogTemp: Record "Incl. in VAT Report Error Log" temporary;
+                        UserSetupManagement: Codeunit "User Setup Management";
                         InclInVATReportValidation: Codeunit "Incl. in VAT Report Validation";
                     begin
                         OnBeforeGenJournalLineOnAfterGetRecord("Gen. Journal Line", "Gen. Journal Batch", GenJnlTemplate);

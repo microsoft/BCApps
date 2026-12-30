@@ -152,8 +152,8 @@ page 6710 "OData Column Choose SubForm"
     local procedure InitColumnsForPage(ObjectID: Integer)
     var
         FieldsTable: Record "Field";
-        ODataUtility: Codeunit ODataUtility;
         PageControlField: Record "Page Control Field";
+        ODataUtility: Codeunit ODataUtility;
         FieldNameText: Text;
         ColumnVisible: Boolean;
     begin

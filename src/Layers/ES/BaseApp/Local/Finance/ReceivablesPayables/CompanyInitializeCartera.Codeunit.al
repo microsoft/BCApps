@@ -36,11 +36,11 @@ codeunit 7000010 "Company-Initialize Cartera"
     end;
 
     var
-        Text1100000: Label 'CARJNL';
         CarteraSetup: Record "Cartera Setup";
         SourceCode: Record "Source Code";
         SourceCodeSetup: Record "Source Code Setup";
         CarteraReportSelection: Record "Cartera Report Selections";
+        Text1100000: Label 'CARJNL';
         Text1100001: Label 'Cartera Journal';
 
     local procedure InsertSourceCode(var SourceCodeDefCode: Code[10]; "Code": Code[10]; Description: Text[50])

@@ -7,10 +7,10 @@ codeunit 160804 "Import Post Codes"
     end;
 
     var
-        byte: Code[30];
-        int: Integer;
         postcode: Record "Post Code";
         konverter: Codeunit "Ansi - Ascii Conversion";
+        byte: Code[30];
+        int: Integer;
 
     procedure convert(tekst: Text[1024])
     begin

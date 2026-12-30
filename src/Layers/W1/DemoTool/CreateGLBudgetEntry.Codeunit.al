@@ -1534,8 +1534,8 @@ codeunit 101096 "Create G/L Budget Entry"
     var
         DemoDataSetup: Record "Demo Data Setup";
         GLBudgetEntry: Record "G/L Budget Entry";
-        "Entry No.": Integer;
         CA: Codeunit "Make Adjustments";
+        "Entry No.": Integer;
         XSALES: Label 'SALES';
         XADM: Label 'ADM';
         XPROD: Label 'PROD';

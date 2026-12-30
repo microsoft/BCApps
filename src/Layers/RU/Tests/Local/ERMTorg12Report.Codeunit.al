@@ -227,9 +227,9 @@ codeunit 144702 "ERM Torg-12 Report"
 
     local procedure PrintTorg12ToExcel(SalesHeader: Record "Sales Header"; Preview: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeaderWithFilters: Record "Sales Header";
         OrderItemShipmentTORG12: Report "Order Item Shipment TORG-12";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -295,10 +295,10 @@ codeunit 144702 "ERM Torg-12 Report"
 
     local procedure CreateSalesShipmentAndPrintTorg12Report(QuantityOfLines: Integer; QtyToShip: Decimal) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         SalesShipmentHeader: Record "Sales Shipment Header";
         PostedShipShipmentTORG12: Report "Posted Ship. Shipment TORG-12";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();
@@ -321,10 +321,10 @@ codeunit 144702 "ERM Torg-12 Report"
 
     local procedure CreateSalesInvoiceAndPrintTorg12Report(QuantityOfLines: Integer; QtyToShip: Decimal) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         PostedInvShipmentTORG12: Report "Posted Inv. Shipment TORG-12";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();
@@ -347,10 +347,10 @@ codeunit 144702 "ERM Torg-12 Report"
 
     local procedure CreateSalesCrMemoAndPrintTorg12Report(QuantityOfLines: Integer; QtyToShip: Decimal) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         PostedCrMShipmentTORG12: Report "Posted Cr. M. Shipment TORG-12";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();

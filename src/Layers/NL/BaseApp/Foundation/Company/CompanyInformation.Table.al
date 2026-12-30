@@ -560,11 +560,11 @@ table 79 "Company Information"
 
     var
         PostCode: Record "Post Code";
+        LocalFunctionalityMgt: Codeunit "Local Functionality Mgt.";
         PictureUpdated: Boolean;
         RecordHasBeenRead: Boolean;
 
         NotValidIBANErr: Label 'The number %1 that you entered may not be a valid International Bank Account Number (IBAN). Do you want to continue?', Comment = '%1 - an actual IBAN';
-        LocalFunctionalityMgt: Codeunit "Local Functionality Mgt.";
         Text1000001: Label 'Bank Account No. %1 may be incorrect.';
         NoPaymentInfoQst: Label 'No payment information is provided in %1. Do you want to update it now?', Comment = '%1 = Company Information';
 #pragma warning disable AA0470

@@ -14,8 +14,6 @@ codeunit 134600 "Report Layout Test"
 
     var
         Assert: Codeunit Assert;
-        WrongRegNoErr: Label 'Wrong Company Registration Number';
-        WrongRegNoLblErr: Label 'Wrong "Enterprise No." field caption';
         LibraryJob: Codeunit "Library - Job";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
@@ -27,6 +25,8 @@ codeunit 134600 "Report Layout Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        WrongRegNoErr: Label 'Wrong Company Registration Number';
+        WrongRegNoLblErr: Label 'Wrong "Enterprise No." field caption';
         Usage: Option "Order Confirmation","Work Order","Pick Instruction";
         IsInitialized: Boolean;
 

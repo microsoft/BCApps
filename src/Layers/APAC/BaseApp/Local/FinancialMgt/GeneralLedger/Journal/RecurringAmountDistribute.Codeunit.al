@@ -97,8 +97,8 @@ codeunit 17100 "Recurring Amount - Distribute"
         "G/L Alloc. Line": Record "Gen. Jnl. Allocation";
         GenJnlLine1: Record "Gen. Journal Line";
         GenJnlLine2: Record "Gen. Journal Line";
-        SumOnAllocAccounts: Decimal;
         AmtDistrForm: Page "Amount Distribution";
+        SumOnAllocAccounts: Decimal;
         FromDate: Date;
         ToDate: Date;
         WhatToCalculate: Option "Net Change",Balance;

@@ -23,11 +23,11 @@ codeunit 144055 "ERM Payment Management II"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
         FilterRangeTxt: Label '%1..%2';
         PaymentClassNameTxt: Label 'Suggest Payments';
         FieldEnableMsg: Label 'Field must not be enabled';
         DocumentCreatedCap: Label 'Document Created';
-        LibraryReportDataset: Codeunit "Library - Report Dataset";
         HeaderTxt: Label 'A transfer to your bank account  (RIB : %1 %2 %3) has been done on %4.';
 
     [Test]

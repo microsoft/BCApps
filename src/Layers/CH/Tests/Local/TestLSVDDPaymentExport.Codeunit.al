@@ -19,6 +19,7 @@ codeunit 144040 "Test LSV DD Payment Export"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         FieldMustHaveValueErr: Label '%1 must have a value in %2';
         ConfirmCreateFileQst: Label 'Do you want to write the LSV file for journal %1?';
         LSVSetupDeleteErr: Label 'You cannot delete %1 there are entries in table %2.';
@@ -32,7 +33,6 @@ codeunit 144040 "Test LSV DD Payment Export"
         ReopenCollectionQst: Label 'Reopen Collection, are you sure?';
         CombinePerCustErr: Label 'If you are working with automated processing confirmations by importing DebitDirect files you must not check field Combine by Customer.';
         UnexpDialogErr: Label 'Unexpected dialog - %1.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
         DebitAuthorizationENUTxt: Label 'I hereby authorize my bank to deduct debits <b>in %1</b> from the above-listed creditor directly from my account until the authorization is revoked.';
         DebitAuthorizationCHTxt: Label 'Hiermit ermächtige ich meine Bank bis auf Widerruf, die ihr von obigem Zahlungsempfänger vorgelegten Lastschriften <b>in %1</b> meinem Konto zu belasten.';

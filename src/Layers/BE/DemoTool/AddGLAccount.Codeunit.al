@@ -27,6 +27,9 @@ codeunit 117559 "Add G/L Account"
     var
         GLAccountCategory: Record "G/L Account Category";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        MakeAdjustments: Codeunit "Make Adjustments";
+        CreateGLAccount: Codeunit "Create G/L Account";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XPrepaidServiceContractslc: Label 'Prepaid Service Contracts';
         XPREPAIDSERVICECONTRACTS: Label 'PREPAID SERVICE CONTRACTS';
         XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
@@ -39,9 +42,6 @@ codeunit 117559 "Add G/L Account"
         XSALESOFSERVICECONTRACTS: Label 'SALES OF SERVICE CONTRACTS';
         XServiceContractSalelc: Label 'Service Contract Sale';
         XSERVICECONTRACTSALE: Label 'SERVICE CONTRACT SALE';
-        MakeAdjustments: Codeunit "Make Adjustments";
-        CreateGLAccount: Codeunit "Create G/L Account";
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XDOM: Label 'DOM';
         XG3: Label 'G3';
 

@@ -24,10 +24,10 @@ codeunit 144174 "UT Quarter VAT"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DialogErr: Label 'Dialog';
         LibraryERM: Codeunit "Library - ERM";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         LibraryRandom: Codeunit "Library - Random";
+        DialogErr: Label 'Dialog';
         CreditNextPeriodLbl: Label 'CreditNextPeriod';
         DebitNextPeriodLbl: Label 'DebitNextPeriod';
 

@@ -1701,6 +1701,30 @@ table 5901 "Service Item Line"
     end;
 
     var
+        ServMgtSetup: Record "Service Mgt. Setup";
+        ServOrderAlloc: Record "Service Order Allocation";
+        ServItem: Record "Service Item";
+        ServContract: Record "Service Contract Header";
+        ServLine: Record "Service Line";
+        ServItemLine: Record "Service Item Line";
+        ServHour: Record "Service Hour";
+        ServHour2: Record "Service Hour";
+        ServHeader: Record "Service Header";
+        ServHeader2: Record "Service Header";
+        ServHeader3: Record "Service Header";
+        ServCommentLine: Record "Service Comment Line";
+        ServItemGr: Record "Service Item Group";
+        RepairStatus: Record "Repair Status";
+        RepairStatus2: Record "Repair Status";
+        Loaner: Record Loaner;
+        ServContractLine: Record "Service Contract Line";
+        Item: Record Item;
+        ServLogMgt: Codeunit ServLogManagement;
+        ServOrderAllocMgt: Codeunit ServAllocationManagement;
+        ServOrderMgt: Codeunit ServOrderManagement;
+        SegManagement: Codeunit SegManagement;
+        ServLoanerMgt: Codeunit ServLoanerManagement;
+        DimMgt: Codeunit DimensionManagement;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'The %1 allows only one %2 in each %3.';
@@ -1728,30 +1752,6 @@ table 5901 "Service Item Line"
         Text030: Label '%1 %2 has already been lent within %3 %4 %5.', Comment = '1%=TempServItemLine.FIELDCAPTION("Loaner No."); 2%=TempServItemLine."Loaner No."; 3%=FORMAT(ServHeader."Document Type"); 4%=ServHeader.FIELDCAPTION("No."); 5%=ServHeader."No.");';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        ServMgtSetup: Record "Service Mgt. Setup";
-        ServOrderAlloc: Record "Service Order Allocation";
-        ServItem: Record "Service Item";
-        ServContract: Record "Service Contract Header";
-        ServLine: Record "Service Line";
-        ServItemLine: Record "Service Item Line";
-        ServHour: Record "Service Hour";
-        ServHour2: Record "Service Hour";
-        ServHeader: Record "Service Header";
-        ServHeader2: Record "Service Header";
-        ServHeader3: Record "Service Header";
-        ServCommentLine: Record "Service Comment Line";
-        ServItemGr: Record "Service Item Group";
-        RepairStatus: Record "Repair Status";
-        RepairStatus2: Record "Repair Status";
-        Loaner: Record Loaner;
-        ServContractLine: Record "Service Contract Line";
-        Item: Record Item;
-        ServLogMgt: Codeunit ServLogManagement;
-        ServOrderAllocMgt: Codeunit ServAllocationManagement;
-        ServOrderMgt: Codeunit ServOrderManagement;
-        SegManagement: Codeunit SegManagement;
-        ServLoanerMgt: Codeunit ServLoanerManagement;
-        DimMgt: Codeunit DimensionManagement;
         NoOfRec: Integer;
         TempDay: Integer;
         FirstServItemLine: Boolean;

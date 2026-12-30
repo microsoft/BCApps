@@ -11,6 +11,7 @@ codeunit 101571 "Create Campaign"
 
     var
         Campaign: Record Campaign;
+        MakeAdjustments: Codeunit "Make Adjustments";
         XCP1001: Label 'CP1001';
         XIncreasesale: Label 'Increase sale';
         XHR: Label 'HR';
@@ -27,7 +28,6 @@ codeunit 101571 "Create Campaign"
         XCP1004: Label 'CP1004';
         XSpringoffer: Label 'Spring offer';
         X1PLAN: Label '1-PLAN';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("No.": Code[10]; Description: Text[50]; "Starting Date": Date; "Ending Date": Date; "Salesperson Code": Code[10]; "No. Series": Code[10]; "Global Dimension 1 Code": Code[10]; "Global Dimension 2 Code": Code[10]; "Status Code": Code[10])
     begin

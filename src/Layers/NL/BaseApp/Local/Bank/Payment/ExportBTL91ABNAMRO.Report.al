@@ -237,6 +237,10 @@ report 11000007 "Export BTL91-ABN AMRO"
     end;
 
     var
+        TempfileAccumulatives: Record "Payment History Export Buffer" temporary;
+        AccountingSetup: Record "General Ledger Setup";
+        Country: Record "Country/Region";
+        RBMgt: Codeunit "File Management";
         Text1000002: Label 'BTL91 data has been exported.\';
         Text1000003: Label 'File names can be found on payment history form';
         Text1000004: Label 'No BTL91 data has been exported.\';
@@ -249,16 +253,13 @@ report 11000007 "Export BTL91-ABN AMRO"
         Text1000013: Label '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ./- ';
         Text1000014: Label 'Invalid sign used in Fillingcharacter';
         Text1000015: Label '<Integer>', Locked = true;
-        TempfileAccumulatives: Record "Payment History Export Buffer" temporary;
         TotAmount: Decimal;
         UseAmount: Decimal;
         Exported: Boolean;
-        AccountingSetup: Record "General Ledger Setup";
         Currfile: File;
         ClientFileName: Text[250];
         Currencycode: Code[10];
         CurrencycodePayment: Code[10];
-        Country: Record "Country/Region";
         Paymenthistorylinecounter: Integer;
         NewFilenames: Boolean;
         "Test Order": Boolean;
@@ -269,7 +270,6 @@ report 11000007 "Export BTL91-ABN AMRO"
         CostDomestic: Integer;
         CostForeign: Integer;
         CurrencyCounter: Integer;
-        RBMgt: Codeunit "File Management";
         PostCodeAndCity: Text[70];
         ExportProtocolCode: Code[20];
 

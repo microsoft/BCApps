@@ -79,13 +79,6 @@ codeunit 1255 "Match Bank Payments"
         BankPmtApplSettings: Record "Bank Pmt. Appl. Settings";
         TempBankPmtApplRule: Record "Bank Pmt. Appl. Rule" temporary;
         TempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
-#pragma warning disable AA0470
-        TextMapperRulesOverridenTxt: Label '%1 text mapper rules could be applied. They were overridden because a record with the %2 match confidence was found.';
-        MultipleEntriesWithSilarConfidenceFoundTxt: Label 'There are %1 ledger entries that this statement line could be applied to with the same confidence.';
-        MultipleStatementLinesWithSameConfidenceFoundTxt: Label 'There are %1 alternative statement lines that could be applied to the same ledger entry with the same confidence.';
-#pragma warning restore AA0470
-        CannotFindRuleLbl: Label 'Unexpected - could not find the payment application rule, score %1', Locked = true, Comment = '%1 is the score';
-        AutomatchEventNameTelemetryTxt: Label 'Automatch', Locked = true;
         TempOneToManyTempBankStatementMatchingBuffer: Record "Bank Statement Matching Buffer" temporary;
         TempBankStmtMultipleMatchLine: Record "Bank Stmt Multiple Match Line" temporary;
         TempCustomerLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
@@ -94,6 +87,13 @@ codeunit 1255 "Match Bank Payments"
         TempEmployeeLedgerEntryMatchingBuffer: Record "Ledger Entry Matching Buffer" temporary;
         TempDirectDebitCollectionBuffer: Record "Direct Debit Collection Buffer" temporary;
         CHMgt: Codeunit CHMgt;
+#pragma warning disable AA0470
+        TextMapperRulesOverridenTxt: Label '%1 text mapper rules could be applied. They were overridden because a record with the %2 match confidence was found.';
+        MultipleEntriesWithSilarConfidenceFoundTxt: Label 'There are %1 ledger entries that this statement line could be applied to with the same confidence.';
+        MultipleStatementLinesWithSameConfidenceFoundTxt: Label 'There are %1 alternative statement lines that could be applied to the same ledger entry with the same confidence.';
+#pragma warning restore AA0470
+        CannotFindRuleLbl: Label 'Unexpected - could not find the payment application rule, score %1', Locked = true, Comment = '%1 is the score';
+        AutomatchEventNameTelemetryTxt: Label 'Automatch', Locked = true;
         BankPmtApplSettingsInitialized: Boolean;
         ApplyEntries: Boolean;
         CandidateFilterReferenceDate: Date;

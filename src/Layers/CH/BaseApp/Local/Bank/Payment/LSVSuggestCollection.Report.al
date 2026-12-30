@@ -175,6 +175,14 @@ report 3010831 "LSV Suggest Collection"
     end;
 
     var
+        LsvSetup: Record "LSV Setup";
+        LsvJournal: Record "LSV Journal";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        CrMemoCustEntry: Record "Cust. Ledger Entry";
+        GLSetup: Record "General Ledger Setup";
+        ToLSVJourLine: Record "LSV Journal Line";
+        LSVJourLineCheck: Record "LSV Journal Line";
+        TempCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         Text000: Label 'Define range of due dates. All invoices within this range will be collected.';
         Text002: Label 'LSV suggest collection\';
         Text003: Label 'Customerno.    #1#########\';
@@ -190,14 +198,6 @@ report 3010831 "LSV Suggest Collection"
         Text022: Label 'You can run this only if LSV Status is edit.';
         Text035: Label 'Collection is Closed, no change possible.';
         Text036: Label 'There are one or more entries for which no collection suggestions have been made because the posting dates of the entries are later than the collection date in the LSV Collect Suggestions batch job request window. Do you want to see the entries?';
-        LsvSetup: Record "LSV Setup";
-        LsvJournal: Record "LSV Journal";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        CrMemoCustEntry: Record "Cust. Ledger Entry";
-        GLSetup: Record "General Ledger Setup";
-        ToLSVJourLine: Record "LSV Journal Line";
-        LSVJourLineCheck: Record "LSV Journal Line";
-        TempCustLedgEntry: Record "Cust. Ledger Entry" temporary;
         Window: Dialog;
         NoOfLinesInserted: Integer;
         TotalAmt: Decimal;

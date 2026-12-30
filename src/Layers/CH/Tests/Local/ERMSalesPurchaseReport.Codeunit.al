@@ -99,6 +99,7 @@ codeunit 142060 "ERM Sales/Purchase Report"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         BuyFromVendCaption: Label 'BuyfromVendNo_PurchCrMemoHdr';
         CompanyInfoVATRegNo: Label 'CompanyInfoVATRegNo';
         CountryRegionCodeCaption: Label 'VATEntryCountry__Country_Region_Code_';
@@ -126,7 +127,6 @@ codeunit 142060 "ERM Sales/Purchase Report"
         VendFilterCaption: Label 'VendFilter';
         DescriptionContainDateErr: Label 'In %1 field %2 does not conatin any date', Comment = '%1 - Table Caption, %2 - Field Caption';
         ShipmentNoLbl: Label 'Shipment No. %1:', Comment = '%1 - Sales Shipment No.';
-        LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         isInitialized: Boolean;
         No_SalesShipmentLine_XPathTok: Label '/ReportDataSet/DataItems/DataItem/DataItems/DataItem/DataItems/DataItem/DataItems/DataItem/Columns/Column[@name=''No_SalesShptLine'']';
         OrderNo_StandardSalesInvoice_XPathTok: Label '/ReportDataSet/DataItems/DataItem/Columns/Column[@name=''OrderNo'']';

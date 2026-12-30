@@ -6,10 +6,10 @@ codeunit 132216 "Library - Permissions Verify"
     end;
 
     var
+        Assert: Codeunit Assert;
         UserDoesNotHavePermissionSetErr: Label 'User %1 does not have permission set %2 in company %3.', Comment = '%1=user name, %2=permission set code, %3 = company name.';
         MissingPermissionErr: Label 'You do not have %1  permissions on TableData %2.';
         SupplementalPermissionErr: Label 'Supplemental permissions %1 given on TableData %2.';
-        Assert: Codeunit Assert;
 
     procedure UserHasPermissionSet(UserID: Guid; PermissionSetCode: Code[20])
     begin
@@ -33,8 +33,8 @@ codeunit 132216 "Library - Permissions Verify"
     var
         TableRelationsMetadata: Record "Table Relations Metadata";
         RecordId: RecordID;
-        RelatedRecordRef: RecordRef;
         RelatedRecordId: RecordID;
+        RelatedRecordRef: RecordRef;
     begin
         RecordRef.Init();
         RecordRef.Insert(true);
@@ -67,9 +67,9 @@ codeunit 132216 "Library - Permissions Verify"
     procedure CheckReadAccessToRelatedTables(var ExcludedTables: DotNet GenericList1; RecordRef: RecordRef)
     var
         TableRelationsMetadata: Record "Table Relations Metadata";
-        RelatedRecordRef: RecordRef;
         RelatedRecordId: RecordID;
         RecordId: RecordID;
+        RelatedRecordRef: RecordRef;
     begin
         TableRelationsMetadata.Init();
         RecordId := RecordRef.RecordId;

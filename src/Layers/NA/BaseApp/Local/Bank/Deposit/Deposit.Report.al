@@ -459,10 +459,7 @@ report 10403 Deposit
         CompanyInformation: Record "Company Information";
         GLSetup: Record "General Ledger Setup";
         BankAccount: Record "Bank Account";
-        Text000: Label 'Deposit %1';
-        Text001: Label '<Invalid %1>';
         Currency: Record Currency;
-        Text002: Label 'US Dollar';
         Customer: Record Customer;
         Vendor: Record Vendor;
         GLAccount: Record "G/L Account";
@@ -474,6 +471,9 @@ report 10403 Deposit
         LanguageMgt: Codeunit Language;
         DepositPrinted: Codeunit "Deposit-Printed";
         EntryAppMgt: Codeunit "Entry Application Management";
+        Text000: Label 'Deposit %1';
+        Text001: Label '<Invalid %1>';
+        Text002: Label 'US Dollar';
         AccountName: Text[100];
         Text003: Label 'Total for Deposit %1, into %2 %3';
         PrintApplications: Boolean;

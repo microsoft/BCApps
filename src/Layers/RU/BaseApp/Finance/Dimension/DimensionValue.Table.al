@@ -334,6 +334,7 @@ table 349 "Dimension Value"
         CostAccSetup: Record "Cost Accounting Setup";
         CostAccMgt: Codeunit "Cost Account Mgt";
         DimMgt: Codeunit DimensionManagement;
+        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -361,7 +362,6 @@ table 349 "Dimension Value"
         Text006: Label 'You cannot change the value of %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxDimMgt: Codeunit "Tax Dimension Mgt.";
 
     /// <summary>
     /// Checks whether this dimension value is being used in posted entries or dimension sets.

@@ -350,6 +350,7 @@ report 12436 "G/L Account Turnover"
     var
         LocMgt: Codeunit "Localisation Management";
         AccRepMgt: Codeunit "Internal Report Management";
+        GLAccURL: RecordRef;
         LineAmount: array[10] of Decimal;
         TotalAmount: array[10] of Decimal;
         LineText: array[10] of Text[30];
@@ -378,7 +379,6 @@ report 12436 "G/L Account Turnover"
         PeriodText: Text[100];
         Counter: Integer;
         I: Integer;
-        GLAccURL: RecordRef;
         G_L_AccountCaptionLbl: Label 'G/L Account';
         PageCaptionLbl: Label 'Page';
         G_L_Turnover_SheetCaptionLbl: Label 'G/L Turnover Sheet';

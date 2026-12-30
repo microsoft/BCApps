@@ -7312,6 +7312,7 @@ table 39 "Purchase Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        AddCurrency: Record Currency;
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7327,7 +7328,6 @@ table 39 "Purchase Line"
         VATAmountACY: Decimal;
         VATDifferenceACY: Decimal;
         LineAmountToInvoiceACY: Decimal;
-        AddCurrency: Record Currency;
         CurrencyFactor: Decimal;
         UseDate: Date;
         LineAmountToInvoiceDiscounted: Decimal;

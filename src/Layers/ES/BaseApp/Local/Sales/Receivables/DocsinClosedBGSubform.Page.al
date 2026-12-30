@@ -176,10 +176,10 @@ page 7000008 "Docs. in Closed BG Subform"
     }
 
     var
-        Text1100000: Label 'Only bills can be redrawn.';
         ClosedDoc: Record "Closed Cartera Doc.";
         CustLedgEntry: Record "Cust. Ledger Entry";
         CarteraManagement: Codeunit CarteraManagement;
+        Text1100000: Label 'Only bills can be redrawn.';
 
     [Scope('OnPrem')]
     procedure NavigateDoc()

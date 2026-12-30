@@ -2560,8 +2560,8 @@ codeunit 134997 "Reminder - Add. Line fee"
         ReminderHeader: Record "Reminder Header";
         VATPostingSetup: Record "VAT Posting Setup";
         GLAccount: Record "G/L Account";
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Reminder - Add. Line fee");
         BindActiveDirectoryMockEvents();

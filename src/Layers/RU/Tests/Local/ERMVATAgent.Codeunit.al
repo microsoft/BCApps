@@ -19,7 +19,6 @@ codeunit 144009 "ERM VAT Agent"
         GenJnlBatch: Record "Gen. Journal Batch";
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
-        WrongValueErr: Label 'Wrong value in table %1, entry no. %2';
         LibrarySales: Codeunit "Library - Sales";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryReportValidation: Codeunit "Library - Report Validation";
@@ -27,6 +26,7 @@ codeunit 144009 "ERM VAT Agent"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRUReports: Codeunit "Library RU Reports";
         Assert: Codeunit Assert;
+        WrongValueErr: Label 'Wrong value in table %1, entry no. %2';
         IsInitialized: Boolean;
         VendorBalanceNotZeroErr: Label 'Vendor balance is not zero.';
         WrongGenJnlLineCountErr: Label 'Wrong general journal line count.';
@@ -167,9 +167,9 @@ codeunit 144009 "ERM VAT Agent"
     [Scope('OnPrem')]
     procedure PrintFacturaInvoiceForVATAgentWithPrepayment()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         GenJournalLine: Record "Gen. Journal Line";
         PurchInvLine: Record "Purch. Inv. Line";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         LocalReportMgt: Codeunit "Local Report Management";
         VendorNo: Code[20];
         GLAccountNo: Code[20];
@@ -1188,9 +1188,9 @@ codeunit 144009 "ERM VAT Agent"
 
     local procedure RunPstdPurchFacturaInvoiceReport(var PurchInvLine: Record "Purch. Inv. Line"; VendorNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchInvHeader: Record "Purch. Inv. Header";
         PstdPurchFacturaInvoice: Report "Pstd. Purch. Factura-Invoice";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);

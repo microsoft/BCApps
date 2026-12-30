@@ -206,10 +206,10 @@ codeunit 139052 "Office Addin Initiate Tasks"
         OfficeAddinContext: Record "Office Add-in Context";
         ReportSelections: Record "Report Selections";
         SalesHeader: Record "Sales Header";
+        EmailBodyTempBlob: Codeunit "Temp Blob";
         CustomerCard: TestPage "Customer Card";
         SalesQuote: TestPage "Sales Quote";
         BodyTextInStream: InStream;
-        EmailBodyTempBlob: Codeunit "Temp Blob";
         BodyText: Text;
         QuoteNextNo: Code[20];
         DummyEmailAddress: Text[250];
@@ -938,8 +938,8 @@ codeunit 139052 "Office Addin Initiate Tasks"
     var
         ReportSelections: Record "Report Selections";
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        BodyTextInStream: InStream;
         EmailBodyTempBlob: Codeunit "Temp Blob";
+        BodyTextInStream: InStream;
         BodyText: Text;
         ActualAction: Text;
         ActualUrl1: Text;

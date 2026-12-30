@@ -412,6 +412,13 @@ report 3010545 "DTA Payment Journal"
     end;
 
     var
+        VendorBankAccount: Record "Vendor Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        GLSetup: Record "General Ledger Setup";
+        Vendor: Record Vendor;
+        Employee: Record Employee;
+        DTAMgt: Codeunit DtaMgt;
         Text000Err: Label 'No application number';
         Text001Err: Label 'Vendor entry not found';
         Text002Err: Label 'Vendor entry not open';
@@ -422,13 +429,6 @@ report 3010545 "DTA Payment Journal"
         Text006Msg: Label 'Total bank';
         Text007Lbl: Label 'Total Payment in %1';
         Text008Lbl: Label 'Largest Amount in %1';
-        VendorBankAccount: Record "Vendor Bank Account";
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        CurrencyExchangeRate: Record "Currency Exchange Rate";
-        GLSetup: Record "General Ledger Setup";
-        Vendor: Record Vendor;
-        Employee: Record Employee;
-        DTAMgt: Codeunit DtaMgt;
         n: Integer;
         "Layout": Option Amounts,Bank;
         xTxt: Text[40];

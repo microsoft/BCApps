@@ -342,6 +342,8 @@ report 12441 "Customer Accounting Card"
     end;
 
     var
+        DtldCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
+        LocMgt: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -354,8 +356,6 @@ report 12441 "Customer Accounting Card"
 #pragma warning disable AA0074
         Text005: Label 'Ending Balance as of ';
 #pragma warning restore AA0074
-        DtldCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
-        LocMgt: Codeunit "Localisation Management";
         CurrentDate: Text[30];
         RequestFilter: Text;
         SignBalanceBegining: Text[10];

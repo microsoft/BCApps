@@ -2809,8 +2809,8 @@ codeunit 134141 "ERM Bank Reconciliation"
         BankAccount: Record "Bank Account";
         BankAccReconciliation: Record "Bank Acc. Reconciliation";
         CheckLedgerEntry: Record "Check Ledger Entry";
-        SuggestBankAccReconLines: Report "Suggest Bank Acc. Recon. Lines";
         GenJournalLines: array[10] of Record "Gen. Journal Line";
+        SuggestBankAccReconLines: Report "Suggest Bank Acc. Recon. Lines";
         VendorNo: Code[20];
         I: Integer;
     begin

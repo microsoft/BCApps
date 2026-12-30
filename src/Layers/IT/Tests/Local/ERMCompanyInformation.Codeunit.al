@@ -24,8 +24,8 @@ codeunit 144168 "ERM Company Information"
         LibraryERM: Codeunit "Library - ERM";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DateFilterErr: Label 'Specify a filter for the Date Filter field in the G/L Account table.';
         LibraryRandom: Codeunit "Library - Random";
+        DateFilterErr: Label 'Specify a filter for the Date Filter field in the G/L Account table.';
         CurrentSaveValuesId: Integer;
         SpecialCharactersUsageErr: Label 'You cannot use special characters in Italian bank account numbers.';
 

@@ -50,6 +50,7 @@ codeunit 101286 "Create Territory"
     end;
 
     var
+        Territory: Record Territory;
         XxVALDAOSTA: Label 'VALDAOSTA';
         XValleDAosta: Label 'Valle d''Aosta';
         XxPIEMONTE: Label 'PIEMONTE';
@@ -88,7 +89,6 @@ codeunit 101286 "Create Territory"
         XSicilia: Label 'Sicilia';
         XxSARDEGNA: Label 'SARDEGNA';
         XSardegna: Label 'Sardegna';
-        Territory: Record Territory;
         XN: Label 'N';
         XNW: Label 'NW';
         XNorth: Label 'North';

@@ -1262,8 +1262,8 @@ codeunit 134396 "ERM Sales Invoice Aggregate UT"
     var
         PurchaseHeader: Record "Purchase Header";
         PurchInvEntityAggregate: Record "Purch. Inv. Entity Aggregate";
-        LibraryPurchase: Codeunit "Library - Purchase";
         Currency: Record Currency;
+        LibraryPurchase: Codeunit "Library - Purchase";
         ZeroGuid: Guid;
     begin
         // [FEATURE] [Batch Posting] [Background Posting] [UT]
@@ -2235,9 +2235,9 @@ codeunit 134396 "ERM Sales Invoice Aggregate UT"
         SalesLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
         DataTypeManagement: Codeunit "Data Type Management";
+        SourceRecordRef: RecordRef;
         SalesInvoice: TestPage "Sales Invoice";
         PostedSalesInvoice: TestPage "Posted Sales Invoice";
-        SourceRecordRef: RecordRef;
         ExpectedInvoiceDiscountAmount: Decimal;
         ExpectedTotalInclTaxAmount: Decimal;
         ExpectedTotalExclTaxAmount: Decimal;

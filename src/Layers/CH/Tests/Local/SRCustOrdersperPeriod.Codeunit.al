@@ -128,8 +128,8 @@ codeunit 144025 "SR Cust. Orders per Period"
     local procedure CustOrdersPerPeriodReportTest(ShowAmtInLCY: Boolean)
     var
         Customer: Record Customer;
-        ExpectedSaleAmtInOrderLCY: array[5] of Decimal;
         PeriodLength: DateFormula;
+        ExpectedSaleAmtInOrderLCY: array[5] of Decimal;
         PeriodLengthText: Text;
     begin
         Initialize();
@@ -169,8 +169,8 @@ codeunit 144025 "SR Cust. Orders per Period"
 
     local procedure CreateSalesOrders(Customer: Record Customer; PeriodLength: Text; var ExpectedSaleAmtInOrderLCY: array[5] of Decimal)
     var
-        ShipmentDate: Date;
         PeriodLengthDateFormula: DateFormula;
+        ShipmentDate: Date;
         Index: Integer;
     begin
         Evaluate(PeriodLengthDateFormula, PeriodLength);

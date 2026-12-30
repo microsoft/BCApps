@@ -299,11 +299,11 @@ report 12101 "Withholding Taxes"
     end;
 
     var
+        Vend: Record Vendor;
+        WithholdingTaxPayment: Record "Withholding Tax Payment";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         ITTaxTok: Label 'IT Withholding Tax', Locked = true;
         Text1033: Label 'Period %1/%2 has already been printed. Do you want to print it again?';
-        Vend: Record Vendor;
-        WithholdingTaxPayment: Record "Withholding Tax Payment";
         MonthParam: Integer;
         YearParam: Integer;
         EntryNo: Integer;

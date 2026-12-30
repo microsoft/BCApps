@@ -478,29 +478,29 @@ report 28041 "Calc. and Post WHT Settlement"
     end;
 
     var
+        WHTEntry: Record "WHT Entry";
+        GenJnlLine: Record "Gen. Journal Line";
+        SourceCodeSetup: Record "Source Code Setup";
+        GLAcc: Record "G/L Account";
+        Vendor: Record Vendor;
+        GLSetup: Record "General Ledger Setup";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         LastFieldNo: Integer;
         PrintWHTEntries: Boolean;
         PostSettlement: Boolean;
         EntryNo: Integer;
         WHTAmount: Decimal;
-        WHTEntry: Record "WHT Entry";
         GLAccSettle: Code[20];
-        GenJnlLine: Record "Gen. Journal Line";
-        SourceCodeSetup: Record "Source Code Setup";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DocNo: Text[30];
         PostingDate: Date;
         StartDate: Date;
         EndDate: Date;
         AccType: Option "G/L Account",Vendor;
-        GLAcc: Record "G/L Account";
-        Vendor: Record Vendor;
         TotalAmount: Decimal;
         RoundAmount: Decimal;
         BalanceAmount: Decimal;
         DescTxt: Text[30];
         RoundAccNo: Code[20];
-        GLSetup: Record "General Ledger Setup";
         Text001: Label 'Payable WHT settlement: #1######## #2########';
         Text004: Label 'Post Settlement - %1';
         Text005: Label 'Settlement posted.';

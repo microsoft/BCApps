@@ -440,6 +440,11 @@ report 28040 "WHT Certificate - Other"
         Vendor: Record Vendor;
         PurchSetup: Record "Purchases & Payables Setup";
         WHTEntry2: Record "WHT Entry";
+        GLSetup: Record "General Ledger Setup";
+        WHTEntry3: Record "WHT Entry";
+        WHTEntry4: Record "WHT Entry";
+        WHTEntry5: Record "WHT Entry";
+        Customer: Record Customer;
         FormatAddr: Codeunit "Format Address";
         TotalAmountLCY: Decimal;
         TotalBaseLCY: Decimal;
@@ -450,11 +455,6 @@ report 28040 "WHT Certificate - Other"
         CompanyAddr: array[8] of Text[100];
         Text1500001: Label 'Page %1';
         Text1500003: Label 'Please enter Bill-to/Pay-to Vendor No. and Original Document No. ';
-        GLSetup: Record "General Ledger Setup";
-        WHTEntry3: Record "WHT Entry";
-        WHTEntry4: Record "WHT Entry";
-        WHTEntry5: Record "WHT Entry";
-        Customer: Record Customer;
         CustAddr: array[8] of Text[100];
         Text1500000Lbl: Label 'Withholding Certificate';
         CompanyInfo__Bank_Name_CaptionLbl: Label 'Bank';

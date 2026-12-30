@@ -535,9 +535,9 @@ report 5902 "Service Quote"
                         trigger OnAfterGetRecord()
 #if not CLEAN28
                         var
-                            ExchangeFactor: Decimal;
-                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
                             TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+                            ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
+                            ExchangeFactor: Decimal;
 #endif
                         begin
                             Amt := "Line Amount";

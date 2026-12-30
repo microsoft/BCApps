@@ -10,15 +10,15 @@ codeunit 135200 "Time Series Tests"
 
     var
         Assert: Codeunit Assert;
-        NotInitializedErr: Label 'The connection has not been initialized. Initialize the connection before using the time series functionality.';
-        DataNotPreparedErr: Label 'The data was not prepared for forecasting. Prepare data before using the forecasting functionality.';
-        DataNotProcessedErr: Label 'The data for forecasting has not been processed yet. Results cannot be retrieved.';
         LibraryInventory: Codeunit "Library - Inventory";
         LibrarySales: Codeunit "Library - Sales";
-        MockServiceURITxt: Label 'https://localhost:8080/services.azureml.net/workspaces/2eaccaaec84c47c7a1f8f01ec0a6eea7', Locked = true;
         LibraryERM: Codeunit "Library - ERM";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
+        NotInitializedErr: Label 'The connection has not been initialized. Initialize the connection before using the time series functionality.';
+        DataNotPreparedErr: Label 'The data was not prepared for forecasting. Prepare data before using the forecasting functionality.';
+        DataNotProcessedErr: Label 'The data for forecasting has not been processed yet. Results cannot be retrieved.';
+        MockServiceURITxt: Label 'https://localhost:8080/services.azureml.net/workspaces/2eaccaaec84c47c7a1f8f01ec0a6eea7', Locked = true;
         HttpMessageHandler: DotNet MockHttpMessageHandler;
         DataSize: Option "No Data",Small,Big;
         TimeSeriesCalculationState: Option Uninitialized,Initialized,"Data Prepared",Done;

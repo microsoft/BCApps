@@ -11,11 +11,11 @@ codeunit 117002 "Create Service Item Line"
 
     var
         ServiceItemLine: Record "Service Item Line";
+        MakeAdjustments: Codeunit "Make Adjustments";
         XSO000001: Label 'SO000001';
         XSO000002: Label 'SO000002';
         XFINISHED: Label 'FINISHED';
         XINPROCESS: Label 'IN PROCESS';
-        MakeAdjustments: Codeunit "Make Adjustments";
 
     procedure InsertData("Document Type": Enum "Service Document Type"; "Document No.": Text[250]; "Line No.": Integer; "Service Item No.": Text[250]; "Repair Status Code": Text[250]; "Fault Area Code": Text[250]; "Symptom Code": Text[250]; "Fault Code": Text[250]; "Resolution Code": Text[250]; "Response Time (Hours)": Decimal; "Response Date": Date; "Response Time": Time; "Starting Date": Date; "Starting Time": Time; "Finishing Date": Date; "Finishing Time": Time; "Ship-to Code": Text[250]; "Customer No.": Text[250])
     var

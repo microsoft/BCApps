@@ -4308,6 +4308,42 @@ table 81 "Gen. Journal Line"
     end;
 
     var
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        GenJnlTemplate: Record "Gen. Journal Template";
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        GenJnlBatch: Record "Gen. Journal Batch";
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        GenJnlLine: Record "Gen. Journal Line";
+        PaymentTerms: Record "Payment Terms";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        VendLedgEntry: Record "Vendor Ledger Entry";
+        EmplLedgEntry: Record "Employee Ledger Entry";
+        GenJnlAlloc: Record "Gen. Jnl. Allocation";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenBusPostingGrp: Record "Gen. Business Posting Group";
+        GenProdPostingGrp: Record "Gen. Product Posting Group";
+        GLSetup: Record "General Ledger Setup";
+        Job: Record Job;
+        SourceCodeSetup: Record "Source Code Setup";
+        TempJobJnlLine: Record "Job Journal Line" temporary;
+        SalespersonPurchaser: Record "Salesperson/Purchaser";
+        CustBankAcc: Record "Customer Bank Account";
+        VendBankAcc: Record "Vendor Bank Account";
+        TempWHTEntry: Record "Temp WHT Entry";
+        CustCheckCreditLimit: Codeunit "Cust-Check Cr. Limit";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
+        GenJnlShowCTEntries: Codeunit "Gen. Jnl.-Show CT Entries";
+        CustEntrySetApplID: Codeunit "Cust. Entry-SetAppl.ID";
+        VendEntrySetApplID: Codeunit "Vend. Entry-SetAppl.ID";
+        EmplEntrySetApplID: Codeunit "Empl. Entry-SetAppl.ID";
+        DimMgt: Codeunit DimensionManagement;
+        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
+        DeferralUtilities: Codeunit "Deferral Utilities";
+        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        NoSeriesBatch: Codeunit "No. Series - Batch";
+        BASManagement: Codeunit "BAS Management";
 #pragma warning disable AA0074
         Text000: Label '%1 or %2 must be a G/L Account or Bank Account.', Comment = '%1=Account Type,%2=Balance Account Type';
 #pragma warning disable AA0470
@@ -4335,38 +4371,6 @@ table 81 "Gen. Journal Line"
         WrongJobQueueStatus: Label 'Journal line cannot be modified because it has been scheduled for posting.';
 #pragma warning restore AA0074
         RenumberDocNoQst: Label 'If you have many documents it can take time to sort them, and %1 might perform slowly during the process. In those cases we suggest that you sort them during non-working hours. Do you want to continue?', Comment = '%1= Business Central';
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        GenJnlTemplate: Record "Gen. Journal Template";
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        GenJnlBatch: Record "Gen. Journal Batch";
-        [SecurityFiltering(SecurityFilter::Filtered)]
-        GenJnlLine: Record "Gen. Journal Line";
-        PaymentTerms: Record "Payment Terms";
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        VendLedgEntry: Record "Vendor Ledger Entry";
-        EmplLedgEntry: Record "Employee Ledger Entry";
-        GenJnlAlloc: Record "Gen. Jnl. Allocation";
-        VATPostingSetup: Record "VAT Posting Setup";
-        GenBusPostingGrp: Record "Gen. Business Posting Group";
-        GenProdPostingGrp: Record "Gen. Product Posting Group";
-        GLSetup: Record "General Ledger Setup";
-        Job: Record Job;
-        SourceCodeSetup: Record "Source Code Setup";
-        TempJobJnlLine: Record "Job Journal Line" temporary;
-        SalespersonPurchaser: Record "Salesperson/Purchaser";
-        CustCheckCreditLimit: Codeunit "Cust-Check Cr. Limit";
-        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
-        GenJnlApply: Codeunit "Gen. Jnl.-Apply";
-        GenJnlShowCTEntries: Codeunit "Gen. Jnl.-Show CT Entries";
-        CustEntrySetApplID: Codeunit "Cust. Entry-SetAppl.ID";
-        VendEntrySetApplID: Codeunit "Vend. Entry-SetAppl.ID";
-        EmplEntrySetApplID: Codeunit "Empl. Entry-SetAppl.ID";
-        DimMgt: Codeunit DimensionManagement;
-        PaymentToleranceMgt: Codeunit "Payment Tolerance Management";
-        DeferralUtilities: Codeunit "Deferral Utilities";
-        ApprovalsMgmt: Codeunit "Approvals Mgmt.";
-        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
-        NoSeriesBatch: Codeunit "No. Series - Batch";
         Window: Dialog;
         DeferralDocType: Enum "Deferral Document Type";
         CurrencyCode: Code[10];
@@ -4388,11 +4392,7 @@ table 81 "Gen. Journal Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         GLSetupRead: Boolean;
-        BASManagement: Codeunit "BAS Management";
         DocDate: Date;
-        CustBankAcc: Record "Customer Bank Account";
-        VendBankAcc: Record "Vendor Bank Account";
-        TempWHTEntry: Record "Temp WHT Entry";
         Text1500001: Label '%1 and %2 must be identical or %1 must be Blank.';
         Text020: Label 'You have not selected the Adjustment Applies-to, Do you still want to continue with the Document.';
         Text021: Label 'The posting has been interrupted to respect the warning.';

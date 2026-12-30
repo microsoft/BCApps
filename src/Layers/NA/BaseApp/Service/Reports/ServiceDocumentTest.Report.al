@@ -1379,10 +1379,13 @@ report 5915 "Service Document - Test"
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         DimSetEntry: Record "Dimension Set Entry";
         TempDimSetEntry: Record "Dimension Set Entry" temporary;
+        HeaderTaxArea: Record "Tax Area";
+        SalesTaxAmountLine: Record "Sales Tax Amount Line";
         DimMgt: Codeunit DimensionManagement;
         ServDimMgt: Codeunit "Serv. Dimension Management";
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         ServAmountsMgt: Codeunit "Serv-Amounts Mgt.";
+        ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
         ServiceHeaderFilter: Text;
         SellToAddr: array[8] of Text[100];
         BillToAddr: array[8] of Text[100];
@@ -1418,9 +1421,6 @@ report 5915 "Service Document - Test"
 #if not CLEAN28
         ExchangeFactor: Decimal;
         SalesTax: Boolean;
-        HeaderTaxArea: Record "Tax Area";
-        SalesTaxAmountLine: Record "Sales Tax Amount Line";
-        ServSalesTaxCalculate: Codeunit "Serv. Sales Tax Calculate";
         TaxText: Text[30];
         SumtotalVAT: Decimal;
         SumtotalExchFactor: Decimal;

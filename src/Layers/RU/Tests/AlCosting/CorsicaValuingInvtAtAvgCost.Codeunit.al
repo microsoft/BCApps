@@ -5622,8 +5622,8 @@ codeunit 103427 Corsica_ValuingInvtAtAvgCost
     var
         AccountingPeriod: Record "Accounting Period";
         InvtSetup: Record "Inventory Setup";
-        FirstPeriodStartDate: Date;
         PeriodLength: DateFormula;
+        FirstPeriodStartDate: Date;
         i: Integer;
         FirstPeriodLocked: Boolean;
     begin

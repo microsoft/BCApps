@@ -438,6 +438,12 @@ report 12438 "G/L Account Entries Analysis"
     end;
 
     var
+        GLAcc1: Record "G/L Account";
+        GLCorrespondenceBuffer: Record "G/L Correspondence Buffer";
+        GLCorrespondenceBuffer2: Record "G/L Correspondence Buffer";
+        LocMgt: Codeunit "Localisation Management";
+        InternalReportManagement: Codeunit "Internal Report Management";
+        GLAccURL: RecordRef;
 #pragma warning disable AA0074
         Text002: Label 'Debit';
 #pragma warning restore AA0074
@@ -447,11 +453,6 @@ report 12438 "G/L Account Entries Analysis"
 #pragma warning disable AA0074
         Text005: Label 'Net Changes ';
 #pragma warning restore AA0074
-        GLAcc1: Record "G/L Account";
-        GLCorrespondenceBuffer: Record "G/L Correspondence Buffer";
-        GLCorrespondenceBuffer2: Record "G/L Correspondence Buffer";
-        LocMgt: Codeunit "Localisation Management";
-        InternalReportManagement: Codeunit "Internal Report Management";
         CurrentDate: Text[30];
         DebitAmountText: Text[30];
         CreditAmountText: Text[30];
@@ -475,7 +476,6 @@ report 12438 "G/L Account Entries Analysis"
         Text010: Label 'Invoice ³', Comment = 'Must be translated: æþÑÔ ³';
 #pragma warning restore AA0074
         PageNo: Integer;
-        GLAccURL: RecordRef;
         DifferenceExist: Boolean;
         GL_Acc__For_EntryCaptionLbl: Label 'GL Acc. For Entry';
         CurrReport_PAGENOCaptionLbl: Label 'Page';

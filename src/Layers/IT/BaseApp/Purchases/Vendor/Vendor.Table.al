@@ -2259,6 +2259,8 @@ table 23 Vendor
         MarketingSetup: Record "Marketing Setup";
         SalespersonPurchaser: Record "Salesperson/Purchaser";
         CustomizedCalendarChange: Record "Customized Calendar Change";
+        FixedDueDates: Record "Fixed Due Dates";
+        ContrCodes: Record "Contribution Code";
         NoSeries: Codeunit "No. Series";
         MoveEntries: Codeunit MoveEntries;
         UpdateContFromVend: Codeunit "VendCont-Update";
@@ -2268,8 +2270,6 @@ table 23 Vendor
         CalendarManagement: Codeunit "Calendar Management";
         InsertFromContact: Boolean;
         ForceUpdateContact: Boolean;
-        FixedDueDates: Record "Fixed Due Dates";
-        ContrCodes: Record "Contribution Code";
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

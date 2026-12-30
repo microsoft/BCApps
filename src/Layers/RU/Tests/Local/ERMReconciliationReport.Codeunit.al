@@ -773,9 +773,9 @@
 
     local procedure PrintVendorReconciliationRequestPage(VendorNo: Code[20]; ReportDate: Date; UseRequestPage: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Vendor: Record Vendor;
         VendorReconciliationAct: Report "Vendor - Reconciliation Act";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -795,9 +795,9 @@
 
     local procedure PrintCustomerReconciliationRequestPage(CustomerNo1: Code[20]; CustomerNo2: Code[20]; ReportDate: Date; UseRequestPage: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Customer: Record Customer;
         CustomerReconciliationAct: Report "Customer - Reconciliation Act";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -816,9 +816,9 @@
 
     local procedure PrintCustomerReconciliationWithCurrency(CustomerNo: Code[20]; ReportDate: Date; CurrencyCode: Code[10])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Customer: Record Customer;
         CustomerReconciliationAct: Report "Customer - Reconciliation Act";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryVariableStorage.Enqueue(CurrencyCode);

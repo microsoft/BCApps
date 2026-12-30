@@ -234,8 +234,8 @@ codeunit 144707 "ERM Advance Statement"
 
     local procedure RunAdvanceStatementReport(var PurchaseHeader: Record "Purchase Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         AdvanceStatement: Report "Advance Statement";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -249,9 +249,9 @@ codeunit 144707 "ERM Advance Statement"
 
     local procedure RunPostedAdvanceStatementReport(DocumentNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchInvHeader: Record "Purch. Inv. Header";
         PostedAdvanceStatement: Report "Posted Advance Statement";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());

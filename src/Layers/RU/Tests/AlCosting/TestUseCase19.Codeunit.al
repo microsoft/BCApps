@@ -30,7 +30,6 @@ codeunit 103420 "Test Use Case 19"
         OutputItemJnlLine: Record "Item Journal Line";
         TransHeader: Record "Transfer Header";
         TransLine: Record "Transfer Line";
-        SelectionForm: Page Page103404;
         PostInvtCostToGL: Report "Post Inventory Cost to G/L";
         CalcInvValue: Report "Calculate Inventory Value";
         CalcConsumption: Report "Calc. Consumption";
@@ -39,6 +38,7 @@ codeunit 103420 "Test Use Case 19"
         CreateRes: Codeunit "Create Reserv. Entry";
         WMSTestscriptManagement: Codeunit Codeunit103303;
         ReleasePurchDoc: Codeunit "Release Purchase Document";
+        SelectionForm: Page Page103404;
         ObjectNo: Integer;
         UseCaseNo: Integer;
         TestLevel: Option All,Selected;

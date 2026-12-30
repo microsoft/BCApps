@@ -176,9 +176,9 @@ codeunit 144718 "ERM Corr. Factura Test"
     [Scope('OnPrem')]
     procedure PrintPostedFacturaCrMemoFacturaInvoice()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesHeader: Record "Sales Header";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         DocumentNo: Code[20];
         FileName: Text;
     begin
@@ -224,8 +224,8 @@ codeunit 144718 "ERM Corr. Factura Test"
     [Scope('OnPrem')]
     procedure PrintPostedPrepmtFacturaCrMemoFacturaInvoice()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         DocumentNo: Code[20];
         FileName: Text;
     begin
@@ -286,8 +286,8 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure RunCorrFacturaReport(var CorrSalesHeader: Record "Sales Header")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesCorrFacturaInvoice: Report "Sales Corr. Factura-Invoice";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -301,9 +301,9 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure RunPostedCorrInvoiceReport(InvNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         PstdSalesCorrFactInv: Report "Pstd. Sales Corr. Fact. Inv.";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -317,9 +317,9 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure RunPostedCorrCrMemoReport(InvNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         PstdSalesCorrCrMFact: Report "Pstd. Sales Corr. Cr. M. Fact.";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -333,9 +333,9 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure RunPostedCrMemoFacturaInvoice(InvNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         PostedCrMFacturaInvoice: Report "Posted Cr. M. Factura-Invoice";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(LibraryUtility.GenerateGUID());
@@ -615,9 +615,9 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure VerifyCorrFacturaReportHeader(CustomerNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CompanyInformation: Record "Company Information";
         Customer: Record Customer;
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         LocalReportMgt: Codeunit "Local Report Management";
         FileName: Text;
     begin
@@ -641,8 +641,8 @@ codeunit 144718 "ERM Corr. Factura Test"
 
     local procedure VerifyCorrFacturaReportLine(ItemNo: Code[20]; Price: Decimal; Amount: Decimal; VATPct: Decimal; VATAmount: Decimal; AmountInclVAT: Decimal)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         Item: Record Item;
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         FileName: Text;
     begin
         BindSubscription(RUReportDownloadHandler);

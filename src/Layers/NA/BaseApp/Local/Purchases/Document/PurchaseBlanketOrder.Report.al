@@ -518,8 +518,6 @@ report 10119 "Purchase Blanket Order"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -529,6 +527,12 @@ report 10119 "Purchase Blanket Order"
         TaxArea: Record "Tax Area";
         Vend: Record Vendor;
         LanguageMgt: Codeunit Language;
+        PurchasePrinted: Codeunit "Purch.Header-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        SegManagement: Codeunit SegManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
         CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -542,10 +546,6 @@ report 10119 "Purchase Blanket Order"
         CopyText: Text[30];
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchasePrinted: Codeunit "Purch.Header-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         TaxAmount: Decimal;
         TotalTaxLabel: Text[30];

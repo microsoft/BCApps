@@ -217,9 +217,9 @@ codeunit 134105 "ERM Consolidation from API"
         GLEntry: Record "G/L Entry";
         BusinessUnit: Record "Business Unit";
         Field: Record Field;
-        GLBookEntryRecordRef: RecordRef;
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         EnvironmentInformation: Codeunit "Environment Information";
+        GLBookEntryRecordRef: RecordRef;
     begin
         LibrarySetupStorage.Restore();
         BusUnitInConsProcess.DeleteAll();

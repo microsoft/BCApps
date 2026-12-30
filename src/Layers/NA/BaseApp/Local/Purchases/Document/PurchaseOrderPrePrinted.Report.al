@@ -481,17 +481,22 @@ report 10125 "Purchase Order (Pre-Printed)"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyInformation: Record "Company Information";
-        CompanyAddress: array[8] of Text[100];
         RespCenter: Record "Responsibility Center";
         TempSalesTaxAmtLine: Record "Sales Tax Amount Line" temporary;
         TaxArea: Record "Tax Area";
         LanguageMgt: Codeunit Language;
+        PurchasePrinted: Codeunit "Purch.Header-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SalesTaxCalc: Codeunit "Sales Tax Calculate";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        SegManagement: Codeunit SegManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
+        CompanyAddress: array[8] of Text[100];
         BuyFromAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
         CopyTxt: Text[10];
@@ -503,11 +508,6 @@ report 10125 "Purchase Order (Pre-Printed)"
         CopyNo: Integer;
         NumberOfLines: Integer;
         OnLineNumber: Integer;
-        PurchasePrinted: Codeunit "Purch.Header-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SalesTaxCalc: Codeunit "Sales Tax Calculate";
-        ArchiveManagement: Codeunit ArchiveManagement;
-        SegManagement: Codeunit SegManagement;
         ArchiveDocument: Boolean;
         LogInteraction: Boolean;
         TaxAmount: Decimal;

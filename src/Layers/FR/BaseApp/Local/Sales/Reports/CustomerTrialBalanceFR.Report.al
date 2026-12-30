@@ -227,13 +227,13 @@ report 10805 "Customer Trial Balance FR"
     end;
 
     var
+        CustLedgEntry: Record "Detailed Cust. Ledg. Entry";
+        FiltreDateCalc: Codeunit "DateFilter-Calc";
         Text001: Label 'You must fill in the %1 field.';
         Text002: Label 'You must specify a Starting Date.';
         Text003: Label 'Printed by %1';
         Text004: Label 'Fiscal Year Start Date : %1';
         Text005: Label 'Page %1';
-        CustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        FiltreDateCalc: Codeunit "DateFilter-Calc";
         StartDate: Date;
         EndDate: Date;
         PreviousStartDate: Date;

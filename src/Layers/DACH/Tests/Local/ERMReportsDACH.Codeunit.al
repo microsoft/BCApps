@@ -436,10 +436,10 @@ codeunit 142062 "ERM Reports DACH"
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalLine2: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
         Sorting: Option Vendor,Chronological;
         "Layout": Option Standard,"FCY Amounts","Posting Info";
         Counter: Integer;
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
         TotalDiscLCY: Decimal;
         TotalAmountLCY: Decimal;
         VendorNo: Code[20];

@@ -463,11 +463,6 @@ report 10714 "AutoInvoices List"
     }
 
     var
-        Text1100000: Label 'VAT Registration No.: ';
-        Text1100001: Label 'Please, specify the VAT registration Nº of your Company in the Company information Window';
-        Text1100002: Label 'All Amounts are in %1';
-        Text1100003: Label 'UNKNOWN';
-        Text1100004: Label 'Invoice|Credit Memo';
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         Vendor: Record Vendor;
@@ -476,6 +471,11 @@ report 10714 "AutoInvoices List"
         GLSetUp: Record "General Ledger Setup";
         VATBuffer2: Record "Sales/Purch. Book VAT Buffer";
         VendLedgEntry: Record "Vendor Ledger Entry";
+        Text1100000: Label 'VAT Registration No.: ';
+        Text1100001: Label 'Please, specify the VAT registration Nº of your Company in the Company information Window';
+        Text1100002: Label 'All Amounts are in %1';
+        Text1100003: Label 'UNKNOWN';
+        Text1100004: Label 'Invoice|Credit Memo';
         HeaderText: Text[50];
         CompanyAddr: array[7] of Text[100];
         LineNo: Decimal;

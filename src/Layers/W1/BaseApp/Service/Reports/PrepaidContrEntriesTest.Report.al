@@ -183,11 +183,11 @@ report 5986 "Prepaid Contr. Entries - Test"
     end;
 
     var
+        ServContractHdr: Record "Service Contract Header";
 #pragma warning disable AA0074
         Text000: Label 'You must fill in the Post Until Date field.';
         Text001: Label 'You must fill in the Posting Date field.';
 #pragma warning restore AA0074
-        ServContractHdr: Record "Service Contract Header";
         UntilDate: Date;
         PostingDate: Date;
         ErrorText: Text[250];

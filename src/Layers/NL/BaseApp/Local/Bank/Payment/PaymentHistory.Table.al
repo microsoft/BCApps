@@ -221,8 +221,8 @@ table 11000001 "Payment History"
     end;
 
     var
-        Text1000000: Label '%1 cannot be renamed';
         PaymentHistLine: Record "Payment History Line";
+        Text1000000: Label '%1 cannot be renamed';
 
     procedure ExportToPaymentFile()
     var

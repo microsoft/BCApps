@@ -337,6 +337,10 @@ report 14928 "Unrealized VAT Analysis"
         GLEntry: Record "G/L Entry";
         VATEntryLink: Record "G/L Entry - VAT Entry Link";
         VATEntry: Record "VAT Entry";
+        VATAccNoURL: RecordRef;
+        VendorURL: RecordRef;
+        CustomerURL: RecordRef;
+        DocNoURL: RecordRef;
         VATAmount: Decimal;
         VATBase: Decimal;
         WriteoffVATAmount: Decimal;
@@ -344,11 +348,7 @@ report 14928 "Unrealized VAT Analysis"
         ChargeVATAmount: Decimal;
         ChargeVATBase: Decimal;
         VATAccNo: Code[20];
-        VATAccNoURL: RecordRef;
         VendorVATInvoiceDate: Date;
-        VendorURL: RecordRef;
-        CustomerURL: RecordRef;
-        DocNoURL: RecordRef;
         IsVendor: Boolean;
         ContractorName: Text[250];
         CollapseAll: Boolean;
@@ -392,9 +392,9 @@ report 14928 "Unrealized VAT Analysis"
     [Scope('OnPrem')]
     procedure InitializeCustVendInfo(VATEntry: Record "VAT Entry")
     var
-        LocRepMgt: Codeunit "Local Report Management";
         Vendor: Record Vendor;
         Customer: Record Customer;
+        LocRepMgt: Codeunit "Local Report Management";
     begin
         case VATEntry.Type of
             VATEntry.Type::Purchase:

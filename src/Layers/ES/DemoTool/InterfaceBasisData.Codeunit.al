@@ -9,15 +9,17 @@ codeunit 110000 "Interface Basis Data"
         DemoDataSetup: Record "Demo Data Setup";
         CurrencyExchangeRate: Record "Currency Exchange Rate";
         Currency: Record Currency;
-        Window: Dialog;
-        Steps: Integer;
-        MaxSteps: Integer;
         "Create Currency": Codeunit "Create Currency";
         CA: Codeunit "Make Adjustments";
         "Make Corrections": Codeunit "Make Corrections";
         "Run Post Inventory Cost to G/L": Codeunit "Run Post Inventory Cost to G/L";
         CalcQty: Codeunit "Create Item Ledger,Phys. Invt.";
+        JobTaskIndent: Codeunit "Job Task-Indent";
+        FiscalYearClose: Codeunit "Fiscal Year-Close";
         "0DF": DateFormula;
+        Window: Dialog;
+        Steps: Integer;
+        MaxSteps: Integer;
         XBasisData: Label 'Basis Data';
         XCurrency: Label 'Currency';
         XWWBOPERATING: Label 'WWB-OPERATING';
@@ -31,9 +33,7 @@ codeunit 110000 "Interface Basis Data"
         XTEN: Label 'TEN';
         XDEERFIELD8WP: Label 'DEERFIELD, 8 WP';
         XGUILDFORD10CR: Label 'GUILDFORD, 10 CR';
-        JobTaskIndent: Codeunit "Job Task-Indent";
         JobNo: Code[20];
-        FiscalYearClose: Codeunit "Fiscal Year-Close";
 
     procedure Create()
     begin
@@ -801,8 +801,8 @@ codeunit 110000 "Interface Basis Data"
     var
         Dim: Record Dimension;
         SelectedDim: Record "Selected Dimension";
-        UpdateAnalysisView: Codeunit "Update Analysis View";
         CopyGLBudget: Report "Copy G/L Budget";
+        UpdateAnalysisView: Codeunit "Update Analysis View";
         DateFilter: Text[30];
     begin
         if Dim.Find('-') then
@@ -842,8 +842,8 @@ codeunit 110000 "Interface Basis Data"
 
     procedure CopyYearBudget(MonthAdjustmentFactor: Decimal; BudgetYear: Integer)
     var
-        BudgetDateFilter: Text[30];
         CopyGLBudget: Report "Copy G/L Budget";
+        BudgetDateFilter: Text[30];
         AccountGroup: Integer;
     begin
         AccountGroup := 0;

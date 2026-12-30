@@ -39,13 +39,13 @@ codeunit 101270 "Create Bank Account"
     end;
 
     var
-        XxNBLOPERATING: Label 'NBL-OPERATING';
-        XCharlesDickens: Label 'Charles Dickens';
-        XO284033: Label 'O284033';
         BankAcc: Record "Bank Account";
         DemoDataSetup: Record "Demo Data Setup";
         CA: Codeunit "Make Adjustments";
         CreatePostCode: Codeunit "Create Post Code";
+        XxNBLOPERATING: Label 'NBL-OPERATING';
+        XCharlesDickens: Label 'Charles Dickens';
+        XO284033: Label 'O284033';
         XSEPACTMSGTxt: Label 'SEPACT-MSG', Comment = 'SEPA Credit Transfer Message';
         XSEPACTMessageIDTxt: Label 'SEPA Credit Transfer Msg. ID', Comment = 'Msg. = Message';
         XSEPADDMSGTxt: Label 'SEPADD-MSG', Comment = 'SEPA Direct Debit Message';

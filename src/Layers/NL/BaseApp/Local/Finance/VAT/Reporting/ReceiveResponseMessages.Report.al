@@ -193,15 +193,15 @@ report 11408 "Receive Response Messages"
     end;
 
     var
+        ElecTaxDeclarationSetup: Record "Elec. Tax Declaration Setup";
+        ClientCertificateTempBlob: Codeunit "Temp Blob";
+        ServiceCertificateTempBlob: Codeunit "Temp Blob";
+        FileManagement: Codeunit "File Management";
         DialogTxt: Label 'Receiving Electronic Tax Declaration Responses...\\Status          #1##################';
         WindowStatusRequestingMsg: Label 'Requesting status information';
         WindowStatusProcessingMsg: Label 'Processing data';
         WindowStatusDeletingMsg: Label 'Removing old status data';
         BlobContentStatusMsg: Label 'Extended content';
-        ElecTaxDeclarationSetup: Record "Elec. Tax Declaration Setup";
-        ClientCertificateTempBlob: Codeunit "Temp Blob";
-        ServiceCertificateTempBlob: Codeunit "Temp Blob";
-        FileManagement: Codeunit "File Management";
         Window: Dialog;
         ClientCertificateFileName: Text;
         ServiceCertificateFileName: Text;

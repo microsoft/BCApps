@@ -1294,11 +1294,6 @@ report 10705 "Purchases Invoice Book"
     end;
 
     var
-        Text1100000: Label 'VAT Registration No.: ';
-        Text1100001: Label 'Specify the VAT registration number of your company in the Company information window.';
-        Text1100002: Label 'All amounts are in %1.', Comment = '%1 - currency code';
-        Text1100003: Label 'UNKNOWN';
-        Text1100004: Label 'Invoice|Credit Memo';
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         Vendor: Record Vendor;
@@ -1309,6 +1304,12 @@ report 10705 "Purchases Invoice Book"
         Currency: Record Currency;
         VendLedgEntry: Record "Vendor Ledger Entry";
         VatEntryTemporary: Record "VAT Entry" temporary;
+        TempVATEntry: Record "VAT Entry" temporary;
+        Text1100000: Label 'VAT Registration No.: ';
+        Text1100001: Label 'Specify the VAT registration number of your company in the Company information window.';
+        Text1100002: Label 'All amounts are in %1.', Comment = '%1 - currency code';
+        Text1100003: Label 'UNKNOWN';
+        Text1100004: Label 'Invoice|Credit Memo';
         HeaderText: Text[250];
         CompanyAddr: array[7] of Text[100];
         LineNo: Decimal;
@@ -1370,7 +1371,6 @@ report 10705 "Purchases Invoice Book"
         NonDeductibleVATCaptionLbl: Label 'Non-Ded. VAT%';
         NonDeductibleVATBaseCaptionLbl: Label 'Non-Ded. VAT Base';
         NonDeductibleVATAmtCaptionLbl: Label 'Non-Ded. VAT Amount';
-        TempVATEntry: Record "VAT Entry" temporary;
         NoTaxableAmount: Decimal;
         NoTaxableVATTxt: Label 'No Taxable VAT';
         NoTaxableText: Text;

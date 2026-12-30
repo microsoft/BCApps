@@ -175,6 +175,16 @@ report 3010542 "EZAG File"
     end;
 
     var
+        DtaSetup: Record "DTA Setup";
+        GlSetup: Record "General Ledger Setup";
+        Vendor: Record Vendor;
+        VendEntry: Record "Vendor Ledger Entry";
+        Country: Record "Country/Region";
+        NextGlLine: Record "Gen. Journal Line";
+        VendBank: Record "Vendor Bank Account";
+        DTAMgt: Codeunit DtaMgt;
+        GeneralMgt: Codeunit GeneralMgt;
+        FileMgt: Codeunit "File Management";
         Text006: Label 'Total of %1 records for %2 %3 have been processed. %4 payment records were created.', Comment = 'Parameters 1, 3 and 4 - numbers, 2 - currency code.';
         Text007: Label 'No vendor payments exist in this journal.';
         Text009: Label 'The posting date %1 must not be in the past.';
@@ -202,16 +212,6 @@ report 3010542 "EZAG File"
         Text055: Label 'Vendor %1 for bank %2 not found.';
         Text056: Label 'EZAG account verficication ';
         Text057: Label 'File "%1" for the account verification has been created successfully. It is now saved in the folder "%2".\\%3 records with CHF 1.00 each have been processed.', Comment = 'Parameter 1 - file name, 2 - folder name, 3 - number.';
-        DtaSetup: Record "DTA Setup";
-        GlSetup: Record "General Ledger Setup";
-        Vendor: Record Vendor;
-        VendEntry: Record "Vendor Ledger Entry";
-        Country: Record "Country/Region";
-        NextGlLine: Record "Gen. Journal Line";
-        VendBank: Record "Vendor Bank Account";
-        DTAMgt: Codeunit DtaMgt;
-        GeneralMgt: Codeunit GeneralMgt;
-        FileMgt: Codeunit "File Management";
         Filename: File;
         Window: Dialog;
         TestFile: Boolean;

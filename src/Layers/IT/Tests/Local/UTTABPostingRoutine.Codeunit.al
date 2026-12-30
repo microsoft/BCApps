@@ -12,8 +12,8 @@ codeunit 144067 "UT TAB Posting Routine"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        DialogErr: Label 'Dialog';
         LibraryRandom: Codeunit "Library - Random";
+        DialogErr: Label 'Dialog';
         NCLCSRTSErr: Label 'NCLCSRTS:TableErrorStr';
 
     [Test]

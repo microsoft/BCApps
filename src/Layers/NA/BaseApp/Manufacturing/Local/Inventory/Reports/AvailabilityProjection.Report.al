@@ -1259,6 +1259,7 @@ report 10130 "Availability Projection"
     var
         CompanyInformation: Record "Company Information";
         ItemLedgerEntry: Record "Item Ledger Entry";
+        PeriodCalculation: DateFormula;
         ItemFilter: Text;
         Title: Text[50];
         NoVariant: Text[30];
@@ -1288,7 +1289,6 @@ report 10130 "Availability Projection"
         QtySchedOutput: array[7] of Decimal;
         QtySchedConsumption: array[7] of Decimal;
         i: Integer;
-        PeriodCalculation: DateFormula;
         Text000: Label 'Availability Projection';
         Text001: Label 'by Variant';
         Text002: Label 'Variant:  None';

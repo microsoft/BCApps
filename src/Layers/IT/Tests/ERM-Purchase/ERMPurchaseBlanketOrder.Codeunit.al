@@ -1541,8 +1541,8 @@
     local procedure Initialize()
     var
         PurchaseHeader: Record "Purchase Header";
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Purchase Blanket Order");
         LibrarySetupStorage.Restore();

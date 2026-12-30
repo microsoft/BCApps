@@ -28,13 +28,13 @@ codeunit 117559 "Add G/L Account"
         DemoDataSetup: Record "Demo Data Setup";
         GLAccountCategory: Record "G/L Account Category";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        CreateGLAccount: Codeunit "Create G/L Account";
+        MakeAdjustments: Codeunit "Make Adjustments";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XPrepaidServiceContractslc: Label 'Prepaid Service Contracts';
         XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
         XPrepaidSoftwareContractslc: Label 'Prepaid Software Contracts';
         XTotalPrepaidServiceContractlc: Label 'Total Prepaid Service Contract';
-        CreateGLAccount: Codeunit "Create G/L Account";
-        MakeAdjustments: Codeunit "Make Adjustments";
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
 
     procedure InsertData(AccountNo: Code[20]; AccountName: Text[50]; AccountType: Option; Fld9: Text[250]; Fld14: Text[250]; Totaling: Text[250]; GenPostingType: Option; GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20])
     var

@@ -265,9 +265,6 @@ page 11500 "G/L Acc. Provisional Balance"
     end;
 
     var
-        Text000: Label 'GL Account temp. Balance all Journals';
-        Text001: Label 'GL Account temp. Balance actuals Journal';
-        Text002: Label 'Balance Journal';
         GenJnlLine: Record "Gen. Journal Line";
         GenJnlLine2: Record "Gen. Journal Line";
         GlAcc: Record "G/L Account";
@@ -276,6 +273,9 @@ page 11500 "G/L Acc. Provisional Balance"
         Vendor: Record Vendor;
         Bank: Record "Bank Account";
         GLSetup: Record "General Ledger Setup";
+        Text000: Label 'GL Account temp. Balance all Journals';
+        Text001: Label 'GL Account temp. Balance actuals Journal';
+        Text002: Label 'Balance Journal';
         AccNumber: Code[20];
         AccName: Text[100];
         AccBalance: Decimal;

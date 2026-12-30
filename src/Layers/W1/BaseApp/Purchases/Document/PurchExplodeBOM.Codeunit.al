@@ -52,6 +52,13 @@ codeunit 73 "Purch.-Explode BOM"
     end;
 
     var
+        ToPurchLine: Record "Purchase Line";
+        FromBOMComp: Record "BOM Component";
+        PurchHeader: Record "Purchase Header";
+        ItemTranslation: Record "Item Translation";
+        Item: Record Item;
+        UOMMgt: Codeunit "Unit of Measure Management";
+        TransferExtendedText: Codeunit "Transfer Extended Text";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text000: Label 'The BOM cannot be exploded on the purchase lines because it is associated with sales order %1.';
@@ -60,13 +67,6 @@ codeunit 73 "Purch.-Explode BOM"
         Text003: Label 'There is not enough space to explode the BOM.';
         Text005: Label '&Copy dimensions from BOM,&Retrieve dimensions from components';
 #pragma warning restore AA0074
-        ToPurchLine: Record "Purchase Line";
-        FromBOMComp: Record "BOM Component";
-        PurchHeader: Record "Purchase Header";
-        ItemTranslation: Record "Item Translation";
-        Item: Record Item;
-        UOMMgt: Codeunit "Unit of Measure Management";
-        TransferExtendedText: Codeunit "Transfer Extended Text";
         LineSpacing: Integer;
         NextLineNo: Integer;
         NoOfBOMComp: Integer;

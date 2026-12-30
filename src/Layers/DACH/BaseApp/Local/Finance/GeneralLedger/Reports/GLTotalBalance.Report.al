@@ -279,11 +279,11 @@ report 11002 "G/L Total-Balance"
     end;
 
     var
+        AccountingPeriod: Record "Accounting Period";
+        GLSetup: Record "General Ledger Setup";
         Text1140000: Label 'Accounting Period is not available';
         Text1140001: Label 'Period: %1';
         Text1140021: Label 'All amounts are in %1';
-        AccountingPeriod: Record "Accounting Period";
-        GLSetup: Record "General Ledger Setup";
         GLAccFilter: Text;
         PeriodText: Text;
         YearText: Text[30];

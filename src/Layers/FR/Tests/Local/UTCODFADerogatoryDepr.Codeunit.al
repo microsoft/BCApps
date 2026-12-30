@@ -27,8 +27,8 @@ codeunit 144027 "UT COD FA Derogatory Depr."
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        ValueMustEqualMsg: Label 'Value must be equal';
         LibraryRandom: Codeunit "Library - Random";
+        ValueMustEqualMsg: Label 'Value must be equal';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

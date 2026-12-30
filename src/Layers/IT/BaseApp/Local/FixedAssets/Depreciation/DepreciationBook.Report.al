@@ -866,10 +866,6 @@ report 12119 "Depreciation Book"
     end;
 
     var
-        Text000: Label 'Fixed Asset - Book Value 02';
-        Text004: Label 'Addition in Period';
-        Text005: Label 'Disposal in Period';
-        Text007: Label '%1 has been modified in fixed asset %2';
         FASetup: Record "FA Setup";
         DeprBook: Record "Depreciation Book";
         FADeprBook: Record "FA Depreciation Book";
@@ -878,6 +874,10 @@ report 12119 "Depreciation Book"
         FAsset2: Record "Fixed Asset";
         FixedAsset: Record "Fixed Asset";
         FAGenReport: Codeunit "FA General Report";
+        Text000: Label 'Fixed Asset - Book Value 02';
+        Text004: Label 'Addition in Period';
+        Text005: Label 'Disposal in Period';
+        Text007: Label '%1 has been modified in fixed asset %2';
         DeprBookCode: Code[10];
         NumberOfTypes: Integer;
         MainHeadLineText: Text[50];

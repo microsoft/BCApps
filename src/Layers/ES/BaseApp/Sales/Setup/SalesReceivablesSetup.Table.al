@@ -1048,8 +1048,8 @@ table 311 "Sales & Receivables Setup"
     }
 
     var
-        JobQueuePriorityErr: Label 'Job Queue Priority must be zero or positive.';
         GLSetup: Record "General Ledger Setup";
+        JobQueuePriorityErr: Label 'Job Queue Priority must be zero or positive.';
         ProductCoupledErr: Label 'You must choose a record that is not coupled to a product in %1.', Comment = '%1 - Dynamics 365 Sales product name';
         RecordHasBeenRead: Boolean;
         CRMBidirectionalSalesOrderIntEnabledErr: Label 'You cannot disable Archive Orders when Dynamics 365 Sales connection and Bidirectional Sales Order Integration are enabled.';

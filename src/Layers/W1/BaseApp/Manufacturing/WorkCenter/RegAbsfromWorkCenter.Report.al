@@ -148,6 +148,7 @@ report 99003805 "Reg. Abs. (from Work Center)"
     end;
 
     var
+        AbsenceChange: Record "Registered Absence";
 #pragma warning disable AA0074
         Text000: Label 'The Starting Date field must not be blank.';
         Text001: Label 'The Ending Date field must not be blank.';
@@ -157,7 +158,6 @@ report 99003805 "Reg. Abs. (from Work Center)"
         Text003: Label 'The ending date must be later than the starting date.';
         Text004: Label 'The ending time must be later than the starting time.';
 #pragma warning restore AA0074
-        AbsenceChange: Record "Registered Absence";
         StartingDate: Date;
         EndingDate: Date;
         StartingTime: Time;

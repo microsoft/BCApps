@@ -33,12 +33,6 @@ codeunit 136100 "Service Contract"
     end;
 
     var
-        OneWeekTxt: Label '<1W>', Locked = true;
-        LinesAreNotEqualErr: Label 'Lines are not equal: Act: %1, Exp %2.';
-        NoOfServiceLinesNotSameErr: Label 'No of Service Lines is not the same after copy contract Act: %1 Exp: %2.';
-        OnlyOneInvoiceExpectedErr: Label 'Only one invoice expected - Actual: %1.';
-        InvoiceCreatedForUnbalancedErr: Label 'Invioce created for unbalanced Service Contract.';
-        ChangeStatusErr: Label 'The Service Contract is expected to remain open after selecting "No" in the confirmation dialog';
         Assert: Codeunit Assert;
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
@@ -49,6 +43,12 @@ codeunit 136100 "Service Contract"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        OneWeekTxt: Label '<1W>', Locked = true;
+        LinesAreNotEqualErr: Label 'Lines are not equal: Act: %1, Exp %2.';
+        NoOfServiceLinesNotSameErr: Label 'No of Service Lines is not the same after copy contract Act: %1 Exp: %2.';
+        OnlyOneInvoiceExpectedErr: Label 'Only one invoice expected - Actual: %1.';
+        InvoiceCreatedForUnbalancedErr: Label 'Invioce created for unbalanced Service Contract.';
+        ChangeStatusErr: Label 'The Service Contract is expected to remain open after selecting "No" in the confirmation dialog';
         DistributionType: Option Even,Profit,Line;
         isInitialized: Boolean;
         ConfirmType: Option Create,Sign,Invoice;
@@ -806,9 +806,9 @@ codeunit 136100 "Service Contract"
         ServiceItem: Record "Service Item";
         ServiceItemLine: Record "Service Item Line";
         ServiceContractHeader: Record "Service Contract Header";
-        SignServContractDoc: Codeunit SignServContractDoc;
         GLAccount: Record "G/L Account";
         VatPostingSetup: Record "Vat Posting Setup";
+        SignServContractDoc: Codeunit SignServContractDoc;
         ServiceInvoiceNo: Code[20];
     begin
         // [SCENARIO 472035] "Contract No. must have a value in Service Line" error when posting Service Invoice if one of the lines has been created by Generate Split VAT Lines in Italian version

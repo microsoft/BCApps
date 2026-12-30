@@ -438,12 +438,12 @@ report 10001 Budget
         CompanyInformation: Record "Company Information";
         AccountingPeriod: Record "Accounting Period";
         MatrixMgt: Codeunit "Matrix Management";
+        PeriodLength: DateFormula;
         MainTitle: Text[132];
         SubTitle: Text;
         PrintAllBalance: Boolean;
         FromDate: Date;
         PeriodCalculation: Code[10];
-        PeriodLength: DateFormula;
         BudgetToPrint: array[12] of Decimal;
         TotalBudgetAmount: Decimal;
         PeriodStartingDate: array[13] of Date;

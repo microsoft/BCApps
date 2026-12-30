@@ -16,9 +16,6 @@ codeunit 136306 "Job Invoicing"
         LibraryJob: Codeunit "Library - Job";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
-        NoLinesErr: Label 'Qty. to Transfer to Invoice cannot be set on a Project Planning Line of type Budget.';
-        QtyErr: Label 'Qty. to Transfer to Invoice may not be lower than';
-        UnexpectedErrorMsg: Label 'Unexpected error.';
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -35,6 +32,9 @@ codeunit 136306 "Job Invoicing"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryJournals: Codeunit "Library - Journals";
         NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
+        NoLinesErr: Label 'Qty. to Transfer to Invoice cannot be set on a Project Planning Line of type Budget.';
+        QtyErr: Label 'Qty. to Transfer to Invoice may not be lower than';
+        UnexpectedErrorMsg: Label 'Unexpected error.';
         Initialized: Boolean;
         JobLedgerEntryFieldErr: Label 'Field %1 in Project Ledger Entry has invalid value';
         WrongDimSetIDInSalesLineErr: Label 'Wrong dimension set ID in sales line of document %1.';
@@ -1397,8 +1397,8 @@ codeunit 136306 "Job Invoicing"
     [Scope('OnPrem')]
     procedure JobInvoicesPageInDrillDownMode()
     var
-        JobInvoicesTestPage: TestPage "Job Invoices";
         JobInvoicesPage: Page "Job Invoices";
+        JobInvoicesTestPage: TestPage "Job Invoices";
     begin
         // [FEATURE] [UI]
         // [SCENARIO 222559] "Transferred Date", "Invoiced Date" and "Job Lendger Entry No." fields are not visible when page "Job Invoices" opened without "Show Details"
@@ -1416,8 +1416,8 @@ codeunit 136306 "Job Invoicing"
     [Scope('OnPrem')]
     procedure JobInvoicesPageInNormalMode()
     var
-        JobInvoicesTestPage: TestPage "Job Invoices";
         JobInvoicesPage: Page "Job Invoices";
+        JobInvoicesTestPage: TestPage "Job Invoices";
     begin
         // [FEATURE] [UI]
         // [SCENARIO 222559] "Transferred Date", "Invoiced Date" and "Job Lendger Entry No." fields are visible when page "Job Invoices" opened with "Show Details"
@@ -2371,12 +2371,12 @@ codeunit 136306 "Job Invoicing"
         JobTask: Record "Job Task";
         JobPlanningLine: Record "Job Planning Line";
         SalesHeader: Record "Sales Header";
-        JobCreateInvoice: Codeunit "Job Create-Invoice";
         BillToCountryRegion: Record "Country/Region";
-        BillToCountyCode: Code[10];
         SellToCountryRegion: Record "Country/Region";
-        SellToCountyCode: Code[10];
         ShipToCountryRegion: Record "Country/Region";
+        JobCreateInvoice: Codeunit "Job Create-Invoice";
+        BillToCountyCode: Code[10];
+        SellToCountyCode: Code[10];
         ShipToCountyCode: Code[10];
     begin
         // [SCENARIO 385236] Sales Invoice created for  Job Planning Lines has correct County and Country/Region Code

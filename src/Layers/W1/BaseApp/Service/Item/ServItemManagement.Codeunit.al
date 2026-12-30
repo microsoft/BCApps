@@ -215,9 +215,9 @@ codeunit 5920 ServItemManagement
 
     procedure CreateServItemOnSalesLineShpt(SalesHeader: Record "Sales Header"; SalesLine: Record "Sales Line"; SalesShipmentLine: Record "Sales Shipment Line")
     var
-        NoSeries: Codeunit "No. Series";
         Item: Record Item;
         ServItemGr: Record "Service Item Group";
+        NoSeries: Codeunit "No. Series";
         TrackingLinesExist: Boolean;
         i: Integer;
         ServItemWithSerialNoExist: Boolean;

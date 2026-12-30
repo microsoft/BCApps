@@ -910,6 +910,9 @@ report 11400 "CBG Posting - Test"
     }
 
     var
+        CustEntries: Record "Cust. Ledger Entry";
+        VendEntries: Record "Vendor Ledger Entry";
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
         Text1000001: Label 'G/L Account';
         Text1000003: Label 'Document Date';
         Text1000004: Label 'DI';
@@ -923,8 +926,6 @@ report 11400 "CBG Posting - Test"
         Value: array[4] of Text[80];
         ApplyInformation: Boolean;
         Print: Boolean;
-        CustEntries: Record "Cust. Ledger Entry";
-        VendEntries: Record "Vendor Ledger Entry";
         DebitVATCreditVATCaptionLbl: Label 'VAT Amount';
         ShowVATCaptionLbl: Label 'VAT';
         NoCaptionLbl: Label 'No.';
@@ -946,7 +947,6 @@ report 11400 "CBG Posting - Test"
         IncreaseCaptionLbl: Label 'Increase';
         CalcClosingBalCaptionLbl: Label 'Calculated Closing Balance';
         DifferenceCaptionLbl: Label 'Difference';
-        EmployeeLedgerEntry: Record "Employee Ledger Entry";
 
     [Scope('OnPrem')]
     procedure ShowVAT() res: Text[30]

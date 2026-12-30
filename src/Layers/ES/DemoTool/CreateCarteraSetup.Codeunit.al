@@ -16,8 +16,8 @@ codeunit 161012 "Create Cartera Setup"
 
     var
         "Cartera Setup": Record "Cartera Setup";
-        "Create No. Series": Codeunit "Create No. Series";
         "Source Code Setup": Record "Source Code Setup";
+        "Create No. Series": Codeunit "Create No. Series";
         X63791058421: Label '63791058421';
         XBREM: Label 'B-REM';
         XBillGroup: Label 'Bill Group';

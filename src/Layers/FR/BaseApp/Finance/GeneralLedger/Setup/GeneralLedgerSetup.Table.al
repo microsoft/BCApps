@@ -1547,10 +1547,10 @@ table 98 "General Ledger Setup"
         AnalysisView: Record "Analysis View";
         AnalysisViewEntry: Record "Analysis View Entry";
         AnalysisViewBudgetEntry: Record "Analysis View Budget Entry";
-        AdjAddReportingCurr: Report "Adjust Add. Reporting Currency";
 #if not CLEAN28
         PaymentClass: Record "Payment Class";
 #endif
+        AdjAddReportingCurr: Report "Adjust Add. Reporting Currency";
         UserSetupManagement: Codeunit "User Setup Management";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         ErrorMessage: Boolean;

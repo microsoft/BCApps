@@ -362,6 +362,11 @@ table 17207 "Tax Register Section"
 
     var
         TaxReg: Record "Tax Register";
+        TaxRegTemplate: Record "Tax Register Template";
+        TaxRegTerm: Record "Tax Register Term";
+        TaxRegTermFormula: Record "Tax Register Term Formula";
+        TaxRegMgt: Codeunit "Tax Register Mgt.";
+        FileMgt: Codeunit "File Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1001: Label 'You cannot use the same dimension twice in the same %1.';
@@ -395,17 +400,12 @@ table 17207 "Tax Register Section"
         Text1009: Label 'You cannot delete Tax Register Section because Status is %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxRegTemplate: Record "Tax Register Template";
-        TaxRegTerm: Record "Tax Register Term";
-        TaxRegTermFormula: Record "Tax Register Term Formula";
-        TaxRegMgt: Codeunit "Tax Register Mgt.";
 #pragma warning disable AA0074
         Text1010: Label 'Starting Date and Ending Date are in different year.';
 #pragma warning restore AA0074
 #pragma warning disable AA0074
         Text1011: Label 'Value must be negative.';
 #pragma warning restore AA0074
-        FileMgt: Codeunit "File Management";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1013: Label 'Do you want to update the %2 field on the lines to reflect the new value of %1?';

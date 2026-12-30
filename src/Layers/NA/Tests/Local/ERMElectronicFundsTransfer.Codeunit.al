@@ -23,11 +23,6 @@
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryPurchase: Codeunit "Library - Purchase";
-        EntryStatusErr: Label 'Entry Status must be equal to ''Posted''  in Check Ledger Entry: Entry No.';
-        MyBalCaptionTxt: Label 'myBal';
-        TempPathTxt: Label '.\', Comment = 'Path';
-        TransitNoTxt: Label '095021007';
-        FederalIDNoErr: Label 'Federal ID No. must have a value in Company Information';
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
@@ -35,6 +30,11 @@
         LibraryRandom: Codeunit "Library - Random";
         LibraryDimension: Codeunit "Library - Dimension";
         FileMgt: Codeunit "File Management";
+        EntryStatusErr: Label 'Entry Status must be equal to ''Posted''  in Check Ledger Entry: Entry No.';
+        MyBalCaptionTxt: Label 'myBal';
+        TempPathTxt: Label '.\', Comment = 'Path';
+        TransitNoTxt: Label '095021007';
+        FederalIDNoErr: Label 'Federal ID No. must have a value in Company Information';
         TempSubDirectoryTxt: Label '142083_Test\';
         "Layout": Option RDLC,Word;
         AmountVerificationMsg: Label 'Amount must be equal.';
@@ -538,9 +538,9 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalLine2: Record "Gen. Journal Line";
-        GenerateEFTFiles: TestPage "Generate EFT Files";
         ERMElectronicFundsTransfer: Codeunit "ERM Electronic Funds Transfer";
         TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
+        GenerateEFTFiles: TestPage "Generate EFT Files";
         PaymentJournal: TestPage "Payment Journal";
     begin
         // [GIVEN] Create Payment Journal.
@@ -2567,9 +2567,9 @@
     var
         GenJournalLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
-        PaymentJournal: TestPage "Payment Journal";
         TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
         ERMElectronicFundsTransfer: Codeunit "ERM Electronic Funds Transfer";
+        PaymentJournal: TestPage "Payment Journal";
     begin
         // [SCENARIO 435431] To check if system is throwing an error if a journal is getting posted without generating EFT file where sequence no. is non zero
         // [GIVEN] Create and Export Electronic Payment Journal.
@@ -3031,9 +3031,9 @@
         GenJournalLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
-        ExportElectronicPayments: Report "Export Electronic Payments";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         GenJournalBatch: Record "Gen. Journal Batch";
+        ExportElectronicPayments: Report "Export Electronic Payments";
         DocumentNo: Code[20];
     begin
         // [SCENATIO 576329] The Remittance Advice generated from the Payment Journals page is not accurate when the invoices being paid are in a foreign currency.

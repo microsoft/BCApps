@@ -253,13 +253,13 @@ report 10045 "Customer Listing"
     end;
 
     var
+        PaymentTerms: Record "Payment Terms";
+        CompanyInformation: Record "Company Information";
         PrintAmountsInLocal: Boolean;
         AllHavingBalance: Boolean;
         FilterString: Text;
         OverLimitMsg: Text[18];
         Address3: Text[80];
-        PaymentTerms: Record "Payment Terms";
-        CompanyInformation: Record "Company Information";
         Text000: Label 'All amounts are in %1.';
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         Amounts_are_in_customer_s_local_currency_CaptionLbl: Label 'Amounts are in customer''s local currency.';

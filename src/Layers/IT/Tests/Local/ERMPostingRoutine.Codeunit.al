@@ -58,6 +58,7 @@ codeunit 144069 "ERM Posting Routine"
         LibraryRandom: Codeunit "Library - Random";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         PurchaseInvoiceExistsErr: Label 'Purchase Invoice %1 already exists for this vendor';
         NumberSeriesLastDateUsedErr: Label 'You cannot assign new numbers from the number series %1 on a date before %2.';
         SalesDocLastGenJourPrintingDateErr: Label 'Operation Occurred Date must not be prior to %1 in Sales Header Document Type=''%2'',No.=''%3''.';
@@ -65,7 +66,6 @@ codeunit 144069 "ERM Posting Routine"
         PurchDocLastGenJourPrintingDateErr: Label 'Operation Occurred Date must not be prior to %1 in Purchase Header Document Type=''%2'',No.=''%3''.';
         DateOrderErr: Label 'Date Order must have a value in No. Series:';
         InvalidAppliesToOccNoErr: Label 'Invalid Applies-to Occurence No.';
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         CopyDocDateOrderConfirmMsg: Label 'The Posting Date of the copied document is different from the Posting Date of the original document. The original document already has a Posting No. based on a number series with date order. When you post the copied document, you may have the wrong date order in the posted documents.\Do you want to continue?';
         DocumentShouldNotBeCopiedErr: Label 'Document should not be copied';
         DocumentShouldBeCopiedErr: Label 'Document should be copied';

@@ -129,10 +129,10 @@ page 17312 "Tax Calc. Select Setup Subf"
 
     var
         GLAcc: Record "G/L Account";
+        TaxCalcHeader: Record "Tax Calc. Header";
 #pragma warning disable AA0074
         Text1001: Label 'Present';
 #pragma warning restore AA0074
-        TaxCalcHeader: Record "Tax Calc. Header";
         DimFilters: Text[30];
         GLCorrDimFilters: Text[30];
 #pragma warning disable AA0074

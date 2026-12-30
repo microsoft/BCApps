@@ -29,11 +29,23 @@ tableextension 99000829 "Mfg. Planning Component" extends "Planning Component"
                 PlanningRtngLine: Record "Planning Routing Line";
 #if not CLEAN28
                 SKU: Record "Stockkeeping Unit";
+#endif
+#if not CLEAN28
                 Vendor: Record Vendor;
-                SubcontractingManagement: Codeunit SubcontractingManagement;
-                GetPlanningParameters: Codeunit "Planning-Get Parameters";
+#endif
+#if not CLEAN28
                 LicensePermission: Record "License Permission";
+#endif
+#if not CLEAN28
+                SubcontractingManagement: Codeunit SubcontractingManagement;
+#endif
+#if not CLEAN28
+                GetPlanningParameters: Codeunit "Planning-Get Parameters";
+#endif
+#if not CLEAN28
                 LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+#endif
+#if not CLEAN28
                 IsHandled: Boolean;
 #endif
             begin

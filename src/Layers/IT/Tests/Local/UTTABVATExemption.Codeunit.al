@@ -14,17 +14,17 @@ codeunit 144070 "UT TAB VAT Exemption"
     var
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
-        ValueMustEqualMsg: Label 'Value must equal.';
-        CustomerVATExemptionTxt: Label 'The customer has an active VAT exemption and VAT Bus. Posting Group hasn''t "Check VAT Exemption". Do you want to continue?';
-        DialogErr: Label 'Dialog';
         LibraryRandom: Codeunit "Library - Random";
-        VATExemptNumeringErr: Label 'The VAT Exemption Intl. Register No. must be different';
-        VATExemptNumeringNoSeriesErr: Label 'The VAT Exemption Intl. Register No. must be set from No. Series Lines setup';
         LibraryERM: Codeunit "Library - ERM";
-        TestFieldErr: Label 'TestField';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
+        ValueMustEqualMsg: Label 'Value must equal.';
+        CustomerVATExemptionTxt: Label 'The customer has an active VAT exemption and VAT Bus. Posting Group hasn''t "Check VAT Exemption". Do you want to continue?';
+        DialogErr: Label 'Dialog';
+        VATExemptNumeringErr: Label 'The VAT Exemption Intl. Register No. must be different';
+        VATExemptNumeringNoSeriesErr: Label 'The VAT Exemption Intl. Register No. must be set from No. Series Lines setup';
+        TestFieldErr: Label 'TestField';
         IsInitialized: Boolean;
 
     [Test]
@@ -615,8 +615,8 @@ codeunit 144070 "UT TAB VAT Exemption"
     [Scope('OnPrem')]
     procedure OnValidateVATExemptIntRegistryNoForCustomer()
     var
-        VATExemptions: TestPage "VAT Exemptions";
         SalesSetup: Record "Sales & Receivables Setup";
+        VATExemptions: TestPage "VAT Exemptions";
         CustomerCard: TestPage "Customer Card";
     begin
         // [SCENARIO 385036] Change "VAT Exempt. Int. Registry No." in page "VAT Exemptions" unsing assistedit with empty "VAT Exemption Nos." in Sales Setup

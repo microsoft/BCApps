@@ -11,8 +11,8 @@ codeunit 119060 "Create Sales Header Manf"
     end;
 
     var
+        CreateSalesHeader: Codeunit "Create Sales Header";
         XxEUVNSLS: Label 'EU-VN-SLS';
         XxEXTVNSLS: Label 'EXT-VN-SLS';
-        CreateSalesHeader: Codeunit "Create Sales Header";
 }
 

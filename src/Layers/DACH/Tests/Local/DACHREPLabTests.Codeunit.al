@@ -12,9 +12,9 @@ codeunit 142500 "DACH REP Lab Tests"
     var
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryERM: Codeunit "Library - ERM";
         VATStatementLineAmountTypeTok: Label 'VAT_Statement_Line___Amount_Type_';
         VATStatementLineTypeTok: Label 'VAT_Statement_Line__Type';
-        LibraryERM: Codeunit "Library - ERM";
 
     [Test]
     [HandlerFunctions('GLVATReconciliationReportHandler')]

@@ -464,10 +464,10 @@ report 12117 "Customer Bills List"
     end;
 
     var
-        EmptyEndingDateErr: Label 'Specify the Ending Date.';
         SalesSetup: Record "Sales & Receivables Setup";
         CustLedgEntry3: Record "Cust. Ledger Entry";
         TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary;
+        EmptyEndingDateErr: Label 'Specify the Ending Date.';
         EndingDate: Date;
         ExposureDate: Date;
         OnlyOpened: Boolean;

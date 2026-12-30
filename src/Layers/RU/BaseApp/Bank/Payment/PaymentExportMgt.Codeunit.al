@@ -100,8 +100,8 @@ codeunit 1210 "Payment Export Mgt"
         DataExchFieldMapping: Record "Data Exch. Field Mapping";
         TransformationRule: Record "Transformation Rule";
         StringConversionManagement: Codeunit StringConversionManagement;
-        ValueAsDestType: Variant;
         FieldRef: FieldRef;
+        ValueAsDestType: Variant;
         ValueAsString: Text[250];
         IsHandled: Boolean;
     begin

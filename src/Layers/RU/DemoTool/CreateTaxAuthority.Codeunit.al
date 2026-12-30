@@ -12,15 +12,15 @@ codeunit 163417 "Create Tax Authority"
     end;
 
     var
-        XTaxAuth1Name: Label 'TAXAUT 35';
         DemoDataSetup: Record "Demo Data Setup";
         Vendor: Record Vendor;
+        CreatePostCode: Codeunit "Create Post Code";
+        XTaxAuth1Name: Label 'TAXAUT 35';
         XTaxAuth1Address: Label '25 One Way Street';
         XTaxAuth2Name: Label 'TAXAUT 40';
         XTaxAuth2Address: Label '12 Kensington Road';
         XTaxAuth3Name: Label 'TAXAUT 1';
         XTaxAuth3Address: Label '28 Day Drive';
-        CreatePostCode: Codeunit "Create Post Code";
 
     procedure InsertData("No.": Code[20]; Name: Text[30]; Address: Text[30]; "Post Code": Text[30]; "VAT Registration No.": Text[20]; "KPP Code": Code[10]; "Vendor Type": Option Vendor,Employee,"Tax Authority")
     begin

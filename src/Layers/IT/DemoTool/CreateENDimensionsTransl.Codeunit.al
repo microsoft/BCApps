@@ -14,6 +14,7 @@ codeunit 161388 "Create EN Dimensions Transl."
     end;
 
     var
+        DimensionTranslation: Record "Dimension Translation";
         XxPURCHASER: Label 'PURCHASER';
         XxENU: Label 'ENU';
         XPurchaser: Label 'Purchaser';
@@ -32,7 +33,6 @@ codeunit 161388 "Create EN Dimensions Transl."
         XxDEPARTMENT: Label 'DEPARTMENT';
         XDepartment: Label 'Department';
         XxITA: Label 'ITA';
-        DimensionTranslation: Record "Dimension Translation";
 
     procedure InsertData("Code": Code[20]; LanguageID: Text[4]; Name: Text[30])
     begin

@@ -3667,9 +3667,9 @@ codeunit 134776 "Document Attachment Tests"
     var
         Customer: Record Customer;
         ServiceItem: Record "Service Item";
+        LibraryService: Codeunit "Library - Service";
         RecRef: RecordRef;
         ServiceItemListTestPage: TestPage "Service Item List";
-        LibraryService: Codeunit "Library - Service";
     begin
         // [Bug][549027] Uploading file on Service Item List page should populate the table id correctly 
         Initialize();

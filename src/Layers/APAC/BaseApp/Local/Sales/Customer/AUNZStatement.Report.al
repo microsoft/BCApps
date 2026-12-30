@@ -770,20 +770,24 @@ report 17110 "AU/NZ Statement"
     end;
 
     var
+        CompanyInformation: Record "Company Information";
+        TempCustLedgerEntry1: Record "Cust. Ledger Entry" temporary;
+        TempCustLedgerEntry2: Record "Cust. Ledger Entry" temporary;
+        TempCustLedgerEntry3: Record "Cust. Ledger Entry" temporary;
+        TempCustLedgerEntry4: Record "Cust. Ledger Entry" temporary;
+        FormatAddress: Codeunit "Format Address";
+        PeriodLength2: DateFormula;
         OpenDrBal: Decimal;
         OpenDrBalLCY: Decimal;
         OpenCrBal: Decimal;
         OpenCrBalLCY: Decimal;
         Periodstartdate: array[5] of Date;
         StatementBalance: Decimal;
-        PeriodLength2: DateFormula;
         FaxNo: Text[50];
         VATRegNo: Text[50];
         GiroNo: Text[50];
         Bank: Text[50];
         AccountNo: Text[50];
-        CompanyInformation: Record "Company Information";
-        FormatAddress: Codeunit "Format Address";
         StatementStyle: Option "Open Item",Balance;
         AllHavingEntries: Boolean;
         AllHavingBalance: Boolean;
@@ -818,10 +822,6 @@ report 17110 "AU/NZ Statement"
         Text1500006: Label 'Over';
         Text1500007: Label 'Upto';
         Text1500008: Label 'The Date Formula %1 cannot be used. Try to restate it. E.g. 1M+CM instead of CM+1M.';
-        TempCustLedgerEntry1: Record "Cust. Ledger Entry" temporary;
-        TempCustLedgerEntry2: Record "Cust. Ledger Entry" temporary;
-        TempCustLedgerEntry3: Record "Cust. Ledger Entry" temporary;
-        TempCustLedgerEntry4: Record "Cust. Ledger Entry" temporary;
         AgingAmount: array[4] of Decimal;
         Text1500009: Label 'Days overdue:';
         Text1500010: Label 'Days old:';

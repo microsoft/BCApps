@@ -439,8 +439,8 @@ page 11000000 "Telebank - Bank Overview"
     [Scope('OnPrem')]
     procedure OpenPayment()
     var
-        PaymentHistory: Page "Payment History List";
         PaymHist: Record "Payment History";
+        PaymentHistory: Page "Payment History List";
     begin
         PaymHist.FilterGroup(10);
         PaymHist.SetRange("Our Bank", Rec."No.");
@@ -453,8 +453,8 @@ page 11000000 "Telebank - Bank Overview"
     [Scope('OnPrem')]
     procedure OpenProposal()
     var
-        ProposalWindow: Page "Telebank Proposal";
         Prop: Record "Proposal Line";
+        ProposalWindow: Page "Telebank Proposal";
     begin
         Prop.SetRange("Our Bank No.", Rec."No.");
         ProposalWindow.SetTableView(Prop);

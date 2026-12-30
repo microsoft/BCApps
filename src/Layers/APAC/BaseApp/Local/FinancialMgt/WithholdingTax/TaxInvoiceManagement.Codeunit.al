@@ -35,6 +35,17 @@ codeunit 28070 TaxInvoiceManagement
     end;
 
     var
+        SalesTaxInvoiceHeader: Record "Sales Tax Invoice Header";
+        PurchTaxInvoiceHeader: Record "Purch. Tax Inv. Header";
+        SalesTaxCrMemoHeader: Record "Sales Tax Cr.Memo Header";
+        PurchTaxCrMemoHeader: Record "Purch. Tax Cr. Memo Hdr.";
+        PurchSetup: Record "Purchases & Payables Setup";
+        SalesSetup: Record "Sales & Receivables Setup";
+        GLSetup: Record "General Ledger Setup";
+        TempVendLedgEntry: Record "Vendor Ledger Entry";
+        TempVendLedgEntry1: Record "Vendor Ledger Entry";
+        TempCustLedgEntry: Record "Cust. Ledger Entry";
+        TempCustLedgEntry1: Record "Cust. Ledger Entry";
         Text030: Label 'Are you sure you wish to post the Tax Invoice(s)?';
         Text031: Label 'Are you sure you wish to post and print the Tax Invoice(s)?';
         Text032: Label 'Tax Invoice already posted for Invoice %1.';
@@ -53,17 +64,6 @@ codeunit 28070 TaxInvoiceManagement
         CannotAssignNewErr: Label 'You cannot assign new numbers from the number series %1.', Comment = '%1=No. Series Code';
         CannotAssignNewBeforeDateErr: Label 'You cannot assign new numbers from the number series %1 on a date before %2.', Comment = '%1=No. Series Code,%2=Date';
         CannotAssignGreaterErr: Label 'You cannot assign numbers greater than %1 from the number series %2.', Comment = '%1=Last No.,%2=No. Series Code';
-        SalesTaxInvoiceHeader: Record "Sales Tax Invoice Header";
-        PurchTaxInvoiceHeader: Record "Purch. Tax Inv. Header";
-        SalesTaxCrMemoHeader: Record "Sales Tax Cr.Memo Header";
-        PurchTaxCrMemoHeader: Record "Purch. Tax Cr. Memo Hdr.";
-        PurchSetup: Record "Purchases & Payables Setup";
-        SalesSetup: Record "Sales & Receivables Setup";
-        GLSetup: Record "General Ledger Setup";
-        TempVendLedgEntry: Record "Vendor Ledger Entry";
-        TempVendLedgEntry1: Record "Vendor Ledger Entry";
-        TempCustLedgEntry: Record "Cust. Ledger Entry";
-        TempCustLedgEntry1: Record "Cust. Ledger Entry";
         WHTAmount: Decimal;
         TotAmt: Decimal;
         Payment1: Decimal;
@@ -960,13 +960,13 @@ codeunit 28070 TaxInvoiceManagement
         SalesTaxInvHeader: Record "Sales Tax Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         SalesTaxInvLine: Record "Sales Tax Invoice Line";
-        LineNo: Integer;
         CustLedgEntry: Record "Cust. Ledger Entry";
         CustLedgEntry1: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
-        WHTAmount1: Decimal;
         VATPostingSetup: Record "VAT Posting Setup";
+        LineNo: Integer;
+        WHTAmount1: Decimal;
     begin
         LineNo := 10000;
         WHTAmount := 0;
@@ -1200,12 +1200,12 @@ codeunit 28070 TaxInvoiceManagement
     var
         WHTEntry: Record "WHT Entry";
         SalesTaxCrMemoLine: Record "Sales Tax Cr.Memo Line";
-        LineNo: Integer;
         CustLedgEntry: Record "Cust. Ledger Entry";
         CustLedgEntry1: Record "Cust. Ledger Entry";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         VATPostingSetup: Record "VAT Posting Setup";
+        LineNo: Integer;
     begin
         LineNo := 10000;
         WHTAmount := 0;
@@ -1308,13 +1308,13 @@ codeunit 28070 TaxInvoiceManagement
         PurchTaxInvHeader: Record "Purch. Tax Inv. Header";
         PurchInvoiceLine: Record "Purch. Inv. Line";
         PurchTaxInvLine: Record "Purch. Tax Inv. Line";
-        LineNo: Integer;
         VendLedgEntry: Record "Vendor Ledger Entry";
         VendLedgEntry1: Record "Vendor Ledger Entry";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
-        WHTAmount1: Decimal;
         VATPostingSetup: Record "VAT Posting Setup";
+        LineNo: Integer;
+        WHTAmount1: Decimal;
     begin
         WHTAmount := 0;
         if GenJnlLine."Applies-to Doc. Type" = GenJnlLine."Applies-to Doc. Type"::"Credit Memo" then begin
@@ -1506,13 +1506,13 @@ codeunit 28070 TaxInvoiceManagement
     var
         PurchTaxCrMemoHeader: Record "Purch. Tax Cr. Memo Hdr.";
         PurchTaxCrMemoLine: Record "Purch. Tax Cr. Memo Line";
-        LineNo: Integer;
         VendLedgEntry: Record "Vendor Ledger Entry";
         PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
-        WHTAmount1: Decimal;
         VATPostingSetup: Record "VAT Posting Setup";
         TempWHTEntry: Record "WHT Entry";
+        LineNo: Integer;
+        WHTAmount1: Decimal;
     begin
         if GenJnlLine."Applies-to Doc. Type" = GenJnlLine."Applies-to Doc. Type"::"Credit Memo" then begin
             if not PurchCrMemoHeader.Get(GenJnlLine."Applies-to Doc. No.") then
@@ -1614,7 +1614,6 @@ codeunit 28070 TaxInvoiceManagement
     [Scope('OnPrem')]
     procedure GroupSalesTaxInvPosted(var SalesInvHeader: Record "Sales Invoice Header"; Print: Boolean)
     var
-        Window: Dialog;
         SalesSetup: Record "Sales & Receivables Setup";
         SalesInvHeader2: Record "Sales Invoice Header";
         SalesTaxInvHeader: Record "Sales Tax Invoice Header";
@@ -1622,11 +1621,12 @@ codeunit 28070 TaxInvoiceManagement
         SalesInvLine: Record "Sales Invoice Line";
         SalesTaxInvLine: Record "Sales Tax Invoice Line";
         ReportSelection: Record "Report Selections";
-        LineNumber: Integer;
         TaxDocBufferBuild: Record "Tax Document Buffer Build";
         TaxDocBuffer: Record "Tax Document Buffer";
         TaxDocBuffer2: Record "Tax Document Buffer";
         TempSalesTaxInvLine: Record "Sales Tax Invoice Line";
+        Window: Dialog;
+        LineNumber: Integer;
     begin
         SalesSetup.Get();
         if Print then

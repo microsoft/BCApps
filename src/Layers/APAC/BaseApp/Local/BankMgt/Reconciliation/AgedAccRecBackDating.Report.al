@@ -918,9 +918,9 @@ report 17116 "Aged Acc. Rec. (BackDating)"
         CVLedgerEntryBuffer4: Record "CV Ledger Entry Buffer" temporary;
         CVLedgerEntryBuffer5: Record "CV Ledger Entry Buffer" temporary;
         CurrencyExchangeRate: Record "Currency Exchange Rate";
+        PeriodLength: DateFormula;
         PeriodStartDate: array[6] of Date;
         EntryDate: Date;
-        PeriodLength: DateFormula;
         AccountFilter: Text[250];
         LimitDescription: Text[18];
         CreditLimitToPrint: Text[25];

@@ -238,6 +238,9 @@ report 11000008 "Export BBV"
     end;
 
     var
+        TempfileAccumulatives: Record "Payment History Export Buffer" temporary;
+        AccountingSetup: Record "General Ledger Setup";
+        RBMgt: Codeunit "File Management";
         Text1000000: Label 'BBV data has been exported to disk.\';
         Text1000001: Label 'File names can be found on payment history form';
         Text1000002: Label 'No BBV data has been exported to disk\';
@@ -257,7 +260,6 @@ report 11000008 "Export BBV"
         Text1000016: Label '71A';
         Text1000017: Label '<Integer>', Locked = true;
         Text1000018: Label 'Invalid sign used in Fillingcharacter';
-        TempfileAccumulatives: Record "Payment History Export Buffer" temporary;
         Currencycode: Code[10];
         CurrencycodePayment: Code[10];
         AmountText: Text[30];
@@ -266,14 +268,12 @@ report 11000008 "Export BBV"
         Paymenthistorylinecounter: Integer;
         Exported: Boolean;
         Currfile: File;
-        AccountingSetup: Record "General Ledger Setup";
         Defaultlandcode: Label 'NL';
         Batchamount: Decimal;
         Sort: Text[30];
         MyChar: Char;
         EmptyFileName: Boolean;
         NextClose: Boolean;
-        RBMgt: Codeunit "File Management";
         ClientFileName: Text;
         ExportProtocolCode: Code[20];
 

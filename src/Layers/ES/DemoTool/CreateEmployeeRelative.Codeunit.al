@@ -32,6 +32,7 @@ codeunit 101604 "Create Employee Relative"
     var
         Relative: Record "Employee Relative";
         Employee: Record Employee;
+        CA: Codeunit "Make Adjustments";
         "Line No.": Integer;
         "Old Employee No.": Code[20];
         XEH: Label 'EH';
@@ -45,7 +46,6 @@ codeunit 101604 "Create Employee Relative"
         XJO: Label 'JO';
         XRB: Label 'RB';
         XDiana: Label 'Diana';
-        CA: Codeunit "Make Adjustments";
         XJuan: Label 'Juan';
         XGarcia: Label 'García';
         XBalboa: Label 'Balboa';

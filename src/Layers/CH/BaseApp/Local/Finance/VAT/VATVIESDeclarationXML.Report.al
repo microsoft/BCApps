@@ -368,6 +368,13 @@ report 11108 "VAT - VIES Declaration XML"
     end;
 
     var
+        Customer: Record Customer;
+        CompanyInfo: Record "Company Information";
+        VATReportSetup: Record "VAT Report Setup";
+        tempVATEntry: Record "VAT Entry" temporary;
+        TempXMLVATEntry: Record "VAT Entry" temporary;
+        NoSeries: Record "No. Series";
+        FileManagement: Codeunit "File Management";
         Text000: Label 'Recall of an earlier report';
         Text002: Label 'Reportingdate must be empty, if marking is "Normal transmission".';
         Text003: Label 'Reportingdate must not be empty, if marking is "recall of an earlier report".';
@@ -376,13 +383,6 @@ report 11108 "VAT - VIES Declaration XML"
         Text1160006: Label 'The No. Series %1 has not 9 digits.';
         Text1160007: Label 'The No. Series should only contain numbers.';
         TextExportFileName: Label 'ZM_jjjj_Qnn.xml';
-        Customer: Record Customer;
-        CompanyInfo: Record "Company Information";
-        VATReportSetup: Record "VAT Report Setup";
-        tempVATEntry: Record "VAT Entry" temporary;
-        TempXMLVATEntry: Record "VAT Entry" temporary;
-        NoSeries: Record "No. Series";
-        FileManagement: Codeunit "File Management";
         XMLFile: File;
         "Filter": Text;
         VATRegNo: Text[20];

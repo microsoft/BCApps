@@ -831,8 +831,8 @@ codeunit 144008 "IT - VAT Reporting - Purchase"
         Vendor: Record Vendor;
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
-        FieldRef: FieldRef;
         RecordRef: RecordRef;
+        FieldRef: FieldRef;
         LineAmount: Decimal;
         ExpectedError: Text;
     begin
@@ -1000,8 +1000,8 @@ codeunit 144008 "IT - VAT Reporting - Purchase"
 
     local procedure ClearField(RecordRef: RecordRef; FieldRef: FieldRef)
     var
-        FieldRef2: FieldRef;
         RecordRef2: RecordRef;
+        FieldRef2: FieldRef;
     begin
         RecordRef2.Open(RecordRef.Number, true); // Open temp table.
         FieldRef2 := RecordRef2.Field(FieldRef.Number);

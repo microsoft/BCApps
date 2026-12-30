@@ -387,11 +387,11 @@ report 12451 "Vendor G/L Turnover"
     end;
 
     var
+        VendPostingGr: Record "Vendor Posting Group";
+        LocMgt: Codeunit "Localisation Management";
 #pragma warning disable AA0074
         Text003: Label 'Zero values are replaced by spacebar';
 #pragma warning restore AA0074
-        VendPostingGr: Record "Vendor Posting Group";
-        LocMgt: Codeunit "Localisation Management";
         GLAccFilter: Text;
         StartDate: Date;
         EndDate: Date;

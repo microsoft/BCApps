@@ -364,6 +364,14 @@ report 7000091 "Bill group - Export N58"
     end;
 
     var
+        CompanyInfo: Record "Company Information";
+        Customer: Record Customer;
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        BankAcc: Record "Bank Account";
+        CustBankAcc: Record "Customer Bank Account";
+        PostalCode: Record "Post Code";
+        Suffix: Record Suffix;
+        DocMisc: Codeunit "Document-Misc";
         Text1100000: Label 'Bank Suffix cannot be blank.';
         Text1100001: Label 'The Bank Suffix selected belongs to a %1  different than the %2. \';
         Text1100002: Label 'Do you want to continue?.';
@@ -373,13 +381,6 @@ report 7000091 "Bill group - Export N58"
         Text1100007: Label '<integer>', Locked = true;
         Text1100008: Label 'Bill';
         Text1100009: Label 'DEVOL.';
-        CompanyInfo: Record "Company Information";
-        Customer: Record Customer;
-        CustLedgEntry: Record "Cust. Ledger Entry";
-        BankAcc: Record "Bank Account";
-        CustBankAcc: Record "Customer Bank Account";
-        PostalCode: Record "Post Code";
-        DocMisc: Codeunit "Document-Misc";
         OutFile: File;
         ExternalFile: Text[1024];
         WithExpenses: Boolean;
@@ -420,7 +421,6 @@ report 7000091 "Bill group - Export N58"
         LCY: Option Euro,Other;
         BankSuffix: Code[3];
         BankSuffixBankAcc: Code[20];
-        Suffix: Record Suffix;
         ToFile: Text[1024];
         Text10701: Label 'ASC Files (*.asc)|*.asc|All Files (*.*)|*.*';
         Text10702: Label 'EFECTOS.ASC';

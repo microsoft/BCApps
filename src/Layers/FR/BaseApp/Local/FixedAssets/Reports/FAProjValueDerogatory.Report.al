@@ -762,11 +762,6 @@ report 10886 "FA - Proj. Value (Derogatory)"
     end;
 
     var
-        NumberOfDaysMustNotBeGreaterThanErr: Label 'Number of Days must not be greater than %1 or less than 5.', Comment = '1 - Number of days in fiscal year';
-        ProjectedGainLossTxt: Label 'Projected Gain/Loss';
-        GroupTotalTxt: Label 'Group Total';
-        GroupTotalsTxt: Label 'Group Totals';
-        HasBeenModifiedInFAErr: Label '%1 has been modified in fixed asset %2.', Comment = '1 - FA Posting Group caption; 2- FA No.';
         GLBudgetName: Record "G/L Budget Name";
         FASetup: Record "FA Setup";
         DeprBook: Record "Depreciation Book";
@@ -778,6 +773,11 @@ report 10886 "FA - Proj. Value (Derogatory)"
         CalculateDepr: Codeunit "Calculate Depreciation";
         FADateCalculation: Codeunit "FA Date Calculation";
         DepreciationCalculation: Codeunit "Depreciation Calculation";
+        NumberOfDaysMustNotBeGreaterThanErr: Label 'Number of Days must not be greater than %1 or less than 5.', Comment = '1 - Number of days in fiscal year';
+        ProjectedGainLossTxt: Label 'Projected Gain/Loss';
+        GroupTotalTxt: Label 'Group Total';
+        GroupTotalsTxt: Label 'Group Totals';
+        HasBeenModifiedInFAErr: Label '%1 has been modified in fixed asset %2.', Comment = '1 - FA Posting Group caption; 2- FA No.';
         DeprBookCode: Code[10];
         DerogDeprBookCode: Code[10];
         FAFilter: Text;

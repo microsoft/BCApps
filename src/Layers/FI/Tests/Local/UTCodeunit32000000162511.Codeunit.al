@@ -10,13 +10,13 @@ codeunit 144008 "UT Codeunit32000000 162511"
     var
         BankAccount: Record "Bank Account";
         Assert: Codeunit Assert;
-        ExpectedANSITxt: Label 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÖÜáíóúñÑÁÀÊËÈÍÎÏÌÓßÔÒõ';
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         RefPmtMgt: Codeunit "Ref. Payment Management";
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
+        ExpectedANSITxt: Label 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÖÜáíóúñÑÁÀÊËÈÍÎÏÌÓßÔÒõ';
         IsInitialized: Boolean;
         PaymentType: Option Domestic,Foreign,SEPA;
         PaymentMethodeCode: Code[1];

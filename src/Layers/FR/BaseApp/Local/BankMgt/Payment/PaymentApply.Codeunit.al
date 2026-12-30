@@ -94,12 +94,6 @@ codeunit 10861 "Payment-Apply"
     end;
 
     var
-        Text001: Label 'The %1 in the %2 will be changed from %3 to %4.\';
-        Text002: Label 'Do you wish to continue?';
-        Text003: Label 'The update has been interrupted to respect the warning.';
-        Text005: Label 'The %1 or %2 must be Customer or Vendor.';
-        Text006: Label 'All entries in one application must be in the same currency.';
-        Text007: Label 'All entries in one application must be in the same currency or one or more of the EMU currencies.';
         GenJnlLine: Record "Gen. Journal Line";
         CustLedgEntry: Record "Cust. Ledger Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -108,6 +102,12 @@ codeunit 10861 "Payment-Apply"
         CurrExchRate: Record "Currency Exchange Rate";
         ApplyCustEntries: Page "Apply Customer Entries";
         ApplyVendEntries: Page "Apply Vendor Entries";
+        Text001: Label 'The %1 in the %2 will be changed from %3 to %4.\';
+        Text002: Label 'Do you wish to continue?';
+        Text003: Label 'The update has been interrupted to respect the warning.';
+        Text005: Label 'The %1 or %2 must be Customer or Vendor.';
+        Text006: Label 'All entries in one application must be in the same currency.';
+        Text007: Label 'All entries in one application must be in the same currency or one or more of the EMU currencies.';
         AccNo: Code[20];
         CurrencyCode2: Code[10];
         OK: Boolean;

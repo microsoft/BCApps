@@ -8,11 +8,11 @@ codeunit 131002 "Library - Report Validation"
     end;
 
     var
+        Assert: Codeunit Assert;
+        FileMgt: Codeunit "File Management";
         ColumnNotFoundError: Label 'Column %1 not found in report.';
         RowNotFoundForColumnValueError: Label 'Row not found for Column %1 and Value %2 in report.';
         ValueNotFoundError: Label 'Value not found.';
-        Assert: Codeunit Assert;
-        FileMgt: Codeunit "File Management";
         FileNameTo: Text;
         FileOpened: Boolean;
         FilterColumnCaption: Text[250];

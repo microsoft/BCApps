@@ -465,11 +465,11 @@ table 846 "Cash Flow Worksheet Line"
     procedure InsertNewLinesForUnpostedDocuments(CashFlowForecast: Record "Cash Flow Forecast"; var MaxPmtTolerance: Decimal)
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
-        PaymentTermsToApply: Code[10];
-        CFDiscountDate: Date;
-        DiscountDateCalculation: DateFormula;
         PaymentLines: Record "Payment Lines";
         GLSetup: Record "General Ledger Setup";
+        DiscountDateCalculation: DateFormula;
+        PaymentTermsToApply: Code[10];
+        CFDiscountDate: Date;
         OriginalAmount: Decimal;
         InsertLine: Boolean;
         CountForPaymentLines: Integer;

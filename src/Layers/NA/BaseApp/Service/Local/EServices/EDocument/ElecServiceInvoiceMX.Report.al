@@ -1111,13 +1111,6 @@ report 10479 "Elec. Service Invoice MX"
     end;
 
     var
-        Text000: Label 'Salesperson';
-        Text001: Label 'Total %1';
-        Text002: Label 'Total %1 Incl. VAT';
-        Text003: Label 'COPY';
-        Text004: Label 'Service - Invoice %1';
-        Text005: Label 'Page %1';
-        Text006: Label 'Total %1 Excl. VAT';
         GLSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
@@ -1133,6 +1126,13 @@ report 10479 "Elec. Service Invoice MX"
         ServiceInvCountPrinted: Codeunit "Service Inv.-Printed";
         FormatAddr: Codeunit "Format Address";
         ServiceFormatAddress: Codeunit "Service Format Address";
+        Text000: Label 'Salesperson';
+        Text001: Label 'Total %1';
+        Text002: Label 'Total %1 Incl. VAT';
+        Text003: Label 'COPY';
+        Text004: Label 'Service - Invoice %1';
+        Text005: Label 'Page %1';
+        Text006: Label 'Total %1 Excl. VAT';
         PostedShipmentDate: Date;
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
@@ -1413,8 +1413,8 @@ report 10479 "Elec. Service Invoice MX"
 
     local procedure CalculateAmountInWords(AmountInclVAT: Decimal)
     var
-        LanguageId: Integer;
         TranslationManagement: Report "Check Translation Management";
+        LanguageId: Integer;
     begin
         if CurrReport.Language in [1033, 3084, 2058, 4105] then
             LanguageId := CurrReport.Language

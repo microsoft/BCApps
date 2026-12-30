@@ -11,6 +11,7 @@ codeunit 14945 "Advance Statement Helper"
         Employee: Record Employee;
         ExcelReportBuilderManager: Codeunit "Excel Report Builder Manager";
         LocMgt: Codeunit "Localisation Management";
+        LocalReportMgt: Codeunit "Local Report Management";
         GeneralManagerTxt: Label 'General Manager';
         AdvReceivedTxt: Label 'Advance received 1.';
         FCYReferenceTxt: Label '  1a. in currency (reference)';
@@ -20,7 +21,6 @@ codeunit 14945 "Advance Statement Helper"
         OverdraftTxt: Label '  Overdraft';
         DocumentsOnTxt: Label 'documents on';
         PagesTxt: Label 'pages';
-        LocalReportMgt: Codeunit "Local Report Management";
         RespEmployee: Text;
         RubleTxt: Label 'rub.';
         CopecTxt: Label 'kop.)';

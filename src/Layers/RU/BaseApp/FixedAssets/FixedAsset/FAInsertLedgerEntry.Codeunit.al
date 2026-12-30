@@ -128,11 +128,11 @@ codeunit 5600 "FA Insert Ledger Entry"
     procedure InsertFA(var FALedgEntry3: Record "FA Ledger Entry"; var InsertedFALedgerEntry: Record "FA Ledger Entry")
     var
         VATPostingSetup: Record "VAT Posting Setup";
-        VATAmount: Decimal;
         TaxRegisterSetup: Record "Tax Register Setup";
-        IsHandled: Boolean;
         FeatureTelemetry: Codeunit "Feature Telemetry";
         DerogatoryPostingMgt: Codeunit "Derogatory Posting Mgt.";
+        VATAmount: Decimal;
+        IsHandled: Boolean;
     begin
         GLSetup.Get();
         FeatureTelemetry.LogUptake('0000GY8', 'Fixed Asset', Enum::"Feature Uptake Status"::Used);

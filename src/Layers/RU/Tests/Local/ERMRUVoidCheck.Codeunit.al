@@ -863,8 +863,8 @@ codeunit 144015 "ERM RU Void Check"
 
     local procedure PrintCashOutgoingOrder(GenJournalLine: Record "Gen. Journal Line")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashOutgoingOrder: Report "Cash Outgoing Order";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         CashOutgoingOrder.SetFileNameSilent(LibraryReportValidation.GetFileName());
@@ -877,8 +877,8 @@ codeunit 144015 "ERM RU Void Check"
 
     local procedure PrintCashIngoingOrder(GenJournalLine: Record "Gen. Journal Line")
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         CashIngoingOrder: Report "Cash Ingoing Order";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         CashIngoingOrder.SetFileNameSilent(LibraryReportValidation.GetFileName());

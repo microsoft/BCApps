@@ -47,16 +47,16 @@ codeunit 144058 "UT SEPA"
         Assert: Codeunit Assert;
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
-        DialogErr: Label 'Dialog';
-        IBANTxt: Label 'FR14 2004 1010 0505 0001 3M02 606';
-        TestFieldCap: Label 'TestField';
         LibraryRandom: Codeunit "Library - Random";
         LibraryUtility: Codeunit "Library - Utility";
-        WrongIBANErr: Label 'Wrong number in the field IBAN.';
         LibraryXMLReadOnServer: Codeunit "Library - XML Read OnServer";
         LibraryERM: Codeunit "Library - ERM";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         FileManagement: Codeunit "File Management";
+        DialogErr: Label 'Dialog';
+        IBANTxt: Label 'FR14 2004 1010 0505 0001 3M02 606';
+        TestFieldCap: Label 'TestField';
+        WrongIBANErr: Label 'Wrong number in the field IBAN.';
         isInitialized: Boolean;
 
     [Test]

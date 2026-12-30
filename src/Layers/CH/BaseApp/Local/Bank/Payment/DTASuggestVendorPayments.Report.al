@@ -310,6 +310,22 @@ report 3010546 "DTA Suggest Vendor Payments"
     end;
 
     var
+        DtaSetup: Record "DTA Setup";
+        GlSetup: Record "General Ledger Setup";
+        Vendor2: Record Vendor;
+        VendEntry: Record "Vendor Ledger Entry";
+        VendBank: Record "Vendor Bank Account";
+        GlAcc: Record "G/L Account";
+        BankAccNo: Record "Bank Account";
+        ToGlLine: Record "Gen. Journal Line";
+        GlBatchName: Record "Gen. Journal Batch";
+        GlBatchName2: Record "Gen. Journal Batch";
+        CurrExch: Record "Currency Exchange Rate";
+        Currency: Record Currency;
+        CreditVendEntries: Record "Vendor Ledger Entry";
+        ReqFormDebitBank: Record "DTA Setup";
+        VendorLedgerEntry2: Record "Vendor Ledger Entry";
+        VendorLedgEntryTemp: Record "Vendor Ledger Entry" temporary;
         Text000: Label 'Please define last due date.';
         Text001: Label 'Please define debit bank.';
         Text002: Label 'Please define date range for cash discount.';
@@ -328,22 +344,6 @@ report 3010546 "DTA Suggest Vendor Payments"
         Text025: Label 'The balance account for bank %1 is not defined.';
         Text028: Label 'DTA balance line %1 %2 (%3)', Comment = 'Parameter 1 - bank code, 2 and 3 - currency codes.';
         Text029: Label 'There are one or more entries for which no payment suggestions have been made because the posting dates of the entries are later than the posting date in the DTA Suggest Vendor Payments batch job request window. Do you want to see the entries?';
-        DtaSetup: Record "DTA Setup";
-        GlSetup: Record "General Ledger Setup";
-        Vendor2: Record Vendor;
-        VendEntry: Record "Vendor Ledger Entry";
-        VendBank: Record "Vendor Bank Account";
-        GlAcc: Record "G/L Account";
-        BankAccNo: Record "Bank Account";
-        ToGlLine: Record "Gen. Journal Line";
-        GlBatchName: Record "Gen. Journal Batch";
-        GlBatchName2: Record "Gen. Journal Batch";
-        CurrExch: Record "Currency Exchange Rate";
-        Currency: Record Currency;
-        CreditVendEntries: Record "Vendor Ledger Entry";
-        ReqFormDebitBank: Record "DTA Setup";
-        VendorLedgerEntry2: Record "Vendor Ledger Entry";
-        VendorLedgEntryTemp: Record "Vendor Ledger Entry" temporary;
         Window: Dialog;
         DocNo: Code[20];
         NoOfLinesInserted: Integer;

@@ -15,8 +15,8 @@ codeunit 141080 "VAT On Document Statistics II"
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        AmountErr: Label '%1 must be %2 in %3.';
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        AmountErr: Label '%1 must be %2 in %3.';
         IsInitialized: Boolean;
 
     [Test]

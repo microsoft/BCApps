@@ -143,12 +143,12 @@ table 11500 "Bank Directory"
     }
 
     var
+        PostCode: Record "Post Code";
+        BankDirectory2: Record "Bank Directory";
         Text006: Label 'File %1 not found.';
         Text007: Label 'Import bank directory\';
         Text008: Label 'Clearingno.       #1####\';
         Text009: Label 'Number of recs    #2####';
-        PostCode: Record "Post Code";
-        BankDirectory2: Record "Bank Directory";
         Window: Dialog;
         Txt1: Text[250];
         Txt2: Text[250];

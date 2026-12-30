@@ -31,13 +31,13 @@ codeunit 144149 "UT REP Report"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
-        NotDefMsgCap: Label 'NotDefMsg';
-        LIFOBandsMsg: Label 'Warning: Not all LIFO Bands are final, the current report is a draft.';
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
-        DetailedCustLedgEntryEntryNoTok: Label 'Detailed_Cust__Ledg__Entry_Entry_No_';
         LibraryERM: Codeunit "Library - ERM";
         Assert: Codeunit Assert;
+        NotDefMsgCap: Label 'NotDefMsg';
+        LIFOBandsMsg: Label 'Warning: Not all LIFO Bands are final, the current report is a draft.';
+        DetailedCustLedgEntryEntryNoTok: Label 'Detailed_Cust__Ledg__Entry_Entry_No_';
 
     [Test]
     [HandlerFunctions('LIFOEntriesReqPageHandler')]

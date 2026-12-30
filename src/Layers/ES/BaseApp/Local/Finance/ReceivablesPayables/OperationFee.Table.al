@@ -62,8 +62,8 @@ table 7000010 "Operation Fee"
     end;
 
     var
-        Text1100000: Label 'untitled';
         FeeRange: Record "Fee Range";
+        Text1100000: Label 'untitled';
 
     procedure Caption(): Text
     var

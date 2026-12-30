@@ -43,8 +43,6 @@ codeunit 136104 "Service Posting - Credit Memo"
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryService: Codeunit "Library - Service";
-        UseContractTemplateConfirm: Label 'Do you want to create the contract using a contract template?';
-        UnknownError: Label 'Unknown error.';
         LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -52,6 +50,8 @@ codeunit 136104 "Service Posting - Credit Memo"
         LibraryResource: Codeunit "Library - Resource";
         LibraryRandom: Codeunit "Library - Random";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        UseContractTemplateConfirm: Label 'Do you want to create the contract using a contract template?';
+        UnknownError: Label 'Unknown error.';
         isInitialized: Boolean;
         DocumentHeaderNo: Code[20];
         DocumentType: Enum "Gen. Journal Document Type";

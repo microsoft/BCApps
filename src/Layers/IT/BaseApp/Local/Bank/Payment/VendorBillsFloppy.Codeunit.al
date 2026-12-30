@@ -23,7 +23,7 @@ codeunit 12175 "Vendor Bills Floppy"
 
     var
         VendorBillHeader: Record "Vendor Bill Header";
-        ExportVendBillHdrErr: Label 'Your export format is not set up to export vendor bills with this function. Use the function in the Vendor Bill List Sent Card window instead.';
         SEPADDExportMgt: Codeunit "SEPA - DD Export Mgt.";
+        ExportVendBillHdrErr: Label 'Your export format is not set up to export vendor bills with this function. Use the function in the Vendor Bill List Sent Card window instead.';
 }
 

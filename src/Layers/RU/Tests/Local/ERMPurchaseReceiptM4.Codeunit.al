@@ -135,10 +135,10 @@ codeunit 144703 "ERM Purchase Receipt M-4"
     [Scope('OnPrem')]
     procedure PrintM4PurchaseOrderWith20CharsItemNo()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         PurchaseReceiptM4: Report "Purchase Receipt M-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         GLAccountNo: Code[20];
     begin
         BindSubscription(RUReportDownloadHandler);
@@ -171,11 +171,11 @@ codeunit 144703 "ERM Purchase Receipt M-4"
     [Scope('OnPrem')]
     procedure PrintM4PostedPurchaseOrderWith20CharsItemNo()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchaseLine: Record "Purchase Line";
         PostedPurchaseReceiptM4: Report "Posted Purchase Receipt M-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         DocumentNo: Code[20];
         GLAccountNo: Code[20];
     begin
@@ -212,12 +212,12 @@ codeunit 144703 "ERM Purchase Receipt M-4"
     [Scope('OnPrem')]
     procedure PrintM4PurchaseInvoiceWith32PurchaseLines()
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
+        PurchaseReceiptM4: Report "Purchase Receipt M-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ItemNo: Code[20];
         Index: Integer;
-        PurchaseReceiptM4: Report "Purchase Receipt M-4";
     begin
         BindSubscription(RUReportDownloadHandler);
         // [SCENARIO 360186] M-4 report lost a line on print form
@@ -260,9 +260,9 @@ codeunit 144703 "ERM Purchase Receipt M-4"
 
     local procedure PrintM4PurchaseOrder(var LineQty: Integer): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         PurchaseReceiptM4: Report "Purchase Receipt M-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();
@@ -285,10 +285,10 @@ codeunit 144703 "ERM Purchase Receipt M-4"
 
     local procedure PrintM4PostedPurchaseInvoice(var LineQty: Integer) DocumentNo: Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         PurchaseHeader: Record "Purchase Header";
         PurchInvHeader: Record "Purch. Inv. Header";
         PostedPurchaseReceiptM4: Report "Posted Purchase Receipt M-4";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         Initialize();

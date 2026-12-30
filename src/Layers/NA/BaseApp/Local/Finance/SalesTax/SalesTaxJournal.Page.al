@@ -359,10 +359,10 @@ page 10101 "Sales Tax Journal"
     var
         GenJnlLine: Record "Gen. Journal Line";
         TempGenJnlLine: Record "Gen. Journal Line" temporary;
-        GLReconcile: Page Reconciliation;
         ManageSalesTaxJournal: Codeunit "Manage Sales Tax Journal";
         GenJnlManagement: Codeunit GenJnlManagement;
         ReportPrint: Codeunit "Test Report-Print";
+        GLReconcile: Page Reconciliation;
         CurrentJnlBatchName: Code[10];
         AccName: Text[100];
         BalAccName: Text[100];

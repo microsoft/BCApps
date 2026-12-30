@@ -208,9 +208,6 @@ codeunit 15000300 "Repeating Order to Order"
     end;
 
     var
-        Text000: Label '%1 of %2 %3 in %4 %5 cannot be more than %9.\', Comment = 'Parameter 1 - qty to ship (base) field caption, 2 - Line Type, 3 - Line No, 4 - Line No caption, 5 - Line no';
-        Text001: Label '%1 - Unposted %1 = Possible %2';
-        Text002: Label 'There are no lines to create.';
         BlanketOrderSalesLine: Record "Sales Line";
         SalesLine: Record "Sales Line";
         SalesOrderHeader: Record "Sales Header";
@@ -222,6 +219,9 @@ codeunit 15000300 "Repeating Order to Order"
         CustCheckCreditLimit: Codeunit "Cust-Check Cr. Limit";
         ItemCheckAvail: Codeunit "Item-Check Avail.";
         SalesLineReserve: Codeunit "Sales Line-Reserve";
+        Text000: Label '%1 of %2 %3 in %4 %5 cannot be more than %9.\', Comment = 'Parameter 1 - qty to ship (base) field caption, 2 - Line Type, 3 - Line No, 4 - Line No caption, 5 - Line no';
+        Text001: Label '%1 - Unposted %1 = Possible %2';
+        Text002: Label 'There are no lines to create.';
         LinesCreated: Boolean;
         HideValidationDialog: Boolean;
         QuantityOnOrders: Decimal;

@@ -22,6 +22,7 @@ codeunit 144131 "UT REP VAT Statement"
     var
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryUtility: Codeunit "Library - Utility";
         CustomerNoCap: Label 'No_Customer';
         CustomerErrorCap: Label 'ErrorText_Customer';
         VATRegistrationBlankTxt: Label 'VAT Registration No. is blank.';
@@ -29,7 +30,6 @@ codeunit 144131 "UT REP VAT Statement"
         VendorErrorCap: Label 'ErrorText_Vendor';
         ContactNoLbl: Label 'No_Contact';
         ContactErrorLbl: Label 'ErrorText_Contact';
-        LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
         TElemInvalidErr: Label 'The first character (T Element) of the number is invalid.';
 

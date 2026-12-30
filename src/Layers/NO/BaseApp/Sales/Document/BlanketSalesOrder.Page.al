@@ -1426,11 +1426,11 @@ page 507 "Blanket Sales Order"
         DocPrint: Codeunit "Document-Print";
         UserMgt: Codeunit "User Setup Management";
         ArchiveManagement: Codeunit ArchiveManagement;
-        Text10600: Label 'This is a Recurring Order.\Do you whish to create a Sales Order?';
         SalesCalcDiscByType: Codeunit "Sales - Calc Discount By Type";
         CustomerMgt: Codeunit "Customer Mgt.";
         FormatAddress: Codeunit "Format Address";
         ChangeExchangeRate: Page "Change Exchange Rate";
+        Text10600: Label 'This is a Recurring Order.\Do you whish to create a Sales Order?';
         DocNoVisible: Boolean;
         OpenApprovalEntriesExistForCurrUser: Boolean;
         OpenApprovalEntriesExist: Boolean;

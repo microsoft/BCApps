@@ -32,6 +32,9 @@ codeunit 117559 "Add G/L Account"
         DemoDataSetup: Record "Demo Data Setup";
         GLAccountCategory: Record "G/L Account Category";
         GLAccIndent: Codeunit "G/L Account-Indent";
+        CreateGLAccount: Codeunit "Create G/L Account";
+        MakeAdjustments: Codeunit "Make Adjustments";
+        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XPrepaidServiceContractslc: Label 'Prepaid Service Contracts';
         XPrepaidHardwareContractslc: Label 'Prepaid Hardware Contracts';
         XPrepaidSoftwareContractslc: Label 'Prepaid Software Contracts';
@@ -39,9 +42,6 @@ codeunit 117559 "Add G/L Account"
         XSalesofServiceContractslc: Label 'Sales of Service Contracts';
         XServiceContractSalelc: Label 'Service Contract Sale';
         XTotalSaleofServContractslc: Label 'Total Sale of Serv. Contracts';
-        CreateGLAccount: Codeunit "Create G/L Account";
-        MakeAdjustments: Codeunit "Make Adjustments";
-        GLAccountCategoryMgt: Codeunit "G/L Account Category Mgt.";
         XHIGHVAT: Label 'HIGH';
         XCUSTDOM: Label 'CUSTDOM';
         XCUSTHIGHVAT: Label 'CUSTHIGH';

@@ -210,9 +210,9 @@ codeunit 144720 "SCM Torg-13 Test"
 
     local procedure PrintTorg13ForReclassJnlLine(JournalNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         ReclassificationItemJournalLine: Record "Item Journal Line";
         ItemReclassTORG13: Report "Item Reclass. TORG-13";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(JournalNo);
@@ -228,9 +228,9 @@ codeunit 144720 "SCM Torg-13 Test"
 
     local procedure PrintTorg13ForTransferOrder(HeaderNo: Code[20])
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         TransferOrderTORG13: Report "Transfer Order TORG-13";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         LibraryReportValidation.SetFileName(HeaderNo);
@@ -244,10 +244,10 @@ codeunit 144720 "SCM Torg-13 Test"
 
     local procedure PostTransferAndPrintTorg13ForTransferReceipt(HeaderNo: Code[20]): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         TransferReceiptHeader: Record "Transfer Receipt Header";
         TransferReceiptTORG13: Report "Transfer Receipt TORG-13";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         TransferHeader.Get(HeaderNo);
@@ -267,10 +267,10 @@ codeunit 144720 "SCM Torg-13 Test"
 
     local procedure PostTransferAndPrintTorg13ForTransferShipment(HeaderNo: Code[20]): Code[20]
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         TransferHeader: Record "Transfer Header";
         TransferShipmentHeader: Record "Transfer Shipment Header";
         TransferShipmentTORG13: Report "Transfer Shipment TORG-13";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         TransferHeader.Get(HeaderNo);

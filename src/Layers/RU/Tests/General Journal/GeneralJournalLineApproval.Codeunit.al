@@ -21,6 +21,7 @@ codeunit 134322 "General Journal Line Approval"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryWorkflow: Codeunit "Library - Workflow";
         WorkflowSetup: Codeunit "Workflow Setup";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
         HasErrorsErr: Label 'Payment Export Format';
         NoApprovalCommentExistsErr: Label 'There is no approval comment for this approval entry.';
         RecordNotFoundErr: Label '%1 was not found.', Comment = 'Gen. Journal Line was not found.';
@@ -28,7 +29,6 @@ codeunit 134322 "General Journal Line Approval"
         RestrictionRecordNotFoundErr: Label 'Restricted Record for %1 was not found.', Comment = 'Restricted Record for Gen. Journal Line: GENERAL,GUAAAAABEE,20000 was not found.';
         RecordRestrictedErr: Label 'You cannot use %1 for this action.', Comment = 'You cannot use Customer 10000 for this action.';
         UnexpectedNoOfApprovalEntriesErr: Label 'Unexpected number of approval entries found.';
-        LibraryJobQueue: Codeunit "Library - Job Queue";
         IsInitialized: Boolean;
         PreventDeleteRecordWithOpenApprovalEntryForSenderMsg: Label 'You can''t delete a record that has open approval entries. To delete a record, you need to Cancel approval request first.';
         ImposedRestrictionLbl: Label 'Imposed restriction';

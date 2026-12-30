@@ -51,6 +51,9 @@ codeunit 144012 "ERM Transaction No."
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         ErrorTextNumberCap: Label 'ErrorTextNumber';
         ExpectedValueErr: Label 'Expected value is not equal to Actual value.';
         GLEntryCreditAmtCap: Label 'CreditAmt_GLEntry';
@@ -59,9 +62,6 @@ codeunit 144012 "ERM Transaction No."
         TransErrorTxt: Label 'Transaction %1 is out of balance by %2.';
         WarningCap: Label 'WarningCaption';
         WarningMsg: Label 'Warning!';
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryApplicationArea: Codeunit "Library - Application Area";
-        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         OneDocSameNoErr: Label 'There must be one   invoice, credit memo, or finance charge memo with the same Document No.';
 
     [Test]

@@ -32,15 +32,15 @@ codeunit 414 "Release Sales Document"
     end;
 
     var
+        SalesSetup: Record "Sales & Receivables Setup";
+        InvtSetup: Record "Inventory Setup";
+        SalesHeader: Record "Sales Header";
+        WhseSalesRelease: Codeunit "Whse.-Sales Release";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text001: Label 'There is nothing to release for the document of type %1 with the number %2.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        SalesSetup: Record "Sales & Receivables Setup";
-        InvtSetup: Record "Inventory Setup";
-        SalesHeader: Record "Sales Header";
-        WhseSalesRelease: Codeunit "Whse.-Sales Release";
 #pragma warning disable AA0074
         Text002: Label 'This document can only be released when the approval process is complete.';
         Text003: Label 'The approval process must be cancelled or completed to reopen this document.';

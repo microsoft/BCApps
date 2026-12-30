@@ -58,8 +58,8 @@ codeunit 134225 "ERM CreateAndTestGLAccount"
     procedure GLAccountIndentOverwriteTotalingValue()
     var
         GLAccount: Array[3] of Record "G/L Account";
-        GLAccountType: Enum "G/L Account Type";
         GLAccountIndent: Codeunit "G/L Account-Indent";
+        GLAccountType: Enum "G/L Account Type";
     begin
         // [SCENARIO 409314] G/L Account Indentation should overwrite exisiting Totaling value
 

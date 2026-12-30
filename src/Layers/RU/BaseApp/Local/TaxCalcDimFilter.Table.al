@@ -130,12 +130,12 @@ table 17313 "Tax Calc. Dim. Filter"
     var
         Dimension: Record Dimension;
         TaxCalcDimFilter: Record "Tax Calc. Dim. Filter";
+        TaxCalcSection: Record "Tax Calc. Section";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1001: Label 'You can''t rename an %1.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxCalcSection: Record "Tax Calc. Section";
 
     [Scope('OnPrem')]
     procedure TaxCalcDescription(): Text[250]

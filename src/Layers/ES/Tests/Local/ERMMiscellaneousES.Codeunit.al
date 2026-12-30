@@ -79,6 +79,8 @@ codeunit 144072 "ERM Miscellaneous ES"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryJournals: Codeunit "Library - Journals";
         CustomerNameCap: Label 'Customer_Name';
         EntryMustBeOpenMsg: Label 'Entry must be open';
         ExpectedValueMsg: Label 'Amount must be same.';
@@ -91,8 +93,6 @@ codeunit 144072 "ERM Miscellaneous ES"
         FieldValueErr: Label 'Wrong value in %1 field';
         PmtDiscAmtErr: Label 'Wrong Payment Discount Amount value';
         IncorrectCountErr: Label 'Incorrect Count of G/L Entries';
-        LibraryUtility: Codeunit "Library - Utility";
-        LibraryJournals: Codeunit "Library - Journals";
         isInitialized: Boolean;
         PostedInvoiceIsPaidCorrectOrCancelErr: Label 'You cannot perform this action for closed or partially paid entries, nor for any entries that are created with the Cartera module.';
         RecipientBankErr: Label 'Recipant Bank Account must be %1 in %2.', Comment = '%1 = Recipant Bank %2=Table Name';

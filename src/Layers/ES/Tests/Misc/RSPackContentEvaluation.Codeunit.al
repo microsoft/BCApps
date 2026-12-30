@@ -12,6 +12,7 @@ codeunit 138400 "RS Pack Content - Evaluation"
         Assert: Codeunit Assert;
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySales: Codeunit "Library - Sales";
+        LibraryTestInitialize: Codeunit "Library - Test Initialize";
         PostingAfterWDIsOnErr: Label 'Posting After Working Date option is on';
         XOUTGOINGTxt: Label 'OUTGOING';
         XINCOMETxt: Label 'INCOME';
@@ -20,7 +21,6 @@ codeunit 138400 "RS Pack Content - Evaluation"
         TransReceiptNoSeriesTok: Label 'T-RCPT';
         TransOrderNoSeriesTok: Label 'T-ORD';
         ItemNoSeriesTok: Label 'ITEM';
-        LibraryTestInitialize: Codeunit "Library - Test Initialize";
         SalesReturnReceiptTok: Label 'S-RCPT';
         IsInitialized: Boolean;
 

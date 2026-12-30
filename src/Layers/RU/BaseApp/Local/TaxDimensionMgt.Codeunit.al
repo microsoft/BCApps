@@ -7,6 +7,9 @@ codeunit 17202 "Tax Dimension Mgt."
     end;
 
     var
+        TaxRegSection: Record "Tax Register Section";
+        TempDimBuf1: Record "Dimension Buffer" temporary;
+        TempDimBuf2: Record "Dimension Buffer" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1001: Label 'Change cannot be completed because %1 has records with %2=%3, %4=%5, %6=%7, %8=%9.';
@@ -22,8 +25,6 @@ codeunit 17202 "Tax Dimension Mgt."
         Text1003: Label 'Deletion cannot be completed because %1 has records with %2=%3, %4=%5.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
-        TaxRegSection: Record "Tax Register Section";
-        TempDimBuf1: Record "Dimension Buffer" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1004: Label 'Entry %1 %2\Debit %3 Credit %4';
@@ -32,7 +33,6 @@ codeunit 17202 "Tax Dimension Mgt."
 #pragma warning disable AA0074
         Text1005: Label '\\Skip?';
 #pragma warning restore AA0074
-        TempDimBuf2: Record "Dimension Buffer" temporary;
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text1006: Label 'Entry %1 %2 Debit %3';

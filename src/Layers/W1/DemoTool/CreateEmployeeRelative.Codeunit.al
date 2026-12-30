@@ -20,6 +20,7 @@ codeunit 101604 "Create Employee Relative"
     var
         Relative: Record "Employee Relative";
         Employee: Record Employee;
+        CA: Codeunit "Make Adjustments";
         "Line No.": Integer;
         "Old Employee No.": Code[20];
         XEH: Label 'EH';
@@ -41,7 +42,6 @@ codeunit 101604 "Create Employee Relative"
         XSofie: Label 'Sofie';
         XDiana: Label 'Diana';
         XCharles: Label 'Charles';
-        CA: Codeunit "Make Adjustments";
 
     procedure InsertData("Employee No.": Code[20]; "Relative Code": Code[10]; "First Name": Text[30]; "Birth Date": Date; Age: Integer)
     begin

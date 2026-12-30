@@ -12,10 +12,10 @@ codeunit 131009 "Library - Setup Storage"
     var
         TempIntegerStoredTables: Record "Integer" temporary;
         Assert: Codeunit Assert;
+        RecordRefStorage: array[100] of RecordRef;
         TableBackupErr: Label 'Table %1 already added to backup', Comment = '%1 = Table Caption';
         OnlyOneEntryAllowedErr: Label 'Setup table with only one entry is allowed';
         CompositePrimaryKeyErr: Label 'Composite primary key is not allowed';
-        RecordRefStorage: array[100] of RecordRef;
 
     procedure Save(TableId: Integer)
     var

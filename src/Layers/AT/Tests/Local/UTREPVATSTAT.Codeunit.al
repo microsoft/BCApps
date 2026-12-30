@@ -13,8 +13,8 @@ codeunit 142064 "UT REP VATSTAT"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         Assert: Codeunit Assert;
-        HeaderTextMsg: Label 'All amounts are in %1';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        HeaderTextMsg: Label 'All amounts are in %1';
 
     [Test]
     [HandlerFunctions('GLVATReconciliationReportHandler')]

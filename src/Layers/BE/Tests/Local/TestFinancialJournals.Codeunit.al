@@ -457,8 +457,8 @@ codeunit 144024 "Test Financial Journals"
     [HandlerFunctions('GeneralJournalTemplateListModalPageHandler')]
     procedure CalculateBalanceTotalDifferenceOnFinancialJournalWithGenJournalTemplateNameMandatory()
     var
-        FinancialJournalPage: TestPage "Financial Journal";
         GenJournalLine: Record "Gen. Journal Line";
+        FinancialJournalPage: TestPage "Financial Journal";
         JournalTemplateName: Code[10];
         JournalBatchName: Code[10];
         DocumentNo: Code[20];
@@ -532,8 +532,8 @@ codeunit 144024 "Test Financial Journals"
     [HandlerFunctions('GeneralJournalTemplateListModalPageHandler')]
     procedure CalculateBalanceTotalDifferenceOnFinancialJournalWithoutGenJournalTemplateNameMandatory()
     var
-        FinancialJournalPage: TestPage "Financial Journal";
         GenJournalLine: Record "Gen. Journal Line";
+        FinancialJournalPage: TestPage "Financial Journal";
         JournalTemplateName: Code[10];
         JournalBatchName: Code[10];
         DocumentNo: Code[20];
@@ -607,9 +607,9 @@ codeunit 144024 "Test Financial Journals"
     [Scope('OnPrem')]
     procedure PostFinancialJournalWithoutAccountNo()
     var
-        FinancialJournalPage: TestPage "Financial Journal";
         GenJournalTemplate: Record "Gen. Journal Template";
         GenJournalLine: Record "Gen. Journal Line";
+        FinancialJournalPage: TestPage "Financial Journal";
         JournalTemplateName: Code[10];
         JournalBatchName: Code[10];
         DocumentNo: Code[20];
@@ -662,9 +662,9 @@ codeunit 144024 "Test Financial Journals"
     [HandlerFunctions('GeneralJournalTemplateListModalPageHandler,ConfirmHandler')]
     procedure PostMultipleFinancialJournalLinesWhenAccountNoIsBlankForAnyJournalLine()
     var
-        FinancialJournalPage: TestPage "Financial Journal";
         GenJournalTemplate: Record "Gen. Journal Template";
         GenJournalLine: Record "Gen. Journal Line";
+        FinancialJournalPage: TestPage "Financial Journal";
         JournalTemplateName: Code[10];
         JournalBatchName: Code[10];
         DocumentNo: Code[20];

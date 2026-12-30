@@ -14,6 +14,8 @@ codeunit 141013 "UT REP Trial Balance"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryReportValidation: Codeunit "Library - Report Validation";
+        LibraryUtility: Codeunit "Library - Utility";
         ColumnHeadCap: Label 'ColumnHead1';
         DialogErr: Label 'Dialog';
         GLFilterCap: Label 'GLFilter';
@@ -24,8 +26,6 @@ codeunit 141013 "UT REP Trial Balance"
         SourceNameCap: Label 'SourceName';
         ChangesFromTxt: Label 'Changes from ';
         AsOfTxt: Label 'As of ';
-        LibraryReportValidation: Codeunit "Library - Report Validation";
-        LibraryUtility: Codeunit "Library - Utility";
         TurnOverCalculationErr: Label 'Total turnover calculation is not correct';
         TotalBalanceAtDateErr: Label 'Total balance at date is wrong';
 
@@ -356,9 +356,9 @@ codeunit 141013 "UT REP Trial Balance"
     [Scope('OnPrem')]
     procedure OnAfterGetRecordIntegerGLAccountBudgetFromHistory()
     var
-        RoundingTo: Option ,Pennies,Dollars,Hundreds,Thousands,Millions;
         GLBudgetEntry: Record "G/L Budget Entry";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        RoundingTo: Option ,Pennies,Dollars,Hundreds,Thousands,Millions;
         GLAccountNo: Code[20];
     begin
         // Purpose of the test is to validate Integer-OnAfterGetRecord Trigger of Report ID - 10022 Trial Balance.

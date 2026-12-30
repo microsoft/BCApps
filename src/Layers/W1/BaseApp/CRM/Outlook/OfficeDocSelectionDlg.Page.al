@@ -131,13 +131,13 @@ page 1606 "Office Doc Selection Dlg"
 
     var
         DummyOfficeDocumentSelection: Record "Office Document Selection";
+        OfficeDocumentHandler: Codeunit "Office Document Handler";
         SalesOrdersLbl: Label 'Sales Orders';
         SalesQuotesLbl: Label 'Sales Quotes';
         SalesInvoicesLbl: Label 'Sales Invoices';
         SalesCredMemosLbl: Label 'Sales Credit Memos';
         PurchInvoicesLbl: Label 'Purchase Invoices';
         PurchCredMemosLbl: Label 'Purchase Credit Memos';
-        OfficeDocumentHandler: Codeunit "Office Document Handler";
         PurchOrdersLbl: Label 'Purchase Orders';
 }
 

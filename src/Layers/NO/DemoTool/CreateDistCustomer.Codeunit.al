@@ -22,6 +22,7 @@ codeunit 118842 "Create Dist. Customer"
     end;
 
     var
+        DemoDataSetup: Record "Demo Data Setup";
         XBlanemarkHifiShop: Label 'Blanemark Hifi Shop';
         X28BakerStreet: Label '28 Baker Street';
         XLondon: Label 'London';
@@ -36,7 +37,6 @@ codeunit 118842 "Create Dist. Customer"
         X14Days: Label '14 Days';
         X1M8D: Label '1M(8D)';
         XEXW: Label 'EXW';
-        DemoDataSetup: Record "Demo Data Setup";
         XCUSTDOM: Label 'CUSTDOM';
         XCUSTHIGH: Label 'CUSTHIGH';
 

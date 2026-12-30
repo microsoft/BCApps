@@ -1836,12 +1836,12 @@
         "General Ledger Setup": Record "General Ledger Setup";
         TempDimSetEntry: Record "Dimension Set Entry" temporary;
         DimVal: Record "Dimension Value";
+        TaxRegisterSetup: Record "Tax Register Setup";
         CA: Codeunit "Make Adjustments";
         DimMgt: Codeunit DimensionManagement;
         "Entry Balance": Decimal;
         "Exactly Balanced": Boolean;
         "Line No.": Integer;
-        TaxRegisterSetup: Record "Tax Register Setup";
         XGENERAL: Label 'GENERAL';
         XPayment: Label 'Payment';
         XWWBEUR: Label 'WWB-EUR';

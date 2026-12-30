@@ -717,9 +717,6 @@ report 10476 "Elec. Sales Credit Memo MX"
     end;
 
     var
-        UnitPriceToPrint: Decimal;
-        AmountExclInvDisc: Decimal;
-        TotalAmountIncludingVAT: Decimal;
         SalesPurchPerson: Record "Salesperson/Purchaser";
         SalesSetup: Record "Sales & Receivables Setup";
         TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
@@ -727,6 +724,12 @@ report 10476 "Elec. Sales Credit Memo MX"
         Customer: Record Customer;
         SourceCodeSetup: Record "Source Code Setup";
         LanguageMgt: Codeunit Language;
+        SalesCrMemoPrinted: Codeunit "Sales Cr. Memo-Printed";
+        FormatAddress: Codeunit "Format Address";
+        SegManagement: Codeunit SegManagement;
+        UnitPriceToPrint: Decimal;
+        AmountExclInvDisc: Decimal;
+        TotalAmountIncludingVAT: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];
@@ -740,9 +743,6 @@ report 10476 "Elec. Sales Credit Memo MX"
         OnLineNumber: Integer;
         HighestLineNo: Integer;
         SpacePointer: Integer;
-        SalesCrMemoPrinted: Codeunit "Sales Cr. Memo-Printed";
-        FormatAddress: Codeunit "Format Address";
-        SegManagement: Codeunit SegManagement;
         LogInteraction: Boolean;
         Text000: Label 'COPY';
         Position: Integer;

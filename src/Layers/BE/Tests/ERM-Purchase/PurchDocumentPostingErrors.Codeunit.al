@@ -14,7 +14,6 @@ codeunit 132502 "Purch. Document Posting Errors"
         LibraryERM: Codeunit "Library - ERM";
         LibraryErrorMessage: Codeunit "Library - Error Message";
         LibraryPurchase: Codeunit "Library - Purchase";
-        PostingDateNotAllowedErr: Label 'Posting Date is not within your range of allowed posting dates.';
         LibraryTimeSheet: Codeunit "Library - Time Sheet";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -24,6 +23,7 @@ codeunit 132502 "Purch. Document Posting Errors"
         LibraryRandom: Codeunit "Library - Random";
         LibraryPlanning: Codeunit "Library - Planning";
         LibrarySales: Codeunit "Library - Sales";
+        PostingDateNotAllowedErr: Label 'Posting Date is not within your range of allowed posting dates.';
         IsInitialized: Boolean;
         CheckPurchLineMsg: Label 'Check purchase document line.';
 
@@ -334,9 +334,9 @@ codeunit 132502 "Purch. Document Posting Errors"
         GenJournalTemplate: Record "Gen. Journal Template";
         PurchHeader: Record "Purchase Header";
         TempErrorMessage: Record "Error Message" temporary;
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         PurchInvoicePage: TestPage "Purchase Invoice";
         GeneralJournalTemplates: TestPage "General Journal Templates";
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         OriginalAllowPostingTo: Date;
     begin
         // [FEATURE] [Country:BE]
@@ -534,8 +534,8 @@ codeunit 132502 "Purch. Document Posting Errors"
         PurchRcptHeader: Record "Purch. Rcpt. Header";
         PurchSetup: Record "Purchases & Payables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting purchase invoice when the reserved Receiving No. is already existing.
         // This can occur when a user manually changes the Last No. Used of the No Series Line such that the next number
@@ -597,8 +597,8 @@ codeunit 132502 "Purch. Document Posting Errors"
         ReturnShptHeader: Record "Return Shipment Header";
         PurchSetup: Record "Purchases & Payables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting purchase return order when the reserved Return Shipment No. is already existing.
         // This can occur when a user manually changes the Last No. Used of a No Series Line such that the next number
@@ -660,8 +660,8 @@ codeunit 132502 "Purch. Document Posting Errors"
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchSetup: Record "Purchases & Payables Setup";
         NoSeriesLine: Record "No. Series Line";
-        LastNoUsed: Text;
         OriginalNoSeriesLine: Record "No. Series Line";
+        LastNoUsed: Text;
     begin
         // [SCENARIO] Should properly handle posting purchase invoice when the reserved Posting No. is already existing.
         // This can occur when a user manually changes the Last No. Used of the No Series Line such that the next number

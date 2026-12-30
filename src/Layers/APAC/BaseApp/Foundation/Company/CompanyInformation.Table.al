@@ -586,11 +586,11 @@ table 79 "Company Information"
 
     var
         PostCode: Record "Post Code";
+        ABNManagement: Codeunit "ABN Management";
         PictureUpdated: Boolean;
         RecordHasBeenRead: Boolean;
 
         NotValidIBANErr: Label 'The number %1 that you entered may not be a valid International Bank Account Number (IBAN). Do you want to continue?', Comment = '%1 - an actual IBAN';
-        ABNManagement: Codeunit "ABN Management";
         NoPaymentInfoQst: Label 'No payment information is provided in %1. Do you want to update it now?', Comment = '%1 = Company Information';
 #pragma warning disable AA0470
         NoPaymentInfoMsg: Label 'No payment information is provided in %1. Review the report.';

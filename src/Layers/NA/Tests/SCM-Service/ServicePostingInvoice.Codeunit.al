@@ -49,11 +49,6 @@ codeunit 136108 "Service Posting - Invoice"
     end;
 
     var
-        UnknownError: Label 'Unknown Error';
-        WarningMsg: Label 'The field Automatic Cost Posting should not be set to Yes if field Use Legacy G/L Entry Locking in General Ledger Setup table is set to No because of possibility of deadlocks.';
-        ExpectedMsg: Label 'Expected Cost Posting to G/L has been changed';
-        ExpectedConfirm: Label 'If you change the Expected Cost Posting to G/L';
-        UndoShipmentConfirm: Label 'Do you want to undo the selected shipment line(s)?';
         Assert: Codeunit Assert;
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -66,6 +61,11 @@ codeunit 136108 "Service Posting - Invoice"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryRandom: Codeunit "Library - Random";
+        UnknownError: Label 'Unknown Error';
+        WarningMsg: Label 'The field Automatic Cost Posting should not be set to Yes if field Use Legacy G/L Entry Locking in General Ledger Setup table is set to No because of possibility of deadlocks.';
+        ExpectedMsg: Label 'Expected Cost Posting to G/L has been changed';
+        ExpectedConfirm: Label 'If you change the Expected Cost Posting to G/L';
+        UndoShipmentConfirm: Label 'Do you want to undo the selected shipment line(s)?';
         isInitialized: Boolean;
         OrderNotExist: Label 'Service Order must not exist.';
         BaseAmountError: Label 'Base Amount must be %1';
@@ -4337,8 +4337,8 @@ codeunit 136108 "Service Posting - Invoice"
 
     local procedure InstallConnectorAndAddAccount()
     var
-        ConnectorMock: Codeunit "Connector Mock";
         TempAccount: Record "Email Account" temporary;
+        ConnectorMock: Codeunit "Connector Mock";
         EmailScenarioMock: Codeunit "Email Scenario Mock";
     begin
         ConnectorMock.Initialize();

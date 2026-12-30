@@ -6119,6 +6119,7 @@ table 37 "Sales Line"
     procedure UpdateVATAmounts()
     var
         SalesLine2: Record "Sales Line";
+        SalesSetup: Record "Sales & Receivables Setup";
         TotalLineAmount: Decimal;
         TotalInvDiscAmount: Decimal;
         TotalAmount: Decimal;
@@ -6127,7 +6128,6 @@ table 37 "Sales Line"
         TotalQuantityBase: Decimal;
         TotalVATBaseAmount: Decimal;
         Totals: array[4] of Decimal;
-        SalesSetup: Record "Sales & Receivables Setup";
         IsHandled: Boolean;
         LineIsInvDiscountAmount: Boolean;
     begin
@@ -7535,6 +7535,7 @@ table 37 "Sales Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        SalesSetup: Record "Sales & Receivables Setup";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7543,7 +7544,6 @@ table 37 "Sales Line"
         InvDiscAmount: Decimal;
         LineAmountToInvoice: Decimal;
         LineAmountToInvoiceDiscounted: Decimal;
-        SalesSetup: Record "Sales & Receivables Setup";
         Totals: array[4] of Decimal;
         DeferralAmount: Decimal;
     begin

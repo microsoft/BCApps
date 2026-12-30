@@ -18,6 +18,7 @@ codeunit 141012 "UT REP General Ledger"
         LibraryUTUtility: Codeunit "Library UT Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         FileManagement: Codeunit "File Management";
+        LibraryUtility: Codeunit "Library - Utility";
         AmountCap: Label 'Amount_1_';
         CreditAmountGLEntryCap: Label 'CreditAmount_GLEntry';
         DialogErr: Label 'Dialog';
@@ -35,7 +36,6 @@ codeunit 141012 "UT REP General Ledger"
         SubTitleCap: Label 'SubTitle';
         SubTitleFilterTxt: Label '%1 %2';
         TitleFilterTxt: Label '%1 %2..%3';
-        LibraryUtility: Codeunit "Library - Utility";
         GLEntryBalAccountNoTok: Label 'G_L_Entry__Bal__Account_No__';
         GLEntrySourceTypeTok: Label 'G_L_Entry__Source_Type_';
         SourceNameTok: Label 'SourceName';

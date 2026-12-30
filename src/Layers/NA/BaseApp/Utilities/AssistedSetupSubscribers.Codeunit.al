@@ -480,10 +480,10 @@ codeunit 1814 "Assisted Setup Subscribers"
 
     local procedure UpdateTaxSetupCompleted()
     var
-        GuidedExperience: Codeunit "Guided Experience";
         CompanyInformation: Record "Company Information";
         TaxSetup: Record "Tax Setup";
         TaxJurisdiction: Record "Tax Jurisdiction";
+        GuidedExperience: Codeunit "Guided Experience";
     begin
         if not TaxSetup.Get() then
             exit;

@@ -42,15 +42,6 @@ codeunit 10860 "Payment Management"
     end;
 
     var
-        Text002: Label 'One or more acceptation codes are No.';
-        Text003: Label 'One or more lines have an incorrect RIB code.';
-        Text004: Label 'There is no Payment Header to create.';
-        Text005: Label 'Ledger Posting';
-        Text006: Label 'One or more due dates are not specified.';
-        Text007: Label 'The action has been canceled.';
-        Text008: Label 'The header RIB is not correct.';
-        Text009: Label 'The combination of dimensions used in Payment Header %1 is blocked. %2.', Comment = '%1 - payment header no, %2 - dimension error';
-        Text010: Label 'The combination of dimensions used in Payment Header %1, line no. %2 is blocked. %3.', Comment = '%1 - payment header no, %2 - payment line no, %3 - dimension error';
         InvPostingBuffer: array[2] of Record "Payment Post. Buffer" temporary;
         CustomerPostingGroup: Record "Customer Posting Group";
         VendorPostingGroup: Record "Vendor Posting Group";
@@ -67,6 +58,15 @@ codeunit 10860 "Payment Management"
         PaymentClass: Record "Payment Class";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         DimMgt: Codeunit DimensionManagement;
+        Text002: Label 'One or more acceptation codes are No.';
+        Text003: Label 'One or more lines have an incorrect RIB code.';
+        Text004: Label 'There is no Payment Header to create.';
+        Text005: Label 'Ledger Posting';
+        Text006: Label 'One or more due dates are not specified.';
+        Text007: Label 'The action has been canceled.';
+        Text008: Label 'The header RIB is not correct.';
+        Text009: Label 'The combination of dimensions used in Payment Header %1 is blocked. %2.', Comment = '%1 - payment header no, %2 - dimension error';
+        Text010: Label 'The combination of dimensions used in Payment Header %1, line no. %2 is blocked. %3.', Comment = '%1 - payment header no, %2 - payment line no, %3 - dimension error';
         N: Integer;
         Suffix: Text;
         EntryTypeDebit: Enum "Gen. Journal Account Type";

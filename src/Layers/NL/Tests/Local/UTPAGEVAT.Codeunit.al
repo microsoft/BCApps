@@ -48,10 +48,10 @@ codeunit 144048 "UT PAG EVAT"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUTUtility: Codeunit "Library UT Utility";
-        FieldEnabledMsg: Label '%1 must not be enabled';
-        FieldEditableMsg: Label '%1 must be editable';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryRandom: Codeunit "Library - Random";
+        FieldEnabledMsg: Label '%1 must not be enabled';
+        FieldEditableMsg: Label '%1 must be editable';
         ValueEqualMsg: Label 'Value must be equal.';
 
     [Test]

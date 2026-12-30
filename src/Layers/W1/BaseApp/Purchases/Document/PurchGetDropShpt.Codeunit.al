@@ -27,11 +27,6 @@ codeunit 76 "Purch.-Get Drop Shpt."
     end;
 
     var
-#pragma warning disable AA0074
-#pragma warning disable AA0470
-        Text000: Label 'There were no lines to be retrieved from sales order %1.';
-#pragma warning restore AA0470
-#pragma warning restore AA0074
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
         SalesHeader: Record "Sales Header";
@@ -39,6 +34,11 @@ codeunit 76 "Purch.-Get Drop Shpt."
         CopyDocMgt: Codeunit "Copy Document Mgt.";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         TransferExtendedText: Codeunit "Transfer Extended Text";
+#pragma warning disable AA0074
+#pragma warning disable AA0470
+        Text000: Label 'There were no lines to be retrieved from sales order %1.';
+#pragma warning restore AA0470
+#pragma warning restore AA0074
         NextLineNo: Integer;
 #pragma warning disable AA0074
 #pragma warning disable AA0470

@@ -10,9 +10,9 @@ codeunit 143003 "E-Invoice Helper"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
-        TestValueTxt: Label 'Test Value';
         LibraryRandom: Codeunit "Library - Random";
         LibraryUtility: Codeunit "Library - Utility";
+        TestValueTxt: Label 'Test Value';
 
     [Scope('OnPrem')]
     procedure ClearCustomer()

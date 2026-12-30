@@ -1395,8 +1395,8 @@ table 114 "Sales Cr.Memo Header"
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";
         DimMgt: Codeunit DimensionManagement;
         UserSetupMgt: Codeunit "User Setup Management";
-        Text10000: Label 'There is no electronic stamp for document no. %1.';
         EInvoiceMgt: Codeunit "E-Invoice Mgt.";
+        Text10000: Label 'There is no electronic stamp for document no. %1.';
 
     /// <summary>
     /// Sends the credit memo records using the customer's document sending profile.

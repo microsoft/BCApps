@@ -468,8 +468,6 @@ report 10082 "Return Receipt"
     end;
 
     var
-        OrderedQuantity: Decimal;
-        BackOrderedQuantity: Decimal;
         ShipmentMethod: Record "Shipment Method";
         ReceiptLine: Record "Return Receipt Line";
         OrderLine: Record "Sales Line";
@@ -483,6 +481,8 @@ report 10082 "Return Receipt"
         FormatAddress: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
         SegManagement: Codeunit SegManagement;
+        OrderedQuantity: Decimal;
+        BackOrderedQuantity: Decimal;
         CompanyAddress: array[8] of Text[100];
         BillToAddress: array[8] of Text[100];
         ShipToAddress: array[8] of Text[100];

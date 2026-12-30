@@ -7,16 +7,16 @@ codeunit 12401 "Local Report Management"
     end;
 
     var
+        Employee: Record Employee;
+        CompanyInfo: Record "Company Information";
+        DocumentSignature: Record "Document Signature";
+        PostedDocumentSignature: Record "Posted Document Signature";
 #pragma warning disable AA0074
         Text004: Label 'must be greater than 0';
 #pragma warning restore AA0074
 #pragma warning disable AA0074
         Text005: Label 'must be less than 0';
 #pragma warning restore AA0074
-        Employee: Record Employee;
-        CompanyInfo: Record "Company Information";
-        DocumentSignature: Record "Document Signature";
-        PostedDocumentSignature: Record "Posted Document Signature";
 #pragma warning disable AA0074
 #pragma warning disable AA0470
         Text008: Label '%1 BIC %2 corr. account %3 %4 %5 bank account %6';

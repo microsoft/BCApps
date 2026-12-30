@@ -203,6 +203,7 @@ report 10720 "Export Schedules to ASC format"
         PostCode: Record "Post Code";
         ColumnLayout: Record "Column Layout";
         AccSchedManagement: Codeunit AccSchedManagement;
+        RBMgt: Codeunit "File Management";
         OutFile: File;
         FileName: Text[1024];
         VATRegNo: Text[9];
@@ -238,7 +239,6 @@ report 10720 "Export Schedules to ASC format"
         FType: Integer;
         ClosDate: Text[30];
         FixValue: Text[14];
-        RBMgt: Codeunit "File Management";
         ToFile: Text[1024];
         Text1100014: Label 'Path to export Schedules to ASC Format';
 

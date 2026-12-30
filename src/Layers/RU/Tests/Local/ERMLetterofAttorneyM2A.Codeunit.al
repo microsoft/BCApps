@@ -114,10 +114,10 @@ codeunit 144713 "ERM Letter of Attorney M-2A"
 
     local procedure CreateLetterOfAttorneyAndPrint(Preview: Boolean)
     var
-        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
         LetterOfAttorneyHeader: Record "Letter of Attorney Header";
         Employee: Record Employee;
         LetterOfAttorneyM2A: Report "Letter of Attorney M-2A";
+        RUReportDownloadHandler: Codeunit "RU Report Download Handler";
     begin
         BindSubscription(RUReportDownloadHandler);
         CreateAttHeader(LetterOfAttorneyHeader);

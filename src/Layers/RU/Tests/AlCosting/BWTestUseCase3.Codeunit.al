@@ -25,8 +25,8 @@ codeunit 103353 "BW Test Use Case 3"
         TestCase: Record Table103301;
         ResEntry: Record "Reservation Entry";
         UseCase: Record Table103300;
-        SelectionForm: Page Page103317;
         TestScriptMgmt: Codeunit Codeunit103307;
+        SelectionForm: Page Page103317;
         ShowAlsoPassTests: Boolean;
         TestUseCase: array [50] of Boolean;
         ItemJnlLineNo: Integer;

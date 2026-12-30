@@ -160,8 +160,8 @@ report 2000022 "Create Gen. Jnl. Lines"
     [Scope('OnPrem')]
     procedure CreateGenJnlLineFromDomJnlLine(DomJnlLine: Record "Domiciliation Journal Line")
     var
-        FileDomiciliations: Report "File Domiciliations";
         GenJnlLine: Record "Gen. Journal Line";
+        FileDomiciliations: Report "File Domiciliations";
         NoSeries: Codeunit "No. Series";
         DocumentNo: Code[10];
     begin

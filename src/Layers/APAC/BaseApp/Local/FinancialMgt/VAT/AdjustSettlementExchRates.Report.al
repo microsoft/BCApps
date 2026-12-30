@@ -189,14 +189,15 @@ report 28140 "Adjust Settlement Exch. Rates"
     end;
 
     var
-        Window: Dialog;
         VATEntry: Record "VAT Entry";
         VATEntry2: Record "VAT Entry";
         VATPostingSetup: Record "VAT Posting Setup";
         CurrExchRate: Record "Currency Exchange Rate";
         GenJnlLine: Record "Gen. Journal Line";
         SourceCodeSetup: Record "Source Code Setup";
+        VATEntry4: Record "VAT Entry";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        Window: Dialog;
         PostingDocNo: Code[20];
         CurrencyCode: Code[10];
         StartDate: Date;
@@ -225,7 +226,6 @@ report 28140 "Adjust Settlement Exch. Rates"
         SettRate: Decimal;
         RelCurrCode: Code[10];
         CurrencyFactor: Decimal;
-        VATEntry4: Record "VAT Entry";
 
     [Scope('OnPrem')]
     procedure GetVatEntryPaymentTotal(VATEntryNo: Integer) TotalAmt: Decimal

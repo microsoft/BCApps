@@ -27,19 +27,19 @@ codeunit 11000001 "Financial Interface Telebank"
     end;
 
     var
-        Text1000000: Label 'Payment history entries may only be corrected if %1 is "New","Transmitted" or "Request for cancellation".';
-        Text1000001: Label 'A Payment in process with status %1 may not be posted';
         TrMode: Record "Transaction Mode";
         BankAcc: Record "Bank Account";
         BankAccPostingGrp: Record "Bank Account Posting Group";
         TempErrorMessage: Record "Error Message" temporary;
+        "Detail line": Record "Detail Line";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        "Journal template": Record "Gen. Journal Template";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        Text1000000: Label 'Payment history entries may only be corrected if %1 is "New","Transmitted" or "Request for cancellation".';
+        Text1000001: Label 'A Payment in process with status %1 may not be posted';
         NewSeriesCode: Code[20];
         "New Document No.": Code[20];
         NewPostingDate: Date;
-        "Detail line": Record "Detail Line";
-        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
-        CurrencyExchangeRate: Record "Currency Exchange Rate";
-        "Journal template": Record "Gen. Journal Template";
         DocumentIsNotOpenMsg: Label 'Document No. %1 of %2 %3 is not open.', Comment = '%1 Document No.; %2 Vendor or Customer or Employee caption; %3 - Source No.';
         DifferentCurrencyQst: Label 'One of the applied document currency codes is different from the bank account''s currency code. This will lead to different currencies in the detailed ledger entries between the document and the applied payment. Document details:\Account Type: %1-%2\Ledger Entry No.: %3\Document Currency: %4\Bank Currency: %5\\Do you want to continue?', Comment = '%1 - account type (vendor\customer), %2 - account number, %3 - ledger entry no., %4 - document currency code, %5 -  bank currency code';
 

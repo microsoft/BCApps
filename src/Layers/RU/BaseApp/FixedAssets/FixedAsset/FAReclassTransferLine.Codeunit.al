@@ -27,6 +27,10 @@ codeunit 5642 "FA Reclass. Transfer Line"
         FADeprBook2: Record "FA Depreciation Book";
         GenJnlLine: Record "Gen. Journal Line";
         FAJnlLine: Record "FA Journal Line";
+        FASetup: Record "FA Setup";
+        FADeprBook3: Record "FA Depreciation Book";
+        DeprBook: Record "Depreciation Book";
+        GLSetup: Record "General Ledger Setup";
         DepreciationCalc: Codeunit "Depreciation Calculation";
         FAGetJnl: Codeunit "FA Get Journal";
         FAPostingType: Enum "FA Journal Line FA Posting Type";
@@ -46,11 +50,7 @@ codeunit 5642 "FA Reclass. Transfer Line"
         FAJnlDocumentNo: Code[20];
         GenJnlDocumentNo: Code[20];
         DeprBookCode: Code[10];
-        FASetup: Record "FA Setup";
-        FADeprBook3: Record "FA Depreciation Book";
-        DeprBook: Record "Depreciation Book";
         TransferAmntToGenJnl: Boolean;
-        GLSetup: Record "General Ledger Setup";
 #pragma warning disable AA0074
         Text12400: Label 'Nothing to reclassify.';
 #pragma warning restore AA0074
@@ -383,9 +383,9 @@ codeunit 5642 "FA Reclass. Transfer Line"
 
     local procedure InsertGenJnlLine(var FAReclassJnlLine: Record "FA Reclass. Journal Line"; FA: Record "Fixed Asset"; EntryAmount: Decimal; BalAccount: Boolean)
     var
+        FADeprBook: Record "FA Depreciation Book";
         DepCalc: Codeunit "Depreciation Calculation";
         FAInsertGLAcc: Codeunit "FA Insert G/L Account";
-        FADeprBook: Record "FA Depreciation Book";
     begin
         if (i = 7) and
           (DeprBookCode = FAReclassJnlLine."Depreciation Book Code") then
@@ -615,9 +615,9 @@ codeunit 5642 "FA Reclass. Transfer Line"
     [Scope('OnPrem')]
     procedure CheckBatch()
     var
+        DeprBook1: Record "Depreciation Book";
         Template: Code[10];
         Batch: Code[10];
-        DeprBook1: Record "Depreciation Book";
     begin
         if not FAJnlSetup.Get(FADeprBook."Depreciation Book Code", UserId) then
             FAJnlSetup.Get(FADeprBook."Depreciation Book Code", '');

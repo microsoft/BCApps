@@ -328,14 +328,14 @@ report 11309 "VAT Annual Listing - Disk"
     end;
 
     var
-        Text000: Label '%1 in table %2 is not valid.';
-        Text002: Label 'Year must be between 1997 and 2050.';
-        Text004: Label 'Problem when creating Intervat XML File.';
         VATCustomer: Record Customer;
         Buffer: Record "VAT Entry" temporary;
         Representative: Record Representative;
         CheckVatNo: Codeunit VATLogicalTests;
         INTERVATHelper: Codeunit "INTERVAT Helper";
+        Text000: Label '%1 in table %2 is not valid.';
+        Text002: Label 'Year must be between 1997 and 2050.';
+        Text004: Label 'Problem when creating Intervat XML File.';
         WBase: Decimal;
         WAmount: Decimal;
         WTotBase2: Decimal;
