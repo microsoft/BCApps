@@ -13,6 +13,7 @@ codeunit 136600 "ERM RS Questionnaire"
         LibraryRapidStart: Codeunit "Library - Rapid Start";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryInventory: Codeunit "Library - Inventory";
         Assert: Codeunit Assert;
         FileMgt: Codeunit "File Management";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
@@ -29,15 +30,7 @@ codeunit 136600 "ERM RS Questionnaire"
         UTF16BOMErr: Label 'Expected a UTF-16 little-endian byte order mark in the exported questionnaire.';
         QuestionAreaRenameError: Label 'You cannot rename a question area.';
         ExcelControlVisibilityErr: Label 'Wrong Excel control visibility';
-
-    local procedure Initialize()
-    begin
-        if isInitialized then
-            exit;
-
-        isInitialized := true;
-        Commit();
-    end;
+        TableNotAllowedErr: Label 'Questionnaire answers cannot be applied to table %1.', Comment = '%1 - table ID';
 
     [Test]
     [Scope('OnPrem')]
@@ -796,6 +789,192 @@ codeunit 136600 "ERM RS Questionnaire"
 
         // [THEN] Check the application generates an error as: "You cannot rename a Question Area.".
         Assert.ExpectedError(QuestionAreaRenameError);
+    end;
+
+    [Test]
+    procedure QuestionnaireCannotInsertTableMapping()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+        ConfigQuestion: Record "Config. Question";
+        MappingName: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Questionnaires cannot insert integration table mappings.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q contains answers for a new mapping M.
+        MappingName := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(MappingName));
+        SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, Database::"Integration Table Mapping");
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationTableMapping.FieldNo(Name), MappingName);
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationTableMapping.FieldNo("Table ID"), Format(Database::Customer));
+
+        // [WHEN] Applying Q.
+        asserterror QuestionnaireManagement.ApplyAnswers(ConfigQuestionnaire);
+
+        // [THEN] The target is rejected and M does not exist.
+        VerifyQuestionnaireTargetRejected(Database::"Integration Table Mapping");
+        Assert.IsFalse(IntegrationTableMapping.Get(MappingName), 'The questionnaire must not insert a mapping.');
+    end;
+
+    [Test]
+    procedure QuestionnaireCannotModifyTableMapping()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+        ConfigQuestion: Record "Config. Question";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Questionnaires cannot rewrite an existing integration table mapping.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q changes the target of existing mapping M.
+        CreateQuestionnaireTableMapping(IntegrationTableMapping);
+        SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, Database::"Integration Table Mapping");
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationTableMapping.FieldNo(Name), IntegrationTableMapping.Name);
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationTableMapping.FieldNo("Table ID"), Format(Database::Customer));
+
+        // [WHEN] Applying Q through the single-area entry point.
+        asserterror QuestionnaireManagement.ApplyAnswer(ConfigQuestionArea);
+
+        // [THEN] The target is rejected and M is unchanged.
+        VerifyQuestionnaireTargetRejected(Database::"Integration Table Mapping");
+        IntegrationTableMapping.Get(IntegrationTableMapping.Name);
+        Assert.AreEqual(Database::"Unit of Measure", IntegrationTableMapping."Table ID", 'The questionnaire must not modify a mapping.');
+    end;
+
+    [Test]
+    procedure QuestionnaireCannotInsertFieldMapping()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        IntegrationFieldMapping: Record "Integration Field Mapping";
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+        ConfigQuestion: Record "Config. Question";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Questionnaires cannot insert integration field mappings.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q adds a constant field mapping to M.
+        CreateQuestionnaireTableMapping(IntegrationTableMapping);
+        SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, Database::"Integration Field Mapping");
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationFieldMapping.FieldNo("No."), '0');
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationFieldMapping.FieldNo("Integration Table Mapping Name"), IntegrationTableMapping.Name);
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationFieldMapping.FieldNo("Constant Value"), 'After');
+
+        // [WHEN] Applying Q.
+        asserterror QuestionnaireManagement.ApplyAnswers(ConfigQuestionnaire);
+
+        // [THEN] The target is rejected without adding a field mapping.
+        VerifyQuestionnaireTargetRejected(Database::"Integration Field Mapping");
+        IntegrationFieldMapping.SetRange("Integration Table Mapping Name", IntegrationTableMapping.Name);
+        Assert.IsTrue(IntegrationFieldMapping.IsEmpty(), 'The questionnaire must not insert a field mapping.');
+    end;
+
+    [Test]
+    procedure QuestionnaireCannotModifyFieldMapping()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        IntegrationFieldMapping: Record "Integration Field Mapping";
+        UnitOfMeasure: Record "Unit of Measure";
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+        ConfigQuestion: Record "Config. Question";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Questionnaires cannot replace constants in existing integration field mappings.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q replaces a constant in existing field mapping F.
+        CreateQuestionnaireTableMapping(IntegrationTableMapping);
+        IntegrationFieldMapping.CreateRecord(
+            IntegrationTableMapping.Name, UnitOfMeasure.FieldNo(Description), 0,
+            IntegrationFieldMapping.Direction::FromIntegrationTable, 'Before', false, false);
+        SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, Database::"Integration Field Mapping");
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationFieldMapping.FieldNo("No."), Format(IntegrationFieldMapping."No."));
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, IntegrationFieldMapping.FieldNo("Constant Value"), 'After');
+
+        // [WHEN] Applying Q through the single-area entry point.
+        asserterror QuestionnaireManagement.ApplyAnswer(ConfigQuestionArea);
+
+        // [THEN] The target is rejected and F is unchanged.
+        VerifyQuestionnaireTargetRejected(Database::"Integration Field Mapping");
+        IntegrationFieldMapping.Get(IntegrationFieldMapping."No.");
+        Assert.AreEqual('Before', IntegrationFieldMapping."Constant Value", 'The questionnaire must not modify a field mapping.');
+    end;
+
+    [Test]
+    procedure QuestionnaireCannotApplyToSystemTable()
+    var
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] System-table targets are rejected before questionnaire records are read or written.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q targets system table metadata.
+        LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
+        CreateQuestionAreaWithTableID(ConfigQuestionArea, ConfigQuestionnaire.Code, Database::"Table Metadata");
+
+        // [WHEN] Applying Q.
+        asserterror QuestionnaireManagement.ApplyAnswer(ConfigQuestionArea);
+
+        // [THEN] The system table is rejected by the questionnaire policy.
+        VerifyQuestionnaireTargetRejected(Database::"Table Metadata");
+    end;
+
+    [Test]
+    procedure QuestionnaireCanModifyNormalTable()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        ConfigQuestionArea: Record "Config. Question Area";
+        ConfigQuestion: Record "Config. Question";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Questionnaire updates to ordinary business tables remain supported.
+        Initialize();
+
+        // [GIVEN] Questionnaire Q updates existing unit of measure U.
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, Database::"Unit of Measure");
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, UnitOfMeasure.FieldNo(Code), UnitOfMeasure.Code);
+        InputAnswerValue(ConfigQuestion, ConfigQuestionnaire.Code, ConfigQuestionArea.Code, UnitOfMeasure.FieldNo(Description), 'Updated by questionnaire');
+
+        // [WHEN] Applying Q.
+        QuestionnaireManagement.ApplyAnswer(ConfigQuestionArea);
+
+        // [THEN] U has the new description.
+        UnitOfMeasure.Get(UnitOfMeasure.Code);
+        Assert.AreEqual('Updated by questionnaire', UnitOfMeasure.Description, 'Normal questionnaire updates must remain supported.');
+    end;
+
+    local procedure Initialize()
+    begin
+        if isInitialized then
+            exit;
+
+        isInitialized := true;
+        Commit();
+    end;
+
+    local procedure CreateQuestionnaireTableMapping(var IntegrationTableMapping: Record "Integration Table Mapping")
+    begin
+        IntegrationTableMapping.Init();
+        IntegrationTableMapping.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(IntegrationTableMapping.Name));
+        IntegrationTableMapping."Table ID" := Database::"Unit of Measure";
+        IntegrationTableMapping."Integration Table ID" := Database::"Unit of Measure";
+        IntegrationTableMapping.Insert(true);
+    end;
+
+    local procedure VerifyQuestionnaireTargetRejected(TableID: Integer)
+    begin
+        Assert.ExpectedError(StrSubstNo(TableNotAllowedErr, TableID));
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     local procedure CopyQuestion(var ConfigQuestionOld: Record "Config. Question"; ConfigQuestionArea: Record "Config. Question Area")

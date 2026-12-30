@@ -2589,7 +2589,7 @@ codeunit 8611 "Config. Package Management"
             until ConfigPackageFieldOrder.Next() = 0;
     end;
 
-    local procedure IsImportAllowed(TableId: Integer): Boolean
+    internal procedure IsImportAllowed(TableId: Integer): Boolean
     begin
         exit(not (TableId in [Database::Microsoft.Integration.SyncEngine."Integration Table Mapping", Database::Microsoft.Integration.SyncEngine."Integration Field Mapping",
                                 Database::Microsoft.Integration.Entity."Sales Invoice Entity Aggregate", Database::Microsoft.Integration.Entity."Sales Order Entity Buffer",

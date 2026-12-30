@@ -20,6 +20,7 @@ codeunit 5339 "Integration Synch. Job Runner"
 
     procedure RunIntegrationTableSynch(IntegrationTableMapping: Record "Integration Table Mapping"; JobLogEntryNo: BigInteger)
     begin
+        IntegrationTableMapping.CheckSynchronizationTables();
         IntegrationTableMapping.SetJobLogEntryNo(JobLogEntryNo);
         CODEUNIT.Run(IntegrationTableMapping."Synch. Codeunit ID", IntegrationTableMapping);
     end;

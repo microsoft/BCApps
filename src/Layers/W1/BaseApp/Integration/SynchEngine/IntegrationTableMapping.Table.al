@@ -398,6 +398,18 @@ table 5335 "Integration Table Mapping"
         DirectionFieldsErr: Label 'You must set the direction of at least one enabled integration field mapping to ''%1''. Choose the Fields action to edit the integration field mappings.', Comment = '%1 - an option value';
         DirectionFieldsNoUIHintErr: Label 'You must set the direction of at least one enabled integration field mapping to ''%1''.', Comment = '%1 - an option value';
         MultipleConfigTemplatesLbl: Label '%1 templates', Comment = '%1 - number of templates';
+        SystemTablesCannotBeSynchronizedErr: Label 'System tables cannot be synchronized.';
+
+    internal procedure CheckSynchronizationTables()
+    begin
+        CheckSynchronizationTables("Table ID", "Integration Table ID");
+    end;
+
+    internal procedure CheckSynchronizationTables(SourceTableID: Integer; DestinationTableID: Integer)
+    begin
+        if (SourceTableID >= 2000000000) or (DestinationTableID >= 2000000000) then
+            Error(SystemTablesCannotBeSynchronizedErr);
+    end;
 
     procedure FindFilteredRec(RecordRef: RecordRef; var OutOfMapFilter: Boolean) Found: Boolean
     var

@@ -52,6 +52,7 @@ codeunit 5335 "Integration Table Synch."
         DirectionIsDefined: Boolean;
         ErrorMessage: Text;
     begin
+        IntegrationTableMapping.CheckSynchronizationTables();
         EnsureState(JobState::Ready);
 
         Clear(CurrentIntegrationSynchJob);
@@ -126,6 +127,8 @@ codeunit 5335 "Integration Table Synch."
         SynchAction: Option;
         IsHandled: Boolean;
     begin
+        CurrentIntegrationTableMapping.CheckSynchronizationTables();
+        CurrentIntegrationTableMapping.CheckSynchronizationTables(SourceRecordRef.Number(), DestinationRecordRef.Number());
         OnBeforeSynchronize(SourceRecordRef, DestinationRecordRef, ForceModify, IgnoreSynchOnlyCoupledRecords, IsHandled);
         if IsHandled then
             exit(true);

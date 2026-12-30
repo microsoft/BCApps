@@ -120,6 +120,8 @@ codeunit 5345 "Integration Rec. Synch. Invoke"
         DestinationFieldCaption: Text;
         IsDestinationDeleted: Boolean;
     begin
+        IntegrationTableMapping.CheckSynchronizationTables();
+        IntegrationTableMapping.CheckSynchronizationTables(SourceRecordRef.Number(), DestinationRecordRef.Number());
         // Find the coupled record or prepare a new one
         RecordState :=
           GetCoupledRecord(
@@ -234,6 +236,7 @@ codeunit 5345 "Integration Rec. Synch. Invoke"
         OnBeforeInsertRecord(IntegrationTableMapping, SourceRecordRef, DestinationRecordRef, InsertWithSystemId);
         if InsertWithSystemId then
             InsertWithSystemId := CRMIntegrationManagement.IsCRMTable(SourceRecordRef.Number());
+        IntegrationTableMapping.CheckSynchronizationTables(SourceRecordRef.Number(), DestinationRecordRef.Number());
         DestinationRecordRef.Insert(true, InsertWithSystemId);
         ApplyConfigTemplate(IntegrationTableMapping, SourceRecordRef, DestinationRecordRef, JobId, SynchAction);
         OnInsertRecordOnAfterApplyConfigTemplate(IntegrationTableMapping, SourceRecordRef, DestinationRecordRef);
@@ -258,6 +261,7 @@ codeunit 5345 "Integration Rec. Synch. Invoke"
     begin
         OnBeforeModifyRecord(IntegrationTableMapping, SourceRecordRef, DestinationRecordRef);
 
+        IntegrationTableMapping.CheckSynchronizationTables(SourceRecordRef.Number(), DestinationRecordRef.Number());
         if DestinationRecordRef.Modify(true) then begin
             UpdateIntegrationRecordCoupling(
               IntegrationTableMapping, SourceRecordRef, DestinationRecordRef, IntegrationTableConnectionType);
