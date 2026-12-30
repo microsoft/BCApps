@@ -88,6 +88,12 @@ page 5510 "Production Journal"
                     ToolTip = 'Specifies a document number for the journal line.';
                     Visible = false;
                 }
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Manufacturing;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Item No."; Rec."Item No.")
                 {
                     ApplicationArea = Manufacturing;
