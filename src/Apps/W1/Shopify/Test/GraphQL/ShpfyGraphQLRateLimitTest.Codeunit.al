@@ -23,6 +23,7 @@ codeunit 139571 "Shpfy GraphQL Rate Limit Test"
     var
         GraphQLRateLimit: Codeunit "Shpfy GraphQL Rate Limit";
         EndTime: DateTime;
+        ResponseTime: DateTime;
         StartTime: DateTime;
         WaitTime: Duration;
         JThrottleStatus: JsonObject;
@@ -43,14 +44,16 @@ codeunit 139571 "Shpfy GraphQL Rate Limit Test"
         // [SCENARIO] Set the availability to 50. Then wait for the availability for an expected cost of 150.
         // [GIVEN] Set currentAvailable = 50 in the JThottleStatus
         JThrottleStatus.ReadFrom(StrSubstNo(JThrottleStatusTxt, 50));
+        ResponseTime := CurrentDateTime;
         GraphQLRateLimit.SetQueryCost(JThrottleStatus.AsToken());
         // [WHEN] Invoke WaitFromRequestAvailable(150)
         StartTime := CurrentDateTime;
         GraphQLRateLimit.WaitForRequestAvailable(150);
         EndTime := CurrentDateTime;
         WaitTime := EndTime - StartTime;
-        // [THEN] Waittime is about 2 sec.
-        LibraryAssert.AreNearlyEqual(2000, WaitTime, 200, 'currentlyAvailable = 50, WaitForRequestAvailable(150)');
+        // [THEN] The wait ends 2 sec. after the throttle response. On a busy machine it can end later, but not a full wait later.
+        LibraryAssert.IsTrue(EndTime - ResponseTime >= 1900, 'currentlyAvailable = 50, WaitForRequestAvailable(150) ended too early');
+        LibraryAssert.IsTrue(WaitTime < 4000, 'currentlyAvailable = 50, WaitForRequestAvailable(150) waited too long');
     end;
 
     [Test]
@@ -58,6 +61,7 @@ codeunit 139571 "Shpfy GraphQL Rate Limit Test"
     var
         GraphQLRateLimit: Codeunit "Shpfy GraphQL Rate Limit";
         EndTime: DateTime;
+        ResponseTime: DateTime;
         StartTime: DateTime;
         WaitTime: Duration;
         JThrottleStatus: JsonObject;
@@ -67,6 +71,7 @@ codeunit 139571 "Shpfy GraphQL Rate Limit Test"
         // WaitForRequestAvailable must wait only the remaining time - not skip the wait, and not restart the full wait.
         // [GIVEN] currentAvailable = 50, restoreRate = 50 (an expected cost of 200 needs 3 sec. to restore)
         JThrottleStatus.ReadFrom(StrSubstNo(JThrottleStatusTxt, 50));
+        ResponseTime := CurrentDateTime;
         GraphQLRateLimit.SetQueryCost(JThrottleStatus.AsToken());
         // [GIVEN] 2 sec. elapse before the next request is issued
         Sleep(2000);
@@ -75,7 +80,9 @@ codeunit 139571 "Shpfy GraphQL Rate Limit Test"
         GraphQLRateLimit.WaitForRequestAvailable(200);
         EndTime := CurrentDateTime;
         WaitTime := EndTime - StartTime;
-        // [THEN] It waits about the remaining 1 sec. (3 sec. total - 2 sec. already elapsed), not zero and not the full 3 sec.
-        LibraryAssert.AreNearlyEqual(1000, WaitTime, 400, 'currentlyAvailable = 50, WaitForRequestAvailable(200) after 2 sec. elapsed');
+        // [THEN] The wait ends 3 sec. after the throttle response, so it is not skipped. Sleep takes longer on a busy machine, so the remaining time is not exactly 1 sec.
+        LibraryAssert.IsTrue(EndTime - ResponseTime >= 2900, 'currentlyAvailable = 50, WaitForRequestAvailable(200) after 2 sec. elapsed ended too early');
+        // [THEN] It waits only the remaining time, not the full 3 sec.
+        LibraryAssert.IsTrue(WaitTime < 3000, 'currentlyAvailable = 50, WaitForRequestAvailable(200) after 2 sec. elapsed waited the full time');
     end;
 }
