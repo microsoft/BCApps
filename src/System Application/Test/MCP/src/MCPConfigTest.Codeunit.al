@@ -9,7 +9,6 @@ using System.AI;
 using System.Environment;
 using System.MCP;
 using System.Privacy;
-using System.Reflection;
 using System.TestLibraries.AI;
 using System.TestLibraries.Environment;
 using System.TestLibraries.MCP;
@@ -26,13 +25,8 @@ codeunit 130130 "MCP Config Test"
         Any: Codeunit Any;
         Assert: Codeunit "Library Assert";
         MCPConfig: Codeunit "MCP Config";
+        MCPConfigTestHelper: Codeunit "MCP Config Test Helper";
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
-        ExpectedConfigurationName: Text[100];
-        ExpectedOtherMappingEntryNo: Integer;
-        CopilotConfirmationResponse: Boolean;
-        CopilotConfirmationCount: Integer;
-        CopilotMappingRemove: Boolean;
-        CopilotConfirmationQuestion: Text[1024];
         AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
@@ -67,7 +61,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         // [WHEN] Activate configuration is called
         MCPConfig.ActivateConfiguration(ConfigId, true);
@@ -84,7 +78,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(true, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, false, true, false);
 
         // [WHEN] Deactivate configuration is called
         MCPConfig.ActivateConfiguration(ConfigId, false);
@@ -101,7 +95,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created with API Tools enabled (Dynamic Tool Mode requires it)
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, true);
 
         // [WHEN] Enable tool search mode is called
@@ -119,7 +113,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, false);
 
         // [WHEN] Disable dynamic tool mode is called
         MCPConfig.EnableDynamicToolMode(ConfigId, false);
@@ -136,7 +130,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, true, true);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, true);
 
         // [WHEN] Disable dynamic tool mode is called
         MCPConfig.EnableDynamicToolMode(ConfigId, false);
@@ -154,7 +148,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, false, false);
 
         // [WHEN] Enable access to all read-only objects is called
         MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, true);
@@ -171,7 +165,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, false, true);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, false, true);
 
         // [WHEN] Disable access to all read-only objects is called
         MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, false);
@@ -187,7 +181,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
 
         // [WHEN] Enable access to all read-only objects is called
         asserterror MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, true);
@@ -204,7 +198,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool is created
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         Commit();
 
@@ -237,7 +231,7 @@ codeunit 130130 "MCP Config Test"
         NewConfigId: Guid;
     begin
         // [GIVEN] Source configuration and tool are created
-        SourceConfigId := CreateMCPConfig(true, true, true, false);
+        SourceConfigId := MCPConfigTestHelper.CreateMCPConfig(true, true, true, false);
         SourceConfigToolId := CreateMCPConfigTool(SourceConfigId);
         MCPConfig.EnablePageTools(SourceConfigId, true);
 
@@ -265,7 +259,7 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(NewMCPConfigurationTool."Allow Modify", SourceMCPConfigurationTool."Allow Modify", 'Allow Modify mismatch');
         Assert.AreEqual(NewMCPConfigurationTool."Allow Delete", SourceMCPConfigurationTool."Allow Delete", 'Allow Delete mismatch');
         Assert.AreEqual(NewMCPConfigurationTool."Allow Bound Actions", SourceMCPConfigurationTool."Allow Bound Actions", 'Allow Bound Actions mismatch');
-        AssertConfigurationAgentCount(NewConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(NewConfigId, 0);
     end;
 
     #endregion
@@ -278,7 +272,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, true);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'API Tools should be enabled');
@@ -290,7 +284,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, false);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsFalse(MCPConfiguration.EnableApiTools, 'API Tools should be disabled');
@@ -303,7 +297,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] A configuration with API Tools, Dynamic Tool Mode, and Discover Read-Only Objects on
-        ConfigId := CreateMCPConfig(false, true, true, true);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, true);
         MCPConfig.EnableAPITools(ConfigId, true);
 
         // [WHEN] API Tools is disabled
@@ -326,7 +320,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableDataQueryTools(ConfigId, true);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled');
@@ -338,7 +332,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableDataQueryTools(ConfigId, false);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled');
@@ -357,7 +351,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Page Tools]
         // [SCENARIO] Enabling Page Tools does not enable API Tools.
         // [GIVEN] A configuration with API Tools disabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAPITools(ConfigId, false);
 
         // [WHEN] Page Tools are enabled
@@ -378,7 +372,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Page Tools]
         // [SCENARIO] Page Tools can be disabled for a configuration.
         // [GIVEN] A configuration with Page Tools enabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
         // [WHEN] Page Tools are disabled
@@ -402,6 +396,58 @@ codeunit 130130 "MCP Config Test"
         Assert.ExpectedError('The MCP configuration was not found.');
     end;
 
+    [Test]
+    procedure TestRejectPageToolsActivationWhenUnavailable()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] A stale activation request cannot enable unavailable Page Tools.
+        // [GIVEN] Unavailable Page Tools and a configuration with all tool families disabled
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then
+            exit;
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active without an opt-in');
+        Commit();
+
+        // [WHEN] A stale action dispatches Page Tools activation
+        asserterror MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, true);
+
+        // [THEN] Activation is rejected without changing the opt-in
+        Assert.ExpectedError('Page tools are no longer available in this environment. Reopen the configuration');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Rejected activation must not opt in the configuration');
+    end;
+
+    [Test]
+    procedure TestDeactivatePageToolsFeatureRegardlessOfAvailability()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] The Page Tools feature can always clear a saved opt-in.
+        // [GIVEN] A configuration with only Page Tools enabled, regardless of availability
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Effective Page Tools activation should match availability for a saved opt-in');
+
+        // [WHEN] Page Tools are deactivated through the feature
+        MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, false);
+
+        // [THEN] The opt-in is cleared regardless of availability
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools deactivation should clear the saved opt-in regardless of availability');
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active after deactivation');
+    end;
+
     #endregion
 
     #region Agent Tools
@@ -412,7 +458,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         MCPConfig.EnableAgents(ConfigId, true);
 
@@ -426,7 +472,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAgents(ConfigId, true);
 
         MCPConfig.EnableAgents(ConfigId, false);
@@ -441,7 +487,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         MCPConfig.EnableAgents(CreateGuid(), true);
         MCPConfig.EnableAgents(CreateGuid(), false);
@@ -460,23 +506,23 @@ codeunit 130130 "MCP Config Test"
         FirstAgentId: Guid;
         SecondAgentId: Guid;
     begin
-        SourceConfigId := CreateMCPConfig(false, false, true, false);
+        SourceConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         MCPConfig.EnableAgents(SourceConfigId, true);
         FirstAgentId := CreateGuid();
         SecondAgentId := CreateGuid();
-        InsertConfigurationAgent(SourceConfigId, FirstAgentId, 'First agent');
-        InsertConfigurationAgent(SourceConfigId, SecondAgentId, 'Second agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(SourceConfigId, FirstAgentId, 'First agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(SourceConfigId, SecondAgentId, 'Second agent');
 
         NewConfigId := MCPConfig.CopyConfiguration(SourceConfigId, CopyStr(Format(CreateGuid()), 1, 100), 'Copied configuration');
 
         MCPConfiguration.GetBySystemId(NewConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not copied');
-        AssertConfigurationAgentCount(NewConfigId, 2);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(NewConfigId, 2);
         MCPConfigurationAgent.Get(NewConfigId, FirstAgentId);
         MCPConfigurationAgent.TestField("Agent Name", 'First agent');
         MCPConfigurationAgent.Get(NewConfigId, SecondAgentId);
         MCPConfigurationAgent.TestField("Agent Name", 'Second agent');
-        AssertConfigurationAgentCount(SourceConfigId, 2);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(SourceConfigId, 2);
     end;
 
     [Test]
@@ -488,18 +534,18 @@ codeunit 130130 "MCP Config Test"
         OtherConfigId: Guid;
         SharedAgentId: Guid;
     begin
-        DeletedConfigId := CreateMCPConfig(false, false, true, false);
-        OtherConfigId := CreateMCPConfig(false, false, true, false);
+        DeletedConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        OtherConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         SharedAgentId := CreateGuid();
-        InsertConfigurationAgent(DeletedConfigId, SharedAgentId, 'Deleted agent');
-        InsertConfigurationAgent(DeletedConfigId, CreateGuid(), 'Second agent');
-        InsertConfigurationAgent(OtherConfigId, SharedAgentId, 'Retained agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(DeletedConfigId, SharedAgentId, 'Deleted agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(DeletedConfigId, CreateGuid(), 'Second agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(OtherConfigId, SharedAgentId, 'Retained agent');
 
         MCPConfig.DeleteConfiguration(DeletedConfigId);
 
         Assert.IsFalse(MCPConfiguration.GetBySystemId(DeletedConfigId), 'Deleted configuration still exists');
-        AssertConfigurationAgentCount(DeletedConfigId, 0);
-        AssertConfigurationAgentCount(OtherConfigId, 1);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(DeletedConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(OtherConfigId, 1);
         MCPConfigurationAgent.Get(OtherConfigId, SharedAgentId);
         MCPConfigurationAgent.TestField("Agent Name", 'Retained agent');
     end;
@@ -510,13 +556,13 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration: Record "MCP Configuration";
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        InsertConfigurationAgent(ConfigId, CreateGuid(), 'Configured agent');
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
+        MCPConfigTestHelper.InsertConfigurationAgent(ConfigId, CreateGuid(), 'Configured agent');
 
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfiguration.Delete(true);
 
-        AssertConfigurationAgentCount(ConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(ConfigId, 0);
     end;
 
     [Test]
@@ -524,12 +570,12 @@ codeunit 130130 "MCP Config Test"
     var
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         asserterror MCPConfig.CreateAgentTool(ConfigId, CreateGuid());
 
         Assert.ExpectedError('The selected agent no longer exists.');
-        AssertConfigurationAgentCount(ConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(ConfigId, 0);
     end;
 
     [Test]
@@ -539,9 +585,9 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
         AgentId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         AgentId := CreateGuid();
-        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
         MCPConfigurationAgent.Get(ConfigId, AgentId);
 
         Assert.AreEqual(MCPConfigurationAgent.SystemId, MCPConfig.GetAgentToolId(ConfigId, AgentId), 'Agent tool ID mismatch');
@@ -555,14 +601,14 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
         AgentId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         AgentId := CreateGuid();
-        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
         MCPConfigurationAgent.Get(ConfigId, AgentId);
 
         MCPConfig.DeleteAgentTool(MCPConfigurationAgent.SystemId);
 
-        AssertConfigurationAgentCount(ConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(ConfigId, 0);
     end;
 
     [Test]
@@ -573,7 +619,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
         SharedSystemId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         SharedSystemId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationAgent.ID := ConfigId;
         MCPConfigurationAgent."Agent ID" := CreateGuid();
@@ -585,55 +631,6 @@ codeunit 130130 "MCP Config Test"
 
         Assert.IsFalse(MCPConfigurationAgent.GetBySystemId(SharedSystemId), 'Agent tool was not deleted');
         Assert.IsTrue(MCPConfigurationTool.GetBySystemId(SharedSystemId), 'API tool with the same SystemId was deleted');
-    end;
-
-    [Test]
-    procedure TestSavedAgentSelectionFollowsAvailability()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigurationAgent: Record "MCP Configuration Agent";
-        MCPConfigCard: TestPage "MCP Config Card";
-        MCPConfigList: TestPage "MCP Config List";
-        AgentId: Guid;
-        ConfigId: Guid;
-        AgentToolsAvailable: Boolean;
-    begin
-        // [GIVEN] A saved Agent Tools opt-in with one agent that can no longer be resolved
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnableDataQueryTools(ConfigId, false);
-        MCPConfig.EnableAgents(ConfigId, true);
-        AgentId := CreateGuid();
-        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        AgentToolsAvailable := MCPConfigTestLibrary.AreAgentToolsAvailable();
-
-        // [WHEN] The saved configuration is viewed in the list and on the card
-        MCPConfigList.OpenView();
-        MCPConfigList.GoToRecord(MCPConfiguration);
-        Assert.AreEqual(AgentToolsAvailable, MCPConfigList.AgentTools.Visible(), 'Agent Tools column should follow platform availability');
-        if AgentToolsAvailable then
-            Assert.IsTrue(MCPConfigList.AgentTools.AsBoolean(), 'Agent Tools column should show the saved opt-in');
-        MCPConfigList.Close();
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] Only effectively active agent tools are shown
-        Assert.AreEqual(AgentToolsAvailable, MCPConfigCard.AgentList.Visible(), 'Available Agents should follow effective activation');
-        if AgentToolsAvailable then begin
-            Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
-            Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
-            Assert.AreEqual('', MCPConfigCard.AgentList.Description.Value, 'An unresolved agent should have no description');
-            AssertAgentSystemTools(MCPConfigCard);
-        end else
-            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Unavailable agent tools must not appear in Active System Tools');
-
-        // [THEN] Availability never clears the opt-in or changes the saved selection
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAgents, 'The saved Agent Tools opt-in was cleared');
-        AssertConfigurationAgentCount(ConfigId, 1);
-        MCPConfigurationAgent.Get(ConfigId, AgentId);
-        MCPConfigurationAgent.TestField("Agent Name", 'Configured agent');
     end;
 
     #endregion
@@ -648,7 +645,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, false);
 
         // [WHEN] Create API tool is called
         ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API");
@@ -671,7 +668,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         // [WHEN] Create API tool is called with non API page
         asserterror MCPConfig.CreateAPITool(ConfigId, Page::"Mock Card");
@@ -687,7 +684,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
         APIToolId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         APIToolId := CreateMCPConfigTool(ConfigId);
 
         MCPConfig.DeleteAPITool(APIToolId);
@@ -703,7 +700,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, false);
 
         // [WHEN] Create API tool is called with a multi-version API page
         ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API Multi Version");
@@ -746,7 +743,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration tool is created
-        ToolId := CreateMCPConfigTool(CreateMCPConfig(false, false, true, false));
+        ToolId := CreateMCPConfigTool(MCPConfigTestHelper.CreateMCPConfig(false, false, true, false));
 
         // [WHEN] Allow Read is set to false
         MCPConfig.AllowRead(ToolId, false);
@@ -763,7 +760,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration tool is created
-        ToolId := CreateMCPConfigTool(CreateMCPConfig(false, false, true, false));
+        ToolId := CreateMCPConfigTool(MCPConfigTestHelper.CreateMCPConfig(false, false, true, false));
 
         // [WHEN] Allow Create is set to true
         MCPConfig.AllowCreate(ToolId, true);
@@ -780,7 +777,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration tool is created
-        ToolId := CreateMCPConfigTool(CreateMCPConfig(false, false, true, false));
+        ToolId := CreateMCPConfigTool(MCPConfigTestHelper.CreateMCPConfig(false, false, true, false));
 
         // [WHEN] Allow Modify is set to true
         MCPConfig.AllowModify(ToolId, true);
@@ -797,7 +794,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration tool is created
-        ToolId := CreateMCPConfigTool(CreateMCPConfig(false, false, true, false));
+        ToolId := CreateMCPConfigTool(MCPConfigTestHelper.CreateMCPConfig(false, false, true, false));
 
         // [WHEN] Allow Delete is set to true
         MCPConfig.AllowDelete(ToolId, true);
@@ -814,7 +811,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration tool is created
-        ToolId := CreateMCPConfigTool(CreateMCPConfig(false, false, true, false));
+        ToolId := CreateMCPConfigTool(MCPConfigTestHelper.CreateMCPConfig(false, false, true, false));
 
         // [WHEN] Allow Actions is set to true
         MCPConfig.AllowActions(ToolId, true);
@@ -825,49 +822,13 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('LookupAPIObjectsOKHandler')]
-    procedure TestLookupAPIObjects()
-    begin
-        // [GIVEN] No preselected object
-        // [WHEN] The unified API lookup (pages + queries) is opened and an object is selected
-        // [THEN] A selection is returned
-        Assert.IsTrue(MCPConfigTestLibrary.LookupAPIObjects(), 'The lookup did not return a selection');
-    end;
-
-    [Test]
-    [HandlerFunctions('AddToolsByAPIGroupOKHandler')]
-    procedure TestAddToolsByAPIGroup()
-    var
-        MCPConfigurationTool: Record "MCP Configuration Tool";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
-
-        // [WHEN] Tools are added by API group
-        MCPConfigTestLibrary.AddToolsByAPIGroup(ConfigId);
-
-        // [THEN] Page tool is added successfully
-        MCPConfigurationTool.Get(ConfigId, MCPConfigurationTool."Object Type"::Page, Page::"Mock API");
-        Assert.IsTrue(MCPConfigurationTool."Allow Read", 'Allow Read is not true');
-        Assert.IsFalse(MCPConfigurationTool."Allow Create", 'Allow Create is not true');
-        Assert.IsFalse(MCPConfigurationTool."Allow Modify", 'Allow Modify is not true');
-        Assert.IsFalse(MCPConfigurationTool."Allow Delete", 'Allow Delete is not true');
-        Assert.IsFalse(MCPConfigurationTool."Allow Bound Actions", 'Allow Bound Actions is not true');
-
-        // [THEN] Query tool is added successfully
-        MCPConfigurationTool.Get(ConfigId, MCPConfigurationTool."Object Type"::Query, Query::"Mock API Query");
-        Assert.IsTrue(MCPConfigurationTool."Allow Read", 'Allow Read is not true for query');
-    end;
-
-    [Test]
     procedure TestAddStandardAPITools()
     var
         MCPConfigurationTool: Record "MCP Configuration Tool";
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         // [WHEN] Standard API tools are added
         MCPConfigTestLibrary.AddStandardAPITools(ConfigId);
@@ -886,41 +847,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('LookupAPIPublisherOKHandler')]
-    procedure TestLookupAPIPublisher()
-    var
-        APIPublisher: Text;
-        APIGroup: Text;
-    begin
-        // [GIVEN] No preselected API publisher and group
-
-        // [WHEN] Lookup API publisher is called and a publisher group duo is selected
-        MCPConfigTestLibrary.LookupAPIPublisher(APIPublisher, APIGroup);
-
-        // [THEN] Correct API publisher and group are selected
-        Assert.AreEqual('mock', APIPublisher, 'APIPublisher mismatch');
-        Assert.AreEqual('mcp', APIGroup, 'APIGroup mismatch');
-    end;
-
-    [Test]
-    [HandlerFunctions('LookupAPIPublisherOKHandler')]
-    procedure TestLookupAPIGroup()
-    var
-        APIPublisher: Text;
-        APIGroup: Text;
-    begin
-        // [GIVEN] API publisher is preselected
-        APIPublisher := 'mock';
-
-        // [WHEN] Lookup API publisher is called and a publisher group duo is selected
-        MCPConfigTestLibrary.LookupAPIGroup(APIPublisher, APIGroup);
-
-        // [THEN] Correct API publisher and group are selected
-        Assert.AreEqual('mock', APIPublisher, 'APIPublisher mismatch');
-        Assert.AreEqual('mcp', APIGroup, 'APIGroup mismatch');
-    end;
-
-    [Test]
     procedure TestDisableCreateUpdateDeleteToolsDisablesAllowCreate()
     var
         MCPConfigurationTool: Record "MCP Configuration Tool";
@@ -928,7 +854,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         Commit();
 
@@ -957,7 +883,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, true, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, false);
 
         // [WHEN] Create query API tool is called
         ToolId := MCPConfig.CreateQueryAPITool(ConfigId, Query::"Mock API Query");
@@ -981,7 +907,7 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] Configuration is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         // [WHEN] Create query API tool is called with a non-existent query
         asserterror MCPConfig.CreateQueryAPITool(ConfigId, -1);
@@ -998,7 +924,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and query tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPQueryConfigTool(ConfigId);
         Commit();
 
@@ -1018,7 +944,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and query tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPQueryConfigTool(ConfigId);
         Commit();
 
@@ -1038,7 +964,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and query tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPQueryConfigTool(ConfigId);
         Commit();
 
@@ -1058,7 +984,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and query tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPQueryConfigTool(ConfigId);
         Commit();
 
@@ -1078,7 +1004,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and codeunit tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPCodeunitConfigTool(ConfigId);
         Commit();
 
@@ -1098,7 +1024,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and codeunit tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPCodeunitConfigTool(ConfigId);
         Commit();
 
@@ -1118,7 +1044,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and codeunit tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPCodeunitConfigTool(ConfigId);
         Commit();
 
@@ -1138,7 +1064,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and codeunit tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPCodeunitConfigTool(ConfigId);
         Commit();
 
@@ -1158,7 +1084,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and codeunit tool is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPCodeunitConfigTool(ConfigId);
         Commit();
 
@@ -1179,14 +1105,14 @@ codeunit 130130 "MCP Config Test"
     var
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, true, true, false);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, false);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
 
         MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, true);
-        AssertEmptyConfigurationWarning(ConfigId, 0);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 0);
 
         MCPConfig.EnableDynamicToolMode(ConfigId, false);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
@@ -1194,11 +1120,11 @@ codeunit 130130 "MCP Config Test"
     var
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         CreateMCPConfigTool(ConfigId);
         MCPConfig.EnableAPITools(ConfigId, false);
 
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
@@ -1208,14 +1134,14 @@ codeunit 130130 "MCP Config Test"
         OtherConfigId: Guid;
         ToolId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, false, false);
-        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
+        OtherConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         CreateMCPConfigTool(OtherConfigId);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
 
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfig.AllowRead(ToolId, false);
-        AssertEmptyConfigurationWarning(ConfigId, 0);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 0);
     end;
 
     [Test]
@@ -1223,15 +1149,15 @@ codeunit 130130 "MCP Config Test"
     var
         ConfigId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnableAPITools(ConfigId, false);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
 
         MCPConfig.EnableDataQueryTools(ConfigId, true);
-        AssertEmptyConfigurationWarning(ConfigId, 0);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 0);
 
         MCPConfig.EnableDataQueryTools(ConfigId, false);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
@@ -1241,19 +1167,19 @@ codeunit 130130 "MCP Config Test"
         OtherConfigId: Guid;
         AgentId: Guid;
     begin
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnableAPITools(ConfigId, false);
         MCPConfig.EnableAgents(ConfigId, true);
-        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        OtherConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         AgentId := CreateGuid();
-        InsertConfigurationAgent(OtherConfigId, AgentId, 'Configured agent');
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.InsertConfigurationAgent(OtherConfigId, AgentId, 'Configured agent');
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
 
-        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
-        AssertEmptyConfigurationWarning(ConfigId, 0);
+        MCPConfigTestHelper.InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 0);
 
         MCPConfig.EnableAgents(ConfigId, false);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
@@ -1265,7 +1191,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Page Tools]
         // [SCENARIO] Only available, enabled Page Tools suppress the empty-configuration warning.
         // [GIVEN] A configuration without any usable tools
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnableAPITools(ConfigId, false);
 
         // [WHEN] The Page Tools opt-in is saved
@@ -1273,9 +1199,9 @@ codeunit 130130 "MCP Config Test"
 
         // [THEN] The warning follows availability without clearing the saved opt-in
         if MCPConfigTestLibrary.ArePageToolsAvailable() then
-            AssertEmptyConfigurationWarning(ConfigId, 0)
+            MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 0)
         else
-            AssertEmptyConfigurationWarning(ConfigId, 1);
+            MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Checking warnings should preserve the Page Tools opt-in');
     end;
@@ -1288,7 +1214,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Page Tools]
         // [SCENARIO] Disabling the only tool family leaves an empty configuration.
         // [GIVEN] A configuration with only Page Tools enabled
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnableAPITools(ConfigId, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
@@ -1296,44 +1222,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnablePageTools(ConfigId, false);
 
         // [THEN] The empty-configuration warning is present
-        AssertEmptyConfigurationWarning(ConfigId, 1);
-    end;
-
-    [Test]
-    procedure TestActivatePageOnlyConfigurationWithoutChatConsent()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        PrivacyNotice: Codeunit "Privacy Notice";
-        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] Available Page Tools allow configuration activation without Chat consent.
-        // [GIVEN] A page-only configuration with Azure OpenAI allowed but Chat and its notices disabled
-        SetChatCapabilityStatus(Enum::"Copilot Status"::Inactive);
-        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::Disagreed);
-        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::Disagreed);
-        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
-        ConfigId := CreateMCPConfig(false, false, false, false);
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnablePageTools(ConfigId, true);
-        if not MCPConfigTestLibrary.ArePageToolsAvailable() then begin
-            // [THEN] Unavailable Page Tools leave the configuration empty
-            AssertEmptyConfigurationWarning(ConfigId, 1);
-            exit;
-        end;
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [WHEN] The configuration is activated from its card
-        MCPConfigCard.Active.SetValue(true);
-        MCPConfigCard.Close();
-
-        // [THEN] The configuration is active without requiring Chat consent
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.Active, 'A page-only configuration should activate without Chat activation or additional privacy notices.');
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(ConfigId, 1);
     end;
 
     [Test]
@@ -1347,7 +1236,7 @@ codeunit 130130 "MCP Config Test"
         // [SCENARIO] Page Tools warn only when Azure OpenAI access is explicitly disallowed.
         // [GIVEN] Page Tools are enabled and Azure OpenAI access is disallowed
         PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
         // [WHEN] Configuration warnings are checked
@@ -1368,7 +1257,7 @@ codeunit 130130 "MCP Config Test"
         // [SCENARIO] Allowed Azure OpenAI access does not produce a Page Tools prerequisite warning.
         // [GIVEN] Page Tools are enabled and Azure OpenAI access is allowed
         PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
         // [WHEN] Configuration warnings are checked
@@ -1390,7 +1279,7 @@ codeunit 130130 "MCP Config Test"
         // [SCENARIO] An unset Azure OpenAI notice does not produce a Page Tools prerequisite warning.
         // [GIVEN] Page Tools are enabled and the Azure OpenAI notice is unset
         PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::"Not set");
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
         // [WHEN] Configuration warnings are checked
@@ -1412,7 +1301,7 @@ codeunit 130130 "MCP Config Test"
         // [GIVEN] Page Tools are enabled and the Azure OpenAI notice does not exist
         if PrivacyNotice.Get(AzureOpenAITxt) then
             PrivacyNotice.Delete(true);
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
         MCPConfig.EnablePageTools(ConfigId, true);
 
         // [WHEN] Configuration warnings are checked
@@ -1433,7 +1322,7 @@ codeunit 130130 "MCP Config Test"
         // [SCENARIO] Disabled Page Tools do not warn about disallowed Azure OpenAI access.
         // [GIVEN] Page Tools are disabled and Azure OpenAI access is disallowed
         PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
-        ConfigId := CreateMCPConfig(false, false, false, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
 
         // [WHEN] Configuration warnings are checked
         MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
@@ -1447,91 +1336,10 @@ codeunit 130130 "MCP Config Test"
     var
         MCPConfiguration: Record "MCP Configuration";
     begin
-        EnsureSystemDefaultExists();
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
         MCPConfiguration.Get('');
 
-        AssertEmptyConfigurationWarning(MCPConfiguration.SystemId, 0);
-    end;
-
-    [Test]
-    [HandlerFunctions('EmptyConfigurationCardHandler')]
-    procedure TestEmptyConfigurationRecommendedActionDoesNotGrantAccess()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        TempMCPConfigWarning: Record "MCP Config Warning";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, true, false, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        ExpectedConfigurationName := MCPConfiguration.Name;
-        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
-#pragma warning disable AA0210
-        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Empty Configuration");
-#pragma warning restore AA0210
-        TempMCPConfigWarning.FindFirst();
-
-        MCPConfig.ApplyRecommendedAction(TempMCPConfigWarning);
-
-        Assert.RecordCount(TempMCPConfigWarning, 1);
-        AssertEmptyConfigurationWarning(ConfigId, 1);
-    end;
-
-    [Test]
-    [HandlerFunctions('EmptyConfigurationWarningListHandler')]
-    procedure TestValidateEmptyConfigurationShowsWarning()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, true, true, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        MCPConfigCard.Validate.Invoke();
-
-        MCPConfigCard.Close();
-    end;
-
-    [Test]
-    [HandlerFunctions('SkipConfigurationWarningReview')]
-    procedure TestActivateEmptyConfigurationCanSkipWarningReview()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, true, true, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        MCPConfigCard.Active.SetValue(true);
-        MCPConfigCard.Close();
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.Active, 'An empty configuration can be activated after skipping warning review.');
-    end;
-
-    [Test]
-    [HandlerFunctions('ReviewConfigurationWarnings,EmptyConfigurationWarningListHandler')]
-    procedure TestActivateEmptyConfigurationCanReviewWarnings()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, true, true, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        MCPConfigCard.Active.SetValue(true);
-        MCPConfigCard.Close();
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.Active, 'Reviewing warnings should leave the configuration inactive.');
+        MCPConfigTestHelper.AssertEmptyConfigurationWarning(MCPConfiguration.SystemId, 0);
     end;
 
     [Test]
@@ -1543,7 +1351,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with non-existing object is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool.Rename(MCPConfigurationTool.ID, MCPConfigurationTool."Object Type", -1); // non-existing object
@@ -1569,7 +1377,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with non-existing object is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool.Rename(MCPConfigurationTool.ID, MCPConfigurationTool."Object Type", -1); // non-existing object
@@ -1607,7 +1415,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with Allow Modify enabled but Allow Read disabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool."Allow Read" := false;
@@ -1635,7 +1443,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with Allow Modify enabled but Allow Read disabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool."Allow Read" := false;
@@ -1675,7 +1483,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with both Allow Modify and Allow Read enabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool."Allow Read" := true;
@@ -1700,7 +1508,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and tool with Allow Modify disabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool."Allow Read" := false;
@@ -1725,7 +1533,7 @@ codeunit 130130 "MCP Config Test"
         ToolId: Guid;
     begin
         // [GIVEN] Configuration and query tool with non-existing object is created
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
         ToolId := CreateMCPQueryConfigTool(ConfigId);
         MCPConfigurationTool.GetBySystemId(ToolId);
         MCPConfigurationTool.Rename(MCPConfigurationTool.ID, MCPConfigurationTool."Object Type", -1); // non-existing object
@@ -1763,11 +1571,11 @@ codeunit 130130 "MCP Config Test"
         AgentId: Guid;
     begin
         // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created
-        ConfigId := CreateMCPConfig(false, true, true, true);
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(ConfigId);
         CreateMCPConfigTool(ConfigId);
         AgentId := CreateGuid();
-        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        MCPConfigTestHelper.InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
         MCPConfiguration.GetBySystemId(ConfigId);
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
@@ -1829,7 +1637,7 @@ codeunit 130130 "MCP Config Test"
         NewDescription: Text[250];
     begin
         // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created and exported
-        SourceConfigId := CreateMCPConfig(false, true, true, true);
+        SourceConfigId := MCPConfigTestHelper.CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(SourceConfigId);
         CreateMCPConfigTool(SourceConfigId);
         MCPConfiguration.GetBySystemId(SourceConfigId);
@@ -1865,6 +1673,79 @@ codeunit 130130 "MCP Config Test"
         Assert.RecordCount(MCPConfigurationTool, 2);
         MCPConfigurationTool.FindFirst();
         Assert.AreEqual('v2.0', MCPConfigurationTool."API Version", 'API Version mismatch');
+    end;
+
+    [Test]
+    procedure TestImportConfigurationWithNullBooleanFlags()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        DefaultConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Configuration Import]
+        // [SCENARIO] Null Boolean flags retain the same defaults as omitted flags.
+        // [GIVEN] A configuration imported without any optional Boolean flags
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Default configuration');
+        DefaultConfiguration.GetBySystemId(ImportedConfigId);
+
+        // [WHEN] A configuration is imported with all optional Boolean flags set to null
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","enableDynamicToolMode":null,"discoverReadOnlyObjects":null,"allowProdChanges":null,"enableApiTools":null,"enableAlQueryTools":null,"enableAgents":null,"enablePageTools":null,"tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Null flags configuration');
+
+        // [THEN] Every flag matches the default from the configuration with omitted flags
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.AreEqual(DefaultConfiguration.EnableDynamicToolMode, MCPConfiguration.EnableDynamicToolMode, 'Dynamic Tool Mode default mismatch');
+        Assert.AreEqual(DefaultConfiguration.DiscoverReadOnlyObjects, MCPConfiguration.DiscoverReadOnlyObjects, 'Read-only discovery default mismatch');
+        Assert.AreEqual(DefaultConfiguration.AllowProdChanges, MCPConfiguration.AllowProdChanges, 'Production changes default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableApiTools, MCPConfiguration.EnableApiTools, 'API Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableAlQueryTools, MCPConfiguration.EnableAlQueryTools, 'Data Query Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnableAgents, MCPConfiguration.EnableAgents, 'Agent Tools default mismatch');
+        Assert.AreEqual(DefaultConfiguration.EnablePageTools, MCPConfiguration.EnablePageTools, 'Page Tools default mismatch');
+    end;
+
+    [Test]
+    procedure TestImportConfigurationWithMixedBooleanAndNullFlags()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        DefaultConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Configuration Import]
+        // [SCENARIO] Null flags retain defaults without changing explicit Boolean values.
+        // [GIVEN] Configuration JSON with true, false, and null Boolean flags
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","enableDynamicToolMode":true,"discoverReadOnlyObjects":false,"allowProdChanges":true,"enableApiTools":false,"enableAlQueryTools":null,"enableAgents":true,"enablePageTools":null,"tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+
+        // [WHEN] The configuration is imported
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Mixed flags configuration');
+
+        // [THEN] Explicit values are preserved and null flags retain the platform table defaults
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'Dynamic Tool Mode should remain enabled');
+        Assert.IsFalse(MCPConfiguration.DiscoverReadOnlyObjects, 'Read-only discovery should remain disabled');
+        Assert.IsTrue(MCPConfiguration.AllowProdChanges, 'Production changes should remain allowed');
+        Assert.IsFalse(MCPConfiguration.EnableApiTools, 'API Tools should remain disabled');
+        Assert.AreEqual(DefaultConfiguration.EnableAlQueryTools, MCPConfiguration.EnableAlQueryTools, 'Null Data Query Tools should retain the platform table default');
+        Assert.IsTrue(MCPConfiguration.EnableAgents, 'Agent Tools should remain enabled');
+        Assert.AreEqual(DefaultConfiguration.EnablePageTools, MCPConfiguration.EnablePageTools, 'Null Page Tools should retain the platform table default');
     end;
 
     [Test]
@@ -1914,7 +1795,7 @@ codeunit 130130 "MCP Config Test"
 
         MCPConfiguration.GetBySystemId(ImportedConfigId);
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'Agent Tools should remain enabled');
-        AssertConfigurationAgentCount(ImportedConfigId, 0);
+        MCPConfigTestHelper.AssertConfigurationAgentCount(ImportedConfigId, 0);
     end;
 
     [Test]
@@ -2026,26 +1907,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestDefaultConfigurationPage()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-    begin
-        // [GIVEN] Default configuration is created during setup
-        MCPConfiguration.Get('');
-
-        // [WHEN] Default configuration page is opened
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] All fields are not editable and tool list is not visible
-        Assert.IsFalse(MCPConfigCard.Name.Editable(), 'Name field is editable');
-        Assert.IsFalse(MCPConfigCard.Description.Editable(), 'Description field is editable');
-        Assert.IsFalse(MCPConfigCard.Active.Editable(), 'Active field is editable');
-        Assert.IsFalse(MCPConfigCard.ToolList.Visible(), 'ToolList is visible');
-    end;
-
-    [Test]
     procedure TestSetAsDefaultConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -2053,8 +1914,8 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] An active configuration
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, false, false, false);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, false, false, false);
 
         // [WHEN] Set as default is called
         MCPConfig.SetAsDefaultConfiguration(ConfigId);
@@ -2069,28 +1930,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestSetAsDefaultConfigurationFromCard()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] An active configuration is open on the card
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, false, false, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [WHEN] Set as Default is invoked
-        MCPConfigCard.SetAsDefault.Invoke();
-
-        // [THEN] Configuration is marked as default
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.Default, 'Configuration should be marked as default');
-    end;
-
-    [Test]
     procedure TestClearDefaultConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -2098,8 +1937,8 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] A configuration that has been set as default
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, false, false, false);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, false, false, false);
         MCPConfig.SetAsDefaultConfiguration(ConfigId);
 
         // [WHEN] Clear default is called
@@ -2115,32 +1954,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    procedure TestClearDefaultConfigurationFromCard()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        SystemDefault: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] A designated default configuration is open on the card
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, false, false, false);
-        MCPConfig.SetAsDefaultConfiguration(ConfigId);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [WHEN] Clear Default is invoked
-        MCPConfigCard.ClearDefault.Invoke();
-
-        // [THEN] The system default is restored
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.Default, 'Configuration should not be marked as default');
-        SystemDefault.Get('');
-        Assert.IsTrue(SystemDefault.Default, 'System default should be re-marked as default');
-    end;
-
-    [Test]
     procedure TestOnlyOneDefaultConfiguration()
     var
         MCPConfiguration1: Record "MCP Configuration";
@@ -2149,9 +1962,9 @@ codeunit 130130 "MCP Config Test"
         ConfigId2: Guid;
     begin
         // [GIVEN] Two active configurations
-        EnsureSystemDefaultExists();
-        ConfigId1 := CreateMCPConfig(true, true, true, true);
-        ConfigId2 := CreateMCPConfig(true, false, false, false);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId1 := MCPConfigTestHelper.CreateMCPConfig(true, true, true, true);
+        ConfigId2 := MCPConfigTestHelper.CreateMCPConfig(true, false, false, false);
 
         // [WHEN] First is set as default, then second
         MCPConfig.SetAsDefaultConfiguration(ConfigId1);
@@ -2172,8 +1985,8 @@ codeunit 130130 "MCP Config Test"
         CopiedConfigId: Guid;
     begin
         // [GIVEN] A default configuration
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, true, true, true);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, true, true, true);
         MCPConfig.SetAsDefaultConfiguration(ConfigId);
 
         // [WHEN] Configuration is copied
@@ -2190,8 +2003,8 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] An inactive configuration
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, true, false);
 
         // [WHEN] Set as default is called
         asserterror MCPConfig.SetAsDefaultConfiguration(ConfigId);
@@ -2206,8 +2019,8 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] A configuration set as default
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, true, true, true);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, true, true, true);
         MCPConfig.SetAsDefaultConfiguration(ConfigId);
 
         // [WHEN] Deactivate is called
@@ -2224,8 +2037,8 @@ codeunit 130130 "MCP Config Test"
         ConfigId: Guid;
     begin
         // [GIVEN] A configuration set as default
-        EnsureSystemDefaultExists();
-        ConfigId := CreateMCPConfig(true, false, false, false);
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        ConfigId := MCPConfigTestHelper.CreateMCPConfig(true, false, false, false);
         MCPConfig.SetAsDefaultConfiguration(ConfigId);
 
         // [WHEN] The designated default is deleted
@@ -2234,318 +2047,6 @@ codeunit 130130 "MCP Config Test"
         // [THEN] System default is re-marked as default
         SystemDefault.Get('');
         Assert.IsTrue(SystemDefault.Default, 'System default should be re-marked as default');
-    end;
-
-    #endregion
-
-    #region Server Features
-
-    [Test]
-    procedure TestConfigurationListShowsPageTools()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigList: TestPage "MCP Config List";
-        ConfigId: Guid;
-        OtherConfigId: Guid;
-    begin
-        // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] The configuration list shows saved Page Tools settings only when available.
-        // [GIVEN] Two configurations with different Page Tools opt-ins
-        ConfigId := CreateMCPConfig(false, false, false, false);
-        OtherConfigId := CreateMCPConfig(false, false, false, false);
-        MCPConfig.EnablePageTools(ConfigId, true);
-        // [WHEN] The configuration list is opened
-        MCPConfigList.OpenView();
-        // [THEN] Column visibility follows availability and visible values reflect each opt-in
-        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigList.PageTools.Visible(), 'Page Tools column visibility should match availability');
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigList.GoToRecord(MCPConfiguration);
-        if MCPConfigList.PageTools.Visible() then
-            MCPConfigList.PageTools.AssertEquals(true);
-
-        MCPConfiguration.GetBySystemId(OtherConfigId);
-        MCPConfigList.GoToRecord(MCPConfiguration);
-        if MCPConfigList.PageTools.Visible() then
-            MCPConfigList.PageTools.AssertEquals(false);
-        MCPConfigList.Close();
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Opening the list should preserve the Page Tools setting');
-    end;
-
-    [Test]
-    procedure TestServerFeaturesListShowsAvailableFeatures()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] A non-default configuration
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-
-        // [WHEN] The configuration card is opened
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] The Server Features list shows only available features in enum order
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
-        Assert.AreEqual('API Tools', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected first feature');
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
-        Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
-        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
-        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
-            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
-            Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
-        end;
-        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigCard.ServerFeatureList.Next(), 'Page Tools row visibility should match availability');
-        if MCPConfigTestLibrary.ArePageToolsAvailable() then begin
-            Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected Page Tools feature');
-            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
-        end;
-    end;
-
-    [Test]
-    procedure TestConfigureEnabledOnlyForDynamicToolMode()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] A non-default configuration with Dynamic Tool Mode active (so its row is configurable + active)
-        ConfigId := CreateMCPConfig(false, true, true, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-
-        // [WHEN] The configuration card is opened
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] Configure is enabled only on Dynamic Tool Mode (the one feature with settings).
-        // NOTE: API Tools / Data Query are also inactive here (mock), which on its own disables Configure;
-        // Dynamic Tool Mode isolates the Configurable (HasSettings) gate since it is active.
-        MCPConfigCard.ServerFeatureList.First(); // API Tools
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for API Tools');
-        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be enabled for Dynamic Tool Mode');
-        MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Data Query Tools');
-        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
-            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
-            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
-        end;
-        if MCPConfigTestLibrary.ArePageToolsAvailable() then begin
-            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Page Tools row is missing');
-            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Page Tools');
-        end;
-    end;
-
-    [Test]
-    procedure TestActivateDynamicToolModeFromServerFeatures()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [GIVEN] A non-default configuration with API Tools enabled (Dynamic Tool Mode requires it) and
-        // Dynamic Tool Mode off
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableAPITools(ConfigId, true);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [WHEN] Activate is invoked on the Dynamic Tool Mode row
-        MCPConfigCard.ServerFeatureList.First(); // API Tools
-        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
-        Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Dynamic Tool Mode row');
-        MCPConfigCard.ServerFeatureList.Activate.Invoke();
-
-        // [THEN] The row turns Active and the configuration field is set
-        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Dynamic Tool Mode row is not Active');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode was not set');
-    end;
-
-    [Test]
-    procedure TestActivateDataQueryToolsFromServerFeatures()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableDataQueryTools(ConfigId, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-        MCPConfigCard.ServerFeatureList.First(); // API Tools
-        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
-        MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
-        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Data Query Tools row');
-
-        MCPConfigCard.ServerFeatureList.Activate.Invoke();
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools was not enabled');
-    end;
-
-    [Test]
-    procedure TestActivateAgentToolsFromServerFeatures()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnableDataQueryTools(ConfigId, false);
-        MCPConfiguration.GetBySystemId(ConfigId);
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-        Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
-        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
-        if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
-            Commit();
-            // Invoke the same feature action that an already-open row would dispatch.
-            asserterror MCPConfigTestLibrary.ActivateAgentToolsFeature(ConfigId);
-            Assert.ExpectedError('Agent tools are no longer available in this environment. Reopen the configuration');
-            MCPConfiguration.GetBySystemId(ConfigId);
-            Assert.IsFalse(MCPConfiguration.EnableAgents, 'Rejected activation must not opt in the configuration');
-            exit;
-        end;
-
-        GoToAgentToolsFeature(MCPConfigCard);
-        MCPConfigCard.ServerFeatureList.Activate.Invoke();
-
-        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Agent Tools row is not Active');
-        Assert.IsTrue(MCPConfigCard.AgentList.Visible(), 'Available Agents should be visible');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not set');
-        AssertConfigurationAgentCount(ConfigId, 0);
-        AssertAgentSystemTools(MCPConfigCard);
-    end;
-
-    [Test]
-    procedure TestTogglePageToolsFromServerFeatures()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] The Server Features page toggles available Page Tools and rejects unavailable activation.
-        // [GIVEN] A configuration with all tool families disabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnableDataQueryTools(ConfigId, false);
-        MCPConfig.EnableAgents(ConfigId, false);
-        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active without an opt-in');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        // [WHEN] The configuration card is opened
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-        if not MCPConfigTestLibrary.ArePageToolsAvailable() then begin
-            // [THEN] No Page Tools row is shown
-            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Server Features list is empty');
-            if MCPConfigTestLibrary.AreAgentToolsAvailable() then
-                Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable')
-            else
-                Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable');
-            MCPConfigCard.Close();
-            Commit();
-            // [WHEN] A stale action dispatches Page Tools activation
-            asserterror MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, true);
-            // [THEN] Activation is rejected without changing the opt-in
-            Assert.ExpectedError('Page tools are no longer available in this environment. Reopen the configuration');
-            MCPConfiguration.GetBySystemId(ConfigId);
-            Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Rejected activation must not opt in the configuration');
-            exit;
-        end;
-        // [THEN] Available Page Tools are shown as inactive
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
-        Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
-        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be inactive');
-        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'No system tools should be active');
-
-        // [WHEN] Page Tools are activated
-        MCPConfigCard.ServerFeatureList.Activate.Invoke();
-
-        // [THEN] The opt-in and active tools reflect activation
-        MCPConfigCard.ServerFeatureList.Last();
-        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Active');
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Page Tools should not expose settings');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'EnablePageTools was not set');
-        AssertPageSystemTools(MCPConfigCard);
-
-        // [WHEN] Page Tools are deactivated
-        MCPConfigCard.ServerFeatureList.Deactivate.Invoke();
-
-        // [THEN] The opt-in is cleared and page tools are removed
-        MCPConfigCard.ServerFeatureList.Last();
-        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Inactive');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'EnablePageTools was not cleared');
-        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should be removed after deactivation');
-    end;
-
-    [Test]
-    procedure TestPageSystemToolsMatchAvailability()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [FEATURE] [MCP] [Page Tools]
-        // [SCENARIO] Saved Page Tools opt-ins expose tools only when available and can always be cleared.
-        // [GIVEN] A configuration with only Page Tools enabled
-        ConfigId := CreateMCPConfig(false, false, true, false);
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnableDataQueryTools(ConfigId, false);
-        MCPConfig.EnableAgents(ConfigId, false);
-        MCPConfig.EnablePageTools(ConfigId, true);
-        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Effective Page Tools activation should match availability for a saved opt-in');
-        MCPConfiguration.GetBySystemId(ConfigId);
-        // [WHEN] The configuration card is opened
-        MCPConfigCard.OpenView();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] Tool visibility follows availability while the saved opt-in is preserved
-        if MCPConfigTestLibrary.ArePageToolsAvailable() then
-            AssertPageSystemTools(MCPConfigCard)
-        else
-            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should not be shown when unavailable');
-        MCPConfigCard.Close();
-
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Opening the card should preserve the Page Tools setting');
-
-        // [WHEN] Page Tools are deactivated through the feature
-        MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, false);
-
-        // [THEN] The opt-in is cleared regardless of availability
-        MCPConfiguration.GetBySystemId(ConfigId);
-        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools deactivation should clear the saved opt-in regardless of availability');
-        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active after deactivation');
-    end;
-
-    [Test]
-    procedure TestServerFeaturesListHiddenOnDefaultConfiguration()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-        MCPConfigCard: TestPage "MCP Config Card";
-    begin
-        // [GIVEN] The default configuration
-        MCPConfiguration.Get('');
-
-        // [WHEN] The configuration card is opened
-        MCPConfigCard.OpenEdit();
-        MCPConfigCard.GoToRecord(MCPConfiguration);
-
-        // [THEN] The Server Features list is not shown
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Visible(), 'Server Features list should be hidden on the default configuration');
     end;
 
     #endregion
@@ -2640,52 +2141,6 @@ codeunit 130130 "MCP Config Test"
 
     #region Helpers
 
-    local procedure SetChatCapabilityStatus(Status: Enum "Copilot Status")
-    var
-        AllObjWithCaption: Record AllObjWithCaption;
-        CopilotTestLibrary: Codeunit "Copilot Test Library";
-    begin
-        AllObjWithCaption.Get(AllObjWithCaption."Object Type"::Codeunit, Codeunit::"Copilot Capability");
-        CopilotTestLibrary.RegisterCopilotCapabilityWithAppId(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID");
-        CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID", Status);
-    end;
-
-    local procedure CreateClientMapping(ConfigId: Guid; Pattern: Text[250]): Integer
-    var
-        Mapping: Record "MCP Client Config. Mapping";
-    begin
-        Mapping."Configuration ID" := ConfigId;
-        Mapping.Pattern := Pattern;
-        Mapping.Insert(true);
-        exit(Mapping."Entry No.");
-    end;
-
-    local procedure AssertEmptyConfigurationWarning(ConfigId: Guid; ExpectedCount: Integer)
-    var
-        TempMCPConfigWarning: Record "MCP Config Warning";
-    begin
-        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
-#pragma warning disable AA0210
-        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Empty Configuration");
-#pragma warning restore AA0210
-        TempMCPConfigWarning.SetRange("Config Id", ConfigId);
-        Assert.RecordCount(TempMCPConfigWarning, ExpectedCount);
-    end;
-
-    local procedure CreateMCPConfig(Active: Boolean; DynamicToolMode: Boolean; AllowCreateUpdateDeleteTools: Boolean; DiscoverReadOnlyObjects: Boolean): Guid
-    var
-        MCPConfiguration: Record "MCP Configuration";
-    begin
-        MCPConfiguration.Name := CopyStr(Format(CreateGuid()), 1, 100);
-        MCPConfiguration.Description := CopyStr(Any.AlphabeticText(100), 1, 100);
-        MCPConfiguration.Active := Active;
-        MCPConfiguration.EnableDynamicToolMode := DynamicToolMode;
-        MCPConfiguration.AllowProdChanges := AllowCreateUpdateDeleteTools;
-        MCPConfiguration.DiscoverReadOnlyObjects := DiscoverReadOnlyObjects;
-        MCPConfiguration.Insert();
-        exit(MCPConfiguration.SystemId);
-    end;
-
     local procedure CreateMCPConfigTool(ConfigId: Guid): Guid
     var
         MCPConfigurationTool: Record "MCP Configuration Tool";
@@ -2735,285 +2190,6 @@ codeunit 130130 "MCP Config Test"
         exit(MCPConfigurationTool.SystemId);
     end;
 
-    local procedure InsertConfigurationAgent(ConfigId: Guid; AgentId: Guid; AgentName: Text[80])
-    var
-        MCPConfigurationAgent: Record "MCP Configuration Agent";
-    begin
-        MCPConfigurationAgent.ID := ConfigId;
-        MCPConfigurationAgent."Agent ID" := AgentId;
-        MCPConfigurationAgent."Agent Name" := AgentName;
-        MCPConfigurationAgent.Insert();
-    end;
-
-    local procedure AssertConfigurationAgentCount(ConfigId: Guid; ExpectedCount: Integer)
-    var
-        MCPConfigurationAgent: Record "MCP Configuration Agent";
-    begin
-        MCPConfigurationAgent.SetRange(ID, ConfigId);
-        Assert.AreEqual(ExpectedCount, MCPConfigurationAgent.Count(), 'Unexpected configured agent count');
-    end;
-
-    local procedure GoToAgentToolsFeature(var MCPConfigCard: TestPage "MCP Config Card")
-    begin
-        Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
-        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview)' do
-            if not MCPConfigCard.ServerFeatureList.Next() then
-                Error('Agent Tools row is missing.');
-    end;
-
-    local procedure AssertAgentSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
-    var
-        ExpectedSystemTools: Dictionary of [Text, Text];
-        ToolName: Text;
-        ToolCount: Integer;
-    begin
-        MCPConfigTestLibrary.GetAgentSystemTools(ExpectedSystemTools);
-        if MCPConfigCard.SystemToolList.First() then
-            repeat
-                ToolCount += 1;
-                ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
-                Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
-                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Agent system tool description mismatch');
-            until not MCPConfigCard.SystemToolList.Next();
-
-        Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
-    end;
-
-    local procedure AssertPageSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
-    var
-        ExpectedSystemTools: Dictionary of [Text, Text];
-        ToolName: Text;
-        ToolCount: Integer;
-    begin
-        MCPConfigTestLibrary.GetPageSystemTools(ExpectedSystemTools);
-        if MCPConfigCard.SystemToolList.First() then
-            repeat
-                ToolCount += 1;
-                ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
-                Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
-                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Page system tool description mismatch');
-            until not MCPConfigCard.SystemToolList.Next();
-
-        Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
-    end;
-
-    local procedure EnsureSystemDefaultExists()
-    var
-        MCPConfiguration: Record "MCP Configuration";
-    begin
-        if MCPConfiguration.Get('') then
-            exit;
-        MCPConfiguration.Name := '';
-        MCPConfiguration.Description := 'Default MCP configuration';
-        MCPConfiguration.Active := true;
-        MCPConfiguration.EnableDynamicToolMode := true;
-        MCPConfiguration.DiscoverReadOnlyObjects := true;
-        MCPConfiguration.AllowProdChanges := true;
-        MCPConfiguration.Default := true;
-        MCPConfiguration.Insert();
-    end;
-
-    #endregion
-
-    #region Handlers
-
-    [ModalPageHandler]
-    procedure CreateScopedClientMapping(var MappingEditor: TestPage "MCP Client Mapping Editor")
-    begin
-        MappingEditor.Name.AssertEquals(ExpectedConfigurationName);
-        Assert.IsFalse(MappingEditor.Mappings.First(), 'The editor must hide mappings for other configurations.');
-        MappingEditor.Mappings.New();
-        MappingEditor.Mappings.Pattern.SetValue('New scoped client');
-        MappingEditor.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure UpdateScopedClientMapping(var MappingEditor: TestPage "MCP Client Mapping Editor")
-    begin
-        MappingEditor.Name.AssertEquals(ExpectedConfigurationName);
-        Assert.IsTrue(MappingEditor.Mappings.First(), 'The editor must show the selected configuration mapping.');
-        MappingEditor.Mappings.Pattern.AssertEquals('Selected client');
-        Assert.IsFalse(MappingEditor.Mappings.GoToKey(ExpectedOtherMappingEntryNo), 'The editor must hide mappings for other configurations.');
-        MappingEditor.Mappings.First();
-        MappingEditor.Mappings.Pattern.SetValue('Updated scoped client');
-        MappingEditor.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DeleteScopedClientMapping(var MappingEditor: TestPage "MCP Client Mapping Editor")
-    begin
-        MappingEditor.Name.AssertEquals(ExpectedConfigurationName);
-        Assert.IsTrue(MappingEditor.Mappings.First(), 'The editor must show the selected configuration mapping.');
-        MappingEditor.Mappings.Pattern.AssertEquals('Selected client');
-        MappingEditor.Mappings.RemoveMapping.Invoke();
-        Assert.IsFalse(MappingEditor.Mappings.First(), 'The editor must not expose another configuration after deletion.');
-        MappingEditor.OK().Invoke();
-    end;
-
-    [ConfirmHandler]
-    procedure ConfirmRemoveClientMapping(Question: Text[1024]; var Reply: Boolean)
-    begin
-        Assert.AreEqual('Remove the client mapping for Selected client?', Question, 'Only the selected client mapping may be removed.');
-        Reply := true;
-    end;
-
-    [PageHandler]
-    procedure EmptyConfigurationCardHandler(var MCPConfigCard: TestPage "MCP Config Card")
-    begin
-        MCPConfigCard.Name.AssertEquals(ExpectedConfigurationName);
-    end;
-
-    [PageHandler]
-    procedure EmptyConfigurationWarningListHandler(var MCPConfigWarningList: TestPage "MCP Config Warning List")
-    begin
-        MCPConfigWarningList."Warning Message".AssertEquals('This configuration does not expose any usable tools.');
-    end;
-
-    [ConfirmHandler]
-    procedure SkipConfigurationWarningReview(Question: Text[1024]; var Reply: Boolean)
-    begin
-        Assert.AreEqual('The configuration is invalid and may not work as expected. Do you want to review warnings before activating?', Question, 'Unexpected confirmation.');
-        Reply := false;
-    end;
-
-    [ConfirmHandler]
-    procedure ReviewConfigurationWarnings(Question: Text[1024]; var Reply: Boolean)
-    begin
-        Assert.AreEqual('The configuration is invalid and may not work as expected. Do you want to review warnings before activating?', Question, 'Unexpected confirmation.');
-        Reply := true;
-    end;
-
-
-    [ModalPageHandler]
-    procedure LookupAPIObjectsOKHandler(var MCPAPIObjectLookup: TestPage "MCP API Object Lookup")
-    begin
-        MCPAPIObjectLookup.First();
-        MCPAPIObjectLookup.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure LookupAPIPublisherOKHandler(var MCPAPIPublisherLookup: TestPage "MCP API Publisher Lookup")
-    begin
-        MCPAPIPublisherLookup.GoToKey('mock', 'mcp');
-        MCPAPIPublisherLookup.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure AddToolsByAPIGroupOKHandler(var MCPToolsByAPIGroup: TestPage "MCP Tools By API Group")
-    begin
-        MCPToolsByAPIGroup.APIPublisher.SetValue('mock');
-        MCPToolsByAPIGroup.APIGroup.SetValue('mcp');
-        MCPToolsByAPIGroup.OK().Invoke();
-    end;
-
-    #endregion
-
-    #region Client Mappings
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('CreateScopedClientMapping')]
-    procedure TestCardCreatesMappingForSelectedConfiguration()
-    var
-        Configuration: Record "MCP Configuration";
-        Mapping: Record "MCP Client Config. Mapping";
-        ConfigurationCard: TestPage "MCP Config Card";
-        OtherConfigId: Guid;
-        OtherMappingEntryNo: Integer;
-    begin
-        // [GIVEN] A configuration without mappings and another configuration with a mapping
-        Configuration.GetBySystemId(CreateMCPConfig(true, false, false, false));
-        OtherConfigId := CreateMCPConfig(true, false, false, false);
-        OtherMappingEntryNo := CreateClientMapping(OtherConfigId, 'Other client');
-        ExpectedConfigurationName := Configuration.Name;
-
-        // [WHEN] A mapping is created from the selected configuration card
-        ConfigurationCard.OpenEdit();
-        ConfigurationCard.GoToRecord(Configuration);
-        ConfigurationCard.ManageClientMappings.Invoke();
-        ConfigurationCard.Close();
-
-        // [THEN] The new mapping belongs to the selected configuration and the other mapping is unchanged
-        Mapping.SetRange("Configuration ID", Configuration.SystemId);
-        Assert.RecordCount(Mapping, 1);
-        Mapping.FindFirst();
-        Mapping.TestField(Pattern, 'New scoped client');
-        Mapping.Get(OtherMappingEntryNo);
-        Mapping.TestField("Configuration ID", OtherConfigId);
-        Mapping.TestField(Pattern, 'Other client');
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('UpdateScopedClientMapping')]
-    procedure TestListEditsMappingForSelectedConfiguration()
-    var
-        Configuration: Record "MCP Configuration";
-        Mapping: Record "MCP Client Config. Mapping";
-        ConfigurationList: TestPage "MCP Config List";
-        OtherConfigId: Guid;
-        MappingEntryNo: Integer;
-        OtherMappingEntryNo: Integer;
-    begin
-        // [GIVEN] Two configurations with their own client mappings
-        Configuration.GetBySystemId(CreateMCPConfig(true, false, false, false));
-        OtherConfigId := CreateMCPConfig(true, false, false, false);
-        MappingEntryNo := CreateClientMapping(Configuration.SystemId, 'Selected client');
-        OtherMappingEntryNo := CreateClientMapping(OtherConfigId, 'Other client');
-        ExpectedConfigurationName := Configuration.Name;
-        ExpectedOtherMappingEntryNo := OtherMappingEntryNo;
-
-        // [WHEN] The selected configuration's mapping is edited from the configuration list
-        ConfigurationList.OpenView();
-        ConfigurationList.GoToRecord(Configuration);
-        ConfigurationList.ManageClientMappings.Invoke();
-        ConfigurationList.Close();
-
-        // [THEN] Only the selected configuration's mapping is updated
-        Mapping.SetRange("Configuration ID", Configuration.SystemId);
-        Assert.RecordCount(Mapping, 1);
-        Mapping.Get(MappingEntryNo);
-        Mapping.TestField("Configuration ID", Configuration.SystemId);
-        Mapping.TestField(Pattern, 'Updated scoped client');
-        Mapping.SetRange("Configuration ID", OtherConfigId);
-        Assert.RecordCount(Mapping, 1);
-        Mapping.Get(OtherMappingEntryNo);
-        Mapping.TestField("Configuration ID", OtherConfigId);
-        Mapping.TestField(Pattern, 'Other client');
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('DeleteScopedClientMapping,ConfirmRemoveClientMapping')]
-    procedure TestListDeletesOnlySelectedConfigurationMapping()
-    var
-        Configuration: Record "MCP Configuration";
-        Mapping: Record "MCP Client Config. Mapping";
-        ConfigurationList: TestPage "MCP Config List";
-        OtherConfigId: Guid;
-        MappingEntryNo: Integer;
-        OtherMappingEntryNo: Integer;
-    begin
-        // [GIVEN] Two configurations with their own client mappings
-        Configuration.GetBySystemId(CreateMCPConfig(true, false, false, false));
-        OtherConfigId := CreateMCPConfig(true, false, false, false);
-        MappingEntryNo := CreateClientMapping(Configuration.SystemId, 'Selected client');
-        OtherMappingEntryNo := CreateClientMapping(OtherConfigId, 'Other client');
-        ExpectedConfigurationName := Configuration.Name;
-
-        // [WHEN] The selected configuration's mapping is removed from the configuration list
-        ConfigurationList.OpenView();
-        ConfigurationList.GoToRecord(Configuration);
-        ConfigurationList.ManageClientMappings.Invoke();
-        ConfigurationList.Close();
-
-        // [THEN] The selected mapping is removed and the other configuration's mapping is unchanged
-        Assert.IsFalse(Mapping.Get(MappingEntryNo), 'The selected client mapping must be deleted.');
-        Mapping.Get(OtherMappingEntryNo);
-        Mapping.TestField("Configuration ID", OtherConfigId);
-        Mapping.TestField(Pattern, 'Other client');
-    end;
-
     #endregion
 
     #region Copilot Configuration
@@ -3031,10 +2207,10 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Provisioning creates a Page Tools-only configuration without changing the designated default.
         // [GIVEN] No Copilot route, an unrelated mapping, and a designated default
-        InitializeCopilotTest();
-        OtherMappingEntryNo := CreateCopilotTestMapping(CreateMCPConfig(false, false, false, false), 'unrelated-client');
-        EnsureSystemDefaultExists();
-        DefaultConfiguration.GetBySystemId(CreateMCPConfig(true, false, false, false));
+        MCPConfigTestHelper.InitializeCopilotTest();
+        OtherMappingEntryNo := MCPConfigTestHelper.CreateCopilotTestMapping(MCPConfigTestHelper.CreateMCPConfig(false, false, false, false), 'unrelated-client');
+        MCPConfigTestHelper.EnsureSystemDefaultExists();
+        DefaultConfiguration.GetBySystemId(MCPConfigTestHelper.CreateMCPConfig(true, false, false, false));
         MCPConfig.SetAsDefaultConfiguration(DefaultConfiguration.SystemId);
         ConfigurationCount := Configuration.Count();
 
@@ -3042,7 +2218,7 @@ codeunit 130130 "MCP Config Test"
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] One new configuration exposes only Page Tools and unrelated routing is preserved
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Configuration.GetBySystemId(Mapping."Configuration ID");
         AssertPageToolsOnlyCopilotConfiguration(Configuration);
         Assert.AreEqual(ConfigurationCount + 1, Configuration.Count(), 'Provisioning must create one configuration');
@@ -3067,9 +2243,9 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Repeated provisioning reuses a dedicated active target without modifying it.
         // [GIVEN] A provisioned Copilot configuration
-        InitializeCopilotTest();
+        MCPConfigTestHelper.InitializeCopilotTest();
         CreateCopilotConfigurationInSaaS();
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         ConfigId := Mapping."Configuration ID";
         MappingEntryNo := Mapping."Entry No.";
         MappingModifiedAt := Mapping.SystemModifiedAt;
@@ -3081,7 +2257,7 @@ codeunit 130130 "MCP Config Test"
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] Neither the configuration nor its mapping is replaced or modified
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField("Entry No.", MappingEntryNo);
         Mapping.TestField("Configuration ID", ConfigId);
         Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The mapping must not be modified');
@@ -3105,7 +2281,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] An inactive dedicated target is reactivated without changing its tools or mapping.
         // [GIVEN] An inactive mapped configuration with custom selections and an unrelated route elsewhere
-        ConfigId := CreateCopilotTestConfiguration(false);
+        ConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(false);
         MCPConfig.EnablePageTools(ConfigId, false);
         MCPConfig.EnableAPITools(ConfigId, true);
         MCPConfig.EnableDynamicToolMode(ConfigId, true);
@@ -3113,9 +2289,9 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnableDataQueryTools(ConfigId, true);
         MCPConfig.EnableAgents(ConfigId, true);
         ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API", false);
-        OtherConfigId := CreateMCPConfig(false, false, false, false);
-        OtherMappingEntryNo := CreateClientMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
-        GetCopilotTestMapping(Mapping);
+        OtherConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
+        OtherMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.Validate(Pattern, 'COPILOT-COWORK');
         Mapping.Modify(true);
 
@@ -3137,7 +2313,7 @@ codeunit 130130 "MCP Config Test"
         Mapping.Get(OtherMappingEntryNo);
         Mapping.TestField("Configuration ID", OtherConfigId);
         Mapping.TestField(Pattern, 'COPILOT-COWORK-SPECIAL');
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField(Pattern, 'COPILOT-COWORK');
     end;
 
@@ -3154,7 +2330,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Renaming a mapped configuration does not change its Copilot role.
         // [GIVEN] An inactive mapped configuration renamed by an administrator
-        OriginalConfigId := CreateCopilotTestConfiguration(false);
+        OriginalConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(false);
         MCPConfig.EnablePageTools(OriginalConfigId, false);
         RenamedConfiguration.GetBySystemId(OriginalConfigId);
         RenamedName := CopyStr('Renamed ' + Format(CreateGuid()), 1, MaxStrLen(RenamedName));
@@ -3190,13 +2366,13 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] An active shared target is reused even when Page Tools are disabled.
         // [GIVEN] An active mapped configuration shared with another client
-        ConfigId := CreateCopilotTestConfiguration(true);
+        ConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(true);
         MCPConfig.EnablePageTools(ConfigId, false);
-        OtherMappingEntryNo := CreateClientMapping(ConfigId, 'other-client');
+        OtherMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(ConfigId, 'other-client');
         Configuration.GetBySystemId(ConfigId);
         ModifiedAt := Configuration.SystemModifiedAt;
         ConfigurationCount := Configuration.Count();
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         MappingEntryNo := Mapping."Entry No.";
         MappingModifiedAt := Mapping.SystemModifiedAt;
 
@@ -3209,7 +2385,7 @@ codeunit 130130 "MCP Config Test"
         Configuration.TestField(EnablePageTools, false);
         Assert.AreEqual(ModifiedAt, Configuration.SystemModifiedAt, 'An active shared target must not be modified');
         Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'An active shared target must not be replaced');
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField("Entry No.", MappingEntryNo);
         Mapping.TestField("Configuration ID", ConfigId);
         Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The Copilot mapping must not be modified');
@@ -3236,22 +2412,22 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] An inactive shared target stays inactive while Copilot gets an isolated Page Tools-only target.
         // [GIVEN] An inactive target with custom tools, a Copilot route, and another client's route
-        ConfigId := CreateCopilotTestConfiguration(false);
+        ConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(false);
         MCPConfig.EnablePageTools(ConfigId, false);
         MCPConfig.EnableAPITools(ConfigId, true);
         ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API", false);
-        OtherMappingEntryNo := CreateClientMapping(ConfigId, 'other-client');
+        OtherMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(ConfigId, 'other-client');
         OriginalConfiguration.GetBySystemId(ConfigId);
         ModifiedAt := OriginalConfiguration.SystemModifiedAt;
         ConfigurationCount := NewConfiguration.Count();
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         CopilotMappingEntryNo := Mapping."Entry No.";
 
         // [WHEN] Copilot is provisioned in SaaS
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] Only the Copilot route moves to one fresh configuration
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField("Entry No.", CopilotMappingEntryNo);
         Assert.AreNotEqual(ConfigId, Mapping."Configuration ID", 'Copilot must move away from the inactive shared target');
         NewConfiguration.GetBySystemId(Mapping."Configuration ID");
@@ -3290,10 +2466,10 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Provisioning converges after moving Copilot away from an inactive shared target.
         // [GIVEN] Copilot has already been moved to an isolated active target
-        OriginalConfigId := CreateCopilotTestConfiguration(false);
-        OtherMappingEntryNo := CreateClientMapping(OriginalConfigId, 'other-client');
+        OriginalConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(false);
+        OtherMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(OriginalConfigId, 'other-client');
         CreateCopilotConfigurationInSaaS();
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         ConfigId := Mapping."Configuration ID";
         MappingEntryNo := Mapping."Entry No.";
         MappingModifiedAt := Mapping.SystemModifiedAt;
@@ -3305,7 +2481,7 @@ codeunit 130130 "MCP Config Test"
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] The selected target and route are unchanged and the original remains inactive
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField("Entry No.", MappingEntryNo);
         Mapping.TestField("Configuration ID", ConfigId);
         Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The isolated route must not be modified');
@@ -3335,10 +2511,10 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Existing names are skipped without adopting or changing their configurations.
         // [GIVEN] Copilot, Copilot 2, and Copilot 4 exist without a Copilot route, while Copilot 3 is free
-        InitializeCopilotTest();
-        FirstConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot'));
-        SecondConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot 2'));
-        FourthConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot 4'));
+        MCPConfigTestHelper.InitializeCopilotTest();
+        FirstConfiguration.GetBySystemId(MCPConfigTestHelper.CreateUnmappedCopilotTestConfiguration('Copilot'));
+        SecondConfiguration.GetBySystemId(MCPConfigTestHelper.CreateUnmappedCopilotTestConfiguration('Copilot 2'));
+        FourthConfiguration.GetBySystemId(MCPConfigTestHelper.CreateUnmappedCopilotTestConfiguration('Copilot 4'));
         if NewConfiguration.Get('Copilot 3') then
             NewConfiguration.Rename(CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewConfiguration.Name)));
         FirstModifiedAt := FirstConfiguration.SystemModifiedAt;
@@ -3349,7 +2525,7 @@ codeunit 130130 "MCP Config Test"
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] Copilot 3 is created and all colliding configurations stay unchanged
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         NewConfiguration.GetBySystemId(Mapping."Configuration ID");
         NewConfiguration.TestField(Name, 'Copilot 3');
         AssertPageToolsOnlyCopilotConfiguration(NewConfiguration);
@@ -3376,16 +2552,16 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Another operator or a longer pattern does not identify the canonical Copilot route.
         // [GIVEN] An exact-match route and a longer prefix route on another configuration
-        InitializeCopilotTest();
-        OtherConfigId := CreateMCPConfig(false, false, false, false);
-        ExactMappingEntryNo := CreateClientMapping(OtherConfigId, 'COPILOT-COWORK');
-        LongerMappingEntryNo := CreateCopilotTestMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
+        MCPConfigTestHelper.InitializeCopilotTest();
+        OtherConfigId := MCPConfigTestHelper.CreateMCPConfig(false, false, false, false);
+        ExactMappingEntryNo := MCPConfigTestHelper.CreateClientMapping(OtherConfigId, 'COPILOT-COWORK');
+        LongerMappingEntryNo := MCPConfigTestHelper.CreateCopilotTestMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
 
         // [WHEN] Copilot is provisioned in SaaS
         CreateCopilotConfigurationInSaaS();
 
         // [THEN] A separate canonical route is created and both existing routes remain unchanged
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Assert.AreNotEqual(OtherConfigId, Mapping."Configuration ID", 'Noncanonical routes must not select the target');
         Assert.IsTrue(MCPConfigTestLibrary.IsProtectedCopilotClientMapping(Mapping), 'The canonical route must be recognized');
         Mapping.Get(ExactMappingEntryNo);
@@ -3413,7 +2589,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] Provisioning is a no-op outside SaaS infrastructure.
         // [GIVEN] No Copilot route in the current environment
-        InitializeCopilotTest();
+        MCPConfigTestHelper.InitializeCopilotTest();
         ConfigurationCount := Configuration.Count();
 
         // [WHEN] Copilot provisioning runs
@@ -3429,7 +2605,7 @@ codeunit 130130 "MCP Config Test"
             exit;
         end;
 
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Configuration.GetBySystemId(Mapping."Configuration ID");
         Configuration.TestField(Active, true);
         Assert.AreEqual(ConfigurationCount + 1, Configuration.Count(), 'SaaS provisioning must create one configuration');
@@ -3447,7 +2623,7 @@ codeunit 130130 "MCP Config Test"
         // [FEATURE] [MCP] [Copilot]
         // [SCENARIO] An existing dedicated target is reactivated only in SaaS infrastructure.
         // [GIVEN] An inactive mapped configuration in the current environment
-        ConfigId := CreateCopilotTestConfiguration(false);
+        ConfigId := MCPConfigTestHelper.CreateCopilotTestConfiguration(false);
 
         // [WHEN] Copilot provisioning runs
         MCPConfigTestLibrary.CreateOrUpdateCopilotConfiguration();
@@ -3456,221 +2632,6 @@ codeunit 130130 "MCP Config Test"
         Configuration.GetBySystemId(ConfigId);
         Configuration.TestField(Active, EnvironmentInformation.IsSaaSInfrastructure());
         AssertCopilotMapping(ConfigId);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure TestUnmappedCopilotConfigurationDeactivationDoesNotWarn()
-    var
-        Configuration: Record "MCP Configuration";
-        ConfigurationCard: TestPage "MCP Config Card";
-        ConfigId: Guid;
-    begin
-        // [FEATURE] [MCP] [Copilot]
-        // [SCENARIO] A configuration merely named Copilot does not receive a Copilot deactivation warning.
-        // [GIVEN] An active configuration named Copilot without a canonical client mapping
-        InitializeCopilotTest();
-        ConfigId := CreateUnmappedCopilotTestConfiguration('Copilot');
-        MCPConfig.ActivateConfiguration(ConfigId, true);
-        Configuration.GetBySystemId(ConfigId);
-        ConfigurationCard.OpenEdit();
-        ConfigurationCard.GoToRecord(Configuration);
-
-        // [WHEN] The configuration is deactivated
-        ConfigurationCard.Active.SetValue(false);
-        ConfigurationCard.Close();
-
-        // [THEN] Deactivation succeeds without a confirmation handler
-        Configuration.GetBySystemId(ConfigId);
-        Configuration.TestField(Active, false);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('ConfirmCopilotChange')]
-    procedure TestCopilotDeactivationAccepted()
-    begin
-        VerifyCopilotDeactivation(true);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('ConfirmCopilotChange')]
-    procedure TestCopilotDeactivationDeclined()
-    begin
-        VerifyCopilotDeactivation(false);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure TestNewConfigurationNameOnCard()
-    var
-        Configuration: Record "MCP Configuration";
-        ConfigurationCard: TestPage "MCP Config Card";
-        ConfigurationName: Text[100];
-    begin
-        ConfigurationName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(ConfigurationName));
-        ConfigurationCard.OpenNew();
-        ConfigurationCard.Name.SetValue(ConfigurationName);
-        ConfigurationCard.Close();
-
-        Configuration.Get(ConfigurationName);
-        Assert.IsFalse(IsNullGuid(Configuration.SystemId), 'Naming a new configuration must insert it');
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
-    procedure TestCopilotMappingEditAccepted()
-    begin
-        VerifyCopilotMappingChange(false, true);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
-    procedure TestCopilotMappingEditDeclined()
-    begin
-        VerifyCopilotMappingChange(false, false);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
-    procedure TestCopilotMappingRemovalAccepted()
-    begin
-        VerifyCopilotMappingChange(true, true);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
-    procedure TestCopilotMappingRemovalDeclined()
-    begin
-        VerifyCopilotMappingChange(true, false);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure TestCopilotDeactivationWithoutGui()
-    var
-        Configuration: Record "MCP Configuration";
-        ConfirmTestLibrary: Codeunit "Confirm Test Library";
-        ConfigurationCard: TestPage "MCP Config Card";
-    begin
-        // [FEATURE] [MCP] [Copilot]
-        // [SCENARIO] Copilot deactivation proceeds without a confirmation when GUI is unavailable.
-        // [GIVEN] An active mapped configuration and a confirmation handler with GUI disabled
-        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
-        ConfirmTestLibrary.SetGuiAllowed(false);
-        BindSubscription(ConfirmTestLibrary);
-
-        ConfigurationCard.OpenEdit();
-        ConfigurationCard.GoToRecord(Configuration);
-
-        // [WHEN] The mapped configuration is deactivated
-        ConfigurationCard.Active.SetValue(false);
-        ConfigurationCard.Close();
-
-        UnbindSubscription(ConfirmTestLibrary);
-
-        // [THEN] The same mapped configuration is inactive
-        Configuration.GetBySystemId(Configuration.SystemId);
-        Configuration.TestField(Active, false);
-    end;
-
-    local procedure VerifyCopilotDeactivation(Accept: Boolean)
-    var
-        Configuration: Record "MCP Configuration";
-        ConfigurationCard: TestPage "MCP Config Card";
-    begin
-        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
-        CopilotConfirmationResponse := Accept;
-        CopilotConfirmationCount := 0;
-        ConfigurationCard.OpenEdit();
-        ConfigurationCard.GoToRecord(Configuration);
-        ConfigurationCard.Active.SetValue(false);
-        ConfigurationCard.Close();
-
-        Configuration.GetBySystemId(Configuration.SystemId);
-        Configuration.TestField(Active, not Accept);
-        AssertCopilotConfirmation();
-    end;
-
-    local procedure VerifyCopilotMappingChange(Remove: Boolean; Accept: Boolean)
-    var
-        Configuration: Record "MCP Configuration";
-        Mapping: Record "MCP Client Config. Mapping";
-        ConfigurationCard: TestPage "MCP Config Card";
-        MappingEntryNo: Integer;
-    begin
-        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
-        GetCopilotTestMapping(Mapping);
-        MappingEntryNo := Mapping."Entry No.";
-        CopilotMappingRemove := Remove;
-        CopilotConfirmationResponse := Accept;
-        CopilotConfirmationCount := 0;
-        ConfigurationCard.OpenEdit();
-        ConfigurationCard.GoToRecord(Configuration);
-        ConfigurationCard.ManageClientMappings.Invoke();
-        ConfigurationCard.Close();
-
-        if Remove and Accept then
-            Assert.IsFalse(Mapping.Get(MappingEntryNo), 'The accepted removal must delete the mapping')
-        else begin
-            Mapping.Get(MappingEntryNo);
-            if Accept then
-                Mapping.TestField(Pattern, 'CHANGED-COPILOT')
-            else
-                Mapping.TestField(Pattern, 'COPILOT-COWORK');
-        end;
-        AssertCopilotConfirmation();
-    end;
-
-    local procedure CreateCopilotTestConfiguration(Active: Boolean): Guid
-    var
-        ConfigId: Guid;
-    begin
-        InitializeCopilotTest();
-        ConfigId := MCPConfig.CreateConfiguration(CopyStr('Test Copilot ' + Format(CreateGuid()), 1, 100), 'Preserved description');
-        MCPConfig.EnableAPITools(ConfigId, false);
-        MCPConfig.EnablePageTools(ConfigId, true);
-        MCPConfig.ActivateConfiguration(ConfigId, Active);
-        CreateCopilotTestMapping(ConfigId, 'COPILOT-COWORK');
-        exit(ConfigId);
-    end;
-
-    local procedure InitializeCopilotTest()
-    var
-        Mapping: Record "MCP Client Config. Mapping";
-        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
-    begin
-        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
-        Mapping.SetRange("Identifier Type", Mapping."Identifier Type"::UserAgent);
-        Mapping.SetRange("Match Operator", Mapping."Match Operator"::StartsWith);
-        Mapping.SetFilter(Pattern, '@COPILOT-COWORK');
-        Mapping.DeleteAll(true);
-    end;
-
-    local procedure CreateUnmappedCopilotTestConfiguration(Name: Text[100]): Guid
-    var
-        Configuration: Record "MCP Configuration";
-    begin
-        if Configuration.Get(Name) then
-            Configuration.Rename(CopyStr(Format(CreateGuid()), 1, MaxStrLen(Configuration.Name)));
-        exit(MCPConfig.CreateConfiguration(Name, 'Preserved description'));
-    end;
-
-    local procedure CreateCopilotTestMapping(ConfigId: Guid; Pattern: Text[250]): Integer
-    var
-        Mapping: Record "MCP Client Config. Mapping";
-    begin
-        Mapping."Configuration ID" := ConfigId;
-        Mapping."Identifier Type" := Mapping."Identifier Type"::UserAgent;
-        Mapping."Match Operator" := Mapping."Match Operator"::StartsWith;
-        Mapping.Pattern := Pattern;
-        Mapping.Insert(true);
-        exit(Mapping."Entry No.");
     end;
 
     local procedure CreateCopilotConfigurationInSaaS()
@@ -3686,18 +2647,8 @@ codeunit 130130 "MCP Config Test"
     var
         Mapping: Record "MCP Client Config. Mapping";
     begin
-        GetCopilotTestMapping(Mapping);
+        MCPConfigTestHelper.GetCopilotTestMapping(Mapping);
         Mapping.TestField("Configuration ID", ConfigId);
-    end;
-
-    local procedure GetCopilotTestMapping(var Mapping: Record "MCP Client Config. Mapping")
-    begin
-        Mapping.Reset();
-        Mapping.SetRange("Identifier Type", Mapping."Identifier Type"::UserAgent);
-        Mapping.SetRange("Match Operator", Mapping."Match Operator"::StartsWith);
-        Mapping.SetFilter(Pattern, '@COPILOT-COWORK');
-        Assert.RecordCount(Mapping, 1);
-        Mapping.FindFirst();
     end;
 
     local procedure AssertPageToolsOnlyCopilotConfiguration(Configuration: Record "MCP Configuration")
@@ -3710,31 +2661,6 @@ codeunit 130130 "MCP Config Test"
         Configuration.TestField(DiscoverReadOnlyObjects, false);
         Configuration.TestField(EnableAlQueryTools, false);
         Configuration.TestField(EnableAgents, false);
-    end;
-
-    [ConfirmHandler]
-    procedure ConfirmCopilotChange(Question: Text[1024]; var Reply: Boolean)
-    begin
-        CopilotConfirmationQuestion := Question;
-        CopilotConfirmationCount += 1;
-        Reply := CopilotConfirmationResponse;
-    end;
-
-    local procedure AssertCopilotConfirmation()
-    begin
-        Assert.IsTrue(CopilotConfirmationCount > 0, 'The operation must show a Copilot warning');
-        Assert.IsTrue(CopilotConfirmationQuestion.Contains('Copilot Settings'), 'The warning must direct users to Copilot Settings');
-        Assert.IsTrue(CopilotConfirmationQuestion.EndsWith('Do you want to continue?'), 'The warning must ask whether to continue');
-    end;
-
-    [ModalPageHandler]
-    procedure EditCopilotClientMapping(var MappingEditor: TestPage "MCP Client Mapping Editor")
-    begin
-        MappingEditor.Mappings.First();
-        if CopilotMappingRemove then
-            MappingEditor.Mappings.RemoveMapping.Invoke()
-        else
-            MappingEditor.Mappings.Pattern.SetValue('CHANGED-COPILOT');
     end;
 
     #endregion

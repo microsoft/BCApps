@@ -1811,28 +1811,13 @@ codeunit 8351 "MCP Config Implementation"
         MCPConfiguration.Description := NewDescription;
         MCPConfiguration.Active := false;
 
-        if ConfigJson.Contains('enableDynamicToolMode') then
-            MCPConfiguration.EnableDynamicToolMode := ConfigJson.GetBoolean('enableDynamicToolMode');
-
-        if ConfigJson.Contains('discoverReadOnlyObjects') then
-            MCPConfiguration.DiscoverReadOnlyObjects := ConfigJson.GetBoolean('discoverReadOnlyObjects');
-
-        if ConfigJson.Contains('allowProdChanges') then
-            MCPConfiguration.AllowProdChanges := ConfigJson.GetBoolean('allowProdChanges');
-
-        if ConfigJson.Contains('enableApiTools') then
-            MCPConfiguration.EnableApiTools := ConfigJson.GetBoolean('enableApiTools');
-
-        MCPConfiguration.EnableAlQueryTools := false;
-        if ConfigJson.Contains('enableAlQueryTools') then
-            MCPConfiguration.EnableAlQueryTools := ConfigJson.GetBoolean('enableAlQueryTools');
-
-        if ConfigJson.Contains('enableAgents') then
-            MCPConfiguration.EnableAgents := ConfigJson.GetBoolean('enableAgents');
-
-        MCPConfiguration.EnablePageTools := false;
-        if ConfigJson.Contains('enablePageTools') then
-            MCPConfiguration.EnablePageTools := ConfigJson.GetBoolean('enablePageTools');
+        MCPConfiguration.EnableDynamicToolMode := GetOptionalBoolean(ConfigJson, 'enableDynamicToolMode', MCPConfiguration.EnableDynamicToolMode);
+        MCPConfiguration.DiscoverReadOnlyObjects := GetOptionalBoolean(ConfigJson, 'discoverReadOnlyObjects', MCPConfiguration.DiscoverReadOnlyObjects);
+        MCPConfiguration.AllowProdChanges := GetOptionalBoolean(ConfigJson, 'allowProdChanges', MCPConfiguration.AllowProdChanges);
+        MCPConfiguration.EnableApiTools := GetOptionalBoolean(ConfigJson, 'enableApiTools', MCPConfiguration.EnableApiTools);
+        MCPConfiguration.EnableAlQueryTools := GetOptionalBoolean(ConfigJson, 'enableAlQueryTools', MCPConfiguration.EnableAlQueryTools);
+        MCPConfiguration.EnableAgents := GetOptionalBoolean(ConfigJson, 'enableAgents', MCPConfiguration.EnableAgents);
+        MCPConfiguration.EnablePageTools := GetOptionalBoolean(ConfigJson, 'enablePageTools', MCPConfiguration.EnablePageTools);
 
         MCPConfiguration.Insert();
         LogConfigurationCreated(MCPConfiguration);
@@ -1850,6 +1835,20 @@ codeunit 8351 "MCP Config Implementation"
         end;
 
         exit(MCPConfiguration.SystemId);
+    end;
+
+    local procedure GetOptionalBoolean(ConfigJson: JsonObject; PropertyName: Text; DefaultValue: Boolean): Boolean
+    var
+        PropertyToken: JsonToken;
+    begin
+        if not ConfigJson.Get(PropertyName, PropertyToken) then
+            exit(DefaultValue);
+
+        if PropertyToken.IsValue() then
+            if PropertyToken.AsValue().IsNull() then
+                exit(DefaultValue);
+
+        exit(ConfigJson.GetBoolean(PropertyName));
     end;
 
     local procedure ImportTool(ConfigId: Guid; ToolJson: JsonObject)
