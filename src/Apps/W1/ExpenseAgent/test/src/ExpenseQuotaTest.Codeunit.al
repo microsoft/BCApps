@@ -328,6 +328,95 @@ codeunit 148298 "Expense Quota Test"
     end;
 
     [Test]
+    procedure EntraNewTrialConsumptionForPaidSourceIncrementsTrialOnce()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        TrialCompanionId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A source with only paid consumption counts its first new trial consumption against the trial once.
+        // [GIVEN] Paid consumption for a source while no trial quota is available.
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 0, true, true);
+        SourceId := CreateGuid();
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        // [WHEN] Trial quota becomes available and a new consumption ID is reported for the source.
+        ExpenseAgentQuotaMock.SetTrialQuota(2);
+        TrialCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+
+        // [THEN] The new consumption is trial usage and the earlier paid companion does not prevent counting it.
+        ExpenseAgentEnvConsumption.GetBySystemId(TrialCompanionId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The new consumption should be classified as trial usage.');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsTrue(ActualConsumption.GetBoolean('isFeatureTrial'), 'The platform should receive the trial classification.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The first trial consumption for the source should increment the trial.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The first trial consumption for the source should consume one trial unit.');
+
+        // [WHEN] Another consumption ID is reported for the same source.
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        // [THEN] The source does not consume another trial unit.
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Further consumption for the source must not increment the trial.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Further consumption for the source must not consume trial quota.');
+        Assert.AreEqual(3, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Every new consumption should be reported to the platform.');
+    end;
+
+    [Test]
+    procedure OlderPolicyEvaluationNeitherConfersNorCountsTrialForEntraConsumption()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A policy evaluation from the older consumption action is free during the trial, so it does not count the source against the trial.
+        // [GIVEN] The older action reports a trial policy evaluation, which does not consume trial quota.
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true, false);
+        SourceId := CreateGuid();
+        ExpenseConsumptionHandler.LogAIConsumption(
+            1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Evaluated policy', 'Evaluated policy',
+            Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The older policy evaluation should not increment the trial.');
+
+        // [WHEN] V2 becomes active and the source is processed after trial quota runs out.
+        ExpenseAgentQuotaMock.SetV2ConsumptionActive(true);
+        ExpenseAgentQuotaMock.SetTrialQuota(0);
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        // [THEN] The uncounted policy evaluation does not confer trial status.
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'An uncounted policy evaluation must not confer trial status.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Paid consumption must not increment the trial.');
+
+        // [WHEN] Trial quota becomes available and the source is processed again.
+        ExpenseAgentQuotaMock.SetTrialQuota(1);
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        // [THEN] The trial consumption counts the source against the trial once.
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsTrue(ActualConsumption.GetBoolean('isFeatureTrial'), 'The new consumption should be classified as trial usage.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The uncounted policy evaluation must not prevent counting the source.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The source should consume one trial unit.');
+    end;
+
+    [Test]
     procedure EntraFirstPolicyEvaluationIncrementsTrial()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
