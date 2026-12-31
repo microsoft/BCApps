@@ -135,10 +135,38 @@ codeunit 10701 "Elect. Pmts Management"
     var
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
-        FormatAddr: Codeunit "Format Address";
     begin
         Vendor.Get(AccNo);
-        FormatAddr.Vendor(PayeeAddress, Vendor);
+        GetElectronicPaymentAccount(Vendor, VendorBankAccount);
+        GetPayeeInfo(Vendor, VendorBankAccount, PayeeCCCBankNo, PayeeCCCBankBranchNo, PayeeCCCControlDigits, PayeeCCCAccNo, PayeeAddress, PayeeCCC, IBAN, SwiftCode, TransferType);
+    end;
+
+    internal procedure GetJournalPaymentAccount(GenJournalLine: Record "Gen. Journal Line"; var VendorBankAccount: Record "Vendor Bank Account")
+    var
+        Vendor: Record Vendor;
+    begin
+        if GetRecipientAccount(GenJournalLine, VendorBankAccount) then
+            exit;
+
+        Vendor.Get(GenJournalLine."Account No.");
+        GetElectronicPaymentAccount(Vendor, VendorBankAccount);
+    end;
+
+    local procedure GetRecipientAccount(GenJournalLine: Record "Gen. Journal Line"; var RecipientAccount: Record "Vendor Bank Account"): Boolean
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+    begin
+        if (GenJournalLine."Recipient Bank Account" = '') or not VendorBankAccount.UsePaymentBankAccount(GenJournalLine."Bank Payment Type") then
+            exit(false);
+
+        // Never redirect a payment to the flagged account if its selected recipient no longer exists.
+        RecipientAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+        exit(true);
+    end;
+
+    local procedure GetElectronicPaymentAccount(Vendor: Record Vendor; var VendorBankAccount: Record "Vendor Bank Account")
+    begin
+        VendorBankAccount.Reset();
         VendorBankAccount.SetRange("Vendor No.", Vendor."No.");
         VendorBankAccount.SetRange("Use For Electronic Payments", true);
         if VendorBankAccount.Count <> 1 then
@@ -146,6 +174,18 @@ codeunit 10701 "Elect. Pmts Management"
               VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption("Use For Electronic Payments"),
               Vendor.TableCaption(), Vendor."No.");
         VendorBankAccount.FindFirst();
+    end;
+
+    internal procedure GetPayeeInfo(Vendor: Record Vendor; VendorBankAccount: Record "Vendor Bank Account"; var PayeeCCCBankNo: Text[4]; var PayeeCCCBankBranchNo: Text[4]; var PayeeCCCControlDigits: Text[2]; var PayeeCCCAccNo: Text[10]; var PayeeAddress: array[8] of Text[100]; var PayeeCCC: Text[20]; var IBAN: Text[34]; var SwiftCode: Text[11]; TransferType: Option National,International,Special)
+    var
+        FormatAddr: Codeunit "Format Address";
+    begin
+        FormatAddr.Vendor(PayeeAddress, Vendor);
+        Clear(PayeeCCC);
+        Clear(PayeeCCCBankNo);
+        Clear(PayeeCCCBankBranchNo);
+        Clear(PayeeCCCControlDigits);
+        Clear(PayeeCCCAccNo);
         if TransferType = TransferType::National then begin
             VendorBankAccount.TestField("CCC Bank No.");
             VendorBankAccount.TestField("CCC Bank Branch No.");
@@ -176,57 +216,54 @@ codeunit 10701 "Elect. Pmts Management"
 
     procedure GetTransferType(AccNo: Code[20]; Amount: Decimal; var TransferType: Option National,International,Special; UpdateFromPosting: Boolean)
     var
-        CompanyInfo: Record "Company Information";
-        OriginResident: Boolean;
-        PayeeResident: Boolean;
-        LowAmount: Boolean;
-        Domestic: Boolean;
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
     begin
-        CompanyInfo.Get();
-        CompanyInfo.TestField("Country/Region Code");
-        if CompanyInfo."Country/Region Code" = 'ES' then
-            OriginResident := true
-        else
-            OriginResident := false;
-
         Vendor.Get(AccNo);
         VendorBankAccount.SetRange("Vendor No.", Vendor."No.");
         VendorBankAccount.SetRange("Use For Electronic Payments", true);
         if not VendorBankAccount.FindFirst() then begin
             if not UpdateFromPosting then
                 Error(Text1100000, VendorBankAccount.FieldCaption("Use For Electronic Payments"));
-        end else begin
-            if VendorBankAccount."Country/Region Code" = 'ES' then
-                Domestic := true
-            else
-                Domestic := false;
-
-            if Vendor."Country/Region Code" = 'ES' then
-                PayeeResident := true
-            else
-                PayeeResident := false;
-
-            if Amount >= 12500 then
-                LowAmount := false
-            else
-                LowAmount := true;
-
-            if Domestic then begin
-                if PayeeResident then
-                    TransferType := TransferType::National
-                else
-                    if OriginResident and (not LowAmount) then
-                        TransferType := TransferType::Special
-                    else
-                        TransferType := TransferType::National;
-            end else
-                if OriginResident and (not LowAmount) then
-                    TransferType := TransferType::Special
-                else
-                    TransferType := TransferType::International;
+            exit;
         end;
+        GetTransferType(Vendor, VendorBankAccount, Amount, TransferType);
+    end;
+
+    internal procedure SetJournalTransferType(var GenJournalLine: Record "Gen. Journal Line")
+    var
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        if GetRecipientAccount(GenJournalLine, VendorBankAccount) then begin
+            Vendor.Get(GenJournalLine."Account No.");
+            GetTransferType(Vendor, VendorBankAccount, GenJournalLine.Amount, GenJournalLine."Transfer Type");
+        end else
+            GetTransferType(GenJournalLine."Account No.", GenJournalLine.Amount, GenJournalLine."Transfer Type", false);
+    end;
+
+    local procedure GetTransferType(Vendor: Record Vendor; VendorBankAccount: Record "Vendor Bank Account"; Amount: Decimal; var TransferType: Option National,International,Special)
+    var
+        CompanyInfo: Record "Company Information";
+        OriginResident: Boolean;
+        PayeeResident: Boolean;
+        LowAmount: Boolean;
+        Domestic: Boolean;
+    begin
+        CompanyInfo.Get();
+        CompanyInfo.TestField("Country/Region Code");
+        OriginResident := CompanyInfo."Country/Region Code" = 'ES';
+        PayeeResident := Vendor."Country/Region Code" = 'ES';
+        Domestic := VendorBankAccount."Country/Region Code" = 'ES';
+        LowAmount := Amount < 12500;
+
+        if OriginResident and not LowAmount and not (Domestic and PayeeResident) then
+            TransferType := TransferType::Special
+        else
+            if Domestic then
+                TransferType := TransferType::National
+            else
+                TransferType := TransferType::International;
     end;
 
     [Scope('OnPrem')]

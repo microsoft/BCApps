@@ -123,7 +123,11 @@ codeunit 147501 "Cartera Paym. Settlement"
         CreateVATPostingSetup(VATPostingSetup, Vendor."VAT Bus. Posting Group", LibraryRandom.RandInt(9));
 
         // [GIVEN] Validate Venfor Bank Acc Code to different from Preffered Bank Account in Vendor.
+#if not CLEAN30
         PurchaseHeader.Validate("Vendor Bank Acc. Code", VendorBankAccount[2].Code);
+#else
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccount[2].Code);
+#endif
         PurchaseHeader.Modify(true);
 
         // [GIVEN] Add Purchase Line into Purchase Header.

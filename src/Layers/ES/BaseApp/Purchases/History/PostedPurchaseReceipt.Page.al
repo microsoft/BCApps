@@ -8,6 +8,9 @@ using Microsoft.CRM.Contact;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Purchases.Comment;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 using System.Automation;
 
 page 136 "Posted Purchase Receipt"
@@ -421,11 +424,26 @@ page 136 "Posted Purchase Receipt"
             group(Payment)
             {
                 Caption = 'Payment';
+#if not CLEAN30
                 field("Vendor Bank Acc. Code"; Rec."Vendor Bank Acc. Code")
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;
                     ToolTip = 'Specifies the customer''s bank code that is in the header on the order from which this purchase receipt was created.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
+                    Visible = not VendorBankAccFeatureEnabled;
+                }
+#endif
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
                 }
             }
         }
@@ -579,10 +597,17 @@ page 136 "Posted Purchase Receipt"
     }
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
 
         ActivateFields();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnAfterGetRecord()
@@ -599,6 +624,9 @@ page 136 "Posted Purchase Receipt"
         IsBuyFromCountyVisible: Boolean;
         IsPayToCountyVisible: Boolean;
         IsShipToCountyVisible: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure ActivateFields()
     begin

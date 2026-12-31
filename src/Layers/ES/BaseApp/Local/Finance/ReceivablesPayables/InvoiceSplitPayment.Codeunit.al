@@ -15,6 +15,7 @@ using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
@@ -303,6 +304,8 @@ codeunit 7000005 "Invoice-Split Payment"
     procedure SplitPurchInv(var PurchHeader: Record "Purchase Header"; var VendLedgEntry: Record "Vendor Ledger Entry"; var Window: Dialog; SourceCode: Code[10]; GenJnlLineExtDocNo: Code[35]; GenJnlLineDocNo: Code[20]; VATAmount: Decimal)
     var
         VATPostingSetup: Record "VAT Posting Setup";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+        RecipientBankAccount: Code[20];
         BillNo: Integer;
         IsHandled: Boolean;
     begin
@@ -352,6 +355,8 @@ codeunit 7000005 "Invoice-Split Payment"
         TotalAmountLCY := VendLedgEntry."Remaining Amt. (LCY)";
         RemainingAmount := VendLedgEntry."Remaining Amount";
         RemainingAmountLCY := VendLedgEntry."Remaining Amt. (LCY)";
+        RecipientBankAccount := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
+
         // close invoice entry
         if PaymentMethod."Create Bills" then begin
             GenJnlLine.Init();
@@ -379,7 +384,7 @@ codeunit 7000005 "Invoice-Split Payment"
             GenJnlLine."Currency Factor" := CurrencyFactor;
             GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
             GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-            GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
+            GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
             GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
             if GLSetup."Unrealized VAT" then begin
@@ -442,7 +447,7 @@ codeunit 7000005 "Invoice-Split Payment"
         GenJnlLine."Currency Factor" := CurrencyFactor;
         GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
+        GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
         GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
         CurrDocNo := 1;

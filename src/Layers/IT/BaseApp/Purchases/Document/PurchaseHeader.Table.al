@@ -93,6 +93,9 @@ table 38 "Purchase Header"
 #if not CLEAN28
                 LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
+#if not CLEAN30
+                VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
                 MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
                 IsHandled: Boolean;
             begin
@@ -206,14 +209,18 @@ table 38 "Purchase Header"
 
                 OnValidateBuyFromVendorNoOnAfterRecreateLines(Rec, xRec, CurrFieldNo);
 
-                VendBankAccount.Reset();
-                VendBankAccount.SetRange("Vendor No.", "Pay-to Vendor No.");
-                if Vend."Preferred Bank Account Code" <> '' then
-                    VendBankAccount.SetRange(Code, Vend."Preferred Bank Account Code");
-                if VendBankAccount.FindFirst() then
-                    "Bank Account" := VendBankAccount.Code
-                else
-                    "Bank Account" := '';
+#if not CLEAN30
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then begin
+                    VendBankAccount.Reset();
+                    VendBankAccount.SetRange("Vendor No.", "Pay-to Vendor No.");
+                    if Vend."Preferred Bank Account Code" <> '' then
+                        VendBankAccount.SetRange(Code, Vend."Preferred Bank Account Code");
+                    if VendBankAccount.FindFirst() then
+                        "Bank Account" := VendBankAccount.Code
+                    else
+                        "Bank Account" := '';
+                end;
+#endif
 
                 PurchWithhSoc.CreateRecord(Rec, Vend);
 
@@ -258,6 +265,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                VendorBankAccount: Codeunit "Vendor Bank Account";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -331,6 +339,11 @@ table 38 "Purchase Header"
                 Validate("Payment Method Code");
                 Validate("Currency Code");
                 Validate("Creditor No.", Vend."Creditor No.");
+                if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
+#if not CLEAN30
+                    if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                        "Vendor Bank Account Code" := VendorBankAccount.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then
@@ -2388,6 +2401,18 @@ table 38 "Purchase Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+
+            trigger OnValidate()
+            begin
+                if CurrFieldNo in [0, FieldNo("Vendor Bank Account Code")] then
+                    TestField(Status, Status::Open);
+            end;
+        }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {
             AutoFormatExpression = '';
@@ -3202,11 +3227,21 @@ table 38 "Purchase Header"
         {
             Caption = 'Applies-to Occurrence No.';
         }
+#if not CLEANSCHEMA33
         field(12172; "Bank Account"; Code[20])
         {
             Caption = 'Bank Account';
             TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+            ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(12174; "3rd Party Loader Type"; Option)
         {
             Caption = '3rd Party Loader Type';
@@ -3509,7 +3544,9 @@ table 38 "Purchase Header"
         GenJournalTemplate: Record "Gen. Journal Template";
         GlobalNoSeries: Record "No. Series";
         SalespersonPurchaser: Record "Salesperson/Purchaser";
+#if not CLEAN30
         VendBankAccount: Record "Vendor Bank Account";
+#endif
         PaymentPurchase: Record "Payment Lines";
         PaymentTermsLine: Record "Payment Lines";
         PurchWithhSoc: Record "Purch. Withh. Contribution";

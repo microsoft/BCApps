@@ -174,6 +174,13 @@ page 460 "Purchases & Payables Setup"
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
                 }
+                field("Default Vendor Bank Account"; Rec."Default Vendor Bank Account")
+                {
+                    ApplicationArea = Basic, Suite;
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Document Default Line Type"; Rec."Document Default Line Type")
                 {
                     ApplicationArea = Basic, Suite;
@@ -437,6 +444,9 @@ page 460 "Purchases & Payables Setup"
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         PriceCalculationMgt: Codeunit "Price Calculation Mgt.";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         Rec.Reset();
         if not Rec.Get() then begin
@@ -446,10 +456,16 @@ page 460 "Purchases & Payables Setup"
         ExtendedPriceEnabled := PriceCalculationMgt.IsExtendedPriceCalculationEnabled();
         GeneralLedgerSetup.Get();
         JnlTemplateNameVisible := GeneralLedgerSetup."Journal Templ. Name Mandatory";
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     var
         ExtendedPriceEnabled: Boolean;
         JnlTemplateNameVisible: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 }
 

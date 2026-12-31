@@ -78,6 +78,9 @@ codeunit 144164 "ERM Payment Lines"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJournals: Codeunit "Library - Journals";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
         IsInitialized: Boolean;
         VendorBalanceErr: Label 'Vendor Ledger Entries are not applied.';
         RemainingAmountErr: Label 'Remaining Amount must be %1.', Comment = 'Field Value.';
@@ -1527,6 +1530,81 @@ codeunit 144164 "ERM Payment Lines"
     end;
 
     [Test]
+    procedure PaymentUsesSelectedPurchaseInvoiceOccurrenceBankAccount()
+    var
+        FirstInstallment: Record "Vendor Ledger Entry";
+        SecondInstallment: Record "Vendor Ledger Entry";
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A payment for the second installment uses its bank account, not the first installment's.
+        Initialize();
+
+        // [GIVEN] A posted invoice has two installments with different recipient accounts.
+        CreateInvoiceWithInstallmentAccounts(FirstInstallment, SecondInstallment);
+
+        // [WHEN] Apply a payment to the second installment.
+        CreateGenJournalLineWithAppliesToOccurrence(
+            GenJournalLine, GenJournalLine."Account Type"::Vendor, SecondInstallment."Vendor No.", -SecondInstallment."Remaining Amount",
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Applies-to Doc. Type"::Invoice, SecondInstallment."Document No.", 2);
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [THEN] The recipient matches the selected installment.
+        Assert.AreEqual(SecondInstallment."Recipient Bank Account", GenJournalLine."Recipient Bank Account", 'Incorrect account for the second installment.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestInstallmentPaymentsHandler')]
+    procedure SuggestSecondOccurrenceWhenFirstAlreadyInBatch()
+    var
+        FirstPayment: Record "Gen. Journal Line";
+        SecondInstallment: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A payment for one installment does not block another installment in the same batch.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has two installments with different bank accounts. Batch "A" already pays the first.
+        CreateFirstInstallmentPayment(FirstPayment, SecondInstallment);
+        Commit();
+
+        // [WHEN] Suggest payments for both installments in "A".
+        SuggestInstallmentPayments(FirstPayment, SecondInstallment."Vendor No.");
+
+        // [THEN] Only the second installment is added, with its own amount and bank account.
+        VerifySecondInstallmentPayment(FirstPayment, SecondInstallment, 2);
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestInstallmentPaymentsHandler,DeclineReviewOtherBatchHandler')]
+    procedure SuggestSecondOccurrenceWhenFirstInOtherBatch()
+    var
+        FirstPayment: Record "Gen. Journal Line";
+        TargetBatch: Record "Gen. Journal Batch";
+        TargetLine: Record "Gen. Journal Line";
+        SecondInstallment: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Checking other batches excludes only the installment already scheduled for payment.
+        Initialize();
+
+        // [GIVEN] Batch "A" pays the first installment of invoice "I". Batch "B" is empty.
+        CreateFirstInstallmentPayment(FirstPayment, SecondInstallment);
+        CreatePaymentGeneralBatch(TargetBatch);
+        TargetLine.Validate("Journal Template Name", TargetBatch."Journal Template Name");
+        TargetLine.Validate("Journal Batch Name", TargetBatch.Name);
+        Commit();
+
+        // [WHEN] Suggest payments in "B" with Check Other Journal Batches enabled.
+        SuggestInstallmentPayments(TargetLine, SecondInstallment."Vendor No.");
+
+        // [THEN] Only the second installment is suggested in "B".
+        VerifySecondInstallmentPayment(TargetLine, SecondInstallment, 1);
+    end;
+
+    [Test]
     procedure AppliesToDocNoAppliesPaymentSecondOccurrenceInvoiceWhenSecondOccurrence()
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
@@ -2207,6 +2285,75 @@ codeunit 144164 "ERM Payment Lines"
         PostedPurchaseCreditMemosPage.Close();
     end;
 
+    local procedure CreateInvoiceWithInstallmentAccounts(var FirstInstallment: Record "Vendor Ledger Entry"; var SecondInstallment: Record "Vendor Ledger Entry")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorBankAccount: array[2] of Record "Vendor Bank Account";
+        PostedInvoiceNo: Code[20];
+    begin
+#if not CLEAN30
+        Clear(LibraryVendorBankAccFeat);
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+        CreatePurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '', CreatePaymentTerms(), '');
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount[1], PurchaseHeader."Pay-to Vendor No.");
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount[2], PurchaseHeader."Pay-to Vendor No.");
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccount[1].Code);
+        PurchaseHeader.Modify(true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+        GetVendorLedgerEntry(FirstInstallment, PostedInvoiceNo, 1);
+        GetVendorLedgerEntry(SecondInstallment, PostedInvoiceNo, 2);
+        SecondInstallment.Validate("Recipient Bank Account", VendorBankAccount[2].Code);
+        Codeunit.Run(Codeunit::"Vend. Entry-Edit", SecondInstallment);
+        FirstInstallment.CalcFields("Remaining Amount");
+        SecondInstallment.CalcFields("Remaining Amount");
+        Assert.AreEqual(VendorBankAccount[1].Code, FirstInstallment."Recipient Bank Account", 'Incorrect account on the first installment.');
+        Assert.AreEqual(VendorBankAccount[2].Code, SecondInstallment."Recipient Bank Account", 'Incorrect account on the second installment.');
+    end;
+
+    local procedure CreateFirstInstallmentPayment(var FirstPayment: Record "Gen. Journal Line"; var SecondInstallment: Record "Vendor Ledger Entry")
+    var
+        FirstInstallment: Record "Vendor Ledger Entry";
+    begin
+        CreateInvoiceWithInstallmentAccounts(FirstInstallment, SecondInstallment);
+        CreateGenJournalLineWithAppliesToOccurrence(
+            FirstPayment, FirstPayment."Account Type"::Vendor, FirstInstallment."Vendor No.", -FirstInstallment."Remaining Amount",
+            FirstPayment."Document Type"::Payment, FirstInstallment."Document Type", FirstInstallment."Document No.", 1);
+    end;
+
+    local procedure SuggestInstallmentPayments(TargetLine: Record "Gen. Journal Line"; VendorNo: Code[20])
+    var
+        Vendor: Record Vendor;
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+    begin
+        Vendor.SetRange("No.", VendorNo);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.SetGenJnlLine(TargetLine);
+        SuggestVendorPayments.RunModal();
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
+    end;
+
+    local procedure VerifySecondInstallmentPayment(TargetLine: Record "Gen. Journal Line"; SecondInstallment: Record "Vendor Ledger Entry"; ExpectedLineCount: Integer)
+    var
+        PaymentLine: Record "Gen. Journal Line";
+    begin
+        PaymentLine.SetRange("Journal Template Name", TargetLine."Journal Template Name");
+        PaymentLine.SetRange("Journal Batch Name", TargetLine."Journal Batch Name");
+        Assert.AreEqual(ExpectedLineCount, PaymentLine.Count(), 'The batch should contain exactly one new payment.');
+        if TargetLine."Line No." <> 0 then
+            PaymentLine.SetFilter("Line No.", '<>%1', TargetLine."Line No.");
+        Assert.RecordCount(PaymentLine, 1);
+        PaymentLine.FindFirst();
+        PaymentLine.TestField("Applies-to Occurrence No.", 2);
+        Assert.AreEqual(SecondInstallment."Document No.", PaymentLine."Applies-to Doc. No.", 'Incorrect invoice.');
+        Assert.AreEqual(SecondInstallment."Vendor No.", PaymentLine."Account No.", 'Incorrect vendor.');
+        Assert.AreEqual(SecondInstallment."Recipient Bank Account", PaymentLine."Recipient Bank Account", 'Incorrect installment bank account.');
+        Assert.AreEqual(-SecondInstallment."Remaining Amount", PaymentLine.Amount, 'Incorrect installment amount.');
+    end;
+
     local procedure CreateGenJournalLineWithAppliesToOccurrence(
         var GenJournalLine: Record "Gen. Journal Line"; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; Amount: Decimal;
         DocumentType: Enum "Gen. Journal Document Type"; AppliesToDocType: Enum "Gen. Journal Document Type"; AppliesToDocNo: Code[20]; AppliesToOccurrenceNo: Integer)
@@ -2303,6 +2450,28 @@ codeunit 144164 "ERM Payment Lines"
     procedure RecallNotificationHandler(var TheNotification: Notification): Boolean
     begin
         exit(true);
+    end;
+
+    [ConfirmHandler]
+    procedure DeclineReviewOtherBatchHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := false;
+    end;
+
+    [RequestPageHandler]
+    procedure SuggestInstallmentPaymentsHandler(var SuggestVendorPayments: TestRequestPage "Suggest Vendor Payments")
+    var
+        PaymentDate: Date;
+    begin
+        // Both installments are due within five months, after their discount periods.
+        PaymentDate := CalcDate('<6M>', WorkDate());
+        SuggestVendorPayments.PostingDate.SetValue(PaymentDate);
+        SuggestVendorPayments.LastPaymentDate.SetValue(PaymentDate);
+        SuggestVendorPayments.FindPaymentDiscounts.SetValue(false);
+        SuggestVendorPayments.SummarizePerVendor.SetValue(false);
+        SuggestVendorPayments.CheckOtherJournalBatches.SetValue(true);
+        SuggestVendorPayments.StartingDocumentNo.SetValue('PAY001');
+        SuggestVendorPayments.OK().Invoke();
     end;
 
     [RequestPageHandler]

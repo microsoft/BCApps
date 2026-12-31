@@ -398,16 +398,30 @@ page 6640 "Purchase Return Order"
                     Importance = Additional;
                     Visible = IsPaymentMethodCodeVisible;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Transaction Mode Code"; Rec."Transaction Mode Code")
                 {
                     ApplicationArea = PurchReturnOrder;
                     ToolTip = 'Specifies the transaction mode used in telebanking.';
                 }
+#if not CLEAN30
                 field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = PurchReturnOrder;
                     ToolTip = 'Specifies the vendor''s bank account that is used for payments and collections through telebanking.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
+                    Visible = not VendorBankAccFeatureEnabled;
                 }
+#endif
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -1759,6 +1773,9 @@ page 6640 "Purchase Return Order"
     trigger OnOpenPage()
     var
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         SetDocNoVisible();
 
@@ -1771,6 +1788,9 @@ page 6640 "Purchase Return Order"
 
         CheckShowBackgrValidationNotification();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -1815,6 +1835,9 @@ page 6640 "Purchase Return Order"
         IsPurchaseLinesEditable: Boolean;
         VATDateEnabled: Boolean;
         HasIncomingDocument: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     protected var
         ShipToOptions: Option "Default (Vendor Address)","Alternate Vendor Address","Custom Address";

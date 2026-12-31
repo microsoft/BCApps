@@ -316,6 +316,15 @@ page 138 "Posted Purchase Invoice"
                     Importance = Additional;
                     ToolTip = 'Specifies the method of payment to vendors. The program has copied the code from the Payment Method Code field on the purchase header.';
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -1117,6 +1126,9 @@ page 138 "Posted Purchase Invoice"
     var
         OfficeMgt: Codeunit "Office Management";
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
         if GuiAllowed() then
@@ -1124,6 +1136,9 @@ page 138 "Posted Purchase Invoice"
 
         ActivateFields();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     var
@@ -1139,6 +1154,9 @@ page 138 "Posted Purchase Invoice"
         IsShipToCountyVisible: Boolean;
         IsRemitToCountyVisible: Boolean;
         VATDateEnabled: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure ActivateFields()
     begin

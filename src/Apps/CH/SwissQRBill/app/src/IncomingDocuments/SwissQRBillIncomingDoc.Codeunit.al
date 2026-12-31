@@ -181,6 +181,11 @@ codeunit 11516 "Swiss QR-Bill Incoming Doc"
     end;
 
     procedure UpdatePurchDocFromIncDoc(var PurchaseHeader: Record "Purchase Header"; var IncomingDocument: Record "Incoming Document")
+    var
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
+        VendorBankAccountCode: Code[20];
     begin
         with PurchaseHeader do begin
             if ("Buy-from Vendor No." = '') and (IncomingDocument."Vendor No." <> '') then begin
@@ -196,8 +201,19 @@ codeunit 11516 "Swiss QR-Bill Incoming Doc"
                 Validate("Payment Reference", DelChr(IncomingDocument."Swiss QR-Bill Reference No."));
             if IncomingDocument."Vendor Invoice No." <> '' then
                 Validate("Vendor Invoice No.", IncomingDocument."Vendor Invoice No.");
-            if IncomingDocument."Vendor Bank Account No." <> '' then
-                Validate("Bank Code", IncomingDocument."Vendor Bank Account No.");
+            if IncomingDocument."Vendor Bank Account No." <> '' then begin
+                if StrLen(IncomingDocument."Vendor Bank Account No.") > MaxStrLen(VendorBankAccountCode) then
+                    IncomingDocument.FieldError("Vendor Bank Account No.");
+                VendorBankAccountCode := CopyStr(IncomingDocument."Vendor Bank Account No.", 1, MaxStrLen(VendorBankAccountCode));
+#if not CLEAN30
+#pragma warning disable AL0432
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    Validate("Bank Code", VendorBankAccountCode)
+                else
+#pragma warning restore AL0432
+#endif
+                    Validate("Vendor Bank Account Code", VendorBankAccountCode);
+            end;
 
             "Swiss QR-Bill IBAN" := IncomingDocument."Vendor IBAN";
             "Swiss QR-Bill Currency" := IncomingDocument."Currency Code";

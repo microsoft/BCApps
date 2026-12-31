@@ -462,6 +462,14 @@ page 50 "Purchase Order"
                     Importance = Additional;
                     Visible = IsPaymentMethodCodeVisible;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -1052,11 +1060,19 @@ page 50 "Purchase Order"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the checksum that is calculated over the entire coding line. It refers to the reference number, amount, and ESR member number.';
                 }
+#if not CLEAN30
+#pragma warning disable AL0432
                 field("Bank Code"; Rec."Bank Code")
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = not VendorBankAccFeatureEnabled;
                     ToolTip = 'Specifies the bank.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
                 }
+#pragma warning restore AL0432
+#endif
                 field("ESR Amount"; Rec."ESR Amount")
                 {
                     ApplicationArea = Basic, Suite;
@@ -2367,6 +2383,9 @@ page 50 "Purchase Order"
         PurchaseHeader: Record "Purchase Header";
         ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         SetOpenPage();
 
@@ -2394,6 +2413,9 @@ page 50 "Purchase Order"
         end;
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
         IsVendorInvoiceEditable := not Rec."Self-Billing Invoice";
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -2456,6 +2478,9 @@ page 50 "Purchase Order"
         RejectICPurchaseOrderEnabled: Boolean;
         VATDateEnabled: Boolean;
         IsVendorInvoiceEditable: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     protected var
         ShipToOptions: Enum "Purchase Order Ship-to Options";

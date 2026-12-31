@@ -1619,8 +1619,31 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
     [Test]
     [HandlerFunctions('QRBillScanMPH,MessageHandler')]
     procedure BankCodeFillOnPurchaseInvoice()
+    begin
+        // [SCENARIO 568197] Scanning an existing account fills the invoice's vendor bank account.
+        ScanInvoiceWithExistingBankAccount(true);
+    end;
+
+#if not CLEAN30
+    [Test]
+    [HandlerFunctions('QRBillScanMPH,MessageHandler')]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure BankCodeFillOnPurchaseInvoiceWithFeatureDisabled()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Scanning an existing account fills only the Swiss bank code when the feature is off.
+        ScanInvoiceWithExistingBankAccount(false);
+    end;
+#endif
+
+    local procedure ScanInvoiceWithExistingBankAccount(FeatureEnabled: Boolean)
     var
         PurchaseHeader: Record "Purchase Header";
+#if not CLEAN30
+#pragma warning disable AL0432
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#pragma warning restore AL0432
+#endif
         VendorNo: Code[20];
         VendorBankAccountNo: Code[20];
         QRCodeText: Text;
@@ -1628,8 +1651,11 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
         BillInfo: Text;
         PaymentReference: Code[50];
     begin
-        // [SCENARIO 568197] Bank Code is filled after Scan QR-Bill from Purchase Invoice card.
         Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(FeatureEnabled);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
 
         // [GIVEN] QR-Bill text with IBAN "I".
         // [GIVEN] Vendor Bank Account "VB" with IBAN "I" for Vendor "V".
@@ -1641,20 +1667,25 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
 
         // [GIVEN] Purchase Invoice for Vendor "V".
         CreatePurchaseHeader(PurchaseHeader, DocumentType::Invoice, VendorNo, false, '123');
+        PurchaseHeader."Vendor Bank Account Code" := '';
+        PurchaseHeader.Modify();
 
         // [WHEN] Run scan QR-Bill from Purhchase Invoice card on the given QR-Bill text.
         LibraryVariableStorage.Enqueue(QRCodeText);
         ScanToInvoice(PurchaseHeader);
 
-        // [THEN] Vendor Bank Account "VB" that match with IBAN from QRCode was set to "Bank Code" on Purchase Invoice.
+        // [THEN] The purchase invoice uses the vendor bank account matching the QR-Bill IBAN.
         Assert.ExpectedMessage(ImportSuccessMsg, LibraryVariableStorage.DequeueText());
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
-        Assert.AreEqual(VendorBankAccountNo, PurchaseHeader."Bank Code", 'Bank Code not synched with VendorBankAccount that found with IBAN');
+        VerifyScannedBankAccount(PurchaseHeader, VendorBankAccountNo, FeatureEnabled);
 
         // tear down
         VoidInvoice(PurchaseHeader);
         PurchaseHeader.Delete();
         SwissQRBillTestLibrary.ClearVendor(VendorNo);
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
 
         LibraryVariableStorage.AssertEmpty();
     end;
@@ -1662,16 +1693,42 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
     [Test]
     [HandlerFunctions('QRBillScanMPH,MessageHandler,ConfirmHandler,CreateBankAccountMPH')]
     procedure BankCodeFillOnPurchaseInvoiceWhenConfirmCreateBankAccount()
+    begin
+        // [SCENARIO 568197] A bank account created during scanning is selected on the invoice.
+        ScanInvoiceWithNewBankAccount(true);
+    end;
+
+#if not CLEAN30
+    [Test]
+    [HandlerFunctions('QRBillScanMPH,MessageHandler,ConfirmHandler,CreateBankAccountMPH')]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure BankCodeFillOnNewAccountWithFeatureDisabled()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Creating an account during scanning fills only the Swiss bank code when the feature is off.
+        ScanInvoiceWithNewBankAccount(false);
+    end;
+#endif
+
+    local procedure ScanInvoiceWithNewBankAccount(FeatureEnabled: Boolean)
     var
         PurchaseHeader: Record "Purchase Header";
+#if not CLEAN30
+#pragma warning disable AL0432
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#pragma warning restore AL0432
+#endif
         IBAN: Code[50];
         PaymentReference: Code[50];
         VendorBankAccountNo: Code[20];
         BillInfo: Text;
         QRCodeText: Text;
     begin
-        // [SCENARIO 568197] Bank Code is filled after Vendor Bank Account is created by Scan QR-Bill from Purchase Invoice card.
         Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(FeatureEnabled);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
 
         // [GIVEN] QR-Bill text with IBAN "I".
         // [GIVEN] No Vendor Bank Account has IBAN "I".
@@ -1691,18 +1748,37 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
         LibraryVariableStorage.Enqueue(VendorBankAccountNo); // new bank account code
         ScanToInvoice(PurchaseHeader);
 
-        // [THEN] Vendor Bank Account "VB" that match with IBAN from QRCode was set to "Bank Code" on Purchase Invoice.
+        // [THEN] The purchase invoice uses the new vendor bank account matching the QR-Bill IBAN.
         Assert.ExpectedMessage(StrSubstNo(PurhDocVendBankAccountQst, IBAN), LibraryVariableStorage.DequeueText());
         Assert.ExpectedMessage(ImportSuccessMsg, LibraryVariableStorage.DequeueText());
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
-        Assert.AreEqual(VendorBankAccountNo, PurchaseHeader."Bank Code", 'Bank Code not synched with VendorBankAccount that found with IBAN');
+        VerifyScannedBankAccount(PurchaseHeader, VendorBankAccountNo, FeatureEnabled);
 
         // tear down
         VoidInvoice(PurchaseHeader);
         PurchaseHeader.Delete();
         SwissQRBillTestLibrary.ClearVendor(PurchaseHeader."Buy-from Vendor No.");
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
 
         LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure VerifyScannedBankAccount(PurchaseHeader: Record "Purchase Header"; VendorBankAccountNo: Code[20]; FeatureEnabled: Boolean)
+    begin
+        if FeatureEnabled then
+            Assert.AreEqual(VendorBankAccountNo, PurchaseHeader."Vendor Bank Account Code", 'The vendor bank account does not match the QR-Bill IBAN.')
+        else
+            Assert.AreEqual('', PurchaseHeader."Vendor Bank Account Code", 'The scan changed the inactive vendor bank account.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        if FeatureEnabled then
+            Assert.AreEqual('', PurchaseHeader."Bank Code", 'The scan changed the inactive bank code.')
+        else
+            Assert.AreEqual(VendorBankAccountNo, PurchaseHeader."Bank Code", 'The bank code does not match the QR-Bill IBAN.');
+#pragma warning restore AL0432
+#endif
     end;
 
     [Test]

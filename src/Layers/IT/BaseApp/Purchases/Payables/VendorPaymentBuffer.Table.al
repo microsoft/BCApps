@@ -4,9 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Payables;
 
+using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Remittance;
 using Microsoft.Purchases.Vendor;
 
@@ -111,6 +113,12 @@ table 475 "Vendor Payment Buffer"
             Caption = 'Applies-to Ext. Doc. No.';
             DataClassification = SystemMetadata;
         }
+        field(288; "Recipient Bank Account"; Code[20])
+        {
+            Caption = 'Recipient Bank Account';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Vendor No."));
+        }
         field(290; "Exported to Payment File"; Boolean)
         {
             Caption = 'Exported to Payment File';
@@ -139,7 +147,7 @@ table 475 "Vendor Payment Buffer"
 
     keys
     {
-        key(Key1; "Vendor No.", "Currency Code", "Vendor Ledg. Entry No.", "Dimension Entry No.", "Remit-to Code")
+        key(Key1; "Vendor No.", "Currency Code", "Vendor Ledg. Entry No.", "Dimension Entry No.", "Remit-to Code", "Recipient Bank Account")
         {
             Clustered = true;
         }
@@ -165,6 +173,60 @@ table 475 "Vendor Payment Buffer"
         OnAfterCopyFieldsFromVendorLedgerEntry(VendorLedgerEntry, Rec);
     end;
 
+    internal procedure AddEntryToPayment(var EntriesByPayment: Dictionary of [RecordId, Dictionary of [BigInteger, Decimal]]; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        AmountsToApply: Dictionary of [BigInteger, Decimal];
+    begin
+        if not EntriesByPayment.Get(RecordId(), AmountsToApply) then
+            EntriesByPayment.Add(RecordId(), AmountsToApply);
+        AmountsToApply.Add(VendorLedgerEntry."Entry No.", VendorLedgerEntry."Remaining Amount");
+    end;
+
+    internal procedure CheckPaymentApplicationId()
+    var
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        ApplicationIdInUseErr: Label 'Applies-to ID %1 is already in use for vendor %2. Choose a different starting document number.', Comment = '%1 = proposed payment document number, %2 = vendor number';
+    begin
+        TestField("Document No.");
+        // Posting identifies an application by vendor and ID, even across journal batches.
+        Vendor.ReadIsolation(IsolationLevel::UpdLock);
+        Vendor.Get("Vendor No.");
+        VendorLedgerEntry.SetRange("Vendor No.", "Vendor No.");
+        VendorLedgerEntry.SetRange("Applies-to ID", "Document No.");
+        VendorLedgerEntry.SetRange(Open, true);
+        if not VendorLedgerEntry.IsEmpty() then
+            Error(ApplicationIdInUseErr, "Document No.", "Vendor No.");
+    end;
+
+    internal procedure PrepareEntryToApply(var EntryToApply: Record "Vendor Ledger Entry"; EntryNo: BigInteger; RemainingAmount: Decimal; BankPaymentType: Enum "Bank Payment Type")
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        SourceEntry: Record "Vendor Ledger Entry";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+        AccountChangedErr: Label 'The recipient bank account for vendor ledger entry %1 has changed. Create the payment again.', Comment = '%1 = vendor ledger entry number';
+    begin
+        // Match Vend. Entry-Edit's lock order: posted invoice before ledger entry.
+        SourceEntry.SetLoadFields("Document Type", "Document No.");
+        SourceEntry.ReadIsolation(IsolationLevel::ReadCommitted);
+        SourceEntry.Get(EntryNo);
+        if SourceEntry."Document Type" = SourceEntry."Document Type"::Invoice then begin
+            PurchInvHeader.ReadIsolation(IsolationLevel::UpdLock);
+            if PurchInvHeader.Get(SourceEntry."Document No.") then;
+        end;
+
+        EntryToApply.ReadIsolation(IsolationLevel::UpdLock);
+        EntryToApply.Get(EntryNo);
+        EntryToApply.TestField(Open);
+        EntryToApply.TestField("Applies-to ID", '');
+        EntryToApply.TestField("Applying Entry", false);
+        EntryToApply.CalcFields("Remaining Amount");
+        EntryToApply.TestField("Remaining Amount", RemainingAmount);
+        if VendorBankAccount.GetPaymentBankAccount(EntryToApply, BankPaymentType) <> "Recipient Bank Account" then
+            Error(AccountChangedErr, EntryNo);
+        EntryToApply."Applies-to ID" := "Document No.";
+    end;
+
     procedure CopyFieldsToGenJournalLine(var GenJournalLine: Record "Gen. Journal Line")
     begin
         GenJournalLine."Creditor No." := "Creditor No.";
@@ -173,6 +235,8 @@ table 475 "Vendor Payment Buffer"
         GenJournalLine."Applies-to Ext. Doc. No." := "Applies-to Ext. Doc. No.";
         GenJournalLine."Posting Group" := "Vendor Posting Group";
         GenJournalLine."Remit-to Code" := "Remit-to Code";
+        if "Recipient Bank Account" <> '' then
+            GenJournalLine.Validate("Recipient Bank Account", "Recipient Bank Account");
 
         OnCopyFieldsToGenJournalLine(Rec, GenJournalLine);
         OnAfterCopyFieldsToGenJournalLine(Rec, GenJournalLine);

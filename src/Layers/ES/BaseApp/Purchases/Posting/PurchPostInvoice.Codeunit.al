@@ -22,6 +22,9 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 
 codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
 {
@@ -740,6 +743,9 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
     var
         PurchHeader: Record "Purchase Header";
         GenJnlLine: Record "Gen. Journal Line";
+#if not CLEAN30
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
         IsHandled: Boolean;
     begin
         PurchHeader := PurchHeaderVar;
@@ -772,7 +778,10 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine.CopyFromPurchHeaderPayment(PurchHeader);
 
         InitGenJnlLineAmountFieldsFromTotalLines(GenJnlLine, PurchHeader);
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
+#if not CLEAN30
+        if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+            GenJnlLine."Recipient Bank Account" := VendorBankAccount.GetRecipientBankAccount(PurchHeader);
+#endif
         GenJnlLine."Generate AutoInvoices" := PurchHeader."Generate Autoinvoices" or PurchHeader."Generate Autocredit Memo";
         GenJnlLine."AutoDoc. No." := InvoicePostingParameters."Auto Document No.";
         GenJnlLine."Purch. Invoice Type" := PurchHeader."Invoice Type";

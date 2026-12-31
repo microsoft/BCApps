@@ -568,6 +568,12 @@ table 124 "Purch. Cr. Memo Hdr."
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';
@@ -682,11 +688,21 @@ table 124 "Purch. Cr. Memo Hdr."
         {
             Caption = 'Applies-to Bill No.';
         }
+#if not CLEANSCHEMA33
         field(7000001; "Vendor Bank Acc. Code"; Code[20])
         {
             Caption = 'Vendor Bank Acc. Code';
             TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+            ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
 #if not CLEANSCHEMA25
         field(7000003; "Pay-at Code"; Code[10])
         {

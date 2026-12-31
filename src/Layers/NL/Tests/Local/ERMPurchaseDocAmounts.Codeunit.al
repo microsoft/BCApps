@@ -280,7 +280,11 @@ codeunit 144032 "ERM Purchase Doc. Amounts"
         CreateVATPostingSetup(VATPostingSetup, Vendor."VAT Bus. Posting Group", LibraryRandom.RandInt(9));
 
         // [GIVEN] Update Vendor Bank Account Code with different Vendor Bank Account than Preferred Bank Account Code.
+#if not CLEAN30
         PurchaseHeader.Validate(PurchaseHeader."Bank Account Code", VendorBankAccount[2].Code);
+#else
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccount[2].Code);
+#endif
         PurchaseHeader.Modify(true);
 
         // [GIVEN] Create Purchase Line of Type Item.

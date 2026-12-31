@@ -19,6 +19,9 @@ codeunit 144352 "Swiss SEPA CT Export"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
         LibraryJournals: Codeunit "Library - Journals";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
@@ -1626,6 +1629,50 @@ codeunit 144352 "Swiss SEPA CT Export"
         VerifyReferenceNoOnGenJnlLine(GenJournalLine, GenJournalLineInvoice."Account No.", GenJournalLineInvoice."Reference No.");
         // [THEN] "Payment Fee Code" has option Own (TFS 308455)
         GenJournalLine.TestField("Payment Fee Code", VendorBankAccount."Payment Fee Code"::Own);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure SummarizedPaymentsKeepReferencePerBankAccount()
+    var
+        Vendor: Record Vendor;
+        SecondBankAccount: Record "Vendor Bank Account";
+        InvoiceLine: Record "Gen. Journal Line";
+        PaymentLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Each single-invoice payment retains its Swiss reference when a vendor has two recipient accounts.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] Vendor "V" has two ESR accounts, "A" and "B", with different payment fees.
+        Vendor.Get(CreateVendorWithBankAccount_ESR());
+        UpdateVendorBankAccPaymentFee(Vendor."No.", SecondBankAccount."Payment Fee Code"::Own);
+        CreateVendorBankAccountESR(SecondBankAccount, Vendor."No.", PaymentFormGbl::ESR, GetESRAccountNo());
+        SecondBankAccount.Validate("Payment Fee Code", SecondBankAccount."Payment Fee Code"::Share);
+        SecondBankAccount.Modify(true);
+
+        // [GIVEN] Invoice "I1" uses preferred account "A" and "I2" uses "B" with another reference.
+        CreatePostGenJnlPurchDoc(InvoiceLine, InvoiceLine."Document Type"::Invoice, Vendor."No.", -100, GetReferenceNo());
+        CreateGenJnlPurchDoc(InvoiceLine, InvoiceLine."Document Type"::Invoice, Vendor."No.", -200, GetReferenceNo2());
+        InvoiceLine.Validate("Recipient Bank Account", SecondBankAccount.Code);
+        InvoiceLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(InvoiceLine);
+
+        // [WHEN] Suggest payments summarized per vendor.
+        InitGenJournalLine(PaymentLine, FindSwissSEPACTBankExpImpCode());
+        RunSuggestVendorPaymentsForVendor(PaymentLine, Vendor."No.", true, false);
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [THEN] Each payment has its invoice's reference and the fee code of its recipient account.
+        Assert.RecordCount(PaymentLine, 2);
+        VerifySummarizedPayment(PaymentLine, Vendor."Preferred Bank Account Code", 100, GetReferenceNo(), PaymentLine."Payment Fee Code"::Own);
+        VerifySummarizedPayment(PaymentLine, SecondBankAccount.Code, 200, GetReferenceNo2(), PaymentLine."Payment Fee Code"::Share);
     end;
 
     [Test]
@@ -3298,6 +3345,83 @@ codeunit 144352 "Swiss SEPA CT Export"
         Assert.AreEqual(Vendor.Address, PaymentExportData."Recipient Address", '');
     end;
 
+    [Test]
+    procedure ApplyingInvoiceUpdatesRecipientPaymentFee()
+    var
+        PaymentLine: Record "Gen. Journal Line";
+        InvoiceBankAccount: Record "Vendor Bank Account";
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Applying an invoice switches both the recipient account and the Swiss payment fee.
+        Initialize();
+        EnableInvoiceBankAccounts();
+
+        // [GIVEN] Payment "P" defaults to "A" (Own), but invoice "I" uses "B" (Share).
+        InvoiceNo := CreateInvoiceAndPaymentWithDifferentFees(PaymentLine, InvoiceBankAccount);
+        VerifyRecipientAndFee(PaymentLine, GetPrefferedBankAccountNo(PaymentLine."Account No."), PaymentLine."Payment Fee Code"::Own);
+
+        // [WHEN] Apply "P" to "I".
+        PaymentLine.Validate("Applies-to Doc. No.", InvoiceNo);
+        UnbindInvoiceBankAccounts();
+
+        // [THEN] Both the account and the fee come from "B".
+        VerifyRecipientAndFee(PaymentLine, InvoiceBankAccount.Code, InvoiceBankAccount."Payment Fee Code");
+    end;
+
+    [Test]
+    procedure ClearingApplicationRestoresPreferredPaymentFee()
+    var
+        PaymentLine: Record "Gen. Journal Line";
+        InvoiceBankAccount: Record "Vendor Bank Account";
+        InvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Removing an invoice application restores the preferred account's Swiss payment fee.
+        Initialize();
+        EnableInvoiceBankAccounts();
+
+        // [GIVEN] Payment "P" is applied to "I" with account "B" and its Share fee.
+        InvoiceNo := CreateInvoiceAndPaymentWithDifferentFees(PaymentLine, InvoiceBankAccount);
+        PaymentLine.Validate("Recipient Bank Account", InvoiceBankAccount.Code);
+        PaymentLine.Validate("Applies-to Doc. No.", InvoiceNo);
+        PaymentLine.Modify(true);
+        VerifyRecipientAndFee(PaymentLine, InvoiceBankAccount.Code, InvoiceBankAccount."Payment Fee Code");
+
+        // [WHEN] Remove the application from "P".
+        PaymentLine.Validate("Applies-to Doc. No.", '');
+        UnbindInvoiceBankAccounts();
+
+        // [THEN] Both the account and the fee revert to "A".
+        VerifyRecipientAndFee(PaymentLine, GetPrefferedBankAccountNo(PaymentLine."Account No."), PaymentLine."Payment Fee Code"::Own);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure SuggestPaymentsKeepsSingleInvoiceQRReference()
+    var
+        PaymentLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Summarizing a single QR invoice keeps its structured payment reference.
+        Initialize();
+        EnableInvoiceBankAccounts();
+
+        // [GIVEN] Vendor "V" has one invoice "I" with a QR reference.
+        VendorNo := CreateVendorWithBankAccount_DomesticSWIFT();
+        UpdateVendorBankAccIBAN(VendorNo, GetQRIBAN());
+        PostInvoiceWithQRReference(VendorNo, 100, GetQRReferenceNo());
+        InitGenJournalLine(PaymentLine, FindSwissSEPACTBankExpImpCode());
+
+        // [WHEN] Suggest payments summarized per vendor.
+        RunSuggestVendorPaymentsForVendor(PaymentLine, VendorNo, true, false);
+        UnbindInvoiceBankAccounts();
+
+        // [THEN] The payment for "I" retains its QR reference.
+        VerifySingleQRPayment(PaymentLine, VendorNo, GetQRReferenceNo());
+    end;
+
     local procedure Initialize()
     var
         GLSetup: Record "General Ledger Setup";
@@ -3322,6 +3446,22 @@ codeunit 144352 "Swiss SEPA CT Export"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"Swiss SEPA CT Export");
     end;
 
+    local procedure EnableInvoiceBankAccounts()
+    begin
+#if not CLEAN30
+        Clear(LibraryVendorBankAccFeat);
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+    end;
+
+    local procedure UnbindInvoiceBankAccounts()
+    begin
+#if not CLEAN30
+        UnbindSubscription(LibraryVendorBankAccFeat);
+#endif
+    end;
+
     local procedure InitGenJournalLine(var GenJournalLine: Record "Gen. Journal Line"; PaymentExportFormat: Code[20])
     var
         GenJournalBatch: Record "Gen. Journal Batch";
@@ -3332,6 +3472,30 @@ codeunit 144352 "Swiss SEPA CT Export"
         GenJournalLine."Journal Batch Name" := GenJournalBatch.Name;
         GenJournalLine.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         GenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+    end;
+
+    local procedure CreateInvoiceAndPaymentWithDifferentFees(var PaymentLine: Record "Gen. Journal Line"; var InvoiceBankAccount: Record "Vendor Bank Account"): Code[20]
+    var
+        PaymentBatch: Record "Gen. Journal Batch";
+        InvoiceLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        VendorNo := CreateVendorWithBankAccount_DomesticSWIFT();
+        UpdateVendorBankAccPaymentFee(VendorNo, InvoiceBankAccount."Payment Fee Code"::Own);
+        CreateVendorBankAccount(InvoiceBankAccount, VendorNo, PaymentFormGbl::"Bank Payment Domestic", '', '', GetSWIFT(true), '', '');
+        InvoiceBankAccount.Validate("Payment Fee Code", InvoiceBankAccount."Payment Fee Code"::Share);
+        InvoiceBankAccount.Modify(true);
+        CreateGenJnlPurchDoc(InvoiceLine, InvoiceLine."Document Type"::Invoice, VendorNo, -100, '');
+        InvoiceLine.Validate("Recipient Bank Account", InvoiceBankAccount.Code);
+        InvoiceLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(InvoiceLine);
+
+        LibraryERM.CreateGenJournalBatch(PaymentBatch, LibraryPurchase.SelectPmtJnlTemplate());
+        LibraryERM.CreateGeneralJnlLine(
+            PaymentLine, PaymentBatch."Journal Template Name", PaymentBatch.Name,
+            PaymentLine."Document Type"::Payment, PaymentLine."Account Type"::Vendor, VendorNo, 0);
+        PaymentLine.Validate("Applies-to Doc. Type", PaymentLine."Applies-to Doc. Type"::Invoice);
+        exit(InvoiceLine."Document No.");
     end;
 
     local procedure CreatePaymentJournalLine(var GenJournalLine: Record "Gen. Journal Line"; AccountNo: Code[20]; CurrencyCode: Code[10]; ReferenceNo: Code[35]; AccountType: Enum "Gen. Journal Account Type"; DocumentType: Enum "Gen. Journal Document Type")
@@ -3692,6 +3856,18 @@ codeunit 144352 "Swiss SEPA CT Export"
         GenJournalLine.Find();
         Assert.IsTrue(GenJournalLine."Exported to Payment File", '');
         Commit(); // Prevent roll back in LibraryXMLRead.VerifyElementAbsenceInSubtree()
+    end;
+
+    local procedure PostInvoiceWithQRReference(VendorNo: Code[20]; InvoiceAmount: Decimal; PaymentReference: Code[50])
+    var
+        InvoiceLine: Record "Gen. Journal Line";
+        BankMgt: Codeunit BankMgt;
+    begin
+        Assert.IsTrue(BankMgt.IsQRReference(PaymentReference), 'Expected a valid Swiss QR reference.');
+        CreateGenJnlPurchDoc(InvoiceLine, InvoiceLine."Document Type"::Invoice, VendorNo, -InvoiceAmount, '');
+        InvoiceLine.Validate("Payment Reference", PaymentReference);
+        InvoiceLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(InvoiceLine);
     end;
 
     local procedure UpdateCompanyInfo()
@@ -4070,6 +4246,31 @@ codeunit 144352 "Swiss SEPA CT Export"
           "Message to Recipient",
           StrSubstNo(
             MessageToRecipientMsg, Format(GenJournalLine."Document Type"::Invoice), ExternalDocNo, Vendor."No."));
+    end;
+
+    local procedure VerifyRecipientAndFee(PaymentLine: Record "Gen. Journal Line"; ExpectedAccount: Code[20]; ExpectedFee: Integer)
+    begin
+        Assert.AreEqual(ExpectedAccount, PaymentLine."Recipient Bank Account", PaymentLine.FieldCaption("Recipient Bank Account"));
+        Assert.AreEqual(ExpectedFee, PaymentLine."Payment Fee Code", PaymentLine.FieldCaption("Payment Fee Code"));
+    end;
+
+    local procedure VerifySingleQRPayment(var PaymentLine: Record "Gen. Journal Line"; VendorNo: Code[20]; ExpectedReference: Code[50])
+    begin
+        PaymentLine.SetRange("Account No.", VendorNo);
+        Assert.RecordCount(PaymentLine, 1);
+        PaymentLine.FindFirst();
+        Assert.AreEqual(GetPrefferedBankAccountNo(VendorNo), PaymentLine."Recipient Bank Account", PaymentLine.FieldCaption("Recipient Bank Account"));
+        Assert.AreEqual(ExpectedReference, PaymentLine."Payment Reference", PaymentLine.FieldCaption("Payment Reference"));
+    end;
+
+    local procedure VerifySummarizedPayment(var PaymentLine: Record "Gen. Journal Line"; AccountCode: Code[20]; ExpectedAmount: Decimal; ExpectedReference: Code[35]; ExpectedFee: Integer)
+    begin
+        PaymentLine.SetRange("Recipient Bank Account", AccountCode);
+        Assert.RecordCount(PaymentLine, 1);
+        PaymentLine.FindFirst();
+        Assert.AreEqual(ExpectedAmount, PaymentLine.Amount, PaymentLine.FieldCaption(Amount));
+        Assert.AreEqual(ExpectedReference, PaymentLine."Reference No.", PaymentLine.FieldCaption("Reference No."));
+        Assert.AreEqual(ExpectedFee, PaymentLine."Payment Fee Code", PaymentLine.FieldCaption("Payment Fee Code"));
     end;
 
     local procedure VerifyReferenceNoOnGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; AccountNo: Code[20]; ReferenceNo: Code[35])

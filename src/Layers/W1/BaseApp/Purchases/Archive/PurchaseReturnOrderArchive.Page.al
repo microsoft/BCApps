@@ -222,6 +222,15 @@ page 6644 "Purchase Return Order Archive"
                 {
                     ApplicationArea = Dimensions;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Applies-to Doc. Type"; Rec."Applies-to Doc. Type")
                 {
                     ApplicationArea = Suite;
@@ -610,8 +619,15 @@ page 6644 "Purchase Return Order Archive"
     end;
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         ActivateFields();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     var
@@ -621,6 +637,9 @@ page 6644 "Purchase Return Order Archive"
         FormatAddress: Codeunit "Format Address";
         HasIncomingDocument: Boolean;
         IsBuyFromCountyVisible, IsPayToCountyVisible, IsShipToCountyVisible : Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure PricesIncludingVATOnAfterValid()
     begin

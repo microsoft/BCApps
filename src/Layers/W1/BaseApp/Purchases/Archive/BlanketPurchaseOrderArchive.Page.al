@@ -185,6 +185,15 @@ page 6623 "Blanket Purchase Order Archive"
                     ApplicationArea = Suite;
                     ToolTip = 'Specifies the method of payment for payments to vendors.';
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("On Hold"; Rec."On Hold")
                 {
                     ApplicationArea = Suite;
@@ -429,7 +438,19 @@ page 6623 "Blanket Purchase Order Archive"
         }
     }
 
+#if not CLEAN30
+    trigger OnOpenPage()
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+    begin
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+    end;
+#endif
+
     var
         DocPrint: Codeunit "Document-Print";
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 }
 

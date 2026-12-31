@@ -930,7 +930,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         // [THEN] Posted vendor documents (prepayment, invoice) have "Vendor Bank Acc. Code" = "B"
         // [THEN] Vendor ledger entries (prepayment, invoice) have "Recipient Bank Account" = "B"
         VerifyVendorRecipientBankAccAfterPrepmtAndSuggestPayments(
+#if not CLEAN30
           GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Acc. Code", PurchaseHeader."Vendor Bank Acc. Code");
+#else
+          GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Account Code", PurchaseHeader."Vendor Bank Account Code");
+#endif
     end;
 
     [Test]
@@ -992,7 +996,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         // [THEN] Posted vendor documents (prepayment, invoice) have "Vendor Bank Acc. Code" = "B"
         // [THEN] Vendor ledger entries (prepayment, invoice) have "Recipient Bank Account" = "B"
         VerifyVendorRecipientBankAccAfterPrepmtAndSuggestPayments(
+#if not CLEAN30
           GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Acc. Code", PurchaseHeader."Vendor Bank Acc. Code");
+#else
+          GenJournalLine, VendorNo, PurchaseHeader."Vendor Bank Account Code", PurchaseHeader."Vendor Bank Account Code");
+#endif
     end;
 
     [Test]
@@ -1335,6 +1343,49 @@ codeunit 144072 "ERM Miscellaneous ES"
         VATEntry.CalcSums(Base);
         PaymentDiscountBase := Round(SalesLine.Amount * SalesHeader."Payment Discount %" / 100);
         VATEntry.TestField(Base, PaymentDiscountBase - SalesLine.Amount);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CarteraBillKeepsBlankInvoiceBankAccountES()
+    var
+        CarteraDoc: Record "Cartera Doc.";
+        PurchaseHeader: Record "Purchase Header";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        LibraryCarteraPayables: Codeunit "Library - Cartera Payables";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+        PostedInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [Purchase] [Cartera] [AI test 1.0]
+        // [SCENARIO 665597] A blank invoice account overrides the vendor's preferred account when creating bills.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] A vendor with a preferred bank account and a purchase invoice with no selected account.
+        LibraryCarteraPayables.CreateCarteraVendorUseBillToCarteraPayment(Vendor, '');
+        LibraryCarteraPayables.CreateVendorBankAccount(Vendor, '');
+        Vendor.TestField("Preferred Bank Account Code");
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        PurchaseHeader.Validate("Vendor Bank Account Code", '');
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Post the invoice and create a bill.
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The bill, its payable Cartera document and the invoice closing entry all have a blank account.
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Bill, PostedInvoiceNo);
+        VendorLedgerEntry.TestField("Recipient Bank Account", '');
+        CarteraDoc.Get(CarteraDoc.Type::Payable, VendorLedgerEntry."Entry No.");
+        CarteraDoc.TestField("Cust./Vendor Bank Acc. Code", '');
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::" ", PostedInvoiceNo);
+        VendorLedgerEntry.TestField("Recipient Bank Account", '');
     end;
 
     [Test]
@@ -1724,8 +1775,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         CreateVATPostingSetup(VATPostingSetup, Vendor."VAT Bus. Posting Group", LibraryRandom.RandInt(9));
 
         // [GIVEN] Update Vendor Bank Account Code with different Vendor Bank Account than Preferred Bank Account Code.
-        PurchaseHeader.Validate(PurchaseHeader."Vendor Bank Acc. Code", VendorBankAccount[2].Code);
-        PurchaseHeader.Modify(true);
+        UpdatePurchaseHeaderVendorBankAccCode(PurchaseHeader, VendorBankAccount[2].Code);
 
         // [GIVEN] Create Purchase Line of Type Item.
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), LibraryRandom.RandInt(3));
@@ -1915,6 +1965,182 @@ codeunit 144072 "ERM Miscellaneous ES"
 
         // [THEN] Element Tag VATEntry2_NonDeductibleVATAmt and Non-Deductible VAT Amount in Purch. Inv. Line are same.
         LibraryReportDataset.AssertElementWithValueExists('VATEntry2_NonDeductibleVATAmt', PurchInvLine."Non-Deductible VAT Amount");
+    end;
+
+    [Test]
+    procedure KeyOnNewInvoiceGetsCountryDefaultES()
+    var
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] New invoices in ES use the preferred account.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] The country default and a vendor V with two accounts.
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Default Vendor Bank Account", VendorBankAccount.GetCountryDefaultVendorBankAccount());
+        PurchasesPayablesSetup.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        CreateInvoiceBankAccount(Vendor."No.", 'BANK2');
+        CreateInvoiceBankAccount(Vendor."No.", 'BANK1');
+        Vendor.Validate("Preferred Bank Account Code", 'BANK2');
+        Vendor.Modify(true);
+
+        // [WHEN] Create a new invoice for V.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+
+        // [THEN] The W1 field preserves the country-specific choice.
+        Assert.AreEqual('BANK2', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.FieldCaption("Vendor Bank Account Code"));
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure KeyOnPostUsesW1FieldES()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The selected W1 account takes precedence over the ES account on posting.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] The invoice selects BANK2 even though the legacy field contains BANK1.
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, LibraryPurchase.CreateVendorNo());
+#if not CLEAN30
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK1');
+#pragma warning disable AL0432
+        PurchaseHeader.Validate("Vendor Bank Acc. Code", 'BANK1');
+#pragma warning restore AL0432
+#endif
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader.Validate("Vendor Bank Account Code", 'BANK2');
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Post the invoice.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+
+        // [THEN] The linked entry uses BANK2.
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.FieldCaption("Recipient Bank Account"));
+    end;
+
+#if not CLEAN30
+    [Test]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure MigrationCopiesLocalAccountES()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Spanish open and posted documents retain their bank accounts at activation.
+        Initialize();
+
+        // [GIVEN] Each Spanish document has only the old account populated.
+        CreateLegacyBankAccountInvoice(PurchaseHeader);
+        PurchRcptHeader.TransferFields(PurchaseHeader);
+        PurchRcptHeader."No." := LibraryUtility.GenerateGUID();
+        PurchRcptHeader.Insert();
+        PurchInvHeader.TransferFields(PurchaseHeader);
+        PurchInvHeader."No." := LibraryUtility.GenerateGUID();
+        PurchInvHeader.Insert();
+        PurchCrMemoHdr.TransferFields(PurchaseHeader);
+        PurchCrMemoHdr."No." := LibraryUtility.GenerateGUID();
+        PurchCrMemoHdr.Insert();
+
+        // [WHEN] Update the company.
+        VendorBankAccUpgrade.UpdateData();
+
+        // [THEN] All four records now use BANK2 and new documents default to the preferred account.
+        PurchaseHeader.Find();
+        PurchRcptHeader.Find();
+        PurchInvHeader.Find();
+        PurchCrMemoHdr.Find();
+        PurchasesPayablesSetup.Get();
+        Assert.AreEqual('BANK2', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchRcptHeader."Vendor Bank Account Code", PurchRcptHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchInvHeader."Vendor Bank Account Code", PurchInvHeader.TableCaption());
+        Assert.AreEqual('BANK2', PurchCrMemoHdr."Vendor Bank Account Code", PurchCrMemoHdr.TableCaption());
+        Assert.AreEqual("Default Vendor Bank Account"::"Preferred Account", PurchasesPayablesSetup."Default Vendor Bank Account", PurchasesPayablesSetup.TableCaption());
+    end;
+
+    [Test]
+    [Obsolete('The local vendor bank account is replaced by the W1 field.', '30.0')]
+    procedure MigrationThenPostKeepsAccountES()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorBankAccUpgrade: Codeunit "Vendor Bank Acc. Upgrade";
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting a Spanish invoice created before activation uses its migrated account.
+        Initialize();
+
+        // [GIVEN] An invoice created before activation selected BANK2.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+        BindSubscription(LibraryVendorBankAccFeat);
+        CreateLegacyBankAccountInvoice(PurchaseHeader);
+
+        // [WHEN] Activate and post the existing invoice.
+        VendorBankAccUpgrade.UpdateData();
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        PurchaseHeader.Find();
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
+
+        // [THEN] The new field supplies the original recipient.
+        VendorLedgerEntry.Get(PurchInvHeader."Vendor Ledger Entry No.");
+        Assert.AreEqual('BANK2', VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.TableCaption());
+    end;
+
+    local procedure CreateLegacyBankAccountInvoice(var PurchaseHeader: Record "Purchase Header")
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag()) then
+            UpgradeTagLibrary.DeleteUpgradeTag(UpgradeTagDefinitions.GetInvoiceSpecificVendorBankAccountUpgradeTag(), CopyStr(CompanyName(), 1, 30));
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, LibraryPurchase.CreateVendorNo());
+        CreateInvoiceBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader."Vendor Bank Account Code" := '';
+#pragma warning disable AL0432
+        PurchaseHeader.Validate("Vendor Bank Acc. Code", 'BANK2');
+#pragma warning restore AL0432
+        PurchaseHeader.Modify();
+    end;
+#endif
+
+    local procedure CreateInvoiceBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
+    var
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        VendorBankAccount.Validate("Vendor No.", VendorNo);
+        VendorBankAccount.Validate(Code, AccountCode);
+        VendorBankAccount.Insert(true);
     end;
 
     local procedure Initialize()
@@ -2319,8 +2545,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         PurchaseLine: Record "Purchase Line";
     begin
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseLine."Document Type"::Order, VendorNo);
-        PurchaseHeader.Validate("Vendor Bank Acc. Code", VendorBankAccNo);
-        PurchaseHeader.Modify(true);
+        UpdatePurchaseHeaderVendorBankAccCode(PurchaseHeader, VendorBankAccNo);
         LibraryPurchase.CreatePurchaseLine(
           PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
           LibraryERM.CreateGLAccountWithPurchSetup(), LibraryRandom.RandInt(10));
@@ -2508,7 +2733,11 @@ codeunit 144072 "ERM Miscellaneous ES"
 
     local procedure UpdatePurchaseHeaderVendorBankAccCode(var PurchaseHeader: Record "Purchase Header"; VendorBankAccCode: Code[20])
     begin
+#if not CLEAN30
         PurchaseHeader.Validate("Vendor Bank Acc. Code", VendorBankAccCode);
+#else
+        PurchaseHeader.Validate("Vendor Bank Account Code", VendorBankAccCode);
+#endif
         PurchaseHeader.Modify(true);
     end;
 
@@ -2693,7 +2922,11 @@ codeunit 144072 "ERM Miscellaneous ES"
         Assert.RecordCount(GenJournalLine, 2);
         // prepayment and invoice
         DummyPurchInvHeader.SetRange("Buy-from Vendor No.", VendorNo);
+#if not CLEAN30
         DummyPurchInvHeader.SetRange("Vendor Bank Acc. Code", ExpectedDocBankAcc);
+#else
+        DummyPurchInvHeader.SetRange("Vendor Bank Account Code", ExpectedDocBankAcc);
+#endif
         Assert.RecordCount(DummyPurchInvHeader, 2);
         // prepayment and invoice
         DummyVendorLedgerEntry.SetRange("Vendor No.", VendorNo);

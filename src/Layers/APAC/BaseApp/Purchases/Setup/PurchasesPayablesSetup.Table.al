@@ -437,6 +437,12 @@ table 312 "Purchases & Payables Setup"
             ToolTip = 'Specifies that the description on document lines of type G/L Account will be carried to the resulting general ledger entries.';
             DataClassification = SystemMetadata;
         }
+        field(288; "Default Vendor Bank Account"; Enum "Default Vendor Bank Account")
+        {
+            Caption = 'Default Vendor Bank Account';
+            ToolTip = 'Specifies which vendor bank account new purchase documents get when you select the pay-to vendor.';
+            DataClassification = CustomerContent;
+        }
         field(1217; "Debit Acc. for Non-Item Lines"; Code[20])
         {
             Caption = 'Debit Acc. for Non-Item Lines';

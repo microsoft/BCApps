@@ -21,4 +21,13 @@ enumextension 2611 "Feature To Update - BaseApp" extends "Feature To Update"
         ObsoleteTag = '28.0';
     }
 #endif
+#if not CLEAN30
+    value(1386; InvoiceSpecificVendorBankAccount)
+    {
+        Implementation = "Feature Data Update" = Microsoft.Purchases.Vendor."Feature - Vendor Bank Account";
+        ObsoleteState = Pending;
+        ObsoleteReason = 'The invoice-specific vendor bank account feature will always be enabled.';
+        ObsoleteTag = '30.0';
+    }
+#endif
 }

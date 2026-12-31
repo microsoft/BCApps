@@ -5,6 +5,9 @@
 namespace Microsoft.Purchases.History;
 
 using Microsoft.Finance.GeneralLedger.Setup;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 
 page 1351 "Posted Purch. Invoice - Update"
 {
@@ -55,6 +58,14 @@ page 1351 "Posted Purch. Invoice - Update"
                     ApplicationArea = Basic, Suite;
                     Visible = IsPaymentMethodCodeVisible;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Creditor No."; Rec."Creditor No.")
                 {
                     ApplicationArea = Basic, Suite;
@@ -89,29 +100,44 @@ page 1351 "Posted Purch. Invoice - Update"
     }
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        VendorBankAccount: Codeunit "Vendor Bank Account";
+#endif
     begin
         xPurchInvHeader := Rec;
         GLSetup.Get();
         IsPaymentMethodCodeVisible := not GLSetup."Hide Payment Method Code";
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        PurchInvHeaderEdit: Codeunit "Purch. Inv. Header - Edit";
     begin
         if CloseAction = ACTION::LookupOK then
-            if RecordChanged() then
-                CODEUNIT.Run(CODEUNIT::"Purch. Inv. Header - Edit", Rec);
+            if RecordChanged() then begin
+                PurchInvHeaderEdit.SetOriginalVendorBankAccount(xPurchInvHeader."Vendor Bank Account Code");
+                PurchInvHeaderEdit.Run(Rec);
+            end;
     end;
 
     var
         xPurchInvHeader: Record "Purch. Inv. Header";
         GLSetup: Record "General Ledger Setup";
         IsPaymentMethodCodeVisible: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure RecordChanged() IsChanged: Boolean
     begin
         IsChanged :=
             (Rec."Payment Reference" <> xPurchInvHeader."Payment Reference") or
             (Rec."Payment Method Code" <> xPurchInvHeader."Payment Method Code") or
+            (Rec."Vendor Bank Account Code" <> xPurchInvHeader."Vendor Bank Account Code") or
             (Rec."Creditor No." <> xPurchInvHeader."Creditor No.") or
             (Rec."Ship-to Code" <> xPurchInvHeader."Ship-to Code") or
             (Rec."Posting Description" <> xPurchInvHeader."Posting Description") or

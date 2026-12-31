@@ -298,6 +298,11 @@ table 38 "Purchase Header"
                 Validate("Payment Method Code");
                 Validate("Currency Code");
                 Validate("Creditor No.", Vend."Creditor No.");
+                if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
+#if not CLEAN30
+                    if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                        "Vendor Bank Account Code" := VendorBankAccount.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then
@@ -328,7 +333,15 @@ table 38 "Purchase Header"
                 OnValidatePayToVendorNoOnBeforeRecallModifyAddressNotification(Rec, xRec, Vend);
                 if (xRec."Pay-to Vendor No." <> '') and (xRec."Pay-to Vendor No." <> "Pay-to Vendor No.") then
                     Rec.RecallModifyAddressNotification(GetModifyPayToVendorAddressNotificationId());
-                Validate("Bank Code", Vend."Preferred Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    Validate("Bank Code", Vend."Preferred Bank Account Code")
+                else
+#pragma warning restore AL0432
+#endif
+                    if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
+                        Validate("Vendor Bank Account Code");
             end;
         }
         field(5; "Pay-to Name"; Text[100])
@@ -2317,6 +2330,22 @@ table 38 "Purchase Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+
+            trigger OnValidate()
+            begin
+                if CurrFieldNo in [0, FieldNo("Vendor Bank Account Code")] then
+                    TestField(Status, Status::Open);
+#if not CLEAN30
+                if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                    DtaMgt.PurchHeadRefNoProcess(Rec);
+            end;
+        }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {
             AutoFormatExpression = '';
@@ -2905,23 +2934,39 @@ table 38 "Purchase Header"
                 DtaMgt.PurchHeadRefNoProcess(Rec);
             end;
         }
+#if not CLEANSCHEMA33
         field(3010542; "Bank Code"; Code[20])
         {
             Caption = 'Bank Code';
+            ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
 
             trigger OnLookup()
             begin
+                if VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    exit;
+
                 VendBank.SetRange("Vendor No.", "Pay-to Vendor No.");
+#pragma warning disable AL0432
                 VendBank.Code := "Bank Code";
                 if PAGE.RunModal(0, VendBank) = ACTION::LookupOK then
                     Validate("Bank Code", VendBank.Code);
+#pragma warning restore AL0432
             end;
 
             trigger OnValidate()
             begin
-                DtaMgt.PurchHeadRefNoProcess(Rec);
+                if not VendorBankAccount.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    DtaMgt.PurchHeadRefNoProcess(Rec);
             end;
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(3010543; Checksum; Code[2])
         {
             Caption = 'Checksum';
@@ -3160,9 +3205,12 @@ table 38 "Purchase Header"
         InvtSetup: Record "Inventory Setup";
         GenJournalTemplate: Record "Gen. Journal Template";
         GlobalNoSeries: Record "No. Series";
+#if not CLEAN30
         VendBank: Record "Vendor Bank Account";
+#endif
         SalespersonPurchaser: Record "Salesperson/Purchaser";
         DtaMgt: Codeunit DtaMgt;
+        VendorBankAccount: Codeunit "Vendor Bank Account";
         NoSeries: Codeunit "No. Series";
         DimMgt: Codeunit DimensionManagement;
         ApprovalsMgmt: Codeunit "Approvals Mgmt.";

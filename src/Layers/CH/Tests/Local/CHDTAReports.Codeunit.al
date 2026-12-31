@@ -466,6 +466,7 @@ codeunit 144351 "CH DTA Reports"
     [Scope('OnPrem')]
     procedure TestDTABankCodeAfterPurchaseOrderCreation()
     var
+        DTASetup: Record "DTA Setup";
         GenJournalBatch: Record "Gen. Journal Batch";
         VendorBankAccount: Record "Vendor Bank Account";
         Vendor: Record Vendor;
@@ -489,17 +490,22 @@ codeunit 144351 "CH DTA Reports"
 
         // 2. Exercise: Change the DTA Line Field
         Commit();
-        asserterror PurchaseHeader.Validate("Bank Code", VendorBankAccount.Code);
+        asserterror LibraryDTA.ValidatePaymentBankAccountCode(PurchaseHeader, VendorBankAccount.Code);
         Assert.IsTrue(StrPos(GetLastErrorText, Format(BankCodeChangeErr)) > 0, DTABankAccountNotChangeableTxt);
 
         PurchaseHeader.Validate("Reference No.", '');
-        PurchaseHeader.Validate("Bank Code", VendorBankAccount.Code);
+        LibraryDTA.ValidatePaymentBankAccountCode(PurchaseHeader, VendorBankAccount.Code);
         PurchaseHeader.Modify(true);
 
         // Post Puchase Order after creating it.
         LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
         // Create General Journal Batch for Payment.
         LibraryDTA.CreateGeneralJournalBatch(GenJournalBatch, GenJournalTemplate.Type::Payments, true);
+
+        DTASetup.SetRange("DTA Main Bank", true);
+        DTASetup.SetFilter("DTA Currency Code", '%1|%2', '', CHFCurrencyTxt);
+        if DTASetup.IsEmpty() then
+            LibraryDTA.CreateDTASetup(DTASetup, '', false);
 
         // Run Suggest Vendor Payment Report
         RunDTASuggestVendorPayment(GenJournalBatch, Vendor."No.", Dates[1], Dates[1], Dates[1], '');
