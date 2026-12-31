@@ -11,6 +11,8 @@ page 125 "Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Comments';
+    AboutText = 'View comments entered for master records such as customers, vendors, items, resources, G/L accounts, bank accounts, fixed assets, and projects, including the comment date and code.';
     SourceTable = "Comment Line";
 
     layout

@@ -12,6 +12,8 @@ page 1809 "Data Migrators"
     LinksAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Data Migrators';
+    AboutText = 'View the data migrators that are available for migrating data from other business systems into Business Central.';
     ShowFilter = false;
     SourceTable = "Data Migrator Registration";
 

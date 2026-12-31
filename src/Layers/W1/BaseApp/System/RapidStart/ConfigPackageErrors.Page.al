@@ -7,6 +7,8 @@ page 8616 "Config. Package Errors"
     InsertAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Config. Package Errors';
+    AboutText = 'Review the errors found when validating configuration package data, including the table, field, and record with the error, to fix data before you apply the package.';
     SourceTable = "Config. Package Error";
 
     layout
