@@ -3241,6 +3241,134 @@ codeunit 137504 "SCM Warehouse Unit Tests"
         Assert.IsFalse(WarehouseActivityLine.IsEmpty(), 'Put-away should be created for second output with same lot');
     end;
 
+    [Test]
+    procedure ProdOutputBreakbulkCreatesPutAwayWithoutHeader()
+    begin
+        // [SCENARIO] Production output in a larger UOM stages breakbulk lines before creating the put-away header.
+        VerifyProdOutputBreakbulkPutAway(false);
+    end;
+
+    [Test]
+    procedure ProdOutputBreakbulkUsesExistingPutAwayHeader()
+    begin
+        // [SCENARIO] Production output in a larger UOM adds breakbulk lines to an existing put-away without duplicate line numbers.
+        VerifyProdOutputBreakbulkPutAway(true);
+    end;
+
+    local procedure VerifyProdOutputBreakbulkPutAway(WithExistingHeader: Boolean)
+    var
+        SourceBin: Record Bin;
+        DestinationBin: Record Bin;
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        Location: Record Location;
+        ProductionOrder: Record "Production Order";
+        ProdOrderLine: Record "Prod. Order Line";
+        PutAwayTemplateHeader: Record "Put-away Template Header";
+        PutAwayTemplateLine: Record "Put-away Template Line";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        SourceZone: Record Zone;
+        DestinationZone: Record Zone;
+        MfgCreatePutAway: Codeunit "Mfg. Create Put-away";
+        ExistingHeaderNo: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A directed location with separate output and storage zones and an empty-bin put-away template.
+        LibraryWarehouse.CreateLocationWMS(Location, true, true, true, true, true);
+        Location.Validate("Directed Put-away and Pick", true);
+        Location.Validate("Allow Breakbulk", true);
+        Location.Validate("Prod. Output Whse. Handling", Location."Prod. Output Whse. Handling"::"Warehouse Put-away");
+        Location.Modify(true);
+        LibraryWarehouse.CreateZone(
+            SourceZone, '', Location.Code, LibraryWarehouse.SelectBinType(false, false, false, false), '', '', 0, false);
+        LibraryWarehouse.CreateZone(
+            DestinationZone, '', Location.Code, LibraryWarehouse.SelectBinType(false, false, true, true), '', '', 0, false);
+        LibraryWarehouse.CreateBin(SourceBin, Location.Code, '', SourceZone.Code, SourceZone."Bin Type Code");
+        LibraryWarehouse.CreateBin(DestinationBin, Location.Code, '', DestinationZone.Code, DestinationZone."Bin Type Code");
+        LibraryWarehouse.CreatePutAwayTemplateHeader(PutAwayTemplateHeader);
+        LibraryWarehouse.CreatePutAwayTemplateLine(PutAwayTemplateHeader, PutAwayTemplateLine, false, false, false, false, false, true);
+
+        // [GIVEN] An item put away in its base UOM, with a production UOM containing ten base units.
+        LibraryInventory.CreateItem(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 10);
+        Item.Validate("Put-away Unit of Measure Code", Item."Base Unit of Measure");
+        Item.Validate("Put-away Template Code", PutAwayTemplateHeader.Code);
+        Item.Modify(true);
+        LibraryManufacturing.CreateProductionOrder(
+            ProductionOrder, ProductionOrder.Status::Released, ProductionOrder."Source Type"::Item, Item."No.", 1);
+
+        // [GIVEN] An optional existing header created by output in the base UOM.
+        if WithExistingHeader then begin
+            LibraryManufacturing.CreateProdOrderLine(
+                ProdOrderLine, ProductionOrder.Status, ProductionOrder."No.", Item."No.", '', Location.Code, 1);
+            ProdOrderLine.Validate("Bin Code", SourceBin.Code);
+            ProdOrderLine."Finished Quantity" := 1;
+            ProdOrderLine."Finished Qty. (Base)" := 1;
+            ProdOrderLine.Modify(true);
+            MfgCreatePutAway.CreateWhsePutAwayForProdOrderOutputLine(ProdOrderLine);
+            WarehouseActivityLine.SetRange("Source No.", ProductionOrder."No.");
+            WarehouseActivityLine.FindFirst();
+            ExistingHeaderNo := WarehouseActivityLine."No.";
+        end;
+
+        // [GIVEN] Finished output of one production UOM on another production line.
+        LibraryManufacturing.CreateProdOrderLine(
+            ProdOrderLine, ProductionOrder.Status, ProductionOrder."No.", Item."No.", '', Location.Code, 1);
+        ProdOrderLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        ProdOrderLine.Validate("Bin Code", SourceBin.Code);
+        ProdOrderLine."Finished Quantity" := 1;
+        ProdOrderLine."Finished Qty. (Base)" := ItemUnitOfMeasure."Qty. per Unit of Measure";
+        ProdOrderLine.Modify(true);
+
+        // [WHEN] Create the production output put-away using the same codeunit instance.
+        MfgCreatePutAway.CreateWhsePutAwayForProdOrderOutputLine(ProdOrderLine);
+
+        // [THEN] Four distinct lines are created, reusing the existing header when present.
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::"Put-away");
+        WarehouseActivityLine.SetRange("Source Type", Database::"Prod. Order Line");
+        WarehouseActivityLine.SetRange("Source No.", ProductionOrder."No.");
+        WarehouseActivityLine.SetRange("Source Line No.", ProdOrderLine."Line No.");
+        Assert.RecordCount(WarehouseActivityLine, 4);
+        WarehouseActivityLine.FindFirst();
+        WarehouseActivityLine.TestField("No.");
+        if WithExistingHeader then
+            WarehouseActivityLine.TestField("No.", ExistingHeaderNo);
+        WarehouseActivityLine.SetRange("No.", WarehouseActivityLine."No.");
+        Assert.RecordCount(WarehouseActivityLine, 4);
+
+        // [THEN] The breakbulk pair takes the production UOM and places base units in the output bin and zone.
+        WarehouseActivityLine.TestField("Action Type", WarehouseActivityLine."Action Type"::Take);
+        WarehouseActivityLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        WarehouseActivityLine.TestField(Quantity, 1);
+        WarehouseActivityLine.TestField("Breakbulk No.");
+        WarehouseActivityLine.TestField("Bin Code", SourceBin.Code);
+        WarehouseActivityLine.TestField("Zone Code", SourceZone.Code);
+        WarehouseActivityLine.Next();
+        WarehouseActivityLine.TestField("Action Type", WarehouseActivityLine."Action Type"::Place);
+        WarehouseActivityLine.TestField("Unit of Measure Code", Item."Base Unit of Measure");
+        WarehouseActivityLine.TestField(Quantity, ItemUnitOfMeasure."Qty. per Unit of Measure");
+        WarehouseActivityLine.TestField("Breakbulk No.");
+        WarehouseActivityLine.TestField("Original Breakbulk", true);
+        WarehouseActivityLine.TestField("Bin Code", SourceBin.Code);
+        WarehouseActivityLine.TestField("Zone Code", SourceZone.Code);
+
+        // [THEN] The normal pair moves the same base quantity from the output bin to the storage bin.
+        WarehouseActivityLine.Next();
+        WarehouseActivityLine.TestField("Action Type", WarehouseActivityLine."Action Type"::Take);
+        WarehouseActivityLine.TestField("Unit of Measure Code", Item."Base Unit of Measure");
+        WarehouseActivityLine.TestField(Quantity, ItemUnitOfMeasure."Qty. per Unit of Measure");
+        WarehouseActivityLine.TestField("Breakbulk No.", 0);
+        WarehouseActivityLine.TestField("Bin Code", SourceBin.Code);
+        WarehouseActivityLine.Next();
+        WarehouseActivityLine.TestField("Action Type", WarehouseActivityLine."Action Type"::Place);
+        WarehouseActivityLine.TestField("Unit of Measure Code", Item."Base Unit of Measure");
+        WarehouseActivityLine.TestField(Quantity, ItemUnitOfMeasure."Qty. per Unit of Measure");
+        WarehouseActivityLine.TestField("Breakbulk No.", 0);
+        WarehouseActivityLine.TestField("Bin Code", DestinationBin.Code);
+        WarehouseActivityLine.TestField("Zone Code", DestinationZone.Code);
+    end;
+
     local procedure FindProdOrderLine(var ProdOrderLine: Record "Prod. Order Line"; ProductionOrder: Record "Production Order")
     begin
         ProdOrderLine.SetRange(Status, ProductionOrder.Status);

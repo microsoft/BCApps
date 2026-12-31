@@ -874,7 +874,7 @@ codeunit 99000893 "Mfg. Create Put-away"
         UpdateRemQtyToPutAwayBaseFromProdOrderLine(TempProdOrdLineTrackingBuff, ProdOrderLine);
 
         if CurrLocation."Directed Put-away and Pick" then begin
-            if ProdOrderLine."Qty. per Unit of Measure" > ProdOrderLine."Qty. per Unit of Measure" then
+            if ProdOrderLine."Qty. per Unit of Measure" > PutAwayItemUnitOfMeasure."Qty. per Unit of Measure" then
                 CreateBreakPackageLines(ProdOrderLine, TempProdOrdLineTrackingBuff);
 
             if RemQtyToPutAwayBase = 0 then
@@ -989,13 +989,14 @@ codeunit 99000893 "Mfg. Create Put-away"
             Qty := TempProdOrdLineTrackingBuff."Qty. split for Put Away (Base)"
         else
             Qty := ProdOrderLine.GetRemainingPutAwayQty();
+        OnCreateBreakPackageLinesOnAfterCalculateQuantity(TempProdOrdLineTrackingBuff, ProdOrderLine, CalledFromPutAwayWorksheet, Qty);
 
         LineNo := LineNo + 10000;
         BreakbulkNo := BreakbulkNo + 1;
         CreateNewWhseActivityForProdOrderLine(
             ProdOrderLine,
             TempProdOrdLineTrackingBuff,
-            CurrWarehouseActivityLine,
+            TempWarehouseActivityLine,
             Enum::"Warehouse Action Type"::Take,
             LineNo,
             BreakbulkNo,
@@ -1009,8 +1010,8 @@ codeunit 99000893 "Mfg. Create Put-away"
         CreateNewWhseActivityForProdOrderLine(
             ProdOrderLine,
             TempProdOrdLineTrackingBuff,
-            CurrWarehouseActivityLine,
-            Enum::"Warehouse Action Type"::Take,
+            TempWarehouseActivityLine,
+            Enum::"Warehouse Action Type"::Place,
             LineNo,
             BreakbulkNo,
             RemQtyToPutAwayBase,
@@ -1039,9 +1040,10 @@ codeunit 99000893 "Mfg. Create Put-away"
         if (CurrWarehouseActivityHeader."No." = '') and InsertHeader then
             InsertWarehouseActivityHeaderForProdOutputPutAway(ProdOrderLine);
 
-        if CurrWarehouseActivityHeader."No." = '' then
+        if (CurrWarehouseActivityHeader."No." = '') and not WarehouseActivityLine.IsTemporary() then
             Error(NothingToCreateErr);
 
+        WarehouseActivityLine.Init();
         ProdOrderWarehouseMgt.TransferFromOutputLine(WarehouseActivityLine, ProdOrderLine);
         WarehouseActivityLine."No." := CurrWarehouseActivityHeader."No.";
         WarehouseActivityLine."Line No." := NewLineNo;
@@ -1050,19 +1052,16 @@ codeunit 99000893 "Mfg. Create Put-away"
         WarehouseActivityLine."Source Document" := WarehouseActivityLine."Source Document"::"Prod. Output";
         WarehouseActivityLine."Breakbulk No." := NewBreakBulkNo;
         WarehouseActivityLine."Original Breakbulk" := Breakbulk;
-        case WarehouseActionType of
-            WarehouseActionType::Take:
-                begin
-                    WarehouseActivityLine."Bin Code" := ProdOrderLine."Bin Code";
-                    if Bin.Get(ProdOrderLine."Location Code", WarehouseActivityLine."Bin Code") then
-                        WarehouseActivityLine."Zone Code" := Bin."Zone Code";
-                end;
-            WarehouseActionType::Place:
+        if (WarehouseActionType = WarehouseActionType::Take) or BreakBulk then begin
+            WarehouseActivityLine."Bin Code" := ProdOrderLine."Bin Code";
+            if Bin.Get(ProdOrderLine."Location Code", WarehouseActivityLine."Bin Code") then
+                WarehouseActivityLine."Zone Code" := Bin."Zone Code";
+        end else
+            if WarehouseActionType = WarehouseActionType::Place then
                 if not EmptyZoneBin then
                     AssignPlaceBinZoneForProdOrderLine(WarehouseActivityLine, ProdOrderLine, CurrLocation, CurrBin)
                 else
                     WarehouseActivityLine."Bin Code" := '';
-        end;
 
         if WarehouseActivityLine."Bin Code" <> '' then begin
             GetBin(WarehouseActivityLine."Location Code", WarehouseActivityLine."Bin Code");
@@ -1282,6 +1281,11 @@ codeunit 99000893 "Mfg. Create Put-away"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeCreateWhsePutAwayForProdOrder(var ProductionOrder: Record "Production Order")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreateBreakPackageLinesOnAfterCalculateQuantity(var TempProdOrdLineTrackingBuff: Record "Prod. Ord. Line Tracking Buff." temporary; ProdOrderLine: Record "Prod. Order Line"; CalledFromPutAwayWorksheet: Boolean; var Quantity: Decimal)
     begin
     end;
 
