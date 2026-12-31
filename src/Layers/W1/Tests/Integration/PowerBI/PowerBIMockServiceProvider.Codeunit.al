@@ -2,6 +2,11 @@ codeunit 139096 "Power BI Mock Service Provider" implements "Power BI Service Pr
 {
     Access = Internal;
 
+    procedure SetImportDelay(Milliseconds: Integer) // TRIAL
+    begin
+        ImportDelay := Milliseconds;
+    end;
+
     procedure Initialize(AzureAccessToken: SecretText; PowerBIUrl: Text)
     begin
 
@@ -18,6 +23,7 @@ codeunit 139096 "Power BI Mock Service Provider" implements "Power BI Service Pr
             exit;
         end;
 
+        Sleep(ImportDelay); // TRIAL
         ImportId := CreateGuid();
         GeneratedImportId := ImportId;
         OperationSuccess(OperationResult);
@@ -222,6 +228,7 @@ codeunit 139096 "Power BI Mock Service Provider" implements "Power BI Service Pr
     end;
 
     var
+        ImportDelay: Integer;
         FailStep: Option NotSet,CheckLicense,StartImport,GetImport,UpdateParams,GetDatasource,UpdateCreds,RefreshDataset,Never;
         GeneratedImportId: Guid;
         GeneratedReportId: Guid;

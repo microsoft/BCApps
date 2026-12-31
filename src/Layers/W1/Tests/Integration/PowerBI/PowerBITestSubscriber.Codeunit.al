@@ -40,6 +40,11 @@ codeunit 139097 "Power BI Test Subscriber"
         Result := true;
     end;
 
+    procedure SetImportDelay(Milliseconds: Integer) // TRIAL
+    begin
+        PowerBIMockServiceProvider.SetImportDelay(Milliseconds);
+    end;
+
     procedure SetFailAtStep(InputFailStep: Option)
     begin
         PowerBIMockServiceProvider.SetFailAtStep(InputFailStep);
