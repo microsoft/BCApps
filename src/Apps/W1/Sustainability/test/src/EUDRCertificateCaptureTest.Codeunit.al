@@ -876,6 +876,170 @@ codeunit 148223 "EUDR Certificate Capture Test"
         LibraryReportDataset.AssertElementWithValueNotExist('LotNo_EUDRLot', LotNo);
     end;
 
+    [Test]
+    [HandlerFunctions('EUDRSalesInvoiceRequestPageHandler')]
+    procedure EUDRSalesInvoiceReportShowsLotDDSDetails()
+    var
+        Item: Record Item;
+        LotNoInformation: Record "Lot No. Information";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DDSReferenceNo: Code[50];
+        DDSVerificationNo: Code[50];
+    begin
+        // [SCENARIO 14524] The EUDR Sales Invoice report lists the DDS details of the lot of an EUDR relevant line.
+        Initialize();
+
+        // [GIVEN] EUDR relevant item "I" is on inventory with lot "L" that has DDS reference and verification numbers.
+        CreateEUDRItemWithLotInventory(Item, LotNoInformation);
+        DDSReferenceNo := LibraryUtility.GenerateGUID();
+        DDSVerificationNo := LibraryUtility.GenerateGUID();
+        LotNoInformation.Validate("DDS Reference Number", DDSReferenceNo);
+        LotNoInformation.Validate("DDS Verification No.", DDSVerificationNo);
+        LotNoInformation.Modify(true);
+
+        // [GIVEN] A sales invoice for customer "C" with item "I" and lot "L" is posted.
+        SalesInvoiceHeader.Get(PostSalesInvoiceForItemWithLot(Item, LotNoInformation."Lot No."));
+        Commit();
+
+        // [WHEN] The EUDR Sales Invoice report is run for the posted invoice.
+        RunEUDRSalesInvoiceReport(SalesInvoiceHeader);
+
+        // [THEN] The report dataset contains the DDS reference and verification numbers of lot "L".
+        LibraryReportDataset.AssertElementWithValueExists('DDSReferenceNo_EUDRLot', DDSReferenceNo);
+        LibraryReportDataset.AssertElementWithValueExists('DDSVerificationNo_EUDRLot', DDSVerificationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSalesInvoiceRequestPageHandler')]
+    procedure StandardSalesInvoiceShowsLotCertificateAndDDSDetails()
+    var
+        Item: Record Item;
+        LotNoInformation: Record "Lot No. Information";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        CertificateNo: Code[50];
+        CertificationScheme: Text[100];
+        DDSReferenceNo: Code[50];
+        DDSVerificationNo: Code[50];
+    begin
+        // [SCENARIO 14524] The Standard Sales - Invoice dataset lists the certificate and DDS details of the lot of an EUDR relevant line.
+        Initialize();
+
+        // [GIVEN] EUDR relevant item "I" is on inventory with lot "L" that has certificate and DDS details.
+        CreateEUDRItemWithLotInventory(Item, LotNoInformation);
+        CertificateNo := LibraryUtility.GenerateGUID();
+        CertificationScheme := LibraryUtility.GenerateGUID();
+        DDSReferenceNo := LibraryUtility.GenerateGUID();
+        DDSVerificationNo := LibraryUtility.GenerateGUID();
+        LotNoInformation.Validate("EUDR Certificate No.", CertificateNo);
+        LotNoInformation.Validate("Certification Scheme", CertificationScheme);
+        LotNoInformation.Validate("DDS Reference Number", DDSReferenceNo);
+        LotNoInformation.Validate("DDS Verification No.", DDSVerificationNo);
+        LotNoInformation.Modify(true);
+
+        // [GIVEN] A sales invoice for customer "C" with item "I" and lot "L" is posted.
+        SalesInvoiceHeader.Get(PostSalesInvoiceForItemWithLot(Item, LotNoInformation."Lot No."));
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange("No.", Item."No.");
+        SalesInvoiceLine.FindFirst();
+        Commit();
+
+        // [WHEN] The Standard Sales - Invoice report is run for the posted invoice.
+        RunStandardSalesInvoiceReport(SalesInvoiceHeader);
+
+        // [THEN] The report dataset contains lot "L" with its invoiced quantity, certificate and DDS details.
+        LibraryReportDataset.AssertElementWithValueExists('EUDRLotNo', LotNoInformation."Lot No.");
+        LibraryReportDataset.AssertElementWithValueExists('EUDRLotQuantity', SalesInvoiceLine.Quantity);
+        LibraryReportDataset.AssertElementWithValueExists('EUDRCertificationScheme', CertificationScheme);
+        LibraryReportDataset.AssertElementWithValueExists('EUDRCertificateNo', CertificateNo);
+        LibraryReportDataset.AssertElementWithValueExists('EUDRDDSReferenceNo', DDSReferenceNo);
+        LibraryReportDataset.AssertElementWithValueExists('EUDRDDSVerificationNo', DDSVerificationNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSalesInvoiceRequestPageHandler')]
+    procedure StandardSalesInvoiceShowsEachLotOfEUDRLine()
+    var
+        Item: Record Item;
+        LotNoInformation: Record "Lot No. Information";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        LotNo: array[2] of Code[50];
+        LotQuantity: array[2] of Decimal;
+        DDSReferenceNo: array[2] of Code[50];
+        i: Integer;
+    begin
+        // [SCENARIO 14524] The Standard Sales - Invoice dataset lists every lot of an EUDR relevant line with its own quantity and DDS reference number.
+        Initialize();
+
+        // [GIVEN] EUDR relevant item "I" is on inventory with lots "L1" and "L2" that have different DDS reference numbers.
+        CreateEUDRItemWithLotInventory(Item, LotNoInformation);
+        LotNo[1] := LotNoInformation."Lot No.";
+        DDSReferenceNo[1] := LibraryUtility.GenerateGUID();
+        LotNoInformation.Validate("DDS Reference Number", DDSReferenceNo[1]);
+        LotNoInformation.Modify(true);
+
+        CreateEUDRLotInventory(Item, LotNoInformation);
+        LotNo[2] := LotNoInformation."Lot No.";
+        DDSReferenceNo[2] := LibraryUtility.GenerateGUID();
+        LotNoInformation.Validate("DDS Reference Number", DDSReferenceNo[2]);
+        LotNoInformation.Modify(true);
+
+        // [GIVEN] A sales invoice for customer "C" with a single line for item "I" is posted, with different quantities from lots "L1" and "L2".
+        LotQuantity[1] := LibraryRandom.RandIntInRange(1, 5);
+        LotQuantity[2] := LibraryRandom.RandIntInRange(6, 9);
+        SalesInvoiceHeader.Get(PostSalesInvoiceForItemWithTwoLots(Item, LotNo, LotQuantity));
+        Commit();
+
+        // [WHEN] The Standard Sales - Invoice report is run for the posted invoice.
+        RunStandardSalesInvoiceReport(SalesInvoiceHeader);
+
+        // [THEN] The report dataset contains a row for each lot with its own quantity and DDS reference number.
+        LibraryReportDataset.AssertElementWithValueExists('EUDRLotNo', LotNo[1]);
+        LibraryReportDataset.AssertElementWithValueExists('EUDRLotNo', LotNo[2]);
+        for i := 1 to 2 do begin
+            LibraryReportDataset.Reset();
+            LibraryReportDataset.SetRange('EUDRLotNo', LotNo[i]);
+            LibraryReportDataset.GetNextRow();
+            LibraryReportDataset.AssertCurrentRowValueEquals('EUDRLotQuantity', LotQuantity[i]);
+            LibraryReportDataset.AssertCurrentRowValueEquals('EUDRDDSReferenceNo', DDSReferenceNo[i]);
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSalesInvoiceRequestPageHandler')]
+    procedure StandardSalesInvoiceSkipsNonEUDRLine()
+    var
+        Item: Record Item;
+        LotNoInformation: Record "Lot No. Information";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        LotNo: Code[50];
+    begin
+        // [SCENARIO 14524] The Standard Sales - Invoice dataset does not list EUDR lot details for lines that are not EUDR relevant.
+        Initialize();
+
+        // [GIVEN] Non-EUDR item "I" is on inventory with lot "L" that has an EUDR certificate and a DDS reference number.
+        LibraryItemTracking.CreateLotItem(Item);
+        LotNo := LibraryUtility.GenerateGUID();
+        LibraryItemTracking.CreateLotNoInformation(LotNoInformation, Item."No.", '', LotNo);
+        LotNoInformation.Validate("EUDR Certificate No.", LibraryUtility.GenerateGUID());
+        LotNoInformation.Validate("DDS Reference Number", LibraryUtility.GenerateGUID());
+        LotNoInformation.Modify(true);
+
+        EnsureGeneralPostingSetupForItem(Item);
+        LibraryItemTracking.PostPositiveAdjustmentWithItemTracking(
+          Item, '', '', LibraryRandom.RandIntInRange(10, 20), WorkDate(), '', LotNo);
+
+        // [GIVEN] A sales invoice for customer "C" with item "I" and lot "L" is posted.
+        SalesInvoiceHeader.Get(PostSalesInvoiceForItemWithLot(Item, LotNo));
+        Commit();
+
+        // [WHEN] The Standard Sales - Invoice report is run for the posted invoice.
+        RunStandardSalesInvoiceReport(SalesInvoiceHeader);
+
+        // [THEN] The report dataset contains no EUDR lot rows.
+        LibraryReportDataset.AssertElementWithValueNotExist('EUDRLotNo', LotNo);
+    end;
+
     local procedure Initialize()
     var
         CompanyInformation: Record "Company Information";
@@ -945,6 +1109,13 @@ codeunit 148223 "EUDR Certificate Capture Test"
           Item, '', '', LibraryRandom.RandIntInRange(10, 20), WorkDate(), '', LotNoInformation."Lot No.");
     end;
 
+    local procedure CreateEUDRLotInventory(Item: Record Item; var LotNoInformation: Record "Lot No. Information")
+    begin
+        LibraryItemTracking.CreateLotNoInformation(LotNoInformation, Item."No.", '', LibraryUtility.GenerateGUID());
+        LibraryItemTracking.PostPositiveAdjustmentWithItemTracking(
+          Item, '', '', LibraryRandom.RandIntInRange(10, 20), WorkDate(), '', LotNoInformation."Lot No.");
+    end;
+
     local procedure CreateSalesLineForItem(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; Item: Record Item)
     begin
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
@@ -977,6 +1148,20 @@ codeunit 148223 "EUDR Certificate Capture Test"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure PostSalesInvoiceForItemWithTwoLots(Item: Record Item; LotNo: array[2] of Code[50]; LotQuantity: array[2] of Decimal): Code[20]
+    var
+        ReservationEntry: Record "Reservation Entry";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        i: Integer;
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", LotQuantity[1] + LotQuantity[2]);
+        for i := 1 to 2 do
+            LibraryItemTracking.CreateSalesOrderItemTracking(ReservationEntry, SalesLine, '', LotNo[i], LotQuantity[i]);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
     local procedure PostPurchaseOrderForItem(var PurchaseHeader: Record "Purchase Header"; Item: Record Item): Code[20]
     var
         PurchaseLine: Record "Purchase Line";
@@ -1001,6 +1186,13 @@ codeunit 148223 "EUDR Certificate Capture Test"
     begin
         SalesInvoiceHeader.SetRecFilter();
         REPORT.Run(REPORT::"EUDR Sales Invoice", true, false, SalesInvoiceHeader);
+        LibraryReportDataset.LoadDataSetFile();
+    end;
+
+    local procedure RunStandardSalesInvoiceReport(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    begin
+        SalesInvoiceHeader.SetRecFilter();
+        Report.Run(Report::"Standard Sales - Invoice", true, false, SalesInvoiceHeader);
         LibraryReportDataset.LoadDataSetFile();
     end;
 
@@ -1098,5 +1290,12 @@ codeunit 148223 "EUDR Certificate Capture Test"
     procedure EUDRSalesInvoiceRequestPageHandler(var EUDRSalesInvoice: TestRequestPage "EUDR Sales Invoice")
     begin
         EUDRSalesInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure StandardSalesInvoiceRequestPageHandler(var StandardSalesInvoice: TestRequestPage "Standard Sales - Invoice")
+    begin
+        StandardSalesInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 }

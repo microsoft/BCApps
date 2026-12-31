@@ -732,6 +732,18 @@ report 6222 "EUDR Sales Invoice"
                     column(EUDRCertificateNo_EUDRLot_Lbl; FieldCaption("EUDR Certificate No."))
                     {
                     }
+                    column(DDSReferenceNo_EUDRLot; "DDS Reference Number")
+                    {
+                    }
+                    column(DDSReferenceNo_EUDRLot_Lbl; FieldCaption("DDS Reference Number"))
+                    {
+                    }
+                    column(DDSVerificationNo_EUDRLot; "DDS Verification No.")
+                    {
+                    }
+                    column(DDSVerificationNo_EUDRLot_Lbl; FieldCaption("DDS Verification No."))
+                    {
+                    }
 
                     trigger OnPreDataItem()
                     begin
