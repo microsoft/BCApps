@@ -787,13 +787,13 @@ codeunit 8063 "Sales Documents"
         CalledFromContractRenewal := NewCalledFromContractRenewal;
     end;
 
-    internal procedure IsInvoiceCredited(DocumentNo: Code[20]): Boolean
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; ContractNo: Code[20]; ContractLineNo: Integer): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
-        exit(BillingLineArchive.IsInvoiceCredited("Service Partner"::Customer, DocumentNo));
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Customer, DocumentNo, ContractNo, ContractLineNo));
     end;
 
     internal procedure GetAppliesToDocNo(SalesHeader: Record "Sales Header"): Code[20]
