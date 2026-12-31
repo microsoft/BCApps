@@ -1123,9 +1123,9 @@ codeunit 13916 "Export XRechnung Document"
 
     local procedure HasDeliveryAddress(DeliveryAddress: Record "Standard Address"): Boolean
     begin
-        exit(
-          (DeliveryAddress.Address <> '') or (DeliveryAddress."Address 2" <> '') or (DeliveryAddress.City <> '') or
-          (DeliveryAddress."Post Code" <> '') or (DeliveryAddress.County <> '') or (DeliveryAddress."Country/Region Code" <> ''));
+        // The deliver-to address (BG-15) is optional, but must have city and post code when it is present (BR-DE-10, BR-DE-11).
+        // An incomplete address is omitted.
+        exit((DeliveryAddress.City <> '') and (DeliveryAddress."Post Code" <> ''));
     end;
 
     local procedure GetDeliveryGLN(CustomerNo: Code[20]; ShipToCode: Code[10]): Code[13]

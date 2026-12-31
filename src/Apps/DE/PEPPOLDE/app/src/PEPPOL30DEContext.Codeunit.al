@@ -21,6 +21,8 @@ namespace Microsoft.Peppol.DE;
 ///       this to relax the W1 Customer GLN/VAT requirement.</item>
 /// <item>Whether the Sell-to E-Mail check should be skipped. EDocumentDE sets this for the XRechnung and ZUGFeRD
 ///       formats, which resolve the buyer e-mail and the buyer electronic address (BT-49) themselves.</item>
+/// <item>Whether the check for the deliver-to country, city and post code should be skipped. EDocumentDE sets this for the
+///       XRechnung and ZUGFeRD formats, which omit an incomplete deliver-to address (BG-15) from the file.</item>
 /// <item>The resolved <i>buyer-reference value</i> (computed by EDocumentDE's InitBuyerReference
 ///       from either the Customer's E-Invoice Routing No. or the document's Your Reference field).
 ///       The Doc Info Provider returns this in the PEPPOL XML BuyerReference element.</item>
@@ -40,8 +42,9 @@ namespace Microsoft.Peppol.DE;
 /// </para>
 ///
 /// <para>
-/// <b>Event visibility.</b> The events for the Sell-to E-Mail skip flag are InternalEvents, so only
-/// this codeunit can subscribe to them and no other extension can change whether the check runs.
+/// <b>Event visibility.</b> The events for the Sell-to E-Mail skip flag and for the deliver-to address
+/// skip flag are InternalEvents, so only this codeunit can subscribe to them and no other
+/// extension can change whether the checks run.
 /// The older events (buyer reference, customer VAT/GLN skip flag, HasContext) were shipped as
 /// IntegrationEvents and stay that way for compatibility.
 /// </para>
@@ -86,6 +89,7 @@ codeunit 37404 "PEPPOL30 DE Context"
         BuyerReferenceValue: Text;
         SkipCustomerVATRegNoCheckValue: Boolean;
         SkipSellToEMailCheckValue: Boolean;
+        SkipDeliverToAddressCheckValue: Boolean;
 
     /// <summary>
     /// Binds this codeunit instance as the active DE PEPPOL context for the current call stack
@@ -103,6 +107,7 @@ codeunit 37404 "PEPPOL30 DE Context"
         Clear(BuyerReferenceValue);
         Clear(SkipCustomerVATRegNoCheckValue);
         Clear(SkipSellToEMailCheckValue);
+        Clear(SkipDeliverToAddressCheckValue);
     end;
 
     /// <summary>
@@ -121,6 +126,7 @@ codeunit 37404 "PEPPOL30 DE Context"
         Clear(BuyerReferenceValue);
         Clear(SkipCustomerVATRegNoCheckValue);
         Clear(SkipSellToEMailCheckValue);
+        Clear(SkipDeliverToAddressCheckValue);
     end;
 
     /// <summary>
@@ -183,6 +189,23 @@ codeunit 37404 "PEPPOL30 DE Context"
     end;
 
     /// <summary>
+    /// Publishes whether the check for the deliver-to country, city and post code should be skipped for the active document.
+    /// The XRechnung and ZUGFeRD formats in EDocumentDE set this flag: they omit a deliver-to address (BG-15) without
+    /// city or post code from the file, so an incomplete ship-to address on the document must not block them.
+    /// </summary>
+    /// <param name="NewValue">
+    /// <c>true</c> to skip the check for the deliver-to country, city and post code; <c>false</c> to enforce it.
+    /// </param>
+    /// <remarks>
+    /// Only meaningful between Start() and Stop(). When no instance is bound the publish has no
+    /// observable effect.
+    /// </remarks>
+    procedure SetSkipDeliverToAddressCheck(NewValue: Boolean)
+    begin
+        OnSetSkipDeliverToAddressCheck(NewValue);
+    end;
+
+    /// <summary>
     /// Returns whether a DE PEPPOL context is currently bound on the active session and call stack.
     /// The DE interface implementations use this to gate behaviour that is only valid mid-export —
     /// outside an export they must fall back to the standard W1 behaviour rather than honour stale
@@ -239,6 +262,19 @@ codeunit 37404 "PEPPOL30 DE Context"
         OnGetSkipSellToEMailCheck(Result);
     end;
 
+    /// <summary>
+    /// Returns the skip flag for the deliver-to country, city and post code check pushed by the EDocumentDE bridge via
+    /// <see cref="SetSkipDeliverToAddressCheck"/> on the active bound instance.
+    /// </summary>
+    /// <returns>
+    /// <c>true</c> when the check for the deliver-to country, city and post code should be skipped; <c>false</c> when no
+    /// context is bound or the check must be enforced.
+    /// </returns>
+    procedure GetSkipDeliverToAddressCheck() Result: Boolean
+    begin
+        OnGetSkipDeliverToAddressCheck(Result);
+    end;
+
     #region Internal pub/sub bridge - the bound instance captures writes and answers reads
     [IntegrationEvent(false, false)]
     local procedure OnSetBuyerReference(NewBuyerReference: Text)
@@ -257,6 +293,16 @@ codeunit 37404 "PEPPOL30 DE Context"
 
     [InternalEvent(false, false)]
     local procedure OnGetSkipSellToEMailCheck(var Result: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnSetSkipDeliverToAddressCheck(NewValue: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnGetSkipDeliverToAddressCheck(var Result: Boolean)
     begin
     end;
 
@@ -315,6 +361,18 @@ codeunit 37404 "PEPPOL30 DE Context"
     local procedure SubOnGetSkipSellToEMailCheck(var Result: Boolean)
     begin
         Result := SkipSellToEMailCheckValue;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PEPPOL30 DE Context", OnSetSkipDeliverToAddressCheck, '', false, false)]
+    local procedure SubOnSetSkipDeliverToAddressCheck(NewValue: Boolean)
+    begin
+        SkipDeliverToAddressCheckValue := NewValue;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"PEPPOL30 DE Context", OnGetSkipDeliverToAddressCheck, '', false, false)]
+    local procedure SubOnGetSkipDeliverToAddressCheck(var Result: Boolean)
+    begin
+        Result := SkipDeliverToAddressCheckValue;
     end;
     #endregion
 }

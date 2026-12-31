@@ -48,6 +48,8 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
         DEContext.Start();
         DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
         DEContext.SetSkipSellToEMailCheck(true);
+        // The export omits a deliver-to address without city or post code. An intra-community supply needs its country (BT-80, BR-IC-12), so it keeps the check.
+        DEContext.SetSkipDeliverToAddressCheck(not EDocumentDEHelper.HasIntraCommunitySupplyLine(SourceDocumentHeader));
         EDocPEPPOLBIS30.Check(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
         DEContext.Stop();
         OnAfterCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);

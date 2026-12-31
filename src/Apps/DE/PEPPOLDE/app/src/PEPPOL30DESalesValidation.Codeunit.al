@@ -168,6 +168,13 @@ codeunit 37400 "PEPPOL30 DE Sales Validation" implements "PEPPOL30 Validation"
         // DE deviation #2: omit SalesHeader.TestField("Your Reference") — Your Reference is not required for DE.
 
         PEPPOL30SalesValidation.CheckShipToAddress(SalesHeader);
+
+        // DE deviation #3: a deliver-to address (BG-15) must have country, city and post code (BR-57, PEPPOL DE-R-010, DE-R-011).
+        // A blank country is an error here, so the export does not silently write the company country.
+        // Skipped when the EDocumentDE format (XRechnung, ZUGFeRD) omits an address without them from the file.
+        if not (DEContext.HasContext() and DEContext.GetSkipDeliverToAddressCheck()) then
+            CheckDeliverToCountryCityAndPostCode(SalesHeader);
+
         SalesHeader.TestField("Due Date");
 
         if CompanyInfo.IBAN = '' then
@@ -175,9 +182,26 @@ codeunit 37400 "PEPPOL30 DE Sales Validation" implements "PEPPOL30 Validation"
         CompanyInfo.TestField("Bank Branch No.");
         CompanyInfo.TestField("SWIFT Code");
 
-        // DE deviation #3: additional Sell-to E-Mail check. Skipped when the EDocumentDE format
+        // DE deviation #4: additional Sell-to E-Mail check. Skipped when the EDocumentDE format
         // (XRechnung, ZUGFeRD) resolves the buyer e-mail and buyer electronic address (BT-49) itself.
         if not (DEContext.HasContext() and DEContext.GetSkipSellToEMailCheck()) then
             SalesHeader.TestField("Sell-to E-Mail");
+    end;
+
+    local procedure CheckDeliverToCountryCityAndPostCode(SalesHeader: Record "Sales Header")
+    begin
+        // Without any ship-to field no deliver-to address is exported.
+        if (SalesHeader."Ship-to Address" = '') and
+           (SalesHeader."Ship-to Address 2" = '') and
+           (SalesHeader."Ship-to City" = '') and
+           (SalesHeader."Ship-to Post Code" = '') and
+           (SalesHeader."Ship-to County" = '') and
+           (SalesHeader."Ship-to Country/Region Code" = '')
+        then
+            exit;
+
+        SalesHeader.TestField("Ship-to Country/Region Code");
+        SalesHeader.TestField("Ship-to City");
+        SalesHeader.TestField("Ship-to Post Code");
     end;
 }

@@ -1993,30 +1993,87 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToCityOnlyOmitsEmptyAddressFields()
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithPartialShipToAddressExportsNameOnly()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        // [SCENARIO 15566] A sales invoice with a deliver-to address without city and post code is released, posted and exported with the deliver-to name and without the address
+        Initialize();
+
+        // [GIVEN] Sales Invoice with "Ship-to Name", "Ship-to Address" and "Ship-to Country/Region Code", without "Ship-to City" and "Ship-to Post Code"
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesHeader);
+        SalesHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
+        SalesHeader."Ship-to Country/Region Code" := CompanyInformation."Country/Region Code";
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the Sales Invoice for release, post it and export ZUGFeRD Electronic Document
+        CheckSalesHeader(SalesHeader);
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ShipToTradeParty holds the Name and no PostalTradeAddress (BR-DE-10, BR-DE-11)
+        Path := ShipToTradePartyTok + '/ram:Name';
+        Assert.AreEqual(SalesHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithPartialShipToAddressKeepsGLN()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 15566] A deliver-to address without a post code is omitted, the deliver-to GLN is kept
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice for a customer that uses GLN, with a ship-to address without "Ship-to Post Code"
+        ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceForCustomerWithGLNAndShipToGLN(CustomerGLN(), '', true));
+        SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export ZUGFeRD Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] ShipToTradeParty holds the GLN and no PostalTradeAddress
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, ShipToGlobalIdTok);
+        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToCityAndPostCodeOnlyOmitsEmptyAddressFields()
     var
         CountryRegion: Record "Country/Region";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         Path: Text;
     begin
-        // [SCENARIO 9815] A partially filled deliver-to address exports no empty elements and falls back to the company country
+        // [SCENARIO 9815] A deliver-to address without an address line and a country exports no empty elements and falls back to the company country
         Initialize();
 
-        // [GIVEN] Posted Sales Invoice where only "Ship-to City" is filled
+        // [GIVEN] Posted Sales Invoice where only "Ship-to City" and "Ship-to Post Code" are filled
         ResetSalesPostingNoSeriesDateUsage();
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         ClearShipToAddress(SalesInvoiceHeader);
         SalesInvoiceHeader."Ship-to City" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
         SalesInvoiceHeader.Modify(false);
 
         // [WHEN] Export ZUGFeRD Electronic Document
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] PostalTradeAddress holds the CityName and the company country, and no empty PostcodeCode, LineOne or LineTwo
+        // [THEN] PostalTradeAddress holds the CityName, the PostcodeCode and the company country, and no empty LineOne or LineTwo
         Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:CityName';
         Assert.AreEqual(SalesInvoiceHeader."Ship-to City", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
-        VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:PostcodeCode');
+        Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:PostcodeCode';
+        Assert.AreEqual(SalesInvoiceHeader."Ship-to Post Code", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:LineOne');
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:LineTwo');
         CountryRegion.Get(CompanyInformation."Country/Region Code");
@@ -2025,13 +2082,13 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedSalesInvoiceInZUGFeRDFormatAnyShipToFieldExportsPostalTradeAddress()
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatSingleShipToFieldOmitsPostalTradeAddress()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
         ShipToFieldNo: Integer;
     begin
-        // [SCENARIO 9815] Each ship-to address field on its own makes the deliver-to PostalTradeAddress exported
+        // [SCENARIO 15566] No ship-to address field on its own makes the deliver-to PostalTradeAddress exported, because city and post code are both required (BR-DE-10, BR-DE-11)
         Initialize();
 
         // [GIVEN] Posted Sales Invoice for a customer that does not use GLN
@@ -2048,11 +2105,8 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             TempXMLBuffer.DeleteAll();
             ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
-            // [THEN] ShipToTradeParty holds a PostalTradeAddress without empty elements
-            Assert.AreEqual(
-                1, GetNodeCountByPath(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress'),
-                StrSubstNo(IncorrectValueErr, ShipToTradePartyTok + '/ram:PostalTradeAddress'));
-            VerifyNoEmptyShipToAddressElement(TempXMLBuffer);
+            // [THEN] No PostalTradeAddress is exported
+            VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
         end;
     end;
 
@@ -8787,18 +8841,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             SalesInvoiceHeaderRecRef.Field(ShipToFieldNo).Value := LibraryUtility.GenerateGUID();
         SalesInvoiceHeaderRecRef.Modify(false);
         SalesInvoiceHeaderRecRef.SetTable(SalesInvoiceHeader);
-    end;
-
-    local procedure VerifyNoEmptyShipToAddressElement(var TempXMLBuffer: Record "XML Buffer" temporary)
-    var
-        ElementName: Text;
-        Path: Text;
-    begin
-        foreach ElementName in '/ram:PostcodeCode,/ram:LineOne,/ram:LineTwo,/ram:CityName,/ram:CountryID,/ram:CountrySubDivisionName'.Split(',') do begin
-            Path := ShipToTradePartyTok + '/ram:PostalTradeAddress' + ElementName;
-            if NodeExistsByPath(TempXMLBuffer, Path) then
-                Assert.AreNotEqual('', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
-        end;
     end;
 
     local procedure CreateCustomerWithBuyerAddresses(WithEMail: Boolean; WithRoutingNo: Boolean): Code[20]
