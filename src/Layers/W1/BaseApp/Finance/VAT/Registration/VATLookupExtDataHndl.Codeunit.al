@@ -43,7 +43,7 @@ codeunit 248 "VAT Lookup Ext. Data Hndl"
         VATRegistrationLogMgt: Codeunit "VAT Registration Log Mgt.";
 
         NamespaceTxt: Label 'urn:ec.europa.eu:taxud:vies:services:checkVat:types', Locked = true;
-        VatRegNrValidationWebServiceURLTxt: Label 'http://ec.europa.eu/taxation_customs/vies/services/checkVatService', Locked = true;
+        VatRegNrValidationWebServiceURLTxt: Label 'https://ec.europa.eu/taxation_customs/vies/services/checkVatService', Locked = true;
         NoVATNoToValidateErr: Label 'Specify the VAT registration number that you want to verify.';
         EUVATRegNoValidationServiceTok: Label 'EUVATRegNoValidationServiceTelemetryCategoryTok', Locked = true;
         ValidationSuccessfulMsg: Label 'The VAT reg. no. validation was successful', Locked = true;
@@ -91,7 +91,9 @@ codeunit 248 "VAT Lookup Ext. Data Hndl"
 
         TempBlobBody.CreateInStream(InStream);
         SOAPWebServiceRequestMgt.SetGlobals(InStream, VATRegistrationURL, '', BlankSecretText);
-        SOAPWebServiceRequestMgt.DisableHttpsCheck();
+        // Custom endpoints (for example, a local proxy or mock service) may use http; the VIES endpoint is always called over https.
+        if not VATRegNoSrvConfig.IsEUVIESServiceEndpoint(VATRegistrationURL) then
+            SOAPWebServiceRequestMgt.DisableHttpsCheck();
         SOAPWebServiceRequestMgt.SetTimeout(60000);
         SOAPWebServiceRequestMgt.SetContentType('text/xml;charset=utf-8');
 
