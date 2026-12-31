@@ -1,8 +1,10 @@
 namespace Microsoft.SubscriptionBilling;
 
 using Microsoft.Inventory.Item;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using System.IO;
 
@@ -291,6 +293,337 @@ codeunit 139694 "Usage Based Rebilling Test"
         Assert.AreEqual(QuantityBeforeRebilling + 10, ServiceObject.Quantity, 'The rebilled quantity must be added to the Subscription quantity exactly once.');
     end;
 
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesPageHandler,MessageHandler')]
+    procedure GetVendorContractLinesCreatesPurchaseLinePerOpenUsageDataPeriodAfterRebilling()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Get Vendor Subscription Contract Lines on a purchase invoice creates one purchase line for the rebilling period and one for the follow-up period, as creating the vendor invoice from the usage data does.
+        // [GIVEN] A vendor Subscription Line whose initial usage data is invoiced, and a processed rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the vendor Subscription Line is selected with the default Billing to Date
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The purchase invoice has one line per open usage data period, and each vendor usage data billing is linked to its own line
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,MessageHandler')]
+    procedure CreateVendorInvoiceFromUsageDataCreatesPurchaseLinePerOpenUsageDataPeriodAfterRebilling()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        UsageDataBillingForInvoice: Record "Usage Data Billing";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Creating the vendor invoice from a rebilling import with a follow-up line creates one purchase line for the rebilling period and one for the follow-up period.
+        // [GIVEN] A vendor Subscription Line whose initial usage data is invoiced, and a processed rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+
+        // [WHEN] The vendor invoice is created from the rebilling import
+        RebillingUsageDataImport.CollectVendorContractsAndCreateInvoices(RebillingUsageDataImport);
+
+        // [THEN] The purchase invoice has one line per open usage data period, and each vendor usage data billing is linked to its own line
+        UsageDataBillingForInvoice.SetRange("Usage Data Import Entry No.", RebillingUsageDataImport."Entry No.");
+        UsageDataBillingForInvoice.SetRange(Partner, "Service Partner"::Vendor);
+        UsageDataBillingForInvoice.FindFirst();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, UsageDataBillingForInvoice."Document No.");
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesBillsUsageDataOnlyUpToEnteredBillingToDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Get Vendor Subscription Contract Lines proposes the end of the last open usage data period, and an earlier Billing to Date leaves the later usage data open.
+        // [GIVEN] A vendor Subscription Line whose initial usage data is invoiced, and a processed rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the end of the rebilling period is entered as Billing to Date
+        ProposedBillingToDate := 0D;
+        EnteredBillingToDate := CalcDate('<CY>', WorkDate());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The end of the follow-up period was proposed
+        Assert.AreEqual(CalcDate('<CY+1Y>', WorkDate()), ProposedBillingToDate, 'Billing to Date must default to the end of the last open usage data period.');
+
+        // [THEN] Only the rebilling period is invoiced, the follow-up usage data stays open and is billed next
+        TestOnlyRebillingPeriodIsInvoiced(PurchaseHeader, RebillingUsageDataImport);
+        Assert.AreEqual(CalcDate('<CY+1D>', WorkDate()), GetNextBillingDate(RebillingUsageDataImport, "Service Partner"::Vendor), 'Next Billing Date must be the start of the open follow-up period.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesPageHandler,MessageHandler')]
+    procedure GetVendorContractLinesBillsOpenUsageDataBeforeNextBillingDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        SubscriptionLine: Record "Subscription Line";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] With the proposed Billing to Date, Get Vendor Subscription Contract Lines also bills open usage data that starts before Next Billing Date.
+        // [GIVEN] A vendor Subscription Line with an open rebilling and an open follow-up period, whose Next Billing Date is the start of the follow-up period
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        FindUsageDataBilling(VendorUsageDataBilling, RebillingUsageDataImport, "Service Partner"::Vendor);
+        SubscriptionLine.Get(VendorUsageDataBilling."Subscription Line Entry No.");
+        SubscriptionLine."Next Billing Date" := CalcDate('<CY+1D>', WorkDate());
+        SubscriptionLine.Modify(false);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the vendor Subscription Line is selected with the default Billing to Date
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The purchase invoice has one line per open usage data period
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesBillsOpenUsageDataBeforeNextBillingDateUpToEnteredBillingToDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Open usage data that starts before Next Billing Date is billed when its end is entered as Billing to Date, and the later usage data stays open.
+        // [GIVEN] A vendor Subscription Line with an open rebilling and an open follow-up period, whose Next Billing Date is the start of the follow-up period
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        SetNextBillingDate(RebillingUsageDataImport, CalcDate('<CY+1D>', WorkDate()));
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the end of the rebilling period is entered as Billing to Date
+        EnteredBillingToDate := CalcDate('<CY>', WorkDate());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] Only the rebilling period is invoiced, the follow-up usage data stays open and is billed next
+        TestOnlyRebillingPeriodIsInvoiced(PurchaseHeader, RebillingUsageDataImport);
+        Assert.AreEqual(CalcDate('<CY+1D>', WorkDate()), GetNextBillingDate(RebillingUsageDataImport, "Service Partner"::Vendor), 'Next Billing Date must be the start of the open follow-up period.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesBillsAllOpenUsageDataWhenLastPeriodEndIsEntered()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Entering the proposed Billing to Date bills the same open usage data periods as leaving the proposal unchanged.
+        // [GIVEN] A vendor Subscription Line with an open rebilling and an open follow-up period, whose Next Billing Date is the start of the follow-up period
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        SetNextBillingDate(RebillingUsageDataImport, CalcDate('<CY+1D>', WorkDate()));
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the end of the follow-up period is entered as Billing to Date
+        EnteredBillingToDate := CalcDate('<CY+1Y>', WorkDate());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The purchase invoice has one line per open usage data period
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesDoesNotBillPeriodWithoutUsageDataBeforeNextBillingDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RebillingUsageDataImport: Record "Usage Data Import";
+        NextBillingDate: Date;
+    begin
+        // [SCENARIO] With an entered Billing to Date, a period between older open usage data and Next Billing Date that has no open usage data is not billed again.
+        // [GIVEN] A vendor Subscription Line with an open rebilling, one year without open usage data, and an open follow-up period that starts on Next Billing Date
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        NextBillingDate := MoveFollowupPeriodByOneYear(RebillingUsageDataImport);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the end of the follow-up period is entered as Billing to Date
+        EnteredBillingToDate := CalcDate('<CY>', NextBillingDate);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] No purchase line is created for the year without open usage data
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Recurring Billing from", CalcDate('<CY+1D>', WorkDate()), NextBillingDate - 1);
+        Assert.RecordIsEmpty(PurchaseLine);
+
+        // [THEN] The follow-up period is billed
+        PurchaseLine.SetRange("Recurring Billing from", NextBillingDate);
+        Assert.RecordCount(PurchaseLine, 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesKeepsNextBillingDateWhenBillingToDateIsBeforeOpenUsageData()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+        NextBillingDate: Date;
+    begin
+        // [SCENARIO] A Billing to Date before all open usage data bills nothing and does not change Next Billing Date.
+        // [GIVEN] A vendor Subscription Line with an open rebilling and an open follow-up period, whose Next Billing Date is the start of the follow-up period
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        NextBillingDate := CalcDate('<CY+1D>', WorkDate());
+        SetNextBillingDate(RebillingUsageDataImport, NextBillingDate);
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and a date before the rebilling period is entered as Billing to Date
+        EnteredBillingToDate := WorkDate() - 1;
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] Next Billing Date is unchanged
+        Assert.AreEqual(NextBillingDate, GetNextBillingDate(RebillingUsageDataImport, "Service Partner"::Vendor), 'Next Billing Date must not change when nothing is billed.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetVendorContractLinesWithBillingToDatePageHandler,MessageHandler')]
+    procedure GetVendorContractLinesBillsSeveralOpenUsageDataPeriodsBeforeNextBillingDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] With an entered Billing to Date, every open usage data period that adjoins Next Billing Date without a gap is billed.
+        // [GIVEN] A vendor Subscription Line with two consecutive open usage data periods, both before Next Billing Date
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        SetNextBillingDate(RebillingUsageDataImport, CalcDate('<CY+1Y+1D>', WorkDate()));
+
+        // [WHEN] Get Vendor Subscription Contract Lines is invoked on a new purchase invoice and the end of the second period is entered as Billing to Date
+        EnteredBillingToDate := CalcDate('<CY+1Y>', WorkDate());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The purchase invoice has one line per open usage data period
+        TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader, RebillingUsageDataImport);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,GetTwoVendorContractLinesPageHandler,MessageHandler')]
+    procedure GetVendorContractLinesUsesBillingToDateOfEachSelectedLine()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        RegularSubscription: Record "Subscription Header";
+        RebillingUsageDataImport: Record "Usage Data Import";
+        RegularVendorContract: Record "Vendor Subscription Contract";
+    begin
+        // [SCENARIO] When several Subscription Lines are selected in Get Vendor Subscription Contract Lines, each one is billed up to its own Billing to Date.
+        // [GIVEN] A usage based vendor Subscription Line with a rebilling and a follow-up period, and a monthly Subscription Line without usage data in another contract of the same vendor
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(RegularVendorContract, RegularSubscription, Vendor."No.");
+
+        // [WHEN] The usage based line is selected with the end of the rebilling period as Billing to Date, and the monthly line with its default
+        EnteredBillingToDate := CalcDate('<CY>', WorkDate());
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        PurchaseHeader.RunGetVendorContractLines();
+
+        // [THEN] The usage based line is invoiced for the rebilling period only
+        TestOnlyRebillingPeriodIsInvoiced(PurchaseHeader, RebillingUsageDataImport);
+
+        // [THEN] The monthly line is invoiced for one month
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.SetRange("Recurring Billing to", CalcDate('<1M-1D>', WorkDate()));
+        Assert.AreEqual(1, PurchaseLine.Count(), 'The monthly Subscription Line must be billed up to its own Billing to Date.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocumentPageHandler,MessageHandler')]
+    procedure DeletingPurchaseInvoiceResetsNextBillingDateToRebillingPeriod()
+    var
+        BillingLine: Record "Billing Line";
+        BillingTemplate: Record "Billing Template";
+        PurchaseHeader: Record "Purchase Header";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+        RebillingUsageDataImport: Record "Usage Data Import";
+        BillingProposal: Codeunit "Billing Proposal";
+    begin
+        // [SCENARIO] Deleting a purchase invoice with a rebilling and a follow-up period sets Next Billing Date back to the rebilling period, so that the next billing proposal includes it.
+        // [GIVEN] A purchase invoice created from a rebilling import with a rebilling line and a follow-up line
+        SetupVendorRebillingWithFollowupLine(RebillingUsageDataImport);
+        RebillingUsageDataImport.CollectVendorContractsAndCreateInvoices(RebillingUsageDataImport);
+        FindUsageDataBilling(VendorUsageDataBilling, RebillingUsageDataImport, "Service Partner"::Vendor);
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, VendorUsageDataBilling."Document No.");
+
+        // [WHEN] The purchase invoice is deleted
+        PurchaseHeader.Delete(true);
+
+        // [THEN] Next Billing Date is the start of the rebilling period
+        Assert.AreEqual(WorkDate(), GetNextBillingDate(RebillingUsageDataImport, "Service Partner"::Vendor), 'Next Billing Date must be reset to the start of the rebilling period.');
+
+        // [THEN] A billing proposal with a billing date in the rebilling period contains that period
+        ContractTestLibrary.CreateDefaultRecurringBillingTemplateForServicePartner(BillingTemplate, "Service Partner"::Vendor);
+        ContractTestLibrary.BillingProposalCreateBillingProposal(BillingProposal, BillingTemplate.Code, WorkDate(), 0D);
+        BillingLine.SetRange("Subscription Line Entry No.", VendorUsageDataBilling."Subscription Line Entry No.");
+        BillingLine.SetRange("Billing from", WorkDate());
+        Assert.AreEqual(1, BillingLine.Count(), 'The billing proposal must contain the rebilling period.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocumentPageHandler,MessageHandler')]
+    procedure DeletingSalesInvoiceResetsNextBillingDateToRebillingPeriod()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerUsageDataBilling: Record "Usage Data Billing";
+        InitialUsageDataImport: Record "Usage Data Import";
+        RebillingUsageDataImport: Record "Usage Data Import";
+    begin
+        // [SCENARIO] Deleting a sales invoice with a rebilling and a follow-up period sets Next Billing Date back to the rebilling period.
+        // [GIVEN] A customer Subscription Line whose initial usage data is invoiced
+        ResetAll();
+        Initialize();
+        SetupServiceObjectAndContracts(SubscriptionStartingDate);
+        CreateInitialImport(InitialUsageDataImport);
+        ProcessData(InitialUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+        PostDocument := true;
+        InitialUsageDataImport.CollectCustomerContractsAndCreateInvoices(InitialUsageDataImport);
+
+        // [GIVEN] A sales invoice created from a rebilling import with a rebilling line and a follow-up line
+        CreateRebillingImportWithFollowupLine(RebillingUsageDataImport);
+        ProcessData(RebillingUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+        PostDocument := false;
+        RebillingUsageDataImport.CollectCustomerContractsAndCreateInvoices(RebillingUsageDataImport);
+        FindUsageDataBilling(CustomerUsageDataBilling, RebillingUsageDataImport, "Service Partner"::Customer);
+        SalesHeader.Get(SalesHeader."Document Type"::Invoice, CustomerUsageDataBilling."Document No.");
+
+        // [WHEN] The sales invoice is deleted
+        SalesHeader.Delete(true);
+
+        // [THEN] Next Billing Date is the start of the rebilling period
+        Assert.AreEqual(WorkDate(), GetNextBillingDate(RebillingUsageDataImport, "Service Partner"::Customer), 'Next Billing Date must be reset to the start of the rebilling period.');
+    end;
+
+    local procedure SetNextBillingDate(UsageDataImport: Record "Usage Data Import"; NewNextBillingDate: Date)
+    var
+        SubscriptionLine: Record "Subscription Line";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        FindUsageDataBilling(VendorUsageDataBilling, UsageDataImport, "Service Partner"::Vendor);
+        SubscriptionLine.Get(VendorUsageDataBilling."Subscription Line Entry No.");
+        SubscriptionLine."Next Billing Date" := NewNextBillingDate;
+        SubscriptionLine.Modify(false);
+    end;
+
+    local procedure MoveFollowupPeriodByOneYear(UsageDataImport: Record "Usage Data Import") NewStartDate: Date
+    var
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        FindUsageDataBilling(VendorUsageDataBilling, UsageDataImport, "Service Partner"::Vendor);
+        VendorUsageDataBilling.SetRange("Charge Start Date", CalcDate('<CY+1D>', WorkDate()));
+        VendorUsageDataBilling.FindFirst();
+        NewStartDate := CalcDate('<CY+1Y+1D>', WorkDate());
+        VendorUsageDataBilling."Charge Start Date" := NewStartDate;
+        VendorUsageDataBilling."Charge End Date" := CalcDate('<CY>', NewStartDate);
+        VendorUsageDataBilling.Modify(false);
+        SetNextBillingDate(UsageDataImport, NewStartDate);
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Usage Based Rebilling Test");
@@ -534,6 +867,39 @@ codeunit 139694 "Usage Based Rebilling Test"
         CreateVendorBillingDocument.OK().Invoke()
     end;
 
+    [ModalPageHandler]
+    procedure GetVendorContractLinesPageHandler(var GetVendorContractLines: TestPage "Get Vendor Contract Lines")
+    begin
+        GetVendorContractLines.Expand(true);
+        GetVendorContractLines.Next(); // Skip grouping line
+        GetVendorContractLines.Selected.SetValue(true);
+        GetVendorContractLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure GetVendorContractLinesWithBillingToDatePageHandler(var GetVendorContractLines: TestPage "Get Vendor Contract Lines")
+    begin
+        GetVendorContractLines.Expand(true);
+        GetVendorContractLines.Next(); // Skip grouping line
+        ProposedBillingToDate := GetVendorContractLines."Billing to Date".AsDate();
+        GetVendorContractLines."Billing to Date".SetValue(EnteredBillingToDate);
+        GetVendorContractLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure GetTwoVendorContractLinesPageHandler(var GetVendorContractLines: TestPage "Get Vendor Contract Lines")
+    begin
+        GetVendorContractLines.First();
+        GetVendorContractLines.Expand(true);
+        GetVendorContractLines.Next(); // Skip grouping line of the first contract
+        GetVendorContractLines."Billing to Date".SetValue(EnteredBillingToDate);
+        GetVendorContractLines.Next();
+        GetVendorContractLines.Expand(true);
+        GetVendorContractLines.Next(); // Skip grouping line of the second contract
+        GetVendorContractLines.Selected.SetValue(true);
+        GetVendorContractLines.OK().Invoke();
+    end;
+
     procedure SetupItemWithMultipleServiceCommitmentPackages()
     begin
         //Billing rhythm should be the same as in Usage data billing which is in the UBB Library set to 1D always (WorkDate()) Ref: CreateOutStreamData
@@ -624,6 +990,106 @@ codeunit 139694 "Usage Based Rebilling Test"
         Assert.AreEqual(ExpectedBillingPeriodEndDate, BillingPeriodEndDate, 'Billing Period End Date does not match the expected value.');
     end;
 
+    local procedure SetupVendorRebillingWithFollowupLine(var RebillingUsageDataImport: Record "Usage Data Import")
+    var
+        InitialUsageDataImport: Record "Usage Data Import";
+    begin
+        ResetAll();
+        Initialize();
+        SetupServiceObjectAndContracts(SubscriptionStartingDate);
+        CreateInitialImport(InitialUsageDataImport);
+        ProcessData(InitialUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+        InitialUsageDataImport.CollectVendorContractsAndCreateInvoices(InitialUsageDataImport);
+        PostVendorInvoiceForUsageDataImport(InitialUsageDataImport);
+
+        CreateRebillingImportWithFollowupLine(RebillingUsageDataImport);
+        ProcessData(RebillingUsageDataImport, "Processing Step"::"Process Usage Data Billing");
+    end;
+
+    local procedure PostVendorInvoiceForUsageDataImport(UsageDataImport: Record "Usage Data Import")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        VendorUsageDataBilling.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        VendorUsageDataBilling.SetRange(Partner, "Service Partner"::Vendor);
+        VendorUsageDataBilling.SetRange("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+        VendorUsageDataBilling.FindFirst();
+        PurchaseHeader.Get(PurchaseHeader."Document Type"::Invoice, VendorUsageDataBilling."Document No.");
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Modify(false);
+        ContractTestLibrary.ResetPostingNoSeriesDateUsage();
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+    end;
+
+    local procedure TestPurchaseLinesPerVendorUsageDataBilling(PurchaseHeader: Record "Purchase Header"; UsageDataImport: Record "Usage Data Import")
+    var
+        PurchaseLine: Record "Purchase Line";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        Assert.AreEqual(2, PurchaseLine.Count(), 'Expected one purchase line for the rebilling period and one for the follow-up period, but found a different count.');
+
+        VendorUsageDataBilling.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        VendorUsageDataBilling.SetRange(Partner, "Service Partner"::Vendor);
+        Assert.AreEqual(2, VendorUsageDataBilling.Count(), 'Expected two vendor usage data billings for the rebilling import, but found a different count.');
+        VendorUsageDataBilling.FindSet();
+        repeat
+            VendorUsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+            VendorUsageDataBilling.TestField("Document No.", PurchaseHeader."No.");
+            PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", VendorUsageDataBilling."Document Line No.");
+            Assert.AreEqual(VendorUsageDataBilling."Charge Start Date", PurchaseLine."Recurring Billing from", 'The purchase line must start with the charge period of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling."Charge End Date", PurchaseLine."Recurring Billing to", 'The purchase line must end with the charge period of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling.Quantity, PurchaseLine.Quantity, 'The purchase line must carry the quantity of its usage data billing.');
+            Assert.AreEqual(VendorUsageDataBilling."Cost Amount", PurchaseLine."Line Amount", 'The purchase line must carry the cost amount of its usage data billing.');
+        until VendorUsageDataBilling.Next() = 0;
+    end;
+
+    local procedure TestOnlyRebillingPeriodIsInvoiced(PurchaseHeader: Record "Purchase Header"; UsageDataImport: Record "Usage Data Import")
+    var
+        PurchaseLine: Record "Purchase Line";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+    begin
+        FindUsageDataBilling(VendorUsageDataBilling, UsageDataImport, "Service Partner"::Vendor);
+        VendorUsageDataBilling.SetRange("Charge Start Date", WorkDate());
+        VendorUsageDataBilling.FindFirst();
+        VendorUsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::Invoice);
+        VendorUsageDataBilling.TestField("Document No.", PurchaseHeader."No.");
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", VendorUsageDataBilling."Document Line No.");
+        Assert.AreEqual(VendorUsageDataBilling."Charge Start Date", PurchaseLine."Recurring Billing from", 'The purchase line must start with the rebilling period.');
+        Assert.AreEqual(VendorUsageDataBilling."Charge End Date", PurchaseLine."Recurring Billing to", 'The purchase line must end with the rebilling period.');
+        Assert.AreEqual(VendorUsageDataBilling."Cost Amount", PurchaseLine."Line Amount", 'The purchase line must carry the cost amount of the rebilling period.');
+
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Recurring Billing to", CalcDate('<CY+1D>', WorkDate()), DMY2Date(31, 12, 9999));
+        Assert.RecordIsEmpty(PurchaseLine);
+
+        VendorUsageDataBilling.SetRange("Charge Start Date", CalcDate('<CY+1D>', WorkDate()));
+        VendorUsageDataBilling.FindFirst();
+        VendorUsageDataBilling.TestField("Document Type", "Usage Based Billing Doc. Type"::None);
+        VendorUsageDataBilling.TestField("Document No.", '');
+    end;
+
+    local procedure FindUsageDataBilling(var FoundUsageDataBilling: Record "Usage Data Billing"; UsageDataImport: Record "Usage Data Import"; ServicePartner: Enum "Service Partner")
+    begin
+        FoundUsageDataBilling.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        FoundUsageDataBilling.SetRange(Partner, ServicePartner);
+        FoundUsageDataBilling.FindFirst();
+    end;
+
+    local procedure GetNextBillingDate(UsageDataImport: Record "Usage Data Import"; ServicePartner: Enum "Service Partner"): Date
+    var
+        SubscriptionLine: Record "Subscription Line";
+        UsageDataBillingForImport: Record "Usage Data Billing";
+    begin
+        FindUsageDataBilling(UsageDataBillingForImport, UsageDataImport, ServicePartner);
+        SubscriptionLine.Get(UsageDataBillingForImport."Subscription Line Entry No.");
+        exit(SubscriptionLine."Next Billing Date");
+    end;
+
     var
         Customer: Record Customer;
         CustomerContract: Record "Customer Subscription Contract";
@@ -650,12 +1116,16 @@ codeunit 139694 "Usage Based Rebilling Test"
         VendorContractLine: Record "Vend. Sub. Contract Line";
         Assert: Codeunit Assert;
         ContractTestLibrary: Codeunit "Contract Test Library";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
+        LibraryUtility: Codeunit "Library - Utility";
         UBBTestLibrary: Codeunit "Usage Based B. Test Library";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         RRef: RecordRef;
         Initialized: Boolean;
         PostDocument: Boolean;
+        EnteredBillingToDate: Date;
+        ProposedBillingToDate: Date;
         SubscriptionEndingDate: Date;
         SubscriptionStartingDate: Date;
         PrefixLbl: Label 'ZZZ', Locked = true;
