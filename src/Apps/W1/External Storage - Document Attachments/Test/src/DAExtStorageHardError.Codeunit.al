@@ -5,6 +5,7 @@
 
 namespace Microsoft.ExternalStorage.DocumentAttachments.Test;
 
+using Microsoft.ExternalStorage.DocumentAttachments;
 using Microsoft.Foundation.Attachment;
 
 codeunit 136821 "DA Ext. Storage Hard Error"
@@ -15,6 +16,16 @@ codeunit 136821 "DA Ext. Storage Hard Error"
         FailureRecordId: RecordId;
         FailureMessage: Text;
         Enabled: Boolean;
+        NonEmptyRootFolderValidations: Integer;
+
+    /// <summary>
+    /// Returns how often "Root Folder" was validated with a non-empty value while this codeunit was bound.
+    /// The field's OnValidate trigger logs the Root Folder Configured telemetry for exactly these validations.
+    /// </summary>
+    procedure GetNonEmptyRootFolderValidations(): Integer
+    begin
+        exit(NonEmptyRootFolderValidations);
+    end;
 
     procedure FailOnModify(DocumentAttachment: Record "Document Attachment"; NewFailureMessage: Text)
     begin
@@ -33,5 +44,12 @@ codeunit 136821 "DA Ext. Storage Hard Error"
 
         Enabled := false;
         Error(FailureMessage);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"DA External Storage Setup", OnAfterValidateEvent, 'Root Folder', false, false)]
+    local procedure DAExternalStorageSetupOnAfterValidateRootFolder(var Rec: Record "DA External Storage Setup"; var xRec: Record "DA External Storage Setup"; CurrFieldNo: Integer)
+    begin
+        if Rec."Root Folder" <> '' then
+            NonEmptyRootFolderValidations += 1;
     end;
 }

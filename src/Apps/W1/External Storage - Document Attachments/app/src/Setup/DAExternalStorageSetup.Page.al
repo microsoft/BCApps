@@ -154,11 +154,11 @@ page 8750 "DA External Storage Setup"
                 exit;
 
         if FolderPath <> '' then begin
-            Rec."Root Folder" := CopyStr(FolderPath, 1, MaxStrLen(Rec."Root Folder"));
+            Rec.Validate("Root Folder", CopyStr(FolderPath, 1, MaxStrLen(Rec."Root Folder")));
             CurrPage.Update();
         end else begin
             if ConfirmManagement.GetResponseOrDefault(NoFolderSelectedLbl, false) then
-                Rec."Root Folder" := '';
+                Rec.Validate("Root Folder", '');
             CurrPage.Update();
         end;
     end;
