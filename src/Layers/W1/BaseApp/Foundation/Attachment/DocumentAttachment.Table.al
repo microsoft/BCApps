@@ -444,6 +444,9 @@ table 1173 "Document Attachment"
             Validate("Document Type", AttachmentDocumentType);
         end;
 
+        if DocumentAttachmentMgmt.TableHasFixedAttachmentDocumentType(RecRef.Number(), AttachmentDocumentType) then
+            Validate("Document Type", AttachmentDocumentType);
+
         if DocumentAttachmentMgmt.TableHasLineNumberPrimaryKey(RecRef.Number(), FieldNo) then begin
             FieldRef := RecRef.Field(FieldNo);
             LineNo := FieldRef.Value();

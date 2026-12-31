@@ -49,4 +49,8 @@ enum 1173 "Attachment Document Type"
     {
         Caption = 'Service Contract';
     }
+    value(30; "Bank Account")
+    {
+        Caption = 'Bank Account';
+    }
 }
