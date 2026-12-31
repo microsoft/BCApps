@@ -1191,8 +1191,10 @@ codeunit 148163 "Depr. Diff. Calculation FI"
         PurchaseHeader.Validate(
           "Vendor Invoice No.", LibraryUtility.GenerateRandomCode(PurchaseHeader.FieldNo("Vendor Invoice No."), DATABASE::"Purchase Header"));
         PurchaseHeader.Validate("Posting Date", PostingDate);
+#if not CLEAN30
         PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
         PurchaseHeader.Validate("Invoice Message", FixedAssetNo);
+#endif
         PurchaseHeader.Modify(true);
 
         CreatePurchaseLine(PurchaseHeader, FixedAssetNo, DepreciationBookCode, Quantity, Cost);

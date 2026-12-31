@@ -5,12 +5,18 @@
 
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using Microsoft.Bank.Reports;
 using Microsoft.Purchases.Setup;
 using System.Telemetry;
+#endif
 
+#if not CLEAN30
 page 32000006 "Bank Payments to send"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     ApplicationArea = Basic, Suite;
     Caption = 'Bank Payments to send';
     DelayedInsert = true;
@@ -322,7 +328,10 @@ page 32000006 "Bank Payments to send"
     end;
 
     trigger OnOpenPage()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
     begin
+        Feature.EnsureLegacyProcessingAllowed();
         UpdateBalance();
         PurchSetup.Get();
         PurchSetup.TestField("Bank Batch Nos.");
@@ -353,4 +362,5 @@ page 32000006 "Bank Payments to send"
         TotalAmountLCY := PurchRefLines."Amount (LCY)";
     end;
 }
+#endif
 

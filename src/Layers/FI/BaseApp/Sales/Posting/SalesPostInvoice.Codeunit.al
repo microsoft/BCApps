@@ -633,7 +633,9 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
 
         GenJnlLine.CopyFromSalesHeaderApplyTo(SalesHeader);
         GenJnlLine.CopyFromSalesHeaderPayment(SalesHeader);
+#if not CLEAN30
         GenJnlLine."Reference No." := InvoicePostingParameters."Auto Document No.";
+#endif
 
         InitGenJnlLineAmountFieldsFromTotalSalesLine(GenJnlLine, SalesHeader);
 

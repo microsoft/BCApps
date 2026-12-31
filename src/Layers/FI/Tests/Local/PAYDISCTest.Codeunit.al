@@ -1,8 +1,12 @@
+#if not CLEAN30
 codeunit 144018 "PAYDISC Test"
 {
     Permissions =;
     Subtype = Test;
     TestPermissions = Disabled;
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
 
     trigger OnRun()
     begin
@@ -770,4 +774,5 @@ codeunit 144018 "PAYDISC Test"
         Reply := not (Question = ConfirmMessageForPaymentTxt);
     end;
 }
+#endif
 

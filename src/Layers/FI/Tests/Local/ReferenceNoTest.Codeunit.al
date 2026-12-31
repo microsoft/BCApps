@@ -1,3 +1,4 @@
+#if not CLEAN30
 codeunit 144005 "Reference No Test"
 {
     // // [FEATURE] [Reference No]
@@ -24,6 +25,9 @@ codeunit 144005 "Reference No Test"
 
     Subtype = Test;
     TestPermissions = Disabled;
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
 
     trigger OnRun()
     begin
@@ -523,3 +527,4 @@ codeunit 144005 "Reference No Test"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 }
+#endif

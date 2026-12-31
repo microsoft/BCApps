@@ -6,6 +6,7 @@ using System.Apps;
 using System.Environment;
 using System.Migration;
 using System.Reflection;
+using System.Upgrade;
 
 codeunit 40030 "Table and Field Move Mappings"
 {
@@ -21,6 +22,8 @@ codeunit 40030 "Table and Field Move Mappings"
         SubBillingAppIdLbl: Label '3099ffc7-4cf7-4df6-9b96-7e4bc2bb587c', Locked = true;
         SubBillingOldTok: Label 'Subscription & Recurring Billing', Locked = true;
         SubBillingNewTok: Label 'Subscription Billing', Locked = true;
+        BankingPaymentsFIAppIdLbl: Label '7899cd5a-e428-4835-a1cc-261472c5dcdf', Locked = true;
+        BankingPaymentsFITok: Label 'Banking and Payments FI', Locked = true;
         SQLInvalidCharsLbl: Label '.""\/''%][', Locked = true;
 
     local procedure AddMappings()
@@ -28,6 +31,87 @@ codeunit 40030 "Table and Field Move Mappings"
         AddNoSeriesMappings();
         AddAuditCodesMappings();
         AddSubBillingMappings();
+        AddBankingPaymentsFIMappings();
+    end;
+
+    local procedure AddBankingPaymentsFIMappings()
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+        AppliesFromVersion: Version;
+    begin
+        if EnvironmentInformation.GetApplicationFamily() <> 'FI' then
+            exit;
+        if not IsAppInstalled(BankingPaymentsFIAppIdLbl) then
+            exit;
+
+        // BC30 is the schema-move boundary, not evidence that a source company completed controlled cutover.
+        // These mappings cover pre-BC30 sources; BC30+ sources must already use the banking app schema.
+        AppliesFromVersion := Version.Create(30, 0);
+
+        // Keep historical source names independent of metadata removed by CLEANSCHEMA33.
+        AddBankingPaymentsFITableMapping(32000000, 'Reference File Setup', 13534, 'Reference File Setup FI', AppliesFromVersion);
+        AddBankingPaymentsFITableMapping(32000001, 'Ref. Payment - Imported', 13525, 'Ref. Payment - Imported FI', AppliesFromVersion);
+        AddBankingPaymentsFITableMapping(32000002, 'Ref. Payment - Exported', 13521, 'Ref. Payment - Exported FI', AppliesFromVersion);
+        AddBankingPaymentsFITableMapping(32000003, 'Foreign Payment Types', 13519, 'Foreign Payment Types FI', AppliesFromVersion);
+        AddBankingPaymentsFITableMapping(32000004, 'Ref. Payment - Exported Buffer', 13522, 'Ref. Payment Export Buffer FI', AppliesFromVersion);
+
+        AddBankingPaymentsFIFieldMapping('Gen. Journal Line', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Gen. Journal Line', 'Message Type', 'Bank Message Type', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Gen. Journal Line', 'Invoice Message', 'Payment Message', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Gen. Journal Line', 'Invoice Message 2', 'Payment Message 2', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Gen. Journal Line', 'Payment date', 'Planned Payment Date', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Posted Gen. Journal Line', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Posted Gen. Journal Line', 'Message Type', 'Bank Message Type', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Posted Gen. Journal Line', 'Invoice Message', 'Payment Message', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Posted Gen. Journal Line', 'Invoice Message 2', 'Payment Message 2', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Posted Gen. Journal Line', 'Payment date', 'Planned Payment Date', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Payment Terms', 'Disreg. Pmt. Disc. at Full Pmt', 'Disreg. Full Payment Discount', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purchase Header', 'Message Type', 'Bank Message Type', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purchase Header', 'Invoice Message', 'Payment Message', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purchase Header', 'Invoice Message 2', 'Payment Message 2', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purch. Inv. Header', 'Message Type', 'Bank Message Type', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purch. Inv. Header', 'Invoice Message', 'Payment Message', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purch. Inv. Header', 'Invoice Message 2', 'Payment Message 2', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Payable Vendor Ledger Entry', 'Attached to Line No.', 'Attached Payment Line No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Ledger Entry', 'Message Type', 'Bank Message Type', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Ledger Entry', 'Invoice Message', 'Payment Message', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Ledger Entry', 'Invoice Message 2', 'Payment Message 2', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Ledger Entry', 'Payment Date', 'Planned Payment Date', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Purchases & Payables Setup', 'Bank Batch Nos.', 'Payment Batch Nos.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor', 'Business Identity Code', 'Payment Business Identity Code', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Bank Account', 'SEPA Payment', 'SEPA Payment Enabled', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Bank Account', 'Clearing Code', 'Payment Clearing Code', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Vendor Templ.', 'Business Identity Code', 'Payment Business Identity Code', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Customer Bank Account', 'Clearing Code', 'Payment Clearing Code', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales Invoice Header', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Cust. Ledger Entry', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Cust. Ledger Entry', 'Disreg. Pmt. Disc. at Full Pmt', 'Disreg. Full Payment Discount', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Issued Reminder Header', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Issued Reminder Line', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Reminder Line', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Invoice No.', 'Use Invoice No. in Reference', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Customer No.', 'Use Customer No. in Reference', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Date', 'Use Date in Reference', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Reference Nos.', 'Payment Reference Nos.', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Default Number', 'Default Reference Number', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Sales & Receivables Setup', 'Print Reference No.', 'Print Payment Reference', AppliesFromVersion);
+        AddBankingPaymentsFIFieldMapping('Service Invoice Header', 'Reference No.', 'Payment Reference No.', AppliesFromVersion);
+    end;
+
+    local procedure AddBankingPaymentsFITableMapping(FromTableNo: Integer; FromTableName: Text[150]; ToTableNo: Integer; ToTableName: Text[150]; AppliesFromVersion: Version)
+    var
+        CurrModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(CurrModuleInfo);
+        AddTableMapping(BaseAppAppIdLbl, BaseApplicationTok, FromTableNo, FromTableName, false, '', BankingPaymentsFIAppIdLbl, BankingPaymentsFITok, ToTableNo, ToTableName, false, '', AppliesFromVersion, CurrModuleInfo.Id, true);
+    end;
+
+    local procedure AddBankingPaymentsFIFieldMapping(TableName: Text[150]; FromFieldName: Text[150]; ToFieldName: Text[150]; AppliesFromVersion: Version)
+    var
+        CurrModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCurrentModuleInfo(CurrModuleInfo);
+        AddTableFieldMapping(BaseAppAppIdLbl, BaseApplicationTok, TableName, FromFieldName, false, '', BankingPaymentsFIAppIdLbl, BankingPaymentsFITok, TableName, true, TableName, ToFieldName, AppliesFromVersion, CurrModuleInfo.Id, true);
     end;
 
     local procedure AddNoSeriesMappings()
@@ -377,6 +461,30 @@ codeunit 40030 "Table and Field Move Mappings"
         exit(InstalledApp.Get(AppId));
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Hybrid Deployment", OnGetCloudMigrationSourceContextOnBeforeReturn, '', false, false)]
+    local procedure OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
+    var
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+        HybridBCLastManagement: Codeunit "Hybrid BC Last Management";
+        EnvironmentInformation: Codeunit "Environment Information";
+        UpgradeTagManagement: Codeunit "Upgrade Tag";
+    begin
+        if Handled then
+            exit;
+        if not HybridBCLastManagement.GetBCLastProductEnabled() then
+            exit;
+        if EnvironmentInformation.GetApplicationFamily() <> 'FI' then
+            exit;
+        if not IntelligentCloudSetup.Get() then
+            exit;
+        if IntelligentCloudSetup."Source BC Version" <= 0 then
+            exit;
+
+        SourceVersion := IntelligentCloudSetup."Source BC Version";
+        SourceTagNotInTargetBackup := UpgradeTagManagement.HasUpgradeTagNotInBackup(UpgradeTag, CopyStr(CompanyName, 1, 30), IntelligentCloudSetup."Upgrade Tag Backup ID");
+        Handled := true;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Hybrid Cloud Management", OnInsertDefaultTableMappings, '', false, false)]
     local procedure OnInsertDefaultTableMappings(DeleteExisting: Boolean; ProductID: Text[250])
     var
@@ -388,7 +496,7 @@ codeunit 40030 "Table and Field Move Mappings"
         if DeleteExisting then
             DeleteTableMappings();
 
-        // Insert table mappings
+        // Register replication mappings independently of W1 Management's legacy upgrade-version list.
         AddMappings();
     end;
 }

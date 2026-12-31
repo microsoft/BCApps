@@ -1,7 +1,11 @@
+#if not CLEAN30
 codeunit 144002 "Bank Payments"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
 
     trigger OnRun()
     begin
@@ -291,7 +295,7 @@ codeunit 144002 "Bank Payments"
         CountryRegion: Record "Country/Region";
     begin
         CountryRegion.Get(CountryCode);
-        CountryRegion."SEPA Allowed" := SepaAllowed;
+        CountryRegion."SEPA Payments Allowed" := SepaAllowed;
         CountryRegion.Modify();
     end;
 
@@ -587,4 +591,5 @@ codeunit 144002 "Bank Payments"
             StrSubstNo(InvoiceMessageErr, DocNo, VendorNo));
     end;
 }
+#endif
 

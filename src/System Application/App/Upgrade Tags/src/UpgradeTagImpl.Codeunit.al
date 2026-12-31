@@ -202,6 +202,47 @@ codeunit 9996 "Upgrade Tag Impl."
         GlobalLanguage(CurrentGlobalLanguage);
     end;
 
+    procedure HasUpgradeTagNotInBackup(Tag: Code[250]; TagCompanyName: Code[30]; BackupId: Integer): Boolean
+    var
+        UpgradeTags: Record "Upgrade Tags";
+        UpgradeTagBackup: Record "Upgrade Tag Backup";
+        Input: InStream;
+        Entries: JsonArray;
+        Entry: JsonToken;
+        Fields: JsonObject;
+        TagValue: JsonToken;
+        CompanyValue: JsonToken;
+        IdentityValue: JsonToken;
+        BackupIdentity: Guid;
+    begin
+        VerifyBackupIsEnabled();
+        if not UpgradeTags.Get(Tag, TagCompanyName) then
+            exit(false);
+        if UpgradeTags."Skipped Upgrade" then
+            exit(false);
+        if not UpgradeTagBackup.Get(BackupId) then
+            exit(false);
+        UpgradeTagBackup.CalcFields(Content);
+        UpgradeTagBackup.Content.CreateInStream(Input);
+        if not Entries.ReadFrom(Input) then
+            exit(false);
+        foreach Entry in Entries do begin
+            Fields := Entry.AsObject();
+            if not Fields.Get(UpgradeTags.FieldName(Tag), TagValue) then
+                exit(false);
+            if not Fields.Get(UpgradeTags.FieldName(Company), CompanyValue) then
+                exit(false);
+            if (TagValue.AsValue().AsText() = Tag) and (CompanyValue.AsValue().AsText() = TagCompanyName) then begin
+                if not Fields.Get(UpgradeTags.FieldName(SystemId), IdentityValue) then
+                    exit(false);
+                if not Evaluate(BackupIdentity, IdentityValue.AsValue().AsText(), 9) then
+                    exit(false);
+                exit(UpgradeTags.SystemId <> BackupIdentity);
+            end;
+        end;
+        exit(true);
+    end;
+
     local procedure RestoreUpgradeTagFromJson(UpgradeTagJsonObject: JsonObject; var NewUpgradeTags: Record "Upgrade Tags")
     var
         FieldMetadata: Record Field;

@@ -5,10 +5,16 @@
 
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using Microsoft.Foundation.Navigate;
+#endif
 
+#if not CLEAN30
 page 32000001 "Ref. Payment - Import"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     Caption = 'Ref. Payment - Import';
     DataCaptionFields = "Reference No.";
     DeleteAllowed = false;
@@ -131,4 +137,5 @@ page 32000001 "Ref. Payment - Import"
     var
         Navigate: Page Navigate;
 }
+#endif
 

@@ -42,7 +42,7 @@ codeunit 139666 "Test Transformation W1"
 
     /// <summary>
     /// This test is meant to catch issues with the mapping code that populates the "Table Mappings" and "Table Field Mappings" tables wrt to obsoleted tables and fields.
-    /// If fields are deleted from the schema, the code to populate the "Table Mappings" and "Table Field Mappings" tables will fail.
+    /// Historical replication sources may have been deleted from the target schema.
     /// If fields are osboleted (pending or removed), the tst will fail.
     /// In case the test fails, the mapping code needs CLEAN and CLEANSCHEMA preprocessor symbols. The test will have to manually exclude the fields that are 'handled' with preprocessor symbols.
     /// </summary>
@@ -73,7 +73,7 @@ codeunit 139666 "Test Transformation W1"
         repeat
             Field.SetRange(TableName, TableMappings."From Table Name");
             Field.SetRange(ObsoleteState, Field.ObsoleteState::No);
-            if Field.Isempty() then
+            if Field.Isempty() and not IsHistoricalBankingPaymentsFISource(TableMappings."From APP ID", TableMappings."To APP ID") then
                 MissingTablesAndFields.Add(TableMappings."From Table Name");
 
             Field.SetRange(TableName, TableMappings."To Table Name");
@@ -87,6 +87,7 @@ codeunit 139666 "Test Transformation W1"
             Field.SetRange(FieldName, TableFieldMappings."From Table Field Name");
             Field.SetRange(ObsoleteState, Field.ObsoleteState::No);
             if Field.IsEmpty
+               and not IsHistoricalBankingPaymentsFISource(TableFieldMappings."From APP ID", TableFieldMappings."To APP ID")
 #if not CLEANSCHEMA33
                and not IsExpectedObsoleteFieldMapping(TableFieldMappings."From Table Name", TableFieldMappings."From Table Field Name")
 #endif
@@ -108,6 +109,16 @@ codeunit 139666 "Test Transformation W1"
         if MissingTablesAndFields.Count() > 0 then
             // if/when we have moved and obsoleted fields, this assert will need to be updated. see comment above
             error('Missing tables and/or fields: %1', MissingTablesAndFields)
+    end;
+
+    local procedure IsHistoricalBankingPaymentsFISource(FromAppId: Guid; ToAppId: Guid): Boolean
+    var
+        BaseAppId: Guid;
+        BankingPaymentsFIAppId: Guid;
+    begin
+        BaseAppId := '437dbf0e-84ff-417a-965d-ed2bb9650972';
+        BankingPaymentsFIAppId := '7899cd5a-e428-4835-a1cc-261472c5dcdf';
+        exit((FromAppId = BaseAppId) and (ToAppId = BankingPaymentsFIAppId));
     end;
 
 #if not CLEANSCHEMA33

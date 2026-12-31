@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -131,7 +131,11 @@ table 296 "Reminder Line"
                 CustLedgEntry.CalcFields(Amount, "Remaining Amount");
                 "Original Amount" := CustLedgEntry.Amount;
                 "Remaining Amount" := CustLedgEntry."Remaining Amount";
+#if not CLEAN30
+#pragma warning disable AL0432
                 "Reference No." := CustLedgEntry."Reference No.";
+#pragma warning restore AL0432
+#endif
                 OnAfterCopyFromCustLedgEntry(Rec, CustLedgEntry);
 
                 "No. of Reminders" := GetNoOfReminderForCustLedgEntry("Entry No.");
@@ -224,7 +228,11 @@ table 296 "Reminder Line"
                     exit;
 
                 TestField(Type, Type::"Customer Ledger Entry");
+#if not CLEAN30
+#pragma warning disable AL0432
                 "Reference No." := '';
+#pragma warning restore AL0432
+#endif
                 "Entry No." := 0;
                 if "Document No." <> '' then begin
                     SetCustLedgEntryView();
@@ -607,10 +615,22 @@ table 296 "Reminder Line"
             Caption = 'System-Created Entry';
             Editable = false;
         }
+#if not CLEANSCHEMA33
+#pragma warning disable AA0232
         field(32000000; "Reference No."; Code[20])
         {
             Caption = 'Reference No.';
+            ObsoleteReason = 'Moved to Banking and Payments FI app.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#pragma warning restore AA0232
+#endif
     }
 
     keys

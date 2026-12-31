@@ -7,7 +7,10 @@ namespace Microsoft.Sales.Posting;
 using Microsoft.Assembly.Document;
 using Microsoft.Assembly.History;
 using Microsoft.Assembly.Posting;
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.Payment;
+#endif
 using Microsoft.CRM.Contact;
 using Microsoft.CRM.Opportunity;
 using Microsoft.CRM.Outlook;
@@ -6135,7 +6138,9 @@ codeunit 80 "Sales-Post"
         InvoicePostingParameters."Document No." := GenJnlLineDocNo;
         InvoicePostingParameters."External Document No." := GenJnlLineExtDocNo;
         InvoicePostingParameters."Source Code" := SrcCode;
+#if not CLEAN30
         InvoicePostingParameters."Auto Document No." := SalesInvHeader."Reference No.";
+#endif
     end;
 
     local procedure LockTables(var SalesHeader: Record "Sales Header")
@@ -7086,7 +7091,9 @@ codeunit 80 "Sales-Post"
                     GenJnlLineDocNo := SalesInvHeader."No.";
                     GenJnlLineExtDocNo := SalesInvHeader."External Document No.";
                     OnInsertPostedHeadersOnAfterInsertInvoiceHeader(SalesHeader, SalesInvHeader);
+#if not CLEAN30
                     InvoicePostingParameters."Auto Document No." := SalesInvHeader."Reference No."
+#endif
                 end else begin // Credit Memo
                     InsertCrMemoHeader(SalesHeader, SalesCrMemoHeader);
                     GenJnlLineDocType := GenJnlLine."Document Type"::"Credit Memo";
@@ -7215,8 +7222,11 @@ codeunit 80 "Sales-Post"
         SalesCommentLine: Record "Sales Comment Line";
         RecordLinkManagement: Codeunit "Record Link Management";
         SegManagement: Codeunit SegManagement;
+#if not CLEAN30
         BankNosCheck: Codeunit "Bank Nos Check";
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
         ReferenceNo2: Code[20];
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -7241,22 +7251,32 @@ codeunit 80 "Sales-Post"
                 SalesInvHeader."Pre-Assigned No. Series" := '';
                 SalesInvHeader."Order No. Series" := SalesHeader."No. Series";
                 SalesInvHeader."Order No." := SalesHeader."No.";
-                if not PreviewMode then
-                    ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesInvHeader."No.", SalesHeader."Bill-to Customer No.");
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then
+                    if not PreviewMode then
+                        ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesInvHeader."No.", SalesHeader."Bill-to Customer No.");
+#endif
             end else begin
                 if SalesHeader."Posting No." = '' then
                     AssignPostedDocumentNo(SalesInvHeader."No.", SalesHeader."No.");
                 SalesInvHeader."Pre-Assigned No. Series" := SalesHeader."No. Series";
                 SalesInvHeader."Pre-Assigned No." := SalesHeader."No.";
-                ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesHeader."No.", SalesHeader."Bill-to Customer No.");
-                if not PreviewMode then
-                    ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesInvHeader."No.", SalesHeader."Bill-to Customer No.");
+#if not CLEAN30
+                if not FIBankingPaymentFeature.IsEnabled() then begin
+                    ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesHeader."No.", SalesHeader."Bill-to Customer No.");
+                    if not PreviewMode then
+                        ReferenceNo2 := BankNosCheck.CreateSalesInvReference(SalesInvHeader."No.", SalesHeader."Bill-to Customer No.");
+                end;
+#endif
             end;
 
         if GuiAllowed() and not HideProgressWindow then
             Window.Update(1, StrSubstNo(InvoiceNoMsg, SalesHeader."Document Type", SalesHeader."No.", SalesInvHeader."No."));
         SalesInvHeader."Source Code" := SrcCode;
-        SalesInvHeader."Reference No." := ReferenceNo2;
+#if not CLEAN30
+        if not FIBankingPaymentFeature.IsEnabled() then
+            SalesInvHeader."Reference No." := ReferenceNo2;
+#endif
         SalesInvHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(SalesInvHeader."User ID"));
         SalesInvHeader."No. Printed" := 0;
 

@@ -5,8 +5,12 @@
 
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 page 32000002 "Apply Ref. Payment"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     Caption = 'Apply Ref. Payment';
     InsertAllowed = false;
     PageType = List;
@@ -102,8 +106,12 @@ page 32000002 "Apply Ref. Payment"
     }
 
     trigger OnInit()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
     begin
+        Feature.EnsureLegacyProcessingAllowed();
         CurrPage.LookupMode := true;
     end;
 }
+#endif
 

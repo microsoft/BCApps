@@ -684,7 +684,33 @@ codeunit 6060 "Hybrid Deployment"
         end;
     end;
 
-    internal procedure VerifyCanStartUpgrade(CompanyName: Text): Boolean
+    procedure IsCloudMigrationEnabled(): Boolean
+    var
+        IntelligentCloud: Record "Intelligent Cloud";
+    begin
+        if not IntelligentCloud.Get() then
+            exit(false);
+        exit(IntelligentCloud.Enabled);
+    end;
+
+    procedure GetCloudMigrationSourceContext(UpgradeTag: Code[250]; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean): Boolean
+    var
+        Handled: Boolean;
+    begin
+        Clear(SourceVersion);
+        Clear(SourceTagNotInTargetBackup);
+        if not IsCloudMigrationEnabled() then
+            exit(false);
+        OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag, CompanyName(), SourceVersion, SourceTagNotInTargetBackup, Handled);
+        exit(Handled);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
+    begin
+    end;
+
+    procedure VerifyCanStartUpgrade(CompanyName: Text): Boolean
     var
         IntelligentCloud: Record "Intelligent Cloud";
         CurrentModuleInfo: ModuleInfo;

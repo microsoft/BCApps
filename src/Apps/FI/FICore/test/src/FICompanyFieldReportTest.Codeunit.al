@@ -7,7 +7,9 @@ using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+#if not CLEAN30
 using Microsoft.Foundation.NoSeries;
+#endif
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Document;
@@ -127,6 +129,7 @@ codeunit 148150 "FI Company Field Report Test"
         if PurchasesAndPayablesSetup."Credit Memo Nos." = '' then
             LibraryUtility.UpdateSetupNoSeriesCode(Database::"Purchases & Payables Setup", PurchasesAndPayablesSetup.FieldNo("Credit Memo Nos."));
 
+#if not CLEAN30
         SalesAndReceivablesSetup.Get();
         SalesAndReceivablesSetup."Reference Nos." := CreateRefNumberSeries('1000');
         SalesAndReceivablesSetup."Print Reference No." := false;
@@ -135,6 +138,7 @@ codeunit 148150 "FI Company Field Report Test"
         SalesAndReceivablesSetup.Date := false;
         SalesAndReceivablesSetup."Default Number" := '';
         SalesAndReceivablesSetup.Modify();
+#endif
 
         Commit();
     end;
@@ -217,6 +221,7 @@ codeunit 148150 "FI Company Field Report Test"
         LibraryReportDataset.AssertElementWithValueExists('ServiceSuppliesCode4Caption', '');
     end;
 
+#if not CLEAN30
     local procedure CreateRefNumberSeries(StartingNo: Code[20]): Code[20]
     var
         NoSeries: Record "No. Series";
@@ -227,6 +232,7 @@ codeunit 148150 "FI Company Field Report Test"
         LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, StartingNo, '9999');
         exit(NoSeries.Code);
     end;
+#endif
 
     local procedure CreateVATVIESEntry()
     var
