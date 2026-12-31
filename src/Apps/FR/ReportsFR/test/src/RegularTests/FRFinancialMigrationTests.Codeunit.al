@@ -667,8 +667,8 @@ codeunit 148013 "FR Financial Migration Tests"
     var
         Company: Record Company;
     begin
-        Company.SetFilter(Name, '<>%1', CompanyName());
-        Assert.IsTrue(Company.FindFirst(), 'Cross-company migration requires a second company in the FR test tenant.');
+        Company.Name := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(Company.Name));
+        Company.Insert(true);
         if UpgradeTag.HasUpgradeTag(Migration.GetUpgradeTag(), Company.Name) then
             UpgradeTagLibrary.DeleteUpgradeTag(Migration.GetUpgradeTag(), Company.Name);
         exit(Company.Name);

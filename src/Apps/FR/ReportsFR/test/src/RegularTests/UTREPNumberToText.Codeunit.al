@@ -1182,6 +1182,7 @@ codeunit 144044 "UT REP Number To Text"
     [Test]
     procedure PendingActivationCompletesOnlyCurrentCompany()
     var
+        OtherCompany: Record Company;
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         OtherFeatureDataUpdateStatus: Record "Feature Data Update Status";
         FeatureKey: Record "Feature Key";
@@ -1199,7 +1200,9 @@ codeunit 144044 "UT REP Number To Text"
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
         FeatureDataUpdateStatus."Feature Status" := "Feature Status"::Pending;
         FeatureDataUpdateStatus.Modify();
-        FindOtherCompanyFeatureStatus(OtherFeatureDataUpdateStatus);
+        OtherCompany.Name := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(OtherCompany.Name));
+        OtherCompany.Insert(true);
+        CreateOtherCompanyFeatureStatus(OtherFeatureDataUpdateStatus, OtherCompany.Name);
 
         // [WHEN] The actual framework runs the registered implementation.
         FeatureManagementFacade.UpdateData(FeatureDataUpdateStatus);
@@ -1209,6 +1212,7 @@ codeunit 144044 "UT REP Number To Text"
         FeatureDataUpdateStatus.Get('FRReports', CompanyName());
         Assert.AreEqual("Feature Status"::Complete, FeatureDataUpdateStatus."Feature Status", 'The current company must complete.');
         VerifyOtherCompanyFeatureStatus(OtherFeatureDataUpdateStatus);
+        OtherCompany.Delete(true);
     end;
 
     [Test]
@@ -1355,17 +1359,12 @@ codeunit 144044 "UT REP Number To Text"
         VerifyNoCompanyLayoutSelection();
     end;
 
-    local procedure FindOtherCompanyFeatureStatus(var FeatureDataUpdateStatus: Record "Feature Data Update Status")
-    var
-        OtherCompany: Record Company;
+    local procedure CreateOtherCompanyFeatureStatus(var FeatureDataUpdateStatus: Record "Feature Data Update Status"; OtherCompanyName: Text[30])
     begin
-        OtherCompany.SetFilter(Name, '<>%1', CompanyName());
-        if not OtherCompany.FindFirst() then
-            Error('The multi-company activation test requires a second company.');
-        if not FeatureDataUpdateStatus.Get('FRReports', OtherCompany.Name) then begin
+        if not FeatureDataUpdateStatus.Get('FRReports', OtherCompanyName) then begin
             FeatureDataUpdateStatus.Init();
             FeatureDataUpdateStatus."Feature Key" := 'FRReports';
-            FeatureDataUpdateStatus."Company Name" := OtherCompany.Name;
+            FeatureDataUpdateStatus."Company Name" := OtherCompanyName;
             FeatureDataUpdateStatus."Data Update Required" := true;
             FeatureDataUpdateStatus."Feature Status" := "Feature Status"::Pending;
             FeatureDataUpdateStatus.Insert();

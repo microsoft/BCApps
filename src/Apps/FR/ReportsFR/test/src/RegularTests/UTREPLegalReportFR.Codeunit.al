@@ -18,6 +18,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Reports;
+using Microsoft.Utilities;
 using System.Environment.Configuration;
 using System.IO;
 using System.TestLibraries.Utilities;
@@ -36,6 +37,7 @@ codeunit 144053 "UT REP Legal Report FR"
 
     var
         Assert: Codeunit Assert;
+        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -1474,6 +1476,8 @@ codeunit 144053 "UT REP Legal Report FR"
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"UT REP Legal Report FR");
         LibraryVariableStorage.Clear();
         PageDataPersonalization.DeleteAll();
+        if not LibraryFiscalYear.AccountingPeriodsExists() then
+            LibraryFiscalYear.CreateFiscalYear();
     end;
 
     local procedure CreateBankAccountWithDimension(var BankAccount: Record "Bank Account")
@@ -1486,10 +1490,9 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateBankAccountLedgerEntry(BankAccountNo: Code[20]; PostingDate: Date)
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
-        BankAccountLedgerEntry2: Record "Bank Account Ledger Entry";
+        FindRecordManagement: Codeunit "Find Record Management";
     begin
-        BankAccountLedgerEntry2.FindLast();
-        BankAccountLedgerEntry."Entry No." := BankAccountLedgerEntry2."Entry No." + 1;
+        BankAccountLedgerEntry."Entry No." := FindRecordManagement.GetLastEntryIntFieldValue(BankAccountLedgerEntry, BankAccountLedgerEntry.FieldNo("Entry No.")) + 1;
         BankAccountLedgerEntry."Bank Account No." := BankAccountNo;
         BankAccountLedgerEntry."Document Type" := BankAccountLedgerEntry."Document Type"::" ";
         BankAccountLedgerEntry."Document No." := LibraryUtility.GenerateGUID();
@@ -1518,10 +1521,8 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateCustomerLedgerEntry(CustomerNo: Code[20]; PostingDate: Date): Integer
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        CustLedgerEntry2: Record "Cust. Ledger Entry";
     begin
-        CustLedgerEntry2.FindLast();
-        CustLedgerEntry."Entry No." := CustLedgerEntry2."Entry No." + 1;
+        CustLedgerEntry."Entry No." := CustLedgerEntry.GetLastEntryNo() + 1;
         CustLedgerEntry."Customer No." := CustomerNo;
         CustLedgerEntry."Document Type" := CustLedgerEntry."Document Type"::Invoice;
         CustLedgerEntry."Document No." := LibraryUtility.GenerateGUID();
@@ -1537,12 +1538,10 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateDetailedCustomerLedgerEntryWithEntryType(CustLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        DetailedCustLedgEntry2: Record "Detailed Cust. Ledg. Entry";
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
-        DetailedCustLedgEntry2.FindLast();
         CustLedgerEntry.Get(CustLedgerEntryNo);
-        DetailedCustLedgEntry."Entry No." := DetailedCustLedgEntry2."Entry No." + 1;
+        DetailedCustLedgEntry."Entry No." := DetailedCustLedgEntry.GetLastEntryNo() + 1;
         DetailedCustLedgEntry."Entry Type" := EntryType;
         DetailedCustLedgEntry."Document Type" := CustLedgerEntry."Document Type";
         DetailedCustLedgEntry."Customer No." := CustLedgerEntry."Customer No.";
@@ -1564,10 +1563,8 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateVendorLedgerEntry(VendorNo: Code[20]; PostingDate: Date): Integer
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        VendorLedgerEntry2: Record "Vendor Ledger Entry";
     begin
-        VendorLedgerEntry2.FindLast();
-        VendorLedgerEntry."Entry No." := VendorLedgerEntry2."Entry No." + 1;
+        VendorLedgerEntry."Entry No." := VendorLedgerEntry.GetLastEntryNo() + 1;
         VendorLedgerEntry."Vendor No." := VendorNo;
         VendorLedgerEntry."Document Type" := VendorLedgerEntry."Document Type"::Invoice;
         VendorLedgerEntry."Document No." := LibraryUtility.GenerateGUID();
@@ -1583,12 +1580,10 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateDetailedVendorLedgerEntryWithEntryType(VendorLedgEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type")
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
-        DetailedVendorLedgEntry2: Record "Detailed Vendor Ledg. Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
         VendorLedgerEntry.Get(VendorLedgEntryNo);
-        DetailedVendorLedgEntry2.FindLast();
-        DetailedVendorLedgEntry."Entry No." := DetailedVendorLedgEntry2."Entry No." + 1;
+        DetailedVendorLedgEntry."Entry No." := DetailedVendorLedgEntry.GetLastEntryNo() + 1;
         DetailedVendorLedgEntry."Entry Type" := EntryType;
         DetailedVendorLedgEntry."Document Type" := VendorLedgerEntry."Document Type";
         DetailedVendorLedgEntry."Vendor No." := VendorLedgerEntry."Vendor No.";
@@ -1644,10 +1639,8 @@ codeunit 144053 "UT REP Legal Report FR"
     local procedure CreateGLEntryCustom(GLAccountNo: Code[20]; PostingDate: Date; DebitAmount: Decimal; CreditAmount: Decimal): Integer
     var
         GLEntry: Record "G/L Entry";
-        GLEntry2: Record "G/L Entry";
     begin
-        GLEntry2.FindLast();
-        GLEntry."Entry No." := GLEntry2."Entry No." + 1;
+        GLEntry."Entry No." := GLEntry.GetLastEntryNo() + 1;
         GLEntry."G/L Account No." := GLAccountNo;
         GLEntry."Document Type" := GLEntry."Document Type"::Invoice;
         GLEntry."Document No." := LibraryUtility.GenerateGUID();

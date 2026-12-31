@@ -39,11 +39,13 @@ codeunit 144052 "UT REP Fiscal Year FR"
 
     var
         LibraryERM: Codeunit "Library - ERM";
+        LibraryFiscalYear: Codeunit "Library - Fiscal Year";
         LibraryRandom: Codeunit "Library - Random";
         Assert: Codeunit Assert;
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         DialogTxt: Label 'Dialog';
+        InvalidMonthEndErr: Label 'The selected ending date %1 is not the end of a %2.', Comment = '%1 = End Date, %2 = Period Type';
         PeriodStartFilterTxt: Label '%1..%2', Comment = '%1 = Date, %2 = Date';
         TestValidationTxt: Label 'TestValidation';
 
@@ -174,14 +176,28 @@ codeunit 144052 "UT REP Fiscal Year FR"
     end;
 
     [Test]
-    [HandlerFunctions('WrongEndDateJournalsRequestPageHandler')]
+    [HandlerFunctions('JournalsRequestPageHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure OnPreDataItemDateJournalsPeriodEndDateErr()
+    var
+        Date: Record Date;
+        InvalidEndDate: Date;
     begin
-        // Purpose of the test is to verify error message on OnPreDataItemDate trigger for Report 10801 (Journals).
-        // Actual error message: The selected ending date XXXXXX is not the end of a Month.
-        LocalGLReportErrors(
-          REPORT::"Journals FR", StrSubstNo(PeriodStartFilterTxt, CalcDate('<-1D>', CalcDate('<CM>', WorkDate())), WorkDate()), DialogTxt);  // Period End;
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Journals rejects a monthly range ending one day before month-end.
+        Initialize();
+
+        // [GIVEN] A valid month start and an invalid month end.
+        InvalidEndDate := CalcDate('<CM-1D>', WorkDate());
+        LibraryVariableStorage.Enqueue(StrSubstNo(PeriodStartFilterTxt, CalcDate('<-CM>', WorkDate()), InvalidEndDate));
+
+        // [WHEN] The monthly journal is run.
+        asserterror Report.Run(Report::"Journals FR");
+
+        // [THEN] The report rejects the ending date.
+        Assert.ExpectedError(StrSubstNo(InvalidMonthEndErr, InvalidEndDate, Date."Period Type"::Month));
+        Assert.ExpectedErrorCode(DialogTxt);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -336,6 +352,8 @@ codeunit 144052 "UT REP Fiscal Year FR"
     local procedure Initialize()
     begin
         LibraryVariableStorage.Clear();
+        if not LibraryFiscalYear.AccountingPeriodsExists() then
+            LibraryFiscalYear.CreateFiscalYear();
     end;
 
     local procedure CreateGLEntry(var GLEntry: Record "G/L Entry"; GLAccountNo: Code[20]; DebitAmount: Decimal; PostingDate: Date)
@@ -357,7 +375,7 @@ codeunit 144052 "UT REP Fiscal Year FR"
         LibraryVariableStorage.Enqueue(PeriodStart);
 
         // Exercise: Invokes CentralizeJournalsRequestPageHandler, GLDetailTrialBalanceRequestPageHandler, GLJournalRequestPageHandler,
-        // GLTrialBalanceRequestPageHandler, JournalsRequestPageHandler, WrongEndDateJournalsRequestPageHandler.
+        // GLTrialBalanceRequestPageHandler, JournalsRequestPageHandler.
         asserterror REPORT.Run(ReportID);
 
         // Verify.
@@ -435,19 +453,6 @@ codeunit 144052 "UT REP Fiscal Year FR"
     [RequestPageHandler]
     procedure NoFilterOnJournalsRequestPageHandler(var Journals: TestRequestPage "Journals FR")
     begin
-        Journals.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
-    end;
-
-    [RequestPageHandler]
-    procedure WrongEndDateJournalsRequestPageHandler(var Journals: TestRequestPage "Journals FR")
-    var
-        Date: Record Date;
-        PeriodEnd: Variant;
-    begin
-        LibraryVariableStorage.Dequeue(PeriodEnd);
-        Journals.Date.SetFilter("Period Type", Format(Date."Period Type"::Month));
-        Journals.Date.SetFilter("Period Start", StrSubstNo(PeriodStartFilterTxt, CalcDate('<-CM>', WorkDate()), WorkDate()));
-        Journals.Date.SetFilter("Period End", PeriodEnd);
         Journals.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 }
