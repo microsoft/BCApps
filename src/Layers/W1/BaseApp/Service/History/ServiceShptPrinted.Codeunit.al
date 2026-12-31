@@ -13,6 +13,7 @@ codeunit 5903 "Service Shpt.-Printed"
     begin
         OnBeforeRun(Rec, SuppressCommit);
 
+        Rec.ReadIsolation(IsolationLevel::UpdLock);
         Rec.Find();
         Rec."No. Printed" := Rec."No. Printed" + 1;
         OnBeforeModify(Rec);

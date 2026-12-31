@@ -56,6 +56,7 @@ codeunit 939 "Asm. Whse.-Activity-Register"
     var
         AssemblyLine: Record "Assembly Line";
     begin
+        AssemblyLine.ReadIsolation(IsolationLevel::UpdLock);
         AssemblyLine.Get(WhseActivityLine."Source Subtype", WhseActivityLine."Source No.", WhseActivityLine."Source Line No.");
         AssemblyLine."Qty. Picked (Base)" :=
           AssemblyLine."Qty. Picked (Base)" + WhseActivityLine."Qty. to Handle (Base)";
