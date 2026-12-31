@@ -10,6 +10,7 @@ using System.MCP;
 codeunit 130131 "MCP Config Test Library"
 {
     var
+        MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
 
     procedure LookupAPIObjects(): Boolean
@@ -59,5 +60,49 @@ codeunit 130131 "MCP Config Test Library"
     procedure EncodeForMCPHeaderIfNonAscii(Value: Text): Text
     begin
         exit(MCPConfigImplementation.EncodeForMCPHeaderIfNonAscii(Value));
+    end;
+
+    /// <summary>
+    /// Returns whether MCP agent tools are available in the current environment, regardless of any configuration's opt-in.
+    /// </summary>
+    /// <returns>True if agent tools are available; otherwise, false.</returns>
+    procedure AreAgentToolsAvailable(): Boolean
+    begin
+        exit(MCPAgentToolsFeature.IsAvailable());
+    end;
+
+    /// <summary>
+    /// Activates Agent Tools for the specified configuration through the same feature implementation as the Server Features page.
+    /// Raises an error if agent tools are unavailable in the current environment.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
+    procedure ActivateAgentToolsFeature(ConfigId: Guid)
+    begin
+        MCPAgentToolsFeature.SetActive(ConfigId, true);
+    end;
+
+    /// <summary>
+    /// Deactivates Agent Tools through the Server Features implementation, even when the feature is unavailable.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
+    procedure DeactivateAgentToolsFeature(ConfigId: Guid)
+    begin
+        MCPAgentToolsFeature.SetActive(ConfigId, false);
+    end;
+
+    /// <summary>
+    /// Gets the agent system tools expected in Active System Tools when the feature is active.
+    /// </summary>
+    /// <param name="SystemTools">The tool names and descriptions exposed by the feature.</param>
+    procedure GetAgentSystemTools(var SystemTools: Dictionary of [Text, Text])
+    var
+        TempMCPSystemTool: Record "MCP System Tool" temporary;
+    begin
+        Clear(SystemTools);
+        MCPAgentToolsFeature.LoadSystemTools(TempMCPSystemTool);
+        if TempMCPSystemTool.FindSet() then
+            repeat
+                SystemTools.Add(TempMCPSystemTool."Tool Name", TempMCPSystemTool."Tool Description");
+            until TempMCPSystemTool.Next() = 0;
     end;
 }
