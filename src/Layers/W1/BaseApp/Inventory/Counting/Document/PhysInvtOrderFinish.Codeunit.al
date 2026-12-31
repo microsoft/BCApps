@@ -151,20 +151,20 @@ codeunit 5880 "Phys. Invt. Order-Finish"
                                         ItemTrackingSetup."Serial No." := PhysInvtRecordLine."Serial No.";
                                         ItemTrackingSetup."Lot No." := PhysInvtRecordLine."Lot No.";
                                         ItemTrackingSetup."Package No." := PhysInvtRecordLine."Package No.";
-                                        UpdateBufferRecordedQty(ItemTrackingSetup, PhysInvtRecordLine."Quantity (Base)", PhysInvtOrderLine2."Line No.");
+                                        UpdateBufferRecordedQty(ItemTrackingSetup, PhysInvtRecordLine."Quantity (Base)", PhysInvtOrderLine2."Line No.", PhysInvtRecordLine."Expiration Date");
                                         OnCodeOnAfterUpdateFromPhysInvtRecordLine2(TempInvtOrderTrackingBuffer, PhysInvtRecordLine);
                                     until PhysInvtRecordLine.Next() = 0;
                             until PhysInvtOrderLine2.Next() = 0;
-                            TempInvtOrderTrackingBuffer.Reset();
-                            if TempInvtOrderTrackingBuffer.Find('-') then
-                                repeat
-                                    TempInvtOrderTrackingBuffer."Qty. To Transfer" :=
-                                        TempInvtOrderTrackingBuffer."Qty. Recorded (Base)" - TempInvtOrderTrackingBuffer."Qty. Expected (Base)";
-                                    TempInvtOrderTrackingBuffer."Outstanding Quantity" := TempInvtOrderTrackingBuffer."Qty. To Transfer";
-                                    TempInvtOrderTrackingBuffer.Open := TempInvtOrderTrackingBuffer."Outstanding Quantity" <> 0;
-                                    OnCodeOnBeforeModifyInvtOrderTracking(TempInvtOrderTrackingBuffer);
-                                    TempInvtOrderTrackingBuffer.Modify();
-                                until TempInvtOrderTrackingBuffer.Next() = 0;
+                        TempInvtOrderTrackingBuffer.Reset();
+                        if TempInvtOrderTrackingBuffer.Find('-') then
+                            repeat
+                                TempInvtOrderTrackingBuffer."Qty. To Transfer" :=
+                                    TempInvtOrderTrackingBuffer."Qty. Recorded (Base)" - TempInvtOrderTrackingBuffer."Qty. Expected (Base)";
+                                TempInvtOrderTrackingBuffer."Outstanding Quantity" := TempInvtOrderTrackingBuffer."Qty. To Transfer";
+                                TempInvtOrderTrackingBuffer.Open := TempInvtOrderTrackingBuffer."Outstanding Quantity" <> 0;
+                                OnCodeOnBeforeModifyInvtOrderTracking(TempInvtOrderTrackingBuffer);
+                                TempInvtOrderTrackingBuffer.Modify();
+                            until TempInvtOrderTrackingBuffer.Next() = 0;
                         if PhysInvtOrderLine2.Find('-') then
                             repeat
                                 if PhysInvtOrderLine2."Entry Type" = PhysInvtOrderLine2."Entry Type"::"Positive Adjmt." then
@@ -239,7 +239,7 @@ codeunit 5880 "Phys. Invt. Order-Finish"
                 ItemTrackingSetup."Serial No." := PhysInvtRecordLine."Serial No.";
                 ItemTrackingSetup."Lot No." := PhysInvtRecordLine."Lot No.";
                 ItemTrackingSetup."Package No." := PhysInvtRecordLine."Package No.";
-                UpdateBufferRecordedQty(ItemTrackingSetup, PhysInvtRecordLine."Quantity (Base)", LineNo);
+                UpdateBufferRecordedQty(ItemTrackingSetup, PhysInvtRecordLine."Quantity (Base)", LineNo, PhysInvtRecordLine."Expiration Date");
                 OnCreateOrderTrackingBufferLinesFromPhysInvtRecordLine(TempInvtOrderTrackingBuffer, PhysInvtRecordLine);
             until PhysInvtRecordLine.Next() = 0;
 
@@ -251,7 +251,7 @@ codeunit 5880 "Phys. Invt. Order-Finish"
                 ItemTrackingSetup."Serial No." := ExpInvtOrderTracking."Serial No.";
                 ItemTrackingSetup."Lot No." := ExpInvtOrderTracking."Lot No.";
                 ItemTrackingSetup."Package No." := ExpInvtOrderTracking."Package No.";
-                UpdateBufferExpectedQty(ItemTrackingSetup, ExpInvtOrderTracking."Quantity (Base)", LineNo);
+                UpdateBufferExpectedQty(ItemTrackingSetup, ExpInvtOrderTracking."Quantity (Base)", LineNo, PhysInvtTrackingMgt.GetCurrentExpirationDate(PhysInvtOrderLine."Item No.", PhysInvtOrderLine."Variant Code", ItemTrackingSetup, ExpInvtOrderTracking."Expiration Date"));
                 OnCreateOrderTrackingBufferLinesFromExpInvtOrderTracking(TempInvtOrderTrackingBuffer, ExpInvtOrderTracking);
             until ExpInvtOrderTracking.Next() = 0;
 
@@ -310,6 +310,8 @@ codeunit 5880 "Phys. Invt. Order-Finish"
                     end;
                     ReservEntry.Insert();
                     OnCreateReservEntriesOnBeforeInsert2(ReservEntry, TempInvtOrderTrackingBuffer, PhysInvtOrderHeader, PhysInvtOrderLine);
+                    if TempInvtOrderTrackingBuffer."Expiration Date" <> 0D then
+                        ReservEntry.TestField("Expiration Date", TempInvtOrderTrackingBuffer."Expiration Date");
                     RecRef.GetTable(ReservEntry);
                     if RecRef.IsDirty then
                         ReservEntry.Modify();
@@ -348,6 +350,7 @@ codeunit 5880 "Phys. Invt. Order-Finish"
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
         ItemTrackingSetup: Record "Item Tracking Setup";
+        ExpirationDate: Date;
     begin
         ItemLedgerEntry.Reset();
         ItemLedgerEntry.SetCurrentKey("Item No.", "Entry Type", "Variant Code", "Drop Shipment", "Location Code", "Posting Date", "Entry No.");
@@ -358,39 +361,48 @@ codeunit 5880 "Phys. Invt. Order-Finish"
         if ItemLedgerEntry.Find('-') then
             repeat
                 ItemTrackingSetup.CopyTrackingFromitemLedgerEntry(ItemLedgerEntry);
-                UpdateBufferExpectedQty(ItemTrackingSetup, ItemLedgerEntry.Quantity, PhysInvtOrderLine."Line No.");
+                ExpirationDate := 0D;
+                if not TempInvtOrderTrackingBuffer.Get(ItemTrackingSetup."Serial No.", ItemTrackingSetup."Lot No.", ItemTrackingSetup."Package No.") then
+                    ExpirationDate := PhysInvtTrackingMgt.GetCurrentExpirationDate(PhysInvtOrderLine."Item No.", PhysInvtOrderLine."Variant Code", ItemTrackingSetup, ItemLedgerEntry."Expiration Date");
+                UpdateBufferExpectedQty(ItemTrackingSetup, ItemLedgerEntry.Quantity, PhysInvtOrderLine."Line No.", ExpirationDate);
                 OnUpdateBufferFromItemLedgerEntriesOnAfterUpdateExpectedQty2(TempInvtOrderTrackingBuffer, ItemLedgerEntry);
             until ItemLedgerEntry.Next() = 0;
     end;
 
-    local procedure UpdateBufferRecordedQty(ItemTrackingSetup: Record "Item Tracking Setup"; QtyBase: Decimal; LineNo: Integer)
+    local procedure UpdateBufferRecordedQty(ItemTrackingSetup: Record "Item Tracking Setup"; QtyBase: Decimal; LineNo: Integer; ExpirationDate: Date)
     begin
         if not TempInvtOrderTrackingBuffer.Get(ItemTrackingSetup."Serial No.", ItemTrackingSetup."Lot No.", ItemTrackingSetup."Package No.") then begin
             TempInvtOrderTrackingBuffer.Init();
             TempInvtOrderTrackingBuffer."Serial No." := ItemTrackingSetup."Serial No.";
             TempInvtOrderTrackingBuffer."Lot No." := ItemTrackingSetup."Lot No.";
             TempInvtOrderTrackingBuffer."Package No." := ItemTrackingSetup."Package No.";
+            TempInvtOrderTrackingBuffer."Expiration Date" := ExpirationDate;
             TempInvtOrderTrackingBuffer."Qty. Recorded (Base)" := QtyBase;
             TempInvtOrderTrackingBuffer."Line No." := LineNo;
             TempInvtOrderTrackingBuffer.Insert();
         end else begin
             TempInvtOrderTrackingBuffer."Qty. Recorded (Base)" += QtyBase;
+            if TempInvtOrderTrackingBuffer."Expiration Date" = 0D then
+                TempInvtOrderTrackingBuffer."Expiration Date" := ExpirationDate;
             TempInvtOrderTrackingBuffer.Modify();
         end;
     end;
 
-    local procedure UpdateBufferExpectedQty(ItemTrackingSetup: Record "Item Tracking Setup"; QtyBase: Decimal; LineNo: Integer)
+    local procedure UpdateBufferExpectedQty(ItemTrackingSetup: Record "Item Tracking Setup"; QtyBase: Decimal; LineNo: Integer; ExpirationDate: Date)
     begin
         if not TempInvtOrderTrackingBuffer.Get(ItemTrackingSetup."Serial No.", ItemTrackingSetup."Lot No.", ItemTrackingSetup."Package No.") then begin
             TempInvtOrderTrackingBuffer.Init();
             TempInvtOrderTrackingBuffer."Serial No." := ItemTrackingSetup."Serial No.";
             TempInvtOrderTrackingBuffer."Lot No." := ItemTrackingSetup."Lot No.";
             TempInvtOrderTrackingBuffer."Package No." := ItemTrackingSetup."Package No.";
+            TempInvtOrderTrackingBuffer."Expiration Date" := ExpirationDate;
             TempInvtOrderTrackingBuffer."Qty. Expected (Base)" := QtyBase;
             TempInvtOrderTrackingBuffer."Line No." := LineNo;
             TempInvtOrderTrackingBuffer.Insert();
         end else begin
             TempInvtOrderTrackingBuffer."Qty. Expected (Base)" += QtyBase;
+            if ExpirationDate <> 0D then
+                TempInvtOrderTrackingBuffer."Expiration Date" := ExpirationDate;
             TempInvtOrderTrackingBuffer.Modify();
         end;
     end;

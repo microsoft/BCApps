@@ -75,6 +75,10 @@ page 5890 "Posted Phys. Invt. Rec. Lines"
                 {
                     ApplicationArea = Warehouse;
                 }
+                field("Expiration Date"; Rec."Expiration Date")
+                {
+                    ApplicationArea = ItemTracking;
+                }
                 field(Quantity; Rec.Quantity)
                 {
                     ApplicationArea = Warehouse;

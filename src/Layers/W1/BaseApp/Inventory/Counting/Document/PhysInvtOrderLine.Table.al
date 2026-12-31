@@ -595,7 +595,7 @@ table 5876 "Phys. Invt. Order Line"
             repeat
                 if not ExpInvtOrderTracking.Get("Document No.", "Line No.", ItemLedgEntry."Serial No.", ItemLedgEntry."Lot No.", ItemLedgEntry."Package No.") then begin
                     ItemTrackingSetup.CopyTrackingFromItemLedgerEntry(ItemLedgEntry);
-                    ExpInvtOrderTracking.InsertLine("Document No.", "Line No.", ItemTrackingSetup, ItemLedgEntry.Quantity);
+                    ExpInvtOrderTracking.InsertLine("Document No.", "Line No.", ItemTrackingSetup, PhysInvtTrackingMgt.GetCurrentExpirationDate("Item No.", "Variant Code", ItemTrackingSetup, ItemLedgEntry."Expiration Date"), ItemLedgEntry.Quantity);
                     OnCalcQtyAndTrackLinesExpectedOnAfterExpPhysInvtTrackingInsertLine2(ExpInvtOrderTracking, ItemLedgEntry);
                 end else begin
                     ExpInvtOrderTracking."Quantity (Base)" += ItemLedgEntry.Quantity;
@@ -626,7 +626,7 @@ table 5876 "Phys. Invt. Order Line"
             repeat
                 if not ExpInvtOrderTracking.Get("Document No.", "Line No.", WhseEntry."Serial No.", WhseEntry."Lot No.", WhseEntry."Package No.") then begin
                     ItemTrackingSetup.CopyTrackingFromWhseEntry(WhseEntry);
-                    ExpInvtOrderTracking.InsertLine("Document No.", "Line No.", ItemTrackingSetup, WhseEntry."Qty. (Base)");
+                    ExpInvtOrderTracking.InsertLine("Document No.", "Line No.", ItemTrackingSetup, PhysInvtTrackingMgt.GetCurrentExpirationDate("Item No.", "Variant Code", ItemTrackingSetup, WhseEntry."Expiration Date"), WhseEntry."Qty. (Base)");
                     OnCalcQtyAndTrackLinesExpectedOnAfterExpPhysInvtTrackingInsertLineFromWhseEntry2(ExpInvtOrderTracking, WhseEntry);
                 end else begin
                     ExpInvtOrderTracking."Quantity (Base)" += WhseEntry."Qty. (Base)";

@@ -77,12 +77,18 @@ table 6026 "Exp. Invt. Order Tracking"
 
     procedure InsertLine(DocumentNo: Code[20]; LineNo: Integer; ItemTrackingSetup: Record "Item Tracking Setup"; Quantity: Decimal)
     begin
+        InsertLine(DocumentNo, LineNo, ItemTrackingSetup, 0D, Quantity);
+    end;
+
+    procedure InsertLine(DocumentNo: Code[20]; LineNo: Integer; ItemTrackingSetup: Record "Item Tracking Setup"; ExpirationDate: Date; Quantity: Decimal)
+    begin
         Init();
         "Order No" := DocumentNo;
         "Order Line No." := LineNo;
         "Serial No." := ItemTrackingSetup."Serial No.";
         "Lot No." := ItemTrackingSetup."Lot No.";
         "Package No." := ItemTrackingSetup."Package No.";
+        "Expiration Date" := ExpirationDate;
         "Quantity (Base)" := Quantity;
         Insert();
     end;

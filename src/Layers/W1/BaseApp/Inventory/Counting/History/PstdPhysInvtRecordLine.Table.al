@@ -184,6 +184,12 @@ table 5882 "Pstd. Phys. Invt. Record Line"
             ToolTip = 'Specifies the Package No. of the table physical inventory recording line.';
             DataClassification = SystemMetadata;
         }
+        field(133; "Expiration Date"; Date)
+        {
+            Caption = 'Expiration Date';
+            ToolTip = 'Specifies the expiration date for the serial, lot, or package number recorded on this line.';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys
