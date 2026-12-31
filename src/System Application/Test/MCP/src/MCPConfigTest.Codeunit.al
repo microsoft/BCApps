@@ -6,10 +6,12 @@
 namespace System.Test.MCP;
 
 using System.AI;
+using System.Environment;
 using System.MCP;
 using System.Privacy;
 using System.Reflection;
 using System.TestLibraries.AI;
+using System.TestLibraries.Environment;
 using System.TestLibraries.MCP;
 using System.TestLibraries.Utilities;
 using System.Text;
@@ -27,6 +29,10 @@ codeunit 130130 "MCP Config Test"
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
         ExpectedConfigurationName: Text[100];
         ExpectedOtherMappingEntryNo: Integer;
+        CopilotConfirmationResponse: Boolean;
+        CopilotConfirmationCount: Integer;
+        CopilotMappingRemove: Boolean;
+        CopilotConfirmationQuestion: Text[1024];
         AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
@@ -3006,6 +3012,729 @@ codeunit 130130 "MCP Config Test"
         Mapping.Get(OtherMappingEntryNo);
         Mapping.TestField("Configuration ID", OtherConfigId);
         Mapping.TestField(Pattern, 'Other client');
+    end;
+
+    #endregion
+
+    #region Copilot Configuration
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningCreatesOnlyPageTools()
+    var
+        Configuration: Record "MCP Configuration";
+        DefaultConfiguration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        ConfigurationCount: Integer;
+        OtherMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Provisioning creates a Page Tools-only configuration without changing the designated default.
+        // [GIVEN] No Copilot route, an unrelated mapping, and a designated default
+        InitializeCopilotTest();
+        OtherMappingEntryNo := CreateCopilotTestMapping(CreateMCPConfig(false, false, false, false), 'unrelated-client');
+        EnsureSystemDefaultExists();
+        DefaultConfiguration.GetBySystemId(CreateMCPConfig(true, false, false, false));
+        MCPConfig.SetAsDefaultConfiguration(DefaultConfiguration.SystemId);
+        ConfigurationCount := Configuration.Count();
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] One new configuration exposes only Page Tools and unrelated routing is preserved
+        GetCopilotTestMapping(Mapping);
+        Configuration.GetBySystemId(Mapping."Configuration ID");
+        AssertPageToolsOnlyCopilotConfiguration(Configuration);
+        Assert.AreEqual(ConfigurationCount + 1, Configuration.Count(), 'Provisioning must create one configuration');
+        DefaultConfiguration.GetBySystemId(DefaultConfiguration.SystemId);
+        DefaultConfiguration.TestField(Default, true);
+        Mapping.Get(OtherMappingEntryNo);
+        Mapping.TestField(Pattern, 'unrelated-client');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningIsIdempotent()
+    var
+        Configuration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        ConfigId: Guid;
+        ConfigurationModifiedAt: DateTime;
+        MappingModifiedAt: DateTime;
+        ConfigurationCount: Integer;
+        MappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Repeated provisioning reuses a dedicated active target without modifying it.
+        // [GIVEN] A provisioned Copilot configuration
+        InitializeCopilotTest();
+        CreateCopilotConfigurationInSaaS();
+        GetCopilotTestMapping(Mapping);
+        ConfigId := Mapping."Configuration ID";
+        MappingEntryNo := Mapping."Entry No.";
+        MappingModifiedAt := Mapping.SystemModifiedAt;
+        Configuration.GetBySystemId(ConfigId);
+        ConfigurationModifiedAt := Configuration.SystemModifiedAt;
+        ConfigurationCount := Configuration.Count();
+
+        // [WHEN] Provisioning runs again
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] Neither the configuration nor its mapping is replaced or modified
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField("Entry No.", MappingEntryNo);
+        Mapping.TestField("Configuration ID", ConfigId);
+        Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The mapping must not be modified');
+        Configuration.GetBySystemId(ConfigId);
+        Assert.AreEqual(ConfigurationModifiedAt, Configuration.SystemModifiedAt, 'The configuration must not be modified');
+        Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'Repeat provisioning must not create another configuration');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningReactivatesDedicatedConfiguration()
+    var
+        Configuration: Record "MCP Configuration";
+        Tool: Record "MCP Configuration Tool";
+        Mapping: Record "MCP Client Config. Mapping";
+        ConfigId: Guid;
+        OtherConfigId: Guid;
+        OtherMappingEntryNo: Integer;
+        ToolId: Guid;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] An inactive dedicated target is reactivated without changing its tools or mapping.
+        // [GIVEN] An inactive mapped configuration with custom selections and an unrelated route elsewhere
+        ConfigId := CreateCopilotTestConfiguration(false);
+        MCPConfig.EnablePageTools(ConfigId, false);
+        MCPConfig.EnableAPITools(ConfigId, true);
+        MCPConfig.EnableDynamicToolMode(ConfigId, true);
+        MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, true);
+        MCPConfig.EnableDataQueryTools(ConfigId, true);
+        MCPConfig.EnableAgents(ConfigId, true);
+        ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API", false);
+        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        OtherMappingEntryNo := CreateClientMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
+        GetCopilotTestMapping(Mapping);
+        Mapping.Validate(Pattern, 'COPILOT-COWORK');
+        Mapping.Modify(true);
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] The same configuration is reactivated with its selections and tools preserved
+        Configuration.GetBySystemId(ConfigId);
+        Configuration.TestField(Active, true);
+        Configuration.TestField(Description, 'Preserved description');
+        Configuration.TestField(EnablePageTools, false);
+        Configuration.TestField(EnableApiTools, true);
+        Configuration.TestField(EnableDynamicToolMode, true);
+        Configuration.TestField(DiscoverReadOnlyObjects, true);
+        Configuration.TestField(EnableAlQueryTools, true);
+        Configuration.TestField(EnableAgents, true);
+        Tool.GetBySystemId(ToolId);
+        AssertCopilotMapping(ConfigId);
+        Mapping.Get(OtherMappingEntryNo);
+        Mapping.TestField("Configuration ID", OtherConfigId);
+        Mapping.TestField(Pattern, 'COPILOT-COWORK-SPECIAL');
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField(Pattern, 'COPILOT-COWORK');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningReusesRenamedConfiguration()
+    var
+        Configuration: Record "MCP Configuration";
+        RenamedConfiguration: Record "MCP Configuration";
+        OriginalConfigId: Guid;
+        ConfigurationCount: Integer;
+        RenamedName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Renaming a mapped configuration does not change its Copilot role.
+        // [GIVEN] An inactive mapped configuration renamed by an administrator
+        OriginalConfigId := CreateCopilotTestConfiguration(false);
+        MCPConfig.EnablePageTools(OriginalConfigId, false);
+        RenamedConfiguration.GetBySystemId(OriginalConfigId);
+        RenamedName := CopyStr('Renamed ' + Format(CreateGuid()), 1, MaxStrLen(RenamedName));
+        RenamedConfiguration.Rename(RenamedName);
+        ConfigurationCount := Configuration.Count();
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] The renamed configuration is reused without replacing its selections
+        Configuration.GetBySystemId(OriginalConfigId);
+        Configuration.TestField(Name, RenamedName);
+        Configuration.TestField(Active, true);
+        Configuration.TestField(EnablePageTools, false);
+        Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'Renaming must not cause another configuration to be created');
+        AssertCopilotMapping(OriginalConfigId);
+        Assert.IsTrue(MCPConfigTestLibrary.IsCopilotConfiguration(Configuration), 'The renamed mapped configuration must retain its Copilot role');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningPreservesActiveSharedConfiguration()
+    var
+        Configuration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        ConfigId: Guid;
+        ModifiedAt: DateTime;
+        MappingModifiedAt: DateTime;
+        ConfigurationCount: Integer;
+        MappingEntryNo: Integer;
+        OtherMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] An active shared target is reused even when Page Tools are disabled.
+        // [GIVEN] An active mapped configuration shared with another client
+        ConfigId := CreateCopilotTestConfiguration(true);
+        MCPConfig.EnablePageTools(ConfigId, false);
+        OtherMappingEntryNo := CreateClientMapping(ConfigId, 'other-client');
+        Configuration.GetBySystemId(ConfigId);
+        ModifiedAt := Configuration.SystemModifiedAt;
+        ConfigurationCount := Configuration.Count();
+        GetCopilotTestMapping(Mapping);
+        MappingEntryNo := Mapping."Entry No.";
+        MappingModifiedAt := Mapping.SystemModifiedAt;
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] The configuration, its tools, and both routes are left unchanged
+        Configuration.GetBySystemId(ConfigId);
+        Configuration.TestField(Active, true);
+        Configuration.TestField(EnablePageTools, false);
+        Assert.AreEqual(ModifiedAt, Configuration.SystemModifiedAt, 'An active shared target must not be modified');
+        Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'An active shared target must not be replaced');
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField("Entry No.", MappingEntryNo);
+        Mapping.TestField("Configuration ID", ConfigId);
+        Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The Copilot mapping must not be modified');
+        Mapping.Get(OtherMappingEntryNo);
+        Mapping.TestField("Configuration ID", ConfigId);
+        Mapping.TestField(Pattern, 'other-client');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningIsolatesInactiveSharedConfiguration()
+    var
+        OriginalConfiguration: Record "MCP Configuration";
+        NewConfiguration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        Tool: Record "MCP Configuration Tool";
+        ConfigId: Guid;
+        ToolId: Guid;
+        ModifiedAt: DateTime;
+        ConfigurationCount: Integer;
+        CopilotMappingEntryNo: Integer;
+        OtherMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] An inactive shared target stays inactive while Copilot gets an isolated Page Tools-only target.
+        // [GIVEN] An inactive target with custom tools, a Copilot route, and another client's route
+        ConfigId := CreateCopilotTestConfiguration(false);
+        MCPConfig.EnablePageTools(ConfigId, false);
+        MCPConfig.EnableAPITools(ConfigId, true);
+        ToolId := MCPConfig.CreateAPITool(ConfigId, Page::"Mock API", false);
+        OtherMappingEntryNo := CreateClientMapping(ConfigId, 'other-client');
+        OriginalConfiguration.GetBySystemId(ConfigId);
+        ModifiedAt := OriginalConfiguration.SystemModifiedAt;
+        ConfigurationCount := NewConfiguration.Count();
+        GetCopilotTestMapping(Mapping);
+        CopilotMappingEntryNo := Mapping."Entry No.";
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] Only the Copilot route moves to one fresh configuration
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField("Entry No.", CopilotMappingEntryNo);
+        Assert.AreNotEqual(ConfigId, Mapping."Configuration ID", 'Copilot must move away from the inactive shared target');
+        NewConfiguration.GetBySystemId(Mapping."Configuration ID");
+        AssertPageToolsOnlyCopilotConfiguration(NewConfiguration);
+        Assert.AreEqual(ConfigurationCount + 1, NewConfiguration.Count(), 'Isolation must create exactly one configuration');
+        OriginalConfiguration.GetBySystemId(ConfigId);
+        OriginalConfiguration.TestField(Active, false);
+        OriginalConfiguration.TestField(EnablePageTools, false);
+        OriginalConfiguration.TestField(EnableApiTools, true);
+        OriginalConfiguration.TestField(Description, 'Preserved description');
+        Assert.AreEqual(ModifiedAt, OriginalConfiguration.SystemModifiedAt, 'The original configuration must not be modified');
+        Tool.GetBySystemId(ToolId);
+        Tool.TestField(ID, ConfigId);
+        Mapping.Get(OtherMappingEntryNo);
+        Mapping.TestField("Configuration ID", ConfigId);
+        Mapping.TestField(Pattern, 'other-client');
+        Assert.IsFalse(MCPConfigTestLibrary.IsCopilotConfiguration(OriginalConfiguration), 'The original target must lose its Copilot role after the route moves');
+        Assert.IsTrue(MCPConfigTestLibrary.IsCopilotConfiguration(NewConfiguration), 'The new target must have the Copilot role');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningReusesIsolatedConfiguration()
+    var
+        Configuration: Record "MCP Configuration";
+        OriginalConfiguration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        OriginalConfigId: Guid;
+        ConfigId: Guid;
+        ConfigurationModifiedAt: DateTime;
+        MappingModifiedAt: DateTime;
+        ConfigurationCount: Integer;
+        MappingEntryNo: Integer;
+        OtherMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Provisioning converges after moving Copilot away from an inactive shared target.
+        // [GIVEN] Copilot has already been moved to an isolated active target
+        OriginalConfigId := CreateCopilotTestConfiguration(false);
+        OtherMappingEntryNo := CreateClientMapping(OriginalConfigId, 'other-client');
+        CreateCopilotConfigurationInSaaS();
+        GetCopilotTestMapping(Mapping);
+        ConfigId := Mapping."Configuration ID";
+        MappingEntryNo := Mapping."Entry No.";
+        MappingModifiedAt := Mapping.SystemModifiedAt;
+        Configuration.GetBySystemId(ConfigId);
+        ConfigurationModifiedAt := Configuration.SystemModifiedAt;
+        ConfigurationCount := Configuration.Count();
+
+        // [WHEN] Provisioning runs again
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] The selected target and route are unchanged and the original remains inactive
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField("Entry No.", MappingEntryNo);
+        Mapping.TestField("Configuration ID", ConfigId);
+        Assert.AreEqual(MappingModifiedAt, Mapping.SystemModifiedAt, 'The isolated route must not be modified');
+        Configuration.GetBySystemId(ConfigId);
+        Assert.AreEqual(ConfigurationModifiedAt, Configuration.SystemModifiedAt, 'The isolated target must not be modified');
+        Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'Repeated isolation must not create further configurations');
+        OriginalConfiguration.GetBySystemId(OriginalConfigId);
+        OriginalConfiguration.TestField(Active, false);
+        Mapping.Get(OtherMappingEntryNo);
+        Mapping.TestField("Configuration ID", OriginalConfigId);
+        Mapping.TestField(Pattern, 'other-client');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningUsesFirstAvailableName()
+    var
+        FirstConfiguration: Record "MCP Configuration";
+        SecondConfiguration: Record "MCP Configuration";
+        FourthConfiguration: Record "MCP Configuration";
+        NewConfiguration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        FirstModifiedAt: DateTime;
+        SecondModifiedAt: DateTime;
+        FourthModifiedAt: DateTime;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Existing names are skipped without adopting or changing their configurations.
+        // [GIVEN] Copilot, Copilot 2, and Copilot 4 exist without a Copilot route, while Copilot 3 is free
+        InitializeCopilotTest();
+        FirstConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot'));
+        SecondConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot 2'));
+        FourthConfiguration.GetBySystemId(CreateUnmappedCopilotTestConfiguration('Copilot 4'));
+        if NewConfiguration.Get('Copilot 3') then
+            NewConfiguration.Rename(CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewConfiguration.Name)));
+        FirstModifiedAt := FirstConfiguration.SystemModifiedAt;
+        SecondModifiedAt := SecondConfiguration.SystemModifiedAt;
+        FourthModifiedAt := FourthConfiguration.SystemModifiedAt;
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] Copilot 3 is created and all colliding configurations stay unchanged
+        GetCopilotTestMapping(Mapping);
+        NewConfiguration.GetBySystemId(Mapping."Configuration ID");
+        NewConfiguration.TestField(Name, 'Copilot 3');
+        AssertPageToolsOnlyCopilotConfiguration(NewConfiguration);
+        Assert.IsTrue(MCPConfigTestLibrary.IsCopilotConfiguration(NewConfiguration), 'The suffixed mapped configuration must have the Copilot role');
+        FirstConfiguration.GetBySystemId(FirstConfiguration.SystemId);
+        SecondConfiguration.GetBySystemId(SecondConfiguration.SystemId);
+        FourthConfiguration.GetBySystemId(FourthConfiguration.SystemId);
+        Assert.AreEqual(FirstModifiedAt, FirstConfiguration.SystemModifiedAt, 'The existing Copilot configuration must not be adopted or modified');
+        Assert.AreEqual(SecondModifiedAt, SecondConfiguration.SystemModifiedAt, 'Copilot 2 must not be adopted or modified');
+        Assert.AreEqual(FourthModifiedAt, FourthConfiguration.SystemModifiedAt, 'Copilot 4 must not be adopted or modified');
+        Assert.IsFalse(MCPConfigTestLibrary.IsCopilotConfiguration(FirstConfiguration), 'The name Copilot alone must not grant the Copilot role');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningIgnoresOtherRoutes()
+    var
+        Configuration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        OtherConfigId: Guid;
+        ExactMappingEntryNo: Integer;
+        LongerMappingEntryNo: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Another operator or a longer pattern does not identify the canonical Copilot route.
+        // [GIVEN] An exact-match route and a longer prefix route on another configuration
+        InitializeCopilotTest();
+        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        ExactMappingEntryNo := CreateClientMapping(OtherConfigId, 'COPILOT-COWORK');
+        LongerMappingEntryNo := CreateCopilotTestMapping(OtherConfigId, 'COPILOT-COWORK-SPECIAL');
+
+        // [WHEN] Copilot is provisioned in SaaS
+        CreateCopilotConfigurationInSaaS();
+
+        // [THEN] A separate canonical route is created and both existing routes remain unchanged
+        GetCopilotTestMapping(Mapping);
+        Assert.AreNotEqual(OtherConfigId, Mapping."Configuration ID", 'Noncanonical routes must not select the target');
+        Assert.IsTrue(MCPConfigTestLibrary.IsProtectedCopilotClientMapping(Mapping), 'The canonical route must be recognized');
+        Mapping.Get(ExactMappingEntryNo);
+        Mapping.TestField("Configuration ID", OtherConfigId);
+        Mapping.TestField("Match Operator", Mapping."Match Operator"::Exact);
+        Mapping.TestField(Pattern, 'COPILOT-COWORK');
+        Assert.IsFalse(MCPConfigTestLibrary.IsProtectedCopilotClientMapping(Mapping), 'An exact-match operator must not identify the canonical route');
+        Mapping.Get(LongerMappingEntryNo);
+        Mapping.TestField("Configuration ID", OtherConfigId);
+        Mapping.TestField(Pattern, 'COPILOT-COWORK-SPECIAL');
+        Assert.IsFalse(MCPConfigTestLibrary.IsProtectedCopilotClientMapping(Mapping), 'A longer prefix must not identify the canonical route');
+        Configuration.GetBySystemId(OtherConfigId);
+        Configuration.TestField(Active, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotProvisioningInCurrentEnvironment()
+    var
+        Configuration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        EnvironmentInformation: Codeunit "Environment Information";
+        ConfigurationCount: Integer;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Provisioning is a no-op outside SaaS infrastructure.
+        // [GIVEN] No Copilot route in the current environment
+        InitializeCopilotTest();
+        ConfigurationCount := Configuration.Count();
+
+        // [WHEN] Copilot provisioning runs
+        MCPConfigTestLibrary.CreateOrUpdateCopilotConfiguration();
+
+        // [THEN] A configuration and canonical route are created only in SaaS
+        Mapping.SetRange("Identifier Type", Mapping."Identifier Type"::UserAgent);
+        Mapping.SetRange("Match Operator", Mapping."Match Operator"::StartsWith);
+        Mapping.SetFilter(Pattern, '@COPILOT-COWORK');
+        if not EnvironmentInformation.IsSaaSInfrastructure() then begin
+            Assert.RecordCount(Mapping, 0);
+            Assert.AreEqual(ConfigurationCount, Configuration.Count(), 'No configuration must be created outside SaaS infrastructure');
+            exit;
+        end;
+
+        GetCopilotTestMapping(Mapping);
+        Configuration.GetBySystemId(Mapping."Configuration ID");
+        Configuration.TestField(Active, true);
+        Assert.AreEqual(ConfigurationCount + 1, Configuration.Count(), 'SaaS provisioning must create one configuration');
+        AssertCopilotMapping(Configuration.SystemId);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotExistingConfigurationInCurrentEnvironment()
+    var
+        Configuration: Record "MCP Configuration";
+        EnvironmentInformation: Codeunit "Environment Information";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] An existing dedicated target is reactivated only in SaaS infrastructure.
+        // [GIVEN] An inactive mapped configuration in the current environment
+        ConfigId := CreateCopilotTestConfiguration(false);
+
+        // [WHEN] Copilot provisioning runs
+        MCPConfigTestLibrary.CreateOrUpdateCopilotConfiguration();
+
+        // [THEN] Reactivation follows the environment and the existing route is preserved
+        Configuration.GetBySystemId(ConfigId);
+        Configuration.TestField(Active, EnvironmentInformation.IsSaaSInfrastructure());
+        AssertCopilotMapping(ConfigId);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestUnmappedCopilotConfigurationDeactivationDoesNotWarn()
+    var
+        Configuration: Record "MCP Configuration";
+        ConfigurationCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] A configuration merely named Copilot does not receive a Copilot deactivation warning.
+        // [GIVEN] An active configuration named Copilot without a canonical client mapping
+        InitializeCopilotTest();
+        ConfigId := CreateUnmappedCopilotTestConfiguration('Copilot');
+        MCPConfig.ActivateConfiguration(ConfigId, true);
+        Configuration.GetBySystemId(ConfigId);
+        ConfigurationCard.OpenEdit();
+        ConfigurationCard.GoToRecord(Configuration);
+
+        // [WHEN] The configuration is deactivated
+        ConfigurationCard.Active.SetValue(false);
+        ConfigurationCard.Close();
+
+        // [THEN] Deactivation succeeds without a confirmation handler
+        Configuration.GetBySystemId(ConfigId);
+        Configuration.TestField(Active, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmCopilotChange')]
+    procedure TestCopilotDeactivationAccepted()
+    begin
+        VerifyCopilotDeactivation(true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('ConfirmCopilotChange')]
+    procedure TestCopilotDeactivationDeclined()
+    begin
+        VerifyCopilotDeactivation(false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestNewConfigurationNameOnCard()
+    var
+        Configuration: Record "MCP Configuration";
+        ConfigurationCard: TestPage "MCP Config Card";
+        ConfigurationName: Text[100];
+    begin
+        ConfigurationName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(ConfigurationName));
+        ConfigurationCard.OpenNew();
+        ConfigurationCard.Name.SetValue(ConfigurationName);
+        ConfigurationCard.Close();
+
+        Configuration.Get(ConfigurationName);
+        Assert.IsFalse(IsNullGuid(Configuration.SystemId), 'Naming a new configuration must insert it');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
+    procedure TestCopilotMappingEditAccepted()
+    begin
+        VerifyCopilotMappingChange(false, true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
+    procedure TestCopilotMappingEditDeclined()
+    begin
+        VerifyCopilotMappingChange(false, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
+    procedure TestCopilotMappingRemovalAccepted()
+    begin
+        VerifyCopilotMappingChange(true, true);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('EditCopilotClientMapping,ConfirmCopilotChange')]
+    procedure TestCopilotMappingRemovalDeclined()
+    begin
+        VerifyCopilotMappingChange(true, false);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TestCopilotDeactivationWithoutGui()
+    var
+        Configuration: Record "MCP Configuration";
+        ConfirmTestLibrary: Codeunit "Confirm Test Library";
+        ConfigurationCard: TestPage "MCP Config Card";
+    begin
+        // [FEATURE] [MCP] [Copilot]
+        // [SCENARIO] Copilot deactivation proceeds without a confirmation when GUI is unavailable.
+        // [GIVEN] An active mapped configuration and a confirmation handler with GUI disabled
+        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
+        ConfirmTestLibrary.SetGuiAllowed(false);
+        BindSubscription(ConfirmTestLibrary);
+
+        ConfigurationCard.OpenEdit();
+        ConfigurationCard.GoToRecord(Configuration);
+
+        // [WHEN] The mapped configuration is deactivated
+        ConfigurationCard.Active.SetValue(false);
+        ConfigurationCard.Close();
+
+        UnbindSubscription(ConfirmTestLibrary);
+
+        // [THEN] The same mapped configuration is inactive
+        Configuration.GetBySystemId(Configuration.SystemId);
+        Configuration.TestField(Active, false);
+    end;
+
+    local procedure VerifyCopilotDeactivation(Accept: Boolean)
+    var
+        Configuration: Record "MCP Configuration";
+        ConfigurationCard: TestPage "MCP Config Card";
+    begin
+        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
+        CopilotConfirmationResponse := Accept;
+        CopilotConfirmationCount := 0;
+        ConfigurationCard.OpenEdit();
+        ConfigurationCard.GoToRecord(Configuration);
+        ConfigurationCard.Active.SetValue(false);
+        ConfigurationCard.Close();
+
+        Configuration.GetBySystemId(Configuration.SystemId);
+        Configuration.TestField(Active, not Accept);
+        AssertCopilotConfirmation();
+    end;
+
+    local procedure VerifyCopilotMappingChange(Remove: Boolean; Accept: Boolean)
+    var
+        Configuration: Record "MCP Configuration";
+        Mapping: Record "MCP Client Config. Mapping";
+        ConfigurationCard: TestPage "MCP Config Card";
+        MappingEntryNo: Integer;
+    begin
+        Configuration.GetBySystemId(CreateCopilotTestConfiguration(true));
+        GetCopilotTestMapping(Mapping);
+        MappingEntryNo := Mapping."Entry No.";
+        CopilotMappingRemove := Remove;
+        CopilotConfirmationResponse := Accept;
+        CopilotConfirmationCount := 0;
+        ConfigurationCard.OpenEdit();
+        ConfigurationCard.GoToRecord(Configuration);
+        ConfigurationCard.ManageClientMappings.Invoke();
+        ConfigurationCard.Close();
+
+        if Remove and Accept then
+            Assert.IsFalse(Mapping.Get(MappingEntryNo), 'The accepted removal must delete the mapping')
+        else begin
+            Mapping.Get(MappingEntryNo);
+            if Accept then
+                Mapping.TestField(Pattern, 'CHANGED-COPILOT')
+            else
+                Mapping.TestField(Pattern, 'COPILOT-COWORK');
+        end;
+        AssertCopilotConfirmation();
+    end;
+
+    local procedure CreateCopilotTestConfiguration(Active: Boolean): Guid
+    var
+        ConfigId: Guid;
+    begin
+        InitializeCopilotTest();
+        ConfigId := MCPConfig.CreateConfiguration(CopyStr('Test Copilot ' + Format(CreateGuid()), 1, 100), 'Preserved description');
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        MCPConfig.ActivateConfiguration(ConfigId, Active);
+        CreateCopilotTestMapping(ConfigId, 'COPILOT-COWORK');
+        exit(ConfigId);
+    end;
+
+    local procedure InitializeCopilotTest()
+    var
+        Mapping: Record "MCP Client Config. Mapping";
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+    begin
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+        Mapping.SetRange("Identifier Type", Mapping."Identifier Type"::UserAgent);
+        Mapping.SetRange("Match Operator", Mapping."Match Operator"::StartsWith);
+        Mapping.SetFilter(Pattern, '@COPILOT-COWORK');
+        Mapping.DeleteAll(true);
+    end;
+
+    local procedure CreateUnmappedCopilotTestConfiguration(Name: Text[100]): Guid
+    var
+        Configuration: Record "MCP Configuration";
+    begin
+        if Configuration.Get(Name) then
+            Configuration.Rename(CopyStr(Format(CreateGuid()), 1, MaxStrLen(Configuration.Name)));
+        exit(MCPConfig.CreateConfiguration(Name, 'Preserved description'));
+    end;
+
+    local procedure CreateCopilotTestMapping(ConfigId: Guid; Pattern: Text[250]): Integer
+    var
+        Mapping: Record "MCP Client Config. Mapping";
+    begin
+        Mapping."Configuration ID" := ConfigId;
+        Mapping."Identifier Type" := Mapping."Identifier Type"::UserAgent;
+        Mapping."Match Operator" := Mapping."Match Operator"::StartsWith;
+        Mapping.Pattern := Pattern;
+        Mapping.Insert(true);
+        exit(Mapping."Entry No.");
+    end;
+
+    local procedure CreateCopilotConfigurationInSaaS()
+    var
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+    begin
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(true);
+        MCPConfigTestLibrary.CreateOrUpdateCopilotConfiguration();
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+    end;
+
+    local procedure AssertCopilotMapping(ConfigId: Guid)
+    var
+        Mapping: Record "MCP Client Config. Mapping";
+    begin
+        GetCopilotTestMapping(Mapping);
+        Mapping.TestField("Configuration ID", ConfigId);
+    end;
+
+    local procedure GetCopilotTestMapping(var Mapping: Record "MCP Client Config. Mapping")
+    begin
+        Mapping.Reset();
+        Mapping.SetRange("Identifier Type", Mapping."Identifier Type"::UserAgent);
+        Mapping.SetRange("Match Operator", Mapping."Match Operator"::StartsWith);
+        Mapping.SetFilter(Pattern, '@COPILOT-COWORK');
+        Assert.RecordCount(Mapping, 1);
+        Mapping.FindFirst();
+    end;
+
+    local procedure AssertPageToolsOnlyCopilotConfiguration(Configuration: Record "MCP Configuration")
+    begin
+        Configuration.TestField(Active, true);
+        Configuration.TestField(Default, false);
+        Configuration.TestField(EnablePageTools, true);
+        Configuration.TestField(EnableApiTools, false);
+        Configuration.TestField(EnableDynamicToolMode, false);
+        Configuration.TestField(DiscoverReadOnlyObjects, false);
+        Configuration.TestField(EnableAlQueryTools, false);
+        Configuration.TestField(EnableAgents, false);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmCopilotChange(Question: Text[1024]; var Reply: Boolean)
+    begin
+        CopilotConfirmationQuestion := Question;
+        CopilotConfirmationCount += 1;
+        Reply := CopilotConfirmationResponse;
+    end;
+
+    local procedure AssertCopilotConfirmation()
+    begin
+        Assert.IsTrue(CopilotConfirmationCount > 0, 'The operation must show a Copilot warning');
+        Assert.IsTrue(CopilotConfirmationQuestion.Contains('Copilot Settings'), 'The warning must direct users to Copilot Settings');
+        Assert.IsTrue(CopilotConfirmationQuestion.EndsWith('Do you want to continue?'), 'The warning must ask whether to continue');
+    end;
+
+    [ModalPageHandler]
+    procedure EditCopilotClientMapping(var MappingEditor: TestPage "MCP Client Mapping Editor")
+    begin
+        MappingEditor.Mappings.First();
+        if CopilotMappingRemove then
+            MappingEditor.Mappings.RemoveMapping.Invoke()
+        else
+            MappingEditor.Mappings.Pattern.SetValue('CHANGED-COPILOT');
     end;
 
     #endregion

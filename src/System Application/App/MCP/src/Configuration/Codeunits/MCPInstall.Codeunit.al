@@ -19,5 +19,6 @@ codeunit 8352 "MCP Install"
         MCPConfigImplementation.CreateDefaultConfiguration();
         MCPConfigImplementation.CreateVSCodeEntraApplication();
         MCPCopilotCapReg.RegisterMCPCapability();
+        MCPConfigImplementation.CreateOrUpdateCopilotConfiguration();
     end;
 }

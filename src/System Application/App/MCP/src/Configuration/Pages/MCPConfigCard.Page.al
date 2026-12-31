@@ -75,7 +75,10 @@ page 8351 "MCP Config Card"
                                 MCPConfigImplementation.ValidateConfiguration(Rec, true)
                             else
                                 if Rec.Default then
-                                    Error(DesignatedDefaultCannotBeDeactivatedErr);
+                                    Error(DesignatedDefaultCannotBeDeactivatedErr)
+                                else
+                                    if xRec.Active then
+                                        MCPConfigImplementation.ConfirmCopilotConfigurationDeactivation(Rec);
                             RefreshSubPages();
                             CurrPage.Update();
                         end;
@@ -278,6 +281,7 @@ page 8351 "MCP Config Card"
 
     trigger OnDeleteRecord(): Boolean
     begin
+        MCPConfigImplementation.ConfirmCopilotConfigurationDeletion(Rec);
         MCPConfigImplementation.LogConfigurationDeleted(Rec);
     end;
 

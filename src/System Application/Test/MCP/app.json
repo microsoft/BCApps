@@ -30,6 +30,12 @@
       "version": "30.0.0.0"
     },
     {
+      "id": "d4dcc3bc-265b-48fc-99e2-3262a6130236",
+      "name": "Confirm Management Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
       "id": "dd0be2ea-f733-4d65-bb34-a28f4624fb14",
       "name": "Library Assert",
       "publisher": "Microsoft",
@@ -50,6 +56,12 @@
     {
       "id": "ef6e70f1-8b0c-4759-b15e-d83e6ad33e45",
       "name": "MCP Test Library",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "2673d810-273e-402f-9093-2eaef7e03b83",
+      "name": "Environment Information",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
     },
