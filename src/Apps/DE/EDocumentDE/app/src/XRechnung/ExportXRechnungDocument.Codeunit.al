@@ -49,6 +49,8 @@ codeunit 13916 "Export XRechnung Document"
         ItemChargeStructures: Dictionary of [Integer, Integer];
         LineLevelItemChargeAmounts: Dictionary of [Integer, Decimal];
         LineLevelItemChargeLineNos: Dictionary of [Integer, List of [Integer]];
+        PrepaidNetAmounts: Dictionary of [Decimal, Decimal];
+        PrepaidVATAmounts: Dictionary of [Decimal, Decimal];
         FeatureNameTok: Label 'E-document XRechnung Format', Locked = true;
         StartEventNameTok: Label 'E-document XRechnung export started', Locked = true;
         EndEventNameTok: Label 'E-document XRechnung export completed', Locked = true;
@@ -445,6 +447,7 @@ codeunit 13916 "Export XRechnung Document"
         if SalesInvoiceHeader."Due Date" <> 0D then
             RootXMLNode.Add(XmlElement.Create('DueDate', XmlNamespaceCBC, FormatDate(SalesInvoiceHeader."Due Date")));
         RootXMLNode.Add(XmlElement.Create('InvoiceTypeCode', XmlNamespaceCBC, '380'));
+        InsertPrepaymentNote(RootXMLNode, CurrencyCode);
         RootXMLNode.Add(XmlElement.Create('DocumentCurrencyCode', XmlNamespaceCBC, CurrencyCode));
         InsertBuyerReference(RootXMLNode, SalesInvoiceHeader);
         OnAfterInsertSalesInvHeaderData(RootXMLNode, SalesInvoiceHeader);
@@ -457,6 +460,7 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(XmlElement.Create('ID', XmlNamespaceCBC, SalesCrMemoHeader."No."));
         RootXMLNode.Add(XmlElement.Create('IssueDate', XmlNamespaceCBC, FormatDate(SalesCrMemoHeader."Document Date")));
         RootXMLNode.Add(XmlElement.Create('CreditNoteTypeCode', XmlNamespaceCBC, '381'));
+        InsertPrepaymentNote(RootXMLNode, CurrencyCode);
         RootXMLNode.Add(XmlElement.Create('DocumentCurrencyCode', XmlNamespaceCBC, CurrencyCode));
         InsertBuyerReference(RootXMLNode, SalesCrMemoHeader);
         OnAfterInsertSalesCrMemoHeaderData(RootXMLNode, SalesCrMemoHeader);
@@ -1850,6 +1854,15 @@ codeunit 13916 "Export XRechnung Document"
         RootXMLNode.Add(TaxTotalElement);
     end;
 
+    local procedure InsertPrepaymentNote(var RootXMLNode: XmlElement; CurrencyCode: Code[10])
+    var
+        PrepaymentNote: Text;
+    begin
+        PrepaymentNote := EDocumentDEHelper.GetPrepaymentNote(PrepaidNetAmounts, PrepaidVATAmounts, CurrencyCode, DocumentLanguageCode);
+        if PrepaymentNote <> '' then
+            RootXMLNode.Add(XmlElement.Create('Note', XmlNamespaceCBC, PrepaymentNote));
+    end;
+
     local procedure InsertLegalMonetaryTotal(var RootXMLNode: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; LineAmounts: Dictionary of [Text, Decimal]; CurrencyCode: Code[10])
     var
         LegalMonetaryTotalElement: XmlElement;
@@ -1857,6 +1870,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemChargeAllowanceTotalAmount: Decimal;
         AllowanceTotalAmount: Decimal;
         LineExtensionAmount: Decimal;
+        PrepaidAmount: Decimal;
     begin
         GetDocumentLevelItemChargeTotals(SalesInvLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
         AllowanceTotalAmount := LineAmounts.Get(SalesInvLine.FieldName("Inv. Discount Amount")) + ItemChargeAllowanceTotalAmount;
@@ -1872,7 +1886,10 @@ codeunit 13916 "Export XRechnung Document"
             LegalMonetaryTotalElement.Add(XmlElement.Create('AllowanceTotalAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(AllowanceTotalAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         if ItemChargeTotalAmount > 0 then
             LegalMonetaryTotalElement.Add(XmlElement.Create('ChargeTotalAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(ItemChargeTotalAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
-        LegalMonetaryTotalElement.Add(XmlElement.Create('PayableAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")), AlwaysIncludeTwoDecimalPlacesForAmountFields)));
+        PrepaidAmount := EDocumentDEHelper.GetPrepaidAmountInclVAT(PrepaidNetAmounts, PrepaidVATAmounts);
+        if PrepaidAmount <> 0 then
+            LegalMonetaryTotalElement.Add(XmlElement.Create('PrepaidAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(PrepaidAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
+        LegalMonetaryTotalElement.Add(XmlElement.Create('PayableAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")) - PrepaidAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         RootXMLNode.Add(LegalMonetaryTotalElement);
     end;
 
@@ -1883,6 +1900,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemChargeAllowanceTotalAmount: Decimal;
         AllowanceTotalAmount: Decimal;
         LineExtensionAmount: Decimal;
+        PrepaidAmount: Decimal;
     begin
         GetDocumentLevelItemChargeTotals(SalesCrMemoLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
         AllowanceTotalAmount := LineAmounts.Get(SalesCrMemoLine.FieldName("Inv. Discount Amount")) + ItemChargeAllowanceTotalAmount;
@@ -1898,7 +1916,10 @@ codeunit 13916 "Export XRechnung Document"
             LegalMonetaryTotalElement.Add(XmlElement.Create('AllowanceTotalAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(AllowanceTotalAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         if ItemChargeTotalAmount > 0 then
             LegalMonetaryTotalElement.Add(XmlElement.Create('ChargeTotalAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(ItemChargeTotalAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
-        LegalMonetaryTotalElement.Add(XmlElement.Create('PayableAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")), AlwaysIncludeTwoDecimalPlacesForAmountFields)));
+        PrepaidAmount := EDocumentDEHelper.GetPrepaidAmountInclVAT(PrepaidNetAmounts, PrepaidVATAmounts);
+        if PrepaidAmount <> 0 then
+            LegalMonetaryTotalElement.Add(XmlElement.Create('PrepaidAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(PrepaidAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
+        LegalMonetaryTotalElement.Add(XmlElement.Create('PayableAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")) - PrepaidAmount, AlwaysIncludeTwoDecimalPlacesForAmountFields)));
         RootXMLNode.Add(LegalMonetaryTotalElement);
     end;
 
@@ -2486,6 +2507,7 @@ codeunit 13916 "Export XRechnung Document"
         SalesInvLine.SetFilter("No.", '<>%1', '');
         SalesInvLine.SetFilter(Quantity, '<>0');
         OnDocumentLinesExistOnAfterFilterSalesInvLine(SalesInvoiceHeader, SalesInvLine);
+        EDocumentDEHelper.SeparatePrepaymentLines(SalesInvLine, PrepaidNetAmounts, PrepaidVATAmounts);
         if SalesInvLine.FindSet() then
             exit(true);
         exit(false);
@@ -2498,6 +2520,7 @@ codeunit 13916 "Export XRechnung Document"
         SalesCrMemoLine.SetFilter("No.", '<>%1', '');
         SalesCrMemoLine.SetFilter(Quantity, '<>0');
         OnDocumentLinesExistOnAfterFilterSalesCrMemoLine(SalesCrMemoHeader, SalesCrMemoLine);
+        EDocumentDEHelper.SeparatePrepaymentLines(SalesCrMemoLine, PrepaidNetAmounts, PrepaidVATAmounts);
         if SalesCrMemoLine.FindSet() then
             exit(true);
         exit(false);

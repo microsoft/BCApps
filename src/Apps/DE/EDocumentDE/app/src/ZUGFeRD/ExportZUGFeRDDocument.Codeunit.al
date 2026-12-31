@@ -50,6 +50,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         ItemChargeStructures: Dictionary of [Integer, Integer];
         LineLevelItemChargeAmounts: Dictionary of [Integer, Decimal];
         LineLevelItemChargeLineNos: Dictionary of [Integer, List of [Integer]];
+        PrepaidNetAmounts: Dictionary of [Decimal, Decimal];
+        PrepaidVATAmounts: Dictionary of [Decimal, Decimal];
         FeatureNameTok: Label 'E-document ZUGFeRD Format', Locked = true;
         StartEventNameTok: Label 'E-document ZUGFeRD export started', Locked = true;
         EndEventNameTok: Label 'E-document ZUGFeRD export completed', Locked = true;
@@ -323,8 +325,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
         CalculateLineAmounts(SalesInvoiceHeader, SalesInvLine, Currency, LineAmounts);
         InsertVATAmounts(SalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
-        InsertHeaderData(RootXMLNode, SalesInvoiceHeader);
-        InsertSupplyChainTradeTransaction(RootXMLNode, SalesInvoiceHeader, SalesInvLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+        InsertHeaderData(RootXMLNode, SalesInvoiceHeader, CurrencyCode);
+        InsertTradeTransaction(RootXMLNode, SalesInvoiceHeader, SalesInvLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
         OnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile(XMLDoc, SalesInvoiceHeader);
         XMLDoc.WriteTo(XMLDocText);
         FileOutstream.WriteText(XMLDocText);
@@ -337,6 +339,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         Currency: Record Currency;
         CurrencyCode: Code[10];
+        ReferencedInvoiceNo: Text;
+        ReferencedInvoiceIssueDate: Text;
         RootXMLNode: XmlElement;
         XMLDoc: XmlDocument;
         XMLDocText: Text;
@@ -366,8 +370,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
         CalculateLineAmounts(SalesCrMemoHeader, SalesCrMemoLine, Currency, LineAmounts);
         InsertVATAmounts(SalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
-        InsertHeaderData(RootXMLNode, SalesCrMemoHeader);
-        InsertSupplyChainTradeTransaction(RootXMLNode, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+        InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
+        PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate);
+        InsertTradeTransaction(RootXMLNode, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
         OnCreateXMLOnBeforeSalesCrMemoXmlDocumentWriteToFile(XMLDoc, SalesCrMemoHeader);
         XMLDoc.WriteTo(XMLDocText);
         FileOutstream.WriteText(XMLDocText);
@@ -419,8 +424,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
         CalculateLineAmounts(SalesInvoiceHeader, TempSalesInvLine, Currency, LineAmounts);
         InsertVATAmounts(TempSalesInvLine, LineVATAmount, LineAmount, LineDiscAmount, SalesInvoiceHeader."Prices Including VAT", Currency);
-        InsertHeaderData(RootXMLNode, SalesInvoiceHeader);
-        InsertSupplyChainTradeTransaction(RootXMLNode, SalesInvoiceHeader, TempSalesInvLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+        InsertHeaderData(RootXMLNode, SalesInvoiceHeader, CurrencyCode);
+        InsertTradeTransaction(RootXMLNode, SalesInvoiceHeader, TempSalesInvLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
         OnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile(XMLDoc, SalesInvoiceHeader);
         XMLDoc.WriteTo(XMLDocText);
         FileOutstream.WriteText(XMLDocText);
@@ -475,9 +480,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
         CalculateLineAmounts(SalesCrMemoHeader, TempSalesCrMemoLine, Currency, LineAmounts);
         InsertVATAmounts(TempSalesCrMemoLine, LineVATAmount, LineAmount, LineDiscAmount, SalesCrMemoHeader."Prices Including VAT", Currency);
-        InsertHeaderData(RootXMLNode, SalesCrMemoHeader);
+        InsertHeaderData(RootXMLNode, SalesCrMemoHeader, CurrencyCode);
         PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate, ProcessedDocType::Service);
-        InsertSupplyChainTradeTransaction(RootXMLNode, SalesCrMemoHeader, TempSalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
+        InsertTradeTransaction(RootXMLNode, SalesCrMemoHeader, TempSalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
         OnCreateXMLOnBeforeSalesCrMemoXmlDocumentWriteToFile(XMLDoc, SalesCrMemoHeader);
         XMLDoc.WriteTo(XMLDocText);
         FileOutstream.WriteText(XMLDocText);
@@ -492,6 +497,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesInvLine.SetFilter("No.", '<>%1', '');
         SalesInvLine.SetFilter(Quantity, '<>0');
         OnDocumentLinesExistOnAfterFilterSalesInvLine(SalesInvoiceHeader, SalesInvLine);
+        EDocumentDEHelper.SeparatePrepaymentLines(SalesInvLine, PrepaidNetAmounts, PrepaidVATAmounts);
         if SalesInvLine.FindSet() then
             exit(true);
         exit(false);
@@ -504,6 +510,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesCrMemoLine.SetFilter("No.", '<>%1', '');
         SalesCrMemoLine.SetFilter(Quantity, '<>0');
         OnDocumentLinesExistOnAfterFilterSalesCrMemoLine(SalesCrMemoHeader, SalesCrMemoLine);
+        EDocumentDEHelper.SeparatePrepaymentLines(SalesCrMemoLine, PrepaidNetAmounts, PrepaidVATAmounts);
         if SalesCrMemoLine.FindSet() then
             exit(true);
         exit(false);
@@ -526,7 +533,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         'xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100" />');
     end;
 
-    local procedure InsertHeaderData(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")
+    local procedure InsertHeaderData(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; CurrencyCode: Code[10])
     var
         ExchangedDocumentContextElement, GuidelineSpecifiedDocumentContextParameterElement, BusinessProcessContextElement, ExchangedDocumentElement, IssueDateTimeElement : XmlElement;
     begin
@@ -546,11 +553,12 @@ codeunit 13917 "Export ZUGFeRD Document"
         IssueDateTimeElement := XmlElement.Create('IssueDateTime', XmlNamespaceRAM);
         IssueDateTimeElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(SalesInvoiceHeader."Document Date")));
         ExchangedDocumentElement.Add(IssueDateTimeElement);
+        InsertPrepaymentNote(ExchangedDocumentElement, CurrencyCode);
         RootXMLNode.Add(ExchangedDocumentElement);
         OnAfterInsertSalesInvHeaderData(RootXMLNode, SalesInvoiceHeader);
     end;
 
-    local procedure InsertHeaderData(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header")
+    local procedure InsertHeaderData(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; CurrencyCode: Code[10])
     var
         ExchangedDocumentContextElement, GuidelineSpecifiedDocumentContextParameterElement, BusinessProcessContextElement, ExchangedDocumentElement, IssueDateTimeElement : XmlElement;
     begin
@@ -570,6 +578,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         IssueDateTimeElement := XmlElement.Create('IssueDateTime', XmlNamespaceRAM);
         IssueDateTimeElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(SalesCrMemoHeader."Document Date")));
         ExchangedDocumentElement.Add(IssueDateTimeElement);
+        InsertPrepaymentNote(ExchangedDocumentElement, CurrencyCode);
         RootXMLNode.Add(ExchangedDocumentElement);
         OnAfterInsertSalesCrMemoHeaderData(RootXMLNode, SalesCrMemoHeader);
     end;
@@ -1016,11 +1025,32 @@ codeunit 13917 "Export ZUGFeRD Document"
             BuyerEndpointID := CustomerEmail;
     end;
 
+    local procedure ClearPrepaidAmounts()
+    begin
+        Clear(PrepaidNetAmounts);
+        Clear(PrepaidVATAmounts);
+    end;
+
+    local procedure InsertPrepaymentNote(var ExchangedDocumentElement: XmlElement; CurrencyCode: Code[10])
+    var
+        IncludedNoteElement: XmlElement;
+        PrepaymentNote: Text;
+    begin
+        PrepaymentNote := EDocumentDEHelper.GetPrepaymentNote(PrepaidNetAmounts, PrepaidVATAmounts, CurrencyCode, DocumentLanguageCode);
+        if PrepaymentNote = '' then
+            exit;
+
+        IncludedNoteElement := XmlElement.Create('IncludedNote', XmlNamespaceRAM);
+        IncludedNoteElement.Add(XmlElement.Create('Content', XmlNamespaceRAM, PrepaymentNote));
+        ExchangedDocumentElement.Add(IncludedNoteElement);
+    end;
+
     local procedure InsertApplicableHeaderTradeSettlement(var RootXMLNode: XmlElement; var SalesInvHeader: Record "Sales Invoice Header"; var SalesInvLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal])
     var
         SettlementElement, MonetarySummationElement : XmlElement;
         ItemChargeTotalAmount: Decimal;
         ItemChargeAllowanceTotalAmount: Decimal;
+        PrepaidAmount: Decimal;
     begin
         SettlementElement := XmlElement.Create('ApplicableHeaderTradeSettlement', XmlNamespaceRAM);
         // BT-90 Bank assigned creditor identifier. The CII HeaderTradeSettlement sequence puts
@@ -1035,6 +1065,7 @@ codeunit 13917 "Export ZUGFeRD Document"
 
         InsertPaymentTerms(SettlementElement, SalesInvHeader."Payment Terms Code", SalesInvHeader."Due Date", GetDirectDebitMandateID(SalesInvHeader."Payment Method Code", SalesInvHeader."Direct Debit Mandate ID"));
         GetDocumentLevelItemChargeTotals(SalesInvLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
+        PrepaidAmount := EDocumentDEHelper.GetPrepaidAmountInclVAT(PrepaidNetAmounts, PrepaidVATAmounts);
         MonetarySummationElement := XmlElement.Create('SpecifiedTradeSettlementHeaderMonetarySummation', XmlNamespaceRAM);
         MonetarySummationElement.Add(XmlElement.Create('LineTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName(Amount)) + LineAmounts.Get(SalesInvLine.FieldName("Inv. Discount Amount")) - ItemChargeTotalAmount + ItemChargeAllowanceTotalAmount)));
         if ItemChargeTotalAmount > 0 then
@@ -1043,8 +1074,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         MonetarySummationElement.Add(XmlElement.Create('TaxBasisTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName(Amount)))));
         MonetarySummationElement.Add(XmlElement.Create('TaxTotalAmount', XmlNamespaceRAM, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")) - LineAmounts.Get(SalesInvLine.FieldName(Amount)))));
         MonetarySummationElement.Add(XmlElement.Create('GrandTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")))));
-        MonetarySummationElement.Add(XmlElement.Create('TotalPrepaidAmount', XmlNamespaceRAM, FormatDecimal(0)));
-        MonetarySummationElement.Add(XmlElement.Create('DuePayableAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")))));
+        MonetarySummationElement.Add(XmlElement.Create('TotalPrepaidAmount', XmlNamespaceRAM, FormatDecimal(PrepaidAmount)));
+        MonetarySummationElement.Add(XmlElement.Create('DuePayableAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesInvLine.FieldName("Amount Including VAT")) - PrepaidAmount)));
 
         SettlementElement.Add(MonetarySummationElement);
         RootXMLNode.Add(SettlementElement);
@@ -1055,6 +1086,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SettlementElement, MonetarySummationElement, InvoiceReferencedDocumentElement : XmlElement;
         ItemChargeTotalAmount: Decimal;
         ItemChargeAllowanceTotalAmount: Decimal;
+        PrepaidAmount: Decimal;
     begin
         SettlementElement := XmlElement.Create('ApplicableHeaderTradeSettlement', XmlNamespaceRAM);
 
@@ -1066,6 +1098,7 @@ codeunit 13917 "Export ZUGFeRD Document"
 
         InsertPaymentTerms(SettlementElement, SalesCrMemoHeader."Payment Terms Code", SalesCrMemoHeader."Due Date", '');
         GetDocumentLevelItemChargeTotals(SalesCrMemoLine, ItemChargeTotalAmount, ItemChargeAllowanceTotalAmount);
+        PrepaidAmount := EDocumentDEHelper.GetPrepaidAmountInclVAT(PrepaidNetAmounts, PrepaidVATAmounts);
         MonetarySummationElement := XmlElement.Create('SpecifiedTradeSettlementHeaderMonetarySummation', XmlNamespaceRAM);
         MonetarySummationElement.Add(XmlElement.Create('LineTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName(Amount)) + LineAmounts.Get(SalesCrMemoLine.FieldName("Inv. Discount Amount")) - ItemChargeTotalAmount + ItemChargeAllowanceTotalAmount)));
         if ItemChargeTotalAmount > 0 then
@@ -1074,8 +1107,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         MonetarySummationElement.Add(XmlElement.Create('TaxBasisTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName(Amount)))));
         MonetarySummationElement.Add(XmlElement.Create('TaxTotalAmount', XmlNamespaceRAM, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")) - LineAmounts.Get(SalesCrMemoLine.FieldName(Amount)))));
         MonetarySummationElement.Add(XmlElement.Create('GrandTotalAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")))));
-        MonetarySummationElement.Add(XmlElement.Create('TotalPrepaidAmount', XmlNamespaceRAM, FormatDecimal(0)));
-        MonetarySummationElement.Add(XmlElement.Create('DuePayableAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")))));
+        MonetarySummationElement.Add(XmlElement.Create('TotalPrepaidAmount', XmlNamespaceRAM, FormatDecimal(PrepaidAmount)));
+        MonetarySummationElement.Add(XmlElement.Create('DuePayableAmount', XmlNamespaceRAM, FormatDecimal(LineAmounts.Get(SalesCrMemoLine.FieldName("Amount Including VAT")) - PrepaidAmount)));
 
         SettlementElement.Add(MonetarySummationElement);
         if ReferencedInvoiceNo <> '' then begin
@@ -1181,6 +1214,13 @@ codeunit 13917 "Export ZUGFeRD Document"
     end;
 
     procedure InsertSupplyChainTradeTransaction(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal])
+    begin
+        // A direct caller passes its own lines and totals, so the prepayment of a document exported earlier by this instance does not apply.
+        ClearPrepaidAmounts();
+        InsertTradeTransaction(RootXMLNode, SalesInvoiceHeader, SalesInvoiceLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+    end;
+
+    local procedure InsertTradeTransaction(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal])
     var
         SupplyChainTradeTransactionElement: XmlElement;
     begin
@@ -1335,11 +1375,13 @@ codeunit 13917 "Export ZUGFeRD Document"
         ReferencedInvoiceNo: Text;
         ReferencedInvoiceIssueDate: Text;
     begin
+        // A direct caller passes its own lines and totals, so the prepayment of a document exported earlier by this instance does not apply.
+        ClearPrepaidAmounts();
         PEPPOLMgt.GetCrMemoBillingReferenceInfo(SalesCrMemoHeader, ReferencedInvoiceNo, ReferencedInvoiceIssueDate);
-        InsertSupplyChainTradeTransaction(RootXMLNode, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
+        InsertTradeTransaction(RootXMLNode, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
     end;
 
-    local procedure InsertSupplyChainTradeTransaction(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal]; ReferencedInvoiceNo: Text)
+    local procedure InsertTradeTransaction(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal]; ReferencedInvoiceNo: Text)
     var
         SupplyChainTradeTransactionElement: XmlElement;
     begin

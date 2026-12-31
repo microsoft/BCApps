@@ -7,9 +7,16 @@ namespace Microsoft.eServices.EDocument.Formats;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+using Microsoft.Foundation.NoSeries;
+using Microsoft.Foundation.UOM;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Setup;
 using System.IO;
@@ -23,6 +30,7 @@ codeunit 13925 "Library - E-Doc DE"
 
     var
         LibraryERM: Codeunit "Library - ERM";
+        LibraryInventory: Codeunit "Library - Inventory";
         LibrarySales: Codeunit "Library - Sales";
         LibraryUtility: Codeunit "Library - Utility";
         CapturedPaymentMeansHeaderRecordId: RecordId;
@@ -41,6 +49,7 @@ codeunit 13925 "Library - E-Doc DE"
         SEPADirectDebitMeansCodeTok: Label '59', Locked = true;
         CapturedEDocumentServiceCode: Code[20];
         ExcludedAttachmentFileName: Text[250];
+        AlwaysIncludeTwoDecimalPlaces: Boolean;
         EDocumentServiceEventCount: Integer;
         OrderReferenceIdToAdd: Text;
         CustomerVATRegNoCheckServiceCode: Code[20];
@@ -708,5 +717,161 @@ codeunit 13925 "Library - E-Doc DE"
             Remainder := (Remainder * 10 + DigitValue) mod 97;
         end;
         exit(Remainder);
+    end;
+
+    /// <summary>
+    /// Makes sure that prepayment invoices can be numbered. Must run before the sales order is created, because the order copies the number series.
+    /// </summary>
+    procedure SetPostedPrepaymentInvoiceNos()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        if SalesReceivablesSetup."Posted Prepmt. Inv. Nos." <> '' then
+            exit;
+        SalesReceivablesSetup.Validate("Posted Prepmt. Inv. Nos.", LibraryERM.CreateNoSeriesCode());
+        SalesReceivablesSetup.Modify(true);
+    end;
+
+    /// <summary>
+    /// Sets whether the XRechnung export writes all amounts with two decimal places.
+    /// Bind this codeunit with BindSubscription before exporting and unbind afterwards.
+    /// </summary>
+    /// <param name="NewAlwaysIncludeTwoDecimalPlaces">True to write all amounts with two decimal places.</param>
+    procedure SetAlwaysIncludeTwoDecimalPlaces(NewAlwaysIncludeTwoDecimalPlaces: Boolean)
+    begin
+        AlwaysIncludeTwoDecimalPlaces := NewAlwaysIncludeTwoDecimalPlaces;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInitializeDecimalFormatFlags, '', false, false)]
+    local procedure IncludeTwoDecimalPlacesOnInitializeDecimalFormatFlags(var AlwaysIncludeTwoDecimalPlacesForAmountFields: Boolean)
+    begin
+        if AlwaysIncludeTwoDecimalPlaces then
+            AlwaysIncludeTwoDecimalPlacesForAmountFields := true;
+    end;
+
+    /// <summary>
+    /// Creates a G/L account that can be sold to the customer with the given VAT rate, together with its sales prepayments account.
+    /// </summary>
+    /// <param name="CustomerNo">The customer to sell to. Its business posting groups are used, so later tests find the same posting setups as before.</param>
+    /// <param name="VATRate">The VAT rate of the sale and of its prepayment.</param>
+    /// <returns>The number of the G/L account to use on sales lines.</returns>
+    procedure CreateSalesAccountWithPrepaymentSetup(CustomerNo: Code[20]; VATRate: Decimal): Code[20]
+    var
+        Customer: Record Customer;
+        GeneralPostingSetup: Record "General Posting Setup";
+        GenProductPostingGroup: Record "Gen. Product Posting Group";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+    begin
+        Customer.Get(CustomerNo);
+        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        LibraryERM.CreateVATPostingSetup(VATPostingSetup, Customer."VAT Bus. Posting Group", VATProductPostingGroup.Code);
+        VATPostingSetup.Validate("VAT Identifier", VATProductPostingGroup.Code);
+        VATPostingSetup.Validate("VAT %", VATRate);
+        VATPostingSetup.Validate("Sales VAT Account", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Validate("Tax Category", 'S');
+        VATPostingSetup.Modify(true);
+
+        LibraryERM.CreateGenProdPostingGroup(GenProductPostingGroup);
+        LibraryERM.CreateGeneralPostingSetup(GeneralPostingSetup, Customer."Gen. Bus. Posting Group", GenProductPostingGroup.Code);
+        GeneralPostingSetup.Validate("Sales Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Sales Credit Memo Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Sales Line Disc. Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Sales Inv. Disc. Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Validate("Sales Prepayments Account", CreateSalesGLAccount(GeneralPostingSetup, VATPostingSetup));
+        GeneralPostingSetup.Modify(true);
+        exit(CreateSalesGLAccount(GeneralPostingSetup, VATPostingSetup));
+    end;
+
+    local procedure CreateSalesGLAccount(GeneralPostingSetup: Record "General Posting Setup"; VATPostingSetup: Record "VAT Posting Setup"): Code[20]
+    var
+        GLAccount: Record "G/L Account";
+    begin
+        LibraryERM.CreateGLAccount(GLAccount);
+        LibraryERM.UpdateGLAccountWithPostingSetup(GLAccount, GLAccount."Gen. Posting Type"::Sale, GeneralPostingSetup, VATPostingSetup);
+        exit(GLAccount."No.");
+    end;
+
+    /// <summary>
+    /// Provides a foreign currency with an exchange rate whose code is a valid ISO 4217 code, as the document schemas require.
+    /// </summary>
+    /// <returns>The code of the currency.</returns>
+    procedure CreateForeignCurrencyWithISOCode(): Code[10]
+    var
+        Currency: Record Currency;
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        CurrencyCode: Code[10];
+    begin
+        CurrencyCode := 'USD';
+        GeneralLedgerSetup.Get();
+        if GeneralLedgerSetup."LCY Code" = CurrencyCode then
+            CurrencyCode := 'EUR';
+        if not Currency.Get(CurrencyCode) then begin
+            Currency.Init();
+            Currency.Validate(Code, CurrencyCode);
+            Currency.Insert(true);
+        end;
+        CurrencyExchangeRate.SetRange("Currency Code", CurrencyCode);
+        CurrencyExchangeRate.DeleteAll();
+        LibraryERM.CreateExchangeRate(CurrencyCode, WorkDate(), 2, 2);
+        exit(CurrencyCode);
+    end;
+
+    /// <summary>
+    /// Creates a sales line for a G/L account.
+    /// </summary>
+    /// <param name="SalesHeader">The sales document.</param>
+    /// <param name="GLAccountNo">The G/L account to sell.</param>
+    /// <param name="Quantity">The quantity of the line.</param>
+    /// <param name="UnitPrice">The unit price of the line.</param>
+    /// <param name="PrepaymentPct">The prepayment percentage of the line.</param>
+    procedure CreateGLAccountSalesLine(SalesHeader: Record "Sales Header"; GLAccountNo: Code[20]; Quantity: Decimal; UnitPrice: Decimal; PrepaymentPct: Decimal)
+    var
+        SalesLine: Record "Sales Line";
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := LibraryUtility.GenerateGUID();
+        UnitOfMeasure.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccountNo, Quantity);
+        SalesLine.Validate("Unit of Measure Code", UnitOfMeasure.Code);
+        SalesLine.Validate("Unit Price", UnitPrice);
+        SalesLine.Validate("Tax Category", 'S');
+        SalesLine.Validate("Allow Invoice Disc.", true);
+        if SalesLine."Prepayment %" <> PrepaymentPct then
+            SalesLine.Validate("Prepayment %", PrepaymentPct);
+        SalesLine.Modify(true);
+    end;
+
+    /// <summary>
+    /// Posts the prepayment invoice of a sales order and then the final invoice, which deducts the prepayment.
+    /// </summary>
+    /// <param name="SalesHeader">The sales order with a prepayment.</param>
+    /// <returns>The number of the posted final invoice.</returns>
+    procedure PostPrepaymentAndFinalInvoice(var SalesHeader: Record "Sales Header"): Code[20]
+    begin
+        ResetSalesPostingNoSeriesDateUsage();
+        LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    /// <summary>
+    /// Allows the sales posting number series to be used on any date, because some localizations require chronological numbers.
+    /// </summary>
+    procedure ResetSalesPostingNoSeriesDateUsage()
+    var
+        NoSeriesLine: Record "No. Series Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        NoSeriesLine.SetFilter(
+            "Series Code", '%1|%2|%3|%4|%5',
+            SalesReceivablesSetup."Posted Shipment Nos.", SalesReceivablesSetup."Posted Invoice Nos.",
+            SalesReceivablesSetup."Posted Credit Memo Nos.", SalesReceivablesSetup."Posted Return Receipt Nos.",
+            SalesReceivablesSetup."Posted Prepmt. Inv. Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 }
