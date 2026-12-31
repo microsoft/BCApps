@@ -20,8 +20,17 @@ codeunit 144081 "Intrastat FR Test"
         LibraryRandom: Codeunit "Library - Random";
         LibraryERM: Codeunit "Library - ERM";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        IntrastatReportMgt: Codeunit IntrastatReportManagement;
         IsInitialized: Boolean;
         DataExchFileContentMissingErr: Label 'Data Exch File Content must not be empty';
+        DataExchNotFoundErr: Label 'No data exchange entry was created by the export.', Locked = true;
+        DeclarationCountErr: Label 'Unexpected number of declarations with flowCode %1 in the exported XML: %2', Comment = '%1 = flow code, %2 = exported XML', Locked = true;
+        DeclarationXPathTok: Label '//Declaration[flowCode="%1"]', Comment = '%1 = flow code', Locked = true;
+        IntrastatFRDataExchDefCodeTok: Label 'INTRA-2022-FR', Locked = true;
+        CurrencyIdentifierTok: Label 'EUR', Locked = true;
+        ReceiptFlowCodeTok: Label 'A', Locked = true;
+        ShipmentFlowCodeTok: Label 'D', Locked = true;
         DataExchangeXMLP1Txt: Label '<?xml version="1.0" encoding="UTF-8" standalone="no"?><root><DataExchDef Code="INTRA-2022-FR" Name="Intrastat 2022 France" Type="5" ExternalDataHandlingCodeunit="4813" FileType="0" ReadingWritingCodeunit="1283">  <DataExchLineDef LineType="1" Code="1-HEADER" Name="Parent Node for Intrastat XML" ColumnCount="6"><DataExchColumnDef ColumnNo="1" Name="INSTAT" Show="false" DataType="0" Path="/INSTAT" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="2" Name="Envelope" Show="false" DataType="0" Path="/INSTAT/Envelope" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="3" Name="envelopeId" Show="false" DataType="0" Path="/INSTAT/Envelope/envelopeId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="4" Name="DateTime" Show="false" DataType="0" Path="/INSTAT/Envelope/DateTime" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="5" Name="date" Show="false" DataType="0" Path="/INSTAT/Envelope/DateTime/date" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="6" Name="time" Show="false" DataType="0" Path="/INSTAT/Envelope/DateTime/time" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchMapping TableId="79" Name="" MappingCodeunit="1269">  <DataExchFieldMapping ColumnNo="3" UseDefaultValue="true" /></DataExchMapping>  </DataExchLineDef>  <DataExchLineDef LineType="1" Code="2-SENDER" ColumnCount="0" DataLineTag="/INSTAT/Envelope" ParentCode="1-HEADER"><DataExchColumnDef ColumnNo="1" Name="Party" Show="false" DataType="0" Path="/Party[@partyType=&quot;PSI&quot; and @partyRole=&quot;sender&quot;]" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="2" Name="partyType" Show="false" DataType="0" Path="/Party[@partyType]" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="3" Name="partyRole" Show="false" DataType="0" Path="/Party[@partyRole]" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="4" Name="partyId" Show="false" DataType="0" Path="/Party/partyId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="5" Name="partyName" Show="false" DataType="0" Path="/Party/partyName" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchMapping TableId="79" Name="" MappingCodeunit="1269">  <DataExchFieldMapping ColumnNo="4" Optional="true" />  <DataExchFieldMapping ColumnNo="5" FieldID="2" /></DataExchMapping>  </DataExchLineDef>  <DataExchLineDef LineType="1" Code="3-ADDITIONAL" ColumnCount="0" DataLineTag="/INSTAT/Envelope" ParentCode="1-HEADER"><DataExchColumnDef ColumnNo="1" Name="softwareUsed" Show="false" DataType="0" Path="/softwareUsed" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchMapping TableId="79" Name="" MappingCodeunit="1269">  <DataExchFieldMapping ColumnNo="1" UseDefaultValue="true" DefaultValue="DynamicsNAV" /></DataExchMapping>  </DataExchLineDef>  <DataExchLineDef LineType="1" Code="4-RCPTHEADER" ColumnCount="0" DataLineTag="/INSTAT/Envelope" ParentCode="1-HEADER"><DataExchColumnDef ColumnNo="1" Name="Declaration" Show="false" DataType="0" Path="/Declaration" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="2" Name="declarationId" Show="false" DataType="0" Path="/Declaration/declarationId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="3" Name="referencePeriod" Show="false" DataType="0" Path="/Declaration/referencePeriod" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="4" Name="PSIId" Show="false" DataType="0" Path="/Declaration/PSIId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="5" Name="Function" Show="false" DataType="0" Path="/Declaration/Function" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="6" Name="functionCode" Show="false" DataType="0" Path="/Declaration/Function/functionCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="7" Name="declarationTypeCode" Show="false" DataType="0" Path="/Declaration/declarationTypeCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="8" Name="flowCode" Show="false" DataType="0" Path="/Declaration/flowCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="9" Name="currencyCode" Show="false" DataType="0" Path="/Declaration/currencyCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchMapping TableId="79" Name="" MappingCodeunit="1269"> ',
                             Locked = true; // will be replaced with file import when available  
         DataExchangeXMLP2Txt: Label '<DataExchFieldMapping ColumnNo="6" UseDefaultValue="true" DefaultValue="O" />  <DataExchFieldMapping ColumnNo="8" UseDefaultValue="true" DefaultValue="A" />  <DataExchFieldMapping ColumnNo="9" UseDefaultValue="true" DefaultValue="EUR" /></DataExchMapping>  </DataExchLineDef>  <DataExchLineDef LineType="1" Code="5-SHPTHEADER" ColumnCount="0" DataLineTag="/INSTAT/Envelope" ParentCode="1-HEADER"><DataExchColumnDef ColumnNo="1" Name="Declaration" Show="false" DataType="0" Path="/Declaration" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="2" Name="declarationId" Show="false" DataType="0" Path="/Declaration/declarationId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="3" Name="referencePeriod" Show="false" DataType="0" Path="/Declaration/referencePeriod" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="4" Name="PSIId" Show="false" DataType="0" Path="/Declaration/PSIId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="5" Name="Function" Show="false" DataType="0" Path="/Declaration/Function" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="6" Name="functionCode" Show="false" DataType="0" Path="/Declaration/Function/functionCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="7" Name="declarationTypeCode" Show="false" DataType="0" Path="/Declaration/declarationTypeCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="8" Name="flowCode" Show="false" DataType="0" Path="/Declaration/flowCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="9" Name="currencyCode" Show="false" DataType="0" Path="/Declaration/currencyCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchMapping TableId="79" Name="" MappingCodeunit="1269">  <DataExchFieldMapping ColumnNo="6" UseDefaultValue="true" DefaultValue="O" />  <DataExchFieldMapping ColumnNo="8" UseDefaultValue="true" DefaultValue="D" />  <DataExchFieldMapping ColumnNo="9" UseDefaultValue="true" DefaultValue="EUR" /></DataExchMapping>  </DataExchLineDef>  <DataExchLineDef LineType="0" Code="6-RCPTDETAIL" ColumnCount="0" DataLineTag="/INSTAT/Envelope/Declaration[flowCode =&quot;A&quot;]" ParentCode="4-RCPTHEADER"><DataExchColumnDef ColumnNo="1" Name="IntrastatReportLineNo" Show="false" DataType="0" Path="/IntrastatReportLineNo" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="2" Name="Item" Show="false" DataType="0" Path="/Item" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="3" Name="itemNumber" Show="false" DataType="0" Path="/Item/itemNumber" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="4" Name="CN8" Show="false" DataType="0" Path="/Item/CN8" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="5" Name="CN8Code" Show="false" DataType="0" Path="/Item/CN8/CN8Code" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="6" Name="MSConsDestCode" Show="false" DataType="0" Path="/Item/MSConsDestCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="true" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="7" Name="countryOfOriginCode" Show="false" DataType="0" Path="/Item/countryOfOriginCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="8" Name="netMass" Show="false" DataType="0" Path="/Item/netMass" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="9" Name="quantityInSU" Show="false" DataType="0" Path="/Item/quantityInSU" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="10" Name="invoicedAmount" Show="false" DataType="0" Path="/Item/invoicedAmount" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="11" Name="partnerId" Show="false" DataType="0" Path="/Item/partnerId" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="12" Name="statisticalProcedureCode" Show="false" DataType="0" Path="/Item/statisticalProcedureCode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="false" /><DataExchColumnDef ColumnNo="13" Name="NatureOfTransaction" Show="false" DataType="0" Path="/Item/NatureOfTransaction" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" /><DataExchColumnDef ColumnNo="14" Name="natureOfTransactionACode" Show="false" DataType="0" Path="/Item/NatureOfTransaction/natureOfTransactionACode" TextPaddingRequired="false" Justification="0" UseNodeNameAsValue="false" BlankZero="false" ExportIfNotBlank="true" />',
@@ -182,12 +191,232 @@ codeunit 144081 "Intrastat FR Test"
         IntrastatReportPage.Close();
     end;
 
+    [Test]
+    procedure ExportShipmentOnlyReportExcludesReceiptsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] A shipment-only Intrastat report is exported without a receipt declaration when another report has a receipt line.
+        Initialize();
+
+        // [GIVEN] Intrastat report "R1" with a receipt line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+
+        // [GIVEN] Intrastat report "R2" with only a shipment line, Statistical Value = 1300
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [WHEN] Export report "R2" to one file
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has no receipt declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ReceiptFlowCodeTok, 0);
+
+        // [THEN] The file has one shipment declaration with the line of "R2"
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '1300');
+    end;
+
+    [Test]
+    procedure ExportReceiptOnlyReportExcludesShipmentsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] A receipt-only Intrastat report is exported without a shipment declaration when another report has a shipment line.
+        Initialize();
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [GIVEN] Intrastat report "R2" with only a receipt line, Statistical Value = 600
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+
+        // [WHEN] Export report "R2" to one file
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has no shipment declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ShipmentFlowCodeTok, 0);
+
+        // [THEN] The file has one receipt declaration with the line of "R2"
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '600');
+    end;
+
+    [Test]
+    procedure ExportReportWithBothFlowsIncludesBothDeclarations()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] An Intrastat report with receipts and shipments inside the obligation level filter is exported with both declarations and only its own lines.
+        Initialize();
+
+        // [GIVEN] Intrastat report "R1" with a receipt line and a shipment line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"1");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 9100);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 8100);
+
+        // [GIVEN] Intrastat report "R2" with Obligation Level = 1 (filter 11|19|21|29), a receipt line with Transaction Specification = 11 and a shipment line with 21
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"1");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [WHEN] Export report "R2" to one file
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has one receipt declaration and one shipment declaration with the lines of "R2"
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '600');
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '1300');
+    end;
+
+    [Test]
+    procedure ExportReportExcludesDeclarationOfReceiptsOutsideObligationLevel()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] An Intrastat report is exported without a receipt declaration when the obligation level filter excludes all its receipt lines.
+        Initialize();
+
+        // [GIVEN] Intrastat report with Obligation Level = 4 (filter <>29&<>11&<>19)
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"4");
+
+        // [GIVEN] A receipt line with Transaction Specification = 11 and a shipment line with 21, Statistical Value = 1300
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [WHEN] Export the report to one file
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has no receipt declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ReceiptFlowCodeTok, 0);
+
+        // [THEN] The file has one shipment declaration with the shipment line
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '1300');
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitShipmentFileExcludesReceiptsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split shipment file of a shipment-only report has no receipt declaration when another report has a receipt line.
+        Initialize();
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a receipt line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+
+        // [GIVEN] Intrastat report "R2" with only a shipment line, Statistical Value = 1300
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [WHEN] Export the shipment file of report "R2"
+        LibraryVariableStorage.Enqueue(2);
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has no receipt declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ReceiptFlowCodeTok, 0);
+
+        // [THEN] The file has one shipment declaration with the line of "R2"
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '1300');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitReceiptFileExcludesShipmentsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split receipt file of a receipt-only report has no shipment declaration when another report has a shipment line.
+        Initialize();
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [GIVEN] Intrastat report "R2" with only a receipt line, Statistical Value = 600
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+
+        // [WHEN] Export the receipt file of report "R2"
+        LibraryVariableStorage.Enqueue(1);
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has no shipment declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ShipmentFlowCodeTok, 0);
+
+        // [THEN] The file has one receipt declaration with the line of "R2"
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '600');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitShipmentFileOfReportWithBothFlowsIncludesShipments()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split shipment file of a report with receipts and shipments has the shipment declaration with only its own shipment line.
+        Initialize();
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 8100);
+
+        // [GIVEN] Intrastat report "R2" with a receipt line and a shipment line, Statistical Value of the shipment line = 1300
+        CreateReport(IntrastatReportHeader, "Obligation Level"::"2");
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, '11', 600);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, '21', 1300);
+
+        // [WHEN] Export the shipment file of report "R2"
+        LibraryVariableStorage.Enqueue(2);
+        ExportReport(IntrastatReportHeader);
+
+        // [THEN] The file has one shipment declaration with the shipment line of "R2"
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '1300');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         GLSetupVATCalculation: Enum "G/L Setup VAT Calculation";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Intrastat Report Test");
+        LibraryVariableStorage.Clear();
+        IntrastatReportSetup.ModifyAll("Split Files", false);
 
         if IsInitialized then
             exit;
@@ -199,7 +428,7 @@ codeunit 144081 "Intrastat FR Test"
         LibraryERMCountryData.UpdatePurchasesPayablesSetup();
         LibraryERMCountryData.UpdateGeneralPostingSetup();
         LibraryERM.SetBillToSellToVATCalc(GLSetupVATCalculation::"Bill-to/Pay-to No.");
-        LibraryIntrastat.CreateIntrastatReportSetup();
+        IntrastatReportMgt.InitSetup(IntrastatReportSetup);
         LibraryIntrastat.CreateIntrastatDataExchangeDefinition();
         CreateIntrastatReportChecklist();
         UpdateIntrastatReportSetup();
@@ -425,9 +654,97 @@ codeunit 144081 "Intrastat FR Test"
         exit(false);
     end;
 
+    local procedure EnableSplitFiles()
+    begin
+        IntrastatReportSetup.Get();
+        IntrastatReportSetup.Validate("Split Files", true);
+        IntrastatReportSetup.Validate("Data Exch. Def. Code - Receipt", IntrastatFRDataExchDefCodeTok);
+        IntrastatReportSetup.Validate("Data Exch. Def. Code - Shpt.", IntrastatFRDataExchDefCodeTok);
+        IntrastatReportSetup.Modify(true);
+    end;
+
+    local procedure CreateReport(var IntrastatReportHeader: Record "Intrastat Report Header"; ObligationLevel: Enum "Obligation Level")
+    var
+        IntrastatReportNo: Code[20];
+    begin
+        LibraryIntrastat.CreateIntrastatReport(WorkDate(), IntrastatReportNo);
+        IntrastatReportHeader.Get(IntrastatReportNo);
+        IntrastatReportHeader.Validate("Currency Identifier", CurrencyIdentifierTok);
+        IntrastatReportHeader.Validate("Obligation Level", ObligationLevel);
+        IntrastatReportHeader.Modify(true);
+    end;
+
+    local procedure CreateReportLine(IntrastatReportNo: Code[20]; LineType: Enum "Intrastat Report Line Type"; TransactionSpecificationCode: Code[10]; StatisticalValue: Decimal)
+    var
+        IntrastatReportLine: Record "Intrastat Report Line";
+        TransactionSpecification: Record "Transaction Specification";
+    begin
+        TransactionSpecification.Code := TransactionSpecificationCode;
+        if TransactionSpecification.Insert() then;
+
+        LibraryIntrastat.CreateIntrastatReportLineinIntrastatReport(IntrastatReportLine, IntrastatReportNo);
+        IntrastatReportLine.Validate(Type, LineType);
+        IntrastatReportLine.Validate("Transaction Specification", TransactionSpecificationCode);
+        IntrastatReportLine.Validate("Statistical Value", StatisticalValue);
+        IntrastatReportLine.Modify(true);
+    end;
+
+    local procedure ExportReport(IntrastatReportHeader: Record "Intrastat Report Header")
+    var
+        DownloadHandler: Codeunit "Library - Intrastat";
+    begin
+        // The library handles the client download of the exported file.
+        BindSubscription(DownloadHandler);
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+        UnbindSubscription(DownloadHandler);
+    end;
+
+    local procedure GetLastExportedXml(var ExportedXml: XmlDocument)
+    var
+        DataExch: Record "Data Exch.";
+        FileContentInStream: InStream;
+    begin
+        DataExch.SetRange("Data Exch. Def Code", IntrastatFRDataExchDefCodeTok);
+        Assert.IsTrue(DataExch.FindLast(), DataExchNotFoundErr);
+        DataExch.CalcFields("File Content");
+        Assert.IsTrue(DataExch."File Content".HasValue(), DataExchFileContentMissingErr);
+        DataExch."File Content".CreateInStream(FileContentInStream);
+        XmlDocument.ReadFrom(FileContentInStream, ExportedXml);
+    end;
+
+    local procedure VerifyDeclarationCount(ExportedXml: XmlDocument; FlowCode: Text; ExpectedCount: Integer)
+    var
+        Declarations: XmlNodeList;
+        ExportedXmlText: Text;
+    begin
+        ExportedXml.SelectNodes(StrSubstNo(DeclarationXPathTok, FlowCode), Declarations);
+        ExportedXml.WriteTo(ExportedXmlText);
+        Assert.AreEqual(ExpectedCount, Declarations.Count(), StrSubstNo(DeclarationCountErr, FlowCode, ExportedXmlText));
+    end;
+
+    local procedure VerifyDeclaration(ExportedXml: XmlDocument; FlowCode: Text; ExpectedInvoicedAmount: Text)
+    var
+        Declaration: XmlNode;
+        InvoicedAmount: XmlNode;
+        Items: XmlNodeList;
+    begin
+        VerifyDeclarationCount(ExportedXml, FlowCode, 1);
+        ExportedXml.SelectSingleNode(StrSubstNo(DeclarationXPathTok, FlowCode), Declaration);
+        Declaration.SelectNodes('Item', Items);
+        Assert.AreEqual(1, Items.Count(), 'Item');
+        Assert.IsTrue(Declaration.SelectSingleNode('Item/invoicedAmount', InvoicedAmount), 'invoicedAmount');
+        Assert.AreEqual(ExpectedInvoicedAmount, InvoicedAmount.AsXmlElement().InnerText(), 'invoicedAmount');
+    end;
+
     [RequestPageHandler]
     procedure IntrastatReportGetLinesPageHandler(var RequestPage: TestRequestPage "Intrastat Report Get Lines")
     begin
         RequestPage.OK().Invoke();
+    end;
+
+    [StrMenuHandler]
+    procedure ExportSelectionStrMenuHandler(Options: Text; var Choice: Integer; Instruction: Text)
+    begin
+        Choice := LibraryVariableStorage.DequeueInteger();
     end;
 }
