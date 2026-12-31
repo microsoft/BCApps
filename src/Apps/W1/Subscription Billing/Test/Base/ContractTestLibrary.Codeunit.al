@@ -33,6 +33,7 @@ using System.TestLibraries.Utilities;
 codeunit 139685 "Contract Test Library"
 {
     var
+        Assert: Codeunit Assert;
         LibraryDimension: Codeunit "Library - Dimension";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
@@ -1270,6 +1271,47 @@ codeunit 139685 "Contract Test Library"
         Evaluate(ServiceCommitment."Billing Base Period", BillingBasePeriodText);
         Evaluate(ServiceCommitment."Billing Rhythm", BillingRhythmText);
         ServiceCommitment.Validate("Billing Rhythm");
+    end;
+
+    procedure SetForeignCurrencyOnSubscriptionLine(var SubscriptionLine: Record "Subscription Line")
+    var
+        Currency: Record Currency;
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        ExchangeRateAmount: Decimal;
+    begin
+        // Exchange rate must not be 1:1, otherwise amounts in foreign currency and in LCY can not be distinguished
+        ExchangeRateAmount := LibraryRandom.RandIntInRange(2, 10);
+        LibraryERM.CreateCurrency(Currency);
+        LibraryERM.CreateExchangeRate(Currency.Code, WorkDate(), ExchangeRateAmount, ExchangeRateAmount);
+
+        SubscriptionLine.SetCurrencyData(CurrencyExchangeRate.ExchangeRate(WorkDate(), Currency.Code), WorkDate(), Currency.Code);
+        SubscriptionLine.Validate("Calculation Base %", 100);
+        SubscriptionLine.Validate("Calculation Base Amount", LibraryRandom.RandDecInRange(100, 1000, 2));
+        if SubscriptionLine.Partner = SubscriptionLine.Partner::Customer then
+            SubscriptionLine.Validate("Unit Cost (LCY)", LibraryRandom.RandDecInRange(10, 100, 2));
+        SubscriptionLine.Modify(false);
+    end;
+
+    procedure TestSubscriptionLineAmountsConvertedToLCY(SubscriptionLine: Record "Subscription Line"; SubscriptionLineInFCY: Record "Subscription Line")
+    begin
+        Assert.AreNotEqual('', SubscriptionLineInFCY."Currency Code", SubscriptionLineInFCY.FieldCaption("Currency Code"));
+        Assert.AreNotEqual(SubscriptionLineInFCY.Price, SubscriptionLineInFCY."Price (LCY)", SubscriptionLineInFCY.FieldCaption("Price (LCY)"));
+
+        Assert.AreEqual('', SubscriptionLine."Currency Code", SubscriptionLine.FieldCaption("Currency Code"));
+        Assert.AreEqual(0, SubscriptionLine."Currency Factor", SubscriptionLine.FieldCaption("Currency Factor"));
+        Assert.AreEqual(0D, SubscriptionLine."Currency Factor Date", SubscriptionLine.FieldCaption("Currency Factor Date"));
+
+        Assert.AreEqual(SubscriptionLineInFCY."Calculation Base Amount (LCY)", SubscriptionLine."Calculation Base Amount", SubscriptionLine.FieldCaption("Calculation Base Amount"));
+        Assert.AreEqual(SubscriptionLineInFCY."Price (LCY)", SubscriptionLine.Price, SubscriptionLine.FieldCaption(Price));
+        Assert.AreEqual(SubscriptionLineInFCY."Discount Amount (LCY)", SubscriptionLine."Discount Amount", SubscriptionLine.FieldCaption("Discount Amount"));
+        Assert.AreEqual(SubscriptionLineInFCY."Amount (LCY)", SubscriptionLine.Amount, SubscriptionLine.FieldCaption(Amount));
+        Assert.AreEqual(SubscriptionLineInFCY."Unit Cost (LCY)", SubscriptionLine."Unit Cost", SubscriptionLine.FieldCaption("Unit Cost"));
+
+        Assert.AreEqual(SubscriptionLine."Calculation Base Amount", SubscriptionLine."Calculation Base Amount (LCY)", SubscriptionLine.FieldCaption("Calculation Base Amount (LCY)"));
+        Assert.AreEqual(SubscriptionLine.Price, SubscriptionLine."Price (LCY)", SubscriptionLine.FieldCaption("Price (LCY)"));
+        Assert.AreEqual(SubscriptionLine."Discount Amount", SubscriptionLine."Discount Amount (LCY)", SubscriptionLine.FieldCaption("Discount Amount (LCY)"));
+        Assert.AreEqual(SubscriptionLine.Amount, SubscriptionLine."Amount (LCY)", SubscriptionLine.FieldCaption("Amount (LCY)"));
+        Assert.AreEqual(SubscriptionLine."Unit Cost", SubscriptionLine."Unit Cost (LCY)", SubscriptionLine.FieldCaption("Unit Cost (LCY)"));
     end;
 
 
