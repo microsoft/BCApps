@@ -20,6 +20,7 @@ codeunit 139400 "Permissions Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
         BaseAppID: Codeunit "BaseApp ID";
+        D365ReadTok: Label 'D365 READ', Locked = true;
         PermissionSetNonExistentTxt: Label 'Non-existent';
         PlanSmallBusinessTxt: Label 'Plan-SmallB-Test';
         PlanOffice365Txt: Label 'Plan-Office365-Test';
@@ -688,6 +689,152 @@ codeunit 139400 "Permissions Test"
                 Assert.AreEqual(Format(ExpandedPermission."Object Type"), PermissionsOverview.ObjectType.Value, 'Object type filter not applied correctly.');
             end;
         end;
+    end;
+
+    [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    procedure PermOverviewObjectIDLookupTable()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] The Table lookup offers table objects, not table data with the same ID.
+        // [GIVEN] The overview is filtered to table objects
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::Table + 1);
+
+        // [WHEN] Customer is selected from the Table lookup
+        LookupPermissionObject(PermissionsOverview, false, true);
+
+        // [THEN] The Object ID filter contains the Customer table ID
+        Assert.AreEqual(Format(Database::Customer), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table ID.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    procedure PermOverviewObjectIDLookupTableData()
+    var
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] Selecting a table data ID narrows the permission rows to that table's data.
+        // [GIVEN] A permission set with Customer and Vendor table data permissions, filtered to Table Data
+        OpenReadTableDataPermissions(PermissionsOverview);
+
+        // [WHEN] Vendor is selected from the Table Data lookup
+        LookupPermissionObject(PermissionsOverview, true, false);
+
+        // [THEN] The Object ID filter contains the Vendor ID and only its permission row is visible
+        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Expected the selected table data ID.');
+        Assert.IsTrue(PermissionsOverview.First(), 'The Vendor permission should be visible.');
+        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjectID.Value, 'The lookup must filter the permission rows.');
+        Assert.IsFalse(PermissionsOverview.Next(), 'The Customer permission should be filtered out.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CheckObjectTypeInLookup')]
+    procedure PermOverviewObjectIDLookupCancel()
+    var
+        PermissionsOverview: TestPage "Permissions Overview";
+        ObjectIDFilter: Text;
+    begin
+        // [SCENARIO] Cancelling the unrestricted lookup preserves the previous Object ID filter.
+        // [GIVEN] The user has entered a noncontiguous ID filter and cleared the Table Data type
+        OpenReadTableDataPermissions(PermissionsOverview);
+        ObjectIDFilter := StrSubstNo('%1|%2', Database::Customer, Database::Item);
+        PermissionsOverview.ObjIDFilter.SetValue(ObjectIDFilter);
+        PermissionsOverview.ObjTypeFilter.SetValue(0);
+
+        // [WHEN] The user navigates to Customer Card in the unrestricted lookup and cancels
+        LookupPermissionObject(PermissionsOverview, true, true);
+
+        // [THEN] The whole expression is preserved, not replaced with the highlighted ID
+        Assert.AreEqual(ObjectIDFilter, PermissionsOverview.ObjIDFilter.Value, 'Cancel must preserve the typed ID filter.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure PermOverviewObjectIDFilterRange()
+    var
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] A typed range includes both endpoints and IDs between them.
+        // [GIVEN] D365 READ has table data permissions for Customer, Cust. Ledger Entry, Vendor and Item
+        OpenReadTableDataPermissions(PermissionsOverview);
+
+        // [WHEN] The user types the range from Customer to Vendor (18..23)
+        PermissionsOverview.ObjIDFilter.SetValue(StrSubstNo('%1..%2', Database::Customer, Database::Vendor));
+
+        // [THEN] Both endpoints and the intervening ledger entry are present, but Item is outside the range
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::Customer), 'Customer should be included at the start of the range.');
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::"Cust. Ledger Entry"), 'Cust. Ledger Entry should be included inside the range.');
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::Vendor), 'Vendor should be included at the end of the range.');
+        Assert.IsFalse(PermissionsOverview.FindFirstField(ObjectID, Database::Item), 'Item should be outside the range.');
+    end;
+
+    [Test]
+    procedure PermOverviewObjectIDFilterOr()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        PermissionsOverview: TestPage "Permissions Overview";
+        VisibleIDs: List of [Integer];
+    begin
+        // [SCENARIO] A typed OR filter returns just the requested table data rows.
+        // [GIVEN] D365 READ has table data permissions for Customer, Vendor and Item
+        OpenReadTableDataPermissions(PermissionsOverview);
+
+        // [WHEN] The user types Customer or Item (18|27), skipping Vendor (23)
+        PermissionsOverview.ObjIDFilter.SetValue(StrSubstNo('%1|%2', Database::Customer, Database::Item));
+
+        // [THEN] Exactly the Customer and Item table data rows are shown
+        Assert.IsTrue(PermissionsOverview.First(), 'The OR filter should match permission rows.');
+        repeat
+            PermissionsOverview.ObjectType.AssertEquals(ExpandedPermission."Object Type"::"Table Data");
+            VisibleIDs.Add(PermissionsOverview.ObjectID.AsInteger());
+        until not PermissionsOverview.Next();
+        Assert.AreEqual(2, VisibleIDs.Count(), 'Only the two specified IDs should match.');
+        Assert.IsTrue(VisibleIDs.Contains(Database::Customer), 'The Customer permission should be visible.');
+        Assert.IsTrue(VisibleIDs.Contains(Database::Item), 'The Item permission should be visible.');
+    end;
+
+    local procedure OpenReadTableDataPermissions(var PermissionsOverview: TestPage "Permissions Overview")
+    var
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.RoleIDFilter.SetValue(D365ReadTok);
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
+    end;
+
+    local procedure LookupPermissionObject(var PermissionsOverview: TestPage "Permissions Overview"; ExpectTableData: Boolean; ExpectTable: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(ExpectTableData);
+        LibraryVariableStorage.Enqueue(ExpectTable);
+        PermissionsOverview.ObjIDFilter.Lookup();
+    end;
+
+    [ModalPageHandler]
+    procedure CheckObjectTypeInLookup(var Objects: TestPage "All Objects with Caption")
+    var
+        AllObjWithCaption: Record AllObjWithCaption;
+        ExpectTableData: Boolean;
+        ExpectTable: Boolean;
+    begin
+        ExpectTableData := LibraryVariableStorage.DequeueBoolean();
+        ExpectTable := LibraryVariableStorage.DequeueBoolean();
+        Objects.Filter.SetFilter("Object ID", StrSubstNo('%1|%2|%3', Database::Customer, Database::Vendor, Page::"Customer Card"));
+        Assert.AreEqual(ExpectTableData, Objects.GoToKey(AllObjWithCaption."Object Type"::TableData, Database::Customer), 'Unexpected availability of Customer table data.');
+        Assert.AreEqual(ExpectTable, Objects.GoToKey(AllObjWithCaption."Object Type"::Table, Database::Customer), 'Unexpected availability of the Customer table.');
+        if ExpectTableData and ExpectTable then begin
+            Assert.IsTrue(Objects.GoToKey(AllObjWithCaption."Object Type"::Page, Page::"Customer Card"), 'Clearing the type filter must also restore non-table objects.');
+            Objects.Cancel().Invoke();
+            exit;
+        end;
+
+        if ExpectTableData then
+            Objects.GoToKey(AllObjWithCaption."Object Type"::TableData, Database::Vendor);
+        Objects.OK().Invoke();
     end;
 
     [Test]

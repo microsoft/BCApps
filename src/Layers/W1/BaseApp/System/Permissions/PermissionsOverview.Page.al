@@ -53,8 +53,22 @@ page 9883 "Permissions Overview"
                     field(ObjIDFilter; ObjIDFilter)
                     {
                         Caption = 'Object ID';
-                        TableRelation = AllObjWithCaption."Object ID";
-                        ToolTip = 'Specifies the object ID filter.';
+                        ToolTip = 'Specifies the object ID filter. Enter a range such as 18..23 or a list such as 18|27, or use the lookup to select one ID.';
+
+                        trigger OnLookup(var Text: Text): Boolean
+                        var
+                            AllObjWithCaption: Record AllObjWithCaption;
+                            AllObjectsWithCaption: Page "All Objects with Caption";
+                        begin
+                            if ObjTypeFilter <> ObjTypeFilter::None then
+                                exit(AllObjectsWithCaption.OnLookupObjectId(ObjTypeFilter - 1, Text));
+
+                            if Page.RunModal(Page::"All Objects with Caption", AllObjWithCaption) <> Action::LookupOK then
+                                exit(false);
+
+                            Text := Format(AllObjWithCaption."Object ID");
+                            exit(true);
+                        end;
 
                         trigger OnValidate()
                         begin
