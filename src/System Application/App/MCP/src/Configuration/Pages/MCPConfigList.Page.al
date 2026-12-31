@@ -148,20 +148,21 @@ page 8350 "MCP Config List"
                 action(ManageClientMappings)
                 {
                     Caption = 'Client Mappings';
-                    ToolTip = 'Manage the clients that select this MCP configuration.';
-                    Image = Setup;
+                    ToolTip = 'View and manage client mappings across all MCP configurations.';
+                    Image = MapAccounts;
                     AccessByPermission = tabledata "MCP Client Config. Mapping" = R;
+                    RunObject = page "MCP Client Config. Mappings";
+                }
+                action(ConfigurationClientMappings)
+                {
+                    Caption = 'Mappings for This Configuration';
+                    ToolTip = 'View and manage the client mappings that select this MCP configuration.';
+                    Image = MapAccounts;
+                    AccessByPermission = tabledata "MCP Client Config. Mapping" = R;
+                    RunObject = page "MCP Client Config. Mappings";
+                    RunPageLink = "Configuration ID" = field(SystemId);
                     Scope = Repeater;
                     Enabled = Rec.Name <> '';
-
-                    trigger OnAction()
-                    var
-                        MappingEditor: Page "MCP Client Mapping Editor";
-                    begin
-                        MappingEditor.SetConfiguration(Rec.SystemId);
-                        MappingEditor.RunModal();
-                        CurrPage.Update(false);
-                    end;
                 }
                 action(GenerateConnectionString)
                 {
