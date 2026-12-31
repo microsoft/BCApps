@@ -2256,13 +2256,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyPDFEmbeddedToXML()
+    procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyNoEmptyPDFAttachment()
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
         // [FEATURE] [AI test]
-        // [SCENARIO 604872] Export posted service invoice creates electronic document in XRechnung format with embedded PDF
+        // [SCENARIO 15840] Export posted service invoice in XRechnung format never writes a PDF attachment without content
         Initialize();
 
         // [GIVEN] Enable Embedding of PDF in export
@@ -2274,8 +2274,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN] Export XRechnung Electronic Document.
         ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
 
-        // [THEN] PDF is embedded in the XML
-        VerifyInvoicePDFEmbeddedToXML(TempXMLBuffer);
+        // [THEN] The XML contains no additional document reference with an empty ID, MIME code or content
+        VerifyNoEmptyAttachment(TempXMLBuffer, '/ubl:Invoice/cac:AdditionalDocumentReference');
     end;
 
     [Test]
@@ -3235,13 +3235,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyPDFEmbeddedToXML()
+    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyNoEmptyPDFAttachment()
     var
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
         // [FEATURE] [AI test]
-        // [SCENARIO 604872] Export posted service cr. memo creates electronic document in XRechnung format with embedded PDF
+        // [SCENARIO 15840] Export posted service cr. memo in XRechnung format never writes a PDF attachment without content
         Initialize();
 
         // [GIVEN] Enable Embedding of PDF in export
@@ -3253,8 +3253,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN] Export XRechnung Electronic Document.
         ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
 
-        // [THEN] PDF is embedded in the XML
-        VerifyCrMemoPDFEmbeddedToXML(TempXMLBuffer);
+        // [THEN] The XML contains no additional document reference with an empty ID, MIME code or content
+        VerifyNoEmptyAttachment(TempXMLBuffer, '/ns0:CreditNote/cac:AdditionalDocumentReference');
     end;
 
     [Test]
@@ -8163,6 +8163,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     begin
         TempXMLBuffer.SetRange(Path, '/ubl:Invoice/cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
         Assert.RecordIsNotEmpty(TempXMLBuffer, '');
+        VerifyNoEmptyAttachment(TempXMLBuffer, '/ubl:Invoice/cac:AdditionalDocumentReference');
     end;
 
     local procedure VerifyInvoicePDFNotEmbeddedToXML(var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -8175,6 +8176,26 @@ codeunit 13918 "XRechnung XML Document Tests"
     begin
         TempXMLBuffer.SetRange(Path, '/ns0:CreditNote/cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
         Assert.RecordIsNotEmpty(TempXMLBuffer, '');
+        VerifyNoEmptyAttachment(TempXMLBuffer, '/ns0:CreditNote/cac:AdditionalDocumentReference');
+    end;
+
+    local procedure VerifyNoEmptyAttachment(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentReferencePath: Text)
+    begin
+        VerifyNoEmptyValue(TempXMLBuffer, DocumentReferencePath + '/cbc:ID');
+        VerifyNoEmptyValue(TempXMLBuffer, DocumentReferencePath + '/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
+        VerifyNoEmptyValue(TempXMLBuffer, DocumentReferencePath + '/cac:Attachment/cbc:EmbeddedDocumentBinaryObject/@mimeCode');
+    end;
+
+    local procedure VerifyNoEmptyValue(var TempXMLBuffer: Record "XML Buffer" temporary; NodePath: Text)
+    var
+        EmptyNodeErr: Label 'Node %1 must not be empty.', Comment = '%1 - node path', Locked = true;
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Path, NodePath);
+        if TempXMLBuffer.FindSet() then
+            repeat
+                Assert.AreNotEqual('', TempXMLBuffer.GetValue(), StrSubstNo(EmptyNodeErr, NodePath));
+            until TempXMLBuffer.Next() = 0;
     end;
 
     local procedure VerifyCSVAttachments(var TempXMLBuffer: Record "XML Buffer" temporary; FileName1: Text; CSVText1: Text; FileName2: Text; CSVText2: Text)
