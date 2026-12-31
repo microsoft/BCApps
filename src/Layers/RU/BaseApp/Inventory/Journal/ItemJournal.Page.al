@@ -186,6 +186,10 @@ page 40 "Item Journal"
                 {
                     ApplicationArea = Warehouse;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {
                     ApplicationArea = Suite;

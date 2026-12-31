@@ -81,6 +81,14 @@ table 5882 "Pstd. Phys. Invt. Record Line"
             DataClassification = SystemMetadata;
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
         }
+        field(24; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contained the bin when the line was posted.';
+            DataClassification = SystemMetadata;
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+            Editable = false;
+        }
         field(30; Description; Text[100])
         {
             Caption = 'Description';

@@ -15,6 +15,7 @@ using Microsoft.Inventory.Counting.Recording;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
 using Microsoft.Sales.History;
+using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Structure;
 
 table 5875 "Phys. Invt. Order Header"
@@ -215,6 +216,7 @@ table 5875 "Phys. Invt. Order Header"
 
             trigger OnValidate()
             var
+                WMSManagement: Codeunit "WMS Management";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -226,7 +228,9 @@ table 5875 "Phys. Invt. Order Header"
                     TestField("Location Code");
                     Location.Get("Location Code");
                     Location.TestField("Bin Mandatory", true);
-                    Location.TestField("Directed Put-away and Pick", false);
+                    if Location."Directed Put-away and Pick" then
+                        if not WMSManagement.IsItemJournalBinEnabled("Location Code", "Bin Code") then
+                            FieldError("Bin Code");
                 end;
             end;
         }

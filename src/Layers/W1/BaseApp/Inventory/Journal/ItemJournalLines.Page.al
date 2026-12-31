@@ -76,6 +76,14 @@ page 519 "Item Journal Lines"
                     ApplicationArea = Location;
                     Visible = true;
                 }
+                field("Bin Code"; Rec."Bin Code")
+                {
+                    ApplicationArea = Warehouse;
+                }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                }
                 field("Salespers./Purch. Code"; Rec."Salespers./Purch. Code")
                 {
                     ApplicationArea = Basic, Suite;

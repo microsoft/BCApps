@@ -8,6 +8,7 @@ using Microsoft.HumanResources.Employee;
 using Microsoft.Inventory.Counting.Comment;
 using Microsoft.Inventory.Counting.Document;
 using Microsoft.Inventory.Location;
+using Microsoft.Warehouse.Journal;
 using Microsoft.Warehouse.Structure;
 using System.Security.AccessControl;
 
@@ -108,12 +109,16 @@ table 5877 "Phys. Invt. Record Header"
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
 
             trigger OnValidate()
+            var
+                WMSManagement: Codeunit "WMS Management";
             begin
                 if "Bin Code" <> '' then begin
                     TestField("Location Code");
                     Location.Get("Location Code");
                     Location.TestField("Bin Mandatory", true);
-                    Location.TestField("Directed Put-away and Pick", false);
+                    if Location."Directed Put-away and Pick" then
+                        if not WMSManagement.IsItemJournalBinEnabled("Location Code", "Bin Code") then
+                            FieldError("Bin Code");
                 end;
             end;
         }
