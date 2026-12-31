@@ -38,7 +38,18 @@ page 11000004 "Detail Lines"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the date when you want the payment or collection to be performed.';
                 }
-                field(Bank; Rec."Bank Account Code")
+#if not CLEAN30
+                field(Bank; Rec.Bank)
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the code for the employee/vendor/customer''s bank you want to perform payments to, or collections from.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the code for the employee/vendor/customer''s bank you want to perform payments to, or collections from.';

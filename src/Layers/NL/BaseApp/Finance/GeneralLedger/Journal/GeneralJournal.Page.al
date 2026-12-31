@@ -596,7 +596,18 @@ page 39 "General Journal"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the transaction mode used in telebanking.';
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
+#if not CLEAN30
+                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the payment journal.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Recipient Bank Account Code"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the payment journal.';

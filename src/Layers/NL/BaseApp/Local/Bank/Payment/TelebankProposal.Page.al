@@ -119,7 +119,18 @@ page 11000001 "Telebank Proposal"
                     ToolTip = 'Specifies the order type of the proposal line.';
                     Visible = false;
                 }
-                field(Bank; Rec."Bank Account Code")
+#if not CLEAN30
+                field(Bank; Rec.Bank)
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';

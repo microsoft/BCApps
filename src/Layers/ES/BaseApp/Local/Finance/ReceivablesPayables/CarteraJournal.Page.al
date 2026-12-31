@@ -276,7 +276,18 @@ page 7000036 "Cartera Journal"
                     ToolTip = 'Specifies why the entry is created. When reason codes are assigned to journal line or sales and purchase documents, all entries with a reason code will be marked during posting.';
                     Visible = false;
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
+#if not CLEAN30
+                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the journal.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Recipient Bank Account Code"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the journal.';

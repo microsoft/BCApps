@@ -106,7 +106,18 @@ page 11000003 "Detail Line Subform"
                     ToolTip = 'Specifies the number of the account you want to perform payments to, or collections for.';
                     Visible = false;
                 }
-                field(Bank; Rec."Bank Account Code")
+#if not CLEAN30
+                field(Bank; Rec.Bank)
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the code for the bank you want to perform payments to, or collections from. This is the bank of your customer, employee, or vendor.';
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                }
+#endif
+                field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the code for the bank you want to perform payments to, or collections from. This is the bank of your customer, employee, or vendor.';
