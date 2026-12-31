@@ -303,6 +303,7 @@ codeunit 13916 "Export XRechnung Document"
         if ServiceInvoiceLine.FindSet() then
             repeat
                 TransferToSalesInvoiceLine(ServiceInvoiceLine, TempSalesInvLine);
+                TempSalesInvLine.Type := PEPPOLMgt.MapServiceLineTypeToSalesLineType(ServiceInvoiceLine.Type);
                 TempSalesInvLine.Insert();
             until ServiceInvoiceLine.Next() = 0;
 
@@ -368,6 +369,7 @@ codeunit 13916 "Export XRechnung Document"
         if ServiceCrMemoLine.FindSet() then
             repeat
                 TransferToSalesCrMemoLine(ServiceCrMemoLine, TempSalesCrMemoLine);
+                TempSalesCrMemoLine.Type := PEPPOLMgt.MapServiceLineTypeToSalesLineType(ServiceCrMemoLine.Type);
                 TempSalesCrMemoLine.Insert();
             until ServiceCrMemoLine.Next() = 0;
         if not DocumentLinesExist(SalesCrMemoHeader, TempSalesCrMemoLine) then
