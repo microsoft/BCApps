@@ -659,19 +659,14 @@ codeunit 139687 "Recurring Billing Docs Test"
     [Test]
     [HandlerFunctions('CreateVendorBillingDocsPayToVendorPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure CheckMultipleContractsPurchaseInvoiceHeaderPostingDescription()
-    var
-        PostedDocumentNo: Code[20];
     begin
         Initialize();
 
         InitAndCreateBillingDocumentsForMultipleVendorContracts();
         BillingLine.FindLast();
         PurchaseHeader.Get(Enum::"Purchase Document Type"::Invoice, BillingLine."Document No.");
-        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
-        PurchaseHeader.Modify(false);
-        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
-        PurchaseInvoiceHeader.Get(PostedDocumentNo);
-        Assert.IsSubstring(PurchaseInvoiceHeader."Posting Description", 'Multiple Vendor Subscription Contract');
+        // The Posting Description of the posted invoice is not checked: some localizations (e.g. CH) replace it during posting
+        PurchaseHeader.TestField("Posting Description", 'Multiple Vendor Subscription Contracts');
     end;
 
     [Test]
@@ -683,27 +678,21 @@ codeunit 139687 "Recurring Billing Docs Test"
         InitAndCreateBillingDocumentsForMultipleCustomerContracts();
         BillingLine.FindLast();
         SalesHeader.Get(Enum::"Sales Document Type"::Invoice, BillingLine."Document No.");
+        // The Posting Description of the posted invoice is not checked: some localizations (e.g. CH) replace it during posting
         SalesHeader.TestField("Posting Description", 'Multiple Customer Subscription Contracts');
-        PostAndGetSalesInvoiceHeaderFromRecurringBilling();
-        SalesInvoiceHeader.TestField("Posting Description", 'Multiple Customer Subscription Contracts');
     end;
 
     [Test]
     [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure CheckPurchInvoiceHeaderPostingDescription()
-    var
-        PostedDocumentNo: Code[20];
     begin
         Initialize();
         LibrarySetupStorage.Save(Database::"Subscription Contract Setup");
         InitAndCreateBillingDocument(Enum::"Service Partner"::Vendor);
         BillingLine.FindLast();
         PurchaseHeader.Get(Enum::"Purchase Document Type"::Invoice, BillingLine."Document No.");
-        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
-        PurchaseHeader.Modify(false);
-        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
-        PurchaseInvoiceHeader.Get(PostedDocumentNo);
-        Assert.IsSubstring(PurchaseInvoiceHeader."Posting Description", 'Vendor Subscription Contract ' + BillingLine."Subscription Contract No.");
+        // The Posting Description of the posted invoice is not checked: some localizations (e.g. CH) replace it during posting
+        PurchaseHeader.TestField("Posting Description", 'Vendor Subscription Contract ' + BillingLine."Subscription Contract No.");
     end;
 
     [Test]
@@ -745,9 +734,8 @@ codeunit 139687 "Recurring Billing Docs Test"
         InitAndCreateBillingDocument(Enum::"Service Partner"::Customer);
         BillingLine.FindLast();
         SalesHeader.Get(Enum::"Sales Document Type"::Invoice, BillingLine."Document No.");
+        // The Posting Description of the posted invoice is not checked: some localizations (e.g. CH) replace it during posting
         SalesHeader.TestField("Posting Description", 'Customer Subscription Contract ' + BillingLine."Subscription Contract No.");
-        PostAndGetSalesInvoiceHeaderFromRecurringBilling();
-        SalesInvoiceHeader.TestField("Posting Description", 'Customer Subscription Contract ' + BillingLine."Subscription Contract No.");
     end;
 
     [Test]
@@ -2146,6 +2134,9 @@ codeunit 139687 "Recurring Billing Docs Test"
         ContractTestLibrary.DeleteAllContractRecords();
         ContractTestLibrary.CreateVendorInLCY(Vendor);
         ContractTestLibrary.CreateVendorContractAndCreateContractLinesForItems(VendorContract, ServiceObject, Vendor."No.");
+        // A random quantity below 1 would make the Vendor Invoice Amount exceed the maximum amount of the Subscription Line
+        ServiceObject.Quantity := 1;
+        ServiceObject.Modify(false);
         GetVendorContractServiceCommitment(VendorContract."No.");
         ServiceCommitment."Billing Rhythm" := ServiceCommitment."Billing Base Period";
         ServiceCommitment.Modify(false);

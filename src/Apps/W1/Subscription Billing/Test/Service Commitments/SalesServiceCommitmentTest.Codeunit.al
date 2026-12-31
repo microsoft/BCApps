@@ -4,6 +4,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
@@ -654,11 +655,16 @@ codeunit 139915 "Sales Service Commitment Test"
     [HandlerFunctions('SalesOrderConfRequestPageHandler')]
     procedure CheckIsServiceItemExcludedFromTotalsInReports()
     var
+        CompanyInformation: Record "Company Information";
         Item2: Record Item;
         Item3: Record Item;
         XmlParameters: Text;
     begin
         Initialize();
+        // Some localizations (e.g. ES) have no payment information in Company Information, and the report then asks for it
+        CompanyInformation.Get();
+        CompanyInformation."Allow Blank Payment Info." := true;
+        CompanyInformation.Modify(false);
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
         SetupSalesLineForTotalAndVatCalculation(Item, true);
         SalesLine.Validate("Unit Price", 100);
@@ -2945,10 +2951,16 @@ codeunit 139915 "Sales Service Commitment Test"
     local procedure ReassignSalesLineToDifferentVATGroup(ExcludeVATPct: Decimal)
     var
         VATPostingSetup: Record "VAT Posting Setup";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
     begin
-        LibraryERM.FindVATPostingSetupInvt(VATPostingSetup);
-        VATPostingSetup.SetFilter("VAT %", '<>%1', ExcludeVATPct);
-        VATPostingSetup.FindFirst();
+        // Create the second VAT rate for the VAT Bus. Posting Group of the sales line, as not every localization has one (e.g. US, CA and MX)
+        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", VATProductPostingGroup.Code);
+        VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Normal VAT");
+        VATPostingSetup.Validate("VAT %", ExcludeVATPct + 5);
+        VATPostingSetup."VAT Identifier" := VATProductPostingGroup.Code;
+        VATPostingSetup.Validate("Sales VAT Account", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
         SalesLine.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
         SalesLine.Modify(true);
     end;

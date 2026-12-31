@@ -338,6 +338,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesLine.SetRange(Type, SalesLine.Type::Item);
         SalesLine.FindLast();
         SalesLine.Delete(false);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
 
         // [THEN] Matching Deferral entries have been created for the first invoice line but not for the second invoice line
@@ -682,6 +683,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesCrMemoHeader.Insert(true);
 
         CopyDocumentMgt.CopySalesDoc(Enum::"Sales Document Type From"::"Posted Invoice", SalesInvoiceHeader."No.", SalesCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
         asserterror FetchCustomerContractDeferrals(CorrectedDocumentNo);
     end;
@@ -713,6 +715,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesInvoiceHeader.Get(PostedDocumentNo);
         CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesCrMemoHeader);
         PostingDate := SalesCrMemoHeader."Posting Date";
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
 
         CustomerContractDeferral.Reset();
@@ -756,6 +759,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesCrMemoHeader."Applies-to Doc. No." := '';
         SalesCrMemoHeader.Modify(false);
         ClearCorrectionDocumentNoFromBillingLines(SalesCrMemoHeader."No.");
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
 
         // [THEN] Deferral entries are created for the standalone credit memo
