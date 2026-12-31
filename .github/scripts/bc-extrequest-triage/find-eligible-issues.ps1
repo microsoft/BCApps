@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot 'Test-NotAccurateFeedback.ps1')
+
 foreach ($name in 'GITHUB_REPOSITORY', 'GITHUB_OUTPUT') {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
         throw "$name must be set."
@@ -52,7 +54,7 @@ foreach ($issue in $issues) {
         $comments |
             Where-Object {
                 -not $_.user.login.EndsWith('[bot]', [StringComparison]::OrdinalIgnoreCase) -and
-                $_.body -match '(?i)/not-accurate'
+                (Test-NotAccurateFeedback -Body $_.body)
             } |
             Select-Object -First 1
     )
