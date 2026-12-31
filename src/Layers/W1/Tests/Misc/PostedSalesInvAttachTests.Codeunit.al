@@ -428,21 +428,26 @@ codeunit 134787 "Pstd. Sales Inv. Attach. Tests"
     end;
 
     [Test]
-    procedure AttachmentWithoutContentHasViewAndDownloadDisabled()
+    procedure CopiesWithSameIDKeepTheirOwnContentState()
     var
         DocumentAttachment: Record "Document Attachment";
         CustomerNo: Code[20];
+        InvoiceNo: Code[20];
         PostedSalesInvoices: TestPage "Posted Sales Invoices";
         PostedSalesInvAttachments: TestPage "Posted Sales Inv. Attachments";
     begin
-        // [SCENARIO 15308] View and download are disabled for an attachment without content.
+        // [SCENARIO 15308] Posted copies keep the ID of their source, and each still enables view and download from its own content.
         Initialize();
         CustomerNo := CreateCustomerNo();
-        CreateInvoiceWithAttachment(CustomerNo, 'filled');
-        DocumentAttachment."Table ID" := Database::"Sales Invoice Header";
+        InvoiceNo := CreateInvoiceWithAttachment(CustomerNo, 'filled');
+
+        // [GIVEN] An attachment of another invoice with the same ID and without content
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+        DocumentAttachment.SetRange("No.", InvoiceNo);
+        DocumentAttachment.FindFirst();
         DocumentAttachment."No." := CreateInvoice(CustomerNo);
-        DocumentAttachment.Validate("File Extension", 'pdf');
         DocumentAttachment."File Name" := 'empty';
+        Clear(DocumentAttachment."Document Reference ID");
         DocumentAttachment.Insert(false);
 
         PostedSalesInvoices.OpenView();

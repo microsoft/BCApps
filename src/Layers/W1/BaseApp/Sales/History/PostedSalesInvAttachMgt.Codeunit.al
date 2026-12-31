@@ -18,7 +18,7 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
         SourceSalesInvoiceHeader: Record "Sales Invoice Header";
         [SecurityFiltering(SecurityFilter::Filtered)]
         RespCenterSalesInvoiceHeader: Record "Sales Invoice Header";
-        AttachmentIDsWithContent: Dictionary of [Integer, Boolean];
+        TempAttachmentWithContent: Record "Document Attachment" temporary;
         MembershipFilterGroup: Integer;
         IsSourceViewSet: Boolean;
         AttachmentNotAvailableErr: Label 'The attachment is no longer available. Close the page and open it again to refresh the list.';
@@ -55,7 +55,8 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
     begin
         TempDocumentAttachment.Reset();
         TempDocumentAttachment.DeleteAll();
-        Clear(AttachmentIDsWithContent);
+        TempAttachmentWithContent.Reset();
+        TempAttachmentWithContent.DeleteAll();
         if not IsSourceViewSet then
             exit;
 
@@ -88,7 +89,10 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
     /// <returns>True if the attachment had content.</returns>
     procedure HasContent(var TempDocumentAttachment: Record "Document Attachment" temporary): Boolean
     begin
-        exit(AttachmentIDsWithContent.ContainsKey(TempDocumentAttachment.ID));
+        // The whole primary key is needed, because posted copies keep the ID of their source.
+        exit(TempAttachmentWithContent.Get(
+            TempDocumentAttachment."Table ID", TempDocumentAttachment."No.", TempDocumentAttachment."Document Type",
+            TempDocumentAttachment."Line No.", TempDocumentAttachment.ID));
     end;
 
     local procedure CollectContentState(var TempDocumentAttachment: Record "Document Attachment" temporary)
@@ -108,8 +112,10 @@ codeunit 1183 "Posted Sales Inv. Attach. Mgt."
                         DocumentAttachment."Table ID", DocumentAttachment."No.", DocumentAttachment."Document Type",
                         DocumentAttachment."Line No.", DocumentAttachment.ID)
                     then
-                        if DocumentAttachment.HasContent() then
-                            AttachmentIDsWithContent.Set(DocumentAttachment.ID, true);
+                        if DocumentAttachment.HasContent() then begin
+                            TempAttachmentWithContent := TempDocumentAttachment;
+                            TempAttachmentWithContent.Insert();
+                        end;
                 until DocumentAttachment.Next() = 0;
         end;
     end;
