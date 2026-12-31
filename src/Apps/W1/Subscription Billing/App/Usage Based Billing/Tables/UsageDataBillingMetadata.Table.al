@@ -63,6 +63,11 @@ table 8021 "Usage Data Billing Metadata"
             CalcFormula = lookup("Usage Data Billing"."Document No." where("Entry No." = field("Usage Data Billing Entry No.")));
             Editable = false;
         }
+        field(12; "Original Next Billing Date"; Date)
+        {
+            Caption = 'Original Next Billing Date';
+            ToolTip = 'Specifies the Next Billing Date the Subscription Line had before rebilling usage data moved it back.';
+        }
     }
     keys
     {
@@ -92,6 +97,7 @@ table 8021 "Usage Data Billing Metadata"
             if NewOriginalInvoicedToDate = 0D then
                 NewOriginalInvoicedToDate := ServiceCommitment."Subscription Line Start Date" - 1;
             "Original Invoiced to Date" := NewOriginalInvoicedToDate;
+            "Original Next Billing Date" := ServiceCommitment.GetNextBillingDateBeforeRebilling();
 
             NextBillingDate := ServiceCommitment.GetSupplierChargeStartDateIfRebillingMetadataExist(0D);
             if NextBillingDate <> 0D then begin
@@ -100,6 +106,42 @@ table 8021 "Usage Data Billing Metadata"
             end;
         end;
         Insert(true);
+    end;
+
+    /// <summary>
+    /// Finds the first metadata within the filters whose usage data billing is not rejected.
+    /// </summary>
+    /// <remarks>
+    /// Usage data billing in status Error is rejected and is not billed, so its metadata must not determine any billing date.
+    /// Metadata whose usage data billing was deleted is found as well.
+    /// </remarks>
+    /// <returns>True if such metadata is found; the record is then positioned on it.</returns>
+    internal procedure FindFirstOfAcceptedUsageData(): Boolean
+    begin
+        exit(FindFirstOfAcceptedUsageData(true));
+    end;
+
+    /// <summary>
+    /// Finds the first metadata within the filters whose usage data billing is not rejected.
+    /// </summary>
+    /// <param name="IncludeMetadataWithoutUsageData">Specifies whether metadata whose usage data billing was deleted is found, for
+    /// example the metadata left by a corrective credit memo that was deleted before it was posted.</param>
+    /// <returns>True if such metadata is found; the record is then positioned on it.</returns>
+    internal procedure FindFirstOfAcceptedUsageData(IncludeMetadataWithoutUsageData: Boolean): Boolean
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        UsageDataBilling.SetLoadFields("Processing Status");
+        if Rec.FindSet() then
+            repeat
+                if UsageDataBilling.Get(Rec."Usage Data Billing Entry No.") then begin
+                    if UsageDataBilling."Processing Status" <> UsageDataBilling."Processing Status"::Error then
+                        exit(true);
+                end else
+                    if IncludeMetadataWithoutUsageData then
+                        exit(true);
+            until Rec.Next() = 0;
+        exit(false);
     end;
 
     internal procedure FilterOnServiceCommitment(ServiceCommitmentEntryNo: Integer)

@@ -1879,6 +1879,7 @@ table 8059 "Subscription Line"
         UsageDataBilling.SetRange("Subscription Line Entry No.", Rec."Entry No.");
         UsageDataBilling.SetFilter("Usage Base Pricing", '>=%1', Enum::"Usage Based Pricing"::"Usage Quantity");
         UsageDataBilling.SetRange("Document Type", "Usage Based Billing Doc. Type"::None);
+        UsageDataBilling.ExcludeProcessingStatusError();
         UsageDataBilling.SetFilter("Charge Start Date", '>=%1', BillingFromDate);
         UsageDataBilling.SetFilter("Charge End Date", '<=%1', CalcDate('<1D>', BillingToDate));
         OnAfterSetUsageDataBillingFilters(UsageDataBilling, Rec, BillingFromDate, BillingToDate);
@@ -1900,6 +1901,7 @@ table 8059 "Subscription Line"
         UsageDataBilling.SetRange("Subscription Line Entry No.", Rec."Entry No.");
         UsageDataBilling.SetRange("Usage Base Pricing", Enum::"Usage Based Pricing"::"Usage Quantity", Enum::"Usage Based Pricing"::"Unit Cost Surcharge");
         UsageDataBilling.SetRange("Document Type", "Usage Based Billing Doc. Type"::None);
+        UsageDataBilling.ExcludeProcessingStatusError();
         UsageDataBilling.SetRange("Charge Start Date", BillingFromDate, BillingToDate);
         UsageDataBilling.SetFilter("Charge End Date", '>%1', BillingToDate);
         if UsageDataBilling.FindLast() then
@@ -1949,13 +1951,95 @@ table 8059 "Subscription Line"
     begin
         if not Rec."Usage Based Billing" then
             exit;
+        FilterOpenRebillingMetadata(UsageDataBillingMetadata);
+        if FromDate <> 0D then
+            UsageDataBillingMetadata.SetFilter("Supplier Charge Start Date", '>=%1', FromDate);
+        if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData() then
+            SupplierChargeStartDate := UsageDataBillingMetadata."Supplier Charge Start Date";
+    end;
+
+    /// <summary>
+    /// Restores the Next Billing Date that rejected rebilling usage data has moved back.
+    /// </summary>
+    /// <remarks>
+    /// Creating usage data billing after rebilling usage data moves the Next Billing Date back to the start of the rebilling.
+    /// Rejected usage data is not billed, so the Next Billing Date is set as if the rejected usage data did not exist.
+    /// </remarks>
+    internal procedure RestoreNextBillingDateMovedByRejectedRebilling()
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+        NextBillingDate: Date;
+    begin
+        if not Rec."Usage Based Billing" then
+            exit;
+        if not FindRebillingMetadataAtNextBillingDate(UsageDataBillingMetadata) then
+            exit;
+        NextBillingDate := GetSupplierChargeStartDateIfRebillingMetadataExist(0D);
+        if NextBillingDate = 0D then
+            NextBillingDate := UsageDataBillingMetadata."Original Next Billing Date";
+        // Metadata created before the Original Next Billing Date was stored has no such date.
+        if NextBillingDate = 0D then
+            NextBillingDate := GetNextBillingDateWithoutStoredDate();
+        Rec."Next Billing Date" := NextBillingDate;
+        Rec.Modify(false);
+    end;
+
+    /// <summary>
+    /// Returns the Next Billing Date the Subscription Line has without rebilling usage data that is not invoiced yet.
+    /// </summary>
+    /// <returns>
+    /// The current Next Billing Date, or the one stored with the rebilling usage data that has moved it back. A blank date if that
+    /// usage data was created before the date was stored.
+    /// </returns>
+    internal procedure GetNextBillingDateBeforeRebilling(): Date
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+    begin
+        if FindRebillingMetadataAtNextBillingDate(UsageDataBillingMetadata) then
+            exit(UsageDataBillingMetadata."Original Next Billing Date");
+        exit(Rec."Next Billing Date");
+    end;
+
+    local procedure FindRebillingMetadataAtNextBillingDate(var UsageDataBillingMetadata: Record "Usage Data Billing Metadata"): Boolean
+    begin
+        // Rejected metadata stays, so a charge period can have been credited before. Only the last metadata has the current dates.
+        FilterOpenRebillingMetadata(UsageDataBillingMetadata);
+        UsageDataBillingMetadata.SetRange("Supplier Charge Start Date", Rec."Next Billing Date");
+        exit(UsageDataBillingMetadata.FindLast());
+    end;
+
+    /// <summary>
+    /// Returns the Next Billing Date for rebilling usage data that was created before the Original Next Billing Date was stored.
+    /// </summary>
+    /// <remarks>
+    /// The date is the day after the last invoiced charge period, as rebilling usage data always has one. It is not later than the
+    /// start of usage data that is accepted and not invoiced, for example usage data created again by an invoice correction.
+    /// </remarks>
+    local procedure GetNextBillingDateWithoutStoredDate() NextBillingDate: Date
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+    begin
+        UsageDataBillingMetadata.SetCurrentKey("Supplier Charge End Date");
+        UsageDataBillingMetadata.FilterOnServiceCommitment(Rec."Entry No.");
+        UsageDataBillingMetadata.SetRange(Invoiced, true);
+        if UsageDataBillingMetadata.FindLast() then
+            NextBillingDate := CalcDate('<+1D>', UsageDataBillingMetadata."Supplier Charge End Date")
+        else
+            NextBillingDate := Rec."Next Billing Date";
+
+        UsageDataBillingMetadata.SetCurrentKey("Supplier Charge Start Date");
+        UsageDataBillingMetadata.SetRange(Invoiced, false);
+        UsageDataBillingMetadata.SetFilter("Supplier Charge Start Date", '<%1', NextBillingDate);
+        // Only usage data that still exists waits to be billed.
+        if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData(false) then
+            NextBillingDate := UsageDataBillingMetadata."Supplier Charge Start Date";
+    end;
+
+    local procedure FilterOpenRebillingMetadata(var UsageDataBillingMetadata: Record "Usage Data Billing Metadata")
+    begin
         UsageDataBillingMetadata.FilterOnServiceCommitment(Rec."Entry No.");
         UsageDataBillingMetadata.SetRange(Invoiced, false);
         UsageDataBillingMetadata.SetRange(Rebilling, true);
-        if FromDate <> 0D then
-            UsageDataBillingMetadata.SetFilter("Supplier Charge Start Date", '>=%1', FromDate);
-        if UsageDataBillingMetadata.FindFirst() then
-            SupplierChargeStartDate := UsageDataBillingMetadata."Supplier Charge Start Date";
     end;
 
     internal procedure ShowUsageDataBillingMetadata()
@@ -2007,6 +2091,39 @@ table 8059 "Subscription Line"
         UnitPrice := PeriodPrice * Periods + DayPrice * FollowUpDays;
         UnitCost := PeriodUnitCost * Periods + DayUnitCost * FollowUpDays;
         UnitCostLCY := PeriodUnitCostLCY * Periods + DayUnitCostLCY * FollowUpDays;
+    end;
+
+    /// <summary>
+    /// Calculates what a unit amount that is stated per Billing Base Period, such as a supplier Unit Cost, amounts to for a charge period.
+    /// The amount is calculated like the Price in UnitPriceAndCostForPeriod: in steps of the shorter of Billing Base Period and
+    /// Billing Rhythm, with the remaining days as a share of the following step.
+    /// </summary>
+    /// <param name="UnitAmountPerBillingBasePeriod">The unit amount for one Billing Base Period of the Subscription Line.</param>
+    /// <param name="ChargePeriodStart">The first day of the charge period.</param>
+    /// <param name="ChargePeriodEnd">The last day of the charge period.</param>
+    /// <returns>The unit amount for the charge period. It is not rounded.</returns>
+    internal procedure UnitAmountForChargePeriod(UnitAmountPerBillingBasePeriod: Decimal; ChargePeriodStart: Date; ChargePeriodEnd: Date) ChargePeriodAmount: Decimal
+    var
+        SubscriptionLine: Record "Subscription Line";
+        UnitCost: Decimal;
+        UnitCostLCY: Decimal;
+        BillingReferenceDateChanged: Boolean;
+    begin
+        // The unit amount takes the place of the Price on a copy of the Subscription Line, so that the same code calculates both.
+        SubscriptionLine := Rec;
+        SubscriptionLine.Price := UnitAmountPerBillingBasePeriod;
+        SubscriptionLine.UnitPriceAndCostForPeriod(SubscriptionLine."Billing Rhythm", ChargePeriodStart, ChargePeriodEnd, ChargePeriodAmount, UnitCost, UnitCostLCY, BillingReferenceDateChanged);
+    end;
+
+    /// <summary>
+    /// Calculates how many Billing Base Periods of the Subscription Line a charge period covers.
+    /// </summary>
+    /// <param name="ChargePeriodStart">The first day of the charge period.</param>
+    /// <param name="ChargePeriodEnd">The last day of the charge period.</param>
+    /// <returns>The number of Billing Base Periods, for example 0.25 for a quarter of a yearly Billing Base Period.</returns>
+    internal procedure ChargePeriodShareOfBillingBasePeriod(ChargePeriodStart: Date; ChargePeriodEnd: Date): Decimal
+    begin
+        exit(UnitAmountForChargePeriod(1, ChargePeriodStart, ChargePeriodEnd));
     end;
 
     internal procedure CalculatePeriodCountAndDaysCount(PeriodFormula: DateFormula; StartDate: Date; EndDate: Date; var Periods: Integer; var FollowUpDays: Integer; var FollowUpPeriodDays: Integer)
