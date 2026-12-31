@@ -131,6 +131,7 @@ codeunit 130561 "Library - Agent Impl."
     procedure WriteTaskToOutput(var AgentTask: Record "Agent Task"; var AgentTaskTestOutput: Codeunit "Test Output Json"; FromDateTime: DateTime)
     var
         AgentMessagesTestOutput: Codeunit "Test Output Json";
+        IsHandled: Boolean;
         LastLogEntryIdTok: Label 'lastLogEntryId', Locked = true;
         LastLogEntryTimestampTok: Label 'lastLogEntryTimestamp', Locked = true;
 
@@ -142,6 +143,10 @@ codeunit 130561 "Library - Agent Impl."
         AgentTaskTestOutput.Add(StatusTok, Format(AgentTask.Status, 0, 9));
         AgentTaskTestOutput.Add(LastLogEntryIdTok, AgentTask."Last Log Entry ID");
         AgentTaskTestOutput.Add(LastLogEntryTimestampTok, AgentTask."Last Log Entry Timestamp");
+        OnBeforeAddTaskRuntimeDetails(AgentTask, AgentTaskTestOutput, FromDateTime, IsHandled);
+        if IsHandled then
+            exit;
+
         AgentTaskTestOutput.Add(AgentLanguageCultureTok, GetAgentLanguageCultureName(AgentTask."Agent User Security ID"));
         AgentTaskTestOutput.Add(AgentLocaleCultureTok, GetAgentLocaleCultureName(AgentTask."Agent User Security ID"));
         AgentMessagesTestOutput := AgentTaskTestOutput.AddArray(MessagesTok);
@@ -593,16 +598,39 @@ codeunit 130561 "Library - Agent Impl."
     procedure FinalizeTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text) Continue: Boolean
     var
         AITTestContext: Codeunit "AIT Test Context";
+        SystemStopError: Text;
+        OutputErrorReason: Text;
     begin
         EnsureIsTest();
-        WriteTurnToOutput(AgentTask, TurnSuccessful, ErrorReason);
+        OutputErrorReason := ErrorReason;
+        if not TurnSuccessful then begin
+            SystemStopError := GetSystemStopError(AgentTask);
+            if SystemStopError <> '' then begin
+                OutputErrorReason := SystemStopError;
+                if ErrorReason <> '' then
+                    OutputErrorReason += ' ' + StrSubstNo(TurnValidationFailureErr, ErrorReason);
+            end;
+        end;
+
+        WriteTurnToOutput(AgentTask, TurnSuccessful, OutputErrorReason);
         Commit();
+
+        if SystemStopError <> '' then
+            exit(false);
 
         ValidateInterventionExpectation(AgentTask);
         if not TurnSuccessful then
             exit(false);
 
         exit(AITTestContext.NextTurn());
+    end;
+
+    local procedure GetSystemStopError(AgentTask: Record "Agent Task"): Text
+    begin
+        if AgentTask.Status = AgentTask.Status::"Stopped by System" then
+            exit(StrSubstNo(TaskStoppedBySystemErr, AgentTask.ID));
+
+        exit('');
     end;
 
     local procedure ValidateInterventionExpectation(AgentTask: Record "Agent Task")
@@ -713,6 +741,11 @@ codeunit 130561 "Library - Agent Impl."
     end;
 
     [InternalEvent(false, false)]
+    local procedure OnBeforeAddTaskRuntimeDetails(var AgentTask: Record "Agent Task"; var AgentTaskTestOutput: Codeunit "Test Output Json"; FromDateTime: DateTime; var IsHandled: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
     local procedure OnWriteTaskToOutput(var AgentTask: Record "Agent Task"; var AgentTaskTestOutput: Codeunit "Test Output Json"; FromDateTime: DateTime)
     begin
     end;
@@ -732,6 +765,8 @@ codeunit 130561 "Library - Agent Impl."
         FeatureAccessManagement: Codeunit "Feature Access Management";
         GlobalAgentTaskTimeout: Duration;
         AgentNotActiveErr: Label 'Agent with user security id %1 is not active.', Comment = '%1 = agent user security id';
+        TaskStoppedBySystemErr: Label 'Agent task %1 was stopped by the system.', Comment = '%1 = agent task ID';
+        TurnValidationFailureErr: Label 'Turn validation failure: %1', Comment = '%1 = the original test validation failure';
         TimeoutExceedsMaximumErr: Label 'The specified timeout %1 exceeds the maximum allowed timeout of %2.', Comment = '%1 = specified timeout, %2 = maximum timeout';
         IdTok: Label 'id', Locked = true;
         TypeTok: Label 'type', Locked = true;

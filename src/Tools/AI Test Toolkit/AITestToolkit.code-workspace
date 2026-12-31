@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../AI Test Toolkit Tests"
+		},
+		{
+			"path": "../Test Framework/Test Libraries/LibraryAgent"
+		},
+		{
+			"path": "../Test Framework/Test Runner"
+		}
+	],
+	"settings": {}
+}
