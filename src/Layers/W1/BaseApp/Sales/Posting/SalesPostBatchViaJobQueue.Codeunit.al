@@ -5,6 +5,7 @@
 namespace Microsoft.Sales.Posting;
 
 using Microsoft.EServices.EDocument;
+using Microsoft.Foundation.BatchProcessing;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -37,7 +38,11 @@ codeunit 85 "Sales Post Batch via Job Queue"
     var
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
         SalesHeader: Record "Sales Header";
-        ErrorMessageManagement: Codeunit "Error Message Management";
+        SalesBatchPostMgt: Codeunit "Sales Batch Post Mgt.";
+        BatchProcessingMgt: Codeunit "Batch Processing Mgt.";
+        PostingRecordId: RecordId;
+        SalesHeaderRef: RecordRef;
+        PostingOrder: List of [RecordId];
         SavedLockTimeout: Boolean;
         TotalDocumentsCount: Integer;
         ErrorPostDocumentsCount: Integer;
@@ -47,28 +52,46 @@ codeunit 85 "Sales Post Batch via Job Queue"
         SavedLockTimeout := LockTimeout;
         SalesHeader.SetRange("Job Queue Entry ID", JobQueueEntry.ID);
         SalesHeader.SetRange("Job Queue Status", SalesHeader."Job Queue Status"::"Scheduled for Posting");
-        if SalesHeader.FindSet() then
-            repeat
-                TotalDocumentsCount += 1;
-                SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::Posting);
-                OnPostSalesBatchOnBeforeRunSalesPost(SalesHeader);
-                if not Codeunit.Run(Codeunit::"Sales-Post", SalesHeader) then begin
-                    SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::Error);
-                    ErrorMessageManagement.LogLastError();
-                    ErrorPostDocumentsCount += 1;
-                end else begin
-                    OnPostSalesBatchOnAfterRunSalesPost(SalesHeader);
-                    SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::" ");
-                    if SalesReceivablesSetup."Post & Print with Job Queue" then
-                        if SalesHeader."Print Posted Documents" then
-                            if not PrintSalesDocument(SalesHeader, JobQueueEntry) then
-                                ErrorPrintDocumentsCount += 1;
-                end;
-            until SalesHeader.Next() = 0;
+        if SalesHeader.FindSet() then begin
+            SalesBatchPostMgt.GetPostingOrder(SalesHeader, false, PostingOrder);
+            if PostingOrder.Count() = 0 then
+                repeat
+                    PostSalesDocument(SalesHeader, JobQueueEntry, SalesReceivablesSetup, TotalDocumentsCount, ErrorPostDocumentsCount, ErrorPrintDocumentsCount);
+                until SalesHeader.Next() = 0
+            else begin
+                SalesHeaderRef.GetTable(SalesHeader);
+                foreach PostingRecordId in PostingOrder do
+                    if BatchProcessingMgt.FindBatchRecord(SalesHeaderRef, PostingRecordId) then begin
+                        SalesHeaderRef.SetTable(SalesHeader);
+                        PostSalesDocument(SalesHeader, JobQueueEntry, SalesReceivablesSetup, TotalDocumentsCount, ErrorPostDocumentsCount, ErrorPrintDocumentsCount);
+                    end;
+            end;
+        end;
         LockTimeout(SavedLockTimeout);
 
         if (ErrorPostDocumentsCount <> 0) or (ErrorPrintDocumentsCount <> 0) then
             ThrowErrorMessage(TotalDocumentsCount, ErrorPostDocumentsCount, ErrorPrintDocumentsCount);
+    end;
+
+    local procedure PostSalesDocument(var SalesHeader: Record "Sales Header"; var JobQueueEntry: Record "Job Queue Entry"; SalesReceivablesSetup: Record "Sales & Receivables Setup"; var TotalDocumentsCount: Integer; var ErrorPostDocumentsCount: Integer; var ErrorPrintDocumentsCount: Integer)
+    var
+        ErrorMessageManagement: Codeunit "Error Message Management";
+    begin
+        TotalDocumentsCount += 1;
+        SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::Posting);
+        OnPostSalesBatchOnBeforeRunSalesPost(SalesHeader);
+        if not Codeunit.Run(Codeunit::"Sales-Post", SalesHeader) then begin
+            SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::Error);
+            ErrorMessageManagement.LogLastError();
+            ErrorPostDocumentsCount += 1;
+        end else begin
+            OnPostSalesBatchOnAfterRunSalesPost(SalesHeader);
+            SetJobQueueStatus(SalesHeader, SalesHeader."Job Queue Status"::" ");
+            if SalesReceivablesSetup."Post & Print with Job Queue" then
+                if SalesHeader."Print Posted Documents" then
+                    if not PrintSalesDocument(SalesHeader, JobQueueEntry) then
+                        ErrorPrintDocumentsCount += 1;
+        end;
     end;
 
     /// <summary>
