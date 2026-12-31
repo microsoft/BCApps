@@ -1197,10 +1197,16 @@ codeunit 10978 "CII XML Builder"
 
     local procedure GetInvoiceCurrencyCode(EDocument: Record "E-Document"): Code[10]
     var
+        Currency: Record Currency;
         GeneralLedgerSetup: Record "General Ledger Setup";
     begin
-        if EDocument."Currency Code" <> '' then
+        if EDocument."Currency Code" <> '' then begin
+            Currency.SetLoadFields("ISO Code");
+            if Currency.Get(EDocument."Currency Code") then
+                if Currency."ISO Code" <> '' then
+                    exit(Currency."ISO Code");
             exit(EDocument."Currency Code");
+        end;
 
         GeneralLedgerSetup.Get();
         exit(GeneralLedgerSetup."LCY Code");

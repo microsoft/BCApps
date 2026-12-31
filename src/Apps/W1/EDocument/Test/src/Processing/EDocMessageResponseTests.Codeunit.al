@@ -10,6 +10,7 @@ using Microsoft.eServices.EDocument.Integration;
 using Microsoft.EServices.EDocument.Processing;
 using Microsoft.EServices.EDocument.Processing.Import.Sales;
 using Microsoft.eServices.EDocument.Processing.Message;
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
@@ -206,6 +207,35 @@ codeunit 139864 "E-Doc. Message Response Tests"
         Assert.AreEqual(SellerEndpointId(), GetValue(XmlDoc, XmlNamespaces, '/resp:OrderResponse/cac:SellerSupplierParty/cac:Party/cbc:EndpointID'), 'Seller EndpointID');
         Assert.AreEqual(BuyerEndpointId(), GetValue(XmlDoc, XmlNamespaces, '/resp:OrderResponse/cac:BuyerCustomerParty/cac:Party/cbc:EndpointID'), 'Buyer EndpointID');
         Assert.AreEqual(0, CountNodes(XmlDoc, XmlNamespaces, '/resp:OrderResponse/cac:OrderLine'), 'An AP response must not contain lines.');
+    end;
+
+    [Test]
+    procedure OrderResponseUsesCurrencyISOCode()
+    var
+        Currency: Record Currency;
+        EDocument: Record "E-Document";
+        SalesHeader: Record "Sales Header";
+        TempBlob: Codeunit "Temp Blob";
+        XmlDoc: XmlDocument;
+        XmlNamespaces: XmlNamespaceManager;
+    begin
+        // [SCENARIO 15843] The order response for a sales order in a currency with a code of 10 characters states the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] An inbound order turned into a sales order in a currency with a code of 10 characters and ISO Code = "XYZ"
+        CreateSalesOrderFromInboundOrder(EDocument, SalesHeader);
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'XYZ');
+        Currency.Modify(true);
+        SalesHeader."Currency Code" := Currency.Code;
+        SalesHeader.Modify(false);
+
+        // [WHEN] The rejection response is built
+        BuildResponse(EDocument, "E-Doc. Response Type"::Rejected, TempBlob);
+        LoadResponse(TempBlob, XmlDoc, XmlNamespaces);
+
+        // [THEN] The document currency is "XYZ"
+        Assert.AreEqual('XYZ', GetValue(XmlDoc, XmlNamespaces, '/resp:OrderResponse/cbc:DocumentCurrencyCode'), 'The ISO code of the currency must be stated.');
     end;
 
     [Test]

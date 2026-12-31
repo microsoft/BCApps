@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Peppol;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Document;
@@ -220,6 +221,7 @@ codeunit 37350 "PEPPOL30 NO Management"
 
     local procedure GetSalesDocCurrencyCode(SalesHeader: Record "Sales Header"): Code[10]
     var
+        Currency: Record Currency;
         GLSetup: Record "General Ledger Setup";
     begin
         if SalesHeader."Currency Code" = '' then begin
@@ -227,6 +229,10 @@ codeunit 37350 "PEPPOL30 NO Management"
             GLSetup.TestField("LCY Code");
             exit(GLSetup."LCY Code");
         end;
+        Currency.SetLoadFields("ISO Code");
+        if Currency.Get(SalesHeader."Currency Code") then
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
         exit(SalesHeader."Currency Code");
     end;
 }

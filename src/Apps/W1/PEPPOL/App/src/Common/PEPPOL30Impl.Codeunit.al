@@ -6,6 +6,7 @@ namespace Microsoft.Peppol;
 
 using Microsoft.CRM.Contact;
 using Microsoft.CRM.Team;
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Ledger;
@@ -455,7 +456,7 @@ codeunit 37201 "PEPPOL30 Impl."
               Format(
                 VATAmtLine.GetAmountLCY(
                   PurchaseHeader."Posting Date",
-                  GetPurchaseDocCurrencyCode(PurchaseHeader),
+                  PurchaseHeader."Currency Code",
                   PurchaseHeader."Currency Factor"), 0, 9);
             TransCurrTaxAmtCurrencyID := GLSetup."LCY Code";
         end;
@@ -930,7 +931,7 @@ codeunit 37201 "PEPPOL30 Impl."
               Format(
                 VATAmtLine.GetAmountLCY(
                   SalesHeader."Posting Date",
-                  GetSalesDocCurrencyCode(SalesHeader),
+                  SalesHeader."Currency Code",
                   SalesHeader."Currency Factor"), 0, 9);
             TransCurrTaxAmtCurrencyID := GLSetup."LCY Code";
         end;
@@ -1376,7 +1377,7 @@ codeunit 37201 "PEPPOL30 Impl."
             GLSetup.TestField("LCY Code");
             exit(GLSetup."LCY Code");
         end;
-        exit(SalesHeader."Currency Code");
+        exit(GetCurrencyISOCode(SalesHeader."Currency Code"));
     end;
 
     local procedure GetPurchaseDocCurrencyCode(PurchaseHeader: Record "Purchase Header"): Code[10]
@@ -1388,7 +1389,22 @@ codeunit 37201 "PEPPOL30 Impl."
             GLSetup.TestField("LCY Code");
             exit(GLSetup."LCY Code");
         end;
-        exit(PurchaseHeader."Currency Code");
+        exit(GetCurrencyISOCode(PurchaseHeader."Currency Code"));
+    end;
+
+    /// <summary>
+    /// Returns the ISO 4217 code of a currency for the electronic document. If "ISO Code" is blank, the currency code is returned.
+    /// </summary>
+    internal procedure GetCurrencyISOCode(CurrencyCode: Code[10]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        Currency.SetLoadFields("ISO Code");
+        if Currency.Get(CurrencyCode) then
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
+
+        exit(CurrencyCode);
     end;
 
     local procedure GetSalesperson(SalesHeader: Record "Sales Header"; var Salesperson: Record "Salesperson/Purchaser")

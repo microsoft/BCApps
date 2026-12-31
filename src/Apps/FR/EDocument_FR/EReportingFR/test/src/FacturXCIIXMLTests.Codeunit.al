@@ -388,6 +388,35 @@ codeunit 148148 "Factur-X CII XML Tests"
     end;
 
     [Test]
+    procedure FacturXSalesInvoiceXMLHasCurrencyISOCode()
+    var
+        Currency: Record Currency;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        OtherCurrencyXPathTok: Label '//*[@currencyID and @currencyID != "XYZ"]', Locked = true;
+    begin
+        // [SCENARIO 15843] Factur-X CII XML of an invoice in a currency with a code of 10 characters uses the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] Posted sales invoice in a currency with a code of 10 characters and ISO Code = "XYZ"
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'XYZ');
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, '', Currency.Code));
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] InvoiceCurrencyCode and all currencyID attributes are "XYZ"
+        Assert.AreEqual('XYZ', GetCIINodeValue(TempBlob, '//ram:InvoiceCurrencyCode'),
+            StrSubstNo(IncorrectValueErr, '//ram:InvoiceCurrencyCode'));
+        Assert.AreEqual(0, GetCIINodeCount(TempBlob, OtherCurrencyXPathTok), StrSubstNo(IncorrectValueErr, OtherCurrencyXPathTok));
+    end;
+
+    [Test]
     procedure FacturXForeignCurrencyRoundingPrecisionIsUsedForInvoiceDiscountAllocation()
     var
         Currency: Record Currency;

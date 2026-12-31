@@ -56,6 +56,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         Assert: Codeunit Assert;
+        OtherCurrencyXPathTok: Label '//*[@currencyID and @currencyID != "%1"]', Comment = '%1 - Currency code', Locked = true;
         IsInitialized: Boolean;
         WrongFileNameErr: Label 'File name should be: %1', Comment = '%1 - Client File Name';
         InvoiceNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', Locked = true;
@@ -1327,6 +1328,117 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoiceFCY_CurrencyISOCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        ISOCode: Code[3];
+    begin
+        // [FEATURE] [Invoice] [Currency]
+        // [SCENARIO 15843] A Sales Invoice in a currency with a code of 10 characters is exported with the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice in a currency with a code of 10 characters and ISO Code = "XYZ"
+        ISOCode := CreateISOCode();
+        CreateSalesDoc(
+          SalesHeader, SalesLine, CreateCustomerWithAddressAndVATRegNo(), SalesHeader."Document Type"::Invoice, CreateCurrencyWithISOCode(ISOCode));
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] <DocumentCurrencyCode> and all currencyID attributes are "XYZ"
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyDocumentCurrency(ISOCode);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesCreditMemoFCY_CurrencyISOCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
+        ISOCode: Code[3];
+    begin
+        // [FEATURE] [Credit Memo] [Currency]
+        // [SCENARIO 15843] A Sales Credit Memo in a currency with a code of 10 characters is exported with the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo in a currency with a code of 10 characters and ISO Code = "XYZ"
+        ISOCode := CreateISOCode();
+        CreateSalesDoc(
+          SalesHeader, SalesLine, CreateCustomerWithAddressAndVATRegNo(), SalesHeader."Document Type"::"Credit Memo", CreateCurrencyWithISOCode(ISOCode));
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export Sales Credit Memo with PEPPOL BIS3
+        SalesCrMemoHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+
+        // [THEN] <DocumentCurrencyCode> and all currencyID attributes are "XYZ"
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyDocumentCurrency(ISOCode);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoiceFCY_BlankCurrencyISOCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Currency]
+        // [SCENARIO 15843] A Sales Invoice in a currency with a blank ISO Code is still exported with the currency code
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice in a currency with Code = "XYZ" and a blank ISO Code
+        CreateSalesDoc(
+          SalesHeader, SalesLine, CreateCustomerWithAddressAndVATRegNo(), SalesHeader."Document Type"::Invoice, CreateCurrencyCode());
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] <DocumentCurrencyCode> and all currencyID attributes are "XYZ"
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyDocumentCurrency(SalesInvoiceHeader."Currency Code");
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_PurchaseOrderFCY_CurrencyISOCode()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        TempBlob: Codeunit "Temp Blob";
+        ISOCode: Code[3];
+    begin
+        // [FEATURE] [Purchase Order] [Currency]
+        // [SCENARIO 15843] A Purchase Order in a currency with a code of 10 characters is exported with the ISO Code of the currency
+        Initialize();
+
+        // [GIVEN] Purchase Order in a currency with a code of 10 characters and ISO Code = "XYZ"
+        ISOCode := CreateISOCode();
+        CreateVendorWithAddressAndGLN(Vendor);
+        Vendor.Validate("Currency Code", CreateCurrencyWithISOCode(ISOCode));
+        Vendor.Modify(true);
+        CreatePurchaseOrderWithItemLine(
+          PurchaseHeader, PurchaseLine, Vendor."No.", LibraryRandom.RandIntInRange(1, 5), LibraryRandom.RandDecInRange(10, 100, 2));
+
+        // [WHEN] The Purchase Order is exported with the PEPPOL 3.0 Purchase format
+        ExportPurchaseOrderToBlob(PurchaseHeader, TempBlob);
+
+        // [THEN] <DocumentCurrencyCode> and all currencyID attributes are "XYZ"
+        InitXPathXMLReaderForOrder(TempBlob);
+        VerifyDocumentCurrency(ISOCode);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure ExportXml_PEPPOL_BIS3_SalesCreditMemoFCY()
     var
@@ -2156,6 +2268,22 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         exit(ElectronicDocumentFormat.Code);
     end;
 
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        exit(Currency.Code);
+    end;
+
+    local procedure CreateISOCode(): Code[3]
+    begin
+        exit(CopyStr(LibraryUtility.GenerateRandomAlphabeticText(3, 0), 1, 3));
+    end;
+
     local procedure CreateBISElectronicDocumentFormatSalesInvoice(): Code[20]
     begin
         exit(
@@ -2809,6 +2937,12 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
         SalesLine.Validate("Unit Price", 0);
         SalesLine.Modify(true);
+    end;
+
+    local procedure VerifyDocumentCurrency(ExpectedCurrencyCode: Code[10])
+    begin
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:DocumentCurrencyCode', ExpectedCurrencyCode);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(OtherCurrencyXPathTok, ExpectedCurrencyCode), 0);
     end;
 
     local procedure InitXPathXMLReaderForInvoice(TempBlob: Codeunit "Temp Blob")

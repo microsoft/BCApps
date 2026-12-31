@@ -5,6 +5,7 @@
 namespace Microsoft.eServices.EDocument.Format;
 
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
@@ -196,7 +197,7 @@ codeunit 28006 "PINT A-NZ Export"
                     SalesInvoiceHeader.FindFirst();
                     SalesInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
                     TaxAmount := SalesInvoiceHeader."Amount Including VAT" - SalesInvoiceHeader.Amount;
-                    CurrencyCode := CopyStr(SalesInvoiceHeader."Currency Code", 1, 3);
+                    CurrencyCode := GetCurrencyISOCode(SalesInvoiceHeader."Currency Code");
                     Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
                     SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
                     if SalesInvoiceLine.FindSet() then
@@ -214,7 +215,7 @@ codeunit 28006 "PINT A-NZ Export"
                     SalesCrMemoHeader.FindFirst();
                     SalesCrMemoHeader.CalcFields(Amount, "Amount Including VAT");
                     TaxAmount := SalesCrMemoHeader."Amount Including VAT" - SalesCrMemoHeader.Amount;
-                    CurrencyCode := CopyStr(SalesCrMemoHeader."Currency Code", 1, 3);
+                    CurrencyCode := GetCurrencyISOCode(SalesCrMemoHeader."Currency Code");
                     Customer.Get(SalesCrMemoHeader."Bill-to Customer No.");
                     SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
                     if SalesCrMemoLine.FindSet() then
@@ -229,6 +230,17 @@ codeunit 28006 "PINT A-NZ Export"
         GeneralLedgerSetup.Get();
         if CurrencyCode = '' then
             CurrencyCode := CopyStr(GeneralLedgerSetup."LCY Code", 1, 3);
+    end;
+
+    local procedure GetCurrencyISOCode(CurrencyCode: Code[10]): Code[3]
+    var
+        Currency: Record Currency;
+    begin
+        Currency.SetLoadFields("ISO Code");
+        if Currency.Get(CurrencyCode) then
+            if Currency."ISO Code" <> '' then
+                exit(Currency."ISO Code");
+        exit(CopyStr(CurrencyCode, 1, 3));
     end;
 
     local procedure GetSchemaIDTok(CountryRegionCode: Code[10]): Text

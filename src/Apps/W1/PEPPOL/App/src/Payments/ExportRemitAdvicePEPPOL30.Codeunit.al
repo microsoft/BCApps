@@ -330,9 +330,10 @@ codeunit 37208 "Export Remit. Advice PEPPOL30"
     local procedure GetDocumentCurrencyCode(CurrencyCode: Code[10]): Code[10]
     var
         GLSetup: Record "General Ledger Setup";
+        PEPPOL30Impl: Codeunit "PEPPOL30 Impl.";
     begin
         if CurrencyCode <> '' then
-            exit(CurrencyCode);
+            exit(PEPPOL30Impl.GetCurrencyISOCode(CurrencyCode));
 
         GLSetup.Get();
         exit(GLSetup."LCY Code");

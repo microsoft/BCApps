@@ -5,6 +5,7 @@
 
 namespace Microsoft.Peppol.BE.Test;
 
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
@@ -41,6 +42,7 @@ codeunit 148720 "PEPPOL30 BE Pmt Disc Tests"
         EscompteExemptionReasonTxt: Label 'Conditional early-payment discount, not part of the taxable amount';
         ExemptionReasonXPathTxt: Label '//cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason', Locked = true;
         GenuineExemptionReasonTxt: Label 'Exempt under article 44', Locked = true;
+        OtherCurrencyXPathTxt: Label '//*[@currencyID and @currencyID != "%1"]', Comment = '%1 - Currency code', Locked = true;
 
     [Test]
     procedure BESalesInvoiceEscompteCompensation()
@@ -156,6 +158,41 @@ codeunit 148720 "PEPPOL30 BE Pmt Disc Tests"
         LibraryXPathXMLReader.VerifyNodeCountWithValueByXPath(ExemptionReasonXPathTxt, EscompteExemptionReasonTxt, 0);
     end;
 
+    [Test]
+    procedure BESalesInvoiceEscompteUsesCurrencyISOCode()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        PaymentTermsCode: Code[10];
+        ISOCode: Code[3];
+    begin
+        // [SCENARIO 15843] The totals and the escompte compensation use the same ISO currency code as the rest of the document.
+        Initialize();
+
+        // [GIVEN] Payment Terms with a 3% payment discount
+        PaymentTermsCode := CreatePaymentTermsWithDiscount(3);
+
+        // [GIVEN] A customer in a currency with a code of 10 characters and ISO Code = "XYZ"
+        ISOCode := 'XYZ';
+        Customer.Get(CreateCustomerWithAddressAndGLN());
+        Customer.Validate("Currency Code", CreateCurrencyWithISOCode(ISOCode));
+        Customer.Modify(true);
+
+        // [GIVEN] A posted sales invoice with 21% VAT and the 3% payment discount terms
+        PostSalesInvoiceWithPmtDiscount(SalesInvoiceHeader, Customer."No.", PaymentTermsCode, 111.2, 21);
+
+        // [WHEN] The posted invoice is exported to PEPPOL BIS 3.0 using the Belgian sales format
+        SalesInvoiceHeader.SetRecFilter();
+        ExportInvoiceToBlob(SalesInvoiceHeader, TempBlob);
+        InitXPathXMLReaderForInvoice(TempBlob);
+
+        // [THEN] The compensating charge is written, and the document currency and all currencyID attributes are "XYZ"
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AllowanceCharge[cbc:ChargeIndicator=''true'']', 1);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath('//cbc:DocumentCurrencyCode', ISOCode);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(OtherCurrencyXPathTxt, ISOCode), 0);
+    end;
+
     local procedure Initialize()
     var
         CompanyInformation: Record "Company Information";
@@ -234,6 +271,17 @@ codeunit 148720 "PEPPOL30 BE Pmt Disc Tests"
         PaymentTerms.Validate("Discount %", DiscountPct);
         PaymentTerms.Modify(true);
         exit(PaymentTerms.Code);
+    end;
+
+    local procedure CreateCurrencyWithISOCode(ISOCode: Code[3]): Code[10]
+    var
+        Currency: Record Currency;
+    begin
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", ISOCode);
+        Currency.Modify(true);
+        LibraryERM.CreateRandomExchangeRate(Currency.Code);
+        exit(Currency.Code);
     end;
 
     local procedure CreateCustomerWithAddressAndGLN(): Code[20]
