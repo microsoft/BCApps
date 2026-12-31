@@ -51,6 +51,7 @@ codeunit 137068 "SCM Inventory Orders-II"
         CannotCreateDocPrivacyBlockerErr: Label 'You cannot create this type of document when Vendor %1 is blocked for privacy.',
             Comment = '%1 = Vendor No. (You cannot create this type of document when Vendor GU0000000001 is blocked for privacy.)';
         PurchaseOrderMustBeCreatedErr: Label 'Drop shipment purchase order must be created.';
+        MustAssignItemChargeErr: Label 'You must assign item charge %1 if you want to invoice it.', Comment = '%1 = Item Charge No.';
 
     [Test]
     [HandlerFunctions('ItemTrackingPageHandler,ItemTrackingSummaryPageHandler,PostedItemTrackingLinesPageHandler')]
@@ -821,6 +822,149 @@ codeunit 137068 "SCM Inventory Orders-II"
 
         // [THEN] Value Entry Amounts contain last changed Amounts.
         VerifySalesAmountActualSum(ItemNo, AmountSum);
+    end;
+
+    [Test]
+    procedure PartialInvoiceSalesOrderWithUnassignedNegItemCharge()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLineItem: Record "Sales Line";
+        SalesLineItemCharge: Record "Sales Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Item Charge] [Sales] [Order]
+        // [SCENARIO 666603] A partial invoice of a sales order is blocked when a negative item charge line is not assigned.
+        Initialize();
+
+        // [GIVEN] Sales order with item line "L1" to ship and invoice in full, and item line "L2" not to be shipped.
+        // [GIVEN] Item charge line "C" with quantity = -1, not assigned.
+        CreatePartialSalesOrderWithItemCharge(SalesHeader, SalesLineItem, SalesLineItemCharge, -1);
+
+        // [WHEN] Ship and invoice the sales order.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] An error is raised that item charge "C" must be assigned.
+        Assert.ExpectedError(StrSubstNo(MustAssignItemChargeErr, SalesLineItemCharge."No."));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure PartialInvoiceSalesOrderWithPartlyAssignedNegItemCharge()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLineItem: Record "Sales Line";
+        SalesLineItemCharge: Record "Sales Line";
+        ItemChargeAssignmentSales: Record "Item Charge Assignment (Sales)";
+    begin
+        // [FEATURE] [AI test 1.0] [Item Charge] [Sales] [Order]
+        // [SCENARIO 666603] A partial invoice of a sales order is blocked when a negative item charge line is assigned only in part.
+        Initialize();
+
+        // [GIVEN] Sales order with item line "L1" to ship and invoice in full, and item line "L2" not to be shipped.
+        // [GIVEN] Item charge line "C" with quantity = -2, only -1 is assigned to "L1".
+        CreatePartialSalesOrderWithItemCharge(SalesHeader, SalesLineItem, SalesLineItemCharge, -2);
+        LibraryInventory.CreateItemChargeAssignment(
+          ItemChargeAssignmentSales, SalesLineItemCharge,
+          SalesLineItem."Document Type", SalesLineItem."Document No.", SalesLineItem."Line No.", SalesLineItem."No.");
+        ItemChargeAssignmentSales.Validate("Qty. to Assign", -1);
+        ItemChargeAssignmentSales.Modify(true);
+
+        // [WHEN] Ship and invoice the sales order.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] An error is raised that item charge "C" must be assigned.
+        Assert.ExpectedError(StrSubstNo(MustAssignItemChargeErr, SalesLineItemCharge."No."));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure PartialInvoiceSalesOrderWithNegItemChargeAssignedWithOppositeSign()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLineItem: Record "Sales Line";
+        SalesLineItemCharge: Record "Sales Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Item Charge] [Sales] [Order]
+        // [SCENARIO 666603] A partial invoice of a sales order is blocked when the item charge assignment has the opposite sign to the item charge line.
+        Initialize();
+
+        // [GIVEN] Sales order with item line "L1" to ship and invoice in full, and item line "L2" not to be shipped.
+        // [GIVEN] Item charge line "C" with quantity = 1, assigned to "L1".
+        CreatePartialSalesOrderWithItemCharge(SalesHeader, SalesLineItem, SalesLineItemCharge, 1);
+        LibraryCosting.AssignItemChargeSales(SalesLineItemCharge, SalesLineItem);
+
+        // [GIVEN] The quantity on line "C" is changed to -1, the assigned quantity remains 1.
+        SalesLineItemCharge.Validate(Quantity, -1);
+        SalesLineItemCharge.Modify(true);
+        SalesLineItemCharge.CalcFields("Qty. to Assign");
+        Assert.AreEqual(1, SalesLineItemCharge."Qty. to Assign", 'The assigned quantity must not change.');
+
+        // [WHEN] Ship and invoice the sales order.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] An error is raised that item charge "C" must be assigned.
+        Assert.ExpectedError(StrSubstNo(MustAssignItemChargeErr, SalesLineItemCharge."No."));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure PartialInvoiceSalesOrderWithAssignedNegItemCharge()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLineItem: Record "Sales Line";
+        SalesLineItemCharge: Record "Sales Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Item Charge] [Sales] [Order]
+        // [SCENARIO 666603] A sales order with an assigned negative item charge line can be partially invoiced, released again and posted in full.
+        Initialize();
+
+        // [GIVEN] Sales order with item line "L1" (2 pcs, unit price = 500) to ship and invoice in full, and item line "L2" not to be shipped.
+        // [GIVEN] Item charge line with quantity = -1, unit price = 100, assigned to "L1".
+        CreatePartialSalesOrderWithItemCharge(SalesHeader, SalesLineItem, SalesLineItemCharge, -1);
+        LibraryCosting.AssignItemChargeSales(SalesLineItemCharge, SalesLineItem);
+
+        // [GIVEN] The sales order is released, shipped and invoiced partially.
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [GIVEN] The sales order is reopened and released.
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+
+        // [WHEN] Ship and invoice the remaining line "L2".
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The sales amount of the item on "L1" = 900 (2 * 500 - 100).
+        VerifySalesAmountActualSum(SalesLineItem."No.", 900);
+
+        // [THEN] The sales order is posted in full and deleted.
+        SalesHeader.SetRecFilter();
+        Assert.RecordIsEmpty(SalesHeader);
+    end;
+
+    [Test]
+    procedure PostSalesReturnOrderWithAssignedNegItemCharge()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // [FEATURE] [AI test 1.0] [Item Charge] [Sales] [Return Order]
+        // [SCENARIO 666603] A sales return order with an assigned negative item charge line can be received and invoiced.
+        Initialize();
+
+        // [GIVEN] Posted sales shipment, not invoiced.
+        CreateSalesOrderPostShipment(SalesShipmentLine);
+
+        // [GIVEN] Sales return order with two item charge lines assigned to the shipment.
+        // [GIVEN] Line 1: quantity = 1, unit price = 100. Line 2: quantity = -1, unit price = 30.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::"Return Order", LibrarySales.CreateCustomerNo());
+        AssignItemChargeToPostedShipmentLine(SalesHeader, 1, 100, SalesShipmentLine);
+        AssignItemChargeToPostedShipmentLine(SalesHeader, -1, 30, SalesShipmentLine);
+
+        // [WHEN] Receive and invoice the sales return order.
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The sales amount of the shipped item = -70 (-100 + 30).
+        VerifyItemLedgEntrySalesAmount(SalesShipmentLine."No.", '', -70);
     end;
 
     [Test]
@@ -3083,6 +3227,21 @@ codeunit 137068 "SCM Inventory Orders-II"
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, Type, ItemNo, Quantity);
         SalesLine.Validate("Unit Price", UnitPrice);
         SalesLine.Modify(true);
+    end;
+
+    local procedure CreatePartialSalesOrderWithItemCharge(var SalesHeader: Record "Sales Header"; var SalesLineItem: Record "Sales Line"; var SalesLineItemCharge: Record "Sales Line"; ChargeQty: Decimal)
+    var
+        SalesLineNotShipped: Record "Sales Line";
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        CreateSalesLine(SalesLineItem, SalesHeader, SalesLineItem.Type::Item, LibraryInventory.CreateItemNo(), 2, 500);
+
+        CreateSalesLine(SalesLineNotShipped, SalesHeader, SalesLineNotShipped.Type::Item, LibraryInventory.CreateItemNo(), 2, 500);
+        SalesLineNotShipped.Validate("Qty. to Ship", 0);
+        SalesLineNotShipped.Modify(true);
+
+        CreateSalesLine(
+          SalesLineItemCharge, SalesHeader, SalesLineItemCharge.Type::"Charge (Item)", LibraryInventory.CreateItemChargeNo(), ChargeQty, 100);
     end;
 
     local procedure CreateSalesLineAndAssignOneLotNo(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; ItemNo: Code[20]; Qty: Decimal; UnitPrice: Decimal; LotNo: Code[50])

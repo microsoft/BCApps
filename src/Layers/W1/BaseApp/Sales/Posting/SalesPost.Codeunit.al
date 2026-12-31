@@ -4452,7 +4452,7 @@ codeunit 80 "Sales-Post"
                         AssignError := true;
                 end;
 
-                if (TempSalesLine."Item Charge Qty. to Handle" + TempSalesLine."Qty. Assigned") < (TempSalesLine."Qty. to Invoice" + TempSalesLine."Quantity Invoiced") then
+                if (TempSalesLine."Item Charge Qty. to Handle" + TempSalesLine."Qty. Assigned") <> (TempSalesLine."Qty. to Invoice" + TempSalesLine."Quantity Invoiced") then
                     Error(MustAssignItemChargeErr, TempSalesLine."No.");
 
                 // check if all ILEs exist
