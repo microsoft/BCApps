@@ -82,6 +82,8 @@ page 8705 "Table Information Card"
             {
                 SubPageLink = TableId = field(ID);
             }
+#if not CLEAN30
+#pragma warning disable AL0432
             part(IndexDetails; "Index Details")
             {
                 Provider = IndexLines;
@@ -90,7 +92,13 @@ page 8705 "Table Information Card"
                               "Source App ID" = field("Source App ID"),
                               "Index Name" = field("Index Name"),
                               "Index Type" = field("Index Type");
+                Visible = false;
+                ObsoleteReason = 'The index details are shown in the Indexes List Part.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
+#pragma warning restore AL0432
+#endif
         }
     }
 

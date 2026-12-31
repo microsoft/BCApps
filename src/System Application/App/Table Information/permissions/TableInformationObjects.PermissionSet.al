@@ -15,6 +15,10 @@ permissionset 8702 "Table Information - Objects"
                   page "Table Information Cache Part" = X,
                   page "Table Information Card" = X,
                   page "Indexes List Part" = X,
+#if not CLEAN30
+#pragma warning disable AL0432
                   page "Index Details" = X,
+#pragma warning restore AL0432
+#endif
                   page "Table Information" = X;
 }

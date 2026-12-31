@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,9 @@ page 8706 "Index Details"
     UsageCategory = Administration;
     SourceTable = "Database Index";
     Permissions = tabledata "Database Index" = r;
+    ObsoleteReason = 'The index details are shown in the Indexes List Part.';
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
 
     layout
     {
@@ -44,3 +48,4 @@ page 8706 "Index Details"
         }
     }
 }
+#endif
