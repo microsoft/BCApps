@@ -477,7 +477,7 @@ table 8068 "Sales Subscription Line"
                     "Discount %" := Round("Discount Amount" / Amount * 100, 0.00001)
                 else
                     "Discount %" := 0;
-            Amount := Round((Price * SalesLine.Quantity) - "Discount Amount", Currency."Amount Rounding Precision");
+            Amount := MaxServiceAmount - "Discount Amount";
             if Amount > MaxServiceAmount then
                 Error(ServiceAmountIncreaseErr, FieldCaption(Amount), Format(MaxServiceAmount));
         end;
