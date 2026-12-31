@@ -29,6 +29,8 @@ codeunit 139544 "Trial Balance Excel Reports"
         CombinationNotExportedErr: Label 'Combination %1 should be exported.', Comment = '%1 = account and dimension combination', Locked = true;
         AccountNotExportedErr: Label 'G/L account %1 should be exported.', Comment = '%1 = G/L account number', Locked = true;
         CombinationExportedErr: Label 'Combination %1 should not be exported.', Comment = '%1 = account and dimension combination', Locked = true;
+        NetChangeNotExportedErr: Label 'A line with net change %1 should be exported.', Comment = '%1 = net change', Locked = true;
+        PeriodLengthNotMovingDateErr: Label 'The period length %1 does not move the date forward from %2.', Comment = '%1 = period length, %2 = date', Locked = true;
         UnexpectedNetChangeErr: Label 'Unexpected net change for combination %1.', Comment = '%1 = account and dimension combination', Locked = true;
 
     [Test]
@@ -520,6 +522,131 @@ codeunit 139544 "Trial Balance Excel Reports"
             ExportedAccounts.Add(Format(Variant));
         end;
         VerifyExportedAccounts(ExportedAccounts, ExpectedAccounts);
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodPeriodLengthHandler')]
+    procedure TrialBalanceByPeriodUsesOneMonthWhenPeriodLengthIsEmpty()
+    var
+        GLAccount: Record "G/L Account";
+        StartDate: Date;
+        PeriodEndDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [Trial Balance by Period]
+        // [SCENARIO 666610] Trial Balance by Period uses periods of one month when Period Length is empty.
+        Initialize();
+
+        // [GIVEN] A G/L account with an entry of 100 on January 1
+        StartDate := DMY2Date(1, 1, Date2DMY(WorkDate(), 3));
+        PeriodEndDate := DMY2Date(31, 1, Date2DMY(WorkDate(), 3));
+        CreateGLAccount(GLAccount);
+        CreateGLEntryWithAmount(GLAccount."No.", '', '', '', StartDate, 100);
+        Commit();
+
+        // [WHEN] Running the report for January 1 with an empty Period Length
+        EnqueuePeriodLengthAndDateFilter('', StartDate, StartDate);
+        Report.Run(Report::"EXR Trial Bal by Period Excel");
+
+        // [THEN] The entry is reported in a period from January 1 to January 31
+        VerifyNetChangeInPeriod(StartDate, PeriodEndDate, 100);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodPeriodLengthHandler')]
+    procedure TrialBalanceByPeriodAcceptsPeriodLengthThatKeepsMovingDate()
+    var
+        GLAccount: Record "G/L Account";
+        StartDate: Date;
+        PeriodEndDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [Trial Balance by Period]
+        // [SCENARIO 666610] Trial Balance by Period still runs with a Period Length that starts with CM and moves past the end of the month.
+        Initialize();
+
+        // [GIVEN] A G/L account with an entry of 100 on January 31
+        StartDate := DMY2Date(1, 1, Date2DMY(WorkDate(), 3));
+        PeriodEndDate := DMY2Date(31, 1, Date2DMY(WorkDate(), 3));
+        CreateGLAccount(GLAccount);
+        CreateGLEntryWithAmount(GLAccount."No.", '', '', '', PeriodEndDate, 100);
+        Commit();
+
+        // [WHEN] Running the report for January 1 to March 31 with Period Length CM+1D
+        EnqueuePeriodLengthAndDateFilter('CM+1D', StartDate, DMY2Date(31, 3, Date2DMY(WorkDate(), 3)));
+        Report.Run(Report::"EXR Trial Bal by Period Excel");
+
+        // [THEN] The entry is reported in a period from January 1 to January 31
+        VerifyNetChangeInPeriod(StartDate, PeriodEndDate, 100);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodPeriodLengthHandler')]
+    procedure TrialBalanceByPeriodFailsWhenPeriodLengthIsZeroDays()
+    var
+        StartDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [Trial Balance by Period]
+        // [SCENARIO 666610] Trial Balance by Period stops with an error when Period Length is 0D.
+        Initialize();
+        Commit();
+
+        // [GIVEN] Period Length 0D and Date Filter January 1
+        StartDate := DMY2Date(1, 1, Date2DMY(WorkDate(), 3));
+        EnqueuePeriodLengthAndDateFilter('0D', StartDate, StartDate);
+
+        // [WHEN] Running the report
+        asserterror Report.Run(Report::"EXR Trial Bal by Period Excel");
+
+        // [THEN] The error names the period length and January 1
+        VerifyPeriodLengthNotMovingDateError('0D', StartDate);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodPeriodLengthHandler')]
+    procedure TrialBalanceByPeriodFailsWhenPeriodLengthIsNegative()
+    var
+        StartDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [Trial Balance by Period]
+        // [SCENARIO 666610] Trial Balance by Period stops with an error when Period Length moves the date backward.
+        Initialize();
+        Commit();
+
+        // [GIVEN] Period Length -1M and Date Filter January 1
+        StartDate := DMY2Date(1, 1, Date2DMY(WorkDate(), 3));
+        EnqueuePeriodLengthAndDateFilter('-1M', StartDate, StartDate);
+
+        // [WHEN] Running the report
+        asserterror Report.Run(Report::"EXR Trial Bal by Period Excel");
+
+        // [THEN] The error names the period length and January 1
+        VerifyPeriodLengthNotMovingDateError('-1M', StartDate);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('EXRTrialBalanceByPeriodPeriodLengthHandler')]
+    procedure TrialBalanceByPeriodFailsWhenPeriodLengthStopsMovingDate()
+    var
+        StartDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0] [Trial Balance by Period]
+        // [SCENARIO 666610] Trial Balance by Period stops with an error when Period Length moves the date once and then no further.
+        Initialize();
+        Commit();
+
+        // [GIVEN] Period Length CM and Date Filter January 1 to December 31
+        StartDate := DMY2Date(1, 1, Date2DMY(WorkDate(), 3));
+        EnqueuePeriodLengthAndDateFilter('CM', StartDate, DMY2Date(31, 12, Date2DMY(WorkDate(), 3)));
+
+        // [WHEN] Running the report
+        asserterror Report.Run(Report::"EXR Trial Bal by Period Excel");
+
+        // [THEN] The error names the period length and January 31, the date it doesn't move past
+        VerifyPeriodLengthNotMovingDateError('CM', DMY2Date(31, 1, Date2DMY(WorkDate(), 3)));
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -1633,6 +1760,31 @@ codeunit 139544 "Trial Balance Excel Reports"
         CreateGLEntryWithAmount(GLAccount."No.", DimensionValueA2.Code, '', '', WorkDate(), 11);
     end;
 
+    local procedure EnqueuePeriodLengthAndDateFilter(PeriodLength: Text; FromDate: Date; ToDate: Date)
+    begin
+        LibraryVariableStorage.Enqueue(PeriodLength);
+        LibraryVariableStorage.Enqueue(Format(FromDate) + '..' + Format(ToDate));
+    end;
+
+    local procedure VerifyNetChangeInPeriod(PeriodStartDate: Date; PeriodEndDate: Date; ExpectedNetChange: Decimal)
+    var
+        Variant: Variant;
+    begin
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.SetRange('NetChange', ExpectedNetChange);
+        Assert.IsTrue(LibraryReportDataset.GetNextRow(), StrSubstNo(NetChangeNotExportedErr, ExpectedNetChange));
+        LibraryReportDataset.FindCurrentRowValue('PeriodStart', Variant);
+        Assert.AreEqual(PeriodStartDate, EvaluateDatasetDate(Format(Variant)), 'Unexpected period start');
+        LibraryReportDataset.FindCurrentRowValue('PeriodEnd', Variant);
+        Assert.AreEqual(PeriodEndDate, EvaluateDatasetDate(Format(Variant)), 'Unexpected period end');
+    end;
+
+    local procedure VerifyPeriodLengthNotMovingDateError(PeriodLength: Text; LastDate: Date)
+    begin
+        Assert.ExpectedError(StrSubstNo(PeriodLengthNotMovingDateErr, PeriodLength, LastDate));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure GetCombinationKey(AccountNo: Text; PeriodStart: Text; Dimension1Code: Text; Dimension2Code: Text): Text
     begin
         exit(AccountNo + '|' + PeriodStart + '|' + Dimension1Code + '|' + Dimension2Code);
@@ -1742,6 +1894,18 @@ codeunit 139544 "Trial Balance Excel Reports"
         EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Date Filter", Format(WorkDate()));
         EXRTrialBalanceByPeriodExcel.HideLinesWithZeroValuesField.SetValue(false);
         EXRTrialBalanceByPeriodExcel.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure EXRTrialBalanceByPeriodPeriodLengthHandler(var EXRTrialBalanceByPeriodExcel: TestRequestPage "EXR Trial Bal by Period Excel")
+    begin
+        EXRTrialBalanceByPeriodExcel.PeriodLengthField.SetValue(LibraryVariableStorage.DequeueText());
+        EXRTrialBalanceByPeriodExcel.TrialBalanceByPeriod.SetFilter("Date Filter", LibraryVariableStorage.DequeueText());
+        EXRTrialBalanceByPeriodExcel.HideLinesWithZeroValuesField.SetValue(true);
+        // RunReportAndLoad in earlier tests leaves the library in in-memory mode, which can't read the saved file.
+        Clear(LibraryReportDataset);
+        // Run from the request page, because Report.SaveAs opens it again and OnOpenPage then resets Period Length to 1M.
+        EXRTrialBalanceByPeriodExcel.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
     [RequestPageHandler]
