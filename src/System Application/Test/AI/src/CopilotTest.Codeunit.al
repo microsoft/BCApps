@@ -1,7 +1,9 @@
 namespace System.Test.AI;
 
+using System;
 using System.AI;
 using System.TestLibraries.AI;
+using System.TestLibraries.Environment;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
@@ -422,6 +424,93 @@ codeunit 132683 "Copilot Test"
     end;
 
     [Test]
+    procedure TestSystemChatAvailabilityTracksGAGate()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        ExpectedAvailability: Enum "Copilot Availability";
+        SystemAppId: Guid;
+        LearnMoreUrl: Text;
+    begin
+        // [SCENARIO] Chat is promoted only with the GA gate enabled and is never downgraded.
+        Initialize();
+        ExpectedAvailability := GetExpectedChatAvailability();
+        RegisterSystemCapabilities();
+        LibraryAssert.IsTrue(CopilotSettingsTestLibrary.FindCapability(Enum::"Copilot Capability"::Chat), 'System Chat must be registered.');
+        SystemAppId := CopilotSettingsTestLibrary.GetAppId();
+        LearnMoreUrl := CopilotSettingsTestLibrary.GetLearnMoreUrl();
+        LibraryAssert.AreEqual(ExpectedAvailability, CopilotSettingsTestLibrary.GetAvailability(), 'New Chat must follow the GA gate.');
+        CopilotSettingsTestLibrary.SetAvailability(Enum::"Copilot Availability"::Preview);
+
+        RegisterSystemCapabilities();
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, SystemAppId);
+        LibraryAssert.AreEqual(ExpectedAvailability, CopilotSettingsTestLibrary.GetAvailability(), 'Existing Chat must follow the GA gate.');
+        LibraryAssert.AreEqual(Enum::"Copilot Status"::Active, CopilotSettingsTestLibrary.GetStatus(), 'Active Chat must stay active.');
+        LibraryAssert.AreEqual(LearnMoreUrl, CopilotSettingsTestLibrary.GetLearnMoreUrl(), 'The registered URL must not change.');
+        LibraryAssert.AreEqual(Enum::"Copilot Billing Type"::"Not Billed", CopilotSettingsTestLibrary.GetBillingType(), 'The billing type must not change.');
+
+        CopilotSettingsTestLibrary.SetAvailability(Enum::"Copilot Availability"::"Generally Available");
+        RegisterSystemCapabilities();
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, SystemAppId);
+        LibraryAssert.AreEqual(Enum::"Copilot Availability"::"Generally Available", CopilotSettingsTestLibrary.GetAvailability(), 'Existing GA Chat must not be downgraded regardless of the gate.');
+    end;
+
+    [Test]
+    procedure TestSystemChatAvailabilityPreservesInactiveStatus()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        SystemAppId: Guid;
+    begin
+        // [SCENARIO] Neither an availability change nor repeated registration reactivates disabled Chat.
+        Initialize();
+        RegisterSystemCapabilities();
+        LibraryAssert.IsTrue(CopilotSettingsTestLibrary.FindCapability(Enum::"Copilot Capability"::Chat), 'System Chat must be registered.');
+        SystemAppId := CopilotSettingsTestLibrary.GetAppId();
+        CopilotSettingsTestLibrary.SetAvailability(Enum::"Copilot Availability"::Preview);
+        CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Chat, SystemAppId, Enum::"Copilot Status"::Inactive);
+
+        RegisterSystemCapabilities();
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, SystemAppId);
+        LibraryAssert.AreEqual(GetExpectedChatAvailability(), CopilotSettingsTestLibrary.GetAvailability(), 'Disabled Chat must follow the GA gate.');
+        LibraryAssert.AreEqual(Enum::"Copilot Status"::Inactive, CopilotSettingsTestLibrary.GetStatus(), 'Changing availability must not reactivate Chat.');
+
+        RegisterSystemCapabilities();
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, SystemAppId);
+        LibraryAssert.AreEqual(Enum::"Copilot Status"::Inactive, CopilotSettingsTestLibrary.GetStatus(), 'Repeated registration must not reactivate Chat.');
+    end;
+
+    [Test]
+    procedure TestSystemChatAvailabilityDoesNotChangeOtherCapabilities()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        OtherChatAvailability: Enum "Copilot Availability";
+        SystemAppId: Guid;
+    begin
+        // [SCENARIO] The Chat gate does not change other apps' Chat or other system capabilities.
+        Initialize();
+        RegisterSystemCapabilities();
+        LibraryAssert.IsTrue(CopilotSettingsTestLibrary.FindCapability(Enum::"Copilot Capability"::Chat), 'System Chat must be registered.');
+        SystemAppId := CopilotSettingsTestLibrary.GetAppId();
+        SetOppositeChatAvailability(CopilotSettingsTestLibrary);
+        CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Autofill, SystemAppId, Enum::"Copilot Status"::Inactive);
+        CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::Chat, Enum::"Copilot Availability"::Preview, Enum::"Copilot Billing Type"::"Custom Billed", LearnMoreUrlLbl);
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, GetModuleAppId());
+        SetOppositeChatAvailability(CopilotSettingsTestLibrary);
+        OtherChatAvailability := CopilotSettingsTestLibrary.GetAvailability();
+        CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Chat, GetModuleAppId(), Enum::"Copilot Status"::Inactive);
+
+        RegisterSystemCapabilities();
+
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Chat, GetModuleAppId());
+        LibraryAssert.AreEqual(OtherChatAvailability, CopilotSettingsTestLibrary.GetAvailability(), 'Other apps'' Chat availability must not change.');
+        LibraryAssert.AreEqual(Enum::"Copilot Status"::Inactive, CopilotSettingsTestLibrary.GetStatus(), 'Other apps'' Chat must stay inactive.');
+        LibraryAssert.AreEqual(Enum::"Copilot Billing Type"::"Custom Billed", CopilotSettingsTestLibrary.GetBillingType(), 'Other apps'' billing type must not change.');
+        LibraryAssert.AreEqual(LearnMoreUrlLbl, CopilotSettingsTestLibrary.GetLearnMoreUrl(), 'Other apps'' URL must not change.');
+        CopilotSettingsTestLibrary.Get(Enum::"Copilot Capability"::Autofill, SystemAppId);
+        LibraryAssert.AreEqual(Enum::"Copilot Availability"::Preview, CopilotSettingsTestLibrary.GetAvailability(), 'Other system capabilities must remain in preview.');
+        LibraryAssert.AreEqual(Enum::"Copilot Status"::Inactive, CopilotSettingsTestLibrary.GetStatus(), 'Other system capabilities must stay inactive.');
+    end;
+
+    [Test]
     procedure TestCanAgentConsumeRejectsNonAgent()
     var
         CopilotQuota: Codeunit "Copilot Quota";
@@ -456,6 +545,34 @@ codeunit 132683 "Copilot Test"
 
         // [THEN] An error is thrown
         LibraryAssert.ExpectedError(StrSubstNo(NotAnAgentErr, UserSecurityId));
+    end;
+
+    local procedure RegisterSystemCapabilities()
+    var
+        CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library";
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+    begin
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(true);
+        CopilotSettingsTestLibrary.RegisterSystemCapabilities();
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+    end;
+
+    local procedure GetExpectedChatAvailability(): Enum "Copilot Availability"
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if ALCopilotFunctions.IsMicrosoftCopilotGAEnabled() then
+            exit(Enum::"Copilot Availability"::"Generally Available");
+
+        exit(Enum::"Copilot Availability"::Preview);
+    end;
+
+    local procedure SetOppositeChatAvailability(var CopilotSettingsTestLibrary: Codeunit "Copilot Settings Test Library")
+    begin
+        if GetExpectedChatAvailability() = Enum::"Copilot Availability"::Preview then
+            CopilotSettingsTestLibrary.SetAvailability(Enum::"Copilot Availability"::"Generally Available")
+        else
+            CopilotSettingsTestLibrary.SetAvailability(Enum::"Copilot Availability"::Preview);
     end;
 
     local procedure Initialize()
