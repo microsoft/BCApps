@@ -14,28 +14,81 @@ using System.Text;
 
 codeunit 40021 "Cloud Mig. Replicate Data Mgt."
 {
+    SingleInstance = true;
     Permissions = tabledata "Intelligent Cloud Status" = rmid;
 
     internal procedure CanChangeIntelligentCloudStatus(TableID: Integer; var IsObsolete: Boolean): Boolean
     var
         TableMetadata: Record "Table Metadata";
     begin
-        if ((TableID >= 2000000000) and (TableID <= 2000100000) and (not (TableID in [Database::"Tenant Feature Key", Database::"Tenant Media", Database::"Tenant Media Set", Database::"Tenant Media Thumbnails", Database::"Record Link"]))) then
-            exit(false);
-
         if not TableMetadata.Get(TableID) then
             exit(false);
 
         IsObsolete := TableMetadata.ObsoleteState = TableMetadata.ObsoleteState::Removed;
+        if (TableID >= 2000000000) and (TableID <= 2000100000) then
+            if not (TableID in [Database::"Tenant Feature Key", Database::"Tenant Media", Database::"Tenant Media Set", Database::"Tenant Media Thumbnails", Database::"Record Link"]) then
+                exit(TableMetadata.ReplicateData and (TableMetadata.Scope = TableMetadata.Scope::Cloud) and (TableMetadata.Access = TableMetadata.Access::Public));
+
         exit(true);
+    end;
+
+    /// <summary>
+    /// Skips the next migration-status insertion check in the current company and session.
+    /// </summary>
+    [Scope('OnPrem')]
+    internal procedure SkipNextIntelligentCloudStatusInsertCheck()
+    begin
+        SkipNextInsertCheck := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnBeforeInsertEvent, '', false, false)]
+    local procedure CheckInsertedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
+    begin
+        if SkipNextInsertCheck then begin
+            SkipNextInsertCheck := false;
+            exit;
+        end;
+
+        if Rec.IsTemporary() or not Rec."Replicate Data" then
+            exit;
+
+        CheckIntelligentCloudStatusCanBeChanged(Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnBeforeModifyEvent, '', false, false)]
+    local procedure CheckModifiedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
+    var
+        ExistingIntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        if Rec.IsTemporary() then
+            exit;
+
+        ExistingIntelligentCloudStatus.Get(Rec."Table Name", Rec."Company Name");
+        if Rec."Table Id" <> ExistingIntelligentCloudStatus."Table Id" then
+            Error(TableIdentityCannotBeChangedErr, Rec."Table Name", ExistingIntelligentCloudStatus."Table Id");
+
+        if not Rec."Replicate Data" then
+            exit;
+
+        CheckIntelligentCloudStatusCanBeChanged(Rec);
+    end;
+
+    local procedure CheckIntelligentCloudStatusCanBeChanged(IntelligentCloudStatus: Record "Intelligent Cloud Status")
+    var
+        IsObsolete: Boolean;
+    begin
+        if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
+            Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
     end;
 
     internal procedure CheckCanChangeAllIntelligentCloudStatus()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        TableEligibility: Dictionary of [Integer, Boolean];
+        CanBeChanged: Boolean;
         IsObsoleted: Boolean;
         TablesThatCannotBeChanged: Text;
-        TableCount: Integer;
+        ReportFirstError: Boolean;
         MaxTablesForBatchCheck: Integer;
     begin
         // Only check tables that have replication enabled
@@ -44,20 +97,18 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
             exit;
 
         MaxTablesForBatchCheck := 200000;
-        TableCount := IntelligentCloudStatus.Count();
+        ReportFirstError := IntelligentCloudStatus.Count() > MaxTablesForBatchCheck;
 
-        // If too many tables, check one by one and throw on first error
-        if TableCount > MaxTablesForBatchCheck then begin
-            repeat
-                if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted) then
-                    Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
-            until IntelligentCloudStatus.Next() = 0;
-            exit;
-        end;
-
-        // If reasonable number of tables, collect all errors
         repeat
-            if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted) then begin
+            if not TableEligibility.Get(IntelligentCloudStatus."Table Id", CanBeChanged) then begin
+                CanBeChanged := CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsoleted);
+                TableEligibility.Add(IntelligentCloudStatus."Table Id", CanBeChanged);
+            end;
+
+            if not CanBeChanged then begin
+                if ReportFirstError then
+                    Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
+
                 if TablesThatCannotBeChanged <> '' then
                     TablesThatCannotBeChanged += ', ';
                 TablesThatCannotBeChanged += IntelligentCloudStatus."Table Name";
@@ -84,7 +135,7 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
             exit;
 
         repeat
-            if CheckRecordCanBeModified(IntelligentCloudStatus."Table Id") then
+            if IntelligentCloudStatus."Replicate Data" or CheckRecordCanBeModified(IntelligentCloudStatus."Table Id") then
                 IntelligentCloudStatus.Mark(true);
         until IntelligentCloudStatus.Next() = 0;
 
@@ -141,7 +192,8 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
         if not IntelligentCloudStatus.FindSet() then
             exit;
 
-        CheckCanChangeTheTable(IntelligentCloudStatus);
+        if NewReplicateData then
+            CheckCanChangeTheTable(IntelligentCloudStatus);
         SeparatorChar := ',';
         IntelligentCloudStatus.FindSet();
         repeat
@@ -169,12 +221,9 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
     end;
 
     local procedure UpdateReplicateDataForTable(var IntelligentCloudStatus: Record "Intelligent Cloud Status"; var TablesModified: Text; SeparatorChar: Char; NewReplicateData: Boolean)
-    var
-        IsObsolete: Boolean;
     begin
-        // Security check: Validate the table can be modified
-        if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
-            Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
+        if NewReplicateData then
+            CheckIntelligentCloudStatusCanBeChanged(IntelligentCloudStatus);
 
         if IntelligentCloudStatus."Replicate Data" <> NewReplicateData then begin
             InsertInitialLog(IntelligentCloudStatus);
@@ -557,21 +606,29 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
             until SetupMap.Next() = 0;
     end;
 
-    local procedure EnableReplicateDataForTable(var IntelligentCloudStatus: Record "Intelligent Cloud Status"): Boolean
+    internal procedure CheckCanChangeMappedTables()
     var
-        IsObsolete: Boolean;
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        IncludedMappingTableNames: Dictionary of [Text[128], Boolean];
+        TableName: Text[128];
     begin
-        if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
-            exit(false);
+        LoadIncludedTableNamesFromMappings(IncludedMappingTableNames);
 
-        IntelligentCloudStatus."Replicate Data" := true;
-        IntelligentCloudStatus.Modify();
-        exit(true);
+        foreach TableName in IncludedMappingTableNames.Keys() do begin
+            IntelligentCloudStatus.SetRange("Table Name", TableName);
+            if not IntelligentCloudStatus.FindSet() then
+                Error(TableMappingsIncorrectErr, '', GetMissingTablesErrorPart(TableName));
+
+            repeat
+                CheckIntelligentCloudStatusCanBeChanged(IntelligentCloudStatus);
+            until IntelligentCloudStatus.Next() = 0;
+        end;
     end;
 
     internal procedure ValidateAndEnableTableReplication(TableName: Text[128]; var CannotEnableTable: Boolean; var TableDoesNotExist: Boolean)
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        IsObsolete: Boolean;
     begin
         IntelligentCloudStatus.SetRange("Table Name", TableName);
         if not IntelligentCloudStatus.FindSet() then begin
@@ -580,9 +637,13 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
         end;
 
         repeat
-            if not IntelligentCloudStatus."Replicate Data" then
-                if not EnableReplicateDataForTable(IntelligentCloudStatus) then
-                    CannotEnableTable := true;
+            if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
+                CannotEnableTable := true
+            else
+                if not IntelligentCloudStatus."Replicate Data" then begin
+                    IntelligentCloudStatus."Replicate Data" := true;
+                    IntelligentCloudStatus.Modify();
+                end;
         until IntelligentCloudStatus.Next() = 0;
     end;
 
@@ -603,6 +664,8 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
     end;
 
     var
+        SkipNextInsertCheck: Boolean;
+        TableIdentityCannotBeChangedErr: Label 'The table ID for migration table %1 does not match its stored table ID %2.', Comment = '%1 - SQL table name, %2 - Table ID stored for that name';
         TableReplicationPropertiesCannotBeChangedErr: Label 'The replication properties of the table %1 cannot be changed because it is internal. Changing the replication of the sensitive tables is not allowed.', Comment = '%1 - Table name, e.g. CRONUS International Ltd_$Activity Step$437dbf0e-84ff-417a-965d-ed2bb9650972';
         TablesReplicationPropertiesCannotBeChangedErr: Label 'The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: %1', Comment = '%1 - Comma-separated list of table names';
         OverrideReplicationSetupDocumentationURLLbl: Label 'https://go.microsoft.com/fwlink/?linkid=2248572', Locked = true;

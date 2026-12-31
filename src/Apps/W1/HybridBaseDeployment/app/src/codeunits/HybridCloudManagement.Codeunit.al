@@ -864,11 +864,12 @@ codeunit 4001 "Hybrid Cloud Management"
     begin
         IntelligentCloudSetup.Get();
         HybridDeployment.Initialize(IntelligentCloudSetup."Product ID");
+        ValidateCustomMigrationTables();
+
         if ReplicationType = HybridReplicationSummary.ReplicationType::Full then
             HybridDeployment.ResetCloudData();
 
         MarkTablesAsReplaceData();
-        ValidateCustomMigrationTables();
         OnHandleRunReplication(Handled, RunId, ReplicationType);
         if not Handled then
             HybridDeployment.RunReplication(RunId, ReplicationType);
@@ -902,10 +903,12 @@ codeunit 4001 "Hybrid Cloud Management"
     var
         CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
     begin
+        CloudMigReplicateDataMgt.CheckCanChangeAllIntelligentCloudStatus();
+        CloudMigReplicateDataMgt.CheckCanChangeMappedTables();
+
         if not IsNoCodeMigrationEnabled() then
             exit;
 
-        CloudMigReplicateDataMgt.CheckCanChangeAllIntelligentCloudStatus();
         CloudMigReplicateDataMgt.ValidateCustomMigrationTables();
     end;
 
@@ -1339,6 +1342,9 @@ codeunit 4001 "Hybrid Cloud Management"
         IntelligentCloudSetup."Enable OnPrem Development" := not IntelligentCloudSetup."Enable OnPrem Development";
         IntelligentCloudSetup.Modify();
         OnPremMigrationHandler.Activate();
+        if IntelligentCloudSetup."Enable OnPrem Development" then
+            RefreshIntelligentCloudStatusTable();
+
         Message(OnPremDevelopmentSettingMsg, IntelligentCloudSetup."Enable OnPrem Development");
     end;
 

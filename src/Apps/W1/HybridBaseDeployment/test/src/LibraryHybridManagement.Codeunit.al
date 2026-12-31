@@ -3,6 +3,7 @@ codeunit 139652 "Library - Hybrid Management"
     EventSubscriberInstance = Manual;
 
     var
+        LibraryAssert: Codeunit Assert;
         TestJsonOutput: Text;
         GlobalProductId: Text;
         ExpectedRunId: Text;
@@ -25,6 +26,24 @@ codeunit 139652 "Library - Hybrid Management"
         TestDeployedVersionTxt: Label 'V1.0', Locked = true;
         TestLatestVersionTxt: Label 'V2.0', Locked = true;
         CanModifyDataReplicationRules: Boolean;
+
+    /// <summary>
+    /// Seeds a previously enabled protected-table status to test recovery from native-written or legacy data.
+    /// Commits the fixture row.
+    /// </summary>
+    /// <param name="IntelligentCloudStatus">A non-temporary Access Control status with a table-name/company key that does not already exist. Returns the enabled stored row.</param>
+    procedure InsertEnabledProtectedStatus(var IntelligentCloudStatus: Record "Intelligent Cloud Status")
+    var
+        CloudMigReplicateDataMgt: Codeunit "Cloud Mig. Replicate Data Mgt.";
+    begin
+        LibraryAssert.AreEqual(Database::"Access Control", IntelligentCloudStatus."Table Id", 'Only the protected Access Control recovery fixture can be seeded.');
+        LibraryAssert.IsFalse(IntelligentCloudStatus.IsTemporary(), 'The recovery fixture requires a persistent status row.');
+
+        IntelligentCloudStatus."Replicate Data" := true;
+        CloudMigReplicateDataMgt.SkipNextIntelligentCloudStatusInsertCheck();
+        IntelligentCloudStatus.Insert(false);
+        Commit();
+    end;
 
     local procedure CanHandle(): Boolean
     var
