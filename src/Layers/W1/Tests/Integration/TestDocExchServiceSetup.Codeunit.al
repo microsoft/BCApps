@@ -13,6 +13,8 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
         Assert: Codeunit Assert;
         EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
         AzureKeyVaultTestLibrary: Codeunit "Azure Key Vault Test Library";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        IsInitialized: Boolean;
         InvalidUriErr: Label 'The URI is not valid.';
         SignUpUrlProdTxt: Label 'https://go.tradeshift.com/register', Locked = true;
         SignInUrlProdTxt: Label 'https://go.tradeshift.com/login', Locked = true;
@@ -756,6 +758,140 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
 
         // Verify
         Assert.ExpectedError('You must configure the connection to the document exchange service on the Document Exchange Service Setup page.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    procedure ClientSecretIsPreservedWhenEditingAnotherField()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+        ClientSecret: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Opening the setup and editing another field preserves the stored client secret.
+        Initialize();
+
+        // [GIVEN] Setup "S" has a stored client secret.
+        ClientSecret := Format(CreateGuid());
+        CreateSetupWithClientSecret(DocExchServiceSetup, ClientSecret);
+
+        // [WHEN] The setup is opened, another field is edited, and the page is closed.
+        DocExchServiceSetupCard.OpenEdit();
+        DocExchServiceSetupCard."User Agent".SetValue('Updated user agent');
+        DocExchServiceSetupCard.Close();
+
+        // [THEN] The stored client secret is unchanged.
+        DocExchServiceSetup.Get();
+        AssertSecret(ClientSecret, DocExchServiceSetup.GetClientSecretAsSecretText(), 'Editing another field must preserve the client secret.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    procedure ClientSecretPlaceholderDoesNotReplaceStoredSecret()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+        ClientSecret: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Validating the unchanged placeholder does not persist it as the client secret.
+        Initialize();
+
+        // [GIVEN] Setup "S" has a stored client secret.
+        ClientSecret := Format(CreateGuid());
+        CreateSetupWithClientSecret(DocExchServiceSetup, ClientSecret);
+
+        // [WHEN] The existing placeholder is validated.
+        DocExchServiceSetupCard.OpenEdit();
+        DocExchServiceSetupCard."Client Secret".SetValue('*');
+        DocExchServiceSetupCard.Close();
+
+        // [THEN] The stored client secret is unchanged.
+        DocExchServiceSetup.Get();
+        AssertSecret(ClientSecret, DocExchServiceSetup.GetClientSecretAsSecretText(), 'The placeholder must not overwrite the client secret.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerFalse')]
+    procedure ClientSecretReplacementSurvivesPlaceholderValidation()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+        ClientSecret: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A replacement is stored and validating its refreshed placeholder preserves it.
+        Initialize();
+
+        // [GIVEN] Setup "S" has a stored client secret.
+        CreateSetupWithClientSecret(DocExchServiceSetup, Format(CreateGuid()));
+        ClientSecret := Format(CreateGuid());
+
+        // [WHEN] A new client secret is entered and its placeholder is validated.
+        DocExchServiceSetupCard.OpenEdit();
+        DocExchServiceSetupCard."Client Secret".SetValue(ClientSecret);
+        DocExchServiceSetupCard."Client Secret".SetValue('*');
+        DocExchServiceSetupCard.Close();
+
+        // [THEN] The replacement remains the stored client secret.
+        DocExchServiceSetup.Get();
+        AssertSecret(ClientSecret, DocExchServiceSetup.GetClientSecretAsSecretText(), 'The replacement must be preserved after placeholder validation.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    procedure ClientSecretCanBeCleared()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Explicitly clearing the client secret removes the stored value and keeps the field empty.
+        Initialize();
+
+        // [GIVEN] Setup "S" has a stored client secret.
+        CreateSetupWithClientSecret(DocExchServiceSetup, Format(CreateGuid()));
+
+        // [WHEN] The client secret is cleared and the page is reopened.
+        DocExchServiceSetupCard.OpenEdit();
+        DocExchServiceSetupCard."Client Secret".SetValue('');
+        DocExchServiceSetupCard.Close();
+        DocExchServiceSetupCard.OpenEdit();
+
+        // [THEN] Neither storage nor the page contains a client secret.
+        VerifyClientSecretIsEmpty(DocExchServiceSetup, DocExchServiceSetupCard);
+        DocExchServiceSetupCard.Close();
+    end;
+
+    local procedure Initialize()
+    begin
+        LibrarySetupStorage.Restore();
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+
+        if IsInitialized then
+            exit;
+
+        LibrarySetupStorage.Save(Database::"Doc. Exch. Service Setup");
+        IsInitialized := true;
+    end;
+
+    local procedure CreateSetupWithClientSecret(var DocExchServiceSetup: Record "Doc. Exch. Service Setup"; ClientSecret: Text)
+    begin
+        DocExchServiceSetup.DeleteAll(true);
+        DocExchServiceSetup.Init();
+        DocExchServiceSetup.SetURLsToDefault(false);
+        DocExchServiceSetup."User Agent" := 'UserAgentTest';
+        DocExchServiceSetup.Insert(true);
+        DocExchServiceSetup.SetClientSecret(ClientSecret);
+    end;
+
+    local procedure VerifyClientSecretIsEmpty(var DocExchServiceSetup: Record "Doc. Exch. Service Setup"; var DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup")
+    begin
+        DocExchServiceSetup.Get();
+        Assert.IsTrue(DocExchServiceSetup.GetClientSecretAsSecretText().IsEmpty(), 'Clearing the field must remove the stored client secret.');
+        DocExchServiceSetupCard."Client Secret".AssertEquals('');
     end;
 
     local procedure CreateDisabledSetupWithTokens(var DocExchServiceSetup: Record "Doc. Exch. Service Setup")
