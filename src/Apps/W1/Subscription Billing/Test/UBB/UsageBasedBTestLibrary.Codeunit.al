@@ -5,7 +5,7 @@ using Microsoft.Sales.Document;
 using System.Globalization;
 using System.IO;
 
-codeunit 139892 "Usage Based B. Test Library"
+codeunit 139892 "Usage Based B. Test Library" implements "Usage Data Processing"
 {
     var
         Currency: Record Currency;
@@ -362,5 +362,56 @@ codeunit 139892 "Usage Based B. Test Library"
         UsageDataBilling."Billing Line Entry No." := BillingLine."Entry No.";
         UsageDataBilling.Insert(false);
     end;
+
+    #region Usage Data Processing test connector
+    procedure ImportUsageData(var UsageDataImport: Record "Usage Data Import")
+    begin
+    end;
+
+    procedure ProcessUsageData(var UsageDataImport: Record "Usage Data Import")
+    begin
+    end;
+
+    procedure ValidateImportedData(var UsageDataImport: Record "Usage Data Import")
+    begin
+    end;
+
+    procedure CreateBillingData(var UsageDataImport: Record "Usage Data Import")
+    begin
+    end;
+
+    procedure UpdateImportStatus(var UsageDataImport: Record "Usage Data Import")
+    begin
+    end;
+
+    procedure DeleteImportedData(var UsageDataImport: Record "Usage Data Import")
+    var
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        UsageDataGenericImport.DeleteAll(false);
+    end;
+
+    procedure UpdateSubscriptionHeaderNo(SupplierReference: Text[80]; SubscriptionHeaderNo: Code[20])
+    begin
+    end;
+
+    procedure OpenSupplierSettings(var UsageDataSupplier: Record "Usage Data Supplier")
+    begin
+    end;
+
+    procedure DeleteSupplierData(var UsageDataSupplier: Record "Usage Data Supplier")
+    begin
+    end;
+
+    procedure GetImportedLineCount(var UsageDataImport: Record "Usage Data Import"; OnlyErrors: Boolean): Integer
+    begin
+        exit(0);
+    end;
+
+    procedure ShowImportedLines(var UsageDataImport: Record "Usage Data Import"; ShowOnlyErrors: Boolean)
+    begin
+    end;
+    #endregion Usage Data Processing test connector
 
 }
