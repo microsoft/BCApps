@@ -645,6 +645,7 @@ table 113 "Sales Invoice Line"
         field(131; "Posting Date"; Date)
         {
             Caption = 'Posting Date';
+            ToolTip = 'Specifies the posting date for this document line.';
         }
         /// <summary>
         /// Specifies the item reference number for intercompany transactions.

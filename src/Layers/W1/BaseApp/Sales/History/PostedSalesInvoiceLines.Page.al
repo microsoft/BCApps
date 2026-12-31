@@ -32,6 +32,10 @@ page 526 "Posted Sales Invoice Lines"
                 {
                     ApplicationArea = Basic, Suite;
                 }
+                field(PostingDate; Rec."Posting Date")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
                 field("Sell-to Customer No."; Rec."Sell-to Customer No.")
                 {
                     ApplicationArea = Basic, Suite;

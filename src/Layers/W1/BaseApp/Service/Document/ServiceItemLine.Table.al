@@ -58,7 +58,8 @@ table 5901 "Service Item Line"
         {
             Caption = 'Service Item No.';
             ToolTip = 'Specifies the service item number registered in the Service Item table.';
-            TableRelation = if ("Document Type" = filter(<> "Credit Memo")) "Service Item"."No." where(Blocked = filter(<> All))
+            TableRelation =
+            if ("Document Type" = filter(<> "Credit Memo")) "Service Item"."No." where(Blocked = filter(<> All))
             else
             if ("Document Type" = filter("Credit Memo")) "Service Item"."No.";
 
@@ -243,7 +244,8 @@ table 5901 "Service Item Line"
         {
             Caption = 'Item No.';
             ToolTip = 'Specifies the item number linked to this service item.';
-            TableRelation = if ("Document Type" = filter(<> "Credit Memo")) Item."No." where(Blocked = const(false), "Service Blocked" = const(false))
+            TableRelation =
+            if ("Document Type" = filter(<> "Credit Memo")) Item."No." where(Blocked = const(false), "Service Blocked" = const(false))
             else
             if ("Document Type" = filter("Credit Memo")) Item."No." where(Blocked = const(false));
 
@@ -1244,7 +1246,8 @@ table 5901 "Service Item Line"
         {
             Caption = 'Variant Code';
             ToolTip = 'Specifies the variant of the item on the line.';
-            TableRelation = if ("Document Type" = filter(<> "Credit Memo")) "Item Variant".Code where("Item No." = field("Item No."), Blocked = const(false), "Service Blocked" = const(false))
+            TableRelation =
+            if ("Document Type" = filter(<> "Credit Memo")) "Item Variant".Code where("Item No." = field("Item No."), Blocked = const(false), "Service Blocked" = const(false))
             else
             if ("Document Type" = filter("Credit Memo")) "Item Variant".Code where("Item No." = field("Item No."), Blocked = const(false));
 
@@ -1439,6 +1442,14 @@ table 5901 "Service Item Line"
                 Rec.ValidateShortcutDimCode(2, "Shortcut Dimension 2 Code");
             end;
         }
+        field(120; "Document Status"; Enum "Service Document Status")
+        {
+            Caption = 'Document Status';
+            ToolTip = 'Specifies the service document status, which reflects the repair or maintenance status of all service items on the service document.';
+            Editable = false;
+            FieldClass = FlowField;
+            CalcFormula = lookup("Service Header".Status where("No." = field("Document No."), "Document Type" = field("Document Type")));
+        }
         field(130; "Release Status"; Enum "Service Doc. Release Status")
         {
             Caption = 'Release Status';
@@ -1470,10 +1481,6 @@ table 5901 "Service Item Line"
         key(Key2; "Document No.", "Line No.", "Document Type")
         {
         }
-        key(Key3; "Document Type", "Document No.", "Service Item No.", "Contract No.", "Contract Line No.")
-        {
-            MaintainSQLIndex = false;
-        }
         key(Key4; "Service Item No.")
         {
         }
@@ -1485,14 +1492,6 @@ table 5901 "Service Item Line"
         }
         key(Key7; "Loaner No.")
         {
-        }
-        key(Key8; "Document Type", "Document No.", "Starting Date", "Starting Time")
-        {
-            MaintainSQLIndex = false;
-        }
-        key(Key9; "Document Type", "Document No.", "Finishing Date", "Finishing Time")
-        {
-            MaintainSQLIndex = false;
         }
         key(Key10; "Fault Reason Code")
         {
