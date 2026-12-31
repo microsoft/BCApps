@@ -10,6 +10,7 @@ using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
+using System.Environment.Consumption;
 using System.Security.AccessControl;
 using System.Security.User;
 
@@ -27,6 +28,7 @@ codeunit 148338 "Expense Permissions Test"
         LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        DescriptionMessageText: Text[1024];
         AgentAdminPermissionSetTok: Label 'Agent - Admin', Locked = true;
         BaseApplicationAppIdTok: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
         EmployeeOnlyPermissionSetTok: Label 'Exp. Emp. Only Test', Locked = true;
@@ -41,6 +43,69 @@ codeunit 148338 "Expense Permissions Test"
         CannotDeleteEmployeeWithExpenseErr: Label 'You cannot delete Employee %1 because they have active expense.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithExpenseReportErr: Label 'You cannot delete Employee %1 because they have active expense report.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithPostedExpenseReportErr: Label 'You cannot delete Employee %1 because they have posted expense report.', Comment = '%1 = Employee No.';
+
+    [Test]
+    [HandlerFunctions('NoDescriptionMessageHandler')]
+    procedure BillingOverviewWithoutConsumptionReadPermission()
+    var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        Expense: Record Expense;
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        BillingOverview: TestPage "EA Billing Overview";
+        CanReadV2Consumption: Boolean;
+        CanReadV1Consumption: Boolean;
+        CreatedAt: DateTime;
+        CreditsText: Text;
+        ProcessedForBillingText: Text;
+        CompanyNameText: Text;
+        SourceText: Text;
+    begin
+        // [FEATURE] [Expense Agent] [Permissions] [Billing]
+        // [SCENARIO] Expense readers can open the overview without access to either consumption ledger.
+        Initialize();
+
+        // [GIVEN] An expense companion with a stored company and a reader without access to either consumption ledger.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
+        ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := Expense.SystemId;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
+        ExpenseAgentEnvConsumption.Insert();
+
+        Clear(DescriptionMessageText);
+        LibraryLowerPermissions.SetExactPermissionSet('Expense Mgmt. Read');
+        CanReadV2Consumption := AIConsumptionLogEntry.ReadPermission();
+        CanReadV1Consumption := UserAIConsumptionData.ReadPermission();
+
+        // [WHEN] The reader opens the overview and drills down on the description.
+        BillingOverview.OpenView();
+        BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
+        CreatedAt := BillingOverview.ConsumptionDateTime.AsDateTime();
+        CreditsText := BillingOverview.Credits.Value;
+        ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
+        CompanyNameText := BillingOverview.CompanyName.Value;
+        SourceText := BillingOverview.Source.Value;
+        BillingOverview.Description.DrillDown();
+        BillingOverview.Close();
+
+        RestoreFullPermissions();
+
+        // [THEN] Creation date, company, and source are available, while billing details stay blank and the description is unavailable.
+        Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
+        Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
+        Assert.AreEqual(ExpenseAgentEnvConsumption.SystemCreatedAt, CreatedAt, 'The creation date must remain available without consumption read permission.');
+        Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
+        Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
+        Assert.AreEqual(CompanyName(), CompanyNameText, 'The stored company must remain available without consumption read permission.');
+        Assert.AreEqual(CopyStr(StrSubstNo('%1 %2', Expense.TableCaption(), Expense."No."), 1, 30), SourceText, 'The source must remain available without consumption read permission.');
+        Assert.AreEqual('No description available.', DescriptionMessageText, 'Descriptions must not be read without consumption read permission.');
+    end;
 
     [Test]
     procedure ExpenseAgentReadsAndValidatesCorporateCards()
@@ -668,6 +733,12 @@ codeunit 148338 "Expense Permissions Test"
             CopyStr(LowerCase(DelChr(Format(CreateGuid()), '=', '{}-')), 1, MaxStrLen(PostedExpenseReportHeader."No."));
         PostedExpenseReportHeader."Expense User No." := ExpenseUserNo;
         PostedExpenseReportHeader.Insert(false);
+    end;
+
+    [MessageHandler]
+    procedure NoDescriptionMessageHandler(MessageText: Text[1024])
+    begin
+        DescriptionMessageText := MessageText;
     end;
 
     local procedure Initialize()

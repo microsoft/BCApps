@@ -172,4 +172,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Per Diem Time Zones', Locked = true;
     }
+
+    /// <summary>
+    /// V2 consumption APIs are supported, independently of pipeline activation or available quota.
+    /// </summary>
+    value(19; ConsumptionV2)
+    {
+        Caption = 'Consumption V2', Locked = true;
+    }
 }
