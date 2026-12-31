@@ -25,6 +25,7 @@ codeunit 139165 "Integration Table Synch. Test"
         MapIsNotConfiguredErr: Label 'The Integration Table Mapping %1 is not configured for %2 synchronization.';
         TablesDoNotMatchMappingErr: Label 'Source table %1 and destination table %2 do not match integration table mapping %3.', Comment = '%1,%2 - tables Ids; %2 - name of the mapping.';
         NoFieldMappingErr: Label 'There are no field mapping rows';
+        SystemTablesCannotBeSynchronizedErr: Label 'System tables cannot be synchronized.';
 
     [Test]
     [Scope('OnPrem')]
@@ -2697,6 +2698,133 @@ codeunit 139165 "Integration Table Synch. Test"
         IntegrationTableMapping.Modify();
     end;
 
+    [Test]
+    procedure JobRunnerRejectsSystemDestinationBeforeDispatch()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A changed synchronization handler cannot bypass destination table validation.
+        Initialize();
+
+        // [GIVEN] Mapping M is redirected to a system table and a non-MDM handler.
+        LibraryCRMIntegration.CreateIntegrationTableMapping(IntegrationTableMapping);
+        IntegrationTableMapping."Table ID" := Database::"Permission Set";
+        IntegrationTableMapping."Synch. Codeunit ID" := Codeunit::"CRM Integration Table Synch.";
+        IntegrationTableMapping.Type := IntegrationTableMapping.Type::Dataverse;
+        IntegrationTableMapping.Modify();
+        JobQueueEntry."Record ID to Process" := IntegrationTableMapping.RecordId();
+
+        // [WHEN] The scheduled runner reloads M.
+        asserterror Codeunit.Run(Codeunit::"Integration Synch. Job Runner", JobQueueEntry);
+
+        // [THEN] The mapping is rejected before the handler executes.
+        VerifySystemTableRejected();
+    end;
+
+    [Test]
+    procedure JobRunnerRejectsSystemSourceBeforeDispatch()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A changed mapping type and handler cannot bypass source table validation.
+        Initialize();
+
+        // [GIVEN] Mapping M has a system source and a non-MDM handler.
+        LibraryCRMIntegration.CreateIntegrationTableMapping(IntegrationTableMapping);
+        IntegrationTableMapping."Integration Table ID" := Database::"Permission Set";
+        IntegrationTableMapping."Synch. Codeunit ID" := Codeunit::"CRM Integration Table Synch.";
+        IntegrationTableMapping.Type := IntegrationTableMapping.Type::Dataverse;
+        IntegrationTableMapping.Modify();
+        JobQueueEntry."Record ID to Process" := IntegrationTableMapping.RecordId();
+
+        // [WHEN] The scheduled runner reloads M.
+        asserterror Codeunit.Run(Codeunit::"Integration Synch. Job Runner", JobQueueEntry);
+
+        // [THEN] The mapping is rejected before the handler executes.
+        VerifySystemTableRejected();
+    end;
+
+    [Test]
+    procedure SynchInvokeRejectsSystemDestinationInsert()
+    var
+        TempPermissionSet: Record "Permission Set" temporary;
+        IntegrationRecSynchInvoke: Codeunit "Integration Rec. Synch. Invoke";
+        SynchAction: Option "None",Insert,Modify,ForceModify;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Actual system destinations are rejected even when mapped table IDs are normal.
+        Initialize();
+
+        // [GIVEN] A normal mapping has a temporary system-table destination.
+        SourceRecordRef.Open(Database::"Unit of Measure", true);
+        DestinationRecordRef.GetTable(TempPermissionSet);
+        SetSystemTableSynchContext(IntegrationRecSynchInvoke, SynchAction::Insert);
+
+        // [WHEN] The shared writer is invoked directly for insertion.
+        asserterror IntegrationRecSynchInvoke.Run();
+
+        // [THEN] The system destination is rejected without inserting a record.
+        VerifySystemTableRejected();
+        Assert.IsTrue(TempPermissionSet.IsEmpty(), 'The destination must remain empty.');
+    end;
+
+    [Test]
+    procedure SynchInvokeRejectsSystemDestinationUpdate()
+    var
+        TempPermissionSet: Record "Permission Set" temporary;
+        IntegrationRecSynchInvoke: Codeunit "Integration Rec. Synch. Invoke";
+        SynchAction: Option "None",Insert,Modify,ForceModify;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A force-update request cannot write to an actual system destination.
+        Initialize();
+
+        // [GIVEN] A normal mapping has an existing temporary system-table destination.
+        TempPermissionSet."Role ID" := 'SYNC-TEST';
+        TempPermissionSet.Name := 'Before';
+        TempPermissionSet.Insert();
+        SourceRecordRef.Open(Database::"Unit of Measure", true);
+        DestinationRecordRef.GetTable(TempPermissionSet);
+        SetSystemTableSynchContext(IntegrationRecSynchInvoke, SynchAction::ForceModify);
+
+        // [WHEN] The shared writer is invoked directly for an update.
+        asserterror IntegrationRecSynchInvoke.Run();
+
+        // [THEN] The destination is rejected and the existing record is unchanged.
+        VerifySystemTableRejected();
+        TempPermissionSet.Get('SYNC-TEST');
+        Assert.AreEqual('Before', TempPermissionSet.Name, 'The destination must remain unchanged.');
+    end;
+
+    [Test]
+    procedure SynchInvokeRejectsActualSystemSource()
+    var
+        TempPermissionSet: Record "Permission Set" temporary;
+        TempUnitOfMeasure: Record "Unit of Measure" temporary;
+        IntegrationRecSynchInvoke: Codeunit "Integration Rec. Synch. Invoke";
+        SynchAction: Option "None",Insert,Modify,ForceModify;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Actual system sources are rejected even when mapped table IDs are normal.
+        Initialize();
+
+        // [GIVEN] A normal mapping has a temporary system-table source.
+        SourceRecordRef.GetTable(TempPermissionSet);
+        DestinationRecordRef.GetTable(TempUnitOfMeasure);
+        SetSystemTableSynchContext(IntegrationRecSynchInvoke, SynchAction::Insert);
+
+        // [WHEN] The shared writer is invoked directly.
+        asserterror IntegrationRecSynchInvoke.Run();
+
+        // [THEN] The source is rejected without changing the destination.
+        VerifySystemTableRejected();
+        Assert.IsTrue(TempUnitOfMeasure.IsEmpty(), 'The destination must remain empty.');
+    end;
+
     local procedure Initialize()
     begin
         LibraryCRMIntegration.ResetEnvironment();
@@ -2713,6 +2841,24 @@ codeunit 139165 "Integration Table Synch. Test"
             exit;
         IsInitialized := true;
         if BindSubscription(IntTableSynchSubscriber) then;
+    end;
+
+    local procedure SetSystemTableSynchContext(var IntegrationRecSynchInvoke: Codeunit "Integration Rec. Synch. Invoke"; SynchAction: Option)
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        IntegrationRecordSynch: Codeunit "Integration Record Synch.";
+        JobId: Guid;
+    begin
+        LibraryCRMIntegration.CreateIntegrationTableMapping(IntegrationTableMapping);
+        IntegrationRecSynchInvoke.SetContext(
+            IntegrationTableMapping, SourceRecordRef, DestinationRecordRef,
+            IntegrationRecordSynch, SynchAction, true, JobId, TableConnectionType::CRM);
+    end;
+
+    local procedure VerifySystemTableRejected()
+    begin
+        Assert.ExpectedError(SystemTablesCannotBeSynchronizedErr);
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     local procedure InitializeTestForToIntegrationTableSynch(var IntegrationTableMapping: Record "Integration Table Mapping")

@@ -38,6 +38,7 @@ codeunit 8610 "Questionnaire Management"
         ImportFileTxt: Label 'Import File';
         XMLFileFilterTxt: Label 'XML file (*.xml)|*.xml', Comment = 'Only translate ''XML Files'' {Split=r"[\|\(]\*\.[^ |)]*[|) ]?"}';
         CreateWrkBkFailedErr: Label 'Could not create the Excel workbook.';
+        TableNotAllowedErr: Label 'Questionnaire answers cannot be applied to table %1.', Comment = '%1 - table ID';
 
     procedure UpdateQuestions(ConfigQuestionArea: Record "Config. Question Area")
     var
@@ -171,6 +172,11 @@ codeunit 8610 "Questionnaire Management"
     begin
         if ConfigQuestionArea."Table ID" = 0 then
             exit;
+
+        if (ConfigQuestionArea."Table ID" >= 2000000000) or
+           not ConfigPackageMgt.IsImportAllowed(ConfigQuestionArea."Table ID")
+        then
+            Error(TableNotAllowedErr, ConfigQuestionArea."Table ID");
 
         RecRef.Open(ConfigQuestionArea."Table ID");
         RecRef.Init();

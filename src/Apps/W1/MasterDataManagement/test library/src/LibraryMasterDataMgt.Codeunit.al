@@ -5,6 +5,17 @@ codeunit 139757 "Library - Master Data Mgt."
 {
     Access = Public;
 
+    /// <summary>Synchronizes a single record through the master data synchronization entry point.</summary>
+    /// <param name="IntegrationTableMapping">The mapping to synchronize.</param>
+    /// <param name="SourceID">The source record ID or integration SystemId.</param>
+    /// <returns>The synchronization job ID.</returns>
+    procedure SynchRecord(IntegrationTableMapping: Record "Integration Table Mapping"; SourceID: Variant): Guid
+    var
+        IntegrationMasterDataSynch: Codeunit "Integration Master Data Synch.";
+    begin
+        exit(IntegrationMasterDataSynch.SynchRecord(IntegrationTableMapping, SourceID, false, false));
+    end;
+
     /// <summary>Invokes the field-transfer subscriber logic that resolves the value to synchronize for a field.</summary>
     /// <param name="SourceFieldRef">The source field being transferred.</param>
     /// <param name="DestinationFieldRef">The destination field receiving the value.</param>
