@@ -665,7 +665,7 @@ codeunit 144541 "Purchase Document - VAT"
     var
         ProposalLine: Record "Proposal Line";
     begin
-        ProposalLine.SetRange(Bank, PurchaseHeader."Bank Account Code");
+        ProposalLine.SetRange("Bank Account Code", PurchaseHeader."Bank Account Code");
         ProposalLine.SetRange("Account Type", ProposalLine."Account Type"::Vendor);
         ProposalLine.SetRange("Account No.", PurchaseHeader."Buy-from Vendor No.");
         ProposalLine.SetRange("Foreign Currency", ForeignCurrency);

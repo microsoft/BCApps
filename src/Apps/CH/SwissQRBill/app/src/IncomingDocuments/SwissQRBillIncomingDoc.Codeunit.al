@@ -147,8 +147,8 @@ codeunit 11516 "Swiss QR-Bill Incoming Doc"
             if IncomingDocument."Vendor No." <> '' then begin
                 Validate("Account No.", IncomingDocument."Vendor No.");
                 if IncomingDocument."Vendor Bank Account No." <> '' then
-                    Validate("Recipient Bank Account",
-                        CopyStr(IncomingDocument."Vendor Bank Account No.", 1, MaxStrLen("Recipient Bank Account")));
+                    Validate("Recipient Bank Account Code",
+                        CopyStr(IncomingDocument."Vendor Bank Account No.", 1, MaxStrLen("Recipient Bank Account Code")));
             end;
 
             if IncomingDocument."Document Date" <> 0D then

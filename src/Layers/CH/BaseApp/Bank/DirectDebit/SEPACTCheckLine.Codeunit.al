@@ -73,8 +73,8 @@ codeunit 1223 "SEPA CT-Check Line"
         if GenJnlLine."Bal. Account No." = '' then
             AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption(GenJnlLine."Bal. Account No."), '');
 
-        if GenJnlLine."Recipient Bank Account" = '' then
-            AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption(GenJnlLine."Recipient Bank Account"), '');
+        if GenJnlLine."Recipient Bank Account Code" = '' then
+            AddFieldEmptyError(GenJnlLine, GenJnlLine.TableCaption(), GenJnlLine.FieldCaption(GenJnlLine."Recipient Bank Account Code"), '');
 
         if not (GenJnlLine."Account Type" in [GenJnlLine."Account Type"::Vendor, GenJnlLine."Account Type"::Customer, GenJnlLine."Account Type"::Employee]) then
             GenJnlLine.InsertPaymentFileError(MustBeVendorEmployeeOrCustomerErr);
@@ -121,6 +121,7 @@ codeunit 1223 "SEPA CT-Check Line"
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         SwissIgnoreIBAN: Boolean;
         IsHandled: Boolean;
     begin
@@ -139,12 +140,12 @@ codeunit 1223 "SEPA CT-Check Line"
                     Customer.Get(GenJnlLine."Account No.");
                     if Customer.Name = '' then
                         AddFieldEmptyError(GenJnlLine, Customer.TableCaption(), Customer.FieldCaption(Name), GenJnlLine."Account No.");
-                    if GenJnlLine."Recipient Bank Account" <> '' then begin
-                        CustomerBankAccount.Get(Customer."No.", GenJnlLine."Recipient Bank Account");
+                    if GenJnlLine."Recipient Bank Account Code" <> '' then begin
+                        CustomerBankAccount.Get(Customer."No.", GenJnlLine."Recipient Bank Account Code");
                         CheckSwissExportCustomerBankPaymentType(GenJnlLine, CustomerBankAccount);
                         if CustomerBankAccount.IBAN = '' then
                             AddFieldEmptyError(
-                              GenJnlLine, CustomerBankAccount.TableCaption(), CustomerBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account");
+                              GenJnlLine, CustomerBankAccount.TableCaption(), CustomerBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account Code");
                     end;
                 end;
             GenJnlLine."Account Type"::Vendor:
@@ -152,12 +153,12 @@ codeunit 1223 "SEPA CT-Check Line"
                     Vendor.Get(GenJnlLine."Account No.");
                     if Vendor.Name = '' then
                         AddFieldEmptyError(GenJnlLine, Vendor.TableCaption(), Vendor.FieldCaption(Name), GenJnlLine."Account No.");
-                    if GenJnlLine."Recipient Bank Account" <> '' then begin
-                        VendorBankAccount.Get(Vendor."No.", GenJnlLine."Recipient Bank Account");
+                    if GenJnlLine."Recipient Bank Account Code" <> '' then begin
+                        VendorBankAccount.Get(Vendor."No.", GenJnlLine."Recipient Bank Account Code");
                         CheckSwissExportVendorBankPaymentType(GenJnlLine, VendorBankAccount, SwissIgnoreIBAN);
                         if not SwissIgnoreIBAN and (VendorBankAccount.IBAN = '') then
                             AddFieldEmptyError(
-                              GenJnlLine, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account");
+                              GenJnlLine, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account Code");
                     end;
                 end;
             GenJnlLine."Account Type"::Employee:
@@ -165,10 +166,12 @@ codeunit 1223 "SEPA CT-Check Line"
                     Employee.Get(GenJnlLine."Account No.");
                     if Employee.FullName() = '' then
                         AddFieldEmptyError(GenJnlLine, Employee.TableCaption(), Employee.FieldCaption("First Name"), GenJnlLine."Account No.");
-                    if GenJnlLine."Recipient Bank Account" <> '' then
-                        if Employee.IBAN = '' then
+                    if GenJnlLine."Recipient Bank Account Code" <> '' then begin
+                        EmployeeBankAccount.Get(Employee."No.", GenJnlLine."Recipient Bank Account Code");
+                        if EmployeeBankAccount.IBAN = '' then
                             AddFieldEmptyError(
-                              GenJnlLine, Employee.TableCaption(), Employee.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account");
+                              GenJnlLine, EmployeeBankAccount.TableCaption(), EmployeeBankAccount.FieldCaption(IBAN), GenJnlLine."Recipient Bank Account Code");
+                    end;
                 end;
             else
                 OnCheckCustVendEmplOnCaseElse(GenJnlLine);

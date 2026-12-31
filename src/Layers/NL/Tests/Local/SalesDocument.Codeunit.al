@@ -136,7 +136,7 @@ codeunit 144542 "Sales Document"
     var
         ProposalLine: Record "Proposal Line";
     begin
-        ProposalLine.SetRange(Bank, SalesHeader."Bank Account Code");
+        ProposalLine.SetRange("Bank Account Code", SalesHeader."Bank Account Code");
         ProposalLine.SetRange("Account Type", ProposalLine."Account Type"::Customer);
         ProposalLine.SetRange("Account No.", SalesHeader."Sell-to Customer No.");
         ProposalLine.FindFirst();

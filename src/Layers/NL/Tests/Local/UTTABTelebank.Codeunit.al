@@ -483,7 +483,7 @@ codeunit 144055 "UT TAB Telebank"
         LibraryHumanResource.CreateEmployeeWithBankAccount(Employee);
         OnValidateAccountNoGenJournalLine(
           GenJournalLine."Account Type"::Employee, Employee."No.", Employee."Transaction Mode Code",
-          CopyStr(Employee."Bank Account No.", 1, MaxStrLen(GenJournalLine."Recipient Bank Account")),
+          Employee."Preferred Bank Account Code",
           GenJournalLine."Bal. Account Type"::Employee);
     end;
 
@@ -503,9 +503,9 @@ codeunit 144055 "UT TAB Telebank"
         GenJournalLine.TestField("Transaction Mode Code", TransactionModeCode);
 
         if AccountType = GenJournalLine."Account Type"::Employee then
-            GenJournalLine.TestField("Recipient Bank Account", AccountNo)
+            GenJournalLine.TestField("Recipient Bank Account Code", AccountNo)
         else
-            GenJournalLine.TestField("Recipient Bank Account", BankAccountCode);
+            GenJournalLine.TestField("Recipient Bank Account Code", BankAccountCode);
     end;
 
     [Test]

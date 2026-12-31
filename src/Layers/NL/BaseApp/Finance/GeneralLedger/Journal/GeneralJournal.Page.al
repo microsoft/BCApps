@@ -596,7 +596,7 @@ page 39 "General Journal"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the transaction mode used in telebanking.';
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the payment journal.';

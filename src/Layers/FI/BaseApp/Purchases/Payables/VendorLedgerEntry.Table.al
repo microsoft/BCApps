@@ -1049,7 +1049,7 @@ table 25 "Vendor Ledger Entry"
         "No. Series" := GenJnlLine."Posting No. Series";
         "IC Partner Code" := GenJnlLine."IC Partner Code";
         Prepayment := GenJnlLine.Prepayment;
-        "Recipient Bank Account" := GenJnlLine."Recipient Bank Account";
+        "Recipient Bank Account" := GenJnlLine."Recipient Bank Account Code";
         "Message to Recipient" := GenJnlLine."Message to Recipient";
         "Applies-to Ext. Doc. No." := GenJnlLine."Applies-to Ext. Doc. No.";
         "Creditor No." := GenJnlLine."Creditor No.";

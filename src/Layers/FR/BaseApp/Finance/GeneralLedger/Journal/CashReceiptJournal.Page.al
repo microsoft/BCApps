@@ -152,7 +152,7 @@ page 255 "Cash Receipt Journal"
                     Visible = EnabledGenJnlLineWorkflowsExist;
                     ToolTip = 'Specifies the approval status for general journal line.';
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the bank account that the amount will be transferred to after it has been exported from the cash receipt journal.';

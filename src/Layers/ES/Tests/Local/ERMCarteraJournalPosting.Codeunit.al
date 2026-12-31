@@ -578,7 +578,7 @@ codeunit 144013 "ERM Cartera Journal Posting"
             GenJournalLine, GenJournalTemplate.Name, GenJournalBatch.Name, GenJournalLine."Document Type"::Payment,
             GenJournalLine."Account Type"::Vendor, VendorNo, Amount);
         GenJournalLine.Validate("Posting Date", WorkDate());
-        GenJournalLine.Validate("Recipient Bank Account", VendorPreferredBankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorPreferredBankAccountCode);
         GenJournalLine.Validate("Applies-to Doc. Type", GenJournalLine."Applies-to Doc. Type"::Bill);
         GenJournalLine.Validate("Applies-to Doc. No.", VendorLedgerEntry."Document No.");
         GenJournalLine.Validate("Applies-to Bill No.", VendorLedgerEntry."Bill No.");

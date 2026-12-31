@@ -52,7 +52,7 @@ report 11000000 "Get Proposal Entries"
                     DetailLine."Account No." := "Customer No.";
                     DetailLine.Date := "Value Date";
                     DetailLine."Transaction Mode" := "Transaction Mode Code";
-                    DetailLine.Bank := "Recipient Bank Account";
+                    DetailLine."Bank Account Code" := "Recipient Bank Account";
                     DetailLine.InitRecord();
 
                     DetailLine.Validate("Serial No. (Entry)", "Entry No.");
@@ -105,7 +105,7 @@ report 11000000 "Get Proposal Entries"
                     DetailLine."Account No." := "Vendor No.";
                     DetailLine.Date := "Value Date";
                     DetailLine."Transaction Mode" := "Transaction Mode Code";
-                    DetailLine.Bank := "Recipient Bank Account";
+                    DetailLine."Bank Account Code" := "Recipient Bank Account";
                     DetailLine.InitRecord();
 
                     DetailLine.Validate("Serial No. (Entry)", "Entry No.");
@@ -143,7 +143,7 @@ report 11000000 "Get Proposal Entries"
                     Clear(DetailLine);
                     DetailLine."Account Type" := DetailLine."Account Type"::Employee;
                     DetailLine."Account No." := "Employee No.";
-                    DetailLine.Bank := "Employee No.";
+                    DetailLine."Bank Account Code" := "Recipient Bank Account";
                     DetailLine.Date := "Value Date";
                     DetailLine."Transaction Mode" := "Transaction Mode Code";
                     DetailLine.InitRecord();
@@ -190,12 +190,12 @@ report 11000000 "Get Proposal Entries"
 
                 if TrMode."Combine Entries" then begin
                     ProposalLine.Reset();
-                    ProposalLine.SetCurrentKey("Our Bank No.", Process, "Account Type", "Account No.", Bank, "Transaction Mode", "Currency Code",
+                    ProposalLine.SetCurrentKey("Our Bank No.", Process, "Account Type", "Account No.", "Bank Account Code", "Transaction Mode", "Currency Code",
                       "Transaction Date");
                     ProposalLine.SetRange("Our Bank No.", DetailLine."Our Bank");
                     ProposalLine.SetRange("Account Type", DetailLine."Account Type");
                     ProposalLine.SetRange("Account No.", DetailLine."Account No.");
-                    ProposalLine.SetRange(Bank, DetailLine.Bank);
+                    ProposalLine.SetRange("Bank Account Code", DetailLine."Bank Account Code");
                     ProposalLine.SetRange("Transaction Mode", DetailLine."Transaction Mode");
                     ProposalLine.SetRange("Currency Code", "Currency Code");
                     ProposalLine.SetRange("Foreign Currency", "Currency Code (Entry)");
@@ -218,7 +218,7 @@ report 11000000 "Get Proposal Entries"
                     ProposalLine.Init();
                     ProposalLine.Validate("Account Type", DetailLine."Account Type");
                     ProposalLine.Validate("Account No.", DetailLine."Account No.");
-                    ProposalLine.Validate(Bank, DetailLine.Bank);
+                    ProposalLine.Validate("Bank Account Code", DetailLine."Bank Account Code");
                     ProposalLine.Validate("Transaction Mode", DetailLine."Transaction Mode");
                     ProposalLine.Validate("Currency Code", DetailLine."Currency Code");
                     ProposalLine."Transaction Date" := DetailLine.Date;

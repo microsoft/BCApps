@@ -900,13 +900,13 @@ codeunit 132571 "Payment Export Mgt Unit Test"
 
         // Setup
         GenJnlLine."Bal. Account Type" := GenJnlLine."Bal. Account Type"::"G/L Account";
-        GenJnlLine."Recipient Bank Account" := LibraryUtility.GenerateGUID();
+        GenJnlLine."Recipient Bank Account Code" := LibraryUtility.GenerateGUID();
 
         // Exercise
         GenJnlLine.Validate("Account No.", '');
 
         // Verify
-        Assert.AreEqual('', GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual('', GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -919,13 +919,13 @@ codeunit 132571 "Payment Export Mgt Unit Test"
 
         // Setup
         GenJnlLine."Account Type" := GenJnlLine."Account Type"::"G/L Account";
-        GenJnlLine."Recipient Bank Account" := LibraryUtility.GenerateGUID();
+        GenJnlLine."Recipient Bank Account Code" := LibraryUtility.GenerateGUID();
 
         // Exercise
         GenJnlLine.Validate("Bal. Account No.", '');
 
         // Verify
-        Assert.AreEqual('', GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual('', GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -939,13 +939,13 @@ codeunit 132571 "Payment Export Mgt Unit Test"
 
         // Setup
         GenJnlLine."Bal. Account Type" := GenJnlLine."Bal. Account Type"::Customer;
-        GenJnlLine."Recipient Bank Account" := LibraryUtility.GenerateGUID();
-        BankAccountCode := GenJnlLine."Recipient Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := LibraryUtility.GenerateGUID();
+        BankAccountCode := GenJnlLine."Recipient Bank Account Code";
         // Exercise
         GenJnlLine.Validate("Account No.", '');
 
         // Verify
-        Assert.AreEqual(BankAccountCode, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(BankAccountCode, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -959,14 +959,14 @@ codeunit 132571 "Payment Export Mgt Unit Test"
 
         // Setup
         GenJnlLine."Account Type" := GenJnlLine."Account Type"::Vendor;
-        GenJnlLine."Recipient Bank Account" := LibraryUtility.GenerateGUID();
-        BankAccountCode := GenJnlLine."Recipient Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := LibraryUtility.GenerateGUID();
+        BankAccountCode := GenJnlLine."Recipient Bank Account Code";
 
         // Exercise
         GenJnlLine.Validate("Bal. Account No.", '');
 
         // Verify
-        Assert.AreEqual(BankAccountCode, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(BankAccountCode, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -991,7 +991,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine.Validate("Account No.", Customer."No.");
 
         // Verify
-        Assert.AreEqual(CustomerBankAcc.Code, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(CustomerBankAcc.Code, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -1016,7 +1016,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine.Validate("Account No.", Vendor."No.");
 
         // Verify
-        Assert.AreEqual(VendorBankAcc.Code, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(VendorBankAcc.Code, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -1041,7 +1041,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine.Validate("Bal. Account No.", Customer."No.");
 
         // Verify
-        Assert.AreEqual(CustomerBankAcc.Code, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(CustomerBankAcc.Code, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -1066,7 +1066,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine.Validate("Bal. Account No.", Vendor."No.");
 
         // Verify
-        Assert.AreEqual(VendorBankAcc.Code, GenJnlLine."Recipient Bank Account", RecipientBankAccErr);
+        Assert.AreEqual(VendorBankAcc.Code, GenJnlLine."Recipient Bank Account Code", RecipientBankAccErr);
     end;
 
     [Test]
@@ -2349,7 +2349,7 @@ codeunit 132571 "Payment Export Mgt Unit Test"
         GenJnlLine."Bal. Account Type" := GenJnlBatch."Bal. Account Type";
         GenJnlLine."Bal. Account No." := GenJnlBatch."Bal. Account No.";
         GenJnlLine."Payment Method Code" := VendLedgerEntry."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := LibraryUtility.GenerateGUID();
+        GenJnlLine."Recipient Bank Account Code" := LibraryUtility.GenerateGUID();
         GenJnlLine."Message to Recipient" := LibraryUtility.GenerateGUID();
         GenJnlLine.Insert();
     end;

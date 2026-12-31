@@ -244,7 +244,7 @@ page 256 "Payment Journal"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the identification number of the company''s tax representative.';
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;

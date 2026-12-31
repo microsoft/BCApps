@@ -342,7 +342,7 @@ codeunit 144037 "ERM Telebank"
         LibraryVariableStorage.Enqueue(Employee."No.");
 
         // [WHEN] Run Get Entries on Telebank Proposal Page
-        GetEntriesOnTelebankProposal(TelebankProposal, Employee."Bank Account No.");
+        GetEntriesOnTelebankProposal(TelebankProposal, GetEmployeeBankAccountNo(Employee));
 
         // [THEN] No error message is shown on Telebank Proposal page
         TelebankProposal.Message.AssertEquals('');
@@ -1010,7 +1010,7 @@ codeunit 144037 "ERM Telebank"
         // [GIVEN] "Proposal Line" - "PL"
         CreateProposalLineVendor(ProposalLine, Vendor."No.", BankAccountNo);
         // [WHEN] Validate Bank of Proposal Line
-        ProposalLine.Validate(Bank, VendorBankAccountCode);
+        ProposalLine.Validate("Bank Account Code", VendorBankAccountCode);
         // [THEN] PL."Shorcut Dimension 1 Code" = X1 and PL."Shortcut Dimension 2 Code" = X2
         VerifyDimensionsInProposalLine(ProposalLine, DATABASE::Vendor, Vendor."No.");
     end;
@@ -1037,7 +1037,7 @@ codeunit 144037 "ERM Telebank"
         // [GIVEN] "Proposal Line" - "PL"
         CreateProposalLineCustomer(ProposalLine, Customer."No.", BankAccountNo);
         // [WHEN] Validate Bank of Proposal Line
-        ProposalLine.Validate(Bank, CustomerBankAccountCode);
+        ProposalLine.Validate("Bank Account Code", CustomerBankAccountCode);
         // [THEN] PL."Shorcut Dimension 1 Code" = X1 and PL."Shortcut Dimension 2 Code" = X2
         VerifyDimensionsInProposalLine(ProposalLine, DATABASE::Customer, Customer."No.");
     end;
@@ -1152,7 +1152,7 @@ codeunit 144037 "ERM Telebank"
         // [GIVEN] "Proposal Line" - "PL"
         CreateProposalLineEmployee(ProposalLine, Employee."No.", BankAccountNo);
         // [WHEN] Validate Bank of Proposal Line
-        ProposalLine.Validate(Bank, '');
+        ProposalLine.Validate("Bank Account Code", '');
         // [THEN] PL."Shorcut Dimension 1 Code" = X1 and PL."Shortcut Dimension 2 Code" = X2
         VerifyDimensionsInProposalLine(ProposalLine, DATABASE::Employee, Employee."No.");
     end;
@@ -1849,10 +1849,28 @@ codeunit 144037 "ERM Telebank"
         Employee.Validate("Country/Region Code", AccHoldCountryRegionCode);
         Employee.Validate(City, AccountHolderCity);
         Employee.Validate("Transaction Mode Code", TransactionMode.Code);
-        Employee.Validate("Bank Account No.", TransactionMode."Our Bank");
-        Employee.Validate(IBAN, IBAN);
-        Employee.Validate("SWIFT Code", SwiftCode);
         Employee.Modify(true);
+        UpdateEmployeeBankAccount(Employee, TransactionMode."Our Bank", IBAN, SwiftCode);
+    end;
+
+    local procedure UpdateEmployeeBankAccount(Employee: Record Employee; BankAccountNo: Text[30]; IBAN: Code[50]; SwiftCode: Code[20])
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        EmployeeBankAccount.Validate("Country/Region Code", Employee."Country/Region Code");
+        EmployeeBankAccount.Validate("Bank Account No.", BankAccountNo);
+        EmployeeBankAccount.Validate(IBAN, IBAN);
+        EmployeeBankAccount.Validate("SWIFT Code", SwiftCode);
+        EmployeeBankAccount.Modify(true);
+    end;
+
+    local procedure GetEmployeeBankAccountNo(Employee: Record Employee): Text[30]
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        exit(EmployeeBankAccount."Bank Account No.");
     end;
 
     local procedure DeleteDetailLine(var ProposalDetailLine: TestPage "Proposal Detail Line"; AccountNo: Code[20])
@@ -1960,7 +1978,7 @@ codeunit 144037 "ERM Telebank"
         LibraryVariableStorage.Enqueue(Employee."No.");  // Enqueue for GetProposalEntriesRequestPageHandler.
 
         // Exercise: Get Entries on Telebank Proposal page.
-        GetEntriesOnTelebankProposal(TelebankProposal, Employee."Bank Account No.");
+        GetEntriesOnTelebankProposal(TelebankProposal, GetEmployeeBankAccountNo(Employee));
 
         // Verify: Verify Error on Telebank Proposal Page.
         Assert.IsTrue(StrPos(TelebankProposal.Message.Value, ExpectedMessage) > 0, ErrorMatchMsg);
@@ -2032,7 +2050,7 @@ codeunit 144037 "ERM Telebank"
             AccountType::Employee:
                 begin
                     SetupForProposalLineWithEmployeeAccountType(Employee, CompanyInformation, CurrencyCode);
-                    BankAccountNo := CopyStr(Employee."Bank Account No.", 1, MaxStrLen(BankAccountNo));
+                    BankAccountNo := CopyStr(GetEmployeeBankAccountNo(Employee), 1, MaxStrLen(BankAccountNo));
                     AccountNo := Employee."No.";
                 end;
         end;
@@ -2260,7 +2278,7 @@ codeunit 144037 "ERM Telebank"
         ProposalLine.Validate("Our Bank No.", BankAccountNo);
         ProposalLine.Validate("Account Type", ProposalLine."Account Type"::Customer);
         ProposalLine.Validate("Account No.", CustomerBankAccount."Customer No.");
-        ProposalLine.Validate(Bank, CustomerBankAccount.Code);
+        ProposalLine.Validate("Bank Account Code", CustomerBankAccount.Code);
         ProposalLine.Insert();
     end;
 
@@ -2338,6 +2356,7 @@ codeunit 144037 "ERM Telebank"
         DimensionValue1BankAccount: Record "Dimension Value";
         DimensionValue2BankAccount: Record "Dimension Value";
         DefaultDimension: Record "Default Dimension";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         LibraryHumanResource.CreateEmployeeWithBankAccount(Employee);
         LibraryERM.CreateBankAccount(BankAccount);
@@ -2357,8 +2376,9 @@ codeunit 144037 "ERM Telebank"
           BankAccount."No.", DimensionValue1BankAccount."Dimension Code", DimensionValue1BankAccount.Code);
         LibraryDimension.CreateDefaultDimension(DefaultDimension, DATABASE::"Bank Account",
           BankAccount."No.", DimensionValue2BankAccount."Dimension Code", DimensionValue2BankAccount.Code);
-        Employee.Validate("Bank Account No.", BankAccount."No.");
-        Employee.Modify(true);
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        EmployeeBankAccount.Validate("Bank Account No.", BankAccount."No.");
+        EmployeeBankAccount.Modify(true);
     end;
 
     local procedure CreateTwoDimensionsWithTwoValue(var DimensionValue1: Record "Dimension Value"; var DimensionValue2: Record "Dimension Value"; var DimensionValue1BankAccount: Record "Dimension Value"; var DimensionValue2BankAccount: Record "Dimension Value")

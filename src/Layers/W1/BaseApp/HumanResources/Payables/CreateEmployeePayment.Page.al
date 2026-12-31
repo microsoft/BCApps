@@ -154,6 +154,7 @@ page 1191 "Create Employee Payment"
 
     local procedure CopyEmployeeLedgerEntriesToTempEmplPaymentBuffer(var EmployeeLedgerEntry: Record "Employee Ledger Entry")
     var
+        Employee: Record Employee;
         PaymentAmt: Decimal;
     begin
         if EmployeeLedgerEntry.Find('-') then
@@ -162,7 +163,11 @@ page 1191 "Create Employee Payment"
                 if (EmployeeLedgerEntry."Applies-to ID" = '') and (EmployeeLedgerEntry."Remaining Amount" < 0) then begin
                     TempEmplPaymentBuffer."Employee No." := EmployeeLedgerEntry."Employee No.";
                     TempEmplPaymentBuffer."Currency Code" := EmployeeLedgerEntry."Currency Code";
-                    TempEmplPaymentBuffer."Payment Method Code" := EmployeeLedgerEntry."Payment Method Code";
+                    if EmployeeLedgerEntry."Payment Method Code" = '' then begin
+                        Employee.Get(EmployeeLedgerEntry."Employee No.");
+                        TempEmplPaymentBuffer."Payment Method Code" := Employee."Payment Method Code";
+                    end else
+                        TempEmplPaymentBuffer."Payment Method Code" := EmployeeLedgerEntry."Payment Method Code";
                     TempEmplPaymentBuffer."Creditor No." := EmployeeLedgerEntry."Creditor No.";
                     TempEmplPaymentBuffer."Payment Reference" := EmployeeLedgerEntry."Payment Reference";
                     TempEmplPaymentBuffer."Exported to Payment File" := EmployeeLedgerEntry."Exported to Payment File";

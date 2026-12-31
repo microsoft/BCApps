@@ -255,7 +255,7 @@ codeunit 144029 "Test Vend. Pmt. Advice Report"
           InvGenJournalLine."Account No.", -InvGenJournalLine."Amount (LCY)");
         GenJournalLine.Validate("Applies-to Doc. Type", InvGenJournalLine."Document Type");
         GenJournalLine.Validate("Applies-to Doc. No.", InvGenJournalLine."Document No.");
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccountNo);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccountNo);
         GenJournalLine.Modify(true);
     end;
 
@@ -275,7 +275,7 @@ codeunit 144029 "Test Vend. Pmt. Advice Report"
           GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name",
           GenJournalLine1."Document Type"::Payment, GenJournalLine1."Account Type"::Vendor, GenJournalLine."Account No.",
           GenJournalLine1."Bal. Account Type"::"G/L Account", '', GenJournalLine."Amount (LCY)");
-        GenJournalLine1.Validate("Recipient Bank Account", VendorBankAccountNo);
+        GenJournalLine1.Validate("Recipient Bank Account Code", VendorBankAccountNo);
         GenJournalLine1.Modify(true);
     end;
 

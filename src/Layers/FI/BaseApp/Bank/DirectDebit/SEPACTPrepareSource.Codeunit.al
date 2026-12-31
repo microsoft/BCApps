@@ -89,7 +89,7 @@ codeunit 1222 "SEPA CT-Prepare Source"
                 TempGenJnlLine."Currency Code" := RefPmtExp."Currency Code";
                 TempGenJnlLine."Due Date" := RefPmtExp."Due Date";
                 TempGenJnlLine."Posting Date" := RefPmtExp."Payment Date";
-                TempGenJnlLine."Recipient Bank Account" := RefPmtExp."Vendor Account";
+                TempGenJnlLine."Recipient Bank Account Code" := RefPmtExp."Vendor Account";
                 TempGenJnlLine.Description := CopyStr(RefPmtExp."Description 2", 1, MaxStrLen(TempGenJnlLine.Description));
                 TempGenJnlLine."Message to Recipient" := RefPmtExp."External Document No.";
 

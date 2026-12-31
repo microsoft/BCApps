@@ -239,7 +239,7 @@ codeunit 10838 "PaymentMgt Subscribers FR"
                 TempGenJnlLine."Bal. Account No." := PaymentHeader."Account No.";
                 TempGenJnlLine."Currency Code" := PaymentLine."Currency Code";
                 TempGenJnlLine."Posting Date" := PaymentLine."Posting Date";
-                TempGenJnlLine."Recipient Bank Account" := PaymentLine."Bank Account Code";
+                TempGenJnlLine."Recipient Bank Account Code" := PaymentLine."Bank Account Code";
 
                 DescriptionLen := MaxStrLen(TempGenJnlLine.Description);
                 AppliedDocNoList := PaymentLine.GetAppliedDocNoList(DescriptionLen);

@@ -738,4 +738,3 @@ codeunit 134161 "Pmt Export Mgt Gen. Jnl Test"
         GenJournalLine.Modify(true);
     end;
 }
-

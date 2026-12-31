@@ -547,7 +547,7 @@ codeunit 141040 "UT COD Electronic Payment"
     begin
         SetGeneralJournalLine(GenJournalLine, AccountType, AccountNo, CheckTransmitted);
 
-        GenJournalLine."Recipient Bank Account" := RecipientBankAccountNo;
+        GenJournalLine."Recipient Bank Account Code" := RecipientBankAccountNo;
 
         GenJournalLine.Insert();
     end;

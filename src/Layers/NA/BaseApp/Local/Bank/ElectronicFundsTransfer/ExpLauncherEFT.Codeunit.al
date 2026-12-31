@@ -113,6 +113,7 @@ codeunit 10320 "Exp. Launcher EFT"
         DataExchLineDef: Record "Data Exch. Line Def";
         DataExchMapping: Record "Data Exch. Mapping";
         EFTExportMgt: Codeunit "EFT Export Mgt";
+        EFTRecipientBankAccountMgt: Codeunit "EFT Recipient Bank Account Mgt";
         HdrCount: Integer;
     begin
         HdrCount := 0;
@@ -149,9 +150,11 @@ codeunit 10320 "Exp. Launcher EFT"
                             EFTValues.SetNoOfRec(EFTValues.GetNoOfRec() + 1);
                             if HdrCount = 1 then
                                 ExportEFTACH.StartExportFile(BankAccount."No.", '', DataExch."Entry No.")
-                            else
+                            else begin
+                                ExportEFTACH.SetEmployeeBatch(EFTRecipientBankAccountMgt.IsEmployeePayment(TempEFTExportWorkset));
                                 ExportEFTACH.StartExportBatch(TempEFTExportWorkset."Source Code",
                                   TempEFTExportWorkset.UserSettleDate, DataExch."Entry No.");
+                            end;
                             EFTValues.SetEFTFileCreated(true);
                         end else
                             if TempEFTExportWorkset."Bank Payment Type" = TempEFTExportWorkset."Bank Payment Type"::"Electronic Payment-IAT"

@@ -108,7 +108,7 @@ report 7000083 "Redraw Payable Bills"
                         GenJnlLine."Payment Method Code" := PostedDoc."Payment Method Code"
                     else
                         GenJnlLine."Payment Method Code" := NewPmtMethod;
-                    GenJnlLine."Recipient Bank Account" := PostedDoc."Cust./Vendor Bank Acc. Code";
+                    GenJnlLine."Recipient Bank Account Code" := PostedDoc."Cust./Vendor Bank Acc. Code";
                 end else begin
                     ClosedDoc.Get(
                       ClosedDoc.Type::Payable, VendLedgEntry."Entry No.");
@@ -116,7 +116,7 @@ report 7000083 "Redraw Payable Bills"
                         GenJnlLine."Payment Method Code" := ClosedDoc."Payment Method Code"
                     else
                         GenJnlLine."Payment Method Code" := NewPmtMethod;
-                    GenJnlLine."Recipient Bank Account" := ClosedDoc."Cust./Vendor Bank Acc. Code";
+                    GenJnlLine."Recipient Bank Account Code" := ClosedDoc."Cust./Vendor Bank Acc. Code";
                 end;
                 GenJnlLine."Due Date" := NewDueDate;
                 GenJnlLine."External Document No." := VendLedgEntry."External Document No.";

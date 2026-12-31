@@ -175,6 +175,7 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
         Customer: Record Customer;
         CustomerBankAccount: Record "Customer Bank Account";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         // [SCENARIO 3] Export a number of payments, both customer and vendor, applied to invoices/credit memos.
         // [GIVEN] A number of domestic vendor invoices and domestic customer credit memos.
@@ -194,9 +195,9 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
         SetupVendorDetails(Vendor, VendorBankAccount);
         SetupCustomerDetails(Customer, CustomerBankAccount);
         LibraryHumanResource.CreateEmployee(Employee);
-        Employee."Bank Account No." := LibraryUtility.GenerateGUID();
-        Employee.IBAN := LibraryUtility.GenerateGUID();
-        Employee.Modify();
+        LibraryHumanResource.CreateEmployeeBankAccount(EmployeeBankAccount, Employee."No.");
+        Employee.Validate("Preferred Bank Account Code", EmployeeBankAccount.Code);
+        Employee.Modify(true);
 
         CreateBankAccountWithDetails(BankAccount);
         LibraryPaymentExport.SetPmtToDomestic(BankAccount, VendorBankAccount);
@@ -726,6 +727,7 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
 
     local procedure VerifyEmployeePaymentExportData(GenJournalBatch: Record "Gen. Journal Batch"; Employee: Record Employee; BankAccount: Record "Bank Account")
     var
+        EmployeeBankAccount: Record "Employee Bank Account";
         PaymentExportData: Record "Payment Export Data";
         GenJournalLine: Record "Gen. Journal Line";
         PaymentMethod: Record "Payment Method";
@@ -750,7 +752,8 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
             PaymentExportData.TestField("Recipient Post Code", Employee."Post Code");
             PaymentExportData.TestField("Recipient Country/Region Code", Employee."Country/Region Code");
             PaymentExportData.TestField("Recipient Email Address", Employee."E-Mail");
-            PaymentExportData.TestField("Recipient Bank Acc. No.", Employee.GetBankAccountNo());
+            EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code");
+            PaymentExportData.TestField("Recipient Bank Acc. No.", EmployeeBankAccount.GetBankAccountNo());
             PaymentExportData.TestField("Short Advice", GenJournalLine."Document No.");
             PaymentExportData.TestField("Message to Recipient 1", CopyStr(GenJournalLine."Message to Recipient", 1,
                 MaxStrLen(PaymentExportData."Message to Recipient 1")));
@@ -791,7 +794,7 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
           GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Invoice,
           GenJournalLine."Account Type"::Vendor, VendorNo, GenJournalLine."Bal. Account Type"::"G/L Account", GLAccount."No.",
           -LibraryRandom.RandDec(1000, 2));
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
@@ -865,4 +868,3 @@ codeunit 134411 "Pmt. Export AMC - Extract Data"
     end;
 }
 #endif
-

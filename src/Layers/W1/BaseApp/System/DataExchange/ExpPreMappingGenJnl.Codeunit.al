@@ -45,6 +45,7 @@ codeunit 1273 "Exp. Pre-Mapping Gen. Jnl."
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentExportData: Record "Payment Export Data";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         PaymentMethod: Record "Payment Method";
@@ -80,15 +81,22 @@ codeunit 1273 "Exp. Pre-Mapping Gen. Jnl."
             PaymentExportData."Recipient Post Code" := Employee."Post Code";
             PaymentExportData."Recipient Country/Region Code" := Employee."Country/Region Code";
             PaymentExportData."Recipient Email Address" := Employee."E-Mail";
-            if Employee.GetBankAccountNo() = '' then
+            if not EmployeeBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code") then
                 Error(EmployeeMustHaveBankAccountNoErr, Employee.FullName());
-            PaymentExportData."Recipient Bank Acc. No." := CopyStr(Employee.GetBankAccountNo(), 1, MaxStrLen(PaymentExportData."Recipient Bank Acc. No."));
-            PaymentExportData."Recipient Reg. No." := Employee."Bank Branch No.";
-            PaymentExportData."Recipient Acc. No." := Employee."Bank Account No.";
+            if EmployeeBankAccount.GetBankAccountNo() = '' then
+                Error(EmployeeMustHaveBankAccountNoErr, Employee.FullName());
+            PaymentExportData."Recipient Bank Acc. No." := CopyStr(EmployeeBankAccount.GetBankAccountNo(), 1, MaxStrLen(PaymentExportData."Recipient Bank Acc. No."));
+            PaymentExportData."Recipient Reg. No." := EmployeeBankAccount."Bank Branch No.";
+            PaymentExportData."Recipient Acc. No." := EmployeeBankAccount."Bank Account No.";
+            PaymentExportData."Recipient Bank Country/Region" := EmployeeBankAccount."Country/Region Code";
+            PaymentExportData."Recipient Bank Name" := CopyStr(EmployeeBankAccount.Name, 1, 35);
+            PaymentExportData."Recipient Bank Address" := CopyStr(EmployeeBankAccount.Address, 1, 35);
+            PaymentExportData."Recipient Bank City" := CopyStr(EmployeeBankAccount."Post Code" + EmployeeBankAccount.City, 1, 35);
+            PaymentExportData."Recipient Bank BIC" := EmployeeBankAccount."SWIFT Code";
             PaymentExportData.Amount := GenJnlLine.Amount;
             PaymentExportData."Currency Code" := GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code");
         end else begin
-            if VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account") then begin
+            if VendorBankAccount.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code") then begin
                 PaymentExportData.Amount := GenJnlLine.Amount;
                 PaymentExportData."Currency Code" := GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code");
                 PaymentExportData."Recipient Bank Acc. No." :=

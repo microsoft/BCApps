@@ -85,7 +85,7 @@ page 11000006 "Payment History Line Overview"
                     ToolTip = 'Specifies the order type of the payment history line.';
                     Visible = false;
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';

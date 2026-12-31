@@ -1312,7 +1312,7 @@ codeunit 144102 "Test SEPA PAIN 008.001.02"
             ProposalLine."Line No." += 1;
             ProposalLine.Identification := NoSeries.GetNextNo(ProposalLine."Identification No. Series", ProposalLine."Transaction Date");
             if NewMandatePerPayment then begin
-                CreateMandate(DirectDebitMandate, ProposalLine."Account No.", ProposalLine.Bank, 0D, 0D);
+                CreateMandate(DirectDebitMandate, ProposalLine."Account No.", ProposalLine."Bank Account Code", 0D, 0D);
                 ProposalLine."Direct Debit Mandate ID" := DirectDebitMandate.ID;
             end;
             if (LineNo = NumberOfPayments - 1) and NewDateForLastPayment then

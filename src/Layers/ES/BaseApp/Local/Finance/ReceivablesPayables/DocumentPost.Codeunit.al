@@ -117,7 +117,7 @@ codeunit 7000006 "Document-Post"
         CarteraDoc."Remaining Amt. (LCY)" := CVLedgEntryBuf."Remaining Amt. (LCY)";
         CarteraDoc."Original Amount" := CVLedgEntryBuf."Remaining Amount";
         CarteraDoc."Original Amount (LCY)" := CVLedgEntryBuf."Remaining Amt. (LCY)";
-        if CompanyInfo.Get() and CustBankAccCode.Get(CVLedgEntryBuf."CV No.", GenJnlLine."Recipient Bank Account") then
+        if CompanyInfo.Get() and CustBankAccCode.Get(CVLedgEntryBuf."CV No.", GenJnlLine."Recipient Bank Account Code") then
             CarteraDoc.Place := CopyStr(CompanyInfo."Post Code", 1, 2) = CopyStr(CustBankAccCode."Post Code", 1, 2);
         // Check the Doc no.
         OldCustLedgEntry.Reset();
@@ -208,7 +208,7 @@ codeunit 7000006 "Document-Post"
         CarteraDoc."Account No." := GenJnlLine."Account No.";
         CarteraDoc."Currency Code" := GenJnlLine."Currency Code";
         CarteraDoc."Cust./Vendor Bank Acc. Code" :=
-          CopyStr(GenJnlLine."Recipient Bank Account", 1, MaxStrLen(CarteraDoc."Cust./Vendor Bank Acc. Code"));
+          CopyStr(GenJnlLine."Recipient Bank Account Code", 1, MaxStrLen(CarteraDoc."Cust./Vendor Bank Acc. Code"));
         CarteraDoc."Global Dimension 1 Code" := GenJnlLine."Shortcut Dimension 1 Code";
         CarteraDoc."Global Dimension 2 Code" := GenJnlLine."Shortcut Dimension 2 Code";
         CarteraDoc."Dimension Set ID" := GenJnlLine."Dimension Set ID";
@@ -223,8 +223,8 @@ codeunit 7000006 "Document-Post"
         end;
         if GenJnlLine."Account Type" = GenJnlLine."Account Type"::Customer then begin
             CompanyInfo.Get();
-            if GenJnlLine."Recipient Bank Account" <> '' then begin
-                CustBankAcc.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account");
+            if GenJnlLine."Recipient Bank Account Code" <> '' then begin
+                CustBankAcc.Get(GenJnlLine."Account No.", GenJnlLine."Recipient Bank Account Code");
                 CarteraDoc.Place := CompanyInfo."Post Code" = CustBankAcc."Post Code";
                 OnGJLInfoToDocOnBeforeExit(CarteraDoc, GenJnlLine);
                 exit;

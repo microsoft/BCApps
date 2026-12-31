@@ -908,6 +908,7 @@
     procedure TestDTAPmtJournalRepWithVendorAndEmployeePayments()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
@@ -955,7 +956,8 @@
         LibraryReportDataset.AssertElementWithValueExists('VendorBankAccountPaymentForm', Format(VendorBankAccount."Payment Form"));
         LibraryReportDataset.AssertElementWithValueExists('AccountNo_GenJournalLine', Employee."No.");
         LibraryReportDataset.AssertElementWithValueExists('VendorName', Employee.FullName());
-        LibraryReportDataset.AssertElementWithValueExists('xAcc', Employee.GetBankAccountNo());
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        LibraryReportDataset.AssertElementWithValueExists('xAcc', EmployeeBankAccount.GetBankAccountNo());
 
         // [THEN] The employee row has no vendor payment type.
         LibraryReportDataset.SetRange('AccountNo_GenJournalLine', Employee."No.");

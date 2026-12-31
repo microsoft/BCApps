@@ -35,7 +35,7 @@ page 11000009 "Payment History Line Detail"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the number of the account you want to perform payments to, or collections from.';
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the number for the bank you want to perform payments to, or collections from.';

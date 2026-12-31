@@ -68,6 +68,7 @@ codeunit 20107 "AMC Bank Exp. CT Valid."
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         GeneralLedgerSetup.Get();
         if (not TestedBankAccount) then begin
@@ -84,19 +85,20 @@ codeunit 20107 "AMC Bank Exp. CT Valid."
             GenJournalLine."Account Type"::Customer:
                 begin
                     Customer.Get(GenJournalLine."Account No.");
-                    if CustomerBankAccount.Get(Customer."No.", GenJournalLine."Recipient Bank Account") then
+                    if CustomerBankAccount.Get(Customer."No.", GenJournalLine."Recipient Bank Account Code") then
                         PaymentExportData.SetCustomerAsRecipient(Customer, CustomerBankAccount);
                 end;
             GenJournalLine."Account Type"::Vendor:
                 begin
                     Vendor.Get(GenJournalLine."Account No.");
-                    if VendorBankAccount.Get(Vendor."No.", GenJournalLine."Recipient Bank Account") then
+                    if VendorBankAccount.Get(Vendor."No.", GenJournalLine."Recipient Bank Account Code") then
                         PaymentExportData.SetVendorAsRecipient(Vendor, VendorBankAccount);
                 end;
             GenJournalLine."Account Type"::Employee:
                 begin
                     Employee.Get(GenJournalLine."Account No.");
-                    PaymentExportData.SetEmployeeAsRecipient(Employee);
+                    if EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code") then
+                        PaymentExportData.SetEmployeeAsRecipient(Employee, EmployeeBankAccount);
                 end;
         end;
 

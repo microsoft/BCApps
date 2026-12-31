@@ -74,7 +74,7 @@ report 11000001 "Proposal Overview"
             dataitem("Proposal Line"; "Proposal Line")
             {
                 DataItemLink = "Our Bank No." = field("No.");
-                DataItemTableView = sorting("Our Bank No.", Process, "Account Type", "Account No.", Bank, "Transaction Mode", "Currency Code", "Transaction Date");
+                DataItemTableView = sorting("Our Bank No.", Process, "Account Type", "Account No.", "Bank Account Code", "Transaction Mode", "Currency Code", "Transaction Date");
                 column(AccType_ProposalLine; "Account Type")
                 {
                 }

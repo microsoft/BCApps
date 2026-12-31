@@ -666,7 +666,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             GenJnlLine."Bank Receipt" := Bill."Bank Receipt";
             GenJnlLine."Allow Issue" := Bill."Allow Issue";
         end;
-        GenJnlLine."Recipient Bank Account" := SalesHeader."Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := SalesHeader."Bank Account";
         GenJnlLine."Cumulative Bank Receipts" := SalesHeader."Cumulative Bank Receipts";
         GenJnlLine."Payment Method Code" := SalesHeader."Payment Method Code";
 

@@ -318,7 +318,7 @@ codeunit 144057 "UT COD Telebank"
         PaymentHistoryLine."Account No." := LibraryUTUtility.GetNewCode();
         PaymentHistoryLine.Date := WorkDate();
         PaymentHistoryLine.Amount := 1;
-        PaymentHistoryLine.Bank := LibraryUTUtility.GetNewCode10();
+        PaymentHistoryLine."Bank Account Code" := LibraryUTUtility.GetNewCode10();
         PaymentHistoryLine."Currency Code" := LibraryUTUtility.GetNewCode10();
         PaymentHistoryLine."Description 1" := LibraryUTUtility.GetNewCode();
         PaymentHistoryLine.Insert();
@@ -361,7 +361,7 @@ codeunit 144057 "UT COD Telebank"
             Assert.AreEqual(PaymentHistoryLine.Date, TempGenJnlLine."Posting Date", TempGenJnlLine.FieldName("Posting Date"));
             Assert.AreEqual(PaymentHistoryLine.Amount, TempGenJnlLine.Amount, TempGenJnlLine.FieldName(Amount));
             Assert.AreEqual(PaymentHistoryLine."Currency Code", TempGenJnlLine."Currency Code", TempGenJnlLine.FieldName("Currency Code"));
-            Assert.AreEqual(PaymentHistoryLine.Bank, TempGenJnlLine."Recipient Bank Account", TempGenJnlLine.FieldName("Recipient Bank Account"));
+            Assert.AreEqual(PaymentHistoryLine."Bank Account Code", TempGenJnlLine."Recipient Bank Account Code", TempGenJnlLine.FieldName("Recipient Bank Account Code"));
             if TempGenJnlLine."Account Type" = TempGenJnlLine."Account Type"::Vendor then
                 PaymentHistoryLine."Description 1" := AppliesToDocNo;
             Assert.AreEqual(PaymentHistoryLine."Description 1", TempGenJnlLine.Description, TempGenJnlLine.FieldName(Description));

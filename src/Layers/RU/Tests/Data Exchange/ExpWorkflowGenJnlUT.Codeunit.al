@@ -194,7 +194,7 @@ codeunit 132560 "Exp. Workflow Gen. Jnl. UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
 
         // Post-Setup
         GenJnlLineLineNo := GenJnlLine."Line No.";

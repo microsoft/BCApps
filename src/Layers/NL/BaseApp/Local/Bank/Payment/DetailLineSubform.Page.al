@@ -106,7 +106,7 @@ page 11000003 "Detail Line Subform"
                     ToolTip = 'Specifies the number of the account you want to perform payments to, or collections for.';
                     Visible = false;
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the code for the bank you want to perform payments to, or collections from. This is the bank of your customer, employee, or vendor.';
@@ -155,7 +155,7 @@ page 11000003 "Detail Line Subform"
             Rec."Account No." := Propline."Account No.";
             Rec.Date := Propline."Transaction Date";
             Rec."Transaction Mode" := Propline."Transaction Mode";
-            Rec.Bank := Propline.Bank;
+            Rec."Bank Account Code" := Propline."Bank Account Code";
 
             Rec.InitRecord();
         end;

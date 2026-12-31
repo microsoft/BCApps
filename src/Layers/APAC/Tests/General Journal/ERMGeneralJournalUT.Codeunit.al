@@ -1249,7 +1249,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::Customer, Customer."No.",
           GenJournalLine."Bal. Account Type"::"G/L Account", '', '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Customer."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Customer."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -1267,7 +1267,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::"G/L Account", '',
           GenJournalLine."Bal. Account Type"::Customer, Customer."No.", '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Customer."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Customer."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -1285,7 +1285,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::Vendor, Vendor."No.",
           GenJournalLine."Bal. Account Type"::"G/L Account", '', '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Vendor."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Vendor."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -1303,7 +1303,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::"G/L Account", '',
           GenJournalLine."Bal. Account Type"::Vendor, Vendor."No.", '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Vendor."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Vendor."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -1321,7 +1321,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::Customer, Customer."No.",
           GenJournalLine."Bal. Account Type"::"G/L Account", '', '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Customer."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Customer."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -1339,7 +1339,7 @@ codeunit 134920 "ERM General Journal UT"
           GenJournalLine."Account Type"::Vendor, Vendor."No.",
           GenJournalLine."Bal. Account Type"::"G/L Account", '', '');
 
-        GenJournalLine.TestField("Recipient Bank Account", Vendor."Preferred Bank Account Code");
+        GenJournalLine.TestField("Recipient Bank Account Code", Vendor."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -4373,9 +4373,9 @@ codeunit 134920 "ERM General Journal UT"
               GenJnlLine, GenJnlLine."Document Type"::" ", GenJnlLine."Account Type"::"G/L Account", GLAccountNo,
               GenJnlLine."Bal. Account Type"::Vendor, VendorBankAccount."Vendor No.", '');
 
-        GenJnlLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
 
-        GenJnlLine.TestField("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.TestField("Recipient Bank Account Code", VendorBankAccount.Code);
     end;
 
     [Test]
@@ -4395,9 +4395,9 @@ codeunit 134920 "ERM General Journal UT"
               GenJnlLine, GenJnlLine."Document Type"::"Credit Memo", GenJnlLine."Account Type"::"G/L Account",
               GLAccountNo, GenJnlLine."Bal. Account Type"::Vendor, VendorBankAccount."Vendor No.", '');
 
-        GenJnlLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
 
-        GenJnlLine.TestField("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.TestField("Recipient Bank Account Code", VendorBankAccount.Code);
     end;
 
     [Test]
@@ -4417,9 +4417,9 @@ codeunit 134920 "ERM General Journal UT"
               GenJnlLine, GenJnlLine."Document Type"::" ", GenJnlLine."Account Type"::"G/L Account", GLAccountNo,
               GenJnlLine."Bal. Account Type"::Customer, CustomerBankAccount."Customer No.", '');
 
-        GenJnlLine.Validate("Recipient Bank Account", CustomerBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", CustomerBankAccount.Code);
 
-        GenJnlLine.TestField("Recipient Bank Account", CustomerBankAccount.Code);
+        GenJnlLine.TestField("Recipient Bank Account Code", CustomerBankAccount.Code);
     end;
 
     [Test]
@@ -4439,9 +4439,9 @@ codeunit 134920 "ERM General Journal UT"
               GenJnlLine, GenJnlLine."Document Type"::"Credit Memo", GenJnlLine."Account Type"::"G/L Account",
               GLAccountNo, GenJnlLine."Bal. Account Type"::Customer, CustomerBankAccount."Customer No.", '');
 
-        GenJnlLine.Validate("Recipient Bank Account", CustomerBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", CustomerBankAccount.Code);
 
-        GenJnlLine.TestField("Recipient Bank Account", CustomerBankAccount.Code);
+        GenJnlLine.TestField("Recipient Bank Account Code", CustomerBankAccount.Code);
     end;
 
     [Test]
