@@ -418,6 +418,39 @@ codeunit 148148 "Factur-X CII XML Tests"
     end;
 
     [Test]
+    procedure FacturXInvoiceWithTaxCategoryOHasNoVATRateOnLineAndAllowance()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        LineTaxXPath: Text;
+        AllowanceTaxXPath: Text;
+        BreakdownXPath: Text;
+    begin
+        // [SCENARIO 15848] The line and the invoice discount of a Factur-X invoice with Tax Category 'O' are exported without a VAT rate
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with one line, VAT 0%, Tax Category 'O' and an invoice discount
+        SalesInvoiceHeader.Get(CreateAndPostSingleVATInvoiceWithDiscount(0, 'O'));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The line has CategoryCode 'O' and no RateApplicablePercent
+        LineTaxXPath := '//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax';
+        Assert.AreEqual('O', GetCIINodeValue(TempBlob, LineTaxXPath + '/ram:CategoryCode'), StrSubstNo(IncorrectValueErr, LineTaxXPath));
+        Assert.AreEqual(0, GetCIINodeCount(TempBlob, LineTaxXPath + '/ram:RateApplicablePercent'), StrSubstNo(IncorrectValueErr, LineTaxXPath));
+
+        // [THEN] The document level allowance has CategoryCode 'O' and no RateApplicablePercent
+        AllowanceTaxXPath := '//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax';
+        Assert.AreEqual('O', GetCIINodeValue(TempBlob, AllowanceTaxXPath + '/ram:CategoryCode'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
+        Assert.AreEqual(0, GetCIINodeCount(TempBlob, AllowanceTaxXPath + '/ram:RateApplicablePercent'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
+
+        // [THEN] The VAT breakdown has the exemption reason code for 'not subject to VAT'
+        BreakdownXPath := '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode="O"]/ram:ExemptionReasonCode';
+        Assert.AreEqual('VATEX-EU-O', GetCIINodeValue(TempBlob, BreakdownXPath), StrSubstNo(IncorrectValueErr, BreakdownXPath));
+    end;
+
+    [Test]
     procedure FacturXSalesInvoiceXMLHasIssueDateTimeFormat102()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -2592,6 +2625,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     end;
 
     local procedure CreateAndPostSingleVATInvoiceWithDiscount(): Code[20]
+    begin
+        exit(CreateAndPostSingleVATInvoiceWithDiscount(20, ''));
+    end;
+
+    local procedure CreateAndPostSingleVATInvoiceWithDiscount(VATPercent: Decimal; TaxCategory: Code[10]): Code[20]
     var
         Customer: Record Customer;
         CustInvoiceDisc: Record "Cust. Invoice Disc.";
@@ -2609,7 +2647,11 @@ codeunit 148148 "Factur-X CII XML Tests"
             DATABASE::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Posted Invoice Nos."));
         GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
         EnsureSalesInvoiceDiscountAccount(GLAccount."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
-        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", VATPercent);
+        if TaxCategory <> '' then begin
+            VATPostingSetup."Tax Category" := TaxCategory;
+            VATPostingSetup.Modify(true);
+        end;
         GLAccount.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
         GLAccount.Modify(true);
         Customer.Get(CustomerNo);

@@ -879,7 +879,7 @@ codeunit 37201 "PEPPOL30 Impl."
         AllowanceChargeCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         TaxCategoryID := VATAmtLine."Tax Category";
         TaxCategorySchemeID := '';
-        Percent := Format(VATAmtLine."VAT %", 0, 9);
+        Percent := GetAllowanceChargeTaxPercent(VATAmtLine);
         AllowanceChargeTaxSchemeID := VATTxt;
     end;
 
@@ -888,8 +888,15 @@ codeunit 37201 "PEPPOL30 Impl."
         GetAllowanceChargeInfo(
           VATAmtLine, SalesHeader, ChargeIndicator, AllowanceChargeReasonCode, AllowanceChargeListID, AllowanceChargeReason,
           Amount, AllowanceChargeCurrencyID, TaxCategoryID, TaxCategorySchemeID, Percent, AllowanceChargeTaxSchemeID);
-        if TaxCategoryID = GetTaxCategoryO() then
-            Percent := '';
+    end;
+
+    local procedure GetAllowanceChargeTaxPercent(VATAmtLine: Record "VAT Amount Line"): Text
+    begin
+        // BR-O-06, BR-O-07: No VAT rate for allowances and charges that are not subject to VAT
+        if IsOutsideScopeVATCategory(VATAmtLine."Tax Category") then
+            exit('');
+
+        exit(Format(VATAmtLine."VAT %", 0, 9));
     end;
 
     procedure GetTaxExchangeRateInfo(SalesHeader: Record "Sales Header"; var SourceCurrencyCode: Text; var SourceCurrencyCodeListID: Text; var TargetCurrencyCode: Text; var TargetCurrencyCodeListID: Text; var CalculationRate: Text; var MathematicOperatorCode: Text; var Date: Text)
@@ -1890,7 +1897,7 @@ codeunit 37201 "PEPPOL30 Impl."
         AllowanceChargeCurrencyID := GetSalesDocCurrencyCode(SalesHeader);
         TaxCategoryID := VATAmtLine."Tax Category";
         TaxCategorySchemeID := '';
-        Percent := Format(VATAmtLine."VAT %", 0, 9);
+        Percent := GetAllowanceChargeTaxPercent(VATAmtLine);
         AllowanceChargeTaxSchemeID := VATTxt;
     end;
 
