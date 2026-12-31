@@ -128,6 +128,7 @@
     "testFolders":  [
                         "../../../src/Apps/IT/IntrastatIT/test",
                         "../../../src/Apps/IT/ServiceDeclarationIT/test",
+                        "../../../src/Apps/IT/SubcontractingMigrationIT/Test",
                         "../../../src/Apps/W1/AMCBanking365Fundamentals/test",
                         "../../../src/Apps/W1/APIV1/test",
                         "../../../src/Apps/W1/APIV2/test",

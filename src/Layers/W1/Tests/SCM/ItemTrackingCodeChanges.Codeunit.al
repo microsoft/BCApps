@@ -1157,9 +1157,10 @@ codeunit 137934 "Item Tracking Code Changes"
         WorkDate(OriginalWorkDate);
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
         ItemTrackingCodeChangeLog.FindFirst();
+        // Allow 10 ms on either side because SQL Server rounds persisted DateTime values.
         Assert.IsTrue(
-            (ItemTrackingCodeChangeLog."Change DateTime" >= BeforeChange) and
-            (ItemTrackingCodeChangeLog."Change DateTime" <= AfterChange),
+            (ItemTrackingCodeChangeLog."Change DateTime" >= BeforeChange - 10) and
+            (ItemTrackingCodeChangeLog."Change DateTime" <= AfterChange + 10),
             'The audit event must use the actual date and time, not WorkDate.');
     end;
 

@@ -220,9 +220,11 @@ codeunit 20557 "Subc. Purchase Order Creator"
         Purchasing: Record Purchasing;
         WorkCenter: Record "Work Center";
         DimensionManagement: Codeunit DimensionManagement;
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
         SubContractorWorkCenterNo: Code[20];
         DimensionSetIDArr: array[10] of Integer;
     begin
+        ProvenanceMgt.AssertRequisitionProducer(RequisitionLine);
 #if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
@@ -276,6 +278,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
                             PurchaseLine."Subc. Work Center No." := ProdOrderRoutingLine."Work Center No.";
 
                             PurchaseLine.Insert();
+                            ProvenanceMgt.CertifyRequisitionComponent(PurchaseLine, RequisitionLine, ProdOrderComponent);
                         until ProdOrderComponent.Next() = 0;
                 end;
             end
@@ -748,8 +751,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         SetVendorItemNo(RequisitionLine);
 
         if PurchLineExists(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine) then begin
-            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
-            RequisitionLine."Quantity (Base)" := 0;
+            SubcontractingManagement.SetPurchaseChangeQuantity(RequisitionLine, PurchaseLine);
             RequisitionLine."Replenishment System" := "Replenishment System"::Purchase;
 
             RequisitionLine."Ref. Order No." := PurchaseLine."Document No.";
@@ -799,6 +801,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
     local procedure PurchLineExists(var PurchaseLine: Record "Purchase Line"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
     begin
         FilterSubcPurchaseLineForRoutingLine(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine);
+        PurchaseLine.AddLoadFields("No.", "Unit of Measure Code", "Qty. Rounding Precision", "Outstanding Quantity", "Expected Receipt Date");
         exit(PurchaseLine.FindFirst());
     end;
 

@@ -5,11 +5,18 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Setup;
 
+using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Ledger;
+using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.WorkCenter;
+using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
+using Microsoft.Purchases.Vendor;
 using System.Apps;
 using System.Environment.Configuration;
 
@@ -27,6 +34,10 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         OpenWIPPurchaseOrdersExistErr: Label 'There are still open purchase orders with WIP Items. All purchase orders with WIP Items must be completed before disabling Legacy Subcontracting.';
         InstallSubcontractingAppQst: Label 'The Subcontracting app is required to disable Legacy Subcontracting. Do you want to install it now?';
         InstallITMigrationAppQst: Label 'The IT Subcontracting Migration app is needed to migrate your data. Do you want to install it now?';
+        SubcontractingAppRequiredErr: Label 'Install the Subcontracting app before disabling Legacy Subcontracting, then retry outside this transaction.';
+        ITMigrationAppRequiredErr: Label 'Install the IT Subcontracting Migration app before disabling Legacy Subcontracting, then retry outside this transaction.';
+        LegacyStateChangedErr: Label 'Legacy Subcontracting setup or data changed during the disable operation. Retry the operation.';
+        LegacyWIPJournalErr: Label 'Resolve legacy WIP item journal %1/%2/%3 before disabling Legacy Subcontracting. The old WIP posting work cannot be converted to native balances.', Comment = '%1 = template, %2 = batch, %3 = line';
 
     /// <summary>
     /// Returns whether Legacy Subcontracting is enabled in Manufacturing Setup.
@@ -49,6 +60,18 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         CanDisableLegacySubcontracting();
     end;
 
+    [CommitBehavior(CommitBehavior::Error)]
+    procedure AssertCanDisableLegacySubcontracting()
+    begin
+        AssertNoOpenLegacyWork();
+        if not IsSubcontractingAppInstalled() then
+            Error(SubcontractingAppRequiredErr);
+        if DatabaseHasLegacySubcontractingData() then
+            if not IsITMigrationAppInstalled() then
+                Error(ITMigrationAppRequiredErr);
+        OnAfterAssertCanDisableLegacySubcontracting();
+    end;
+
     /// <summary>
     /// Checks whether Legacy Subcontracting can be disabled and raises an error if the preconditions are not met.
     /// When a required app is missing, it offers to install it inline and returns false so the caller does not disable
@@ -58,11 +81,7 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     /// </summary>
     internal procedure CanDisableLegacySubcontracting(): Boolean
     begin
-        if OpenWIPTransfersExist() then
-            Error(OpenSubcontractingTransfersExistErr);
-
-        if OpenWIPPurchaseLinesExist() then
-            Error(OpenWIPPurchaseOrdersExistErr);
+        AssertNoOpenLegacyWork();
 
         if not IsSubcontractingAppInstalled() then begin
             OfferToInstallApp(SubcontractingAppIdTok, InstallSubcontractingAppQst);
@@ -75,7 +94,17 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
                 exit(false);
             end;
 
+        OnAfterCanDisableLegacySubcontracting();
         exit(true);
+    end;
+
+    local procedure AssertNoOpenLegacyWork()
+    begin
+        AssertNoLegacyWIPJournals();
+        if OpenWIPTransfersExist() then
+            Error(OpenSubcontractingTransfersExistErr);
+        if OpenWIPPurchaseLinesExist() then
+            Error(OpenWIPPurchaseOrdersExistErr);
     end;
 
     /// <summary>
@@ -99,17 +128,31 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     end;
 
     /// <summary>
-    /// Returns whether the database contains Legacy Subcontracting data based on the presence of subcontracting purchase orders, subcontracting transfer orders, WIP Item related data, capacity ledger entries, or subcontracting prices.
+    /// Returns whether legacy mapping or historical WIP assessment is required.
     /// </summary>
     internal procedure DatabaseHasLegacySubcontractingData(): Boolean
+    var
+        PlanningRoutingLine: Record "Planning Routing Line";
+        ProdOrderComponent: Record "Prod. Order Component";
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        WorkCenter: Record "Work Center";
     begin
+        if TransientLegacyDataExists() then
+            exit(true);
+        if ReceiptAssessmentCandidatesExist() then
+            exit(true);
+        if LegacyItemLedgerReferencesExist() then
+            exit(true);
+        if Task2HistoryExists() then
+            exit(true);
         if SubcontractingPurchaseOrdersExist() then
             exit(true);
 
         if SubcontractingTransferOrdersExist() then
             exit(true);
 
-        if WIPItemCapacityLedgerEntriesExist() then
+        if LegacyCapacityHistoryExists() then
             exit(true);
 
         if OpenWIPTransfersExist() then
@@ -127,7 +170,81 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         if WIPItemRoutingLinesExist() then
             exit(true);
 
+        // Legacy source evidence, not ordinary routing links or populated new destinations, establishes ownership.
+        ProdOrderComponent.SetFilter("Original Location", '<>%1', '');
+        if not ProdOrderComponent.IsEmpty() then
+            exit(true);
+        PlanningRoutingLine.SetRange("WIP Item", true);
+        if not PlanningRoutingLine.IsEmpty() then
+            exit(true);
+        Vendor.SetFilter("Subcontracting Location Code", '<>%1', '');
+        if not Vendor.IsEmpty() then
+            exit(true);
+        PurchaseHeader.SetFilter("Subcontracting Location Code", '<>%1', '');
+        if not PurchaseHeader.IsEmpty() then
+            exit(true);
+        WorkCenter.SetFilter("Subcontractor No.", '<>%1', '');
+        if not WorkCenter.IsEmpty() then
+            exit(true);
+
         exit(false);
+    end;
+
+    local procedure AssertNoLegacyWIPJournals()
+    var
+        Journal: Record "Item Journal Line";
+    begin
+        FilterLegacyWIPJournals(Journal);
+        if Journal.FindFirst() then
+            Error(LegacyWIPJournalErr, Journal."Journal Template Name", Journal."Journal Batch Name", Journal."Line No.");
+    end;
+
+    local procedure FilterLegacyWIPJournals(var Journal: Record "Item Journal Line")
+    begin
+        // Cross-column filters match any legacy marker, including a partial reference.
+        Journal.FilterGroup(-1);
+        Journal.SetRange("WIP Item", true);
+        Journal.SetFilter("WIP Quantity", '<>0');
+        Journal.FilterGroup(0);
+    end;
+
+    local procedure TransientLegacyDataExists(): Boolean
+    var
+        Journal: Record "Item Journal Line";
+        Requisition: Record "Requisition Line";
+    begin
+        FilterLegacyWIPJournals(Journal);
+        Journal.FilterGroup(-1);
+        Journal.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Journal.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Journal.SetFilter("Prod. Order No.", '<>%1', '');
+        Journal.SetFilter("Prod. Order Line No.", '<>0');
+        if not Journal.IsEmpty() then
+            exit(true);
+
+        Requisition.FilterGroup(-1);
+        Requisition.SetRange("WIP Item", true);
+        Requisition.SetFilter("Standard Task Code", '<>%1', '');
+        Requisition.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        Requisition.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
+        Requisition.SetFilter("UoM for Pricelist", '<>%1', '');
+        Requisition.SetFilter("Pricelist Cost", '<>0');
+        exit(not Requisition.IsEmpty());
+    end;
+
+    internal procedure ReceiptAssessmentCandidatesExist(): Boolean
+    var
+        Receipt: Record "Purch. Rcpt. Line";
+    begin
+        Receipt.SetRange(Type, Receipt.Type::Item);
+        Receipt.FilterGroup(-1);
+        Receipt.SetFilter("Prod. Order No.", '<>%1', '');
+        Receipt.SetFilter("Prod. Order Line No.", '<>0');
+        Receipt.SetFilter("Routing Reference No.", '<>0');
+        Receipt.SetFilter("Routing No.", '<>%1', '');
+        Receipt.SetFilter("Operation No.", '<>%1', '');
+        Receipt.SetFilter("Work Center No.", '<>%1', '');
+        exit(not Receipt.IsEmpty());
     end;
 
     internal procedure MigrateData()
@@ -136,6 +253,8 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     end;
 
     internal procedure SetLegacySubcontracting(var ManufacturingSetup: Record "Manufacturing Setup"; Enabled: Boolean)
+    var
+        HadMigrationData: Boolean;
     begin
         if ManufacturingSetup."Legacy Subcontracting" = Enabled then
             exit;
@@ -143,11 +262,22 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         if not Enabled then begin
             if not CanDisableLegacySubcontracting() then
                 exit;
-            if DatabaseHasLegacySubcontractingData() then
+            HadMigrationData := DatabaseHasLegacySubcontractingData();
+            if HadMigrationData then
                 MigrateData();
         end else
             CheckCanEnableLegacySubcontracting();
 
+        ManufacturingSetup.LockTable();
+        ManufacturingSetup.Get();
+        if not Enabled then begin
+            if not ManufacturingSetup."Legacy Subcontracting" then
+                Error(LegacyStateChangedErr);
+            AssertCanDisableLegacySubcontracting();
+            if not HadMigrationData then
+                if DatabaseHasLegacySubcontractingData() then
+                    Error(LegacyStateChangedErr);
+        end;
         ManufacturingSetup."Legacy Subcontracting" := Enabled;
         ManufacturingSetup.Modify(true);
 
@@ -201,7 +331,14 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     begin
         PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
         PurchaseLine.SetFilter("Prod. Order No.", '<>%1', '');
-        PurchaseLine.SetFilter("Prod. Order Line No.", '<>%1', 0);
+        PurchaseLine.SetFilter("Operation No.", '<>%1', '');
+        // Witness-owned purchases are already covered by the original ledger/transfer predicates.
+        PurchaseLine.FilterGroup(-1);
+        PurchaseLine.SetRange("WIP Item", true);
+        PurchaseLine.SetFilter("Pricelist Cost", '<>0');
+        PurchaseLine.SetFilter("UoM for Pricelist", '<>%1', '');
+        PurchaseLine.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        PurchaseLine.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
         exit(not PurchaseLine.IsEmpty());
     end;
 
@@ -209,8 +346,66 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     var
         TransferLine: Record "Transfer Line";
     begin
+        TransferLine.FilterGroup(-1);
+        TransferLine.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        TransferLine.SetFilter("Subcontr. Purch. Order Line", '<>0');
         TransferLine.SetFilter("Prod. Order No.", '<>%1', '');
+        TransferLine.SetFilter("Prod. Order Line No.", '<>0');
+        TransferLine.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        TransferLine.SetFilter("Routing No.", '<>%1', '');
+        TransferLine.SetFilter("Routing Reference No.", '<>0');
+        TransferLine.SetFilter("Work Center No.", '<>%1', '');
+        TransferLine.SetFilter("Operation No.", '<>%1', '');
+        TransferLine.SetRange("Return Order", true);
+        TransferLine.SetRange("WIP Item", true);
         exit(not TransferLine.IsEmpty());
+    end;
+
+    local procedure Task2HistoryExists(): Boolean
+    var
+        Shipment: Record "Transfer Shipment Line";
+        Receipt: Record "Transfer Receipt Line";
+        Archive: Record "Purchase Line Archive";
+        ArchiveHeader: Record "Purchase Header Archive";
+    begin
+        Shipment.FilterGroup(-1);
+        Shipment.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Shipment.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Shipment.SetFilter("Prod. Order No.", '<>%1', '');
+        Shipment.SetFilter("Prod. Order Line No.", '<>0');
+        Shipment.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        Shipment.SetFilter("Routing No.", '<>%1', '');
+        Shipment.SetFilter("Routing Reference No.", '<>0');
+        Shipment.SetFilter("Work Center No.", '<>%1', '');
+        Shipment.SetFilter("Operation No.", '<>%1', '');
+        Shipment.SetRange("Return Order", true);
+        Shipment.SetRange("WIP Item", true);
+        if not Shipment.IsEmpty() then
+            exit(true);
+
+        Receipt.FilterGroup(-1);
+        Receipt.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Receipt.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Receipt.SetFilter("Prod. Order No.", '<>%1', '');
+        Receipt.SetFilter("Prod. Order Line No.", '<>0');
+        Receipt.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        Receipt.SetRange("Return Order", true);
+        if not Receipt.IsEmpty() then
+            exit(true);
+
+        Archive.SetRange("Document Type", Archive."Document Type"::Order);
+        Archive.SetFilter("Prod. Order No.", '<>%1', '');
+        Archive.SetFilter("Operation No.", '<>%1', '');
+        Archive.FilterGroup(-1);
+        Archive.SetRange("WIP Item", true);
+        Archive.SetFilter("Pricelist Cost", '<>0');
+        Archive.SetFilter("UoM for Pricelist", '<>%1', '');
+        Archive.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        Archive.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
+        if not Archive.IsEmpty() then
+            exit(true);
+        ArchiveHeader.SetFilter("Subcontracting Location Code", '<>%1', '');
+        exit(not ArchiveHeader.IsEmpty());
     end;
 
     local procedure OpenWIPPurchaseLinesExist(): Boolean
@@ -224,14 +419,27 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     end;
 
 #if not CLEAN28
-    local procedure WIPItemCapacityLedgerEntriesExist(): Boolean
+    local procedure LegacyItemLedgerReferencesExist(): Boolean
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.FilterGroup(-1);
+        ItemLedgerEntry.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        ItemLedgerEntry.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        ItemLedgerEntry.SetFilter("Prod. Order No.", '<>%1', '');
+        ItemLedgerEntry.SetFilter("Prod. Order Line No.", '<>0');
+        exit(not ItemLedgerEntry.IsEmpty());
+    end;
+
+    local procedure LegacyCapacityHistoryExists(): Boolean
     var
         CapacityLedgerEntry: Record "Capacity Ledger Entry";
     begin
-        CapacityLedgerEntry.SetCurrentKey("Subcontr. Purch. Order No.", "Subcontr. Purch. Order Line");
+        CapacityLedgerEntry.FilterGroup(-1);
         CapacityLedgerEntry.SetFilter("Subcontractor No.", '<>%1', '');
         CapacityLedgerEntry.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
-        CapacityLedgerEntry.SetFilter("WIP Item Qty.", '<>%1', 0);
+        CapacityLedgerEntry.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        CapacityLedgerEntry.SetFilter("WIP Item Qty.", '<>0');
         exit(not CapacityLedgerEntry.IsEmpty());
     end;
 
@@ -248,7 +456,6 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
         ProdOrderRoutingLine.SetRange("WIP Item", true);
-        ProdOrderRoutingLine.SetRange(Status, "Production Order Status"::Released);
         exit(not ProdOrderRoutingLine.IsEmpty());
     end;
 
@@ -275,6 +482,16 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
 
     [InternalEvent(false)]
     local procedure OnCheckIsSubcontractingAppInstalled(var Result: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterAssertCanDisableLegacySubcontracting()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCanDisableLegacySubcontracting()
     begin
     end;
 

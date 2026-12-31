@@ -41,6 +41,7 @@ codeunit 4400 "SOA Setup"
         TempSOASetup: Record "SOA Setup" temporary;
         AgentSetup: Codeunit "Agent Setup";
         SOASetup: Codeunit "SOA Setup";
+        AgentUserSecurityID: Guid;
     begin
         Clear(TempSOASetup);
         AgentSetup.GetSetupRecord(TempAgentSetupBuffer,
@@ -52,7 +53,8 @@ codeunit 4400 "SOA Setup"
         );
 
         TempAgentSetupBuffer.State := TempAgentSetupBuffer.State::Enabled;
-        GetSOASetup(TempSOASetup, TempAgentSetupBuffer."User Security ID");
+        AgentUserSecurityID := AgentSetup.SaveChanges(TempAgentSetupBuffer);
+        GetSOASetup(TempSOASetup, AgentUserSecurityID);
         TempSOASetup."Email Monitoring" := false;
 
         UpdateAgent(TempAgentSetupBuffer, TempSOASetup, true);
@@ -63,6 +65,9 @@ codeunit 4400 "SOA Setup"
         AgentSetup: Codeunit "Agent Setup";
         AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
     begin
+        EnsureAgentIdentityDefaults(TempSOASetup);
+        ValidateAgentIdentity(TempSOASetup);
+        CheckMailboxUnique(TempSOASetup);
         AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
         AgentSetupBuffer."User Name" := GetSOAUsername();
         TempSOASetup."User Security ID" := AgentSetup.SaveChanges(AgentSetupBuffer);
@@ -76,9 +81,11 @@ codeunit 4400 "SOA Setup"
         end;
         UpdateSOASetup(TempSOASetup);
 
-        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then
+        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
+            EnableItemSearch();
             if TempSOASetup."Email Monitoring" and not IsNullGuid(TempSOASetup."Email Account ID") then
-                SOAImpl.ScheduleSOAgent(TempSOASetup);
+                SOAImpl.ScheduleSOAgent(TempSOASetup)
+        end;
     end;
 
     internal procedure GetInitials(): Text[4]
@@ -111,12 +118,19 @@ codeunit 4400 "SOA Setup"
     internal procedure AllowCreateNewSOAgent(): Boolean
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
+        AgentUtilities: Codeunit "Agent Utilities";
     begin
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
-            // Limit agent creation to agent admins.
-            exit(false);
+            if not AgentUtilities.CanCurrentUserCreateAgent(Enum::"Agent Metadata Provider"::"SO Agent") then
+                exit(false);
 
         exit(ActiveSOAgentCount(UserSecurityId()) < MaxSOAInstances());
+    end;
+
+    internal procedure CheckCanCreateNewSOAgent()
+    begin
+        if not AllowCreateNewSOAgent() then
+            Error(CannotCreateAgentErr);
     end;
 
     /// <summary>
@@ -292,22 +306,12 @@ codeunit 4400 "SOA Setup"
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             AgentSetupBuffer."User Security ID" := TempSOASetup."User Security ID";
 
-        CheckAgentNotArchived(TempSOASetup."User Security ID");
+        if IsNullGuid(AgentSetupBuffer."User Security ID") then
+            CheckCanCreateNewSOAgent()
+        else
+            CheckAgentNotArchived(TempSOASetup."User Security ID");
 
         EnsureAgentIdentityDefaults(TempSOASetup);
-
-        if not IsNullGuid(AgentSetupBuffer."User Security ID") then
-            if ExistingSOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then
-                // Preserve persisted ID for uniqueness validation while keeping user-edited values.
-                if TempSOASetup.ID = 0 then
-                    TempSOASetup.ID := ExistingSOASetup.ID;
-
-        ValidateAgentIdentity(TempSOASetup);
-        CheckMailboxUnique(TempSOASetup);
-
-        // Item search may enable database change tracking, which must run before any setup writes.
-        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then
-            EnableItemSearch();
 
         if TempSOASetup."Use Business IQ" then
             SOAInstructions.UpdateBusinessSkills(IsNullGuid(AgentSetupBuffer."User Security ID"));
@@ -315,6 +319,13 @@ codeunit 4400 "SOA Setup"
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
         else begin
+            if ExistingSOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then
+                // Preserve persisted ID for uniqueness validation while keeping user-edited values.
+                if TempSOASetup.ID = 0 then
+                    TempSOASetup.ID := ExistingSOASetup.ID;
+
+            ValidateAgentIdentity(TempSOASetup);
+            CheckMailboxUnique(TempSOASetup);
             AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
             AgentFeatureMgt.SetBusinessIQEnabled(TempSOASetup."User Security ID", TempSOASetup."Use Business IQ");
             AgentSetup.SaveChanges(AgentSetupBuffer);
@@ -328,6 +339,7 @@ codeunit 4400 "SOA Setup"
                     UpdateInstructions(TempSOASetup);
 
             if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
+                EnableItemSearch();
                 if TempSOASetup."Email Monitoring" and not IsNullGuid(TempSOASetup."Email Account ID") and Schedule then
                     SOAImpl.ScheduleSOAgent(TempSOASetup);
             end
@@ -1244,6 +1256,7 @@ codeunit 4400 "SOA Setup"
         SalesOrderAgentInitialLbl: Label 'SO', MaxLength = 4;
         SOASummaryLbl: Label 'Monitors incoming emails for sales inquiries, matches senders to customers, checks inventory, and creates quotes. When processing replies, the agent converts accepted quotes into orders.';
         DelegateAdminErr: Label 'Delegated admin and helpdesk users are not allowed to update the agent.';
+        CannotCreateAgentErr: Label 'You cannot create a new Sales Order Agent. Check your agent creation permissions and whether you have reached the limit for Sales Order Agents.';
         AgentArchivedErr: Label 'This Sales Order Agent is archived and is read-only.';
         SOAInterventionSuggestionCodeLbl: Label 'SOA-UPDATE-%1', Locked = true, Comment = '%1 = Sales Document Type';
         SOAInterventionSuggestionSummaryLbl: Label 'I have updated the %1', Comment = '%1 = Sales Document Type', MaxLength = 100;

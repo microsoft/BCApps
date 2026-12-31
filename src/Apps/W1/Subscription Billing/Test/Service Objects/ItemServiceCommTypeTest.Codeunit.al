@@ -9,6 +9,7 @@ using Microsoft.Pricing.Source;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 
+// [FEATURE] [Subscription Billing] [Item Subscription Options]
 codeunit 139885 "Item Service Comm. Type Test"
 {
     Subtype = Test;
@@ -38,6 +39,8 @@ codeunit 139885 "Item Service Comm. Type Test"
         AssertThat: Codeunit Assert;
         ServiceCommitmentItemErr: Label 'Items that are marked as Subscription Item may not be used here. Please choose another item.';
         InvoicingItemErr: Label 'Items that are marked as Invoicing Item may not be used here. Please choose another item.';
+        IneligibleMatchErr: Label 'An invoicing item alone must not prevent a broader search.';
+        QuoteFilterGroupErr: Label 'Applying quote restrictions must restore the caller''s filter group.';
 
     #region Tests
 
@@ -85,6 +88,90 @@ codeunit 139885 "Item Service Comm. Type Test"
         // [WHEN] Try to post Purchase Line with Item which is Subscription Item
         // [THEN] expect error is thrown
         asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+    end;
+
+    [Test]
+    procedure SalesQuoteItemFiltersExcludeInvoicingItem()
+    var
+        InvoicingItem: Record Item;
+        OrdinaryItem: Record Item;
+        Candidate: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+    begin
+        // [SCENARIO] An ordinary sales quote can include non-inventory items but not invoicing items.
+        Initialize();
+
+        // [GIVEN] Two non-inventory items, one marked as an invoicing item and one with no subscription.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(OrdinaryItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+        Candidate.SetFilter("No.", '%1|%2', InvoicingItem."No.", OrdinaryItem."No.");
+
+        // [WHEN] The sales quote item filters are applied to both items.
+        SalesAvailabilityMgt.SetSalesQuoteItemFilters(Candidate);
+
+        // [THEN] Only the item with no subscription remains available for the quote.
+        AssertThat.RecordCount(Candidate, 1);
+        Candidate.FindFirst();
+        Candidate.TestField("No.", OrdinaryItem."No.");
+    end;
+
+    [Test]
+    procedure SalesQuoteSearchFilterKeepsOrdinaryAlternative()
+    var
+        InvoicingItem: Record Item;
+        AlternativeItem: Record Item;
+        Candidate: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+        CandidateRef: RecordRef;
+        ItemFilters: Dictionary of [Integer, Text];
+        SubscriptionOptionFieldNo: Integer;
+    begin
+        // [SCENARIO] The search provider can apply the published expression directly to the Item field.
+        Initialize();
+
+        // [GIVEN] Both an invoicing item and an ordinary alternative match the search.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(AlternativeItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+        Candidate.SetFilter("No.", '%1|%2', InvoicingItem."No.", AlternativeItem."No.");
+
+        // [WHEN] The provider applies the published expression by field number without substitution arguments.
+        ItemFilters := SalesAvailabilityMgt.GetSalesQuoteItemFilters();
+        SubscriptionOptionFieldNo := Candidate.FieldNo("Subscription Option");
+        CandidateRef.GetTable(Candidate);
+        CandidateRef.Field(SubscriptionOptionFieldNo).SetFilter(ItemFilters.Get(SubscriptionOptionFieldNo));
+        CandidateRef.SetTable(Candidate);
+
+        // [THEN] Only the ordinary alternative is eligible for ranking.
+        AssertThat.RecordCount(Candidate, 1);
+        Candidate.FindFirst();
+        Candidate.TestField("No.", AlternativeItem."No.");
+    end;
+
+    [Test]
+    procedure ExactSalesQuoteLookupRejectsInvoicingItem()
+    var
+        InvoicingItem: Record Item;
+        Candidate: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+    begin
+        // [SCENARIO] An exact invoicing item number must not short-circuit a search for eligible items.
+        Initialize();
+
+        // [GIVEN] The exact match is unblocked but restricted to invoicing.
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        Candidate.SetLoadFields(SystemId, Blocked, "Sales Blocked");
+        Candidate.SetRange("No.", InvoicingItem."No.");
+        Candidate.FindFirst();
+        Candidate.TestField(Blocked, false);
+        Candidate.TestField("Sales Blocked", false);
+
+        // [WHEN] The lookup adds the quote restrictions in a separate filter group.
+        Candidate.FilterGroup(11);
+        SalesAvailabilityMgt.SetSalesQuoteItemFilters(Candidate);
+
+        // [THEN] The lookup has no exact match and the caller retains its filter group.
+        AssertThat.AreEqual(11, Candidate.FilterGroup(), QuoteFilterGroupErr);
+        AssertThat.IsTrue(Candidate.IsEmpty(), IneligibleMatchErr);
     end;
 
     [Test]
