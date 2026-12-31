@@ -96,7 +96,7 @@ codeunit 6127 "E-Doc. Transfer Shpt. To XML"
         ItemNode: XmlNode;
         ChildNode: XmlNode;
     begin
-        this.XMLDOMManagement.AddElement(LineNode, 'Line', '', '', LineNode);
+        this.XMLDOMManagement.AddElement(this.RootNode, 'Line', '', '', LineNode);
         this.AddNonEmptyNode(LineNode, 'ID', Format(TransferShipmentLine."Line No."), '', ChildNode);
         this.XMLDOMManagement.AddElement(LineNode, 'Item', '', '', ItemNode);
         this.AddNonEmptyNode(ItemNode, 'ID', TransferShipmentLine."Item No.", '', ChildNode);

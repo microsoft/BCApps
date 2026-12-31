@@ -1684,6 +1684,45 @@ codeunit 139624 "E-Doc E2E Test"
     end;
 
     [Test]
+    procedure ExportTransferShipmentContainsAllLines()
+    var
+        EDocument: Record "E-Document";
+        TransferShipmentHeader: Record "Transfer Shipment Header";
+        TransferShipmentLine: Record "Transfer Shipment Line";
+        XmlDoc: XmlDocument;
+        LineNodes: XmlNodeList;
+        LineNode: XmlNode;
+        ItemIDNode: XmlNode;
+        LineIndex: Integer;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO 15842] The exported XML of a transfer shipment contains one Line element for each shipment line
+        IsInitialized := false;
+
+        // [GIVEN] Posted transfer shipment with two items and its E-Document
+        PostTransferShipmentWithTwoItems(TransferShipmentHeader, EDocument);
+
+        // [WHEN] Export E-Document
+        this.LibraryJobQueue.FindAndRunJobQueueEntryByRecordId(EDocument.RecordId());
+
+        // [THEN] The Line elements are children of the root element
+        ReadExportedXml(EDocument, XmlDoc);
+        XmlDoc.SelectNodes('/TransferShipment/Line', LineNodes);
+        Assert.AreEqual(2, LineNodes.Count(), 'Wrong number of Line elements.');
+
+        // [THEN] Each Line element contains the item number of its shipment line
+        TransferShipmentLine.SetRange("Document No.", TransferShipmentHeader."No.");
+        Assert.RecordCount(TransferShipmentLine, 2);
+        TransferShipmentLine.FindSet();
+        repeat
+            LineIndex += 1;
+            LineNodes.Get(LineIndex, LineNode);
+            Assert.IsTrue(LineNode.SelectSingleNode('Item/ID', ItemIDNode), 'Item/ID is missing.');
+            Assert.AreEqual(TransferShipmentLine."Item No.", ItemIDNode.AsXmlElement().InnerText(), IncorrectValueErr);
+        until TransferShipmentLine.Next() = 0;
+    end;
+
+    [Test]
     procedure PostDocumentNoDefaultOrElectronicProfile()
     var
         DocumentSendingProfile: Record "Document Sending Profile";
@@ -2423,6 +2462,53 @@ codeunit 139624 "E-Doc E2E Test"
     begin
         EDocumentLog.GetDocumentBlobFromLog(EDocument, this.EDocumentService, TempBlob, "E-Document Service Status"::Exported);
         Assert.IsTrue(TempBlob.HasValue(), 'XML not created.');
+    end;
+
+    local procedure PostTransferShipmentWithTwoItems(var TransferShipmentHeader: Record "Transfer Shipment Header"; var EDocument: Record "E-Document")
+    var
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Item: array[2] of Record Item;
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        InTransitLocation: Record Location;
+        DocumentSendingProfile: Record "Document Sending Profile";
+        InventoryPostingGroup: Record "Inventory Posting Group";
+    begin
+        DocumentSendingProfile.DeleteAll();
+        this.Initialize(Enum::"Service Integration"::"Mock");
+        DocumentSendingProfile.FindLast();
+        this.LibraryEDoc.AddEDocServiceSupportedType(this.EDocumentService, Enum::"E-Document Type"::"Transfer Shipment");
+        this.EDocumentService."Document Format" := Enum::"E-Document Format"::"PEPPOL BIS 3.0";
+        this.EDocumentService.Modify(false);
+
+        LibraryEDoc.CreateLocationsWithPostingSetups(FromLocation, ToLocation, InTransitLocation, InventoryPostingGroup);
+        LibraryEDoc.CreateItemWIthInventoryStock(Item[1], FromLocation, InventoryPostingGroup);
+        LibraryEDoc.CreateItemWIthInventoryStock(Item[2], FromLocation, InventoryPostingGroup);
+        ToLocation."Transfer Doc. Sending Profile" := DocumentSendingProfile.Code;
+        ToLocation.Modify(false);
+
+        LibraryInventory.CreateTransferOrder(
+            TransferHeader, TransferLine, Item[1], FromLocation, ToLocation, InTransitLocation, '', 1, WorkDate(), WorkDate());
+        LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item[2]."No.", 1);
+        LibraryInventory.PostTransferHeader(TransferHeader, true, false);
+
+#pragma warning disable AA0210
+        TransferShipmentHeader.SetRange("Transfer Order No.", TransferHeader."No.");
+#pragma warning restore AA0210
+        TransferShipmentHeader.FindFirst();
+        EDocument.SetRange("Document Record ID", TransferShipmentHeader.RecordId());
+        EDocument.FindFirst();
+    end;
+
+    local procedure ReadExportedXml(EDocument: Record "E-Document"; var XmlDoc: XmlDocument)
+    var
+        EDocumentLog: Codeunit "E-Document Log";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        EDocumentLog.GetDocumentBlobFromLog(EDocument, this.EDocumentService, TempBlob, "E-Document Service Status"::Exported);
+        Assert.IsTrue(TempBlob.HasValue(), 'XML not created.');
+        XmlDocument.ReadFrom(TempBlob.CreateInStream(), XmlDoc);
     end;
 
     local procedure VerifyIfEDocumentIsCreatedForTransferOrder(var TransferHeader: Record "Transfer Header")
