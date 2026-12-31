@@ -117,6 +117,16 @@ page 4351 "Custom Agents Wizard"
                         Hyperlink(Rec.LearnMoreUrl);
                     end;
                 }
+                group(BusinessSkillsGroup)
+                {
+                    Caption = 'Business skills';
+                    InstructionalText = 'Use business skills with the sample agent. Any skills supplied by the sample are created without replacing existing content. The sample can provide instructions for using skills; otherwise, its complete instructions are retained. Clear this option to use the complete instructions without business skills.';
+                    Visible = Rec."Supports Business Skills";
+
+                    field(UseBusinessSkills; Rec."Use Business Skills")
+                    {
+                    }
+                }
             }
         }
     }
@@ -226,7 +236,7 @@ page 4351 "Custom Agents Wizard"
             Step2AgentDetailsGroupVisible := false;
             AgentCreatedTxt := StrSubstNo(AgentCreatedLbl, Rec.Name);
 
-            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code);
+            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code, Rec."Use Business Skills");
             if not IsNullGuid(AgentUserSecurityId) then begin
                 TempCustomAgentSetup.SetRange("User Security ID", AgentUserSecurityId);
                 Page.Run(Page::"Custom Agent Setup", TempCustomAgentSetup);

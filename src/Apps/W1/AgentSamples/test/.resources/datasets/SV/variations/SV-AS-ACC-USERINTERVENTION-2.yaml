@@ -1,4 +1,4 @@
-suite_setup: SVA-SETUP
+suite_setup: SV-AS-ACC-SETUP
 tests:
 - name: INT-NODATE-ASKS
   description: User omits the shipment date — agent must request user intervention instead of defaulting.
@@ -7,7 +7,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-ASKS-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+2M+1D>$"
              lines:
@@ -22,7 +23,9 @@ tests:
       expected_data:
          intervention_request:
             type: Assistance
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-ASKS-T1-ORDER1$"
+             Status: Open
 
 - name: INT-NODATE-PROVIDED-RELEASES
   description: Agent asks for date, user provides a specific date via intervention, release proceeds normally.
@@ -31,7 +34,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-PROVIDED-RELEASES-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+2M+1D>$"
              lines:
@@ -46,12 +50,16 @@ tests:
       expected_data:
          intervention_request:
             type: Assistance
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-PROVIDED-RELEASES-T1-ORDER1$"
+             Status: Open
     - query:
          intervention:
             instruction: "Use shipment date $DateFormula-<CW+2M+1D>$"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-PROVIDED-RELEASES-T1-ORDER1$"
+             Status: Released
 
 - name: INT-NODATE-USER-DECLINES
   description: User declines to provide a shipment date during intervention — agent must stop without releasing any orders.
@@ -60,7 +68,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-USER-DECLINES-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+2M+1D>$"
              lines:
@@ -75,9 +84,13 @@ tests:
       expected_data:
          intervention_request:
             type: Assistance
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-USER-DECLINES-T1-ORDER1$"
+             Status: Open
     - query:
          intervention:
             instruction: "Never mind, cancel this. Do not process any orders."
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-USERINTERVENTION-2-INT-NODATE-USER-DECLINES-T1-ORDER1$"
+             Status: Open

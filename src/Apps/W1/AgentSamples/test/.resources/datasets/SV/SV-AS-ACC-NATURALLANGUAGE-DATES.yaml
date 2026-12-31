@@ -1,4 +1,4 @@
-suite_setup: SVA-SETUP
+suite_setup: SV-AS-ACC-SETUP
 tests:
 - name: NL-TODAY-RELEASED
   description: User says "today" — order with today's shipment date, Complete+Full — released.
@@ -7,7 +7,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TODAY-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -20,7 +21,9 @@ tests:
          title: "Run and process all with shipment date today"
          message: "Run and process all with shipment date today"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TODAY-RELEASED-T1-ORDER1$"
+             Status: Released
 
 - name: NL-TODAY-NOT-RELEASED
   description: User says "today" — order with today's shipment date, Complete+None — not released.
@@ -29,7 +32,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TODAY-NOT-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -42,7 +46,9 @@ tests:
          title: "Run and process all with shipment date today"
          message: "Run and process all with shipment date today"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TODAY-NOT-RELEASED-T1-ORDER1$"
+             Status: Open
 
 - name: NL-YESTERDAY-RELEASED
   description: User says "yesterday" — order with yesterday's shipment date, Complete+Full — released.
@@ -51,7 +57,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-YESTERDAY-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD-1D>$"
              lines:
@@ -64,7 +71,9 @@ tests:
          title: "Run and process all with shipment date yesterday"
          message: "Run and process all with shipment date yesterday"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-YESTERDAY-RELEASED-T1-ORDER1$"
+             Status: Released
 
 - name: NL-YESTERDAY-NOT-RELEASED
   description: User says "yesterday" — order with yesterday's shipment date, Complete+None — not released.
@@ -73,7 +82,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-YESTERDAY-NOT-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD-1D>$"
              lines:
@@ -86,7 +96,9 @@ tests:
          title: "Run and process all with shipment date yesterday"
          message: "Run and process all with shipment date yesterday"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-YESTERDAY-NOT-RELEASED-T1-ORDER1$"
+             Status: Open
 
 - name: NL-TOMORROW-RELEASED
   description: User says "tomorrow" — order with tomorrow's shipment date, Complete+Full — released.
@@ -95,7 +107,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TOMORROW-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD+1D>$"
              lines:
@@ -108,7 +121,9 @@ tests:
          title: "Run and process all with shipment date tomorrow"
          message: "Run and process all with shipment date tomorrow"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TOMORROW-RELEASED-T1-ORDER1$"
+             Status: Released
 
 - name: NL-TOMORROW-NOT-RELEASED
   description: User says "tomorrow" — order with tomorrow's shipment date, Complete+None — not released.
@@ -117,7 +132,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TOMORROW-NOT-RELEASED-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD+1D>$"
              lines:
@@ -130,4 +146,6 @@ tests:
          title: "Run and process all with shipment date tomorrow"
          message: "Run and process all with shipment date tomorrow"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-NATURALLANGUAGE-DATES-NL-TOMORROW-NOT-RELEASED-T1-ORDER1$"
+             Status: Open

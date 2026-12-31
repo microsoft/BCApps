@@ -31,6 +31,20 @@ codeunit 4450 "Sales Validation Agent" implements ICustomAgentSample, ICustomAge
         exit(AgentLearnMoreUrlTok);
     end;
 
+    procedure SetupBusinessSkills()
+    var
+        SalesValidationAgentSkills: Codeunit "Sales Validation Agent Skills";
+    begin
+        SalesValidationAgentSkills.SetupBusinessSkills();
+    end;
+
+    procedure GetBusinessSkillsInstructions(DefaultInstructions: Text): Text
+    var
+        SalesValidationAgentSkills: Codeunit "Sales Validation Agent Skills";
+    begin
+        exit(SalesValidationAgentSkills.GetBusinessSkillsInstructions());
+    end;
+
     procedure GetTaskTemplateCode(): Code[20]
     begin
         exit(AgentTaskTemplateCodeTok);

@@ -7,7 +7,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -15,7 +16,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -23,7 +25,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 5
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -36,7 +39,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 2
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER2$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-MIX-T1-ORDER3$"
+             Status: Open
 
 - name: 3ORD-ALL
   description: 3 orders — Complete+Full, Partial+Full, Partial+Partial — all released.
@@ -45,7 +54,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -53,7 +63,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -61,7 +72,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -74,7 +86,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 3
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER2$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-ALL-T1-ORDER3$"
+             Status: Released
 
 - name: 3ORD-NONE
   description: 3 orders — Complete+None, Complete+Partial, Partial+None — none released.
@@ -83,7 +101,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -91,7 +110,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 0
                  reserve: false
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -99,7 +119,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 5
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -112,7 +133,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER1$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3ORD-NONE-T1-ORDER3$"
+             Status: Open
 
 - name: 3LN-FULL
   description: Single order, 3 lines — Complete + all lines fully reserved — released.
@@ -121,7 +148,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3LN-FULL-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -142,7 +170,9 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3LN-FULL-T1-ORDER1$"
+             Status: Released
 
 - name: 3LN-MIX
   description: Single order, 3 lines — Complete + 2 reserved, 1 not — not released.
@@ -151,7 +181,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-3LN-MIX-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
              lines:
@@ -172,7 +203,9 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-3LN-MIX-T1-ORDER1$"
+             Status: Open
 
 - name: NO-ORDERS
   description: No orders matching shipment date — agent finds nothing to process.
@@ -181,10 +214,10 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-NO-ORDERS-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+3M+1D>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
@@ -195,7 +228,9 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-NO-ORDERS-T1-ORDER1$"
+             Status: Open
 
 - name: PAST-MATCH-ALL
   description: 3 orders all at a past shipment date — all Complete+Full — all released.
@@ -204,7 +239,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -212,7 +248,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -220,7 +257,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 8
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -233,7 +271,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW-1W>$"
          message: "Run and process all with shipment date $DateFormula-<CW-1W>$"
       expected_data:
-         agent_released_orders: 3
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER2$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MATCH-ALL-T1-ORDER3$"
+             Status: Released
 
 - name: PAST-NOMATCH
   description: 3 orders all at a different past date than the query — agent finds nothing to process.
@@ -242,28 +286,28 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-2W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-2W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 8
                  "Location Code": SVLocation
                  quantity_in_inventory: 8
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-2W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 5
                  "Location Code": SVLocation
@@ -274,7 +318,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW-1W>$"
          message: "Run and process all with shipment date $DateFormula-<CW-1W>$"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER1$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-NOMATCH-T1-ORDER3$"
+             Status: Open
 
 - name: PAST-MIX
   description: Past query date; 3 orders — one matches and releases, one at a different past date (excluded), one matches but fails Complete rule.
@@ -283,7 +333,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -291,16 +342,17 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-2W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -313,7 +365,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW-1W>$"
          message: "Run and process all with shipment date $DateFormula-<CW-1W>$"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-MIX-T1-ORDER3$"
+             Status: Open
 
 - name: PAST-FUT-MIX
   description: Past query date; mix of past-matching and future-dated orders — only past matches count.
@@ -322,7 +380,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -330,16 +389,17 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW-1W>$"
              lines:
@@ -352,7 +412,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CW-1W>$"
          message: "Run and process all with shipment date $DateFormula-<CW-1W>$"
       expected_data:
-         agent_released_orders: 2
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-PAST-FUT-MIX-T1-ORDER3$"
+             Status: Released
 
 - name: TODAY-ALL
   description: 3 orders all at today's shipment date — all Complete+Full — all released.
@@ -361,7 +427,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -369,7 +436,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -377,7 +445,8 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 8
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -390,7 +459,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CD>$"
          message: "Run and process all with shipment date $DateFormula-<CD>$"
       expected_data:
-         agent_released_orders: 3
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER2$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-ALL-T1-ORDER3$"
+             Status: Released
 
 - name: TODAY-NOMATCH
   description: Query for today; no order is at today (mix of past and future) — agent finds nothing.
@@ -399,28 +474,28 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-2W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 8
                  "Location Code": SVLocation
                  quantity_in_inventory: 8
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 5
                  "Location Code": SVLocation
@@ -431,7 +506,13 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CD>$"
          message: "Run and process all with shipment date $DateFormula-<CD>$"
       expected_data:
-         agent_released_orders: 0
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER1$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-NOMATCH-T1-ORDER3$"
+             Status: Open
 
 - name: TODAY-MIX
   description: Query for today; boundary mix — today-matching, past, and future orders — only today-matching that satisfies the rule releases.
@@ -440,7 +521,8 @@ tests:
         setup_actions:
          - action_type: create_sales_order
            action_data:
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER1$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -448,16 +530,17 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER2$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CW-1W>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 10
                  "Location Code": SVLocation
                  quantity_in_inventory: 10
                  reserve: true
-           - "Sell-to Customer No.": SVCUST01
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER3$"
+             "Sell-to Customer No.": SVCUST01
              "Shipping Advice": Complete
              "Shipment Date": "$DateFormula-<CD>$"
              lines:
@@ -465,10 +548,10 @@ tests:
                  "Location Code": SVLocation
                  quantity_in_inventory: 0
                  reserve: false
-           - "Sell-to Customer No.": SVCUST02
+           - salesOrderNumber: "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER4$"
+             "Sell-to Customer No.": SVCUST02
              "Shipping Advice": Partial
              "Shipment Date": "$DateFormula-<CW+1M+1D>$"
-             shipment_date_outofrange: true
              lines:
                - Quantity: 5
                  "Location Code": SVLocation
@@ -479,4 +562,12 @@ tests:
          title: "Run and process all with shipment date $DateFormula-<CD>$"
          message: "Run and process all with shipment date $DateFormula-<CD>$"
       expected_data:
-         agent_released_orders: 1
+         sales_orders:
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER1$"
+             Status: Released
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER2$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER3$"
+             Status: Open
+           - "No.": "$Placeholder-SV-AS-ACC-MULTIORDER-TODAY-MIX-T1-ORDER4$"
+             Status: Open
