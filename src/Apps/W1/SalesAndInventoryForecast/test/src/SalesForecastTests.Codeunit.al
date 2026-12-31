@@ -320,7 +320,7 @@ codeunit 139540 "Sales Forecast Tests"
         MSSalesForecastSetup.GetSingleInstance();
         MSSalesForecastSetup.Validate("API URI", 'https://localhost:1234/services.azureml.net/workspaces/');
         ApiKey := MockServiceKeyTxt;
-        MSSalesForecastSetup.SetUserDefinedAPIKey(ApiKey);
+        MSSalesForecastSetup.SetUserDefinedAPIKeyInternal(ApiKey);
         MSSalesForecastSetup.Validate("Timeout (seconds)", 1);
         MSSalesForecastSetup.Modify(true);
 
@@ -847,7 +847,7 @@ codeunit 139540 "Sales Forecast Tests"
         MSSalesForecastSetup.Validate("Timeout (seconds)", 1);
         MSSalesForecastSetup.Validate("API URI", 'https://localhost:1234/services.azureml.net/workspaces/');
         ApiKey := MockServiceKeyTxt;
-        MSSalesForecastSetup.SetUserDefinedAPIKey(ApiKey);
+        MSSalesForecastSetup.SetUserDefinedAPIKeyInternal(ApiKey);
         MSSalesForecastSetup.Modify(true);
 
         // [When] Item sales is being forecasted for the given item

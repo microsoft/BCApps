@@ -82,7 +82,7 @@ page 1853 "Sales Forecast Setup Card"
                     trigger OnValidate()
                     begin
                         if APIKeyValue <> DummyApiKeyTok then
-                            Rec.SetUserDefinedAPIKey(APIKeyValue);
+                            Rec.SetUserDefinedAPIKeyInternal(APIKeyValue);
                     end;
                 }
                 field("Timeout (seconds)"; Rec."Timeout (seconds)")
