@@ -11,6 +11,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Location;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
@@ -125,10 +126,10 @@ report 6646 "Sales - Return Receipt"
                     column(ShipToAddr6; ShipToAddr[6])
                     {
                     }
-                    column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCptnLbl)
+                    column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Return Receipt Header".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyInfoHomePage; CompanyInfo."Home Page")
@@ -570,6 +571,7 @@ report 6646 "Sales - Return Receipt"
         BillToContact: Record Contact;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
@@ -598,7 +600,6 @@ report 6646 "Sales - Return Receipt"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         CompanyInfoPhoneNoCaptionLbl: Label 'Phone No.';
-        CompanyInfoEnterpriseNoCptnLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCaptionLbl: Label 'Giro No.';
         CompanyInfoBankNameCptnLbl: Label 'Bank';
         CompanyInfoBankAccNoCptnLbl: Label 'Account No.';

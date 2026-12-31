@@ -5,6 +5,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Sales.SalesFR;
 
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
@@ -15,7 +16,7 @@ reportextension 10818 "Std. Sales Credit Memo FR Ext" extends "Standard Sales - 
     {
         add(Header)
         {
-            column(CustomerSirenNo; CustomerFR.GetSIRENNoWithCaptionFR())
+            column(CustomerSirenNo; RegistrationNoMgtFR.GetRegistrationNoForReport(Header."Bill-to Registration No.", CustomerFR.GetSIRENNoWithCaptionFR()))
             {
             }
             column(GoodsAndServices_Lbl; GetGoodsAndServicesText())
@@ -69,6 +70,7 @@ reportextension 10818 "Std. Sales Credit Memo FR Ext" extends "Standard Sales - 
 
     var
         CustomerFR: Record Customer;
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
         IncludesGoodsLbl: Label 'Sales credit memo includes only goods.';
         IncludesServicesLbl: Label 'Sales credit memo includes only services.';
         IncludesGoodsAndServicesLbl: Label 'Sales credit memo includes goods and services.';

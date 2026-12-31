@@ -31,7 +31,7 @@ codeunit 134341 "UT Page Actions & Controls"
         LibraryPmtDiscSetup: Codeunit "Library - Pmt Disc Setup";
         LibraryTemplates: Codeunit "Library - Templates";
         PageFieldNotVisibleErr: Label '%1 must not be visible.';
-        FieldLengthErr: Label 'must not have the length more than 20 symbols';
+        FieldLengthErr: Label 'The length of the string is %1, but it must be less than or equal to %2 characters.', Comment = '%1 = Actual string length, %2 = Maximum field length';
         IsInitialized: Boolean;
 
     [Test]
@@ -4489,19 +4489,19 @@ codeunit 134341 "UT Page Actions & Controls"
     var
         Vendor: Record Vendor;
         VendorCard: TestPage "Vendor Card";
-        RegistrationNumber: Text[50];
+        RegistrationNumber: Text;
     begin
         // [FEATURE] [Vendor]        
-        // [SCENARIO 359959] Registration Number field error for legth more than 20 on the Vendor Card page
+        // [SCENARIO 359959] Registration Number field rejects values exceeding its maximum length on the Vendor Card page
         LibraryPurchase.CreateVendor(Vendor);
-        RegistrationNumber := LibraryUtility.GenerateRandomText(21);
+        RegistrationNumber := LibraryUtility.GenerateRandomText(MaxStrLen(Vendor."Registration Number") + 1);
 
         VendorCard.OpenEdit();
         VendorCard.Filter.SetFilter("No.", Vendor."No.");
         asserterror VendorCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(FieldLengthErr);
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Vendor."Registration Number")));
     end;
 
     [Test]
@@ -4533,19 +4533,19 @@ codeunit 134341 "UT Page Actions & Controls"
     var
         Customer: Record Customer;
         CustomerCard: TestPage "Customer Card";
-        RegistrationNumber: Text[50];
+        RegistrationNumber: Text;
     begin
         // [FEATURE] [Customer]
-        // [SCENARIO 359959] Registration Number field error for legth more than 20 on the Customer Card page
+        // [SCENARIO 359959] Registration Number field rejects values exceeding its maximum length on the Customer Card page
         LibrarySales.CreateCustomer(Customer);
-        RegistrationNumber := LibraryUtility.GenerateRandomText(21);
+        RegistrationNumber := LibraryUtility.GenerateRandomText(MaxStrLen(Customer."Registration Number") + 1);
 
         CustomerCard.OpenEdit();
         CustomerCard.Filter.SetFilter("No.", Customer."No.");
         asserterror CustomerCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(FieldLengthErr);
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Customer."Registration Number")));
     end;
 
     [Test]
@@ -4593,19 +4593,19 @@ codeunit 134341 "UT Page Actions & Controls"
     var
         Contact: Record Contact;
         ContactCard: TestPage "Contact Card";
-        RegistrationNumber: Text[50];
+        RegistrationNumber: Text;
     begin
         // [FEATURE] [Contact]        
-        // [SCENARIO 466353] Registration Number field error for legth more than 20 on the Contact Card page
+        // [SCENARIO 466353] Registration Number field rejects values exceeding its maximum length on the Contact Card page
         LibraryMarketing.CreateCompanyContact(Contact);
-        RegistrationNumber := LibraryUtility.GenerateRandomText(21);
+        RegistrationNumber := LibraryUtility.GenerateRandomText(MaxStrLen(Contact."Registration Number") + 1);
 
         ContactCard.OpenEdit();
         ContactCard.Filter.SetFilter("No.", Contact."No.");
         asserterror ContactCard."Registration Number".SetValue(RegistrationNumber);
 
         Assert.ExpectedErrorCode('TestValidation');
-        Assert.ExpectedError(FieldLengthErr);
+        Assert.ExpectedError(StrSubstNo(FieldLengthErr, StrLen(RegistrationNumber), MaxStrLen(Contact."Registration Number")));
     end;
 
     [Test]

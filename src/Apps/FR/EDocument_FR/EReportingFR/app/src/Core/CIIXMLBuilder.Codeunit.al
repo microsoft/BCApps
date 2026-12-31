@@ -12,6 +12,7 @@ using Microsoft.Finance.VAT.Clause;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.UOM;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
@@ -156,7 +157,7 @@ codeunit 10978 "CII XML Builder"
     begin
         AgreementElement := XmlElement.Create('ApplicableHeaderTradeAgreement', RamNamespaceTok);
 
-        AddSellerTradeParty(AgreementElement, CompanyInformation);
+        AddSellerTradeParty(AgreementElement, CompanyInformation, SourceDocumentHeader);
         AddBuyerTradeParty(AgreementElement, SourceDocumentHeader);
         AddInvoiceReferencedDocument(AgreementElement, SourceDocumentHeader);
 
@@ -205,13 +206,17 @@ codeunit 10978 "CII XML Builder"
         AgreementElement.Add(InvoiceReferenceElement);
     end;
 
-    local procedure AddSellerTradeParty(var AgreementElement: XmlElement; CompanyInformation: Record "Company Information")
+    local procedure AddSellerTradeParty(var AgreementElement: XmlElement; CompanyInformation: Record "Company Information"; SourceDocumentHeader: RecordRef)
     var
+        FREDocHelpers: Codeunit "EDoc. Helpers";
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
         SellerElement: XmlElement;
         IdElement: XmlElement;
         NameElement: XmlElement;
         LegalOrgElement: XmlElement;
         LegalOrgIdElement: XmlElement;
+        SIRENNo: Text;
     begin
         SellerElement := XmlElement.Create('SellerTradeParty', RamNamespaceTok);
 
@@ -225,9 +230,14 @@ codeunit 10978 "CII XML Builder"
         SellerElement.Add(NameElement);
 
         // SIREN as legal organization ID (BT-30) - must be exactly 9 digits
-        if CompanyInformation."Registration No." <> '' then begin
+        if not FREDocHelpers.TryGetDocumentSIREN(SourceDocumentHeader, true, SIRENNo) then
+            if RegistrationNoFeature.IsEnabled() then
+                SIRENNo := RegistrationNoMgtFR.GetSIREN(CompanyInformation.GetRegistrationNumber())
+            else
+                SIRENNo := CopyStr(CompanyInformation."Registration No.", 1, 9);
+        if SIRENNo <> '' then begin
             LegalOrgElement := XmlElement.Create('SpecifiedLegalOrganization', RamNamespaceTok);
-            LegalOrgIdElement := XmlElement.Create('ID', RamNamespaceTok, CopyStr(CompanyInformation."Registration No.", 1, 9));
+            LegalOrgIdElement := XmlElement.Create('ID', RamNamespaceTok, SIRENNo);
             LegalOrgIdElement.SetAttribute('schemeID', '0002');
             LegalOrgElement.Add(LegalOrgIdElement);
             SellerElement.Add(LegalOrgElement);
@@ -263,6 +273,7 @@ codeunit 10978 "CII XML Builder"
         BuyerElectronicAddress: Text[250];
         BuyerCountryCode: Text;
         VATRegistrationNo: Text;
+        SIRENNo: Text;
         CustomerFound: Boolean;
     begin
         BuyerElement := XmlElement.Create('BuyerTradeParty', RamNamespaceTok);
@@ -279,8 +290,10 @@ codeunit 10978 "CII XML Builder"
         CustomerFound := false;
         if CustomerNo <> '' then
             CustomerFound := Customer.Get(CustomerNo);
-        if CustomerFound then
-            AddBuyerLegalOrganization(BuyerElement, Customer);
+        if not FREDocHelpers.TryGetDocumentSIREN(SourceDocumentHeader, false, SIRENNo) then
+            if CustomerFound then
+                SIRENNo := FREDocHelpers.GetBuyerSIREN(Customer);
+        AddBuyerLegalOrganization(BuyerElement, SIRENNo);
 
         AddPostalTradeAddress(
             BuyerElement,
@@ -305,14 +318,11 @@ codeunit 10978 "CII XML Builder"
         AgreementElement.Add(BuyerElement);
     end;
 
-    local procedure AddBuyerLegalOrganization(var BuyerElement: XmlElement; Customer: Record Customer)
+    local procedure AddBuyerLegalOrganization(var BuyerElement: XmlElement; SIRENNo: Text)
     var
-        FREDocHelpers: Codeunit "EDoc. Helpers";
         LegalOrgElement: XmlElement;
         LegalOrgIdElement: XmlElement;
-        SIRENNo: Text;
     begin
-        SIRENNo := FREDocHelpers.GetBuyerSIREN(Customer);
         if SIRENNo = '' then
             exit;
 

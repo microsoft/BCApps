@@ -16,6 +16,7 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Calendar;
 using Microsoft.Foundation.Comment;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Integration.D365Sales;
 using Microsoft.Integration.Dataverse;
@@ -222,7 +223,8 @@ page 21 "Customer Card"
                 field("Enterprise No."; Rec."Enterprise No.")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies the customer''s enterprise number.';
+                    CaptionClass = '3,' + RegistrationNoMgtBE.GetEnterpriseNoCaption();
+                    ToolTip = 'Specifies the customer''s enterprise number for Belgian VAT and national reporting. After enabling global registration numbers, use Registration No. for legal registration. The two values are maintained separately.';
                 }
                 field("VAT Liable"; Rec."VAT Liable")
                 {
@@ -2708,6 +2710,7 @@ page 21 "Customer Card"
         FormatAddress: Codeunit "Format Address";
         PrivacyNotice: Codeunit "Privacy Notice";
         FlowServiceManagement: Codeunit "Flow Service Management";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         LinkedVendorNo: Code[20];
         BalanceAsVendor: Decimal;
         StyleTxt: Text;

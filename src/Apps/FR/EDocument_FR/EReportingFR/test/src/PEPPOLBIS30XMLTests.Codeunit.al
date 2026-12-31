@@ -12,6 +12,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration.Test;
 using Microsoft.Sales.Comment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -59,14 +60,50 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
 
     #region SalesInvoice
     [Test]
+    procedure GlobalInvoiceLegalIdentityUsesSnapshotsIncludingBlanks()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        XmlDoc: XmlDocument;
+    begin
+        Initialize(LibraryRegistrationNo);
+        LibraryRegistrationNo.SetFeatureEnabled(true);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '001234567';
+        CompanyInformation.Modify(false);
+        Customer.Get(CreateCustomer('987654321_001', "Electronic Address Scheme"::"0225"));
+        Customer."Registration Number" := '012 345 678';
+        Customer.Modify(false);
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(Customer."No."));
+        Customer.Get(Customer."No.");
+        Customer."Registration Number" := '987654321';
+        Customer.Modify(false);
+        CompanyInformation.Get();
+        CompanyInformation."Registration Number" := '987654321';
+        CompanyInformation.Modify(false);
+
+        ExportInvoice(SalesInvoiceHeader, XmlDoc);
+        Assert.AreEqual('001234567', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Seller legal identity must use the posted snapshot.');
+        Assert.AreEqual('012345678', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Buyer legal identity must use the posted snapshot.');
+
+        SalesInvoiceHeader."Registration Number" := '';
+        SalesInvoiceHeader."Company Registration No." := '';
+        ExportInvoice(SalesInvoiceHeader, XmlDoc);
+        Assert.AreEqual('', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Blank seller snapshots must remove any live legal CompanyID.');
+        Assert.AreEqual('', GetNodeByPath(XmlDoc, '/Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID'), 'Blank buyer snapshots must remove any live legal CompanyID.');
+    end;
+
+    [Test]
     procedure ExportSalesInvInjectsSupplierPartyIdentificationSIRET()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects supplier party identification with SIRET and scheme 0009
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -87,11 +124,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvInjectsSupplierLegalEntitySIREN()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects supplier legal entity company id with Registration No. and scheme 0002
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -112,11 +150,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvInjectsSupplierEndpointFromSIRET()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects supplier endpoint from SIRET with scheme 0009
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -137,12 +176,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvInjectsBuyerEndpointFromFRElectronicAddress()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects buyer endpoint from FR Electronic Address with scheme 0225
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer with FR electronic address
         CustomerAddress := '123456789';
@@ -164,11 +204,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvUsesBuyerRegistrationNumberFallback()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR uses customer Registration Number as buyer endpoint when FR Electronic Address is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer with blank FR electronic address but valid Registration Number
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -189,12 +230,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvInjectsBuyerEndpointWithSIRENSuffix()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects buyer endpoint with SIREN_suffix value and scheme 0225
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer with FR electronic address in SIREN_suffix format
         CustomerAddress := '123456789_001';
@@ -216,12 +258,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvUsesConfiguredSchemeForBuyerEndpoint()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR uses the scheme configured for the customer electronic address
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer with FR electronic address and configured scheme 0002
         CustomerAddress := '123456789';
@@ -246,13 +289,14 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
         EndpointId: Text[200];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR uses the scheme configured for the service participant
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer with service participant using configured scheme 0002
         CustomerNo := CreateCustomer('123456789', "Electronic Address Scheme"::"0002");
@@ -283,12 +327,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR injects the buyer SIREN as the legal registration identifier
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with blank Registration Number and FR electronic address in SIREN_suffix format
         CustomerNo := CreateCustomer('123456789_001', "Electronic Address Scheme"::"0225");
@@ -314,11 +359,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Buyer legal identification and explicit routing retain distinct schemes and the same SIREN prefix.
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Invoice "SI" for customer "C" with coherent registration, routing and VAT identifiers.
         Customer.Get(CreateCustomer('784301772_001', "Electronic Address Scheme"::"0225"));
@@ -339,12 +385,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvPreservesConfiguredSIRETScheme()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export in PEPPOL BIS 3.0 FR preserves a configured SIRET endpoint scheme without synthesizing PartyIdentification
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for customer with FR electronic address and configured scheme 0009
         CustomerAddress := '987654321_001';
@@ -373,6 +420,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         SalesCommentLine: Record "Sales Comment Line";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CommentText: Text[80];
         OrdinaryCommentText: Text[80];
@@ -381,7 +429,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A French regulatory comment is carried through posting and exported with its type in a UBL header note
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Sales invoice "SI" with an ordinary comment and an AAB regulatory comment
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -423,6 +471,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         SalesCommentLine: Record "Sales Comment Line";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         FirstCommentLine: Text[80];
         SecondCommentLine: Text[80];
@@ -431,7 +480,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Multiple PMD comment lines are concatenated into one tagged UBL note
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Sales invoice "SI" with the mandatory PMD text split across two comment lines
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -470,13 +519,14 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         SalesCommentLine: Record "Sales Comment Line";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
         InvoiceNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Regulatory comment lines are trimmed and concatenated without a separator
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Sales invoice "SI" with two padded PMD comment lines
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -505,11 +555,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvDoesNotIncludeBillingReference()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Exporting a sales invoice does not add a credit note billing reference
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI"
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -526,11 +577,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvSetsS1ForServiceLines()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An invoice containing only service lines uses billing mode S1
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with service lines only
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -548,13 +600,14 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         Customer: Record Customer;
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
         EndpointId: Text[200];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A service-specific routing identifier overrides the endpoint on the customer card
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with service participant using scheme 0225
         CustomerNo := CreateCustomer('12345678901234', "Electronic Address Scheme"::"0009");
@@ -596,11 +649,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportServiceInvoiceRunsFRValidationAndCreatesXML()
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A posted service invoice passes French validation and is exported with its transferred line
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted service invoice "SI" for a customer with a French electronic address
         ServiceInvoiceHeader.Get(CreateAndPostServiceInvoice(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -617,11 +671,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportServiceCreditMemoRunsFRValidationAndCreatesXML()
     var
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A posted service credit memo passes French validation and is exported with its transferred line
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted service credit memo "SCM" for a customer with a French electronic address
         ServiceCrMemoHeader.Get(CreateAndPostServiceCreditMemo(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -640,12 +695,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesCrMemoInjectsSupplierAndBuyerElements()
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerAddress: Text[250];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export Sales Credit Memo in PEPPOL BIS 3.0 FR injects supplier and buyer French-specific elements
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo for customer with FR electronic address
         CustomerAddress := '123456789';
@@ -682,12 +738,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesCommentLine: Record "Sales Comment Line";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CommentText: Text[80];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A French regulatory comment on a posted credit memo is prefixed with its type in a UBL header note
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo "SCM" with an AAB regulatory comment
         SalesCrMemoHeader.Get(CreateAndPostSalesCrMemo(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -711,12 +768,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A sales credit memo applied to an invoice exports the invoice number and issue date
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" and posted credit memo "SCM" applied to "SI"
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -741,11 +799,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesCrMemoWithoutReferenceDoesNotIncludeBillingReference()
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A sales credit memo without an applied invoice does not export an incomplete billing reference
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo "SCM" without an applied invoice
         SalesCrMemoHeader.Get(CreateAndPostSalesCrMemo(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -763,12 +822,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesCommentLine: Record "Sales Comment Line";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CommentText: Text[80];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Export includes an explicit regulatory note without synthesizing PMT, PMD, or AAB notes
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales credit memo "SCM" with one explicit PAI regulatory comment
         SalesCrMemoHeader.Get(CreateAndPostSalesCrMemo(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -801,11 +861,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An invoice containing lines from distinct orders uses the Extended CTC profile
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with lines from distinct orders
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceFromMultipleOrders(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -832,11 +893,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
         SalesShipmentHeader: Record "Sales Shipment Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] An invoice containing lines from distinct shipments uses the Extended CTC profile
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with lines from distinct shipments
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceFromMultipleShipments(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -860,6 +922,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvUsesShipmentExternalDocumentNoAsBuyerReference()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         BuyerReference: Text[35];
         CustomerNo: Code[20];
@@ -868,7 +931,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] An empty shipment buyer reference falls back to its external document number
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with two distinct posted shipments "S1" and "S2" using the same external document number
         CustomerNo := CreateCustomer('123456789', "Electronic Address Scheme"::"0002");
@@ -896,6 +959,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesInvoiceLine: Record "Sales Invoice Line";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         BuyerReference: Text[35];
         CustomerNo: Code[20];
@@ -905,7 +969,7 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO] An Extended CTC invoice can include a shipment without a buyer reference
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with two distinct shipments where only "S2" has a buyer reference
         CustomerNo := CreateCustomer('123456789', "Electronic Address Scheme"::"0002");
@@ -933,11 +997,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvKeepsBasicCTCForRepeatedReferences()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Repeated references to one shipment and one order do not select the Extended CTC profile
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice "SI" with repeated references to one shipment and one order
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceFromSingleShipment(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -955,10 +1020,11 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure CheckPassesWhenAllRequiredFieldsPresent()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check does not raise error when all required French fields are populated
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice with all required data present
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('123456789', "Electronic Address Scheme"::"0002")));
@@ -973,11 +1039,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure CheckPassesWhenSIRENIsEmptyAndSIRETIsPresent()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        OriginalRegistrationNo: Text[20];
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
+        OriginalRegistrationNo: Text[50];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check accepts a company SIRET when Registration No. (SIREN) is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with blank Registration No. and a SIRET No.
         OriginalRegistrationNo := CompanyInformation."Registration No.";
@@ -1001,13 +1068,14 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvUsesSellerVATFallbackWhenSIRETAndSIRENAreEmpty()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
-        OriginalRegistrationNo: Text[20];
+        OriginalRegistrationNo: Text[50];
         OriginalSIRETNo: Code[14];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Company VAT registration number is used as the seller endpoint when SIRET and SIREN are blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with blank SIRET No. and Registration No., and a VAT registration number
         CompanyInformation.Get();
@@ -1043,10 +1111,11 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         CountryRegion: Record "Country/Region";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A non-French company VAT registration number cannot be used as a French seller endpoint
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] A non-French company with no SIRET, SIREN, or service participant endpoint
         LibraryERM.CreateCountryRegion(CountryRegion);
@@ -1072,12 +1141,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         EndpointId: Text[200];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A service-specific company participant overrides the company endpoint fallbacks
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with service participant using scheme 0002
         EndpointId := CompanyInformation."Registration No.";
@@ -1114,11 +1184,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure CheckRaisesErrorWhenSellerCountryCodeIsEmpty()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         OriginalCountryCode: Code[10];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check raises error when company Country/Region Code is blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with blank Country/Region Code
         OriginalCountryCode := CompanyInformation."Country/Region Code";
@@ -1145,11 +1216,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Customer Registration Number is used when both FR Electronic Address and Service Participant are absent
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Posted sales invoice for a customer with blank FR electronic address and a Registration Number
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice(CreateCustomer('', "Electronic Address Scheme"::"EM")));
@@ -1175,12 +1247,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] French VAT Registration No. SIREN extraction is used as buyer endpoint when FR Electronic Address and Registration Number are blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with French VAT but no FR Electronic Address or Registration Number
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -1217,11 +1290,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a buyer with only a non-French VAT when FR Electronic Address and Registration Number are blank
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with non-French VAT but no FR Electronic Address or Registration Number
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -1244,10 +1318,11 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] A malformed FR Electronic Address that does not match SIREN format is rejected
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with malformed FR Electronic Address and no Registration Number
         Customer.Get(CreateCustomer('ABCD56789', "Electronic Address Scheme"::"0002"));
@@ -1267,12 +1342,13 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure ExportSalesInvUsesSupplierSIRENWhenSIRETIsMissing()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         XmlDoc: XmlDocument;
         OriginalSIRETNo: Code[14];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Company Registration No. is used as the seller endpoint when SIRET is missing
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with blank SIRET No.
         OriginalSIRETNo := CompanyInformation."SIRET No.";
@@ -1303,10 +1379,11 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a company participant identifier without its scheme even when SIRET is valid
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Company with service participant missing FR Identifier Scheme
         ServiceParticipant.Init();
@@ -1327,11 +1404,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     procedure CheckRaisesErrorWhenBuyerElectronicAddressIsMissing()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a buyer without an electronic address, Registration Number, or a service participant identifier
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" without electronic address, Registration Number, or VAT
         CustomerNo := CreateCustomer('', "Electronic Address Scheme"::"EM");
@@ -1351,11 +1429,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a buyer electronic address that does not match SIREN or SIREN_suffix format
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with short malformed FR Electronic Address
         CustomerNo := CreateCustomer('SHORT', "Electronic Address Scheme"::"0002");
@@ -1377,11 +1456,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         Customer: Record Customer;
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a buyer electronic address with a blank SIREN suffix
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with FR Electronic Address having a blank suffix
         CustomerNo := CreateCustomer('123456789_ ', "Electronic Address Scheme"::"0225");
@@ -1403,11 +1483,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a service participant identifier without its French identifier scheme even when the customer endpoint is valid
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with service participant missing FR Identifier Scheme
         CustomerNo := CreateCustomer('buyer@example.com', "Electronic Address Scheme"::"EM");
@@ -1431,11 +1512,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a French identifier scheme without its service participant identifier even when the customer endpoint is valid
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with FR Identifier Scheme but missing Participant Identifier
         CustomerNo := CreateCustomer('buyer@example.com', "Electronic Address Scheme"::"EM");
@@ -1459,11 +1541,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
     var
         ServiceParticipant: Record "Service Participant";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        LibraryRegistrationNo: Codeunit "Library - Registration No.";
         CustomerNo: Code[20];
     begin
         // [FEATURE] [AI test]
         // [SCENARIO] Check rejects a service participant identifier that does not match SIREN or SIREN_suffix format
-        Initialize();
+        Initialize(LibraryRegistrationNo);
 
         // [GIVEN] Customer "C" with a service participant whose identifier is malformed
         CustomerNo := CreateCustomer('buyer@example.com', "Electronic Address Scheme"::"EM");
@@ -1491,11 +1574,12 @@ codeunit 148147 "PEPPOL BIS 3.0 XML Tests"
         Assert.ExpectedErrorCode(DialogErrorCodeTok);
     end;
 
-    local procedure Initialize()
+    local procedure Initialize(var LibraryRegistrationNo: Codeunit "Library - Registration No.")
     var
         ServiceParticipant: Record "Service Participant";
         ServiceCode: Code[20];
     begin
+        LibraryRegistrationNo.SetFeatureEnabled(false);
         LibraryTestInitialize.OnTestInitialize(Codeunit::"PEPPOL BIS 3.0 XML Tests");
         ServiceParticipant.SetRange(Service, EDocumentService.Code);
         ServiceParticipant.DeleteAll();

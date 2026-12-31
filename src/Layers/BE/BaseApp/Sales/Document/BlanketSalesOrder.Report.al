@@ -169,7 +169,7 @@ report 210 "Blanket Sales Order"
                     column(CompanyInfoVATRegNo; CompanyInfo."VAT Registration No.")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                     {
                     }
                     column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -283,7 +283,7 @@ report 210 "Blanket Sales Order"
                     column(PricesIncVAT_SalesHeaderCaption; "Sales Header".FieldCaption("Prices Including VAT"))
                     {
                     }
-                    column(EnterpriseNoCaption; EnterpriseNoCaptionLbl)
+                    column(EnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     dataitem(DimensionLoop1; "Integer")
@@ -984,7 +984,6 @@ report 210 "Blanket Sales Order"
         BillToContactPhoneNoLbl: Label 'Bill-to Contact Phone No.';
         BillToContactMobilePhoneNoLbl: Label 'Bill-to Contact Mobile Phone No.';
         BillToContactEmailLbl: Label 'Bill-to Contact E-Mail';
-        EnterpriseNoCaptionLbl: Label 'Enterprise No.';
 
     protected var
         ShipmentMethod: Record "Shipment Method";

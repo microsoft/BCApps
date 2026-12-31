@@ -11,6 +11,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -140,7 +141,7 @@ report 408 "Purchase - Receipt"
                     column(CompanyInfoEmail; CompanyInfo."E-Mail")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Purch. Rcpt. Header".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyPicture; DummyCompanyInfo.Picture)
@@ -200,7 +201,7 @@ report 408 "Purchase - Receipt"
                     column(HomePageCaption; HomePageCaptionLbl)
                     {
                     }
-                    column(EnterpriseNoCaption; EnterpriseNoCaptionLbl)
+                    column(EnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(GiroNoCaption; GiroNoCaptionLbl)
@@ -572,6 +573,7 @@ report 408 "Purchase - Receipt"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         VendAddr: array[8] of Text[100];
         PurchaserText: Text[50];
@@ -590,7 +592,6 @@ report 408 "Purchase - Receipt"
         LogInteractionEnable: Boolean;
         PhoneNoCaptionLbl: Label 'Phone No.';
         HomePageCaptionLbl: Label 'Home Page';
-        EnterpriseNoCaptionLbl: Label 'Enterprise No.';
         GiroNoCaptionLbl: Label 'Giro No.';
         BankNameCaptionLbl: Label 'Bank';
         AccNoCaptionLbl: Label 'Account No.';

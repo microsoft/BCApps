@@ -125,7 +125,7 @@ report 410 "Blanket Purchase Order"
                     column(VendAddr6; VendAddr[6])
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                     {
                     }
                     column(CompanyInfoGiroNo; CompanyInfo."Giro No.")
@@ -206,7 +206,7 @@ report 410 "Blanket Purchase Order"
                     column(CompanyInfoPhNoCaption; CompanyInfoPhNoCaptionLbl)
                     {
                     }
-                    column(CompanyInfoVatRegNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+                    column(CompanyInfoVatRegNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(CompanyInfoGiroNoCaption; CompanyInfoGiroNoCaptionLbl)
@@ -688,7 +688,6 @@ report 410 "Blanket Purchase Order"
 
         BlanketPurchaseOrderLbl: Label 'Blanket Purchase Order %1', Comment = '%1 = Document No.';
         CompanyInfoPhNoCaptionLbl: Label 'Phone No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCaptionLbl: Label 'Giro No.';
         CompanyInfoBankNameCaptionLbl: Label 'Bank';
         CompanyInfoBankAccNoCaptionLbl: Label 'Account No.';

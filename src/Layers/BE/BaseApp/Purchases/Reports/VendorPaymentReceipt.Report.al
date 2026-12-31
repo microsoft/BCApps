@@ -94,7 +94,7 @@ report 411 "Vendor - Payment Receipt"
                 column(Email; CompanyInfo."E-Mail")
                 {
                 }
-                column(EnterpriseNo; CompanyInfo."Enterprise No.")
+                column(EnterpriseNo; CompanyInfo.GetRegistrationNumber())
                 {
                 }
                 column(GiroNo; CompanyInfo."Giro No.")
@@ -130,7 +130,7 @@ report 411 "Vendor - Payment Receipt"
                 column(RcptNoCaption; RcptNoCaptionLbl)
                 {
                 }
-                column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+                column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                 {
                 }
                 column(PostingDateCaption; PostingDateCaptionLbl)
@@ -401,7 +401,6 @@ report 411 "Vendor - Payment Receipt"
         CompanyInfoBankNameCaptionLbl: Label 'Bank';
         CompanyInfoBankAccNoCaptionLbl: Label 'Account No.';
         RcptNoCaptionLbl: Label 'Receipt No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
         PostingDateCaptionLbl: Label 'Posting Date';
         AmtCaptionLbl: Label 'Amount';
         PymtAmtSpecCaptionLbl: Label 'Payment Amount Specification';

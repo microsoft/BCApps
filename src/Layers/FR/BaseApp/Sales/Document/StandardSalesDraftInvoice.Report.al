@@ -17,6 +17,9 @@ using Microsoft.Finance.VAT.Clause;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+#if not CLEAN30
+using Microsoft.Foundation.Registration;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.Shipping;
 #if not CLEAN30
@@ -302,7 +305,7 @@ report 1303 "Standard Sales - Draft Invoice"
             column(AlternativeAddress8; AlternativeAddress[8])
             {
             }
-            column(CustomerSirenNo; Cust.GetSIRENNoWithCaption())
+            column(CustomerSirenNo; RegistrationNoMgtFR.GetRegistrationNoForReport(Header."Bill-to Registration No.", Cust.GetSIRENNoWithCaption()))
             {
             }
             column(GoodsAndServices_Lbl; GetGoodsAndServicesText())
@@ -1146,6 +1149,9 @@ report 1303 "Standard Sales - Draft Invoice"
         VATClause: Record "VAT Clause";
         LanguageMgt: Codeunit Language;
         FormatDocument: Codeunit "Format Document";
+#if not CLEAN30
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+#endif
         SegManagement: Codeunit SegManagement;
         WorkDescriptionInstream: InStream;
         WorkDescriptionLine: Text;
