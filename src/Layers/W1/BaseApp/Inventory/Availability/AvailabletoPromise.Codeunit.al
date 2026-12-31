@@ -600,20 +600,27 @@ codeunit 5790 "Available to Promise"
         if IsHandled then
             exit;
 
-        SalesLine.FilterLinesWithItemToPlan(Item, SalesLine."Document Type"::Order);
-        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
-        if SalesLine.FindSet() then
+        if FindSalesLinesWithReservations(SalesLine, Item, SalesLine."Document Type"::Order) then
             repeat
                 if IncludeSalesLineToAvailCalc(SalesLine) then
                     UpdateGrossRequirement(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
 
-        SalesLine.FilterLinesWithItemToPlan(Item, SalesLine."Document Type"::"Return Order");
-        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
-        if SalesLine.FindSet() then
+        if FindSalesLinesWithReservations(SalesLine, Item, SalesLine."Document Type"::"Return Order") then
             repeat
                 UpdateScheduledReceipt(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
+    end;
+
+    local procedure FindSalesLinesWithReservations(var SalesLine: Record "Sales Line"; var Item: Record Item; DocumentType: Enum "Sales Document Type"): Boolean
+    begin
+        SalesLine.FilterLinesWithItemToPlan(Item, DocumentType);
+        // Avoid the cost of fetching reservation totals when no sales lines match.
+        if SalesLine.IsEmpty() then
+            exit(false);
+
+        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        exit(SalesLine.FindSet());
     end;
 
     local procedure UpdateTransOrderShptAvail(var AvailabilityAtDate: Record "Availability at Date"; var Item: Record Item)

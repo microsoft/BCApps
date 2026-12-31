@@ -174,6 +174,65 @@ codeunit 137906 "SCM Assembly Availability"
     end;
 
     [Test]
+    procedure SalesQuantityIncreaseSynchronizesAssemblyAndReservation()
+    var
+        ParentItem: Record Item;
+        Component: Record Item;
+        BOMComponent: Record "BOM Component";
+        ItemJournalLine: Record "Item Journal Line";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        AssemblyHeader: Record "Assembly Header";
+        AssemblyLine: Record "Assembly Line";
+        AssemblyNo: Code[20];
+    begin
+        // [SCENARIO] Increasing sales demand updates the linked assembly, shortage warning and order-to-order reservation.
+        Initialize();
+
+        // [GIVEN] Stock covers exactly two assemblies requiring two units of the component each.
+        LibraryInventory.CreateItem(ParentItem);
+        ParentItem.Validate("Replenishment System", ParentItem."Replenishment System"::Assembly);
+        ParentItem.Validate("Assembly Policy", ParentItem."Assembly Policy"::"Assemble-to-Order");
+        ParentItem.Modify(true);
+        LibraryInventory.CreateItem(Component);
+        Component.Validate("Stockout Warning", Component."Stockout Warning"::Yes);
+        Component.Modify(true);
+        LibraryInventory.CreateBOMComponent(
+          BOMComponent, ParentItem."No.", BOMComponent.Type::Item, Component."No.", 2, Component."Base Unit of Measure");
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, Component."No.", '', '', 4);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, CreateCustomerForItem(ParentItem), ParentItem."No.", 2, '', WorkDate() + 14);
+        Assert.IsTrue(SalesLine.AsmToOrderExists(AssemblyHeader), 'Expected a linked assembly order.');
+        AssemblyNo := AssemblyHeader."No.";
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        AssemblyLine.TestField(Quantity, 4);
+        AssemblyLine.TestField("Avail. Warning", false);
+        SalesLine.CalcFields("Reserved Qty. (Base)");
+        SalesLine.TestField("Reserved Qty. (Base)", 2);
+
+        // [WHEN] The sales line is increased beyond component stock without showing dialogs.
+        SalesLine.SetHideValidationDialog(true);
+        SalesLine.Validate(Quantity, 3);
+        SalesLine.Modify(true);
+
+        // [THEN] The same assembly requires six units, shows a shortage and reserves all three assemblies for this sale.
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Qty. to Assemble to Order", 3);
+        Assert.IsTrue(SalesLine.AsmToOrderExists(AssemblyHeader), 'The assembly link was lost.');
+        AssemblyHeader.TestField("No.", AssemblyNo);
+        AssemblyHeader.TestField(Quantity, 3);
+        FindAssemblyLine(AssemblyLine, AssemblyHeader, Component."No.");
+        AssemblyLine.TestField(Quantity, 6);
+        AssemblyLine.TestField("Avail. Warning", true);
+        SalesLine.CalcFields("Reserved Qty. (Base)");
+        SalesLine.TestField("Reserved Qty. (Base)", 3);
+        Assert.AreEqual(
+          LibraryAssembly.VerifySaleReservationEntryATO(SalesLine), LibraryAssembly.VerifytAsmReservationEntryATO(AssemblyHeader),
+          'Sales and assembly lines must share the order-to-order reservation.');
+    end;
+
+    [Test]
     procedure AvailabilityNetsReservationsAndExcludesChangedLines()
     var
         Item: Record Item;
