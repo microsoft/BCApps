@@ -142,6 +142,9 @@ table 99000850 "Planning Assignment"
         "Variant Code" := VariantCode;
         "Location Code" := LocationCode;
         if Find() then begin
+            if "Net Change Planning" and not Inactive and (UpdateDate <= "Latest Date") then
+                exit;
+
             Validate("Net Change Planning", true);
             if UpdateDate > "Latest Date" then
                 "Latest Date" := UpdateDate;

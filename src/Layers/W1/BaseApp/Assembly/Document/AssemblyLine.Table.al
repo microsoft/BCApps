@@ -846,6 +846,8 @@ table 901 "Assembly Line"
         GLSetupRead: Boolean;
         TestReservationDateConflict: Boolean;
         SkipVerificationsThatChangeDatabase: Boolean;
+        DeferAvailabilityCheck: Boolean;
+        AvailabilityCheckPending: Boolean;
         CalledFromHeader: Boolean;
 
 #pragma warning disable AA0074
@@ -1015,6 +1017,15 @@ table 901 "Assembly Line"
         exit("Avail. Warning");
     end;
 
+    internal procedure SetDeferAvailabilityCheck(Defer: Boolean)
+    begin
+        DeferAvailabilityCheck := Defer and IsTemporary();
+        if not DeferAvailabilityCheck and AvailabilityCheckPending then begin
+            AvailabilityCheckPending := false;
+            UpdateAvailWarning();
+        end;
+    end;
+
     procedure CheckItemAvailable(CalledByFieldNo: Integer)
     var
         AssemblySetup: Record "Assembly Setup";
@@ -1025,6 +1036,11 @@ table 901 "Assembly Line"
         OnBeforeCheckItemAvailable(Rec, CalledByFieldNo, IsHandled);
         if IsHandled then
             exit;
+
+        if DeferAvailabilityCheck then begin
+            AvailabilityCheckPending := true;
+            exit;
+        end;
 
         if not UpdateAvailWarning() then
             exit;
