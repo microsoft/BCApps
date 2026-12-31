@@ -3002,7 +3002,7 @@
 
         // [GIVEN] Set Vendor Bank Account in Payment Journal Page.
         PaymentJournal.First();
-        PaymentJournal."Recipient Bank Account".SetValue(VendorBankAccount[1].Code);
+        PaymentJournal."Recipient Bank Account Code".SetValue(VendorBankAccount[1].Code);
 
         // [GIVEN] Find Vendor Ledger Entry.
         VendorLedgerEntry.SetRange("Vendor No.", Vendor[2]."No.");
@@ -6580,9 +6580,9 @@
     local procedure SetVendorBankAccountInPaymentJournal(var PaymentJournal: TestPage "Payment Journal"; VendorBankAccount: Code[20]; VendorBankAccount2: Code[20])
     begin
         PaymentJournal.First();
-        PaymentJournal."Recipient Bank Account".SetValue(VendorBankAccount);
+        PaymentJournal."Recipient Bank Account Code".SetValue(VendorBankAccount);
         PaymentJournal.Next();
-        PaymentJournal."Recipient Bank Account".SetValue(VendorBankAccount2);
+        PaymentJournal."Recipient Bank Account Code".SetValue(VendorBankAccount2);
     end;
 
     local procedure InvokeExportPaymentJournalAction(var PaymentJournal: TestPage "Payment Journal"; GenJournalBatch: Record "Gen. Journal Batch"; BankAccountNo: Code[20])
