@@ -327,8 +327,12 @@ codeunit 1901 "Report Selection Mgt."
     begin
         InsertRepSelection(ReportSelections.Usage::"Sales VAT Acc. Proof", '1', REPORT::"G/L - VAT Reconciliation");
         InsertRepSelection(ReportSelections.Usage::"VAT Statement Schedule", '1', REPORT::"VAT Statement Schedule");
+#if not CLEAN30
+#pragma warning disable AL0432
         InsertRepSelection(ReportSelections.Usage::"Delivery Reminder Test", '1', REPORT::"Delivery Reminder - Test");
         InsertRepSelection(ReportSelections.Usage::"Issued Delivery Reminder", '1', REPORT::"Issued Delivery Reminder");
+#pragma warning restore AL0432
+#endif
         InsertRepSelection(ReportSelections.Usage::"VAT Statement", '1', REPORT::"VAT Statement AT");
     end;
 

@@ -17,6 +17,12 @@
       "name": "Contoso Coffee Demo Dataset",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
+    },
+    {
+      "id": "afb77181-fe15-4f8d-b142-771be8cda4aa",
+      "name": "Delivery Reminders",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
     }
   ],
   "screenshots": [],

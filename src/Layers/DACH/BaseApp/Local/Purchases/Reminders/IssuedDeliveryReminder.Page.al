@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -9,6 +10,9 @@ using Microsoft.Purchases.Vendor;
 
 page 5005273 "Issued Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Issued Delivery Reminder';
     InsertAllowed = false;
     ModifyAllowed = false;
@@ -171,8 +175,8 @@ page 5005273 "Issued Delivery Reminder"
 
                 trigger OnAction()
                 begin
-                    Navigate.SetDoc(Rec."Posting Date", Rec."No.");
-                    Navigate.Run();
+                    NavigatePage.SetDoc(Rec."Posting Date", Rec."No.");
+                    NavigatePage.Run();
                 end;
             }
         }
@@ -193,6 +197,12 @@ page 5005273 "Issued Delivery Reminder"
     }
 
     var
-        Navigate: Page Navigate;
-}
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+        NavigatePage: Page Navigate;
 
+    trigger OnOpenPage()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif

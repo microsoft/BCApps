@@ -25,8 +25,13 @@ codeunit 11100 "Create DE Purch. Payable Setup"
         PurchPayableSetup: Record "Purchases & Payables Setup";
     begin
         if PurchPayableSetup.Get() then begin
+#if CLEAN30
+            PurchPayableSetup.Validate("Delivery Reminder Nos. DR", DeliveryReminderNos);
+            PurchPayableSetup.Validate("Issued Del. Reminder Nos. DR", IssuedDeliveryReminderNos);
+#else
             PurchPayableSetup.Validate("Delivery Reminder Nos.", DeliveryReminderNos);
             PurchPayableSetup.Validate("Issued Delivery Reminder Nos.", IssuedDeliveryReminderNos);
+#endif
             PurchPayableSetup.Modify(true);
         end;
     end;

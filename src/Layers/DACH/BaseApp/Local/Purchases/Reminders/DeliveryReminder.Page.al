@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -9,6 +10,9 @@ using System.Telemetry;
 
 page 5005270 "Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Caption = 'Delivery Reminder';
     PageType = Document;
     SourceTable = "Delivery Reminder Header";
@@ -172,7 +176,7 @@ page 5005270 "Delivery Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.SuggestLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.SuggestLines(DeliveryReminderHeader);
                     end;
                 }
                 action("Update Reminder Text")
@@ -185,7 +189,7 @@ page 5005270 "Delivery Reminder"
                     trigger OnAction()
                     begin
                         DeliveryReminderHeader := Rec;
-                        CreateDeliveryReminder.UpdateLines(DeliveryReminderHeader);
+                        CreateDeliveryReminderMgt.UpdateLines(DeliveryReminderHeader);
                     end;
                 }
             }
@@ -258,7 +262,13 @@ page 5005270 "Delivery Reminder"
 
     var
         DeliveryReminderHeader: Record "Delivery Reminder Header";
-        CreateDeliveryReminder: Codeunit "Create Delivery Reminder";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+        CreateDeliveryReminderMgt: Codeunit "Create Delivery Reminder";
         PrintDocumentProfessional: Codeunit "Print Document Comfort";
-}
 
+    trigger OnOpenPage()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif

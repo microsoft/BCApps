@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -9,14 +10,19 @@ using Microsoft.Foundation.ExtendedText;
 
 codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
 
     trigger OnRun()
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
     end;
 
     var
         GLAcc: Record "G/L Account";
         TempExtTextLine: Record "Extended Text Line" temporary;
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         NextLineNo: Integer;
         LineSpacing: Integer;
         MakeUpdateRequired: Boolean;
@@ -28,6 +34,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
         DeliveryReminder: Record "Delivery Reminder Header";
         ExtTextHeader: Record "Extended Text Header";
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         MakeUpdateRequired := false;
         if DeliveryReminderLine."Line No." <> 0 then
             MakeUpdateRequired := DeleteDellivReminLine(DeliveryReminderLine);
@@ -60,6 +67,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
         ForDeliveryReminderLine: Record "Delivery Reminder Line";
         IsHandled: Boolean;
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IsHandled := false;
         OnBeforeDelivReminInsertExtendedText(DeliveryReminderLine, TempExtTextLine, IsHandled, MakeUpdateRequired);
         if IsHandled then
@@ -101,6 +109,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
     var
         DeliveryReminderLine2: Record "Delivery Reminder Line";
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderLine2.SetRange("Document No.", DeliveryReminderLine."Document No.");
         DeliveryReminderLine2.SetRange("Attached to Line No.", DeliveryReminderLine."Line No.");
 
@@ -116,6 +125,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
 
     procedure MakeUpdate(): Boolean
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         exit(MakeUpdateRequired);
     end;
 
@@ -124,6 +134,7 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
         ExtTextLine: Record "Extended Text Line";
         IsHandled, Result : Boolean;
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IsHandled := false;
         Result := false;
         OnBeforeReadLines(ExtTextHeader, DocDate, LanguageCode, IsHandled, Result, TempExtTextLine);
@@ -198,4 +209,4 @@ codeunit 5005272 "Deliv.-Rem. Ext. Text Transfer"
     begin
     end;
 }
-
+#endif

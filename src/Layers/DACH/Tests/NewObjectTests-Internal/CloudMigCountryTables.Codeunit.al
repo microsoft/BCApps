@@ -11,15 +11,17 @@ codeunit 135161 "Cloud Mig Country Tables"
         ListOfTablesToMigrate.Add(Database::"Data Export Setup");
         ListOfTablesToMigrate.Add(Database::"Data Export Table Relation");
         ListOfTablesToMigrate.Add(Database::"Data Export");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Comment Line");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Header");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Ledger Entry");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Level");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Line");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Term");
-        ListOfTablesToMigrate.Add(Database::"Delivery Reminder Text");
-        ListOfTablesToMigrate.Add(Database::"Issued Deliv. Reminder Header");
-        ListOfTablesToMigrate.Add(Database::"Issued Deliv. Reminder Line");
+#if not CLEANSCHEMA33
+        ListOfTablesToMigrate.Add(5005275); // Delivery Reminder Comment Line
+        ListOfTablesToMigrate.Add(5005270); // Delivery Reminder Header
+        ListOfTablesToMigrate.Add(5005274); // Delivery Reminder Ledger Entry
+        ListOfTablesToMigrate.Add(5005277); // Delivery Reminder Level
+        ListOfTablesToMigrate.Add(5005271); // Delivery Reminder Line
+        ListOfTablesToMigrate.Add(5005276); // Delivery Reminder Term
+        ListOfTablesToMigrate.Add(5005278); // Delivery Reminder Text
+        ListOfTablesToMigrate.Add(5005272); // Issued Deliv. Reminder Header
+        ListOfTablesToMigrate.Add(5005273); // Issued Deliv. Reminder Line
+#endif
         ListOfTablesToMigrate.Add(Database::"Key Buffer");
         ListOfTablesToMigrate.Add(Database::"Number Series Buffer");
         ListOfTablesToMigrate.Add(Database::"Place of Dispatcher");

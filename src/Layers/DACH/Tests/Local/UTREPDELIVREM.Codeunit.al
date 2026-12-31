@@ -1,3 +1,5 @@
+#pragma warning disable AL0432
+#if not CLEAN30
 codeunit 142040 "UT REP DELIVREM"
 {
     Subtype = Test;
@@ -383,4 +385,5 @@ codeunit 142040 "UT REP DELIVREM"
     begin
     end;
 }
-
+#endif
+#pragma warning restore AL0432

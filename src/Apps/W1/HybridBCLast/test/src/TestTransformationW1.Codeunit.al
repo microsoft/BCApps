@@ -55,6 +55,8 @@ codeunit 139666 "Test Transformation W1"
         IntelligentCloudSetup: Record "Intelligent Cloud Setup";
         HybridCloudManagement: Codeunit "Hybrid Cloud Management";
         MissingTablesAndFields: List of [Text];
+        MissingTableOrField: Text;
+        MissingTablesAndFieldsText: TextBuilder;
     begin
         // [SCENARIO] All mapped tables and fields exist]
         // [WHEN] The mapping tables are initialized
@@ -91,7 +93,7 @@ codeunit 139666 "Test Transformation W1"
                and not IsExpectedObsoleteFieldMapping(TableFieldMappings."From Table Name", TableFieldMappings."From Table Field Name")
 #endif
             then
-                MissingTablesAndFields.Add(TableFieldMappings."From Table Name" + '' + TableFieldMappings."From Table Field Name");
+                MissingTablesAndFields.Add(TableFieldMappings."From Table Name" + '.' + TableFieldMappings."From Table Field Name");
 
             Field.SetRange(TableName, TableFieldMappings."To Table Name");
             Field.SetRange(FieldName, TableFieldMappings."To Table Field Name");
@@ -101,13 +103,16 @@ codeunit 139666 "Test Transformation W1"
                and not IsExpectedObsoleteFieldMapping(TableFieldMappings."To Table Name", TableFieldMappings."To Table Field Name")
 #endif
             then
-                MissingTablesAndFields.Add(TableFieldMappings."To Table Name" + '' + TableFieldMappings."To Table Field Name");
+                MissingTablesAndFields.Add(TableFieldMappings."To Table Name" + '.' + TableFieldMappings."To Table Field Name");
         until TableFieldMappings.Next() = 0;
 
         // Assert that there are no missing tables or fields
-        if MissingTablesAndFields.Count() > 0 then
+        if MissingTablesAndFields.Count() > 0 then begin
             // if/when we have moved and obsoleted fields, this assert will need to be updated. see comment above
-            error('Missing tables and/or fields: %1', MissingTablesAndFields)
+            foreach MissingTableOrField in MissingTablesAndFields do
+                MissingTablesAndFieldsText.AppendLine(MissingTableOrField);
+            error('Missing tables and/or fields: %1', MissingTablesAndFieldsText.ToText());
+        end;
     end;
 
 #if not CLEANSCHEMA33
@@ -116,10 +121,15 @@ codeunit 139666 "Test Transformation W1"
         Field: Record Field;
         EnvironmentInformation: Codeunit "Environment Information";
     begin
-        if EnvironmentInformation.GetApplicationFamily() = 'FI' then begin
-            Field.Get(Database::"Source Code Setup", 13400);
-            exit((TableName = Field.TableName) and (FieldName = Field.FieldName));
+        case EnvironmentInformation.GetApplicationFamily() of
+            'FI':
+                Field.Get(Database::"Source Code Setup", 13400);
+            'AT', 'DE', 'CH':
+                Field.Get(Database::"Source Code Setup", 5005270);
+            else
+                exit(false);
         end;
+        exit((TableName = Field.TableName) and (FieldName = Field.FieldName));
     end;
 #endif
 }

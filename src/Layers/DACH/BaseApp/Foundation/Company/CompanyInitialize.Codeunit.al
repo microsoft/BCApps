@@ -261,8 +261,12 @@ codeunit 2 "Company-Initialize"
         InvtReceiptsTxt: Label 'INVTRCPT', Comment = 'INVENTORY RECEIPTS';
         InvtShipmentsTxt: Label 'INVTSHPT', Comment = 'INVENTORY SHIPMENTS';
         InvtOrderTxt: Label 'INVTORDER', Comment = 'INVENTORY ORDERS';
+#if not CLEAN30
+#pragma warning disable AL0432
         Text1140004: Label 'DELREM';
         Text1140005: Label 'Delivery Reminders';
+#pragma warning restore AL0432
+#endif
 #if not CLEAN29
         PEPPOLBIS3_ElectronicFormatTxt: Label 'PEPPOL BIS3', Locked = true;
         PEPPOLBIS3_ElectronicFormatDescriptionTxt: Label 'PEPPOL BIS3 Format (Pan-European Public Procurement Online)';
@@ -518,7 +522,11 @@ codeunit 2 "Company-Initialize"
             InsertSourceCode(SourceCodeSetup."Sales Deferral", SourceCodeSalesDeferralLbl, SourceCodeSalesDeferralTxt);
             InsertSourceCode(SourceCodeSetup."Purchase Deferral", SourceCodePurchaseDeferralLbl, SourceCodePurchaseDeferralTxt);
             InsertSourceCode(SourceCodeSetup."Production Order", ProductionOrderLbl, ProductionOrderTxt);
+#if not CLEAN30
+#pragma warning disable AL0432
             InsertSourceCode(SourceCodeSetup."Delivery Reminder", Text1140004, Text1140005);
+#pragma warning restore AL0432
+#endif
             OnBeforeSourceCodeSetupInsert(SourceCodeSetup);
             SourceCodeSetup.Insert();
         end;

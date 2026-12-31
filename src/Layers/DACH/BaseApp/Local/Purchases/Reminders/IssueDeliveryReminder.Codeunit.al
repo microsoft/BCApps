@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -9,6 +10,9 @@ using Microsoft.Foundation.NoSeries;
 
 codeunit 5005270 "Issue Delivery Reminder"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     Permissions = TableData "Delivery Reminder Line" = imd,
                   TableData "Issued Deliv. Reminder Header" = imd,
                   TableData "Issued Deliv. Reminder Line" = imd,
@@ -18,9 +22,9 @@ codeunit 5005270 "Issue Delivery Reminder"
     var
         NoSeries: Codeunit "No. Series";
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         if ReplacePostingDate then
             DeliveryReminderHeader."Posting Date" := PostingDate;
-        // Test Header
         CheckDeliveryReminderHeader();
 
         DeliveryReminderLine.Reset();
@@ -48,11 +52,10 @@ codeunit 5005270 "Issue Delivery Reminder"
         else
             DocumentNo := DeliveryReminderHeader."No.";
 
-        // Checking Lines
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         LineCount := 0;
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Type = DeliveryReminderLine.Type::" " then
                     DeliveryReminderLine.TestField(Quantity, 0);
@@ -65,7 +68,7 @@ codeunit 5005270 "Issue Delivery Reminder"
                 LineCount := LineCount + 1;
                 Window.Update(2, LineCount);
             until DeliveryReminderLine.Next() = 0;
-        // Issuing
+
         SourceCodeSetup.Get('');
         SourceCode := SourceCodeSetup."Delivery Reminder";
 
@@ -87,7 +90,7 @@ codeunit 5005270 "Issue Delivery Reminder"
 
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderLine.Find('-') then
+        if DeliveryReminderLine.FindSet() then
             repeat
                 if DeliveryReminderLine.Quantity <> 0 then begin
                     DelivReminLedgerEntries.Init();
@@ -126,7 +129,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryReminderCommentLine.Reset();
         DeliveryReminderCommentLine.SetRange("Document Type", DeliveryReminderCommentLine."Document Type"::"Delivery Reminder");
         DeliveryReminderCommentLine.SetRange("No.", DeliveryReminderHeader."No.");
-        if DeliveryReminderCommentLine.Find('-') then
+        if DeliveryReminderCommentLine.FindSet() then
             repeat
                 IssDelivReminCommLine2 := DeliveryReminderCommentLine;
                 IssDelivReminCommLine2."Document Type" := DeliveryReminderCommentLine."Document Type"::"Issued Delivery Reminder";
@@ -147,6 +150,7 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryReminderCommentLine: Record "Delivery Reminder Comment Line";
         IssDelivReminCommLine2: Record "Delivery Reminder Comment Line";
         SourceCodeSetup: Record "Source Code Setup";
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         DocumentNo: Code[20];
         SourceCode: Code[10];
         NextEntryNo: Integer;
@@ -176,6 +180,7 @@ codeunit 5005270 "Issue Delivery Reminder"
 
     procedure Set(var NewDelivReminHeader: Record "Delivery Reminder Header"; NewReplacementPostingDate: Boolean; NewPostingDate: Date)
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         DeliveryReminderHeader := NewDelivReminHeader;
         ReplacePostingDate := NewReplacementPostingDate;
         PostingDate := NewPostingDate;
@@ -183,11 +188,13 @@ codeunit 5005270 "Issue Delivery Reminder"
 
     procedure GetIssDelivReminHeader(var IssDelivReminHeaderNew: Record "Issued Deliv. Reminder Header")
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IssDelivReminHeaderNew := IssuedDeliveryReminderHeader;
     end;
 
     procedure IncrNoPrinted(var IssDelivReminHeader: Record "Issued Deliv. Reminder Header")
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IssDelivReminHeader.Find();
         IssDelivReminHeader."No. Printed" := IssDelivReminHeader."No. Printed" + 1;
         IssDelivReminHeader.Modify();
@@ -198,6 +205,7 @@ codeunit 5005270 "Issue Delivery Reminder"
     var
         IssuedDelivReminderLine: Record "Issued Deliv. Reminder Line";
     begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
         IssuedDelivReminderLine.SetRange("Document No.", IssuedDelivReminderHeader."No.");
         IssuedDelivReminderLine.DeleteAll();
     end;
@@ -232,4 +240,4 @@ codeunit 5005270 "Issue Delivery Reminder"
     begin
     end;
 }
-
+#endif

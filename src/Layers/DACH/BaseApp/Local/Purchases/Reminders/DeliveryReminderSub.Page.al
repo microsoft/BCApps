@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -6,6 +7,9 @@ namespace Microsoft.Purchases.Document;
 
 page 5005271 "Delivery Reminder Sub."
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     AutoSplitKey = true;
     Caption = 'Lines';
     PageType = ListPart;
@@ -138,6 +142,7 @@ page 5005271 "Delivery Reminder Sub."
     }
 
     var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
         TransferExtendedDelivRemText: Codeunit "Deliv.-Rem. Ext. Text Transfer";
 
     procedure InsertExtendedText(Unconditionally: Boolean)
@@ -160,5 +165,10 @@ page 5005271 "Delivery Reminder Sub."
     local procedure OnBeforeInsertExtendedText(var DeliveryReminderLine: Record "Delivery Reminder Line")
     begin
     end;
-}
 
+    trigger OnOpenPage()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif
