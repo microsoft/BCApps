@@ -66,6 +66,10 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
         TelemetryFailedToDeleteDraftEmailTxt: Label 'Failed to delete draft message.', Locked = true;
         TelemetryFailedStatusCodeTxt: Label 'Failed with status code %1.', Comment = '%1 - Http status code', Locked = true;
         GetEmailCategoriesUriTxt: Label '/v1.0/users/%1/outlook/masterCategories', Locked = true;
+        InboxFolderUriTok: Label '/v1.0/users/%1/mailFolders/inbox?$select=id', Locked = true;
+        InvalidInboxErr: Label 'Outlook did not return a valid Inbox folder ID.';
+        InvalidBacklogErr: Label 'Outlook did not confirm whether matching emails exist.';
+        InvalidCategoriesErr: Label 'Outlook did not return a valid list of email categories. The message was not updated.';
 
 
     [NonDebuggable]
@@ -335,7 +339,6 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
         RequestUri: Text;
         JsonContent: Text;
         QueryParameters: Text;
-        FilterParameters: Text;
     begin
         if Filters."Folder Id" = '' then
             RequestUri := GraphURLTxt + StrSubstNo(RetrieveEmailsUriTxt, EmailAddress) + '?'
@@ -352,25 +355,7 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
         QueryParameters := QueryParameters + '&';
         QueryParameters := QueryParameters + '$count=true&';
         QueryParameters := QueryParameters + '$orderby=receivedDateTime asc&';
-
-        FilterParameters := '$filter=';
-        if Filters."Unread Emails" then
-            FilterParameters := FilterParameters + 'isRead ne true and ';
-        if Filters."Draft Emails" then
-            FilterParameters := FilterParameters + 'isDraft eq true and '
-        else
-            FilterParameters := FilterParameters + 'isDraft ne true and ';
-        if Filters."Earliest Email" <> 0DT then
-            FilterParameters := FilterParameters + 'receivedDateTime ge ' + Format(Filters."Earliest Email", 0, 9) + ' and ';
-        if Filters.GetCategoryFilters().Count() > 0 then
-            FilterParameters := FilterParameters + GetCategoryFilter(Filters.GetCategoryFilters(), Filters."Category Filter Type" = Filters."Category Filter Type"::Exclude) + ' and ';
-
-        if FilterParameters <> '$filter=' then begin
-            QueryParameters := QueryParameters + FilterParameters;
-            QueryParameters := CopyStr(QueryParameters, 1, StrLen(QueryParameters) - 5);
-        end;
-
-        RequestUri := RequestUri + QueryParameters;
+        RequestUri := RequestUri + QueryParameters + '$filter=' + GetMessageFilter(Filters);
 
         CreateRequest('GET', RequestUri, AccessToken, MailHttpRequestMessage);
 
@@ -400,6 +385,20 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
         end;
 
         exit(true);
+    end;
+
+    local procedure GetMessageFilter(var Filters: Record "Email Retrieval Filters" temporary) FilterText: Text
+    begin
+        if Filters."Unread Emails" then
+            FilterText := 'isRead ne true and ';
+        if Filters."Draft Emails" then
+            FilterText += 'isDraft eq true'
+        else
+            FilterText += 'isDraft ne true';
+        if Filters."Earliest Email" <> 0DT then
+            FilterText += ' and receivedDateTime ge ' + Format(Filters."Earliest Email", 0, 9);
+        if Filters.GetCategoryFilters().Count() > 0 then
+            FilterText += ' and ' + GetCategoryFilter(Filters.GetCategoryFilters(), Filters."Category Filter Type" = Filters."Category Filter Type"::Exclude);
     end;
 
     local procedure GetCategoryFilter(CategoryFilters: List of [Text]; Exclude: Boolean): Text
@@ -1088,16 +1087,131 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
         exit(JsonToken.AsValue().AsText());
     end;
 
+    internal procedure GetInboxFolderId(AccessToken: SecretText; OutlookAccount: Record "Email - Outlook Account"): Text[2048]
+    var
+        Response: JsonObject;
+        Id: JsonToken;
+        FolderId: Text;
+    begin
+        Response := GetRequiredObject(AccessToken, GraphURLTxt + StrSubstNo(InboxFolderUriTok, OutlookAccount."Email Address"));
+        if not Response.Get('id', Id) then
+            Error(InvalidInboxErr);
+        FolderId := RequiredString(Id, InvalidInboxErr);
+        if StrLen(FolderId) > 2048 then
+            Error(InvalidInboxErr);
+        exit(CopyStr(FolderId, 1, 2048));
+    end;
+
+    internal procedure HasMatchingEmails(AccessToken: SecretText; OutlookAccount: Record "Email - Outlook Account"; var Filters: Record "Email Retrieval Filters" temporary): Boolean
+    var
+        Uri: Codeunit Uri;
+        RequestUri: Text;
+        Response: JsonObject;
+        CountToken: JsonToken;
+        ValueToken: JsonToken;
+        MessageToken: JsonToken;
+        Id: JsonToken;
+        CountText: Text;
+        MatchCount: BigInteger;
+    begin
+        if Filters."Folder Id" = '' then
+            RequestUri := GraphURLTxt + StrSubstNo(RetrieveEmailsUriTxt, OutlookAccount."Email Address")
+        else
+            RequestUri := GraphURLTxt + StrSubstNo(RetrieveEmailFolderUriTxt, OutlookAccount."Email Address", Uri.EscapeDataString(Filters."Folder Id"));
+        RequestUri += '?$top=1&$select=id&$count=true&$filter=' + Uri.EscapeDataString(GetMessageFilter(Filters));
+        Response := GetRequiredObject(AccessToken, RequestUri);
+        if not Response.Get('@odata.count', CountToken) or not Response.Get('value', ValueToken) then
+            Error(InvalidBacklogErr);
+        CountToken.WriteTo(CountText);
+        if (DelChr(CountText, '=', '0123456789') <> '') or not Evaluate(MatchCount, CountText, 9) or not ValueToken.IsArray() then
+            Error(InvalidBacklogErr);
+        if MatchCount = 0 then begin
+            if (ValueToken.AsArray().Count() <> 0) or Response.Contains('@odata.nextLink') then
+                Error(InvalidBacklogErr);
+            exit(false);
+        end;
+        if ValueToken.AsArray().Count() <> 1 then
+            Error(InvalidBacklogErr);
+        ValueToken.AsArray().Get(0, MessageToken);
+        if not MessageToken.IsObject() then
+            Error(InvalidBacklogErr);
+        if not MessageToken.AsObject().Get('id', Id) then
+            Error(InvalidBacklogErr);
+        RequiredString(Id, InvalidBacklogErr);
+        exit(true);
+    end;
+
+    internal procedure ApplyEmailCategoryStrict(AccessToken: SecretText; OutlookAccount: Record "Email - Outlook Account"; ExternalId: Text; Categories: List of [Text])
+    var
+        Uri: Codeunit Uri;
+        Response: JsonObject;
+        Merged: JsonArray;
+        RequestUri: Text;
+    begin
+        RequestUri := GraphURLTxt + StrSubstNo(MarkAsReadUriTxt, OutlookAccount."Email Address", Uri.EscapeDataString(ExternalId));
+        Response := GetRequiredObject(AccessToken, RequestUri + '?$select=categories');
+        Merged := MergeMessageCategories(Response, Categories);
+        if Merged.Count() <> Response.GetArray('categories').Count() then
+            PatchMessageCategories(AccessToken, RequestUri, Merged);
+    end;
+
+    internal procedure MergeMessageCategories(Existing: JsonObject; Categories: List of [Text]) Merged: JsonArray
+    var
+        Values: JsonToken;
+        Member: JsonToken;
+        Category: Text;
+        Names: List of [Text];
+    begin
+        if not Existing.Get('categories', Values) or not Values.IsArray() then
+            Error(InvalidCategoriesErr);
+        foreach Member in Values.AsArray() do begin
+            Category := RequiredString(Member, InvalidCategoriesErr);
+            Names.Add(Category);
+            Merged.Add(Category);
+        end;
+        foreach Category in Categories do
+            if not Names.Contains(Category) then begin
+                Names.Add(Category);
+                Merged.Add(Category);
+            end;
+    end;
+
+    local procedure GetRequiredObject(AccessToken: SecretText; RequestUri: Text) Result: JsonObject
+    var
+        Request: HttpRequestMessage;
+        Response: HttpResponseMessage;
+        Body: Text;
+    begin
+        CreateRequest('GET', RequestUri, AccessToken, Request);
+        SendRequest(Request, Response);
+        if Response.HttpStatusCode <> 200 then
+            Error(GetHttpErrorMessageAsText(Response));
+        if not Response.Content.ReadAs(Body) then
+            Error(FailedToReadResponseContentErr);
+        if not Result.ReadFrom(Body) then
+            Error(FailedToReadResponseContentErr);
+        if Result.Contains('error') then
+            Error(FailedToReadResponseContentErr);
+    end;
+
+    local procedure RequiredString(Token: JsonToken; InvalidResponse: Text): Text
+    var
+        Serialized: Text;
+        Value: Text;
+    begin
+        // AsText also converts numbers and booleans. Only a JSON string is valid here.
+        Token.WriteTo(Serialized);
+        if not Serialized.StartsWith('"') then
+            Error(InvalidResponse);
+        Value := Token.AsValue().AsText();
+        if Value.Trim() = '' then
+            Error(InvalidResponse);
+        exit(Value);
+    end;
+
     procedure ApplyEmailCategory(AccessToken: SecretText; OutlookAccount: Record "Email - Outlook Account"; ExternalMessageId: Text; Categories: List of [Text])
     var
-        MailHttpRequestMessage: HttpRequestMessage;
-        MailHttpResponseMessage: HttpResponseMessage;
-        MailContent: HttpContent;
-        MailContentHeaders: HttpHeaders;
-        HttpErrorMessage: Text;
         RequestUri: Text;
-        JsonContent: Text;
-        RequestJsonObject: JsonObject;
         CategoriesArray: JsonArray;
         ExistingCategories: List of [Text];
         Category: Text;
@@ -1116,6 +1230,19 @@ codeunit 4508 "Email - Outlook API Client" implements "Email - Outlook API Clien
             if not ExistingCategories.Contains(Category) then
                 CategoriesArray.Add(Category);
 
+        PatchMessageCategories(AccessToken, RequestUri, CategoriesArray);
+    end;
+
+    local procedure PatchMessageCategories(AccessToken: SecretText; RequestUri: Text; CategoriesArray: JsonArray)
+    var
+        MailHttpRequestMessage: HttpRequestMessage;
+        MailHttpResponseMessage: HttpResponseMessage;
+        MailContent: HttpContent;
+        MailContentHeaders: HttpHeaders;
+        HttpErrorMessage: Text;
+        JsonContent: Text;
+        RequestJsonObject: JsonObject;
+    begin
         RequestJsonObject.Add('categories', CategoriesArray);
         RequestJsonObject.WriteTo(JsonContent);
 

@@ -8,7 +8,7 @@ namespace Microsoft.Agent.PayablesAgent;
 using System.Agents;
 using System.Agents.TaskPane;
 
-codeunit 3327 "PA Work Item Upload"
+codeunit 3327 "PA Work Item Upload" implements "PA Source"
 {
     Access = Internal;
     InherentEntitlements = X;
@@ -17,6 +17,22 @@ codeunit 3327 "PA Work Item Upload"
     var
         SelectFileLbl: Label 'Select file';
         PdfFileFilterLbl: Label 'PDF Files (*.pdf)|*.pdf';
+
+    procedure GetDocuments(Context: Codeunit "PA Get Documents Context")
+    var
+        FileName: Text;
+        Content: InStream;
+    begin
+        Context.GetUpload(FileName, Content);
+        Context.AddPdf(FileName, Content);
+    end;
+
+    procedure OpenOriginal(WorkItem: Codeunit "PA Work Item")
+    var
+        Presentation: Codeunit "PA Work Item Presentation";
+    begin
+        Presentation.OpenSourcePdf(WorkItem);
+    end;
 
     internal procedure UploadInvoiceWithAgent(): Boolean
     var

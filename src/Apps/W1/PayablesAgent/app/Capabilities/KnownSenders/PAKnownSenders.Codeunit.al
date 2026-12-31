@@ -15,7 +15,9 @@ codeunit 3351 "PA Known Senders"
     procedure ClassifyKnownSendersUnusedByChange(NewPolicy: Enum "PA Email Review Policy"; NewMonitoredFolder: Text; var KnownSendersCount: Integer): Enum "PA Setup Change Impact"
     var
         KnownSender: Record "PA Known Sender";
+        EmptySourceId: Guid;
     begin
+        KnownSender.SetRange("Source Id", EmptySourceId);
         KnownSendersCount := KnownSender.Count();
         if KnownSendersCount = 0 then
             exit("PA Setup Change Impact"::None);
@@ -34,6 +36,30 @@ codeunit 3351 "PA Known Senders"
         if Policy in [Policy::Always, Policy::Never] then
             exit("PA Setup Change Impact"::KnownSendersIgnoredByPolicy);
         exit("PA Setup Change Impact"::None);
+    end;
+
+    internal procedure ShouldRequestReview(WorkItem: Codeunit "PA Work Item"; Policy: Enum "PA Email Review Policy"): Boolean
+    var
+        KnownSender: Record "PA Known Sender";
+        Authentication: Enum "PA Sender Authentication";
+        Provider: Interface "PA Source";
+        SenderReview: Interface "PA Sender Review";
+    begin
+        if Policy <> Policy::OnlyIfUntrusted then
+            exit(Policy <> Policy::Never);
+        Provider := WorkItem.GetSourceType();
+        if not (Provider is "PA Sender Review") then
+            exit(true);
+        SenderReview := Provider as "PA Sender Review";
+        if SenderReview.GetFolderKind(WorkItem.GetSourceId()) = "PA Folder Kind"::NonInbox then
+            exit(false);
+        Authentication := SenderReview.GetSenderAuthentication(WorkItem.GetLinkedRecord());
+        if Authentication = Authentication::Unverified then
+            exit(true);
+        KnownSender.ReadIsolation := IsolationLevel::ReadCommitted;
+        if KnownSender.GetForWorkItem(WorkItem, KnownSender) then
+            exit(KnownSender."Sender Policy" <> "PA Sender Policy"::Approve);
+        exit(Authentication <> Authentication::"Internal");
     end;
 
     internal procedure ShouldRequestReview(WorkItem: Codeunit "PA Work Item"): Boolean

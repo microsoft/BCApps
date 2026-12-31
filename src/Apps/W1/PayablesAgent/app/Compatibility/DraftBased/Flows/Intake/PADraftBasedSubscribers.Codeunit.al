@@ -5,8 +5,9 @@ using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.eServices.EDocument.Processing.Import.Purchase;
 using Microsoft.EServices.EDocumentConnector.Microsoft365;
 using System.Agents;
+using System.Threading;
 
-// Rule: all subscribers only apply for v1 (they all need a guard)
+// The startup guard must also run after handover. Processing subscribers below it are V1-only.
 codeunit 3312 "PA Draft Based Subscribers"
 {
     InherentEntitlements = X;
@@ -16,6 +17,14 @@ codeunit 3312 "PA Draft Based Subscribers"
     var
         PAV1V2Flag: Codeunit "PA V1V2 Flag";
         PayablesAgentEDocServiceTok: Label 'AGENT', Locked = true;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Job Queue Dispatcher", 'OnBeforeExecuteJob', '', false, false)]
+    local procedure CheckLegacyImportStart(var JobQueueEntry: Record "Job Queue Entry")
+    var
+        Store: Codeunit "PA Draft Based Setup Store";
+    begin
+        Store.CheckImportStart(JobQueueEntry);
+    end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Import", OnAfterProcessIncomingEDocument, '', false, false)]
     local procedure ImportStepOfEDocumentCompleted(EDocument: Record "E-Document"; StartState: Enum "Import E-Doc. Proc. Status"; DesiredEndState: Enum "Import E-Doc. Proc. Status")

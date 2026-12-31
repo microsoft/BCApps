@@ -13,7 +13,9 @@ using System.Utilities;
 codeunit 4509 "Email - Outlook API Helper"
 {
     Permissions = tabledata "Email Inbox" = ri,
-                    tabledata "Email - Outlook Account" = rimd;
+                    tabledata "Email - Outlook Account" = rimd,
+                    tabledata "Sent Email" = rimd,
+                    tabledata "Email Outbox" = rimd;
 
     var
         EmailAccount: Codeunit "Email Account";
@@ -462,6 +464,70 @@ codeunit 4509 "Email - Outlook API Helper"
         EmailInbox."Is Draft" := IsDraft;
         EmailInbox.Insert();
         EmailInbox.Mark(true);
+    end;
+
+    /// <summary>Returns the Graph ID of the mailbox's well-known Inbox, independent of its display name.</summary>
+    procedure GetInboxFolderId(AccountId: Guid): Text[2048]
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        Client: Codeunit "Email - Outlook API Client";
+        AccessToken: SecretText;
+    begin
+        InitializeMailbox(AccountId, OutlookAccount, AccessToken);
+        exit(Client.GetInboxFolderId(AccessToken, OutlookAccount));
+    end;
+
+    /// <summary>Returns false only for a confirmed empty result. Does not store or update any email.</summary>
+    procedure HasMatchingEmails(AccountId: Guid; var Filters: Record "Email Retrieval Filters" temporary): Boolean
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        Client: Codeunit "Email - Outlook API Client";
+        AccessToken: SecretText;
+    begin
+        InitializeMailbox(AccountId, OutlookAccount, AccessToken);
+        exit(Client.HasMatchingEmails(AccessToken, OutlookAccount, Filters));
+    end;
+
+    /// <summary>Adds categories only after successfully reading the existing message categories.</summary>
+    procedure ApplyEmailCategoryStrict(AccountId: Guid; ExternalId: Text; Categories: List of [Text])
+    var
+        OutlookAccount: Record "Email - Outlook Account";
+        Client: Codeunit "Email - Outlook API Client";
+        AccessToken: SecretText;
+        MessageIdRequiredErr: Label 'Enter a message ID before applying categories.';
+    begin
+        if ExternalId.Trim() = '' then
+            Error(MessageIdRequiredErr);
+        InitializeMailbox(AccountId, OutlookAccount, AccessToken);
+        Client.ApplyEmailCategoryStrict(AccessToken, OutlookAccount, ExternalId, Categories);
+    end;
+
+    local procedure InitializeMailbox(AccountId: Guid; var OutlookAccount: Record "Email - Outlook Account"; var AccessToken: SecretText)
+    var
+        APIClient: Interface "Email - Outlook API Client v6";
+        OAuthClient: Interface "Email - OAuth Client v2";
+    begin
+        CheckRequiredPermissions();
+        if IsNullGuid(AccountId) or not OutlookAccount.Get(AccountId) then
+            Error(AccountNotFoundErr);
+        EmailOutlookAccountAddressValidation(OutlookAccount);
+        OutlookAccount.TestField("Email Address");
+        InitializeClients(APIClient, OAuthClient);
+        OAuthClient.GetAccessToken(AccessToken);
+    end;
+
+    local procedure CheckRequiredPermissions()
+    var
+        [SecurityFiltering(SecurityFilter::Ignored)]
+        SentEmail: Record "Sent Email";
+        [SecurityFiltering(SecurityFilter::Ignored)]
+        EmailOutbox: Record "Email Outbox";
+        InsufficientPermissionsErr: Label 'You do not have the permissions required to access email. Ask your administrator to grant you the Read, Insert, Modify and Delete permissions for the Sent Email and Email Outbox tables.';
+    begin
+        if not SentEmail.ReadPermission() or not SentEmail.WritePermission() or
+           not EmailOutbox.ReadPermission() or not EmailOutbox.WritePermission()
+        then
+            Error(InsufficientPermissionsErr);
     end;
 
     procedure GetEmailFolders(AccountId: Guid; var EmailFolders: Record "Email Folders")

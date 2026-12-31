@@ -120,6 +120,29 @@ codeunit 3343 "PA Setup"
         exit(Agent.State = Agent.State::Enabled);
     end;
 
+    internal procedure CanProcessSources(): Boolean
+    var
+        Agent: Record Agent;
+    begin
+        exit(TryGetSourceAgent(Agent));
+    end;
+
+    internal procedure TryGetSourceAgent(var Agent: Record Agent): Boolean
+    var
+        StoredSetup: Record "Payables Agent Setup";
+    begin
+        Clear(Agent);
+        StoredSetup.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not StoredSetup.TryGetSetup() then
+            exit(false);
+        if not PAV1V2Flag.IsV2Active(StoredSetup) then
+            exit(false);
+        Agent.ReadIsolation := IsolationLevel::ReadCommitted;
+        if not Agent.Get(StoredSetup."User Security Id") then
+            exit(false);
+        exit((Agent.State = Agent.State::Enabled) and (Agent."Agent Metadata Provider" = "Agent Metadata Provider"::"Payables Agent"));
+    end;
+
     internal procedure AgentUserName(): Code[50]
     begin
         exit(CopyStr(AgentUserNameLbl + ' - ' + CompanyName(), 1, 50));

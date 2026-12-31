@@ -150,6 +150,36 @@ table 3332 "PA Work Item List Row"
             Caption = 'Rejection Reason';
             DataClassification = SystemMetadata;
         }
+        field(39; "Waiting Entry No."; BigInteger)
+        {
+            Caption = 'Waiting Entry No.';
+            DataClassification = SystemMetadata;
+        }
+        field(40; "Source Name"; Text[100])
+        {
+            Caption = 'Source Name';
+            DataClassification = CustomerContent;
+        }
+        field(41; Attempts; Integer)
+        {
+            Caption = 'Attempts';
+            DataClassification = SystemMetadata;
+        }
+        field(42; "Last Error"; Text[250])
+        {
+            Caption = 'Last Error';
+            DataClassification = CustomerContent;
+        }
+        field(43; "Next Step"; Text[250])
+        {
+            Caption = 'Next Step';
+            DataClassification = SystemMetadata;
+        }
+        field(44; "Conflicting Task ID"; BigInteger)
+        {
+            Caption = 'Conflicting Task ID';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys
@@ -173,5 +203,8 @@ table 3332 "PA Work Item List Row"
         key(ByStatus; "Agent Task Status", "Entry No.")
         {
         }
+        key(ByWorkItem; "Work Item ID") { }
+        key(ByWaitingItem; "Waiting Entry No.") { }
+        key(BySubject; "Email Subject") { }
     }
 }

@@ -6,6 +6,7 @@
 namespace System.Test.Agents.PayablesAgent;
 
 using Microsoft.Agent.PayablesAgent;
+using System.Utilities;
 
 // PA-owned trial storage/count contracts; framework agent eligibility and activation need runtime validation.
 codeunit 133722 "PA Trial Tests"
@@ -18,6 +19,91 @@ codeunit 133722 "PA Trial Tests"
     var
         PATrial: Codeunit "PA Trial";
         Assert: Codeunit Assert;
+
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RejectedSenderCannotConsumeTrialOnReplay()
+    var
+        Sender: Record "PA Known Sender";
+        KPI: Record "Payables Agent KPI";
+        Fixtures: Codeunit "PA Test Fixtures";
+        SetupUpdate: Codeunit "PA Setup Update";
+        Intake: Codeunit "PA Work Item Intake";
+        WorkItem: Codeunit "PA Work Item";
+        AlreadyActivated: Boolean;
+        PreviousCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] ADM-04 A permanent rejection cannot be admitted by replaying it after a policy edit.
+        Fixtures.PrepareEvaluationVersion(2);
+        SetupUpdate.EnsureActivated(AlreadyActivated);
+        PATrial.ResetTrial();
+        PATrial.StartTrial();
+        PreviousCount := KPI.GetAggregateKPI("PA KPI Scenario"::"Agent Tasks Received").Count;
+
+        // [GIVEN] A rejected sender and a received email.
+        Sender.Email := CopyStr(Format(CreateGuid()) + '@example.com', 1, MaxStrLen(Sender.Email));
+        Sender."Sender Policy" := "PA Sender Policy"::Reject;
+        Assert.IsTrue(Fixtures.ReceiveEmail(Sender.Email, 'Rejected invoice', WorkItem), 'Received item');
+        Sender."Source Id" := WorkItem.GetSourceId();
+        Sender.Insert();
+        Assert.IsFalse(Intake.Admit(WorkItem), 'Rejected before billing');
+
+        // [WHEN] The sender changes before the next admission call.
+        Sender.Delete();
+        Assert.IsFalse(Intake.Admit(WorkItem), 'Rejection is terminal');
+
+        // [THEN] No additional trial usage, task or KPI entry.
+        Assert.AreEqual(0, PATrial.GetTrialInvoiceCount(), 'Trial count');
+        Assert.AreEqual(PreviousCount, KPI.GetAggregateKPI("PA KPI Scenario"::"Agent Tasks Received").Count, 'Received KPI');
+        Assert.IsFalse(WorkItem.HasAgentTask(), 'No linked task');
+        Assert.AreNotEqual('', WorkItem.GetRejectionReason(), 'Original reason retained');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure TrialSetupReceivesManualUpload()
+    var
+        Source: Record "PA Source Setup";
+        Stored: Record "Payables Agent Work Item";
+        Fixtures: Codeunit "PA Test Fixtures";
+        Fake: Codeunit "PA Fake Source";
+        Parameters: Codeunit "PA Setup Update Parameters";
+        SetupUpdate: Codeunit "PA Setup Update";
+        TempBlob: Codeunit "Temp Blob";
+        Content: InStream;
+        FileName: Text[250];
+    begin
+        // [SCENARIO] MAN-01 Setup admits the trial upload synchronously and counts it once.
+        Fixtures.PrepareEvaluationVersion(2);
+        PATrial.ResetTrial();
+        PATrial.StartTrial();
+        Fixtures.LoadConfiguration(Parameters, true);
+        Parameters.DisactivateEmailMonitoring();
+        Parameters.ActivateAgent();
+        Fake.CreatePdf(TempBlob, 1);
+        TempBlob.CreateInStream(Content);
+        FileName := Format(CreateGuid()) + '.pdf';
+        Parameters.SetTrialUpload(FileName, Content);
+        SetupUpdate.Update(Parameters);
+
+        Assert.IsFalse(Parameters.HasTrialUpload(), 'Trial upload consumed');
+        Source.SetRange(Type, "PA Source Type"::Upload);
+        Assert.IsTrue(Source.FindFirst(), 'Trial uses Manual');
+        Stored.SetRange("Admission Status", "PA Work Item Admission Status"::Accepted);
+#pragma warning disable AA0210
+        // Setup returns no ID. Use this test's unique filename rather than the company's last work item.
+        Stored.SetRange("File Name", FileName);
+#pragma warning restore AA0210
+        Assert.AreEqual(1, Stored.Count(), 'One accepted trial work item');
+        Stored.FindFirst();
+        Stored.TestField("Source Id", Source.Id);
+        Stored.TestField("Content Type", "PA Content Type"::PDF);
+        Stored.TestField("Agent Task ID");
+        Assert.AreEqual(1, PATrial.GetTrialInvoiceCount(), 'Exactly one trial invoice');
+    end;
+#endif
 
     [Test]
     procedure IsNotEligibleForTrialWhenTrialAlreadyStarted()

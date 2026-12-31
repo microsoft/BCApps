@@ -214,10 +214,56 @@ codeunit 3344 "PA Setup Update"
 
     [EventSubscriber(ObjectType::Report, Report::"Copy Company", 'OnAfterCreatedNewCompanyByCopyCompany', '', false, false)]
     local procedure HandleOnAfterCreatedNewCompanyByCopyCompany(NewCompanyName: Text[30])
-    var
-        PayablesAgentKPI: Record "Payables Agent KPI";
-        PASetup: Codeunit "PA Setup";
     begin
+        ClearCopiedCompany(NewCompanyName);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Source Setup", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Outlook Setup", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Waiting Item", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Receipt Resolution", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Retrieval Schedule", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Retention Entry", 'd')]
+    [InherentPermissions(PermissionObjectType::TableData, Database::"PA Known Sender", 'd')]
+    internal procedure ClearCopiedCompany(NewCompanyName: Text[30])
+    var
+        Company: Record Company;
+        PayablesAgentKPI: Record "Payables Agent KPI";
+        EmailCleanup: Record "PA Email Cleanup Setup";
+        Schedule: Record "PA Retrieval Schedule";
+        Source: Record "PA Source Setup";
+        Location: Record "PA Outlook Setup";
+        Sender: Record "PA Known Sender";
+        Waiting: Record "PA Waiting Item";
+        Resolution: Record "PA Receipt Resolution";
+        Retention: Record "PA Retention Entry";
+        WorkItem: Record "Payables Agent Work Item";
+        PASetup: Codeunit "PA Setup";
+        InvalidCompanyErr: Label 'The destination must be a different company.';
+    begin
+        Company.Get(NewCompanyName);
+        if (Company.Name = '') or (Company.Name = CompanyName()) then
+            Error(InvalidCompanyErr);
+
+        // ChangeCompany redirects data, not triggers. Never cancel the original tasks or follow copied links.
+        Schedule.ChangeCompany(NewCompanyName);
+        Schedule.DeleteAll(false);
+        Waiting.ChangeCompany(NewCompanyName);
+        Waiting.DeleteAll(false);
+        Resolution.ChangeCompany(NewCompanyName);
+        Resolution.DeleteAll(false);
+        Retention.ChangeCompany(NewCompanyName);
+        Retention.DeleteAll(false);
+        WorkItem.ChangeCompany(NewCompanyName);
+        WorkItem.DeleteAll(false);
+        Sender.ChangeCompany(NewCompanyName);
+        Sender.DeleteAll(false);
+        Location.ChangeCompany(NewCompanyName);
+        Location.DeleteAll(false);
+        Source.ChangeCompany(NewCompanyName);
+        Source.DeleteAll(false);
+        EmailCleanup.ChangeCompany(NewCompanyName);
+        EmailCleanup.DeleteAll(false);
         PASetup.DeleteSetup(NewCompanyName);
 
         PayablesAgentKPI.ChangeCompany(NewCompanyName);

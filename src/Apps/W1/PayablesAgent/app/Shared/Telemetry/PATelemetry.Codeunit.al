@@ -24,6 +24,19 @@ codeunit 3325 "PA Telemetry"
     #endregion
 
     #region Intake
+    internal procedure LogSourceOperation(Stage: Text; Outcome: Text; Attempt: Integer; BatchSize: Integer)
+    var
+        Dimensions: Dictionary of [Text, Text];
+        SourceOperationTok: Label 'Payables Agent source operation.', Locked = true;
+    begin
+        Dimensions := GetCustomDimensions();
+        Dimensions.Add('Stage', Stage);
+        Dimensions.Add('Outcome', Outcome);
+        Dimensions.Add('Attempt', Format(Attempt, 0, 9));
+        Dimensions.Add('BatchSize', Format(BatchSize, 0, 9));
+        Session.LogMessage('0000XNM', SourceOperationTok, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, Dimensions);
+    end;
+
     local procedure EnsureSetupAndBuildWorkItemDimensions(WorkItem: Codeunit "PA Work Item") CustomDimensions: Dictionary of [Text, Text]
     var
         Setup: Codeunit "PA Setup";

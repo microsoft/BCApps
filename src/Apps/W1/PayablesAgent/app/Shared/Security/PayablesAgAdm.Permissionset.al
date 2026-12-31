@@ -19,6 +19,9 @@ permissionset 3304 "Payables Ag. - Adm."
         M365EDocConnEdit;
     Permissions =
         tabledata "Payables Agent Setup" = IM,
+        tabledata "PA Source Setup" = IMD,
+        tabledata "PA Outlook Setup" = IMD,
+        tabledata "PA Receipt Resolution" = RI,
         tabledata "PA Known Sender" = IMD,
         // Email Inbox duplicate cleanup mitigation
         tabledata "PA Email Cleanup Setup" = RIMD,

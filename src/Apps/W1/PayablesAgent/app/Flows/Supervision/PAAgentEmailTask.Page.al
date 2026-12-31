@@ -25,6 +25,7 @@ page 3305 "PA Agent Email Task"
             group(Email)
             {
                 Caption = 'Header';
+                Visible = ShowOriginal;
                 field(EmailFrom; EmailFrom)
                 {
                     ApplicationArea = All;
@@ -44,6 +45,7 @@ page 3305 "PA Agent Email Task"
             group(EmailContentGroup)
             {
                 Caption = 'Body';
+                Visible = ShowOriginal;
                 field(EmailContent; EmailContent)
                 {
                     ShowCaption = false;
@@ -63,6 +65,7 @@ page 3305 "PA Agent Email Task"
             {
                 ApplicationArea = All;
                 Caption = 'View e-mail message';
+                Visible = ShowOriginal;
                 ToolTip = 'View the source e-mail message.';
                 Image = Email;
 
@@ -98,10 +101,24 @@ page 3305 "PA Agent Email Task"
             { }
         }
     }
+    trigger OnOpenPage()
+    var
+        AgentAccess: Codeunit "PA Agent Access";
+        Version: Codeunit "PA V1V2 Flag";
+    begin
+        ShowOriginal := not (Version.IsV2Active() and AgentAccess.IsAgentView());
+    end;
+
     trigger OnAfterGetCurrRecord()
     var
         SenderName: Text;
     begin
+        Clear(EmailFrom);
+        Clear(EmailSubject);
+        Clear(EmailContent);
+        ViewPDFVisible := false;
+        if not ShowOriginal then
+            exit;
         if not WorkItem.LoadByAgentTaskId(Rec."Task ID") then
             exit;
         EmailFrom := WorkItem.GetEmailFrom();
@@ -119,6 +136,7 @@ page 3305 "PA Agent Email Task"
         EmailSubject: Text;
         EmailFrom: Text;
         EmailContent: Text;
+        ShowOriginal: Boolean;
         ViewPDFVisible: Boolean;
         PDFReceivedFromEmailTxt: label 'Email received with PDF attachment';
         NoPDFReceivedFromEmailTxt: label 'Email received without PDF attachment';

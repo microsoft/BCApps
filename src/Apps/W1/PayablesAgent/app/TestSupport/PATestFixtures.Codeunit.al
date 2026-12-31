@@ -574,19 +574,32 @@ codeunit 3326 "PA Test Fixtures"
         EmailInbox."Sender Address" := CopyStr(SenderEmail, 1, MaxStrLen(EmailInbox."Sender Address"));
         EmailInbox.Description := CopyStr(Subject, 1, MaxStrLen(EmailInbox.Description));
         EmailInbox.Insert();
-        StoredWorkItem."Email Inbox Id" := EmailInbox.Id;
+        StoredWorkItem."Source Type" := "PA Source Type"::Email;
+        StoredWorkItem."Source Id" := CreateGuid();
+        StoredWorkItem."Source Item Id" := EmailInbox."External Message Id";
+        StoredWorkItem."Linked Record" := EmailInbox.RecordId();
+        StoredWorkItem."Sender Address" := EmailInbox."Sender Address";
+        StoredWorkItem."Sender Name" := EmailInbox."Sender Name";
+        StoredWorkItem.Subject := CopyStr(EmailInbox.Description, 1, MaxStrLen(StoredWorkItem.Subject));
+        StoredWorkItem."Received At" := EmailInbox."Received DateTime";
         StoredWorkItem."Admission Status" := "PA Work Item Admission Status"::Received;
-        StoredWorkItem.Insert();
+        StoredWorkItem.Insert(true);
         exit(WorkItem.Load(StoredWorkItem.SystemId));
     end;
 
     internal procedure ReceiveUpload(FileName: Text; var WorkItem: Codeunit "PA Work Item"): Boolean
     var
+        Source: Record "PA Source Setup";
         StoredWorkItem: Record "Payables Agent Work Item";
     begin
+        Source.Get(Source.EnsureManual());
+        StoredWorkItem."Source Id" := Source.Id;
+        StoredWorkItem."Source Type" := Source.Type;
+        StoredWorkItem."Source Name" := Source.Name;
+        StoredWorkItem."Source Item Id" := Format(CreateGuid(), 0, 4);
         StoredWorkItem."File Name" := CopyStr(FileName, 1, MaxStrLen(StoredWorkItem."File Name"));
         StoredWorkItem."Admission Status" := "PA Work Item Admission Status"::Received;
-        StoredWorkItem.Insert();
+        StoredWorkItem.Insert(true);
         exit(WorkItem.Load(StoredWorkItem.SystemId));
     end;
 

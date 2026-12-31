@@ -9,7 +9,9 @@ using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
 using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.EServices.EDocumentConnector.Microsoft365;
+using System.Agents;
 using System.Email;
+using System.Threading;
 
 // Owns the editable legacy mailbox proposal and its persisted monitoring configuration, without UI or commits.
 codeunit 3338 "PA Draft Based Setup Store"
@@ -17,12 +19,125 @@ codeunit 3338 "PA Draft Based Setup Store"
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Outlook Setup" = RIM;
+    Permissions = tabledata "Outlook Setup" = RIM,
+                  tabledata "Payables Agent Setup" = R,
+                  tabledata "Job Queue Entry" = R;
 
     var
         OutlookSetup: Record "Outlook Setup";
         OutlookSetupExists: Boolean;
         PayablesAgentEDocServiceTok: Label 'AGENT', Locked = true;
+        ImportRunningErr: Label 'An email import is running. Wait for it to finish and try switching again.';
+        ImportDisabledErr: Label 'This mailbox is managed by Payables Agent version 2. The earlier import cannot start.';
+
+    internal procedure CheckImportStart(JobQueueEntry: Record "Job Queue Entry")
+    var
+        Setup: Record "Payables Agent Setup";
+        Version: Codeunit "PA V1V2 Flag";
+    begin
+        if (JobQueueEntry."Object Type to Run" <> JobQueueEntry."Object Type to Run"::Codeunit) or
+           (JobQueueEntry."Object ID to Run" <> Codeunit::"E-Document Import Job") or
+           (JobQueueEntry."Record ID to Process" <> AgentServiceId())
+        then
+            exit;
+        Setup.ReadIsolation := IsolationLevel::UpdLock;
+        if Setup.TryGetSetup() then
+            if Version.IsV2Active(Setup) then
+                Error(ImportDisabledErr);
+    end;
+
+    internal procedure CheckImportIdle()
+    var
+        Setup: Record "Payables Agent Setup";
+        Job: Record "Job Queue Entry";
+    begin
+        // The dispatcher commits In Process before the startup check. Foreground copies have a new job ID.
+        Setup.ReadIsolation := IsolationLevel::UpdLock;
+        Setup.FindFirst();
+        Job.ReadIsolation := IsolationLevel::ReadCommitted;
+        Job.SetRange("Object Type to Run", Job."Object Type to Run"::Codeunit);
+        Job.SetRange("Object ID to Run", Codeunit::"E-Document Import Job");
+        Job.SetRange("Record ID to Process", AgentServiceId());
+        Job.SetRange(Status, Job.Status::"In Process");
+        if not Job.IsEmpty() then
+            Error(ImportRunningErr);
+    end;
+
+    local procedure AgentServiceId(): RecordId
+    var
+        Service: Record "E-Document Service";
+    begin
+        Service.Code := PayablesAgentEDocServiceTok;
+        exit(Service.RecordId());
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    internal procedure HandoverToV2(var Setup: Record "Payables Agent Setup")
+    var
+        Previous: Record "Payables Agent Setup";
+        Source: Record "PA Source Setup";
+        Location: Record "PA Outlook Setup";
+        LegacySender: Record "PA Known Sender";
+        CopiedSender: Record "PA Known Sender";
+        Agent: Record Agent;
+        AgentManagement: Codeunit Agent;
+        Version: Codeunit "PA V1V2 Flag";
+        EmptySourceId: Guid;
+        StaleSetupErr: Label 'The Payables Agent settings changed. Refresh the page before switching.';
+        CopiedSourceLbl: Label 'Outlook from version 1';
+    begin
+        Source.CheckAdministrator();
+        CheckImportIdle();
+        Previous.ReadIsolation := IsolationLevel::UpdLock;
+        Previous.Get(Setup.Id);
+        if Version.IsV2Active(Previous) or not Version.IsV2Active(Setup) or (Previous.SystemRowVersion <> Setup.SystemRowVersion) then
+            Error(StaleSetupErr);
+
+        OutlookSetup.ReadIsolation := IsolationLevel::UpdLock;
+        OutlookSetupExists := OutlookSetup.FindFirst();
+        LegacySender.ReadIsolation := IsolationLevel::UpdLock;
+        LegacySender.SetRange("Source Id", EmptySourceId);
+        if OutlookSetupExists and not IsNullGuid(OutlookSetup."Email Account ID") then begin
+            Source.Id := CreateGuid();
+            Source.Name := CopiedSourceLbl;
+            Source.Type := "PA Source Type"::Email;
+            Source."Retrieval Interval" := "PA Retrieval Interval"::EveryMinute;
+            Source."Review Policy" := "PA Email Review Policy"::Unset;
+            Source."First Enable After Handover" := true;
+            Source.Enabled := false;
+            Source.Insert(true);
+            Location.Init();
+            Location."Source Id" := Source.Id;
+            Location."Email Account Id" := OutlookSetup."Email Account ID";
+            Location."Email Connector" := OutlookSetup."Email Connector";
+            Location."Folder Id" := OutlookSetup."Email Folder Id";
+            Location."Folder Name" := OutlookSetup."Email Folder";
+            Location."Monitoring Consent" := OutlookSetup."Consent Received";
+            Location.Insert(true);
+            if LegacySender.FindSet() then
+                repeat
+                    Clear(CopiedSender);
+                    CopiedSender."Source Id" := Source.Id;
+                    CopiedSender.Email := LegacySender.Email;
+                    CopiedSender."Sender Policy" := LegacySender."Sender Policy";
+                    CopiedSender.Insert(true);
+                until LegacySender.Next() = 0;
+        end;
+
+        DisableMonitoring();
+        if not IsNullGuid(Previous."User Security Id") then
+            if Agent.Get(Previous."User Security Id") then begin
+                Agent.TestField("Agent Metadata Provider", "Agent Metadata Provider"::"Payables Agent");
+                AgentManagement.Deactivate(Previous."User Security Id");
+            end;
+        Setup."Monitor Outlook" := false;
+        Setup."V2 Switch At" := CurrentDateTime();
+        if not IsNullGuid(Source.Id) then begin
+            Source."Start Date" := Setup."V2 Switch At";
+            Source.Modify(true);
+        end;
+        Source.EnsureManual();
+    end;
 
     internal procedure LoadStored()
     begin

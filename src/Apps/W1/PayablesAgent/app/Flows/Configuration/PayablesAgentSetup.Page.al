@@ -171,8 +171,56 @@ page 3304 "Payables Agent Setup"
                 }
 #endif
             }
+            group(SourcesGroup)
+            {
+                Caption = 'Sources';
+                Visible = ShowSources;
+                field(ManageSources; ManageSourcesLbl)
+                {
+                    ShowCaption = false;
+                    Editable = false;
+                    ToolTip = 'Open the sources that provide invoices to this agent.';
+
+                    trigger OnDrillDown()
+                    begin
+                        if ShowOpenedForOtherAgent() then
+                            exit;
+                        Page.RunModal(Page::"PA Sources");
+                    end;
+                }
+            }
+            group(RetentionSettings)
+            {
+                Caption = 'Payables Agent cleanup';
+                Visible = ShowSources;
+                InstructionalText = 'Other policies can remove stored email from the Email Inbox earlier. Email cleanup and invoice document cleanup are independent.';
+                field(DocumentCleanup; DocumentCleanupText)
+                {
+                    Caption = 'Work item documents';
+                    Editable = false;
+                    ToolTip = 'Open retention settings for saved invoice PDFs and extracted text.';
+
+                    trigger OnDrillDown()
+                    begin
+                        OpenRetentionPolicy();
+                    end;
+                }
+                field(EmailCleanup; EmailCleanupText)
+                {
+                    Caption = 'Stored emails';
+                    Editable = false;
+                    Visible = ShowEmailCleanup;
+                    ToolTip = 'Open retention settings for stored email and attachments. This does not delete the Outlook original.';
+
+                    trigger OnDrillDown()
+                    begin
+                        OpenRetentionPolicy();
+                    end;
+                }
+            }
             group(MonitorIncomingGroup)
             {
+                Visible = not ShowSources;
                 Caption = 'Monitor incoming information';
                 InstructionalText = 'The agent will read messages in these channels:';
                 field(MonitorIncomingEmails; Rec."Monitor Outlook")
@@ -313,6 +361,7 @@ page 3304 "Payables Agent Setup"
                 Caption = 'Document processing';
                 group(ProcessNewTaskGroup)
                 {
+                    Visible = not ShowSources;
                     Caption = 'Email review';
                     InstructionalText = 'Choose when the agent should request a human review before processing an incoming email.';
 
@@ -417,6 +466,7 @@ page 3304 "Payables Agent Setup"
         CurrPage.AgentSetupPart.Page.SetAgentSetupBuffer(TempAgentSetupBuffer);
         CurrPage.AgentSetupPart.Page.Update();
         PASetupUpdateParameters.CopyProposal(PASetup);
+        ShowSources := not PASetup.SupportsEmailMonitoring();
         Rec := PASetup.GetPageRecord();
         AdditionalFieldsSetupVisible := PASetup.SupportsAdditionalFields();
         MailboxAddress := PASetupUpdateParameters.GetEmailAccount()."Email Address";
@@ -432,6 +482,7 @@ page 3304 "Payables Agent Setup"
             CurrPage.Editable(false);
             Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
         end;
+        UpdateRetentionStatus();
     end;
 
     trigger OnModifyRecord(): Boolean
@@ -513,6 +564,11 @@ page 3304 "Payables Agent Setup"
         CostEstimateText: Text;
 #endif
         AdditionalFieldsSetupVisible: Boolean;
+        ShowSources: Boolean;
+        ShowEmailCleanup: Boolean;
+        DocumentCleanupText: Text;
+        EmailCleanupText: Text;
+        ManageSourcesLbl: Label 'Manage sources';
         TrialExperienceVisible: Boolean;
         IsEligibleForTrialVisible: Boolean;
         IsInTrialModeVisible: Boolean;
@@ -544,6 +600,32 @@ page 3304 "Payables Agent Setup"
         FolderIgnoresListConfirmLbl: Label 'You have %1 known senders. With subfolder ''%2'' configured, the agent will process every email there without consulting the list. The list is kept and will be used again if you remove the subfolder. Continue?', Comment = '%1 = number of known senders, %2 = folder name';
         PolicyIgnoresListConfirmLbl: Label 'You have %1 known senders. The list won''t affect processing while review is set to ''%2''. The list is kept and will be used again if you switch back to ''Manage per sender''. Continue?', Comment = '%1 = number of known senders, %2 = review policy';
 
+
+    local procedure UpdateRetentionStatus()
+    var
+        Source: Record "PA Source Setup";
+        Retention: Codeunit "PA Retention";
+    begin
+        if not ShowSources or OpenedForOtherAgent then
+            exit;
+        DocumentCleanupText := Retention.PolicyDescription("PA Retention Type"::"Work Item Document");
+        Source.SetRange(Type, "PA Source Type"::Email);
+        Source.SetRange(Enabled, true);
+        ShowEmailCleanup := Source.ReadPermission() and not Source.IsEmpty();
+        if ShowEmailCleanup then
+            EmailCleanupText := Retention.PolicyDescription("PA Retention Type"::"Stored Email");
+    end;
+
+    local procedure OpenRetentionPolicy()
+    var
+        Retention: Codeunit "PA Retention";
+    begin
+        if ShowOpenedForOtherAgent() then
+            exit;
+        Retention.OpenPolicy();
+        UpdateRetentionStatus();
+        CurrPage.Update(false);
+    end;
 
     local procedure ConfirmPendingChanges(): Boolean
     var

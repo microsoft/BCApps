@@ -24,9 +24,20 @@ codeunit 3339 "PA V1V2 Flag"
 #endif
 
     internal procedure IsV2Active(): Boolean
+    var
+        Setup: Record "Payables Agent Setup";
+    begin
+        if not Setup.TryGetSetup() then
+            exit(false);
+        exit(IsV2Active(Setup));
+    end;
+
+    internal procedure IsV2Active(Setup: Record "Payables Agent Setup"): Boolean
     begin
 #if not CLEAN30
-        exit(IsV2PreviewSelected());
+#pragma warning disable AL0432
+        exit(Setup."Preview Version" = Setup."Preview Version"::"V2 Preview");
+#pragma warning restore AL0432
 #else
         exit(false);
 #endif
@@ -64,16 +75,4 @@ codeunit 3339 "PA V1V2 Flag"
         exit(0);
     end;
 
-#if not CLEAN30
-#pragma warning disable AL0432
-    local procedure IsV2PreviewSelected(): Boolean
-    var
-        Setup: Record "Payables Agent Setup";
-    begin
-        if not Setup.TryGetSetup() then
-            exit(false);
-        exit(Setup."Preview Version" = Setup."Preview Version"::"V2 Preview");
-    end;
-#pragma warning restore AL0432
-#endif
 }

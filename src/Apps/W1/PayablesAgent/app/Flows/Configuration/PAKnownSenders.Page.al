@@ -45,6 +45,13 @@ page 3313 "PA Known Senders"
         SavedPolicy: Enum "PA Email Review Policy";
         SavedFolder: Text;
     begin
+        Rec.FilterGroup(2);
+        Rec.SetRange("Source Id", SourceId);
+        Rec.FilterGroup(0);
+        if not IsNullGuid(SourceId) then begin
+            CurrPage.Caption(SourceName);
+            exit;
+        end;
         PASetup.LoadStoredOrDefaults();
         SavedPolicy := PASetup.GetEmailReviewPolicy();
         SavedFolder := PASetup.GetEmailFolder();
@@ -62,9 +69,24 @@ page 3313 "PA Known Senders"
         UnusedNotification.Send();
     end;
 
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Rec."Source Id" := SourceId;
+    end;
+
     var
+        SourceId: Guid;
+        SourceName: Text[100];
         UnusedByFolderLbl: Label 'This list is currently unused. Emails arrive through the configured subfolder and are processed without consulting it.', Comment = '%1 = folder name';
         UnusedByPolicyLbl: Label 'This list doesn''t affect processing while review policy is set to ''%1''.', Comment = '%1 = review policy';
+
+    internal procedure SetSource(Source: Record "PA Source Setup")
+    begin
+        Source.TestField(Type, "PA Source Type"::Email);
+        Source.TestField(Id);
+        SourceId := Source.Id;
+        SourceName := Source.Name;
+    end;
 
     local procedure PolicyLabel(Policy: Enum "PA Email Review Policy"): Text
     var

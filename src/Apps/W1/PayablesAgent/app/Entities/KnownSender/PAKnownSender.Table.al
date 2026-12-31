@@ -32,6 +32,11 @@ table 3308 "PA Known Sender"
             Caption = 'Review policy';
             ToolTip = 'Specifies how an incoming email from this sender is handled. ''Ask'' requests human review. ''Approve'' processes without review (effective when overall email review is ''Manage per sender''). ''Reject'' ignores the email.';
         }
+        field(4; "Source Id"; Guid)
+        {
+            Caption = 'Source ID';
+            DataClassification = SystemMetadata;
+        }
     }
     keys
     {
@@ -42,6 +47,7 @@ table 3308 "PA Known Sender"
         key(Key1; Email)
         {
         }
+        key(BySource; "Source Id", Email) { }
     }
 
     trigger OnInsert()
@@ -62,26 +68,51 @@ table 3308 "PA Known Sender"
         SenderApprovedAuditLbl: Label 'Payables Agent known sender %1 was set to Approve, allowing its emails to be processed without review.', Locked = true;
 
     internal procedure RecordIfNew(WorkItem: Codeunit "PA Work Item")
+    var
+        Source: Record "PA Source Setup";
+        Stored: Record "Payables Agent Work Item";
+        Setup: Codeunit "PA Setup";
+        Policy: Enum "PA Email Review Policy";
     begin
         if WorkItem.GetSourceType() <> "PA Source Type"::Email then
             exit;
-        InsertSenderIfNew(WorkItem.GetSenderAddress());
+        if IsNullGuid(WorkItem.GetSourceId()) then begin
+            Setup.LoadOrCreateSetup();
+            Policy := Setup.GetEmailReviewPolicy();
+        end else begin
+            if not WorkItem.HasAgentTask() or not WorkItem.IsAccepted() then
+                exit;
+            // Serialize first actions on the same source, then re-read the admitted snapshot.
+            Source.ReadIsolation := IsolationLevel::UpdLock;
+            if not Source.Get(WorkItem.GetSourceId()) then
+                exit;
+            Stored.ReadIsolation := IsolationLevel::ReadCommitted;
+            if not Stored.GetBySystemId(WorkItem.GetId()) or (Stored."Source Id" <> Source.Id) or
+               (Stored."Agent Task ID" <> WorkItem.GetAgentTaskId()) or
+               (Stored."Admission Status" <> "PA Work Item Admission Status"::Accepted)
+            then
+                exit;
+            Policy := Stored."Review Policy at Admission";
+        end;
+        InsertSenderIfNew(WorkItem.GetSourceId(), WorkItem.GetSenderAddress(), Policy);
     end;
 
-    local procedure InsertSenderIfNew(SenderEmail: Text[250])
+    local procedure InsertSenderIfNew(SourceId: Guid; SenderEmail: Text[250]; Policy: Enum "PA Email Review Policy")
     var
         Existing: Record "PA Known Sender";
-        PASetup: Codeunit "PA Setup";
     begin
         if SenderEmail = '' then
             exit;
+        Existing.ReadIsolation := IsolationLevel::ReadCommitted;
+        Existing.SetRange("Source Id", SourceId);
         Existing.SetRange(Email, SenderEmail);
         if not Existing.IsEmpty() then
             exit;
         Rec.Init();
+        Rec.Id := 0;
+        Rec."Source Id" := SourceId;
         Rec.Email := SenderEmail;
-        PASetup.LoadOrCreateSetup();
-        if PASetup.GetEmailReviewPolicy() = "PA Email Review Policy"::OnlyIfUntrusted then
+        if Policy = "PA Email Review Policy"::OnlyIfUntrusted then
             Rec."Sender Policy" := "PA Sender Policy"::Approve
         else
             Rec."Sender Policy" := "PA Sender Policy"::Ask;
@@ -90,6 +121,7 @@ table 3308 "PA Known Sender"
 
     internal procedure GetForWorkItem(WorkItem: Codeunit "PA Work Item"; var KnownSender: Record "PA Known Sender"): Boolean
     begin
+        KnownSender.SetRange("Source Id", WorkItem.GetSourceId());
         exit(GetForSender(WorkItem.GetSenderAddress(), KnownSender));
     end;
 

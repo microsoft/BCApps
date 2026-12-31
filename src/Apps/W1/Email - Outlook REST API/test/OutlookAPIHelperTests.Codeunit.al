@@ -16,6 +16,15 @@ codeunit 139752 "Outlook API Helper Tests"
         SendEmailExternalUserErr: Label 'Could not send the email, because the user is delegated or external.';
         AttachmentsExpanded: Boolean;
         RecipientMessages: JsonArray;
+        GraphBody: Text;
+        GraphStatus: Integer;
+        PatchStatus: Integer;
+        GetCount: Integer;
+        PatchCount: Integer;
+        LastGetPath: Text;
+        LastPatchPath: Text;
+        LastQuery: Dictionary of [Text, Text];
+        CategoryTok: Label 'Processed by Payables Agent', Locked = true;
 
     [Test]
     procedure DefaultRedirectUrlIsAllowed()
@@ -947,9 +956,384 @@ codeunit 139752 "Outlook API Helper Tests"
         VerifyPersistedRecipients(OutlookAccount.Id, 'unchanged-bcc', 1, 'to@example.com', 1, 'cc@example.com');
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure MissingEmailPermissionsBlockGraph()
+    var
+        Account: Record "Email - Outlook Account";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Helper: Codeunit "Email - Outlook API Helper";
+        Email: Codeunit Email;
+        PermissionsMock: Codeunit "Permissions Mock";
+        Categories: List of [Text];
+        StartedHere: Boolean;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] ACK-11 Denied access stops the new operations and the standard Email path before HTTP.
+        Initialize();
+
+        // [GIVEN] Standard indirect Email permissions suffice before removing them.
+        CreateRecipientAccount(Account, SkipToken);
+        GraphBody := '{"id":"inbox-id"}';
+        Categories.Add(CategoryTok);
+        StartedHere := not PermissionsMock.IsStarted();
+        if StartedHere then
+            PermissionsMock.Start();
+        PermissionsMock.Set('Email - Edit');
+        PermissionsMock.Assign('Email ORA - Read');
+        LibraryAssert.AreEqual('inbox-id', Helper.GetInboxFolderId(Account.Id), 'Allowed control');
+        Clear(GetCount);
+        PermissionsMock.SetExactPermissionSet('ALL OBJECTS');
+        PermissionsMock.Assign('Email ORA - Read');
+
+        // [WHEN] Neither the new operations nor standard tagging may access email.
+        asserterror Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+        VerifyPermissionError();
+        asserterror Email.ApplyEmailCategory(Account.Id, Account."Outlook API Email Connector", 'message-id', Categories);
+        VerifyPermissionError();
+        asserterror Helper.GetInboxFolderId(Account.Id);
+        VerifyPermissionError();
+        asserterror Helper.HasMatchingEmails(Account.Id, TempFilters);
+        VerifyPermissionError();
+        asserterror Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+        VerifyPermissionError();
+        if StartedHere then
+            PermissionsMock.Stop();
+
+        // [THEN] No reads or writes reached Graph.
+        LibraryAssert.AreEqual(0, GetCount, 'No unauthorized GET');
+        LibraryAssert.AreEqual(0, PatchCount, 'No unauthorized PATCH');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure WellKnownInboxUsesId()
+    var
+        Account: Record "Email - Outlook Account";
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Helper: Codeunit "Email - Outlook API Helper";
+        FolderId: Text[2048];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] SRC-03 Resolve the well-known folder without guessing from the localized name.
+        Initialize();
+
+        // [GIVEN] A localized Inbox and an opaque ID.
+        CreateRecipientAccount(Account, SkipToken);
+        GraphBody := '{"displayName":"Posteingang","id":"AaB-C="}';
+
+        // [WHEN] The mailbox is configured.
+        FolderId := Helper.GetInboxFolderId(Account.Id);
+
+        // [THEN] Only the ID was requested. A missing or invalid ID is an error.
+        LibraryAssert.AreEqual('AaB-C=', FolderId, 'Preserve the Graph ID');
+        LibraryAssert.IsTrue(LastGetPath.EndsWith('/users/recipient-mailbox@example.com/mailFolders/inbox'), 'Well-known folder');
+        LibraryAssert.AreEqual('id', LastQuery.Get('$select'), 'Only the ID');
+        VerifyInvalidInbox(Account, '{"displayName":"Inbox"}', 200);
+        VerifyInvalidInbox(Account, '{"id":null}', 200);
+        VerifyInvalidInbox(Account, '{"id":" "}', 200);
+        VerifyInvalidInbox(Account, '{"id":17}', 200);
+        VerifyInvalidInbox(Account, '{"id":"' + PadStr('', 2049, 'a') + '"}', 200);
+        VerifyInvalidInbox(Account, '{"id":"not-a-success"}', 503);
+        LibraryAssert.AreEqual(7, GetCount, 'One read per lookup');
+        LibraryAssert.AreEqual(0, PatchCount, 'No updates');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure StrictFailureNeverPatches()
+    var
+        Account: Record "Email - Outlook Account";
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Client: Codeunit "Email - Outlook API Client";
+        Categories: List of [Text];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] ACK-08, ACK-11 Invalid category reads cannot overwrite the message's existing categories.
+        Initialize();
+
+        // [GIVEN] The legacy and strict operations share one client and the category GET fails.
+        CreateRecipientAccount(Account, SkipToken);
+        Categories.Add(CategoryTok);
+        GraphStatus := 503;
+
+        // [WHEN] Strict then legacy, followed by legacy then strict.
+        VerifyCategoryCallOrders(Client, Account, Categories, '{}');
+        LibraryAssert.AreEqual(2, PatchCount, 'Only legacy patched');
+
+        // [THEN] The same protection applies to unreadable, malformed and incomplete responses.
+        GraphStatus := 200;
+        VerifyCategoryCallOrders(Client, Account, Categories, '');
+        VerifyCategoryCallOrders(Client, Account, Categories, 'not JSON');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":null}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":"Urgent"}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":["Urgent",null]}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":[{}]}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":[7]}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":[true]}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":[" "]}');
+        VerifyCategoryCallOrders(Client, Account, Categories, '{"categories":[],"error":{"message":"Unavailable"}}');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure StrictCategoriesPreserveExistingValues()
+    var
+        Account: Record "Email - Outlook Account";
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Helper: Codeunit "Email - Outlook API Helper";
+        Client: Codeunit "Email - Outlook API Client";
+        Categories: List of [Text];
+        Merged: JsonArray;
+        Existing: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] ACK-07, ACK-08 Keep existing categories and add each new category once.
+        Initialize();
+
+        // [GIVEN] Two unrelated categories and duplicate input.
+        CreateRecipientAccount(Account, SkipToken);
+        Categories.Add(CategoryTok);
+        Categories.Add(CategoryTok);
+        GraphBody := '{"categories":["Urgent","December closing"]}';
+        Existing.ReadFrom(GraphBody);
+
+        // [WHEN] The strict operation merges and sends the update.
+        Merged := Client.MergeMessageCategories(Existing, Categories);
+        Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+
+        // [THEN] Verify the array passed to the PATCH writer and the HTTP transcript.
+        LibraryAssert.AreEqual(3, Merged.Count(), 'Unique addition');
+        LibraryAssert.AreEqual('Urgent', Merged.GetText(0), 'First category');
+        LibraryAssert.AreEqual('December closing', Merged.GetText(1), 'Second category');
+        LibraryAssert.AreEqual(CategoryTok, Merged.GetText(2), 'New category');
+        LibraryAssert.AreEqual('categories', LastQuery.Get('$select'), 'Read only categories');
+        LibraryAssert.IsTrue(LastGetPath.EndsWith('/messages/message-id'), 'Correct message');
+        LibraryAssert.AreEqual(LastGetPath, LastPatchPath, 'Update the same message');
+        LibraryAssert.AreEqual(1, PatchCount, 'One update');
+        GraphBody := '{"categories":["Urgent","December closing","Processed by Payables Agent"]}';
+        Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+        LibraryAssert.AreEqual(1, PatchCount, 'No repeated update');
+        GraphBody := '{"categories":[]}';
+        Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+        LibraryAssert.AreEqual(2, PatchCount, 'An empty array permits an update');
+        PatchStatus := 503;
+        asserterror Helper.ApplyEmailCategoryStrict(Account.Id, 'message-id', Categories);
+        LibraryAssert.ExpectedError('503');
+        LibraryAssert.ExpectedErrorCode('Dialog');
+        LibraryAssert.AreEqual(3, PatchCount, 'Report a failed update');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure LegacyEmptyResultIsNotAConfirmedBacklog()
+    var
+        Account: Record "Email - Outlook Account";
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Client: Codeunit "Email - Outlook API Client";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        Token: SecretText;
+        Messages: JsonArray;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] SRC-12 An unconfirmed legacy empty result must not reset the retrieval start date.
+        Initialize();
+
+        // [GIVEN] Graph sends an incomplete response to the existing retrieval operation.
+        CreateRecipientAccount(Account, SkipToken);
+        GraphBody := '{"value":[]}';
+        TempFilters."Max No. of Emails" := 50;
+        Messages := Client.RetrieveEmails(Token, Account, TempFilters);
+        LibraryAssert.AreEqual(0, Messages.Count(), 'Legacy fallback');
+
+        // [WHEN] The read-only check receives the same response.
+        VerifyUnknownBacklog(Account, GraphBody, 200);
+
+        // [THEN] The strict check did not change the original operation.
+        Messages := Client.RetrieveEmails(Token, Account, TempFilters);
+        LibraryAssert.AreEqual(0, Messages.Count(), 'Legacy fallback after strict failure');
+        LibraryAssert.AreEqual('50', LastQuery.Get('$top'), 'Legacy request size');
+        LibraryAssert.AreEqual(3, GetCount, 'Independent requests');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('StrictGraphHandler')]
+    procedure BacklogRequiresConfirmedResponse()
+    var
+        Account: Record "Email - Outlook Account";
+        Inbox: Record "Email Inbox";
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        SkipToken: Codeunit "Skip Outlook API Token Request";
+        Helper: Codeunit "Email - Outlook API Helper";
+        FilterText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] SRC-05, SRC-12 Probe one matching ID without downloading or modifying messages.
+        Initialize();
+
+        // [GIVEN] Normal retrieval requests attachments and headers from a selected folder.
+        CreateRecipientAccount(Account, SkipToken);
+        TempFilters."Folder Id" := 'folder-id';
+        TempFilters."Earliest Email" := CreateDateTime(20261201D, 120000T);
+        TempFilters."Category Filter Type" := TempFilters."Category Filter Type"::Exclude;
+        TempFilters.AddCategoryFilter(CategoryTok);
+        TempFilters."Load Attachments" := true;
+        TempFilters."Load Headers" := true;
+        TempFilters."Max No. of Emails" := 50;
+
+        // [WHEN] Graph reports a backlog larger than the single requested record.
+        GraphBody := '{"@odata.count":42,"value":[{"id":"opaque"}]}';
+        LibraryAssert.IsTrue(Helper.HasMatchingEmails(Account.Id, TempFilters), 'Matching mail');
+
+        // [THEN] The request contains the same filters, but no content and no side effects.
+        LibraryAssert.IsTrue(LastGetPath.EndsWith('/mailFolders/folder-id/messages'), 'Folder preserved');
+        LibraryAssert.AreEqual('1', LastQuery.Get('$top'), 'At most one');
+        LibraryAssert.AreEqual('id', LastQuery.Get('$select'), 'No message body or headers');
+        LibraryAssert.AreEqual('true', LastQuery.Get('$count'), 'Require a count');
+        LibraryAssert.IsFalse(LastQuery.ContainsKey('$expand'), 'No attachments');
+        FilterText := LastQuery.Get('$filter');
+        LibraryAssert.IsTrue(FilterText.Contains('receivedDateTime ge ' + Format(TempFilters."Earliest Email", 0, 9)), 'Start preserved');
+        LibraryAssert.IsTrue(FilterText.Contains('not(categories/any(c:c eq ''Processed by Payables Agent''))'), 'Category preserved');
+        LibraryAssert.AreEqual(50, TempFilters."Max No. of Emails", 'Unmodified caller filters');
+        GraphBody := '{"@odata.count":0,"value":[]}';
+        LibraryAssert.IsFalse(Helper.HasMatchingEmails(Account.Id, TempFilters), 'Confirmed empty');
+        Inbox.SetRange("Account Id", Account.Id);
+        LibraryAssert.IsTrue(Inbox.IsEmpty(), 'No inbox writes');
+        LibraryAssert.AreEqual(2, GetCount, 'Two read-only requests');
+        LibraryAssert.AreEqual(0, PatchCount, 'No tag or read update');
+        VerifyUnknownBacklog(Account, '', 200);
+        VerifyUnknownBacklog(Account, 'bad JSON', 200);
+        VerifyUnknownBacklog(Account, '{"value":[]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":0}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":0,"value":null}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":0,"value":[],"@odata.nextLink":"next"}', 200);
+        VerifyUnknownBacklog(Account, '{"error":{"message":"Unavailable"},"@odata.count":0,"value":[]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":1,"value":[]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":0,"value":[{"id":"x"}]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":"0","value":[]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":-1,"value":[]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":1,"value":[{}]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":1,"value":[{"id":false}]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":2,"value":[{"id":"x"},{"id":"y"}]}', 200);
+        VerifyUnknownBacklog(Account, '{"@odata.count":0,"value":[]}', 503);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure RejectMissingAccountAndMessage()
+    var
+        Helper: Codeunit "Email - Outlook API Helper";
+        Categories: List of [Text];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659512] ACK-08 Fail before acquiring a token for invalid arguments.
+        Initialize();
+
+        // [WHEN] The message ID is missing.
+        asserterror Helper.ApplyEmailCategoryStrict(CreateGuid(), ' ', Categories);
+
+        // [THEN] Input errors precede any Graph call.
+        LibraryAssert.ExpectedError('message ID');
+        LibraryAssert.ExpectedErrorCode('Dialog');
+        asserterror Helper.GetInboxFolderId(CreateGuid());
+        LibraryAssert.ExpectedError('could not find the account');
+        LibraryAssert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyPermissionError()
+    begin
+        LibraryAssert.ExpectedError('Sent Email and Email Outbox');
+        LibraryAssert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyInvalidInbox(Account: Record "Email - Outlook Account"; Body: Text; Status: Integer)
+    var
+        Client: Codeunit "Email - Outlook API Client";
+        Token: SecretText;
+    begin
+        GraphStatus := Status;
+        GraphBody := Body;
+        asserterror Client.GetInboxFolderId(Token, Account);
+        LibraryAssert.ExpectedError(Status = 200 ? 'Inbox' : '503');
+        LibraryAssert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyCategoryCallOrders(Client: Codeunit "Email - Outlook API Client"; Account: Record "Email - Outlook Account"; Categories: List of [Text]; Body: Text)
+    var
+        BeforePatch: Integer;
+        BeforeGet: Integer;
+        FirstResult: Boolean;
+        SecondResult: Boolean;
+    begin
+        GraphBody := Body;
+        BeforeGet := GetCount;
+        VerifyStrictReadFailure(Client, Account, Categories);
+        // Legacy can itself fail on a malformed member. Its behavior must be independent of call order.
+        BeforePatch := PatchCount;
+        FirstResult := TryLegacyUpdate(Client, Account, Categories);
+        LibraryAssert.AreEqual(BeforePatch + (FirstResult ? 1 : 0), PatchCount, 'Legacy after strict');
+        BeforePatch := PatchCount;
+        SecondResult := TryLegacyUpdate(Client, Account, Categories);
+        LibraryAssert.AreEqual(FirstResult, SecondResult, 'No session-wide strict mode');
+        LibraryAssert.AreEqual(BeforePatch + (SecondResult ? 1 : 0), PatchCount, 'Legacy before strict');
+        VerifyStrictReadFailure(Client, Account, Categories);
+        LibraryAssert.AreEqual(BeforeGet + 4, GetCount, 'All four calls read categories');
+    end;
+
+    [TryFunction]
+    local procedure TryLegacyUpdate(Client: Codeunit "Email - Outlook API Client"; Account: Record "Email - Outlook Account"; Categories: List of [Text])
+    var
+        Token: SecretText;
+    begin
+        Client.ApplyEmailCategory(Token, Account, 'message-id', Categories);
+    end;
+
+    local procedure VerifyStrictReadFailure(Client: Codeunit "Email - Outlook API Client"; Account: Record "Email - Outlook Account"; Categories: List of [Text])
+    var
+        Token: SecretText;
+        BeforePatch: Integer;
+    begin
+        BeforePatch := PatchCount;
+        asserterror Client.ApplyEmailCategoryStrict(Token, Account, 'message-id', Categories);
+        LibraryAssert.ExpectedErrorCode('Dialog');
+        LibraryAssert.AreEqual(BeforePatch, PatchCount, 'Invalid GET must not lead to PATCH');
+    end;
+
+    local procedure VerifyUnknownBacklog(Account: Record "Email - Outlook Account"; Body: Text; Status: Integer)
+    var
+        TempFilters: Record "Email Retrieval Filters" temporary;
+        Client: Codeunit "Email - Outlook API Client";
+        Token: SecretText;
+        BeforeGet: Integer;
+    begin
+        GraphStatus := Status;
+        GraphBody := Body;
+        BeforeGet := GetCount;
+        asserterror Client.HasMatchingEmails(Token, Account, TempFilters);
+        LibraryAssert.ExpectedErrorCode('Dialog');
+        LibraryAssert.AreEqual(BeforeGet + 1, GetCount, 'One probe');
+        LibraryAssert.AreEqual(0, PatchCount, 'A failed probe cannot update mail');
+    end;
+
     local procedure Initialize()
     begin
         Clear(RecipientMessages);
+        GraphStatus := 200;
+        PatchStatus := 200;
+        Clear(GetCount);
+        Clear(PatchCount);
+        Clear(LastQuery);
+        Clear(LastGetPath);
+        Clear(LastPatchPath);
+        Clear(GraphBody);
     end;
 
     local procedure AddJsonRecipients(var MessageObject: JsonObject; PropertyName: Text; Addresses: Text)
@@ -1077,6 +1461,31 @@ codeunit 139752 "Outlook API Helper Tests"
     begin
         LibraryAssert.AreEqual(OriginalMessageId, VerifyRecipientMessage(AccountId, 'repeat-recipients'), 'Repeated retrieval must retain the original message identity.');
         VerifyPersistedRecipients(AccountId, 'repeat-recipients', 1, 'original-to@example.com', 1, 'original-cc@example.com');
+    end;
+
+    [HttpClientHandler]
+    procedure StrictGraphHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        case Request.RequestType of
+            HttpRequestType::GET:
+                begin
+                    GetCount += 1;
+                    LastGetPath := Request.Path;
+                    LastQuery := Request.QueryParameters();
+                    Response.HttpStatusCode := GraphStatus;
+                    Response.Content.WriteFrom(GraphBody);
+                end;
+            HttpRequestType::PATCH:
+                begin
+                    PatchCount += 1;
+                    LastPatchPath := Request.Path;
+                    Response.HttpStatusCode := PatchStatus;
+                    Response.Content.WriteFrom('{}');
+                end;
+            else
+                Error('Unexpected Graph request.');
+        end;
+        exit(false);
     end;
 
     [HttpClientHandler]

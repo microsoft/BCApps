@@ -36,7 +36,6 @@ codeunit 3341 "PA Work Item"
         AcceptedCannotBeRejectedErr: Label 'An accepted work item cannot be rejected.';
         ExtractionNotSupportedErr: Label 'Extracted text cannot be stored for this work item.';
         OutcomeNotSupportedErr: Label 'Outcome registration is not supported for this work item.';
-        PdfMimeTypeTok: Label 'application/pdf', Locked = true;
     #endregion
 
     #region Loading and identity
@@ -195,6 +194,8 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if GetAdmissionStatus() = "PA Work Item Admission Status"::Rejected then
             exit("PA Work Item State"::Rejected);
+        if IsAdmissionBlocked() then
+            exit("PA Work Item State"::"Needs Attention");
         if not HasAgentTask() then
             exit("PA Work Item State"::"Pending Processing");
         if not IsV2 then
@@ -223,9 +224,57 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if not IsV2 then
             exit(DraftBasedWorkItem.GetSourceType());
-        if LoadedWorkItem."Email Inbox Id" <> 0 then
-            exit("PA Source Type"::Email);
-        exit("PA Source Type"::Upload);
+        exit(LoadedWorkItem."Source Type");
+    end;
+
+    internal procedure GetSourceId(): Guid
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Source Id");
+    end;
+
+    internal procedure GetSourceName(): Text[100]
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Source Name");
+    end;
+
+    internal procedure IsAdmissionBlocked(): Boolean
+    begin
+        RequireLoaded();
+        exit(IsV2 and LoadedWorkItem."Admission Blocked");
+    end;
+
+    internal procedure GetConflictingTaskId(): BigInteger
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Conflicting Task ID");
+    end;
+
+    internal procedure GetAdmissionAttempts(): Integer
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Admission Attempts");
+    end;
+
+    internal procedure GetAdmissionError(): Text[250]
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Last Error");
+    end;
+
+    internal procedure GetLinkedRecord(): RecordId
+    begin
+        RequireLoaded();
+        exit(LoadedWorkItem."Linked Record");
+    end;
+
+    internal procedure HasSourceContent(): Boolean
+    begin
+        RequireLoaded();
+        if not IsV2 then
+            exit(DraftBasedWorkItem.HasPdf());
+        exit((LoadedWorkItem."Content Type" = "PA Content Type"::PDF) and HasPdf());
     end;
 
     internal procedure GetFileName(): Text
@@ -263,9 +312,7 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if not IsV2 then
             exit(DraftBasedWorkItem.GetEmailFrom());
-        if TryLoadEmailInbox() then
-            exit(LoadedEmailInbox."Sender Address");
-        exit('');
+        exit(LoadedWorkItem."Sender Address");
     end;
 
     internal procedure GetSenderAddress(): Text[250]
@@ -276,10 +323,7 @@ codeunit 3341 "PA Work Item"
     internal procedure GetSenderName(): Text
     begin
         RequireLoaded();
-        if IsV2 then
-            if TryLoadEmailInbox() then
-                exit(LoadedEmailInbox."Sender Name");
-        exit('');
+        exit(LoadedWorkItem."Sender Name");
     end;
 
     internal procedure GetEmailSubject(): Text
@@ -287,9 +331,7 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if not IsV2 then
             exit(DraftBasedWorkItem.GetEmailSubject());
-        if TryLoadEmailInbox() then
-            exit(LoadedEmailInbox.Description);
-        exit('');
+        exit(LoadedWorkItem.Subject);
     end;
 
     internal procedure GetEmailExternalId(): Text
@@ -297,8 +339,8 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if not IsV2 then
             exit(DraftBasedWorkItem.GetEmailExternalId());
-        if TryLoadEmailInbox() then
-            exit(LoadedEmailInbox."External Message Id");
+        if LoadedWorkItem."Source Type" = "PA Source Type"::Email then
+            exit(LoadedWorkItem."Source Item Id");
         exit('');
     end;
 
@@ -307,9 +349,7 @@ codeunit 3341 "PA Work Item"
         RequireLoaded();
         if not IsV2 then
             exit(DraftBasedWorkItem.GetEmailReceivedAt());
-        if TryLoadEmailInbox() then
-            exit(LoadedEmailInbox."Received DateTime");
-        exit(0DT);
+        exit(LoadedWorkItem."Received At");
     end;
 
     internal procedure GetSourceEmailBody(): Text
@@ -422,16 +462,15 @@ codeunit 3341 "PA Work Item"
     #region Persisted commands
     internal procedure CreateFromPdf(FileName: Text; PdfInStream: InStream): Boolean
     var
-        StoredWorkItem: Record "Payables Agent Work Item";
+        Intake: Codeunit "PA Work Item Intake";
+        WorkItem: Codeunit "PA Work Item";
         Version: Codeunit "PA V1V2 Flag";
     begin
         ClearLoaded();
         if Version.IsV2Active() then begin
-            StoredWorkItem."File Name" := CopyStr(FileName, 1, MaxStrLen(StoredWorkItem."File Name"));
-            StoredWorkItem."File Content".ImportStream(PdfInStream, FileName, PdfMimeTypeTok);
-            StoredWorkItem."Admission Status" := "PA Work Item Admission Status"::Received;
-            StoredWorkItem.Insert();
-            exit(Load(StoredWorkItem.SystemId));
+            WorkItem := this;
+            Intake.SaveUpload(FileName, PdfInStream, WorkItem);
+            exit(IsLoaded);
         end;
         if not DraftBasedWorkItem.CreateFromPdf(FileName, PdfInStream) then
             exit(false);
@@ -439,12 +478,41 @@ codeunit 3341 "PA Work Item"
         exit(true);
     end;
 
-    internal procedure AssociateAgentTask(AgentTaskId: BigInteger)
+    internal procedure LockForAdmission()
+    var
+        Stored: Record "Payables Agent Work Item";
+    begin
+        RequireLoaded();
+        Stored.ReadIsolation := IsolationLevel::UpdLock;
+        if not IsV2 or not Stored.GetBySystemId(GetId()) then
+            Error(WorkItemNotFoundErr);
+        Refresh();
+    end;
+
+    internal procedure RecordAdmissionFailure(Reason: Text; ConflictingTaskId: BigInteger)
+    var
+        Telemetry: Codeunit "PA Telemetry";
+    begin
+        LockForAdmission();
+        if (GetAdmissionStatus() <> "PA Work Item Admission Status"::Received) or
+           (GetAgentTaskId() <> 0) or IsAdmissionBlocked()
+        then
+            exit;
+        LoadedWorkItem."Admission Attempts" += 1;
+        LoadedWorkItem."Last Error" := CopyStr(Reason, 1, MaxStrLen(LoadedWorkItem."Last Error"));
+        LoadedWorkItem."Admission Blocked" := ConflictingTaskId <> 0;
+        LoadedWorkItem."Conflicting Task ID" := ConflictingTaskId;
+        LoadedWorkItem.Modify();
+        Telemetry.LogSourceOperation('Admission', 'Failed', LoadedWorkItem."Admission Attempts", 0);
+    end;
+
+    internal procedure AssociateAgentTask(AgentTaskId: BigInteger; ReviewPolicy: Enum "PA Email Review Policy")
     var
         AgentTask: Record "Agent Task";
         StoredWorkItem: Record "Payables Agent Work Item";
         OtherWorkItem: Record "Payables Agent Work Item";
         ResolvedDraft: Codeunit "PA Draft Based Work Item";
+        Retention: Codeunit "PA Retention";
     begin
         RequireLoaded();
         if not TryGetOwnedAgentTask(AgentTaskId, AgentTask) then
@@ -475,8 +543,12 @@ codeunit 3341 "PA Work Item"
             Error(AmbiguousVersionErr, AgentTaskId);
         StoredWorkItem."Agent Task ID" := AgentTaskId;
         StoredWorkItem."Admission Status" := "PA Work Item Admission Status"::Accepted;
+        StoredWorkItem."Review Policy at Admission" := ReviewPolicy;
+        StoredWorkItem."Admission Attempts" += 1;
+        Clear(StoredWorkItem."Last Error");
         Clear(StoredWorkItem."Rejection Reason");
         StoredWorkItem.Modify();
+        Retention.RefreshDates(StoredWorkItem.SystemId);
         LoadedWorkItem := StoredWorkItem;
         LoadedAgentTask := AgentTask;
     end;
@@ -484,6 +556,7 @@ codeunit 3341 "PA Work Item"
     internal procedure MarkRejected(Reason: Text)
     var
         StoredWorkItem: Record "Payables Agent Work Item";
+        Retention: Codeunit "PA Retention";
     begin
         RequireLoaded();
         if IsAccepted() then
@@ -496,8 +569,11 @@ codeunit 3341 "PA Work Item"
         if StoredWorkItem."Agent Task ID" <> 0 then
             Error(AcceptedCannotBeRejectedErr);
         StoredWorkItem."Admission Status" := "PA Work Item Admission Status"::Rejected;
+        StoredWorkItem."Admission Attempts" += 1;
+        Clear(StoredWorkItem."Last Error");
         StoredWorkItem."Rejection Reason" := CopyStr(Reason, 1, MaxStrLen(StoredWorkItem."Rejection Reason"));
         StoredWorkItem.Modify();
+        Retention.RefreshDates(StoredWorkItem.SystemId);
         LoadedWorkItem := StoredWorkItem;
     end;
 
@@ -585,8 +661,10 @@ codeunit 3341 "PA Work Item"
 
     local procedure TryLoadEmailInbox(): Boolean
     begin
+        if LoadedWorkItem."Linked Record".TableNo() <> Database::"Email Inbox" then
+            exit(false);
         if not EmailInboxLoaded then begin
-            EmailInboxAvailable := LoadedEmailInbox.Get(LoadedWorkItem."Email Inbox Id");
+            EmailInboxAvailable := LoadedEmailInbox.Get(LoadedWorkItem."Linked Record");
             EmailInboxLoaded := true;
         end;
         exit(EmailInboxAvailable);

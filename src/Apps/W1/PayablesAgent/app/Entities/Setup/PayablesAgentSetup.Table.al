@@ -141,6 +141,12 @@ table 3303 "Payables Agent Setup"
             Caption = 'Email Monitoring Consent';
             DataClassification = SystemMetadata;
         }
+        field(20; "V2 Switch At"; DateTime)
+        {
+            Caption = 'V2 Switch At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
 #if not CLEANSCHEMA33
         // Temporary production opt-in for the V2 preview
         field(19; "Preview Version"; Option)
@@ -175,6 +181,32 @@ table 3303 "Payables Agent Setup"
             Clustered = true;
         }
     }
+
+#if not CLEAN30
+    trigger OnModify()
+    var
+        Previous: Record "Payables Agent Setup";
+        Version: Codeunit "PA V1V2 Flag";
+        Store: Codeunit "PA Draft Based Setup Store";
+        ReverseSwitchErr: Label 'You cannot switch back to version 1 after handing over the mailbox.';
+        ConfirmSwitchQst: Label 'Switch to version 2? This stops version 1 monitoring and deactivates the agent. You cannot switch back. Check Outlook for invoices received between the last poll and this switch.';
+    begin
+        if Rec.IsTemporary() then
+            exit;
+        Previous.ReadIsolation := IsolationLevel::ReadCommitted;
+        Previous.Get(Rec.Id);
+        if Version.IsV2Active(Previous) = Version.IsV2Active(Rec) then
+            exit;
+        if Version.IsV2Active(Previous) then
+            Error(ReverseSwitchErr);
+        Version.CheckV2PreviewSelectable();
+        if not Confirm(ConfirmSwitchQst, false) then begin
+            Rec := Previous;
+            exit;
+        end;
+        Store.HandoverToV2(Rec);
+    end;
+#endif
 
     internal procedure GetOrCreateSetup()
     begin

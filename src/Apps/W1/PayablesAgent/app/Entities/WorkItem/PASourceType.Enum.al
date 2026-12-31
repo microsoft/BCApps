@@ -5,7 +5,7 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-enum 3340 "PA Source Type"
+enum 3340 "PA Source Type" implements "PA Source"
 {
     Access = Internal;
     Extensible = false;
@@ -13,9 +13,11 @@ enum 3340 "PA Source Type"
     value(0; Email)
     {
         Caption = 'Email';
+        Implementation = "PA Source" = "PA Outlook Source";
     }
     value(1; Upload)
     {
         Caption = 'Upload';
+        Implementation = "PA Source" = "PA Work Item Upload";
     }
 }

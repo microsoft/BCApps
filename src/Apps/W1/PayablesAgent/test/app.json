@@ -32,6 +32,12 @@
       "version": "30.0.0.0"
     },
     {
+      "id": "b5034210-b258-4983-8858-f5cbfd54cb35",
+      "name": "Library Outlook REST API",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
       "id": "5d86850b-0d76-4eca-bd7b-951ad998e997",
       "name": "Tests-TestLibraries",
       "publisher": "Microsoft",

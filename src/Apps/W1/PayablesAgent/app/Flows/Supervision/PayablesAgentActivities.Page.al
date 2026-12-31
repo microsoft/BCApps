@@ -26,7 +26,7 @@ page 3310 "Payables Agent Activities"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Pending processing';
-                    ToolTip = 'Specifies the number of vendor invoices that are pending processing.';
+                    ToolTip = 'Specifies how many items are waiting for document preparation, admission or agent processing.';
 
                     trigger OnDrillDown()
                     begin
@@ -37,11 +37,25 @@ page 3310 "Payables Agent Activities"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Need attention';
-                    ToolTip = 'Specifies the number of vendor invoices that need attention from the user.';
+                    ToolTip = 'Specifies how many paused emails, task conflicts and agent tasks need your attention.';
 
                     trigger OnDrillDown()
                     begin
                         Presentation.DrillDownByState("PA Work Item State"::"Needs Attention");
+                    end;
+                }
+                field(SourcesNeedingAttention; SourceCount)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Sources needing attention';
+                    ToolTip = 'Specifies how many sources have errors that can delay newer invoices. Saved work can still continue.';
+                    Visible = ShowSources;
+
+                    trigger OnDrillDown()
+                    var
+                        Source: Record "PA Source Setup";
+                    begin
+                        Source.OpenNeedingAttention();
                     end;
                 }
                 field(ReadyForReview; ReadyForReview)
@@ -84,7 +98,9 @@ page 3310 "Payables Agent Activities"
     }
     trigger OnOpenPage()
     var
+        Source: Record "PA Source Setup";
         Setup: Codeunit "PA Setup";
+        Access: Codeunit "PA Agent Access";
         Counts: Dictionary of [Enum "PA Work Item State", Integer];
     begin
         WorkItems.GetCountsByState(Counts);
@@ -94,6 +110,11 @@ page 3310 "Payables Agent Activities"
         ProcessedThisMonth := Counts.Get("PA Work Item State"::Processed);
         Rejected := Counts.Get("PA Work Item State"::Rejected);
         ReadyForReviewVisible := Setup.SupportsDraftReview();
+        ShowSources := not Setup.SupportsEmailMonitoring() and not Access.IsAgentView();
+        if ShowSources then begin
+            Source.FilterNeedingAttention();
+            SourceCount := Source.Count();
+        end;
     end;
 
     var
@@ -101,4 +122,6 @@ page 3310 "Payables Agent Activities"
         Presentation: Codeunit "PA Work Item Presentation";
         PendingProcessing, NeedAttention, ReadyForReview, ProcessedThisMonth, Rejected : Integer;
         ReadyForReviewVisible: Boolean;
+        ShowSources: Boolean;
+        SourceCount: Integer;
 }

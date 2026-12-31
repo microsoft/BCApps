@@ -11,5 +11,8 @@ permissionset 3305 "Payables Ag. - Read"
     Assignable = true;
     Permissions =
         tabledata "Payables Agent Setup" = R,
+        tabledata "PA Source Setup" = R,
+        tabledata "PA Outlook Setup" = R,
+        tabledata "PA Retention Entry" = R,
         tabledata "PA Known Sender" = R;
 }

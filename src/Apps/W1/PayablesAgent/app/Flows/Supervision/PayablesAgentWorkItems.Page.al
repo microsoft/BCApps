@@ -38,8 +38,52 @@ page 3333 "Payables Agent Work Items"
                 }
                 field(Source; Rec."Source Description")
                 {
+                    Visible = ShowOriginals;
                     Caption = 'Source';
                     ToolTip = 'Specifies what the work item came from, such as an email or a PDF file.';
+                }
+                field("Source Name"; Rec."Source Name")
+                {
+                    Visible = ShowIntake;
+                    ToolTip = 'Specifies the name of the source when the item was received.';
+                }
+                field("Email Subject"; Rec."Email Subject")
+                {
+                    Visible = ShowIntake;
+                    ToolTip = 'Specifies the subject of the received email.';
+                }
+                field(State; Rec.State)
+                {
+                    Visible = ShowIntake;
+                    ToolTip = 'Specifies the current processing state of the item.';
+                }
+                field(Attempts; Rec.Attempts)
+                {
+                    Visible = ShowIntake;
+                    BlankZero = true;
+                    ToolTip = 'Specifies how many times the agent tried the pending preparation or admission step.';
+                }
+                field("Last Error"; Rec."Last Error")
+                {
+                    Visible = ShowIntake;
+                    ToolTip = 'Specifies why preparation or admission did not finish.';
+                }
+                field("Next Step"; Rec."Next Step")
+                {
+                    Visible = ShowIntake;
+                    ToolTip = 'Specifies how processing can continue.';
+                }
+                field("Conflicting Task ID"; Rec."Conflicting Task ID")
+                {
+                    Visible = ShowIntake;
+                    BlankZero = true;
+                    ToolTip = 'Specifies the task that has the same external ID but is not linked to this work item.';
+                }
+                field("Work Item ID"; Rec."Work Item ID")
+                {
+                    Visible = ShowIntake;
+                    HideValue = HideWorkItemId;
+                    ToolTip = 'Specifies the work item ID to compare with the conflicting task.';
                 }
                 field(Result; Rec."Result Description")
                 {
@@ -70,11 +114,12 @@ page 3333 "Payables Agent Work Items"
                 }
                 field("Admission Status"; Rec."Admission Status")
                 {
+                    HideValue = WaitingForPreparation;
                     ToolTip = 'Specifies whether the received source was accepted as an agent task or rejected during intake.';
                 }
                 field("Rejection Reason"; Rec."Rejection Reason")
                 {
-                    Visible = false;
+                    Visible = ShowIntake;
                     ToolTip = 'Specifies why the received source was rejected during intake.';
                 }
             }
@@ -98,6 +143,7 @@ page 3333 "Payables Agent Work Items"
             {
                 Caption = 'Email';
                 Image = Email;
+                Visible = ShowOriginals;
 
                 action(OpenEmail)
                 {
@@ -109,7 +155,10 @@ page 3333 "Payables Agent Work Items"
                     trigger OnAction()
                     begin
                         LoadCurrentWorkItem(WorkItem);
-                        Presentation.OpenSourceEmail(WorkItem);
+                        if UseV2 then
+                            Presentation.OpenOriginal(WorkItem)
+                        else
+                            Presentation.OpenSourceEmail(WorkItem);
                     end;
                 }
                 action(OpenEmailExternally)
@@ -129,6 +178,7 @@ page 3333 "Payables Agent Work Items"
             {
                 Caption = 'PDF';
                 Image = Document;
+                Visible = ShowOriginals;
 
                 action(UploadPdf)
                 {
@@ -169,6 +219,50 @@ page 3333 "Payables Agent Work Items"
                     end;
                 }
             }
+            action(ViewSourceWarnings)
+            {
+                Caption = 'Sources needing attention';
+                ToolTip = 'View sources with errors. Newer invoices may be delayed while saved work continues.';
+                Image = Warning;
+                Visible = ShowWarnings;
+
+                trigger OnAction()
+                var
+                    Source: Record "PA Source Setup";
+                begin
+                    Source.OpenNeedingAttention();
+                end;
+            }
+            action(RetryProcessing)
+            {
+                Caption = 'Retry processing';
+                ToolTip = 'Try preparing the saved email again without retrieving new email.';
+                Image = Refresh;
+                Visible = ShowIntake;
+                Enabled = CanRecover;
+
+                trigger OnAction()
+                begin
+                    Preparation.RetryProcessing(Rec."Waiting Entry No.");
+                    ReloadWorkItems();
+                end;
+            }
+            action(Reject)
+            {
+                Caption = 'Reject';
+                ToolTip = 'Stop preparation and record a rejection for the saved email.';
+                Image = Reject;
+                Visible = ShowIntake;
+                Enabled = CanRecover;
+
+                trigger OnAction()
+                begin
+                    if not Confirm(RejectQst, false, Rec."Email Subject") then
+                        exit;
+                    Preparation.RejectItem(Rec."Waiting Entry No.", RejectedBySupervisorLbl);
+                    ReloadWorkItems();
+                end;
+            }
             action(RefreshWorkItems)
             {
                 Caption = 'Refresh';
@@ -183,13 +277,22 @@ page 3333 "Payables Agent Work Items"
             action(OpenSource)
             {
                 Caption = 'Open source';
-                ToolTip = 'Open what the work item came from. A work item that came from an email opens the email.';
+                ToolTip = 'Open the source for the selected work item.';
                 Image = Navigate;
                 Enabled = HasSource;
 
                 trigger OnAction()
                 begin
                     LoadCurrentWorkItem(WorkItem);
+                    if UseV2 then begin
+                        if not WorkItem.HasAgentTask() or not WorkItem.HasSourceContent() then
+                            Error(SourceUnavailableErr);
+                        if UseAgentExperience then
+                            AgentExperience.ShowSourceText(WorkItem)
+                        else
+                            Presentation.OpenOriginal(WorkItem);
+                        exit;
+                    end;
                     if UseAgentExperience and WorkItem.CanExtractText() then
                         AgentExperience.ShowSourceText(WorkItem)
                     else
@@ -270,6 +373,7 @@ page 3333 "Payables Agent Work Items"
             group(Email_Promoted)
             {
                 Caption = 'Email';
+                Visible = ShowOriginals;
 
                 actionref(OpenEmail_Promoted; OpenEmail)
                 {
@@ -281,6 +385,7 @@ page 3333 "Payables Agent Work Items"
             group(Pdf_Promoted)
             {
                 Caption = 'PDF';
+                Visible = ShowOriginals;
 
                 actionref(UploadPdf_Promoted; UploadPdf)
                 {
@@ -291,6 +396,9 @@ page 3333 "Payables Agent Work Items"
                 actionref(ViewPdf_Promoted; ViewPdf)
                 {
                 }
+            }
+            actionref(ViewSourceWarnings_Promoted; ViewSourceWarnings)
+            {
             }
             actionref(RefreshWorkItems_Promoted; RefreshWorkItems)
             {
@@ -317,8 +425,13 @@ page 3333 "Payables Agent Work Items"
     }
 
     trigger OnOpenPage()
+    var
+        Version: Codeunit "PA V1V2 Flag";
     begin
         UseAgentExperience := PAAgentAccess.IsAgentView();
+        UseV2 := Version.IsV2Active();
+        ShowOriginals := not (UseV2 and UseAgentExperience);
+        ShowIntake := UseV2 and ShowOriginals;
         CanUploadPdf := PAAgentAccess.CanShowAgentActions();
         RebuildRows();
         if Rec.FindFirst() then;
@@ -327,22 +440,33 @@ page 3333 "Payables Agent Work Items"
     trigger OnAfterGetRecord()
     begin
         AgentTaskStatusHidden := not Rec."Has Agent Task";
+        WaitingForPreparation := Rec."Waiting Entry No." <> 0;
+        HideWorkItemId := Rec."Conflicting Task ID" = 0;
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        IsEmailSourced := Rec."Has Agent Task" and (Rec."Source Type" = Rec."Source Type"::Email);
-        IsPdfSourced := Rec."Has Agent Task" and Rec."Has Pdf";
+        CanRecover := ShowIntake and CanUploadPdf and (Rec."Waiting Entry No." <> 0) and (Rec.State = "PA Work Item State"::"Needs Attention");
+        IsEmailSourced := ShowOriginals and Rec."Has Agent Task" and (Rec."Source Type" = Rec."Source Type"::Email);
+        IsPdfSourced := ShowOriginals and Rec."Has Agent Task" and Rec."Has Pdf";
         HasSource := IsEmailSourced or IsPdfSourced;
+        if UseV2 and Rec."Has Agent Task" then begin
+            LoadCurrentWorkItem(WorkItem);
+            HasSource := WorkItem.HasAgentTask() and WorkItem.HasSourceContent();
+            IsPdfSourced := ShowOriginals and HasSource and WorkItem.HasPdf();
+        end;
         HasOutcome := Rec."Has Agent Task" and (Rec.Outcome.TableNo <> 0);
-        CanExtractSourceText := Rec."Has Agent Task" and Rec."Can Extract Text";
-        CanRegisterOutcome := Rec."Has Agent Task" and Rec."Can Register Outcome";
+        CanExtractSourceText := UseAgentExperience and HasSource and Rec."Can Extract Text";
+        CanRegisterOutcome := UseAgentExperience and Rec."Has Agent Task" and Rec."Can Register Outcome";
         EmailWebLink := '';
         if IsEmailSourced then begin
-            LoadCurrentWorkItem(WorkItem);
+            if not UseV2 then
+                LoadCurrentWorkItem(WorkItem);
             EmailWebLink := Presentation.GetEmailWebLink(WorkItem);
         end;
         HasEmailWebLink := EmailWebLink <> '';
+        if not ShowOriginals then
+            exit;
         if IsPdfSourced then
             CurrPage.PdfPreview.Page.SetWorkItem(Rec."Work Item ID")
         else
@@ -354,12 +478,23 @@ page 3333 "Payables Agent Work Items"
         Presentation: Codeunit "PA Work Item Presentation";
         AgentExperience: Codeunit "PA Agent Experience";
         PAAgentAccess: Codeunit "PA Agent Access";
+        Preparation: Codeunit "PA Document Preparation";
+        RejectQst: Label 'Reject the saved email "%1" without creating any agent tasks?', Comment = '%1 = email subject';
+        RejectedBySupervisorLbl: Label 'Rejected by a supervisor during document preparation.';
+        CanRecover: Boolean;
         HasStateScope: Boolean;
         ScopeState: Enum "PA Work Item State";
         WorkItemNotFoundErr: Label 'The work item does not exist.';
+        SourceUnavailableErr: Label 'The source of this work item is no longer available.';
         EmailWebLink: Text;
         EmptyWorkItemId: Guid;
         UseAgentExperience: Boolean;
+        UseV2: Boolean;
+        ShowOriginals: Boolean;
+        ShowIntake: Boolean;
+        ShowWarnings: Boolean;
+        WaitingForPreparation: Boolean;
+        HideWorkItemId: Boolean;
         IsEmailSourced: Boolean;
         IsPdfSourced: Boolean;
         HasSource: Boolean;
@@ -370,16 +505,18 @@ page 3333 "Payables Agent Work Items"
         CanRegisterOutcome: Boolean;
         AgentTaskStatusHidden: Boolean;
 
-    internal procedure OpenByState(State: Enum "PA Work Item State")
+    internal procedure OpenByState(RequestedState: Enum "PA Work Item State")
     begin
         HasStateScope := true;
-        ScopeState := State;
+        ScopeState := RequestedState;
     end;
 
     local procedure RebuildRows()
     var
         TempSavedView: Record "PA Work Item List Row" temporary;
     begin
+        if ShowIntake then
+            ShowWarnings := Presentation.RefreshSourceWarnings();
         TempSavedView.Copy(Rec);
         if HasStateScope then
             Presentation.LoadRowsByState(ScopeState, Rec)
@@ -393,20 +530,25 @@ page 3333 "Payables Agent Work Items"
     local procedure ReloadWorkItems()
     var
         CurrentWorkItemId: Guid;
+        WaitingEntryNo: BigInteger;
     begin
         CurrentWorkItemId := Rec."Work Item ID";
+        WaitingEntryNo := Rec."Waiting Entry No.";
         RebuildRows();
-        if not SelectRow(CurrentWorkItemId) then
+        if not SelectRow(CurrentWorkItemId, WaitingEntryNo) then
             if Rec.FindFirst() then;
         CurrPage.Update(false);
     end;
 
-    local procedure SelectRow(WorkItemId: Guid): Boolean
+    local procedure SelectRow(WorkItemId: Guid; WaitingEntryNo: BigInteger): Boolean
     var
         TempVisibleRow: Record "PA Work Item List Row" temporary;
     begin
         TempVisibleRow.Copy(Rec, true);
-        TempVisibleRow.SetRange("Work Item ID", WorkItemId);
+        if WaitingEntryNo <> 0 then
+            TempVisibleRow.SetRange("Waiting Entry No.", WaitingEntryNo)
+        else
+            TempVisibleRow.SetRange("Work Item ID", WorkItemId);
         if not TempVisibleRow.FindFirst() then
             exit(false);
         Rec := TempVisibleRow;
@@ -427,7 +569,7 @@ page 3333 "Payables Agent Work Items"
         if not Upload.UploadInvoiceWithAgent(WorkItemId) then
             exit;
         ReloadWorkItems();
-        if SelectRow(WorkItemId) then
+        if SelectRow(WorkItemId, 0) then
             CurrPage.Update(false)
         else
             if UploadedWorkItem.Load(WorkItemId) then
