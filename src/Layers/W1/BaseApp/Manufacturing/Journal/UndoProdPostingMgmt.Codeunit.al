@@ -135,7 +135,9 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
             ItemJnlLine.Validate("Setup Time", -SetupTime);
             ItemJnlLine.Validate("Run Time", -RunTime);
             ItemJnlLine.Validate("Stop Time", -StopTime);
-            ItemJnlLine.Validate("Scrap Quantity", -ScrapValue);
+            ItemJnlLine.Validate("Scrap Quantity", -UnitOfMeasureManagement.CalcQtyFromBase(
+                ItemLedgerEntry."Item No.", ItemLedgerEntry."Variant Code", ItemLedgerEntry."Unit of Measure Code",
+                ScrapValue, ItemLedgerEntry."Qty. per Unit of Measure"));
         end;
 
         IsHandled := false;
@@ -197,28 +199,41 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemJnlLine.Validate(Type, CapacityLedgEntry.Type);
         ItemJnlLine.Validate("No.", CapacityLedgEntry."No.");
         ItemJnlLine.Validate("Unit of Measure Code", CapacityLedgEntry."Unit of Measure Code");
+        if CapacityLedgEntry."Qty. per Unit of Measure" <> 0 then
+            ItemJnlLine."Qty. per Unit of Measure" := CapacityLedgEntry."Qty. per Unit of Measure";
         ItemJnlLine."Dimension Set ID" := CapacityLedgEntry."Dimension Set ID";
         ItemJnlLine."Shortcut Dimension 1 Code" := CapacityLedgEntry."Global Dimension 1 Code";
         ItemJnlLine."Shortcut Dimension 2 Code" := CapacityLedgEntry."Global Dimension 2 Code";
         ItemJnlLine.Validate(Description, CapacityLedgEntry.Description);
 
         ItemJnlLine.Validate("Rev. Capacity Ledger Entry No.", CapacityLedgEntry."Entry No.");
-        ItemJnlLine.Validate("Setup Time", -Abs(CapacityLedgEntry."Setup Time"));
-        ItemJnlLine.Validate("Run Time", -Abs(CapacityLedgEntry."Run Time"));
-        ItemJnlLine.Validate("Stop Time", -Abs(CapacityLedgEntry."Stop Time"));
+        ItemJnlLine.Validate("Setup Time", -CapacityLedgEntry."Setup Time");
+        ItemJnlLine.Validate("Run Time", -CapacityLedgEntry."Run Time");
+        ItemJnlLine.Validate("Stop Time", -CapacityLedgEntry."Stop Time");
         if not IsLastOperation(CapacityLedgEntry) then
-            ItemJnlLine.Validate("Output Quantity", -Abs(CapacityLedgEntry."Output Quantity"));
+            ItemJnlLine.Validate("Output Quantity", -CalcQtyFromBase(CapacityLedgEntry, CapacityLedgEntry."Output Quantity"));
 
         IsHandled := false;
         OnReverseOutputCapacityLedgerEntryOnBeforeValidateQuantity(ItemJnlLine, CapacityLedgEntry, IsHandled);
         if not IsHandled then begin
-            ItemJnlLine.Validate(Quantity, -Abs(CapacityLedgEntry.Quantity));
+            ItemJnlLine.Validate(Quantity, -CapacityLedgEntry.Quantity);
             ItemJnlLine.Validate("Scrap Code", CapacityLedgEntry."Scrap Code");
-            ItemJnlLine.Validate("Scrap Quantity", -Abs(CapacityLedgEntry."Scrap Quantity"));
+            ItemJnlLine.Validate("Scrap Quantity", -CalcQtyFromBase(CapacityLedgEntry, CapacityLedgEntry."Scrap Quantity"));
         end;
 
         OnReverseOutputCapacityLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, CapacityLedgEntry);
         ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+    end;
+
+    local procedure CalcQtyFromBase(CapacityLedgerEntry: Record "Capacity Ledger Entry"; QtyBase: Decimal): Decimal
+    var
+        UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
+    begin
+        if CapacityLedgerEntry."Qty. per Unit of Measure" = 0 then
+            exit(QtyBase);
+        exit(UnitOfMeasureManagement.CalcQtyFromBase(
+            CapacityLedgerEntry."Item No.", CapacityLedgerEntry."Variant Code", CapacityLedgerEntry."Unit of Measure Code",
+            QtyBase, CapacityLedgerEntry."Qty. per Unit of Measure"));
     end;
 
     local procedure IsLastOperation(CapacityLedgerEntry: Record "Capacity Ledger Entry"): Boolean

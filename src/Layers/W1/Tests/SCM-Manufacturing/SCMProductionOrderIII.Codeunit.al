@@ -8493,6 +8493,367 @@ codeunit 137079 "SCM Production Order III"
         Assert.RecordIsEmpty(ItemLedgerEntry);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithNegativeOutputOnIntermediateOperation()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing a capacity ledger entry with negative output quantity on an intermediate operation posts the opposite (positive) output quantity.
+        Initialize();
+
+        // [GIVEN] Production item with a routing of three operations and a released production order for 10 units.
+        Item.Get(CreateItemSerialRoutingSeveralLines(3));
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+
+        // [GIVEN] Output quantity 6 posted on the first operation.
+        PostOutputOnFirstOperation(ProductionOrder."No.", 6);
+
+        // [GIVEN] Output quantity -2 posted on the first operation.
+        PostOutputOnFirstOperation(ProductionOrder."No.", -2);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry with output quantity -2.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The entry with output quantity -2 is reversed by an entry with output quantity 2.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        Assert.AreEqual(
+            -2, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), -2, CapacityLedgerEntry.TableCaption()));
+        Assert.IsTrue(CapacityLedgerEntry.Reversed, StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption(Reversed), true, CapacityLedgerEntry.TableCaption()));
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            2, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), 2, ReversalCapacityLedgerEntry.TableCaption()));
+
+        // [THEN] The total output quantity of the first operation is back to 6.
+        CapacityLedgerEntry.CalcSums("Output Quantity");
+        Assert.AreEqual(
+            6, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 6, CapacityLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithNegativeOutputDoesNotFlushComponentsAgain()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ComponentItem: Record Item;
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProductionOrder: Record "Production Order";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        WorkCenter: Record "Work Center";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+        RoutingLinkCode: Code[10];
+        I: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing a capacity ledger entry with negative output quantity does not flush the backward-flushed components of the operation again.
+        Initialize();
+
+        // [GIVEN] Component item with backward flushing and 100 units on inventory.
+        LibraryInventory.CreateItem(ComponentItem);
+        ComponentItem.Validate("Flushing Method", ComponentItem."Flushing Method"::Backward);
+        ComponentItem.Modify(true);
+        CreateAndPostItemJournalLine(ComponentItem."No.", 100, '', '');
+
+        // [GIVEN] Routing of three operations; the first operation has a routing link code.
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        CreateWorkCenter(WorkCenter, false);
+        CreateRoutingLineWithRoutingLink(RoutingLine, RoutingHeader, WorkCenter."No.");
+        RoutingLinkCode := RoutingLine."Routing Link Code";
+        for I := 2 to 3 do begin
+            CreateWorkCenter(WorkCenter, false);
+            CreateRoutingLine(RoutingLine, RoutingHeader, WorkCenter."No.");
+        end;
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+
+        // [GIVEN] Production BOM with 1 component per unit, linked to the first operation.
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, ComponentItem."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(
+            ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, ComponentItem."No.", 1);
+        ProductionBOMLine.Validate("Routing Link Code", RoutingLinkCode);
+        ProductionBOMLine.Modify(true);
+        LibraryManufacturing.UpdateProductionBOMStatus(ProductionBOMHeader, ProductionBOMHeader.Status::Certified);
+
+        // [GIVEN] Production item with the routing and the production BOM, and a released production order for 10 units.
+        CreateProductionItem(Item, ProductionBOMHeader."No.");
+        Item.Validate("Routing No.", RoutingHeader."No.");
+        Item.Modify(true);
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+
+        // [GIVEN] Output quantity 6 posted on the first operation, which flushes 6 components.
+        PostOutputOnFirstOperation(ProductionOrder."No.", 6);
+
+        // [GIVEN] Output quantity -2 posted on the first operation, which does not flush components.
+        PostOutputOnFirstOperation(ProductionOrder."No.", -2);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry with output quantity -2.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The total output quantity of the first operation is back to 6.
+        CapacityLedgerEntry.CalcSums("Output Quantity");
+        Assert.AreEqual(
+            6, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 6, CapacityLedgerEntry.TableCaption()));
+
+        // [THEN] The consumed component quantity stays at 6.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.CalcSums(Quantity);
+        Assert.AreEqual(
+            -6, ItemLedgerEntry.Quantity,
+            StrSubstNo(ValueMustBeEqualErr, ItemLedgerEntry.FieldCaption(Quantity), -6, ItemLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithNegativeOutputInAlternateUnitOfMeasure()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing negative output posted in a unit of measure of 2 base units on an intermediate operation posts the opposite output in base units.
+        Initialize();
+
+        // [GIVEN] Item with a routing of three operations and a released production order for 10 units of a unit of measure with 2 base units per unit.
+        CreateReleasedProdOrderInAlternateUnitOfMeasure(ProductionOrder, 3);
+
+        // [GIVEN] Output quantity 6 posted on the first operation (12 base units).
+        PostOutputOnFirstOperation(ProductionOrder."No.", 6);
+
+        // [GIVEN] Output quantity -2 posted on the first operation (-4 base units).
+        PostOutputOnFirstOperation(ProductionOrder."No.", -2);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry with output quantity -4 base units.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The reversal entry has output quantity 4 base units.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        Assert.AreEqual(
+            -4, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), -4, CapacityLedgerEntry.TableCaption()));
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            4, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), 4, ReversalCapacityLedgerEntry.TableCaption()));
+
+        // [THEN] The total output quantity of the first operation is back to 12 base units.
+        CapacityLedgerEntry.CalcSums("Output Quantity");
+        Assert.AreEqual(
+            12, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 12, CapacityLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithScrapInAlternateUnitOfMeasure()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing output and scrap posted in a unit of measure of 2 base units on an intermediate operation posts the opposite quantities in base units.
+        Initialize();
+
+        // [GIVEN] Item with a routing of three operations and a released production order for 10 units of a unit of measure with 2 base units per unit.
+        CreateReleasedProdOrderInAlternateUnitOfMeasure(ProductionOrder, 3);
+
+        // [GIVEN] Output quantity 6 and scrap quantity 1 posted on the first operation (12 and 2 base units).
+        PostOutputWithScrapOnFirstOperation(ProductionOrder."No.", 6, 1);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The reversal entry has output quantity -12 and scrap quantity -2 base units.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            -12, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), -12, ReversalCapacityLedgerEntry.TableCaption()));
+        Assert.AreEqual(
+            -2, ReversalCapacityLedgerEntry."Scrap Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Scrap Quantity"), -2, ReversalCapacityLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseOutputOnLastOperationWithScrapInAlternateUnitOfMeasure()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ItemLedgerEntries: TestPage "Item Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing output with scrap posted in a unit of measure of 2 base units on the last operation posts the opposite scrap quantity in base units.
+        Initialize();
+
+        // [GIVEN] Item with a routing of one operation and a released production order for 10 units of a unit of measure with 2 base units per unit.
+        CreateReleasedProdOrderInAlternateUnitOfMeasure(ProductionOrder, 1);
+
+        // [GIVEN] Output quantity 3 and scrap quantity 1 posted on the operation (6 and 2 base units).
+        PostOutputWithScrapOnFirstOperation(ProductionOrder."No.", 3, 1);
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+
+        // [WHEN] Invoke "Reverse" on the output item ledger entry.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntries.OpenEdit();
+        ItemLedgerEntries.Filter.SetFilter("Entry No.", Format(ItemLedgerEntry."Entry No."));
+        ItemLedgerEntries.Reverse.Invoke();
+        ItemLedgerEntries.Close();
+
+        // [THEN] The reversal capacity ledger entry has output quantity -6 and scrap quantity -2 base units.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            -6, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), -6, ReversalCapacityLedgerEntry.TableCaption()));
+        Assert.AreEqual(
+            -2, ReversalCapacityLedgerEntry."Scrap Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Scrap Quantity"), -2, ReversalCapacityLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryAfterQtyPerUnitOfMeasureChanged()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing output and scrap on an intermediate operation uses the quantity per unit of measure of the posted entry after it changed on the item.
+        Initialize();
+
+        // [GIVEN] Item with a routing of three operations and a released production order for 10 units of a unit of measure with 2 base units per unit.
+        CreateReleasedProdOrderInAlternateUnitOfMeasure(ProductionOrder, 3);
+
+        // [GIVEN] Output quantity 6 and scrap quantity 1 posted on the first operation (12 and 2 base units).
+        PostOutputWithScrapOnFirstOperation(ProductionOrder."No.", 6, 1);
+
+        // [GIVEN] Output quantity 10 posted on the last operation, so the production order line has no remaining quantity.
+        PostOutputOnLastOperation(ProductionOrder."No.", 10);
+
+        // [GIVEN] The unit of measure now has 1 base unit per unit.
+        UpdateQtyPerUnitOfMeasureOnProdOrderLine(ProductionOrder."No.", 1);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry of the first operation.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindFirst();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The reversal entry has output quantity -12 and scrap quantity -2 base units.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            -12, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), -12, ReversalCapacityLedgerEntry.TableCaption()));
+        Assert.AreEqual(
+            -2, ReversalCapacityLedgerEntry."Scrap Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Scrap Quantity"), -2, ReversalCapacityLedgerEntry.TableCaption()));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseOutputOnLastOperationAfterQtyPerUnitOfMeasureChanged()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ReversalItemLedgerEntry: Record "Item Ledger Entry";
+        ItemLedgerEntries: TestPage "Item Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing output with scrap on the last operation uses the quantity per unit of measure of the posted entries after it changed on the item.
+        Initialize();
+
+        // [GIVEN] Item with a routing of one operation and a released production order for 10 units of a unit of measure with 2 base units per unit.
+        CreateReleasedProdOrderInAlternateUnitOfMeasure(ProductionOrder, 1);
+
+        // [GIVEN] Output quantity 10 and scrap quantity 1 posted on the operation (20 and 2 base units), so the production order line has no remaining quantity.
+        PostOutputWithScrapOnFirstOperation(ProductionOrder."No.", 10, 1);
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+
+        // [GIVEN] The unit of measure now has 1 base unit per unit.
+        UpdateQtyPerUnitOfMeasureOnProdOrderLine(ProductionOrder."No.", 1);
+
+        // [WHEN] Invoke "Reverse" on the output item ledger entry.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntries.OpenEdit();
+        ItemLedgerEntries.Filter.SetFilter("Entry No.", Format(ItemLedgerEntry."Entry No."));
+        ItemLedgerEntries.Reverse.Invoke();
+        ItemLedgerEntries.Close();
+
+        // [THEN] The reversal item ledger entry has quantity -20 base units.
+        ReversalItemLedgerEntry.CopyFilters(ItemLedgerEntry);
+        ReversalItemLedgerEntry.FindLast();
+        Assert.AreEqual(
+            -20, ReversalItemLedgerEntry.Quantity,
+            StrSubstNo(ValueMustBeEqualErr, ReversalItemLedgerEntry.FieldCaption(Quantity), -20, ReversalItemLedgerEntry.TableCaption()));
+
+        // [THEN] The reversal capacity ledger entry has output quantity -20 and scrap quantity -2 base units.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            -20, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), -20, ReversalCapacityLedgerEntry.TableCaption()));
+        Assert.AreEqual(
+            -2, ReversalCapacityLedgerEntry."Scrap Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Scrap Quantity"), -2, ReversalCapacityLedgerEntry.TableCaption()));
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Production Order III");
@@ -8876,6 +9237,65 @@ codeunit 137079 "SCM Production Order III"
         CreateOutputJournal(ItemJournalLine, ProductionOrderNo, '');
         LibraryManufacturing.OutputJnlExplodeRoute(ItemJournalLine);
         SelectItemJournalLine(ItemJournalLine, OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+    end;
+
+    local procedure PostOutputOnFirstOperation(ProductionOrderNo: Code[20]; OutputQuantity: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateOutputJournalWithExplodeRouting(ItemJournalLine, ProductionOrderNo);
+        UpdateOutputJournalLine(ItemJournalLine, OutputQuantity, 0);
+        ItemJournalLine.SetFilter("Line No.", '>%1', ItemJournalLine."Line No.");
+        ItemJournalLine.DeleteAll(true);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+    end;
+
+    local procedure PostOutputWithScrapOnFirstOperation(ProductionOrderNo: Code[20]; OutputQuantity: Decimal; ScrapQuantity: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateOutputJournalWithExplodeRouting(ItemJournalLine, ProductionOrderNo);
+        UpdateOutputJournalLine(ItemJournalLine, OutputQuantity, 0);
+        ItemJournalLine.Validate("Scrap Quantity", ScrapQuantity);
+        ItemJournalLine.Modify(true);
+        ItemJournalLine.SetFilter("Line No.", '>%1', ItemJournalLine."Line No.");
+        ItemJournalLine.DeleteAll(true);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+    end;
+
+    local procedure CreateReleasedProdOrderInAlternateUnitOfMeasure(var ProductionOrder: Record "Production Order"; OperationsCount: Integer)
+    var
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        Item.Get(CreateItemSerialRoutingSeveralLines(OperationsCount));
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 2);
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+        UpdateProdOrderLineUnitOfMeasureCode(ProdOrderLine, Item."No.", ItemUnitOfMeasure.Code);
+    end;
+
+    local procedure PostOutputOnLastOperation(ProductionOrderNo: Code[20]; OutputQuantity: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateOutputJournalWithExplodeRouting(ItemJournalLine, ProductionOrderNo);
+        ItemJournalLine.FindLast();
+        UpdateOutputJournalLine(ItemJournalLine, OutputQuantity, 0);
+        ItemJournalLine.SetFilter("Line No.", '<%1', ItemJournalLine."Line No.");
+        ItemJournalLine.DeleteAll(true);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+    end;
+
+    local procedure UpdateQtyPerUnitOfMeasureOnProdOrderLine(ProductionOrderNo: Code[20]; QtyPerUnitOfMeasure: Decimal)
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        FindProdOrderLine(ProdOrderLine, ProdOrderLine.Status::Released, ProductionOrderNo);
+        ItemUnitOfMeasure.Get(ProdOrderLine."Item No.", ProdOrderLine."Unit of Measure Code");
+        ItemUnitOfMeasure.Validate("Qty. per Unit of Measure", QtyPerUnitOfMeasure);
+        ItemUnitOfMeasure.Modify(true);
     end;
 #if not CLEAN29
     local procedure UndoPurchReceiptWithProductionSubcontracting(ItemWithTracking: Boolean; DoInvoiceSubcontracting: Boolean; DoConsumeOutputBeforeUndo: Boolean)

@@ -598,7 +598,7 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
         if ItemJnlLine."Operation No." <> '' then
             UpdateSuccessorsQtyReadyToStart(ItemJnlLine);
 
-        ShouldFlushOperation := ItemJnlLine."Output Quantity" >= 0;
+        ShouldFlushOperation := (ItemJnlLine."Output Quantity" >= 0) and not IsCapacityReversalWithOutput(ItemJnlLine);
         OnBeforeCallFlushOperation(ItemJnlLine, ShouldFlushOperation);
         if ShouldFlushOperation then
             FlushOperation(
@@ -1428,5 +1428,13 @@ codeunit 99000822 "Mfg. Item Jnl.-Post Line"
             (ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::Output) and
             (ItemJournalLine."Rev. Capacity Ledger Entry No." <> 0) and
             (ItemJournalLine."Output Quantity" = 0));
+    end;
+
+    local procedure IsCapacityReversalWithOutput(ItemJournalLine: Record "Item Journal Line"): Boolean
+    begin
+        exit(
+            (ItemJournalLine."Entry Type" = ItemJournalLine."Entry Type"::Output) and
+            (ItemJournalLine."Rev. Capacity Ledger Entry No." <> 0) and
+            (ItemJournalLine."Output Quantity" > 0));
     end;
 }
