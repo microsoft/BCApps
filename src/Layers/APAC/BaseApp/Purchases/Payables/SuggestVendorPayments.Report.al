@@ -697,7 +697,7 @@ report 393 "Suggest Vendor Payments"
         OnAfterGetVendLedgEntries(VendLedgEntry, Vendor, PostingDate, LastDueDateToPayReq, UsePriority, UseDueDateAsPostingDate, DueDateOffset, Positive, Future, TempPayableVendorLedgerEntry, NextEntryNo, SkipExportedPayments);
     end;
 
-    local procedure IncludeVendor(Vendor: Record Vendor; VendorBalance: Decimal) Result: Boolean
+    local procedure IncludeVendor(var Vendor: Record Vendor; VendorBalance: Decimal) Result: Boolean
     begin
         Result := VendorBalance > 0;
         if not Result and SummarizeByBankAccount() then
@@ -711,7 +711,7 @@ report 393 "Suggest Vendor Payments"
         exit(SummarizePerVend and UsePaymentBankAccount);
     end;
 
-    local procedure HasOpenPayableEntry(Vendor: Record Vendor): Boolean
+    local procedure HasOpenPayableEntry(var Vendor: Record Vendor): Boolean
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
@@ -723,7 +723,7 @@ report 393 "Suggest Vendor Payments"
         exit(not VendorLedgerEntry.IsEmpty());
     end;
 
-    local procedure SetVendorFilters(var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor)
+    local procedure SetVendorFilters(var VendorLedgerEntry: Record "Vendor Ledger Entry"; var Vendor: Record Vendor)
     begin
         VendorLedgerEntry.SetFilter("Currency Code", Vendor.GetFilter("Currency Filter"));
         VendorLedgerEntry.SetFilter("Global Dimension 1 Code", Vendor.GetFilter("Global Dimension 1 Filter"));

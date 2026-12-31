@@ -349,6 +349,7 @@
   "Tests\\Invoicing\\O365TestFirstInvoiceWizard.Codeunit.al",
   "Tests\\ERM\\PaymentExportValidationUT.Codeunit.al",
   "Tests\\ERM\\PaymentsusingCreditorNumber.Codeunit.al",
+  "Tests\\ERM\\ERMVendorBankAccPurchDoc.Codeunit.al",
   "Tests\\Report\\ReportLayout.Codeunit.al",
   "Tests\\SCM\\SCMInventoryBatchJobs.Codeunit.al",
   "Tests\\SCM-Costing\\SCMInventoryCostingIV.Codeunit.al",
