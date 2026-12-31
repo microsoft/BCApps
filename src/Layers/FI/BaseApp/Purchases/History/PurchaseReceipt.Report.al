@@ -11,6 +11,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -227,6 +228,48 @@ report 408 "Purchase - Receipt"
                     column(RegisteredHomeCityCaption; CompanyInfoRegisteredHomeCityLbl)
                     {
                     }
+                    column(ShipToAddressCaption; ShipToAddressCaptionLbl)
+                    {
+                    }
+                    column(VendorShipmentNo_PurchRcptHeader; "Purch. Rcpt. Header"."Vendor Shipment No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(OrderNo_PurchRcptHeader; "Purch. Rcpt. Header"."Order No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PostingDate_PurchRcptHeader; "Purch. Rcpt. Header"."Posting Date")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(VendorOrderNo_PurchRcptHeader; "Purch. Rcpt. Header"."Vendor Order No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(UserID_PurchRcptHeader; "Purch. Rcpt. Header"."User ID")
+                    {
+                    }
+                    column(PostedByCaption; PostedByCaptionLbl)
+                    {
+                    }
+                    column(ShipmentMethodDesc; ShipmentMethod.Description)
+                    {
+                    }
+                    column(ShipmentMethodDescCaption; ShipmentMethodDescCaptionLbl)
+                    {
+                    }
+                    column(BuyFromContact_PurchRcptHeader; "Purch. Rcpt. Header"."Buy-from Contact")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(BuyFromVendorNo_PurchRcptHeader; "Purch. Rcpt. Header"."Buy-from Vendor No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PurchaserTextCaption; PurchaserTextCaptionLbl)
+                    {
+                    }
                     dataitem(DimensionLoop1; "Integer")
                     {
                         DataItemLinkReference = "Purch. Rcpt. Header";
@@ -295,6 +338,10 @@ report 408 "Purchase - Receipt"
                         {
                             IncludeCaption = false;
                         }
+                        column(ExpectedReceiptDate_PurchRcptLine; "Expected Receipt Date")
+                        {
+                            IncludeCaption = true;
+                        }
                         column(No_PurchRcptLine; "No.")
                         {
                         }
@@ -306,6 +353,9 @@ report 408 "Purchase - Receipt"
                             IncludeCaption = false;
                         }
                         column(No_PurchRcptLineCaption; FieldCaption("No."))
+                        {
+                        }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
                         {
                         }
                         dataitem(DimensionLoop2; "Integer")
@@ -576,6 +626,7 @@ report 408 "Purchase - Receipt"
 #pragma warning restore AA0074
         DummyCompanyInfo: Record "Company Information";
         SalesPurchPerson: Record "Salesperson/Purchaser";
+        ShipmentMethod: Record "Shipment Method";
         DimSetEntry1: Record "Dimension Set Entry";
         DimSetEntry2: Record "Dimension Set Entry";
         RespCenter: Record "Responsibility Center";
@@ -625,6 +676,11 @@ report 408 "Purchase - Receipt"
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
         CompanyInfoBusinessIdentityCodeLbl: Label 'Business Identity Code';
         CompanyInfoRegisteredHomeCityLbl: Label 'Registered Home City';
+        ShipToAddressCaptionLbl: Label 'Ship-to Address';
+        PostedByCaptionLbl: Label 'Posted By';
+        ShipmentMethodDescCaptionLbl: Label 'Shipment Method';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
+        PurchaserTextCaptionLbl: Label 'Purchaser';
 
     protected var
         CompanyInfo: Record "Company Information";
@@ -663,6 +719,7 @@ report 408 "Purchase - Receipt"
     local procedure FormatDocumentFields(PurchRcptHeader: Record "Purch. Rcpt. Header")
     begin
         FormatDocument.SetPurchaser(SalesPurchPerson, PurchRcptHeader."Purchaser Code", PurchaserText);
+        FormatDocument.SetShipmentMethod(ShipmentMethod, PurchRcptHeader."Shipment Method Code", PurchRcptHeader."Language Code");
 
         ReferenceText := FormatDocument.SetText(PurchRcptHeader."Your Reference" <> '', PurchRcptHeader.FieldCaption("Your Reference"));
     end;
