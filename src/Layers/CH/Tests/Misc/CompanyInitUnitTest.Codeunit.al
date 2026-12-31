@@ -601,7 +601,7 @@ codeunit 134163 "Company Init Unit Test"
         VATRegNoSrvConfig: Record "VAT Reg. No. Srv Config";
     begin
         VATRegNoSrvConfig.FindFirst();
-        Assert.AreEqual('http://ec.europa.eu/taxation_customs/vies/services/checkVatService',
+        Assert.AreEqual('https://ec.europa.eu/taxation_customs/vies/services/checkVatService',
           VATRegNoSrvConfig."Service Endpoint", ValuesAreNotEqualErr);
     end;
 
