@@ -762,6 +762,11 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBICustomerReports.DeleteAll();
         PowerBIDeploymentState.DeleteAll();
         PowerBIDeployment.DeleteAll();
+
+        // The tables Power BI Blob and Power BI Default Selection are in the application database, which all tenants share, and "PowerBI Embedded Report Tests" can
+        // run at the same time in another tenant. Deleting from an empty table locks nothing, and the synchronizer would then find the blob of the other codeunit.
+        // A record that is inserted and deleted keeps its lock until this codeunit is rolled back, so the other codeunit waits.
+        SetupSystemBlob();
         CleanupSystemBlob();
 
         if not AzureADMgtSetup.Get() then begin
