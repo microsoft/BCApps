@@ -9,6 +9,8 @@ page 5749 "Transfer Lines"
     Caption = 'Transfer Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Transfer Lines';
+    AboutText = 'View transfer order lines across documents, including items, shipment dates, quantities in transit, and outstanding quantities, and open the related transfer order.';
     SourceTable = "Transfer Line";
 
     layout

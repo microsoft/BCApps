@@ -11,6 +11,8 @@ page 7342 "Whse. Receipt Lines"
     Caption = 'Whse. Receipt Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Whse. Receipt Lines';
+    AboutText = 'View warehouse receipt lines across receipts, including source documents, locations, bins, and quantities to receive and received, and open the related receipt or source document line.';
     SourceTable = "Warehouse Receipt Line";
 
     layout

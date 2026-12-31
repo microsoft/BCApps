@@ -12,6 +12,8 @@ page 5209 "Employee Relatives"
     Caption = 'Employee Relatives';
     DataCaptionFields = "Employee No.";
     PageType = List;
+    AboutTitle = 'About Employee Relatives';
+    AboutText = 'Manage information about an employee''s relatives, including names, birth dates, phone numbers, and whether the relative is also an employee.';
     SourceTable = "Employee Relative";
 
     layout

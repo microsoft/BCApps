@@ -10,6 +10,8 @@ page 6001 "Service Order Allocations"
     DataCaptionFields = "Document Type", "Document No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service Order Allocations';
+    AboutText = 'View resource allocations for service orders, including allocated resources, hours, dates, and allocation status for each service item.';
     SourceTable = "Service Order Allocation";
 
     layout

@@ -9,6 +9,8 @@ page 5729 "Purchasing Code List"
     Caption = 'Purchasing Code List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Purchasing Codes';
+    AboutText = 'View purchasing codes that specify whether sales lines are handled as drop shipments or special orders.';
     SourceTable = Purchasing;
 
     layout

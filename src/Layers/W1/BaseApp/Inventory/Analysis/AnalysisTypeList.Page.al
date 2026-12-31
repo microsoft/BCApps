@@ -9,6 +9,8 @@ page 7111 "Analysis Type List"
     Caption = 'Analysis Type List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Analysis Types';
+    AboutText = 'View the analysis types that define which values, such as quantities, sales amounts, or cost amounts, are shown in sales, purchase, and inventory analysis reports.';
     SourceTable = "Analysis Type";
 
     layout

@@ -12,6 +12,8 @@ page 6051 "Service Contract List"
     DataCaptionFields = "Contract Type";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service Contracts';
+    AboutText = 'View service contracts and contract quotes, including status, customer, ship-to address, and starting and expiration dates, and print service contract reports.';
     SourceTable = "Service Contract Header";
 
     layout

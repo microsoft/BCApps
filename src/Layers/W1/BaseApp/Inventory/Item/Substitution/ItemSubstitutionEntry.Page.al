@@ -10,6 +10,8 @@ page 5716 "Item Substitution Entry"
     DataCaptionFields = "No.";
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Item Substitution Entry';
+    AboutText = 'Define substitute items and variants for an item, including whether substitutes are interchangeable and any conditions for using them.';
     RefreshOnActivate = false;
     SourceTable = "Item Substitution";
 

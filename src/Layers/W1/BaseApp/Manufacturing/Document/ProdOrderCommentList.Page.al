@@ -11,6 +11,8 @@ page 99000839 "Prod. Order Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Production Order Comments';
+    AboutText = 'View comments for production orders.';
     SourceTable = "Prod. Order Comment Line";
 
     layout

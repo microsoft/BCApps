@@ -11,6 +11,8 @@ page 6087 "Filed Serv. Contract Cm. Sheet"
     DeleteAllowed = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Filed Service Contract Comment Sheet';
+    AboutText = 'View comments on filed service contracts and contract quotes.';
     SourceTable = "Filed Serv. Contract Cmt. Line";
 
     layout

@@ -13,6 +13,8 @@ page 6064 "Contract Gain/Loss Entries"
     DeleteAllowed = false;
     InsertAllowed = false;
     PageType = List;
+    AboutTitle = 'About Contract Gain/Loss Entries';
+    AboutText = 'View the entries that record gains and losses in the value of service contracts when lines are added or deleted, contracts are signed or canceled, or prices are updated.';
     SourceTable = "Contract Gain/Loss Entry";
 
     layout

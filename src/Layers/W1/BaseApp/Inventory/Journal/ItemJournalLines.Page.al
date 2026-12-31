@@ -13,6 +13,8 @@ page 519 "Item Journal Lines"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Item Journal Lines';
+    AboutText = 'View item journal lines across journal batches, including entry types, items, quantities, locations, and posting dates, and open the related batch, dimensions, or item tracking lines.';
     SourceTable = "Item Journal Line";
 
     layout

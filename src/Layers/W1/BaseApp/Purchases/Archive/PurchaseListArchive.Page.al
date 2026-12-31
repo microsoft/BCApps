@@ -12,6 +12,8 @@ page 5166 "Purchase List Archive"
     Caption = 'Purchase List Archive';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Purchase List Archive';
+    AboutText = 'View archived versions of purchase documents, such as quotes and orders, including version number, archiving date and user, and vendor details.';
     SourceTable = "Purchase Header Archive";
 
     layout

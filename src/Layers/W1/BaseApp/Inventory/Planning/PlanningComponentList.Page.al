@@ -10,6 +10,8 @@ page 99000861 "Planning Component List"
     DataCaptionExpression = Rec.Caption();
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Planning Components';
+    AboutText = 'View planning components across planning lines, including items, due dates, quantity per, and expected quantities, and open item tracking lines.';
     SourceTable = "Planning Component";
 
     layout

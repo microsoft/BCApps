@@ -9,6 +9,8 @@ page 6025 "Exp. Invt. Order Tracking"
     Caption = 'Exp. Invt. Order Tracking';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Exp. Invt. Order Tracking';
+    AboutText = 'View the serial, lot, and package numbers and expiration dates that are expected on physical inventory order lines, together with the expected quantities.';
     SourceTable = "Exp. Invt. Order Tracking";
 
     layout

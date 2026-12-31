@@ -13,6 +13,8 @@ page 5211 "Employee Absences"
     DelayedInsert = true;
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Employee Absences';
+    AboutText = 'View employee absences, including the dates, cause of absence, and quantity of time absent.';
     PopulateAllFields = true;
     SourceTable = "Employee Absence";
     SourceTableView = sorting("Employee No.", "From Date");

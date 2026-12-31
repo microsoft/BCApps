@@ -8,6 +8,8 @@ page 1026 "Job WIP Warnings"
 {
     Caption = 'Project WIP Warnings';
     PageType = List;
+    AboutTitle = 'About Project WIP Warnings';
+    AboutText = 'Review warnings generated when calculating work in process (WIP) for projects and project tasks, so you can correct issues before posting WIP to the general ledger.';
     SourceTable = "Job WIP Warning";
 
     layout

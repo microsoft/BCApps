@@ -12,6 +12,8 @@ page 7153 "Item Analysis View Entries"
     DataCaptionFields = "Analysis View Code";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Analysis View Entries';
+    AboutText = 'View the item analysis view entries that summarize item ledger entries by item, location, dimension values, and date, including sales amounts, cost amounts, and quantities.';
     SourceTable = "Item Analysis View Entry";
 
     layout

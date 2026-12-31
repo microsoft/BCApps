@@ -9,6 +9,8 @@ page 5064 "Contact Mailing Groups"
     Caption = 'Contact Mailing Groups';
     DataCaptionFields = "Contact No.";
     PageType = List;
+    AboutTitle = 'About Contact Mailing Groups';
+    AboutText = 'Manage the mailing groups that a contact belongs to, for example to target contacts in mailings and segments.';
     SourceTable = "Contact Mailing Group";
 
     layout

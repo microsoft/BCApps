@@ -11,6 +11,8 @@ page 7319 "Warehouse Journal Lines"
     Caption = 'Warehouse Journal Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Warehouse Journal Lines';
+    AboutText = 'View warehouse journal lines across batches, including entry types, items, quantities, and the zones and bins items move from and to.';
     SourceTable = "Warehouse Journal Line";
 
     layout

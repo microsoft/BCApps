@@ -13,6 +13,8 @@ page 5968 "Service Document Registers"
     DataCaptionFields = "Source Document Type", "Source Document No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service Document Registers';
+    AboutText = 'View the invoices and credit memos, posted or not, that were created from service orders and service contracts.';
     SourceTable = "Service Document Register";
 
     layout

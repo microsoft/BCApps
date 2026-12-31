@@ -11,6 +11,8 @@ page 5219 "Misc. Article Information"
     Caption = 'Misc. Article Information';
     DataCaptionFields = "Employee No.";
     PageType = List;
+    AboutTitle = 'About Misc. Article Information';
+    AboutText = 'Manage miscellaneous articles assigned to employees, such as company cars or computers, including serial numbers, dates, and whether the article is in use.';
     SourceTable = "Misc. Article Information";
 
     layout

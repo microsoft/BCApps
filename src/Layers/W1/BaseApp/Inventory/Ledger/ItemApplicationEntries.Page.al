@@ -9,6 +9,8 @@ page 506 "Item Application Entries"
     Caption = 'Item Application Entries';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Item Application Entries';
+    AboutText = 'Review how inbound and outbound item ledger entries are applied to each other, including quantities, cost application, and transferred-from entries, to trace how inventory quantities and costs are matched.';
     SourceTable = "Item Application Entry";
     ApplicationArea = Basic, Suite;
 

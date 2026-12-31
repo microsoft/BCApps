@@ -16,6 +16,8 @@ page 36 "Assembly BOM"
     DelayedInsert = true;
     DataCaptionFields = "Parent Item No.";
     PageType = List;
+    AboutTitle = 'About Assembly BOM';
+    AboutText = 'Define the components, resources, and quantities that make up an assembly BOM for an item, and use the BOM to calculate standard cost, unit price, and cost shares.';
     RefreshOnActivate = true;
     SourceTable = "BOM Component";
 

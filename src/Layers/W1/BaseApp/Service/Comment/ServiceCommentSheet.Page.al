@@ -15,6 +15,8 @@ page 5911 "Service Comment Sheet"
     Caption = 'Service Comment Sheet';
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Service Comment Sheet';
+    AboutText = 'Add and view comments about service documents, service items, and service contracts, such as faults, resolutions, accessories, and internal notes.';
     SourceTable = "Service Comment Line";
 
     layout

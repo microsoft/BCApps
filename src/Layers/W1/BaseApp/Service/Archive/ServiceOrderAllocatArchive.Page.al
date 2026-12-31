@@ -10,6 +10,8 @@ page 6273 "Service Order Allocat. Archive"
     DataCaptionFields = "Document Type", "Document No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Service Order Allocations Archive';
+    AboutText = 'View archived versions of resource allocations for service orders, including allocated resources, hours, dates, and service items.';
     SourceTable = "Service Order Allocat. Archive";
 
     layout

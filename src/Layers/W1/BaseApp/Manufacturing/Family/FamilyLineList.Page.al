@@ -9,6 +9,8 @@ page 99000793 "Family Line List"
     Caption = 'Family Line List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Family Lines';
+    AboutText = 'View the items that make up a production family, including the quantity of each item produced together in one production run.';
     SourceTable = "Family Line";
 
     layout

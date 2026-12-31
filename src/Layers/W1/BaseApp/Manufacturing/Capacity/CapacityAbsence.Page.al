@@ -10,6 +10,8 @@ page 99000772 "Capacity Absence"
     DataCaptionExpression = Rec.Caption();
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Capacity Absence';
+    AboutText = 'Specify periods when a work center or machine center is not available, such as holidays or maintenance, and update the capacity calendar to reduce available capacity.';
     SourceTable = "Calendar Absence Entry";
 
     layout

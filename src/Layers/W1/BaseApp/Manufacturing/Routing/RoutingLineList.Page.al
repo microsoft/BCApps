@@ -8,6 +8,8 @@ page 99000775 "Routing Line List"
 {
     Caption = 'Routing Lines';
     PageType = List;
+    AboutTitle = 'About Routing Lines';
+    AboutText = 'View routing lines across routings, including operations, work centers or machine centers, standard tasks, routing link codes, and setup, run, and wait times.';
     Editable = false;
     SourceTable = "Routing Line";
     UsageCategory = None;

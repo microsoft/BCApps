@@ -11,6 +11,8 @@ page 5777 "Warehouse Comment List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Warehouse Comments';
+    AboutText = 'View comments for warehouse documents, such as warehouse receipts, shipments, picks, put-aways, movements, and their posted or registered versions.';
     SourceTable = "Warehouse Comment Line";
 
     layout

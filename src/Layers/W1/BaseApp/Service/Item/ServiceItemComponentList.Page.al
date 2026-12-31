@@ -10,6 +10,8 @@ page 5986 "Service Item Component List"
     DataCaptionFields = "Parent Service Item No.", "Line No.";
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Service Item Components';
+    AboutText = 'Manage the components of a service item, such as items or other service items it consists of, and view components that have been replaced.';
     SourceTable = "Service Item Component";
 
     layout

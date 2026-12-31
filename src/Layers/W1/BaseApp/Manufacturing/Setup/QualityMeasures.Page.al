@@ -8,6 +8,8 @@ page 99000806 "Quality Measures"
 {
     Caption = 'Quality Measures';
     PageType = List;
+    AboutTitle = 'About Quality Measures';
+    AboutText = 'Define quality measures, such as inspection criteria, that you can assign to routing operations and standard tasks.';
     SourceTable = "Quality Measure";
 
     layout

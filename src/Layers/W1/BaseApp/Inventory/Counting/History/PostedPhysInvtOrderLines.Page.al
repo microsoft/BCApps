@@ -9,6 +9,8 @@ page 5886 "Posted Phys. Invt. Order Lines"
     Caption = 'Posted Phys. Invt. Order Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Posted Phys. Invt. Order Lines';
+    AboutText = 'View posted physical inventory order lines, including items, locations, expected and recorded quantities, and the resulting positive or negative adjustments.';
     SourceTable = "Pstd. Phys. Invt. Order Line";
 
     layout

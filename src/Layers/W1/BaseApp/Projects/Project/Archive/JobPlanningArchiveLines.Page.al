@@ -12,6 +12,8 @@ page 5182 "Job Planning Archive Lines"
     Caption = 'Project Planning Archive Lines';
     DataCaptionExpression = Caption();
     PageType = List;
+    AboutTitle = 'About Project Planning Archive Lines';
+    AboutText = 'View archived versions of project planning lines, including the resources, items, and G/L accounts planned for project tasks and their quantities, costs, and prices.';
     Editable = false;
     SourceTable = "Job Planning Line Archive";
 

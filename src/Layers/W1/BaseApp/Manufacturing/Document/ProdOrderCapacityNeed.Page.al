@@ -10,6 +10,8 @@ page 99000820 "Prod. Order Capacity Need"
     DataCaptionFields = Status, "Prod. Order No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Prod. Order Capacity Need';
+    AboutText = 'Review the capacity needs of production orders, including the work centers or machine centers, dates and times, and allocated time for each operation.';
     SourceTable = "Prod. Order Capacity Need";
 
     layout

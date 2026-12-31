@@ -11,6 +11,8 @@ page 6266 "Service Archive Comment Sheet"
     DeleteAllowed = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Service Archive Comment Sheet';
+    AboutText = 'View comments on archived versions of service documents.';
     SourceTable = "Service Comment Line Archive";
 
     layout

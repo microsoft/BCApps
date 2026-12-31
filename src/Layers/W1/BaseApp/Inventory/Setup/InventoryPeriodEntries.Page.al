@@ -12,6 +12,8 @@ page 5829 "Inventory Period Entries"
     DeleteAllowed = false;
     InsertAllowed = false;
     PageType = List;
+    AboutTitle = 'About Inventory Period Entries';
+    AboutText = 'View entries that record when inventory periods were closed or reopened, including the ending date, the user who made the change, and the related item register.';
     SourceTable = "Inventory Period Entry";
 
     layout

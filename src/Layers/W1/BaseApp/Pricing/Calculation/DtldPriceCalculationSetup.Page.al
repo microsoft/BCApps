@@ -11,6 +11,8 @@ page 7008 "Dtld. Price Calculation Setup"
     Caption = 'Exceptions for';
     DataCaptionExpression = Heading;
     PageType = List;
+    AboutTitle = 'About Price Calculation Exceptions';
+    AboutText = 'Define exceptions that use a different price calculation implementation for specific products or for customers, vendors, or other assign-to groups.';
     SourceTable = "Dtld. Price Calculation Setup";
     DelayedInsert = true;
 

@@ -10,6 +10,8 @@ page 99000759 "Calendar Entries"
     DataCaptionExpression = Rec.Caption();
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Calendar Entries';
+    AboutText = 'Review and adjust the capacity calendar for work centers and machine centers, including dates, work shifts, starting and ending times, efficiency, and total and effective capacity.';
     SourceTable = "Calendar Entry";
 
     layout

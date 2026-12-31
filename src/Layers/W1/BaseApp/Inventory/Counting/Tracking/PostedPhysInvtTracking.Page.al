@@ -9,6 +9,8 @@ page 5894 "Posted Phys. Invt. Tracking"
     Caption = 'Posted Phys. Invt. Tracking';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Posted Phys. Invt. Tracking';
+    AboutText = 'View posted item tracking for physical inventory orders, including serial and lot numbers, bins, and the quantities that were adjusted.';
     SourceTable = "Pstd. Phys. Invt. Tracking";
 
     layout

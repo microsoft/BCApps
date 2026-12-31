@@ -11,6 +11,8 @@ page 5785 "Warehouse Activity Lines"
     Caption = 'Warehouse Activity Lines';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Warehouse Activity Lines';
+    AboutText = 'View warehouse activity lines for picks, put-aways, and movements, including source documents, locations, zones, bins, and quantities to handle, and open the related warehouse document.';
     SourceTable = "Warehouse Activity Line";
 
     layout

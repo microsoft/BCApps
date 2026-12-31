@@ -16,6 +16,8 @@ page 5903 "Service Item Lines"
     InsertAllowed = false;
     ModifyAllowed = false;
     PageType = List;
+    AboutTitle = 'About Service Item Lines';
+    AboutText = 'View service item lines on service documents, including service items, serial numbers, warranty, contracts, and fault and symptom codes, and open faults, resolutions, and loaners.';
     SourceTable = "Service Item Line";
 
     layout

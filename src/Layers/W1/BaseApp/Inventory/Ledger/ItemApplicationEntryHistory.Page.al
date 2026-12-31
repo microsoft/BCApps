@@ -10,6 +10,8 @@ page 523 "Item Application Entry History"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Item Application Entry History';
+    AboutText = 'Review the history of item applications that were removed or changed, including the inbound and outbound item ledger entries, quantities, and cost application involved.';
     SourceTable = "Item Application Entry History";
 
     layout

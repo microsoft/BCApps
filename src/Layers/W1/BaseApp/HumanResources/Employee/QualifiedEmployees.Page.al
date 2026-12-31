@@ -13,6 +13,8 @@ page 5207 "Qualified Employees"
     DataCaptionFields = "Qualification Code";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Qualified Employees';
+    AboutText = 'View the employees who have a specific qualification, including the institution, dates, cost, and grade for each qualification.';
     SourceTable = "Employee Qualification";
 
     layout

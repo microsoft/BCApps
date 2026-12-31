@@ -9,6 +9,8 @@ page 1011 "Job Resource Prices"
 {
     Caption = 'Project Resource Prices';
     PageType = List;
+    AboutTitle = 'About Project Resource Prices';
+    AboutText = 'Set up special unit prices, cost factors, and line discounts for resources, resource groups, and work types on a project or project task.';
     SourceTable = "Job Resource Price";
 
     layout

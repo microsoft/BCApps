@@ -10,6 +10,8 @@ page 7707 "Item Identifiers List"
     DataCaptionFields = "Code", "Item No.";
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Item Identifiers';
+    AboutText = 'View item identifiers, such as barcodes, that link a code to an item, variant, and unit of measure for use with handheld devices in the warehouse.';
     SourceTable = "Item Identifier";
 
     layout

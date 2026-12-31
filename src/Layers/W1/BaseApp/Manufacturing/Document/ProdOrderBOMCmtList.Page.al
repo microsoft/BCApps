@@ -11,6 +11,8 @@ page 99000843 "Prod. Order BOM Cmt List"
     Editable = false;
     LinksAllowed = false;
     PageType = List;
+    AboutTitle = 'About Production Order Component Comments';
+    AboutText = 'View comments for production order components.';
     SourceTable = "Prod. Order Comp. Cmt Line";
 
     layout
