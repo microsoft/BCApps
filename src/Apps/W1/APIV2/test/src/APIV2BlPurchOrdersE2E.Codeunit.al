@@ -3,7 +3,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     // version Test,ERM,W1,All
 
     Subtype = Test;
-    TestHttpRequestPolicy = AllowAllOutboundRequests;
+    TestHttpRequestPolicy = AllowOutboundFromHandler;
     RequiredTestIsolation = Disabled;
     TestType = Uncategorized;
     TestPermissions = Disabled;
@@ -20,6 +20,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
         ServiceNameTxt: Label 'blanketPurchaseOrders', Locked = true;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestGetBlanketPurchaseOrders()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -40,6 +41,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestGetBlanketPurchaseOrderById()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -61,6 +63,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandDimensionSetLines()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -87,6 +90,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandAttachments()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -113,6 +117,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandDocumentAttachments()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -139,6 +144,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandPdfDocument()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -164,6 +170,7 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestExpandLines()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -194,5 +201,12 @@ codeunit 139908 "APIV2 - Bl. Purch. Orders E2E"
         if StrPos(TargetURL, '?') <> 0 then
             exit(TargetURL + '&$expand=' + ExpandValue);
         exit(TargetURL + '?$expand=' + ExpandValue);
+    end;
+
+    [HttpClientHandler]
+    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
+        exit(true);
     end;
 }

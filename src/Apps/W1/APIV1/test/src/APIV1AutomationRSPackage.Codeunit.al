@@ -3,7 +3,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     // version Test,ERM,W1,All
 
     Subtype = Test;
-    TestHttpRequestPolicy = AllowAllOutboundRequests;
+    TestHttpRequestPolicy = AllowOutboundFromHandler;
     RequiredTestIsolation = Disabled;
     TestType = Uncategorized;
     TestPermissions = Disabled;
@@ -37,6 +37,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestCreateRSPackage()
     var
         PackageCode: Code[20];
@@ -65,6 +66,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestUploadRSPackageFile()
     var
         ConfigPackage: Record "Config. Package";
@@ -102,6 +104,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestImportRSPackage()
     var
         ConfigPackage: Record "Config. Package";
@@ -155,6 +158,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestImportWrongRSPackage()
     var
         ConfigPackage: Record "Config. Package";
@@ -207,6 +211,7 @@ codeunit 139731 "APIV1 - Automation RS Package"
     end;
 
     [Test]
+    [HandlerFunctions('LocalServerRequestHandler')]
     procedure TestApplyRSPackage()
     var
         ConfigPackage: Record "Config. Package";
@@ -345,6 +350,13 @@ codeunit 139731 "APIV1 - Automation RS Package"
     begin
         ConfigPackage.VALIDATE(Code, SamplePackageCode);
         ConfigPackage.INSERT(TRUE);
+    end;
+
+    [HttpClientHandler]
+    internal procedure LocalServerRequestHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Assert.IsTrue(LibraryGraphMgt.IsLocalServerRequest(Request), 'Only requests to the local Business Central server are allowed.');
+        exit(true);
     end;
 }
 
