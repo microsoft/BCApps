@@ -24,6 +24,48 @@ codeunit 99000872 "Sales Availability Mgt."
         SalesDocumentTxt: Label 'Sales %1', Comment = '%1 - document type';
         UnsupportedEntitySourceErr: Label 'Unsupported Entity Source Type = %1, Source Subtype = %2.', Comment = '%1 = source type, %2 = source subtype';
 
+    /// <summary>
+    /// Applies extension restrictions for ordinary sales quote items independently of user filters.
+    /// </summary>
+    /// <param name="Item">The item view to restrict before selecting quote candidates.</param>
+    procedure SetSalesQuoteItemFilters(var Item: Record Item)
+    var
+        ItemRef: RecordRef;
+        ItemFilters: Dictionary of [Integer, Text];
+        ItemFieldNo: Integer;
+        OriginalFilterGroup: Integer;
+    begin
+        ItemFilters := GetSalesQuoteItemFilters();
+        if ItemFilters.Count() = 0 then
+            exit;
+
+        ItemRef.GetTable(Item);
+        OriginalFilterGroup := ItemRef.FilterGroup();
+        ItemRef.FilterGroup(10);
+        foreach ItemFieldNo in ItemFilters.Keys() do
+            ItemRef.Field(ItemFieldNo).SetFilter(ItemFilters.Get(ItemFieldNo));
+        ItemRef.FilterGroup(OriginalFilterGroup);
+        ItemRef.SetTable(Item);
+    end;
+
+    /// <summary>
+    /// Gets the extension restrictions shared by sales quote item lookups and entity searches.
+    /// </summary>
+    /// <returns>Item field numbers mapped to AL filter expressions with all values substituted.</returns>
+    procedure GetSalesQuoteItemFilters() ItemFilters: Dictionary of [Integer, Text]
+    begin
+        OnAfterGetSalesQuoteItemFilters(ItemFilters);
+    end;
+
+    /// <summary>
+    /// Allows extensions to restrict which items can be used on ordinary sales quotes.
+    /// </summary>
+    /// <param name="ItemFilters">Add one complete AL filter per extension-owned Item field without replacing existing entries.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetSalesQuoteItemFilters(var ItemFilters: Dictionary of [Integer, Text])
+    begin
+    end;
+
     // Codeunit AvailabilityManagement
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::AvailabilityManagement, 'OnSetSourceRecord', '', false, false)]

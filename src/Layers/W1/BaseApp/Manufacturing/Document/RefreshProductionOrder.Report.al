@@ -42,6 +42,7 @@ report 99001025 "Refresh Production Order"
                 IsHandled: Boolean;
                 Confirmed: Boolean;
             begin
+                OnBeforeRefreshProductionOrder("Production Order", CalcLines, CalcRoutings, CalcComponents);
                 if Status = Status::Finished then
                     CurrReport.Skip();
 
@@ -536,6 +537,11 @@ report 99001025 "Refresh Production Order"
         end;
 
         OnAfterGetRoutingNo(ProductionOrder, RoutingNo);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRefreshProductionOrder(ProductionOrder: Record "Production Order"; CalcLines: Boolean; CalcRoutings: Boolean; CalcComponents: Boolean)
+    begin
     end;
 
     [IntegrationEvent(false, false)]

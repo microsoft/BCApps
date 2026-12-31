@@ -24,6 +24,7 @@ codeunit 4597 "SOA Broader Item Search Func" implements "AOAI Function"
         MaximumQueryResultsToRank: Integer;
         IncludeSynonyms: Boolean;
         UseContextAwareRanking: Boolean;
+        ForSalesQuote: Boolean;
 
         FunctionNameLbl: Label 'split_item_keywords', Locked = true;
 
@@ -54,7 +55,7 @@ codeunit 4597 "SOA Broader Item Search Func" implements "AOAI Function"
             MaximumQueryResultsToRank := 25;
             IncludeSynonyms := false;
             UseContextAwareRanking := true;
-            BroaderItemSearch.SearchBroader(ItemResultsArray, SearchQuery, Top, MaximumQueryResultsToRank, IncludeSynonyms, UseContextAwareRanking, ItemFilter, SearchResultCandidates);
+            BroaderItemSearch.SearchBroader(ItemResultsArray, SearchQuery, Top, MaximumQueryResultsToRank, IncludeSynonyms, UseContextAwareRanking, ItemFilter, SearchResultCandidates, ForSalesQuote);
             SearchResultFilter := ItemFilter;
             exit(ItemFilter);
         end;
@@ -63,6 +64,11 @@ codeunit 4597 "SOA Broader Item Search Func" implements "AOAI Function"
     procedure SetSearchQuery(NewSearchQuery: Text)
     begin
         SearchQuery := NewSearchQuery;
+    end;
+
+    internal procedure SetSalesQuoteContext(NewForSalesQuote: Boolean)
+    begin
+        ForSalesQuote := NewForSalesQuote;
     end;
 
     procedure GetName(): Text

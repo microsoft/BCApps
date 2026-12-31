@@ -529,8 +529,11 @@ page 4400 "SOA Setup"
         if not Evaluate(UserSecurityID, UserSecurityIDFilter) then
             Clear(UserSecurityID);
 
-        if not AgentSystemPermissions.CurrentUserCanManageAgent(UserSecurityID) then
-            Error(NotAuthorizedToConfigureAgentErr);
+        if IsNullGuid(UserSecurityID) then
+            SOASetupCU.CheckCanCreateNewSOAgent()
+        else
+            if not AgentSystemPermissions.CurrentUserCanManageAgent(UserSecurityID) then
+                Error(NotAuthorizedToConfigureAgentErr);
 
         if not IsNullGuid(UserSecurityID) then
             if SOASetupRec.GetBasedOnAgentUserSecurityID(UserSecurityID, false) then begin

@@ -155,10 +155,8 @@ table 14 Location
             ExtendedDatatype = EMail;
 
             trigger OnValidate()
-            var
-                MailManagement: Codeunit "Mail Management";
             begin
-                MailManagement.ValidateEmailAddressField("E-Mail");
+                ValidateEmail();
             end;
         }
         field(5719; "Home Page"; Text[255])
@@ -869,6 +867,21 @@ table 14 Location
         exit(true);
     end;
 
+    local procedure ValidateEmail()
+    var
+        MailManagement: Codeunit "Mail Management";
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnBeforeValidateEmail(Rec, xRec, IsHandled);
+        if IsHandled then
+            exit;
+
+#pragma warning disable AA0139
+        MailManagement.ValidateEmailAddressField("E-Mail");
+#pragma warning restore AA0139
+    end;
+
     local procedure WMSCheckWarehouse()
     var
         Zone: Record Zone;
@@ -1170,6 +1183,10 @@ table 14 Location
     begin
     end;
 
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeValidateEmail(var Location: Record Location; xLocation: Record Location; var IsHandled: Boolean)
+    begin
+    end;
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeValidatePostCode(var Location: Record Location; var PostCode: Record "Post Code"; CurrentFieldNo: Integer; var IsHandled: Boolean);

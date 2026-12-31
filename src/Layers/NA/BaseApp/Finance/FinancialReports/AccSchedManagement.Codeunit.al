@@ -625,6 +625,8 @@ codeunit 8 AccSchedManagement
     /// <returns>Calculated financial value for the line/column intersection</returns>
     procedure CalcCell(var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; CalcAddCurr: Boolean) Result: Decimal
     var
+        AccSchedLineFilterContext: Record "Acc. Schedule Line";
+        AccSchedLineFilters: Text;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -647,7 +649,12 @@ codeunit 8 AccSchedManagement
             CallingAccSchedLineID := AccSchedLine."Line No.";
             CallingColumnLayoutID := ColumnLayout."Line No.";
 
-            if (OldAccSchedLineFilters <> AccSchedLine.GetFilters) or
+            AccSchedLineFilterContext.CopyFilters(AccSchedLine);
+            AccSchedLineFilterContext.FilterGroup(AccSchedLine.FilterGroup());
+            AccSchedLineFilterContext.MarkedOnly(false);
+            AccSchedLineFilters := AccSchedLineFilterContext.GetFilters();
+
+            if (OldAccSchedLineFilters <> AccSchedLineFilters) or
                (OldColumnLayoutFilters <> ColumnLayout.GetFilters) or
                (OldAccSchedLineName <> AccSchedLine."Schedule Name") or
                (OldColumnLayoutName <> ColumnLayout."Column Layout Name") or
@@ -657,7 +664,7 @@ codeunit 8 AccSchedManagement
                 TempAccSchedCellValue.Reset();
                 TempAccSchedCellValue.DeleteAll();
                 Clear(BasePercentLine);
-                OldAccSchedLineFilters := AccSchedLine.GetFilters();
+                OldAccSchedLineFilters := AccSchedLineFilters;
                 OldColumnLayoutFilters := ColumnLayout.GetFilters();
                 OldAccSchedLineName := AccSchedLine."Schedule Name";
                 OldColumnLayoutName := ColumnLayout."Column Layout Name";
@@ -736,6 +743,8 @@ codeunit 8 AccSchedManagement
         GLAccCategoriesVisited: Record "G/L Acc. Cat. Buffer";
         GLAccCatCode: Integer;
         IsHandled: Boolean;
+        PreviousDivisionError: Boolean;
+        PreviousPeriodError: Boolean;
     begin
         IsHandled := false;
         OnBeforeCalcCellValue(AccSchedLine, ColumnLayout, CalcAddCurr, Result, IsHandled, AccountScheduleLine, TempAccSchedCellValue);
@@ -748,6 +757,11 @@ codeunit 8 AccSchedManagement
                 DivisionError := DivisionError or TempAccSchedCellValue."Has Error";
                 PeriodError := PeriodError or TempAccSchedCellValue."Period Error";
             end else begin
+                PreviousDivisionError := DivisionError;
+                PreviousPeriodError := PeriodError;
+                DivisionError := false;
+                PeriodError := false;
+
                 if ColumnLayout."Column Type" = ColumnLayout."Column Type"::Formula then
                     Result :=
                       EvaluateExpression(
@@ -872,6 +886,9 @@ codeunit 8 AccSchedManagement
                 TempAccSchedCellValue."Has Error" := DivisionError;
                 TempAccSchedCellValue."Period Error" := PeriodError;
                 TempAccSchedCellValue.Insert();
+
+                DivisionError := DivisionError or PreviousDivisionError;
+                PeriodError := PeriodError or PreviousPeriodError;
             end;
         end;
         OnCalcCellValueOnBeforeExit(AccSchedLine, ColumnLayout, CalcAddCurr, StartDate, EndDate, Result);

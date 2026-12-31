@@ -664,6 +664,72 @@ codeunit 134183 "WF Demo Purch BOrder Approvals"
         VerifyApprovalEntry(ApprovalEntry, IntermediateApproverUserSetup."Approver ID", UserId, ApprovalEntry.Status::Canceled);
     end;
 
+    [Test]
+    [HandlerFunctions('MessageHandler,ConfirmHandlerYes')]
+    procedure CannotMakeOrderFromBlanketPurchaseOrderPendingApproval()
+    var
+        Workflow: Record Workflow;
+        PurchaseHeader: Record "Purchase Header";
+        CurrentUserSetup: Record "User Setup";
+        IntermediateApproverUserSetup: Record "User Setup";
+        FinalApproverUserSetup: Record "User Setup";
+        BlanketPurchaseOrder: TestPage "Blanket Purchase Order";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666829] Make Order is not allowed on a blanket purchase order that is pending approval
+        Initialize();
+
+        // [GIVEN] Blanket purchase order approval workflow is enabled and blanket purchase order "B" is sent for approval
+        SendDocForApproval(Workflow, CurrentUserSetup, IntermediateApproverUserSetup, FinalApproverUserSetup, PurchaseHeader);
+        VerifyPurchaseDocumentStatus(PurchaseHeader, PurchaseHeader.Status::"Pending Approval");
+
+        // [WHEN] Make Order is invoked on blanket purchase order "B"
+        Commit();
+        BlanketPurchaseOrder.OpenView();
+        BlanketPurchaseOrder.GotoRecord(PurchaseHeader);
+        asserterror BlanketPurchaseOrder.MakeOrder.Invoke();
+
+        // [THEN] An error says that blanket purchase order "B" cannot be used for this action
+        Assert.ExpectedError(StrSubstNo(RecordIsRestrictedErr, Format(PurchaseHeader.RecordId, 0, 1)));
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler,ConfirmHandlerYes')]
+    procedure MakeOrderFromApprovedBlanketPurchaseOrder()
+    var
+        Workflow: Record Workflow;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CurrentUserSetup: Record "User Setup";
+        IntermediateApproverUserSetup: Record "User Setup";
+        FinalApproverUserSetup: Record "User Setup";
+        BlanketPurchaseOrder: TestPage "Blanket Purchase Order";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666829] Make Order creates a purchase order from a blanket purchase order after its approval is completed
+        Initialize();
+
+        // [GIVEN] Blanket purchase order approval workflow is enabled and blanket purchase order "B" is sent for approval
+        SendDocForApproval(Workflow, CurrentUserSetup, IntermediateApproverUserSetup, FinalApproverUserSetup, PurchaseHeader);
+
+        // [GIVEN] All approvers approved blanket purchase order "B", so it is released
+        UpdateApprovalEntryWithTempUser(CurrentUserSetup, PurchaseHeader);
+        ApproveBlanketPurchaseOrder(PurchaseHeader);
+        ApproveBlanketPurchaseOrder(PurchaseHeader);
+        VerifyPurchaseDocumentStatus(PurchaseHeader, PurchaseHeader.Status::Released);
+
+        // [WHEN] Make Order is invoked on blanket purchase order "B"
+        BlanketPurchaseOrder.OpenView();
+        BlanketPurchaseOrder.GotoRecord(PurchaseHeader);
+        BlanketPurchaseOrder.MakeOrder.Invoke();
+
+        // [THEN] A purchase order line is created from blanket purchase order "B"
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
+        PurchaseLine.SetRange("Blanket Order No.", PurchaseHeader."No.");
+        Assert.AreEqual(1, PurchaseLine.Count(), 'Purchase order lines created from the blanket purchase order');
+    end;
+
     local procedure SendDocForApproval(var Workflow: Record Workflow; var CurrentUserSetup: Record "User Setup"; var IntermediateApproverUserSetup: Record "User Setup"; var FinalApproverUserSetup: Record "User Setup"; var PurchaseHeader: Record "Purchase Header")
     var
         WorkflowSetup: Codeunit "Workflow Setup";
@@ -707,6 +773,12 @@ codeunit 134183 "WF Demo Purch BOrder Approvals"
     procedure MessageHandler(Message: Text[1024])
     begin
         // Dummy message handler.
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
     end;
 
     local procedure SendBlanketPurchaseOrderForApproval(var PurchaseHeader: Record "Purchase Header")

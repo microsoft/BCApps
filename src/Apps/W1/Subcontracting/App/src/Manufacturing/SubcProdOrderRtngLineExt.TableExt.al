@@ -73,6 +73,24 @@ tableextension 20506 "Subc. ProdOrderRtngLine Ext." extends "Prod. Order Routing
             TableRelation = Vendor;
             ToolTip = 'Specifies the subcontractor selected for this production operation while the work center is configured for subcontracting. If empty, the work center subcontractor is used. The selection is retained when subcontracting is disabled.';
         }
+        field(20553; "Subc. Original Direct Cost"; Decimal)
+        {
+            Access = Internal;
+            AutoFormatExpression = '';
+            AutoFormatType = 2;
+            Caption = 'Original Operation Direct Cost';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies the direct cost of the operation before the purchase wizard applies subcontractor pricing.';
+        }
+        field(20554; "Subc. Original Cost Saved"; Boolean)
+        {
+            Access = Internal;
+            Caption = 'Original Operation Cost Saved';
+            DataClassification = CustomerContent;
+            Editable = false;
+            ToolTip = 'Specifies whether the purchase wizard saved the original operation cost, including a cost of zero.';
+        }
         field(20560; "Transfer WIP Item"; Boolean)
         {
             AllowInCustomizations = AsReadWrite;

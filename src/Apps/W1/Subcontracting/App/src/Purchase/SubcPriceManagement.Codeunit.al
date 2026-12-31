@@ -236,6 +236,11 @@ codeunit 20508 "Subc. Price Management"
     end;
 
     procedure GetSubcPriceList(var ProdOrderRoutingLine: Record "Prod. Order Routing Line")
+    begin
+        GetSubcPriceList(ProdOrderRoutingLine, false);
+    end;
+
+    internal procedure GetSubcPriceList(var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; SaveOriginalCost: Boolean)
     var
         ProdOrderLine: Record "Prod. Order Line";
         SubcontractorPrice: Record "Subcontractor Price";
@@ -274,6 +279,12 @@ codeunit 20508 "Subc. Price Management"
             WorkCenter."No.",
             ProdOrderLine."Unit of Measure Code",
             WorkDate());
+
+        // Repricing can overwrite both routing costs. Keep the initial cost for subsequent purchase quantity and date edits.
+        if SaveOriginalCost then begin
+            ProdOrderRoutingLine."Subc. Original Direct Cost" := GetOperationDirectCost(WorkCenter, ProdOrderRoutingLine."Unit Cost per");
+            ProdOrderRoutingLine."Subc. Original Cost Saved" := true;
+        end;
 
         SetRoutingPriceListCost(
             SubcontractorPrice,
@@ -322,12 +333,9 @@ codeunit 20508 "Subc. Price Management"
         UnitCostCalculationType := WorkCenter."Unit Cost Calculation";
         IndirCostPct := WorkCenter."Indirect Cost %";
         OvhdRate := WorkCenter."Overhead Rate";
-        if WorkCenter."Specific Unit Cost" then
-            DirUnitCost := (UnitCost - OvhdRate) / (1 + IndirCostPct / 100)
-        else begin
-            DirUnitCost := WorkCenter."Direct Unit Cost";
+        DirUnitCost := GetOperationDirectCost(WorkCenter, UnitCost);
+        if not WorkCenter."Specific Unit Cost" then
             UnitCost := WorkCenter."Unit Cost";
-        end;
 
         if InSubcontractorPrice."Starting Date" = 0D then
             InSubcontractorPrice."Starting Date" := WorkDate();
@@ -361,6 +369,13 @@ codeunit 20508 "Subc. Price Management"
                 UnitCost := (DirUnitCost * (1 + IndirCostPct / 100) + OvhdRate);
             end;
         end;
+    end;
+
+    local procedure GetOperationDirectCost(WorkCenter: Record "Work Center"; UnitCost: Decimal): Decimal
+    begin
+        if WorkCenter."Specific Unit Cost" then
+            exit((UnitCost - WorkCenter."Overhead Rate") / (1 + WorkCenter."Indirect Cost %" / 100));
+        exit(WorkCenter."Direct Unit Cost");
     end;
 
     local procedure GetUOMPrice(ItemNo: Code[20]; QtyBase: Decimal; SubcontractorPrice: Record "Subcontractor Price"; var PriceListUOM: Code[10]; var PriceListQtyPerUOM: Decimal; var PriceListQty: Decimal)
@@ -549,6 +564,7 @@ codeunit 20508 "Subc. Price Management"
     begin
         ProdOrderRoutingLine.SetLoadFields(
             "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
+            "Subc. Original Direct Cost", "Subc. Original Cost Saved",
             "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Subc. Subcontractor No.", "Vendor No. Subc. Price",
             "Overhead Rate", "Work Center No.", "Setup Time", "Setup Time Unit of Meas. Code", "Run Time", "Run Time Unit of Meas. Code",
             "Lot Size", "Scrap Factor % (Accumulated)", "Fixed Scrap Qty. (Accum.)", "Concurrent Capacities");
@@ -621,7 +637,11 @@ codeunit 20508 "Subc. Price Management"
             ProdOrderRoutingLine.TestField(Type, "Capacity Type"::"Work Center");
             if IsWizardOperation then begin
                 // The wizard produces in base units but retains the purchase unit even after clearing base supply.
-                DirectCost := ProdOrderRoutingLine."Direct Unit Cost" * CostFactor * PurchaseLine.GetQuantityPerUOM();
+                if ProdOrderRoutingLine."Subc. Original Cost Saved" then
+                    DirectCost := ProdOrderRoutingLine."Subc. Original Direct Cost"
+                else
+                    DirectCost := ProdOrderRoutingLine."Direct Unit Cost";
+                DirectCost := DirectCost * CostFactor * PurchaseLine.GetQuantityPerUOM();
                 ConvertWizardCostToDocumentPrice(PurchaseLine, '', DirectCost);
             end else
                 DirectCost := GetNonPriceListDirectCost(ProdOrderRoutingLine);

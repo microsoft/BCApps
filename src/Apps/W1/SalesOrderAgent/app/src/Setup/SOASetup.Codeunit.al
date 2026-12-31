@@ -118,12 +118,19 @@ codeunit 4400 "SOA Setup"
     internal procedure AllowCreateNewSOAgent(): Boolean
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
+        AgentUtilities: Codeunit "Agent Utilities";
     begin
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
-            // Limit agent creation to agent admins.
-            exit(false);
+            if not AgentUtilities.CanCurrentUserCreateAgent(Enum::"Agent Metadata Provider"::"SO Agent") then
+                exit(false);
 
         exit(ActiveSOAgentCount(UserSecurityId()) < MaxSOAInstances());
+    end;
+
+    internal procedure CheckCanCreateNewSOAgent()
+    begin
+        if not AllowCreateNewSOAgent() then
+            Error(CannotCreateAgentErr);
     end;
 
     /// <summary>
@@ -299,7 +306,10 @@ codeunit 4400 "SOA Setup"
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             AgentSetupBuffer."User Security ID" := TempSOASetup."User Security ID";
 
-        CheckAgentNotArchived(TempSOASetup."User Security ID");
+        if IsNullGuid(AgentSetupBuffer."User Security ID") then
+            CheckCanCreateNewSOAgent()
+        else
+            CheckAgentNotArchived(TempSOASetup."User Security ID");
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 
@@ -1246,6 +1256,7 @@ codeunit 4400 "SOA Setup"
         SalesOrderAgentInitialLbl: Label 'SO', MaxLength = 4;
         SOASummaryLbl: Label 'Monitors incoming emails for sales inquiries, matches senders to customers, checks inventory, and creates quotes. When processing replies, the agent converts accepted quotes into orders.';
         DelegateAdminErr: Label 'Delegated admin and helpdesk users are not allowed to update the agent.';
+        CannotCreateAgentErr: Label 'You cannot create a new Sales Order Agent. Check your agent creation permissions and whether you have reached the limit for Sales Order Agents.';
         AgentArchivedErr: Label 'This Sales Order Agent is archived and is read-only.';
         SOAInterventionSuggestionCodeLbl: Label 'SOA-UPDATE-%1', Locked = true, Comment = '%1 = Sales Document Type';
         SOAInterventionSuggestionSummaryLbl: Label 'I have updated the %1', Comment = '%1 = Sales Document Type', MaxLength = 100;
