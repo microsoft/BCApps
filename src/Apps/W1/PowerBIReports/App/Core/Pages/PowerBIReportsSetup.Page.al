@@ -195,14 +195,14 @@ page 36951 "PowerBI Reports Setup"
                     {
                         Caption = 'Starting Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the starting date reference for the Power BI Date table.';
+                        ToolTip = 'Specifies the starting date reference for the Power BI Date table. Only the year number of this date is used, not the fiscal year that the date belongs to, so the generated year might not include this date. For example, with a fiscal year that starts in April, a date in October 2026 belongs to the fiscal year from April 2026 to March 2027, but only the year number 2026 is used, so the Date table starts in April 2025. This setting only defines the reporting calendar and does not filter the G/L entries or other transactions loaded into the semantic model. Entries posted before the first date in the Date table are not assigned to a reporting period and can appear in an unlabeled column in reports.';
                         Editable = true;
                     }
                     field("Date Table Ending Date"; Rec."Date Table Ending Date")
                     {
                         Caption = 'Ending Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the ending date reference for the Power BI Date table.';
+                        ToolTip = 'Specifies the ending date reference for the Power BI Date table. Only the year number of this date is used, not the fiscal year that the date belongs to, so the generated year might not include this date. For example, with a fiscal year that starts in April, a date in October 2026 belongs to the fiscal year from April 2026 to March 2027, but only the year number 2026 is used, so the Date table ends in March 2026 and October 2026 is not included. This setting only defines the reporting calendar and does not filter the G/L entries or other transactions loaded into the semantic model. Entries posted after the last date in the Date table are not assigned to a reporting period.';
                         Editable = true;
                     }
                 }
@@ -229,18 +229,18 @@ page 36951 "PowerBI Reports Setup"
                 }
                 group(IncomeStatementFilters)
                 {
-                    Caption = 'Income Statement & G/L Account Filters';
+                    Caption = 'G/L Entry & G/L Budget Entry Filters';
                     field("Finance Start Date"; Rec."Finance Start Date")
                     {
                         Caption = 'Start Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the start date for the Income Statement and G/L Accounts filter (if you want to restrict the amount of data that is loaded to the semantic model in Power BI).';
+                        ToolTip = 'Specifies the start date for the G/L entries and G/L budget entries that are loaded into the Power BI Finance semantic model. The filter applies to both balance sheet and income statement accounts. Entries posted before this date are excluded, so balance sheet amounts, which are calculated cumulatively, will not include balances from earlier periods. Use this filter only to restrict the amount of data loaded into Power BI.';
                     }
                     field("Finance End Date"; Rec."Finance End Date")
                     {
                         Caption = 'End Date';
                         ApplicationArea = All;
-                        ToolTip = 'Specifies the end date for the Income Statement and G/L Accounts filter (if you want to restrict the amount of data that is loaded to the semantic model in Power BI).';
+                        ToolTip = 'Specifies the end date for the G/L entries and G/L budget entries that are loaded into the Power BI Finance semantic model. The filter applies to both balance sheet and income statement accounts. Entries posted after this date are excluded. Use this filter only to restrict the amount of data loaded into Power BI.';
                     }
                 }
                 group(CustomerLedgerFilters)
