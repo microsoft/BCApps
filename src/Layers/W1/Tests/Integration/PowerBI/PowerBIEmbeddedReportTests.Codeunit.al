@@ -10,6 +10,7 @@ codeunit 139088 "PowerBI Embedded Report Tests"
         PowerBIEmbeddedReportPart: Page "Power BI Embedded Report Part";
         PowerBIEmbeddedReportPartTestPage: TestPage "Power BI Embedded Report Part";
     begin
+        Sleep(500); // TRIAL
         Setup();
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
         AssertCU.TableIsEmpty(Database::"Power BI Context Settings");

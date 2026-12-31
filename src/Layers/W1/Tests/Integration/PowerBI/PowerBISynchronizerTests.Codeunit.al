@@ -23,7 +23,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         SetupBase();
         SetupDeployableReport();
         PowerBITestSubscriber.SetFailAtStep(FailStep::Never);
-        Sleep(3000); // TRIAL
+        PowerBITestSubscriber.SetImportDelay(800); // TRIAL
 
         // [WHEN] The synchronizer runs
         // [THEN] The report run should be successful and reach Completed status with expected deployment states recorded
