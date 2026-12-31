@@ -7,6 +7,7 @@ namespace Microsoft.QualityManagement.Document;
 using Microsoft.Foundation.Enums;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Manufacturing.Document;
 using Microsoft.QualityManagement.Configuration.GenerationRule;
 using Microsoft.QualityManagement.Configuration.Result;
 using Microsoft.QualityManagement.Configuration.SourceConfiguration;
@@ -425,6 +426,7 @@ codeunit 20404 "Qlty. Inspection - Create"
         QltyInspectionLine: Record "Qlty. Inspection Line";
         TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader: Record "Qlty. Inspection Header" temporary;
         RelatedItem: Record Item;
+        RelatedProdOrderLine: Record "Prod. Order Line";
         QltyStartWorkflow: Codeunit "Qlty. Start Workflow";
         QltyNotificationMgmt: Codeunit "Qlty. Notification Mgmt.";
         RecordRefToBufferTriggeringRecord: RecordRef;
@@ -458,9 +460,10 @@ codeunit 20404 "Qlty. Inspection - Create"
         if TempFiltersQltyInspectionGenRule."Item Filter" <> '' then
             RelatedItem.SetView(TempFiltersQltyInspectionGenRule."Item Filter");
 
+        QltyTraversal.FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant);
         QltyTraversal.FindRelatedItem(RelatedItem, TargetRecordRef, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant);
 
-        if not QltyInspecGenRuleMgmt.FindMatchingGenerationRule(IsManualCreation and (not AvoidThrowingErrorWhenPossible), IsManualCreation, TargetRecordRef, RelatedItem, OptionalSpecificTemplate, TempQltyInspectionGenRule) then
+        if not QltyInspecGenRuleMgmt.FindMatchingGenerationRule(IsManualCreation and (not AvoidThrowingErrorWhenPossible), IsManualCreation, TargetRecordRef, RelatedItem, OptionalSpecificTemplate, RelatedProdOrderLine, TempQltyInspectionGenRule) then
             if OptionalSpecificTemplate = '' then begin
                 if IsManualCreation and (not AvoidThrowingErrorWhenPossible) then
                     Error(CannotFindTemplateErr, Format(OriginalRecordId));
@@ -476,12 +479,12 @@ codeunit 20404 "Qlty. Inspection - Create"
 
         if TargetRecordRef.Number() <> 0 then begin
             if RecordRefToBufferTriggeringRecord.RecordId() <> TargetRecordRef.RecordId() then
-                QltyTraversal.ApplySourceFields(RecordRefToBufferTriggeringRecord, TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, false, false);
-            ApplyAllSourceFieldsToStub(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, TargetRecordRef, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant)
+                QltyTraversal.ApplySourceFields(RecordRefToBufferTriggeringRecord, TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, false, false, RelatedProdOrderLine);
+            ApplyAllSourceFieldsToStub(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, TargetRecordRef, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant, RelatedProdOrderLine)
         end else
-            ApplyAllSourceFieldsToStub(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, RecordRefToBufferTriggeringRecord, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant);
+            ApplyAllSourceFieldsToStub(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, RecordRefToBufferTriggeringRecord, OptionalRec2Variant, OptionalRec3Variant, OptionalRec4Variant, RelatedProdOrderLine);
 
-        if GetExistingOrCreateNewInspectionFor(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, TargetRecordRef, RecordRefToBufferTriggeringRecord, TempQltyInspectionGenRule, QltyInspectionHeader, IsNewlyCreatedInspection) then begin
+        if GetExistingOrCreateNewInspectionFor(TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader, TargetRecordRef, RecordRefToBufferTriggeringRecord, TempQltyInspectionGenRule, RelatedProdOrderLine, QltyInspectionHeader, IsNewlyCreatedInspection) then begin
             QltyInspectionHeader.SetIsCreating(true);
             LastCreatedQltyInspectionHeader := QltyInspectionHeader;
             OnAfterCreateInspectionBeforeDialog(TargetRecordRef, RecordRefToBufferTriggeringRecord, IsManualCreation, OptionalSpecificTemplate, TempQltyInspectionGenRule, QltyInspectionHeader, OptionalRec2Variant, OptionalRec3Variant);
@@ -606,6 +609,7 @@ codeunit 20404 "Qlty. Inspection - Create"
     var
         TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary;
         RelatedItem: Record Item;
+        RelatedProdOrderLine: Record "Prod. Order Line";
         PotentialMatchQltyInspectionHeader: Record "Qlty. Inspection Header";
         IsHandled: Boolean;
     begin
@@ -613,8 +617,9 @@ codeunit 20404 "Qlty. Inspection - Create"
         if IsHandled then
             exit;
 
+        QltyTraversal.FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, Optional2RecordRef, Optional3RecordRef, Optional4RecordRef);
         QltyTraversal.FindRelatedItem(RelatedItem, TargetRecordRef, Optional2RecordRef, Optional3RecordRef, Optional4RecordRef);
-        if not QltyInspecGenRuleMgmt.FindMatchingGenerationRule(false, TargetRecordRef, RelatedItem, NoSpecificTemplateTok, TempQltyInspectionGenRule) then begin
+        if not QltyInspecGenRuleMgmt.FindMatchingGenerationRule(false, TargetRecordRef, RelatedItem, NoSpecificTemplateTok, RelatedProdOrderLine, TempQltyInspectionGenRule) then begin
             LogCreateInspectionProblem(TargetRecordRef, CannotFindTemplateErr, Format(TargetRecordRef.RecordId()));
             if RaiseErrorIfNoRuleIsFound and (not AvoidThrowingErrorWhenPossible) then
                 Error(CannotFindTemplateErr, Format(TargetRecordRef.RecordId()));
@@ -660,10 +665,11 @@ codeunit 20404 "Qlty. Inspection - Create"
     /// <param name="TargetRecordRef">The primary source record.</param>
     /// <param name="OriginalTriggeringRecordRef">The record that triggered creation.</param>
     /// <param name="TempQltyInspectionGenRule">The generation rule used to select the template and behavior.</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer when resolving source fields.</param>
     /// <param name="QltyInspectionHeader">The resolved existing or newly created inspection.</param>
     /// <param name="InspectionIsNew">Set to true when a new inspection is inserted.</param>
     /// <returns>True if an existing or newly created inspection was resolved; otherwise, false.</returns>
-    local procedure GetExistingOrCreateNewInspectionFor(var TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader: Record "Qlty. Inspection Header" temporary; TargetRecordRef: RecordRef; OriginalTriggeringRecordRef: RecordRef; TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary; var QltyInspectionHeader: Record "Qlty. Inspection Header"; var InspectionIsNew: Boolean) HasInspection: Boolean
+    local procedure GetExistingOrCreateNewInspectionFor(var TempSourceFieldsFilledStubInspectionBufferQltyInspectionHeader: Record "Qlty. Inspection Header" temporary; TargetRecordRef: RecordRef; OriginalTriggeringRecordRef: RecordRef; TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary; RelatedProdOrderLine: Record "Prod. Order Line"; var QltyInspectionHeader: Record "Qlty. Inspection Header"; var InspectionIsNew: Boolean) HasInspection: Boolean
     var
         PrecedingQltyInspectionHeader: Record "Qlty. Inspection Header";
         NeedNewInspection: Boolean;
@@ -735,9 +741,9 @@ codeunit 20404 "Qlty. Inspection - Create"
             QltyInspectionHeader.SetIsCreating(true);
 
             if OriginalTriggeringRecordRef.RecordId() <> TargetRecordRef.RecordId() then
-                CouldApplyAnyFields := QltyTraversal.ApplySourceFields(OriginalTriggeringRecordRef, QltyInspectionHeader, false, false);
+                CouldApplyAnyFields := QltyTraversal.ApplySourceFields(OriginalTriggeringRecordRef, QltyInspectionHeader, false, false, RelatedProdOrderLine);
 
-            CouldApplyAnyFields := CouldApplyAnyFields or QltyTraversal.ApplySourceFields(TargetRecordRef, QltyInspectionHeader, false, false);
+            CouldApplyAnyFields := CouldApplyAnyFields or QltyTraversal.ApplySourceFields(TargetRecordRef, QltyInspectionHeader, false, false, RelatedProdOrderLine);
             if not CouldApplyAnyFields then
                 if OriginalTriggeringRecordRef.RecordId() <> TargetRecordRef.RecordId() then
                     Message(MultiRecordInspectionSourceFieldErr, QltyInspectionHeader."No.", TargetRecordRef.RecordId(), TargetRecordRef.Number(), OriginalTriggeringRecordRef.RecordId());
@@ -840,12 +846,14 @@ codeunit 20404 "Qlty. Inspection - Create"
     internal procedure FindExistingInspection(TargetRecordRef: RecordRef; Optional2RecordRef: RecordRef; Optional3RecordRef: RecordRef; Optional4RecordRef: RecordRef; TempQltyInspectionGenRule: Record "Qlty. Inspection Gen. Rule" temporary; var PrecedingQltyInspectionHeader: Record "Qlty. Inspection Header"; FindAll: Boolean): Boolean
     var
         TempInStubSearchForSimilarInspectionBufferQltyInspectionHeader: Record "Qlty. Inspection Header" temporary;
+        RelatedProdOrderLine: Record "Prod. Order Line";
     begin
         if not QltyManagementSetup.Get() then
             exit(false);
 
         PrecedingQltyInspectionHeader.Reset();
-        ApplyAllSourceFieldsToStub(TempInStubSearchForSimilarInspectionBufferQltyInspectionHeader, TargetRecordRef, Optional2RecordRef, Optional3RecordRef, Optional4RecordRef);
+        QltyTraversal.FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, Optional2RecordRef, Optional3RecordRef, Optional4RecordRef);
+        ApplyAllSourceFieldsToStub(TempInStubSearchForSimilarInspectionBufferQltyInspectionHeader, TargetRecordRef, Optional2RecordRef, Optional3RecordRef, Optional4RecordRef, RelatedProdOrderLine);
 
         exit(FindExistingInspectionWithStub(TempInStubSearchForSimilarInspectionBufferQltyInspectionHeader, TempQltyInspectionGenRule, PrecedingQltyInspectionHeader, FindAll));
     end;
@@ -1330,8 +1338,9 @@ codeunit 20404 "Qlty. Inspection - Create"
     /// <param name="OptionalVariant2">An optional secondary source record.</param>
     /// <param name="OptionalVariant3">An optional tertiary source record.</param>
     /// <param name="OptionalVariant4">An optional fourth source record.</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer when resolving source fields.</param>
     /// <returns>False because the current implementation does not assign a return value.</returns>
-    local procedure ApplyAllSourceFieldsToStub(var InspectionStubToFillQltyInspectionHeader: Record "Qlty. Inspection Header"; MandatoryPrimaryRecordRef: RecordRef; OptionalVariant2: Variant; OptionalVariant3: Variant; OptionalVariant4: Variant): Boolean
+    local procedure ApplyAllSourceFieldsToStub(var InspectionStubToFillQltyInspectionHeader: Record "Qlty. Inspection Header"; MandatoryPrimaryRecordRef: RecordRef; OptionalVariant2: Variant; OptionalVariant3: Variant; OptionalVariant4: Variant; RelatedProdOrderLine: Record "Prod. Order Line"): Boolean
     var
         DataTypeManagement: Codeunit "Data Type Management";
         Optional2RecordRef: RecordRef;
@@ -1345,22 +1354,22 @@ codeunit 20404 "Qlty. Inspection - Create"
         if MandatoryPrimaryRecordRef.Number() <> 0 then begin
             InspectionStubToFillQltyInspectionHeader."Source Table No." := MandatoryPrimaryRecordRef.Number();
             InspectionStubToFillQltyInspectionHeader."Source Record Table No." := MandatoryPrimaryRecordRef.Number();
-            QltyTraversal.ApplySourceFields(MandatoryPrimaryRecordRef, InspectionStubToFillQltyInspectionHeader, false, false);
+            QltyTraversal.ApplySourceFields(MandatoryPrimaryRecordRef, InspectionStubToFillQltyInspectionHeader, false, false, RelatedProdOrderLine);
             InspectionStubToFillQltyInspectionHeader."Source RecordId" := MandatoryPrimaryRecordRef.RecordId();
         end;
 
         if Optional2RecordRef.Number() <> 0 then begin
-            QltyTraversal.ApplySourceFields(Optional2RecordRef, InspectionStubToFillQltyInspectionHeader, false, false);
+            QltyTraversal.ApplySourceFields(Optional2RecordRef, InspectionStubToFillQltyInspectionHeader, false, false, RelatedProdOrderLine);
             InspectionStubToFillQltyInspectionHeader."Source RecordId 2" := Optional2RecordRef.RecordId();
         end;
 
         if Optional3RecordRef.Number() <> 0 then begin
-            QltyTraversal.ApplySourceFields(Optional3RecordRef, InspectionStubToFillQltyInspectionHeader, false, false);
+            QltyTraversal.ApplySourceFields(Optional3RecordRef, InspectionStubToFillQltyInspectionHeader, false, false, RelatedProdOrderLine);
             InspectionStubToFillQltyInspectionHeader."Source RecordId 3" := Optional3RecordRef.RecordId();
         end;
 
         if Optional4RecordRef.Number() <> 0 then begin
-            QltyTraversal.ApplySourceFields(Optional4RecordRef, InspectionStubToFillQltyInspectionHeader, false, false);
+            QltyTraversal.ApplySourceFields(Optional4RecordRef, InspectionStubToFillQltyInspectionHeader, false, false, RelatedProdOrderLine);
             InspectionStubToFillQltyInspectionHeader."Source RecordId 4" := Optional4RecordRef.RecordId();
         end;
     end;

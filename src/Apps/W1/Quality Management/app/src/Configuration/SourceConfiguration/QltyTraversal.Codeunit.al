@@ -65,7 +65,26 @@ codeunit 20408 "Qlty. Traversal"
     /// <param name="ToTableRecordRef">Input: RecordRef to the target table record to search from</param>
     /// <param name="FromTableRecordRef">Output: RecordRef to the found source table record(s)</param>
     /// <returns>True if at least one linked record was found; False otherwise</returns>
-    internal procedure FindFromTableLinkedRecordWithToTable(SingleOnly: Boolean; AllowTrackingMapping: Boolean; var TempFromQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var ToTableRecordRef: RecordRef; var FromTableRecordRef: RecordRef) Found: Boolean
+    internal procedure FindFromTableLinkedRecordWithToTable(SingleOnly: Boolean; AllowTrackingMapping: Boolean; var TempFromQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var ToTableRecordRef: RecordRef; var FromTableRecordRef: RecordRef): Boolean
+    var
+        DummyRelatedProdOrderLine: Record "Prod. Order Line";
+    begin
+        exit(FindFromTableLinkedRecordWithToTable(SingleOnly, AllowTrackingMapping, TempFromQltyInspectSourceConfig, ToTableRecordRef, FromTableRecordRef, DummyRelatedProdOrderLine));
+    end;
+
+    /// <summary>
+    /// Finds a linked record based on the configured source configuration by traversing from a target table to a source table.
+    /// When a single production order line is requested and more than one line matches the configured link, the related production
+    /// order line is used instead of the first match. This happens for family production orders, where all lines share the same routing.
+    /// </summary>
+    /// <param name="SingleOnly">If true, finds only a single matching record; if false, finds all matching records</param>
+    /// <param name="AllowTrackingMapping">If true, allows finding records via item tracking mappings in addition to chained table mappings</param>
+    /// <param name="TempFromQltyInspectSourceConfig">Temporary source configuration record defining the table relationship and field mappings</param>
+    /// <param name="ToTableRecordRef">Input: RecordRef to the target table record to search from</param>
+    /// <param name="FromTableRecordRef">Output: RecordRef to the found source table record(s)</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer, identified by its order and line number. A line number of zero means that no line is preferred.</param>
+    /// <returns>True if at least one linked record was found; False otherwise</returns>
+    internal procedure FindFromTableLinkedRecordWithToTable(SingleOnly: Boolean; AllowTrackingMapping: Boolean; var TempFromQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var ToTableRecordRef: RecordRef; var FromTableRecordRef: RecordRef; RelatedProdOrderLine: Record "Prod. Order Line") Found: Boolean
     var
         QltyInspectSrcFldConf: Record "Qlty. Inspect. Src. Fld. Conf.";
         ValueInCurrentVariant: Variant;
@@ -89,11 +108,145 @@ codeunit 20408 "Qlty. Traversal"
                 ValueInCurrentVariant := ToTableRecordRef.Field(QltyInspectSrcFldConf."To Field No.").Value();
                 FromTableRecordRef.Field(QltyInspectSrcFldConf."From Field No.").SetRange(ValueInCurrentVariant);
             until QltyInspectSrcFldConf.Next() = 0;
-            if SingleOnly then
-                Found := FromTableRecordRef.FindFirst()
-            else
+            if SingleOnly then begin
+                Found := FindRelatedProdOrderLineWithinFilters(FromTableRecordRef, RelatedProdOrderLine);
+                if not Found then
+                    Found := FromTableRecordRef.FindFirst();
+            end else
                 Found := FromTableRecordRef.FindSet();
         end;
+    end;
+
+    /// <summary>
+    /// Finds the related production order line among the production order lines that match the filters already set on the record reference.
+    /// The filters that were set by the caller are kept.
+    /// </summary>
+    /// <param name="FromTableRecordRef">The filtered record reference. It is positioned on the related production order line when found.</param>
+    /// <param name="RelatedProdOrderLine">The production order line to find, identified by its order and line number.</param>
+    /// <returns>True if the related production order line matches the filters; False otherwise</returns>
+    local procedure FindRelatedProdOrderLineWithinFilters(var FromTableRecordRef: RecordRef; RelatedProdOrderLine: Record "Prod. Order Line") Found: Boolean
+    begin
+        if FromTableRecordRef.Number() <> Database::"Prod. Order Line" then
+            exit(false);
+
+        if RelatedProdOrderLine."Line No." = 0 then
+            exit(false);
+
+        FromTableRecordRef.FilterGroup(20);
+        FromTableRecordRef.Field(RelatedProdOrderLine.FieldNo("Prod. Order No.")).SetRange(RelatedProdOrderLine."Prod. Order No.");
+        FromTableRecordRef.Field(RelatedProdOrderLine.FieldNo("Line No.")).SetRange(RelatedProdOrderLine."Line No.");
+        Found := FromTableRecordRef.FindFirst();
+        FromTableRecordRef.Field(RelatedProdOrderLine.FieldNo("Prod. Order No.")).SetRange();
+        FromTableRecordRef.Field(RelatedProdOrderLine.FieldNo("Line No.")).SetRange();
+        FromTableRecordRef.FilterGroup(0);
+    end;
+
+    /// <summary>
+    /// Determines which production order line the supplied records belong to.
+    /// A supplied production order line takes precedence over the line referenced by an item journal line or an item ledger entry.
+    /// Only the order and line number are set on the returned record.
+    /// </summary>
+    /// <param name="RelatedProdOrderLine">Output: The order and line number of the related production order line; blank when it cannot be determined.</param>
+    /// <param name="Optional1Variant">First variant to check (Record, RecordRef, or RecordId)</param>
+    /// <param name="Optional2Variant">Second variant to check (optional)</param>
+    /// <param name="Optional3Variant">Third variant to check (optional)</param>
+    /// <param name="Optional4Variant">Fourth variant to check (optional)</param>
+    /// <returns>True if the related production order line could be determined; False otherwise</returns>
+    internal procedure FindRelatedProdOrderLine(var RelatedProdOrderLine: Record "Prod. Order Line"; Optional1Variant: Variant; Optional2Variant: Variant; Optional3Variant: Variant; Optional4Variant: Variant): Boolean
+    begin
+        Clear(RelatedProdOrderLine);
+
+        case true of
+            GetProdOrderLineFromProdOrderLine(RelatedProdOrderLine, Optional1Variant):
+                exit(true);
+            GetProdOrderLineFromProdOrderLine(RelatedProdOrderLine, Optional2Variant):
+                exit(true);
+            GetProdOrderLineFromProdOrderLine(RelatedProdOrderLine, Optional3Variant):
+                exit(true);
+            GetProdOrderLineFromProdOrderLine(RelatedProdOrderLine, Optional4Variant):
+                exit(true);
+            GetProdOrderLineFromItemTransaction(RelatedProdOrderLine, Optional1Variant):
+                exit(true);
+            GetProdOrderLineFromItemTransaction(RelatedProdOrderLine, Optional2Variant):
+                exit(true);
+            GetProdOrderLineFromItemTransaction(RelatedProdOrderLine, Optional3Variant):
+                exit(true);
+            GetProdOrderLineFromItemTransaction(RelatedProdOrderLine, Optional4Variant):
+                exit(true);
+        end;
+
+        exit(false);
+    end;
+
+    /// <summary>
+    /// Sets the order and line number from a variant that holds a production order line.
+    /// </summary>
+    /// <param name="RelatedProdOrderLine">Output: The order and line number of the production order line.</param>
+    /// <param name="CurrentVariant">The variant to check.</param>
+    /// <returns>True if the variant holds a production order line; False otherwise</returns>
+    local procedure GetProdOrderLineFromProdOrderLine(var RelatedProdOrderLine: Record "Prod. Order Line"; CurrentVariant: Variant): Boolean
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+        RecordRef: RecordRef;
+    begin
+        if not QltyMiscHelpers.GetRecordRefFromVariant(CurrentVariant, RecordRef) then
+            exit(false);
+
+        if RecordRef.Number() <> Database::"Prod. Order Line" then
+            exit(false);
+
+        RecordRef.SetTable(ProdOrderLine);
+        exit(SetRelatedProdOrderLine(RelatedProdOrderLine, ProdOrderLine."Prod. Order No.", ProdOrderLine."Line No."));
+    end;
+
+    /// <summary>
+    /// Sets the order and line number from a variant that holds an item journal line or an item ledger entry for a production order.
+    /// </summary>
+    /// <param name="RelatedProdOrderLine">Output: The order and line number of the production order line.</param>
+    /// <param name="CurrentVariant">The variant to check.</param>
+    /// <returns>True if the variant refers to a production order line; False otherwise</returns>
+    local procedure GetProdOrderLineFromItemTransaction(var RelatedProdOrderLine: Record "Prod. Order Line"; CurrentVariant: Variant): Boolean
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        RecordRef: RecordRef;
+    begin
+        if not QltyMiscHelpers.GetRecordRefFromVariant(CurrentVariant, RecordRef) then
+            exit(false);
+
+        case RecordRef.Number() of
+            Database::"Item Journal Line":
+                begin
+                    RecordRef.SetTable(ItemJournalLine);
+                    if ItemJournalLine."Order Type" = ItemJournalLine."Order Type"::Production then
+                        exit(SetRelatedProdOrderLine(RelatedProdOrderLine, ItemJournalLine."Order No.", ItemJournalLine."Order Line No."));
+                end;
+            Database::"Item Ledger Entry":
+                begin
+                    RecordRef.SetTable(ItemLedgerEntry);
+                    if ItemLedgerEntry."Order Type" = ItemLedgerEntry."Order Type"::Production then
+                        exit(SetRelatedProdOrderLine(RelatedProdOrderLine, ItemLedgerEntry."Order No.", ItemLedgerEntry."Order Line No."));
+                end;
+        end;
+
+        exit(false);
+    end;
+
+    /// <summary>
+    /// Sets the order and line number that identify the related production order line.
+    /// </summary>
+    /// <param name="RelatedProdOrderLine">Output: The order and line number of the production order line.</param>
+    /// <param name="ProdOrderNo">The production order number.</param>
+    /// <param name="ProdOrderLineNo">The production order line number.</param>
+    /// <returns>True if both the order and the line number are known; False otherwise</returns>
+    local procedure SetRelatedProdOrderLine(var RelatedProdOrderLine: Record "Prod. Order Line"; ProdOrderNo: Code[20]; ProdOrderLineNo: Integer): Boolean
+    begin
+        if (ProdOrderNo = '') or (ProdOrderLineNo = 0) then
+            exit(false);
+
+        RelatedProdOrderLine."Prod. Order No." := ProdOrderNo;
+        RelatedProdOrderLine."Line No." := ProdOrderLineNo;
+        exit(true);
     end;
 
     /// <summary>
@@ -230,7 +383,26 @@ codeunit 20408 "Qlty. Traversal"
     /// <param name="RaiseErrorIfNoConfigIsFound">If true, raises an error when no source configuration exists; if false, returns silently</param>
     /// <param name="ForceSetValues">If true, overwrites existing field values; if false, only sets empty fields</param>
     /// <returns>True if source fields could be applied; False otherwise</returns>
-    internal procedure ApplySourceFields(var TargetRecordRef: RecordRef; var QltyInspectionHeader: Record "Qlty. Inspection Header"; RaiseErrorIfNoConfigIsFound: Boolean; ForceSetValues: Boolean) CouldApply: Boolean
+    internal procedure ApplySourceFields(var TargetRecordRef: RecordRef; var QltyInspectionHeader: Record "Qlty. Inspection Header"; RaiseErrorIfNoConfigIsFound: Boolean; ForceSetValues: Boolean): Boolean
+    var
+        RelatedProdOrderLine: Record "Prod. Order Line";
+        DummyVariant: Variant;
+    begin
+        FindRelatedProdOrderLine(RelatedProdOrderLine, TargetRecordRef, DummyVariant, DummyVariant, DummyVariant);
+        exit(ApplySourceFields(TargetRecordRef, QltyInspectionHeader, RaiseErrorIfNoConfigIsFound, ForceSetValues, RelatedProdOrderLine));
+    end;
+
+    /// <summary>
+    /// Populates source fields in the Quality Inspection Header record based on the target record, using the related production
+    /// order line when the source configuration leads to more than one production order line.
+    /// </summary>
+    /// <param name="TargetRecordRef">The main target record that the inspection will be created against (e.g., Purchase Line, Sales Line)</param>
+    /// <param name="QltyInspectionHeader">The Quality Inspection Header to populate with source field values</param>
+    /// <param name="RaiseErrorIfNoConfigIsFound">If true, raises an error when no source configuration exists; if false, returns silently</param>
+    /// <param name="ForceSetValues">If true, overwrites existing field values; if false, only sets empty fields</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer, identified by its order and line number. A line number of zero means that no line is preferred.</param>
+    /// <returns>True if source fields could be applied; False otherwise</returns>
+    internal procedure ApplySourceFields(var TargetRecordRef: RecordRef; var QltyInspectionHeader: Record "Qlty. Inspection Header"; RaiseErrorIfNoConfigIsFound: Boolean; ForceSetValues: Boolean; RelatedProdOrderLine: Record "Prod. Order Line") CouldApply: Boolean
     var
         TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary;
         TemporaryInspectionMatchRecordRef: RecordRef;
@@ -253,7 +425,8 @@ codeunit 20408 "Qlty. Traversal"
             TemporaryInspectionMatchRecordRef,
             TempAvailableQltyInspectSourceConfig,
             QltyInspectionHeader,
-            ForceSetValues);
+            ForceSetValues,
+            RelatedProdOrderLine);
         QltyInspectionHeader.SetIsCreating(false);
     end;
 
@@ -269,8 +442,9 @@ codeunit 20408 "Qlty. Traversal"
     /// <param name="TempAvailableQltyInspectSourceConfig">Available source configurations for the current traversal level</param>
     /// <param name="QltyInspectionHeader">The Quality Inspection Header being populated</param>
     /// <param name="ForceSetValues">If true, overwrites existing field values; if false, only sets empty fields</param>
+    /// <param name="RelatedProdOrderLine">The production order line to prefer when the chain leads to more than one production order line</param>
     /// <returns>True if source fields could be applied at this level or any parent level; False otherwise</returns>
-    local procedure ApplySourceRecursive(CurrentRecursionDepth: Integer; var TargetRecordRef: RecordRef; var TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var QltyInspectionHeader: Record "Qlty. Inspection Header"; ForceSetValues: Boolean) CouldApply: Boolean
+    local procedure ApplySourceRecursive(CurrentRecursionDepth: Integer; var TargetRecordRef: RecordRef; var TempAvailableQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config." temporary; var QltyInspectionHeader: Record "Qlty. Inspection Header"; ForceSetValues: Boolean; RelatedProdOrderLine: Record "Prod. Order Line") CouldApply: Boolean
     var
         LinkedQltyInspectSourceConfig: Record "Qlty. Inspect. Source Config.";
         LinkedRecordRef: RecordRef;
@@ -307,14 +481,15 @@ codeunit 20408 "Qlty. Traversal"
         LinkedQltyInspectSourceConfig.SetRange("To Type", LinkedQltyInspectSourceConfig."To Type"::"Chained table");
         if LinkedQltyInspectSourceConfig.FindSet() then
             repeat
-                if FindFromTableLinkedRecordWithToTable(true, false, LinkedQltyInspectSourceConfig, TargetRecordRef, LinkedRecordRef) then
+                if FindFromTableLinkedRecordWithToTable(true, false, LinkedQltyInspectSourceConfig, TargetRecordRef, LinkedRecordRef, RelatedProdOrderLine) then
                     CouldApply := CouldApply or
                         ApplySourceRecursive(
                             CurrentRecursionDepth,
                             LinkedRecordRef,
                             LinkedQltyInspectSourceConfig,
                             QltyInspectionHeader,
-                            ForceSetValues)
+                            ForceSetValues,
+                            RelatedProdOrderLine)
             until LinkedQltyInspectSourceConfig.Next() = 0;
     end;
 
