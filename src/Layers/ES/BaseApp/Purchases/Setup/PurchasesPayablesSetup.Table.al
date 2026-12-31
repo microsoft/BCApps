@@ -572,7 +572,7 @@ table 312 "Purchases & Payables Setup"
             begin
                 if "Post Payment Discount" then begin
                     GLSetup.Get();
-                    GLSetup.TestField("Payment Discount Type", GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines");
+                    GLSetup.CheckPaymentDiscountPosting();
                 end;
             end;
         }
@@ -619,6 +619,49 @@ table 312 "Purchases & Payables Setup"
         exit("Post with Job Queue" or "Post & Print with Job Queue");
     end;
 
+    procedure ShouldPostInvoiceDiscount(): Boolean
+    var
+        DiscountPostingSetup: Interface "Purchase Discount Posting";
+    begin
+        DiscountPostingSetup := GetDiscountPostingSetup();
+        exit(DiscountPostingSetup.ShouldPostInvoiceDiscount(Rec));
+    end;
+
+    procedure ShouldPostLineDiscount(): Boolean
+    var
+        DiscountPostingSetup: Interface "Purchase Discount Posting";
+    begin
+        DiscountPostingSetup := GetDiscountPostingSetup();
+        exit(DiscountPostingSetup.ShouldPostLineDiscount(Rec));
+    end;
+
+    procedure ShouldPostPaymentDiscount(): Boolean
+    var
+        DiscountPostingSetup: Interface "Purchase Discount Posting";
+    begin
+        DiscountPostingSetup := GetDiscountPostingSetup();
+        exit(DiscountPostingSetup.ShouldPostPaymentDiscount(Rec));
+    end;
+
+    procedure ShouldPostPaymentDiscount(ContextID: Guid): Boolean
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        if IsNullGuid(ContextID) then
+            exit(ShouldPostPaymentDiscount());
+        if not GLSetup.ShouldCalculatePaymentDiscountOnLines(ContextID) then
+            exit(false);
+        exit(("Discount Posting" = "Discount Posting"::"All Discounts") or ShouldPostPaymentDiscount());
+    end;
+
+    local procedure GetDiscountPostingSetup() DiscountPostingSetup: Interface "Purchase Discount Posting"
+    var
+        PurchDiscountPosting: Codeunit "Purch. Discount Posting";
+    begin
+        DiscountPostingSetup := PurchDiscountPosting;
+        OnAfterGetDiscountPostingSetup(DiscountPostingSetup);
+    end;
+
     procedure ShouldDocumentTotalAmountsBeChecked(PurchaseHeader: Record "Purchase Header"): Boolean
     var
         ValueFromExtension: Boolean;
@@ -640,6 +683,11 @@ table 312 "Purchases & Payables Setup"
         // By default, if the amounts are shown in the document they can be edited, however we provide an event to allow extensions to change this behavior.
         ExitValue := true;
         OnCanDocumentTotalAmountsBeEditable(PurchaseHeader, ExitValue);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetDiscountPostingSetup(var DiscountPostingSetup: Interface "Purchase Discount Posting")
+    begin
     end;
 
     /// <summary>

@@ -359,6 +359,18 @@ table 290 "VAT Amount Line"
         {
             Caption = 'Prices Including VAT';
         }
+        field(10707; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = SystemMetadata;
+        }
+        field(11301; "VAT Base (Lowered)"; Decimal)
+        {
+            AutoFormatType = 1;
+            AutoFormatExpression = '';
+            Caption = 'VAT Base (Lowered)';
+            Editable = false;
+        }
     }
 
     keys
@@ -763,6 +775,19 @@ table 290 "VAT Amount Line"
         until Next() = 0;
     end;
 
+    procedure SetPaymentDiscountContext(ContextID: Guid)
+    var
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+    begin
+        TempVATAmountLine.Copy(Rec, true);
+        TempVATAmountLine.Reset();
+        if TempVATAmountLine.FindSet() then
+            repeat
+                TempVATAmountLine."Payment Discount Context ID" := ContextID;
+                TempVATAmountLine.Modify();
+            until TempVATAmountLine.Next() = 0;
+    end;
+
     /// <summary>
     /// Applies invoice discount percentage to VAT amount lines with proportional distribution.
     /// </summary>
@@ -773,27 +798,24 @@ table 290 "VAT Amount Line"
     /// <param name="NewVATBaseDiscPct">VAT base discount percentage</param>
     procedure SetInvoiceDiscountPercent(NewInvoiceDiscountPct: Decimal; NewCurrencyCode: Code[10]; NewPricesIncludingVAT: Boolean; CalcInvDiscPerVATID: Boolean; NewVATBaseDiscPct: Decimal)
     var
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         NewRemainder: Decimal;
+        NewInvoiceDiscountAmount: Decimal;
     begin
         InitGlobals(NewCurrencyCode, false);
-        GLSetup.Get();
-        if Find('-') then
+        if Find('-') then begin
+            PaymentDiscountContextMgt.CheckVATAmountLineContexts(Rec);
+            DiscountGLSetup.Get();
+            if not IsNullGuid("Payment Discount Context ID") then
+                PaymentDiscountContextMgt.ApplyToSetup("Payment Discount Context ID", DiscountGLSetup);
             repeat
                 if "Inv. Disc. Base Amount" <> 0 then begin
-                    case GLSetup."Discount Calculation" of
-                        GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-                      GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.":
-                            NewRemainder :=
-                              NewRemainder + NewInvoiceDiscountPct * ("Inv. Disc. Base Amount" + "Line Discount Amount") / 100;
-                        GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.",
-                      GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.",
-                      GLSetup."Discount Calculation"::" ":
-                            NewRemainder :=
-                              NewRemainder + NewInvoiceDiscountPct * "Inv. Disc. Base Amount" / 100;
-                    end;
-                    if "Invoice Discount Amount" <> Round(NewRemainder, Currency."Amount Rounding Precision") then begin
+                    NewInvoiceDiscountAmount := DiscountGLSetup.CalculateInvoiceDiscount(
+                        "Payment Discount Context ID", "Inv. Disc. Base Amount", "Line Discount Amount", NewInvoiceDiscountPct, Currency."Amount Rounding Precision", NewRemainder);
+                    if "Invoice Discount Amount" <> NewInvoiceDiscountAmount then begin
                         Validate(
-                          "Invoice Discount Amount", Round(NewRemainder, Currency."Amount Rounding Precision"));
+                          "Invoice Discount Amount", NewInvoiceDiscountAmount);
                         CalcVATFields(NewCurrencyCode, NewPricesIncludingVAT, NewVATBaseDiscPct);
                         "VAT Difference" := 0;
                         "EC Difference" := 0;
@@ -803,9 +825,10 @@ table 290 "VAT Amount Line"
                     if CalcInvDiscPerVATID then
                         NewRemainder := 0
                     else
-                        NewRemainder := NewRemainder - "Invoice Discount Amount";
+                        NewRemainder += NewInvoiceDiscountAmount - "Invoice Discount Amount";
                 end;
             until Next() = 0;
+        end;
     end;
 
     local procedure GetCalculatedVAT(NewCurrencyCode: Code[10]; NewPricesIncludingVAT: Boolean; NewVATBaseDiscPct: Decimal): Decimal
@@ -851,6 +874,17 @@ table 290 "VAT Amount Line"
         OnAfterCalcLineAmount(Rec, LineAmount);
     end;
 
+    internal procedure CalcLineAmountForVAT(): Decimal
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        if "VAT Calculation Type" in ["VAT Calculation Type"::"Full VAT", "VAT Calculation Type"::"Sales Tax"] then
+            exit(CalcLineAmount());
+        if IsNullGuid("Payment Discount Context ID") then
+            GLSetup.Get();
+        exit(GLSetup.CalculateLineAmountForVAT("Payment Discount Context ID", CalcLineAmount(), "Pmt. Discount Amount"));
+    end;
+
     /// <summary>
     /// Recalculates VAT amounts and VAT base based on current line amount and VAT parameters.
     /// </summary>
@@ -872,11 +906,11 @@ table 290 "VAT Amount Line"
             end else begin
                 "VAT Base" :=
                   Round(
-                    (CalcLineAmount() - "Pmt. Discount Amount") / (1 + GetVATPct() / 100), Currency."Amount Rounding Precision");
+                    (CalcLineAmountForVAT()) / (1 + GetVATPct() / 100), Currency."Amount Rounding Precision");
                 "Amount Including VAT" := "VAT Base" + "VAT Amount" + "EC Amount";
             end;
         end else begin
-            "VAT Base" := CalcLineAmount() - "Pmt. Discount Amount";
+            "VAT Base" := CalcLineAmountForVAT();
             "Amount Including VAT" := "VAT Base" + "VAT Amount" + "EC Amount";
         end;
         "Calculated VAT Amount" := "VAT Amount";
@@ -993,6 +1027,7 @@ table 290 "VAT Amount Line"
     procedure UpdateLines(var TotalVATAmount: Decimal; Currency: Record Currency; CurrencyFactor: Decimal; PricesIncludingVAT: Boolean; VATBaseDiscountPercHeader: Decimal; TaxAreaCode: Code[20]; TaxLiable: Boolean; PostingDate: Date)
     var
         PrevVATAmountLine: Record "VAT Amount Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
         VATBaseDiscountPerc: Decimal;
         IsHandled: Boolean;
@@ -1001,6 +1036,8 @@ table 290 "VAT Amount Line"
         OnBeforeUpdateLines(Rec, TotalVATAmount, Currency, CurrencyFactor, PricesIncludingVAT, VATBaseDiscountPercHeader, TaxAreaCode, TaxLiable, PostingDate, IsHandled);
         if IsHandled then
             exit;
+        if IsTemporary() then
+            PaymentDiscountContextMgt.CheckVATAmountLineContexts(Rec);
 
         if FindSet() then
             repeat
@@ -1019,28 +1056,28 @@ table 290 "VAT Amount Line"
                         "VAT Calculation Type"::"No taxable VAT":
                             begin
                                 "VAT Base" :=
-                                    (CalcLineAmount() - "Pmt. Discount Amount") / (1 + GetVATPct() / 100) - "VAT Difference";
+                                    (CalcLineAmountForVAT()) / (1 + GetVATPct() / 100) - "VAT Difference";
                                 OnUpdateLinesOnAfterCalcVATBase(Rec, Currency, PricesIncludingVAT);
                                 if ("VAT %" <> 0) or ("EC %" <> 0) then begin
                                     "VAT Amount" :=
                                       "VAT Difference" +
                                       Round(
                                         PrevVATAmountLine."VAT Amount" +
-                                        (CalcLineAmount() - "Pmt. Discount Amount" - "VAT Base" - "VAT Difference") *
+                                        (CalcLineAmountForVAT() - "VAT Base" - "VAT Difference") *
                                         ("VAT %" / GetVATPct()) * (1 - VATBaseDiscountPerc / 100),
                                         Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
                                     "EC Amount" :=
                                       "EC Difference" +
                                       Round(
                                         PrevVATAmountLine."EC Amount" +
-                                        (CalcLineAmount() - "Pmt. Discount Amount" - "VAT Base" - "EC Difference") *
+                                        (CalcLineAmountForVAT() - "VAT Base" - "EC Difference") *
                                         ("EC %" / GetVATPct()) * (1 - VATBaseDiscountPerc / 100),
                                         Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
                                 end;
                                 if (VATBaseDiscountPerc <> 0) or ("EC Amount" <> 0) then
                                     "VAT Base" := Round("VAT Base", Currency."Amount Rounding Precision")
                                 else
-                                    "VAT Base" := CalcLineAmount() - "Pmt. Discount Amount" - "VAT Amount";
+                                    "VAT Base" := CalcLineAmountForVAT() - "VAT Amount";
                                 OnUpdateLinesOnAfterCalcVATAmount(Rec, PrevVATAmountLine, Currency, VATBaseDiscountPerc, PricesIncludingVAT);
                                 "Amount Including VAT" := "VAT Base" + "VAT Amount" + "EC Amount";
                                 OnUpdateLinesOnAfterCalcAmountIncludingVATNormalVAT(Rec, PrevVATAmountLine, Currency, VATBaseDiscountPerc, PricesIncludingVAT);
@@ -1050,7 +1087,7 @@ table 290 "VAT Amount Line"
                                 else begin
                                     PrevVATAmountLine := Rec;
                                     PrevVATAmountLine."VAT Amount" :=
-                                      (CalcLineAmount() - "Pmt. Discount Amount" - "VAT Base" - "VAT Difference") *
+                                      (CalcLineAmountForVAT() - "VAT Base" - "VAT Difference") *
                                       ("VAT %" / GetVATPct()) * (1 - VATBaseDiscountPerc / 100);
                                     PrevVATAmountLine."VAT Amount" :=
                                       PrevVATAmountLine."VAT Amount" -
@@ -1104,7 +1141,7 @@ table 290 "VAT Amount Line"
                         "VAT Calculation Type"::"Normal VAT",
                         "VAT Calculation Type"::"No taxable VAT":
                             begin
-                                "VAT Base" := CalcLineAmount() - "Pmt. Discount Amount";
+                                "VAT Base" := CalcLineAmountForVAT();
                                 OnUpdateLinesOnAfterCalcVATBase(Rec, Currency, PricesIncludingVAT);
                                 "VAT Amount" :=
                                   "VAT Difference" +
@@ -1120,7 +1157,7 @@ table 290 "VAT Amount Line"
                                     Currency."Amount Rounding Precision", Currency.VATRoundingDirection());
                                 OnUpdateLinesOnAfterCalcVATAmount(Rec, PrevVATAmountLine, Currency, VATBaseDiscountPerc, PricesIncludingVAT);
                                 "Amount Including VAT" :=
-                                  CalcLineAmount() - "Pmt. Discount Amount" + "VAT Amount" + "EC Amount";
+                                  CalcLineAmountForVAT() + "VAT Amount" + "EC Amount";
                                 OnUpdateLinesOnAfterCalcAmountIncludingVATNormalVAT(Rec, PrevVATAmountLine, Currency, VATBaseDiscountPerc, PricesIncludingVAT);
                                 NonDeductibleVAT.UpdateNonDeductibleAmountsWithDiffInVATAmountLine(Rec, Currency);
                                 if Positive then

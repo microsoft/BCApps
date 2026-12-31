@@ -62,6 +62,7 @@ codeunit 442 "Sales-Post Prepayments"
         DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         FeatureTelemetry: Codeunit "Feature Telemetry";
+        PaymentDiscountAllocation: Codeunit "Payment Discount Allocation";
         PrepmtDocumentType: Option ,,Invoice,"Credit Memo";
         SuppressCommit: Boolean;
         PreviewMode: Boolean;
@@ -630,9 +631,8 @@ codeunit 442 "Sales-Post Prepayments"
                 PrepmtInvLineBuf.Amount := PrepmtInvLineBuf."Amount Incl. VAT";
             PrepmtInvLineBuf."VAT Amount" := PrepmtInvLineBuf."Amount Incl. VAT" - PrepmtInvLineBuf.Amount;
             if PrepmtInvLineBuf."VAT Base Amount" <> 0 then
-                PrepmtInvLineBuf."VAT Base Amount" :=
-                  Round(
-                    PrepmtInvLineBuf.Amount * (1 - SalesHeader."Payment Discount %" / 100),
+                PrepmtInvLineBuf."VAT Base Amount" := PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+                    SalesHeader."Payment Discount Context ID", PrepmtInvLineBuf.Amount, SalesHeader."Payment Discount %",
                     GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code"));
             PrepmtInvLineBuf."Orig. Pmt. Disc. Possible" :=
               AmountToLCY(
@@ -907,9 +907,9 @@ codeunit 442 "Sales-Post Prepayments"
 
         PrepmtInvLineBuf.SetAmounts(
           SalesLine."Prepayment Amount", SalesLine."Prepmt. Amt. Incl. VAT",
-          Round(
-            SalesLine."Prepayment Amount" * (1 - SalesHeader."Payment Discount %" / 100),
-            GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code")),
+          PaymentDiscountAllocation.CalculatePrepaymentVATBase(
+              SalesHeader."Payment Discount Context ID", SalesLine."Prepayment Amount", SalesHeader."Payment Discount %",
+              GetCurrencyAmountRoundingPrecision(SalesHeader."Currency Code")),
           SalesLine."Prepayment Amount", SalesLine."Prepayment Amount", SalesLine."Prepayment VAT Difference");
 
         PrepmtInvLineBuf."VAT Amount" := SalesLine."Prepmt. Amt. Incl. VAT" - SalesLine."Prepayment Amount";

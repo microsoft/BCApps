@@ -5,6 +5,7 @@
 namespace Microsoft.Utilities;
 
 using Microsoft.Finance.Deferral;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Comment;
@@ -166,6 +167,7 @@ codeunit 5063 ArchiveManagement
         SalesLine: Record "Sales Line";
         SalesHeaderArchive: Record "Sales Header Archive";
         SalesLineArchive: Record "Sales Line Archive";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -185,6 +187,7 @@ codeunit 5063 ArchiveManagement
         SalesHeaderArchive."Interaction Exist" := InteractionExist;
         RecordLinkManagement.CopyLinks(SalesHeader, SalesHeaderArchive);
         OnBeforeSalesHeaderArchiveInsert(SalesHeaderArchive, SalesHeader);
+        PaymentDiscountContextMgt.CheckSalesArchiveContext(SalesHeader, SalesHeaderArchive);
         SalesHeaderArchive.Insert();
         OnAfterSalesHeaderArchiveInsert(SalesHeaderArchive, SalesHeader);
 
@@ -218,6 +221,7 @@ codeunit 5063 ArchiveManagement
         PurchLine: Record "Purchase Line";
         PurchHeaderArchive: Record "Purchase Header Archive";
         PurchLineArchive: Record "Purchase Line Archive";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -236,6 +240,7 @@ codeunit 5063 ArchiveManagement
         PurchHeaderArchive."Interaction Exist" := InteractionExist;
         RecordLinkManagement.CopyLinks(PurchHeader, PurchHeaderArchive);
         OnBeforePurchHeaderArchiveInsert(PurchHeaderArchive, PurchHeader);
+        PaymentDiscountContextMgt.CheckPurchaseArchiveContext(PurchHeader, PurchHeaderArchive);
         PurchHeaderArchive.Insert();
         OnAfterPurchHeaderArchiveInsert(PurchHeaderArchive, PurchHeader);
 
@@ -272,6 +277,8 @@ codeunit 5063 ArchiveManagement
         ReservEntry: Record "Reservation Entry";
         ItemChargeAssgntSales: Record "Item Charge Assignment (Sales)";
         ConfirmManagement: Codeunit "Confirm Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountContextID: Guid;
         ConfirmRequired: Boolean;
         RestoreDocument: Boolean;
         OldOpportunityNo: Code[20];
@@ -286,6 +293,8 @@ codeunit 5063 ArchiveManagement
             Error(Text009, SalesHeaderArchive."Document Type", SalesHeaderArchive."No.");
 
         SalesHeader.TestField(Status, SalesHeader.Status::Open);
+        PaymentDiscountContextMgt.CheckRestoreContext(SalesHeaderArchive."Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+        PaymentDiscountContextID := SalesHeader."Payment Discount Context ID";
 
         DoCheck := true;
         OnBeforeCheckIfDocumentIsPartiallyPosted(SalesHeaderArchive, DoCheck);
@@ -350,10 +359,12 @@ codeunit 5063 ArchiveManagement
             SalesHeader.SetHideValidationDialog(true);
             SalesHeader."Document Type" := SalesHeaderArchive."Document Type";
             SalesHeader."No." := SalesHeaderArchive."No.";
+            SalesHeader."Payment Discount Context ID" := PaymentDiscountContextID;
             OnBeforeSalesHeaderInsert(SalesHeader, SalesHeaderArchive);
             SalesHeader.Insert(true);
             OnRestoreSalesDocumentOnAfterSalesHeaderInsert(SalesHeader, SalesHeaderArchive);
             SalesHeader.TransferFields(SalesHeaderArchive);
+            SalesHeader."Payment Discount Context ID" := PaymentDiscountContextID;
             SalesHeader.Status := SalesHeader.Status::Open;
             OnRestoreSalesDocumentOnBeforeSalesHeaderValidateFields(SalesHeader, SalesHeaderArchive);
             if SalesHeaderArchive."Sell-to Contact No." <> '' then

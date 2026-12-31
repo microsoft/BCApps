@@ -2701,6 +2701,13 @@ table 81 "Gen. Journal Line"
             Caption = 'Keep Description';
             Editable = false;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the payment discount context captured for this document.';
+        }
         /// <summary>
         /// Bank account code of the payment recipient for electronic payment routing and processing.
         /// </summary>
@@ -7153,6 +7160,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := CustLedgerEntry."Global Dimension 2 Code";
         "Dimension Set ID" := CustLedgerEntry."Dimension Set ID";
         "Posting Group" := CustLedgerEntry."Customer Posting Group";
+        "Payment Discount Context ID" := CustLedgerEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Customer;
         "Source No." := CustLedgerEntry."Customer No.";
 
@@ -7167,6 +7175,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := VendorLedgerEntry."Global Dimension 2 Code";
         "Dimension Set ID" := VendorLedgerEntry."Dimension Set ID";
         "Posting Group" := VendorLedgerEntry."Vendor Posting Group";
+        "Payment Discount Context ID" := VendorLedgerEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Vendor;
         "Source No." := VendorLedgerEntry."Vendor No.";
 
@@ -7305,6 +7314,7 @@ table 81 "Gen. Journal Line"
 
     procedure CopyFromPurchHeader(PurchHeader: Record "Purchase Header")
     begin
+        "Payment Discount Context ID" := PurchHeader."Payment Discount Context ID";
         "Source Currency Code" := PurchHeader."Currency Code";
         "Currency Factor" := PurchHeader."Currency Factor";
         Correction := PurchHeader.Correction;
@@ -7419,6 +7429,7 @@ table 81 "Gen. Journal Line"
 
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")
     begin
+        "Payment Discount Context ID" := SalesHeader."Payment Discount Context ID";
         "Source Currency Code" := SalesHeader."Currency Code";
         "Currency Factor" := SalesHeader."Currency Factor";
         "VAT Base Discount %" := SalesHeader."VAT Base Discount %";
@@ -7523,6 +7534,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := CustLedgEntry."Global Dimension 2 Code";
         "Dimension Set ID" := CustLedgEntry."Dimension Set ID";
         "Posting Group" := CustLedgEntry."Customer Posting Group";
+        "Payment Discount Context ID" := CustLedgEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Customer;
         "Source No." := CustLedgEntry."Customer No.";
         "Source Currency Code" := CustLedgEntry."Currency Code";
@@ -7545,6 +7557,7 @@ table 81 "Gen. Journal Line"
         "Shortcut Dimension 2 Code" := VendLedgEntry."Global Dimension 2 Code";
         "Dimension Set ID" := VendLedgEntry."Dimension Set ID";
         "Posting Group" := VendLedgEntry."Vendor Posting Group";
+        "Payment Discount Context ID" := VendLedgEntry."Payment Discount Context ID";
         "Source Type" := "Source Type"::Vendor;
         "Source No." := VendLedgEntry."Vendor No.";
         "Source Currency Code" := VendLedgEntry."Currency Code";

@@ -5,7 +5,6 @@
 namespace Microsoft.Purchases.Document;
 
 using Microsoft.Finance.Currency;
-using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Purchases.Setup;
@@ -45,19 +44,18 @@ codeunit 70 "Purch.-Calc.Discount"
         ChargeBase: Decimal;
         CurrencyDate: Date;
         UpdateHeader: Boolean;
-        GLSetup: Record "General Ledger Setup";
         VendInvDiscFound: Boolean;
-        InvAllow: Boolean;
 
     procedure CalculateInvoiceDiscount(var PurchHeader: Record "Purchase Header"; var PurchLine2: Record "Purchase Line")
     var
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         PurchSetup: Record "Purchases & Payables Setup";
         TempServiceChargeLine: Record "Purchase Line" temporary;
-        GLAcc: Record "G/L Account";
-        TempPurchLine: Record "Purchase Line" temporary;
+        GLSetup: Record "General Ledger Setup";
         PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
         DiscountNotificationMgt: Codeunit "Discount Notification Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
         IsHandled: Boolean;
     begin
         PurchSetup.Get();
@@ -179,80 +177,11 @@ codeunit 70 "Purch.-Calc.Discount"
 
         OnCalculateInvoiceDiscountOnBeforeGetGLSetup(VendInvDisc, PurchHeader);
 
-        GLSetup.Get();
-        if GLSetup."Payment Discount Type" <> GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then
-            PurchLine2.SetRange("Allow Invoice Disc.", true);
-        if PurchLine2.Find('-') then
-            repeat
-                InvAllow := false;
-                if PurchLine2.Type = PurchLine2.Type::"G/L Account" then
-                    InvAllow := GLAcc.InvoiceDiscountAllowed(PurchLine2."No.");
-                if (PurchLine2.Quantity <> 0) and not InvAllow then begin
-                    PurchLine2."Pmt. Discount Amount" := 0;
-                    if (PurchLine2.Type <> PurchLine2.Type::"Charge (Item)") and
-                       (PurchLine2."Prepayment %" = 0)
-                    then
-                        PurchLine2.Validate("Inv. Discount Amount");
-                    if (PurchLine2."Allow Invoice Disc.") and (PurchLine2."Line Discount %" < 100) then begin
-                        case GLSetup."Discount Calculation" of
-                            GLSetup."Discount Calculation"::" ",
-                            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.",
-                            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.":
-                                begin
-                                    TempPurchLine."Inv. Discount Amount" :=
-                                      TempPurchLine."Inv. Discount Amount" + PurchLine2."Line Amount" * VendInvDisc."Discount %" / 100;
-                                    PurchLine2."Inv. Discount Amount" := Round(TempPurchLine."Inv. Discount Amount", 0.01);
-                                end;
-                            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-                            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.":
-                                begin
-                                    TempPurchLine."Inv. Discount Amount" :=
-                                      TempPurchLine."Inv. Discount Amount" +
-                                      (PurchLine2."Line Amount" + PurchLine2."Line Discount Amount") *
-                                      VendInvDisc."Discount %" / 100;
-                                    PurchLine2."Inv. Discount Amount" := Round(TempPurchLine."Inv. Discount Amount", 0.01);
-                                end;
-                        end;
-                        TempPurchLine."Inv. Discount Amount" :=
-                          TempPurchLine."Inv. Discount Amount" - PurchLine2."Inv. Discount Amount";
-                    end;
-                    if GLSetup."Payment Discount Type" =
-                       GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines"
-                    then begin
-                        GLSetup.TestField("Discount Calculation");
-                        case GLSetup."Discount Calculation" of
-                            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
-                            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.":
-                                if PurchLine2."Line Amount" <> 0 then begin
-                                    TempPurchLine."Pmt. Discount Amount" :=
-                                        TempPurchLine."Pmt. Discount Amount" +
-                                        (PurchLine2."Line Amount" + PurchLine2."Line Discount Amount") *
-                                        PurchHeader."Payment Discount %" / 100;
-                                    PurchLine2."Pmt. Discount Amount" := Round(TempPurchLine."Pmt. Discount Amount", 0.01);
-                                end;
-                            GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.",
-                            GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.":
-                                if PurchLine2."Line Amount" <> 0 then begin
-                                    TempPurchLine."Pmt. Discount Amount" :=
-                                        TempPurchLine."Pmt. Discount Amount" +
-                                        (PurchLine2."Line Amount" - PurchLine2."Inv. Discount Amount") *
-                                        PurchHeader."Payment Discount %" / 100;
-                                    PurchLine2."Pmt. Discount Amount" := Round(TempPurchLine."Pmt. Discount Amount", 0.01);
-                                end;
-                        end;
-                        TempPurchLine."Pmt. Discount Amount" :=
-                          TempPurchLine."Pmt. Discount Amount" - PurchLine2."Pmt. Discount Amount";
-                    end;
-
-                    if (PurchLine2.Type <> PurchLine2.Type::"Charge (Item)") and
-                       (PurchLine2."Prepayment %" = 0)
-                    then
-                        PurchLine2.Validate("Inv. Discount Amount");
-                    PurchLine2."Recalculate Invoice Disc." := false;
-                    PurchLine2.Modify();
-                end;
-            until PurchLine2.Next() = 0;
-        PurchLine2 := PurchLine;
+        GLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(PurchHeader);
+        if PaymentDiscountPolicy.UseInvoiceLineDiscountCalculation(
+            PurchHeader."Payment Discount Context ID", GLSetup)
+        then
+            CalculateInvoiceLineDiscounts(PurchHeader, PurchLine2, GLSetup);
 
         if VendInvDiscRecExists(PurchHeader."Invoice Disc. Code") then begin
             if InvDiscBase <> ChargeBase then
@@ -280,7 +209,7 @@ codeunit 70 "Purch.-Calc.Discount"
             if UpdateHeader then
                 PurchHeader.Modify();
 
-            if GLSetup."Payment Discount Type" = GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then
+            if GLSetup.ShouldCalculatePaymentDiscountOnLines(PurchHeader."Payment Discount Context ID") then
                 PurchLine2.CalcVATAmountLines(0, PurchHeader, PurchLine2, TempVATAmountLine);
 
             TempVATAmountLine.SetInvoiceDiscountPercent(
@@ -294,6 +223,40 @@ codeunit 70 "Purch.-Calc.Discount"
 
         PurchCalcDiscByType.ResetRecalculateInvoiceDisc(PurchHeader);
         OnAfterCalcPurchaseDiscount(PurchHeader);
+    end;
+
+    local procedure CalculateInvoiceLineDiscounts(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; DiscountGLSetup: Record "General Ledger Setup")
+    var
+        TempRemainder: Record "Purchase Line" temporary;
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        Excluded: Boolean;
+    begin
+        if not DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(PurchaseHeader."Payment Discount Context ID") then
+            PurchaseLine.SetRange("Allow Invoice Disc.", true);
+        if PurchaseLine.Find('-') then
+            repeat
+                Excluded := false;
+                if PurchaseLine.Type = PurchaseLine.Type::"G/L Account" then
+                    Excluded := PaymentDiscountPolicy.IsAccountExcludedFromDiscount(PurchaseLine."No.");
+                if (PurchaseLine.Quantity <> 0) and not Excluded then begin
+                    PurchaseLine."Pmt. Discount Amount" := 0;
+                    if (PurchaseLine.Type <> PurchaseLine.Type::"Charge (Item)") and (PurchaseLine."Prepayment %" = 0) then
+                        PurchaseLine.Validate("Inv. Discount Amount");
+                    if PurchaseLine."Allow Invoice Disc." and (PurchaseLine."Line Discount %" < 100) then
+                        PurchaseLine."Inv. Discount Amount" := DiscountGLSetup.CalculateInvoiceDiscount(
+                            PurchaseHeader."Payment Discount Context ID", PurchaseLine."Line Amount", PurchaseLine."Line Discount Amount",
+                            VendInvDisc."Discount %", 0.01, TempRemainder."Inv. Discount Amount");
+                    if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(PurchaseHeader."Payment Discount Context ID") then
+                        PurchaseLine."Pmt. Discount Amount" := DiscountGLSetup.CalculateLinePaymentDiscount(
+                            PurchaseHeader."Payment Discount Context ID", PurchaseLine."Line Amount", PurchaseLine."Line Discount Amount",
+                            PurchaseLine."Inv. Discount Amount", PurchaseHeader."Payment Discount %", TempRemainder."Pmt. Discount Amount");
+                    if (PurchaseLine.Type <> PurchaseLine.Type::"Charge (Item)") and (PurchaseLine."Prepayment %" = 0) then
+                        PurchaseLine.Validate("Inv. Discount Amount");
+                    PurchaseLine."Recalculate Invoice Disc." := false;
+                    PurchaseLine.Modify();
+                end;
+            until PurchaseLine.Next() = 0;
+        PurchaseLine := PurchLine;
     end;
 
     local procedure GetVendInvDisc(var PurchHeader: Record "Purchase Header"; BaseAmount: Decimal; var VendInvDiscFound: Boolean)
@@ -431,7 +394,6 @@ codeunit 70 "Purch.-Calc.Discount"
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnSumVATAmountLineOnBeforeModify', '', false, false)]
     local procedure OnSumVATAmountLineOnBeforeModify(var PurchaseLine: Record "Purchase Line"; var VATAmountLine: Record "VAT Amount Line")
     begin
-        VATAmountLine."Pmt. Discount Amount" += PurchaseLine."Pmt. Discount Amount";
         VATAmountLine."EC Difference" += PurchaseLine."EC Difference";
     end;
 }

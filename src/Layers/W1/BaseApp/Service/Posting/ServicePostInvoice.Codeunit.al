@@ -23,6 +23,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
         TempInvoicePostingBuffer: Record "Invoice Posting Buffer" temporary;
         TotalServiceLine: Record "Service Line";
         TotalServiceLineLCY: Record "Service Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         ServicePostInvoiceEvents: Codeunit "Service Post Invoice Events";
         FALineNo: Integer;
         HideProgressWindow: Boolean;
@@ -112,9 +113,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
         TotalVATBaseACY := ServiceLineACY."VAT Base Amount";
 
         SalesSetup.Get();
-        if SalesSetup."Discount Posting" in
-           [SalesSetup."Discount Posting"::"Invoice Discounts", SalesSetup."Discount Posting"::"All Discounts"]
-        then begin
+        if SalesSetup.ShouldPostInvoiceDiscount() then begin
             CalcInvoiceDiscountPosting(InvoicePostingBuffer, ServiceLine, ServiceLineACY, ServiceHeader);
             if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                 InvoicePostingBuffer.SetAccount(
@@ -130,9 +129,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        if SalesSetup."Discount Posting" in
-           [SalesSetup."Discount Posting"::"Line Discounts", SalesSetup."Discount Posting"::"All Discounts"]
-        then begin
+        if SalesSetup.ShouldPostLineDiscount() then begin
             CalcLineDiscountPosting(InvoicePostingBuffer, ServiceLine, ServiceLineACY, ServiceHeader);
             if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                 InvoicePostingBuffer.SetAccount(
@@ -142,6 +139,22 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
                 UpdateInvoicePostingBuffer(InvoicePostingBuffer, ServiceLine);
             end;
         end;
+
+        if PaymentDiscountContextMgt.IsGlobalCalculation(ServiceHeader."Payment Discount Context ID") then
+            if SalesSetup.ShouldPostPaymentDiscount(ServiceHeader."Payment Discount Context ID") then begin
+                if ServiceLine."VAT Calculation Type" = ServiceLine."VAT Calculation Type"::"Reverse Charge VAT" then
+                    InvoicePostingBuffer.CalcDiscountNoVAT(-ServiceLine."Pmt. Discount Amount", -ServiceLineACY."Pmt. Discount Amount")
+                else
+                    InvoicePostingBuffer.CalcDiscount(
+                        ServiceHeader."Prices Including VAT", -ServiceLine."Pmt. Discount Amount", -ServiceLineACY."Pmt. Discount Amount");
+                if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
+                    GenPostingSetup.TestField("Sales Pmt. Disc. Debit Acc.");
+                    InvoicePostingBuffer.SetAccount(
+                        GenPostingSetup."Sales Pmt. Disc. Debit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                    InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
+                    UpdateInvoicePostingBuffer(InvoicePostingBuffer, ServiceLine);
+                end;
+            end;
 
         IsHandled := false;
         ServicePostInvoiceEvents.RunOnPrepareLineOnBeforeSetAmounts(
@@ -343,6 +356,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
 
     procedure PostLedgerEntry(ServiceHeaderVar: Variant; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
+        GLSetup: Record "General Ledger Setup";
         ServiceHeader: Record "Service Header";
         GenJnlLine: Record "Gen. Journal Line";
         CurrExchRate: Record "Currency Exchange Rate";
@@ -372,6 +386,9 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
         GenJnlLine."Sales/Purch. (LCY)" := -TotalServiceLineLCY.Amount;
         GenJnlLine."Profit (LCY)" := -(TotalServiceLineLCY.Amount - TotalServiceLineLCY."Unit Cost (LCY)");
         GenJnlLine."Inv. Discount (LCY)" := -TotalServiceLineLCY."Inv. Discount Amount";
+        if PaymentDiscountContextMgt.IsGlobalCalculation(ServiceHeader."Payment Discount Context ID") then
+            if GLSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID") then
+                GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalServiceLineLCY."Pmt. Discount Amount";
         GenJnlLine."System-Created Entry" := true;
         GenJnlLine."Orig. Pmt. Disc. Possible" := -TotalServiceLine."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible(LCY)" :=

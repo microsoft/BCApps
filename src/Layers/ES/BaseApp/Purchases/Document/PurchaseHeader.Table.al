@@ -255,6 +255,7 @@ table 38 "Purchase Header"
 
                         if xRec."Pay-to Vendor No." <> "Pay-to Vendor No." then
                             "Corrected Invoice No." := '';
+                        OnValidatePayToVendorNoOnAfterResetPurchLines(Rec, xRec);
                     end else
                         "Pay-to Vendor No." := xRec."Pay-to Vendor No.";
 
@@ -679,8 +680,7 @@ table 38 "Purchase Header"
                         OnValidatePaymentTermsCodeOnBeforeCalcPmtDiscDate(Rec, xRec, FieldNo("Payment Terms Code"), CurrFieldNo, IsHandled, UpdateDocumentDate);
                         if not IsHandled then
                             "Pmt. Discount Date" := CalcDate(PaymentTerms."Discount Date Calculation", "Document Date");
-                        GLSetup.Get();
-                        if GLSetup."Payment Discount Type" = GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then
+                        if ShouldCalculateCapturedPaymentDiscountOnLines() then
                             Validate("Prepmt. Payment Discount %", 0)
                         else
                             if not UpdateDocumentDate then
@@ -727,6 +727,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -736,11 +738,11 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -1923,10 +1925,12 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
-                GLSetup.Get();
-                if "VAT Base Discount %" > GLSetup."VAT Tolerance %" then begin
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "VAT Base Discount %" > DiscountGLSetup."VAT Tolerance %" then begin
                     if GetHideValidationDialog() or not GuiAllowed then
                         Confirmed := true
                     else begin
@@ -1938,8 +1942,8 @@ table 38 "Purchase Header"
                                 Text007 +
                                 Text008, false,
                                 FieldCaption("VAT Base Discount %"),
-                                GLSetup.FieldCaption("VAT Tolerance %"),
-                                GLSetup.TableCaption());
+                                DiscountGLSetup.FieldCaption("VAT Tolerance %"),
+                                DiscountGLSetup.TableCaption());
                     end;
 
                     if not Confirmed then
@@ -2196,8 +2200,7 @@ table 38 "Purchase Header"
                         OnValidatePaymentTermsCodeOnBeforeCalcPmtDiscDate(Rec, xRec, FieldNo("Prepmt. Payment Terms Code"), CurrFieldNo, IsHandled, UpdateDocumentDate);
                         if not IsHandled then
                             "Prepmt. Pmt. Discount Date" := CalcDate(PaymentTerms."Discount Date Calculation", "Document Date");
-                        GLSetup.Get();
-                        if GLSetup."Payment Discount Type" = GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines" then
+                        if ShouldCalculateCapturedPaymentDiscountOnLines() then
                             Validate("Prepmt. Payment Discount %", 0)
                         else
                             if not UpdateDocumentDate then
@@ -2226,6 +2229,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -2235,16 +2240,16 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
                 if not ("Prepmt. Payment Discount %" = 0) and
-                   (GLSetup."Payment Discount Type" = GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines")
+                   DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines()
                 then
-                    Error(Text10700, FieldCaption("Prepmt. Payment Discount %"), GLSetup.FieldCaption("Payment Discount Type"),
-                      GLSetup."Payment Discount Type");
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                    Error(Text10700, FieldCaption("Prepmt. Payment Discount %"), DiscountGLSetup.FieldCaption("Payment Discount Type"),
+                      DiscountGLSetup."Payment Discount Type");
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -2371,6 +2376,21 @@ table 38 "Purchase Header"
             Caption = 'Ship-to Phone No.';
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
+        }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the immutable payment discount context captured explicitly for this document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
         }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {
@@ -8505,6 +8525,15 @@ table 38 "Purchase Header"
     begin
     end;
 
+    local procedure ShouldCalculateCapturedPaymentDiscountOnLines(): Boolean
+    var
+        DiscountGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+        exit(DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines());
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnValidateShortcutDimCodeOnBeforeUpdateAllLineDim(var PurcasehHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; FieldNumber: Integer)
     begin
@@ -9664,6 +9693,11 @@ table 38 "Purchase Header"
 
     [IntegrationEvent(false, false)]
     local procedure OnLookupBuyFromContactOnAfterValidateBuyFromContactNo(var PurchaseHeader: Record "Purchase Header"; Contact: Record Contact)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnValidatePayToVendorNoOnAfterResetPurchLines(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header")
     begin
     end;
 }

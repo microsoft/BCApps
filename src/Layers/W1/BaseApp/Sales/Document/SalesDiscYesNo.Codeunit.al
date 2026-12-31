@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Sales.Document;
 
+using Microsoft.Finance.GeneralLedger.Setup;
 using System.Utilities;
 
 /// <summary>
@@ -15,8 +16,12 @@ codeunit 61 "Sales-Disc. (Yes/No)"
 
     trigger OnRun()
     var
+        SalesHeader: Record "Sales Header";
+        GLSetup: Record "General Ledger Setup";
         ConfirmManagement: Codeunit "Confirm Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
+        ConfirmationText: Text[1024];
     begin
         IsHandled := false;
         OnBeforeOnRun(Rec, IsHandled);
@@ -24,7 +29,15 @@ codeunit 61 "Sales-Disc. (Yes/No)"
             exit;
 
         SalesLine.Copy(Rec);
-        if ConfirmManagement.GetResponseOrDefault(Text000, true) then
+        if SalesHeader.Get(SalesLine."Document Type", SalesLine."Document No.") then
+            GLSetup := PaymentDiscountContextMgt.GetSalesDiscountSetup(SalesHeader)
+        else
+            GLSetup.Get();
+        if GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID") then
+            ConfirmationText := Text1100000
+        else
+            ConfirmationText := Text000;
+        if ConfirmManagement.GetResponseOrDefault(ConfirmationText, true) then
             CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
         Rec := SalesLine;
     end;
@@ -34,6 +47,7 @@ codeunit 61 "Sales-Disc. (Yes/No)"
 
 #pragma warning disable AA0074
         Text000: Label 'Do you want to calculate the invoice discount?';
+        Text1100000: Label 'Do you want to calculate the invoice discount and payment discount?';
 #pragma warning restore AA0074
 
     [IntegrationEvent(false, false)]

@@ -42,6 +42,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         DeferralUtilities: Codeunit "Deferral Utilities";
         DimensionManagement: Codeunit DimensionManagement;
         JobPostLine: Codeunit "Job Post-Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         PurchPostInvoiceEvents: Codeunit "Purch. Post Invoice Events";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         DeferralLineNo: Integer;
@@ -153,7 +154,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         if PurchLine."Deferral Code" <> '' then
             GetAmountsForDeferral(PurchLine, AmtToDefer, AmtToDeferACY, DeferralAccount);
 
-        InvoiceDiscountPosting := PurchSetup."Post Invoice Discount";
+        InvoiceDiscountPosting := PurchSetup.ShouldPostInvoiceDiscount();
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetInvoiceDiscountPosting(PurchHeader, PurchLine, InvoiceDiscountPosting);
         if InvoiceDiscountPosting then begin
             IsHandled := false;
@@ -195,7 +196,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        LineDiscountPosting := PurchSetup."Post Line Discount";
+        LineDiscountPosting := PurchSetup.ShouldPostLineDiscount();
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetLineDiscountPosting(PurchHeader, PurchLine, LineDiscountPosting);
         if LineDiscountPosting then begin
             IsHandled := false;
@@ -235,28 +236,30 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        if PurchSetup."Post Payment Discount" then begin
+        if PurchSetup.ShouldPostPaymentDiscount(PurchHeader."Payment Discount Context ID") then begin
             CalcPaymentDiscountPosting(PurchHeader, PurchLine, PurchLineACY, InvoicePostingBuffer);
-
             if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Sales Tax" then
                 SetSalesTax(PurchLine, InvoicePostingBuffer);
-
             if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                 GenPostingSetup.TestField("Purch. Pmt. Disc. Credit Acc.");
                 if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
                     PrepareLineFADiscount(
-                      InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
-                      TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
+                        InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
+                        TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
                     InvoicePostingBuffer.SetAccount(
-                      GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                        GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                     InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
+                    if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+                        NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
                     InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
                     UpdateInvoicePostingBuffer(InvoicePostingBuffer);
                     InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"Fixed Asset";
                 end else begin
                     InvoicePostingBuffer.SetAccount(
-                      GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                        GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                     InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
+                    if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+                        NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
                     UpdateInvoicePostingBuffer(InvoicePostingBuffer);
                 end;
             end;
@@ -505,7 +508,10 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                     InvoicePostingBuffer.CalcDiscount(
                       PurchHeader."Prices Including VAT", -PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount")
                 else
-                    InvoicePostingBuffer.CalcDiscountNoVAT(-PurchLine."Line Discount Amount", -PurchLineACY."Line Discount Amount");
+                    if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+                        InvoicePostingBuffer.CalcDiscountNoVAT(-PurchLine."Pmt. Discount Amount", -PurchLineACY."Pmt. Discount Amount")
+                    else
+                        InvoicePostingBuffer.CalcDiscountNoVAT(-PurchLine."Line Discount Amount", -PurchLineACY."Line Discount Amount");
         end;
     end;
 
@@ -783,6 +789,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Succeeded Company Name" := PurchHeader."Succeeded Company Name";
         GenJnlLine."Succeeded VAT Registration No." := PurchHeader."Succeeded VAT Registration No.";
         GenJnlLine."ID Type" := PurchHeader."ID Type";
+        OnPostLedgerEntryOnAfterCopyHeaderFields(GenJnlLine, PurchHeader);
+        OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, PurchHeader);
 
         PurchPostInvoiceEvents.RunOnPostLedgerEntryOnBeforeGenJnlPostLine(
             GenJnlLine, PurchHeader, TotalPurchLine, TotalPurchLineLCY, PreviewMode, SuppressCommit, GenJnlPostLine);
@@ -806,6 +814,9 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Amount (LCY)" := -TotalPurchLineLCY."Amount Including VAT";
         GenJnlLine."Sales/Purch. (LCY)" := -TotalPurchLineLCY.Amount;
         GenJnlLine."Inv. Discount (LCY)" := -TotalPurchLineLCY."Inv. Discount Amount";
+        if PaymentDiscountContextMgt.IsGlobalCalculation(PurchHeader."Payment Discount Context ID") then
+            if GLSetup.ShouldCalculatePaymentDiscountOnLines(PurchHeader."Payment Discount Context ID") then
+                GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalPurchLineLCY."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible" := -TotalPurchLine."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible(LCY)" :=
             CurrExchRate.ExchangeAmtFCYToLCY(
@@ -1462,7 +1473,17 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnAfterCopyToGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnSplitFAOnBeforeRunGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var GenJournalLine2: Record "Gen. Journal Line"; var TotalGenJournalLine: Record "Gen. Journal Line"; IterationCounter: Integer; SplitNo: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnAfterCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
     begin
     end;
 }

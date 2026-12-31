@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
@@ -50,7 +51,10 @@ codeunit 5950 "Service-Calc. Discount"
     var
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         SalesSetup: Record "Sales & Receivables Setup";
+        DiscountGLSetup: Record "General Ledger Setup";
         DiscountNotificationMgt: Codeunit "Discount Notification Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
         ServiceChargeLineNo: Integer;
         ApplyServiceCharge, IsHandled : Boolean;
     begin
@@ -161,6 +165,9 @@ codeunit 5950 "Service-Calc. Discount"
                     end;
 
             OnCalculateInvoiceDiscountOnAfterApplyServiceCharge(CustInvDisc, ServHeader, ServiceLine2, CurrencyDate, TemporaryHeader);
+            DiscountGLSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServHeader);
+            if PaymentDiscountPolicy.UseInvoiceLineDiscountCalculation(ServHeader."Payment Discount Context ID", DiscountGLSetup) then
+                CalculateInvoiceLineDiscounts(ServHeader, ServiceLine2, DiscountGLSetup);
 
             if CustInvDiscRecExists(ServHeader."Invoice Disc. Code") then begin
                 if InvDiscBase <> ChargeBase then
@@ -199,6 +206,39 @@ codeunit 5950 "Service-Calc. Discount"
                 end;
         end;
         OnAfterCalcServDiscount(ServHeader, TempVATAmountLine, ServiceLine2);
+    end;
+
+    local procedure CalculateInvoiceLineDiscounts(ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; DiscountGLSetup: Record "General Ledger Setup")
+    var
+        TempRemainder: Record "Service Line" temporary;
+        PaymentDiscountPolicy: Codeunit "Payment Discount Policy";
+        Excluded: Boolean;
+    begin
+        if not DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID") then
+            ServiceLine.SetRange("Allow Invoice Disc.", true);
+        if ServiceLine.Find('-') then begin
+            if TemporaryHeader then
+                ServiceLine.SetServHeader(ServiceHeader);
+            repeat
+                Excluded := false;
+                if ServiceLine.Type = ServiceLine.Type::"G/L Account" then
+                    Excluded := PaymentDiscountPolicy.IsAccountExcludedFromDiscount(ServiceLine."No.");
+                if (ServiceLine.Quantity <> 0) and not Excluded then begin
+                    ServiceLine."Pmt. Discount Amount" := 0;
+                    ServiceLine.Validate("Inv. Discount Amount");
+                    if ServiceLine."Allow Invoice Disc." then
+                        ServiceLine."Inv. Discount Amount" := DiscountGLSetup.CalculateInvoiceDiscount(
+                            ServiceHeader."Payment Discount Context ID", ServiceLine."Line Amount", ServiceLine."Line Discount Amount",
+                            CustInvDisc."Discount %", 0.00001, TempRemainder."Inv. Discount Amount");
+                    if DiscountGLSetup.ShouldCalculatePaymentDiscountOnLines(ServiceHeader."Payment Discount Context ID") then
+                        ServiceLine."Pmt. Discount Amount" := DiscountGLSetup.CalculateLinePaymentDiscount(
+                            ServiceHeader."Payment Discount Context ID", ServiceLine."Line Amount", ServiceLine."Line Discount Amount",
+                            ServiceLine."Inv. Discount Amount", ServiceHeader."Payment Discount %", TempRemainder."Pmt. Discount Amount");
+                    ServiceLine.Validate("Inv. Discount Amount");
+                    ServiceLine.Modify();
+                end;
+            until ServiceLine.Next() = 0;
+        end;
     end;
 
     local procedure CustInvDiscRecExists(InvDiscCode: Code[20]): Boolean

@@ -870,6 +870,21 @@ table 110 "Sales Shipment Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the original payment discount context captured for the posted document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckHistoricalContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         /// <summary>
         /// Specifies the unique identifier for the dimension set applied to this document.
         /// </summary>

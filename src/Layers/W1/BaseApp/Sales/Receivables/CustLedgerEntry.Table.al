@@ -13,6 +13,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.Foundation.Attachment;
@@ -888,6 +889,13 @@ table 21 "Cust. Ledger Entry"
         {
             Caption = 'Applies-to Ext. Doc. No.';
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the payment discount context captured for the posted document.';
+        }
         /// <summary>
         /// Specifies the customer's bank account where refund payments should be transferred.
         /// </summary>
@@ -1441,6 +1449,7 @@ table 21 "Cust. Ledger Entry"
     /// <param name="GenJnlLine">The general journal line to copy values from.</param>
     procedure CopyFromGenJnlLine(GenJnlLine: Record "Gen. Journal Line")
     begin
+        "Payment Discount Context ID" := GenJnlLine."Payment Discount Context ID";
         "Customer No." := GenJnlLine."Account No.";
         "Posting Date" := GenJnlLine."Posting Date";
         "Document Date" := GenJnlLine."Document Date";

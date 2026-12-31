@@ -175,7 +175,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         if SalesLine."Deferral Code" <> '' then
             GetAmountsForDeferral(SalesLine, AmtToDefer, AmtToDeferACY, DeferralAccount);
 
-        InvoiceDiscountPosting := SalesSetup."Post Invoice Discount";
+        InvoiceDiscountPosting := SalesSetup.ShouldPostInvoiceDiscount();
         SalesPostInvoiceEvents.RunOnPrepareLineOnAfterSetInvoiceDiscountPosting(SalesHeader, SalesLine, InvoiceDiscountPosting);
         if InvoiceDiscountPosting then begin
             IsHandled := false;
@@ -198,7 +198,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        LineDiscountPosting := SalesSetup."Post Line Discount";
+        LineDiscountPosting := SalesSetup.ShouldPostLineDiscount();
         SalesPostInvoiceEvents.RunOnPrepareLineOnAfterSetLineDiscountPosting(SalesHeader, SalesLine, LineDiscountPosting);
         if LineDiscountPosting then begin
             IsHandled := false;
@@ -224,16 +224,16 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             end;
         end;
 
-        if SalesSetup."Post Payment Discount" then begin
+        if SalesSetup.ShouldPostPaymentDiscount(SalesHeader."Payment Discount Context ID") then begin
             if SalesLine."VAT Calculation Type" = SalesLine."VAT Calculation Type"::"Reverse Charge VAT" then
                 InvoicePostingBuffer.CalcDiscountNoVAT(-SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount")
             else
                 InvoicePostingBuffer.CalcDiscount(
-                  SalesHeader."Prices Including VAT", -SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount");
+                    SalesHeader."Prices Including VAT", -SalesLine."Pmt. Discount Amount", -SalesLineACY."Pmt. Discount Amount");
             if (InvoicePostingBuffer.Amount <> 0) or (InvoicePostingBuffer."Amount (ACY)" <> 0) then begin
                 GenPostingSetup.TestField("Sales Pmt. Disc. Debit Acc.");
                 InvoicePostingBuffer.SetAccount(
-                  GenPostingSetup."Sales Pmt. Disc. Debit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
+                    GenPostingSetup."Sales Pmt. Disc. Debit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                 InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                 UpdateInvoicePostingBuffer(InvoicePostingBuffer, true);
             end;
@@ -656,6 +656,8 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         GenJnlLine."Succeeded Company Name" := SalesHeader."Succeeded Company Name";
         GenJnlLine."Succeeded VAT Registration No." := SalesHeader."Succeeded VAT Registration No.";
         GenJnlLine."ID Type" := SalesHeader."ID Type";
+        OnPostLedgerEntryOnAfterCopyHeaderFields(GenJnlLine, SalesHeader);
+        OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, SalesHeader);
 
         InitGenJnlLineAmountFieldsFromTotalSalesLine(GenJnlLine, SalesHeader);
 
@@ -668,6 +670,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
 
     local procedure InitGenJnlLineAmountFieldsFromTotalSalesLine(var GenJnlLine: Record "Gen. Journal Line"; var SalesHeader: Record "Sales Header")
     var
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -682,7 +685,10 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         GenJnlLine."Sales/Purch. (LCY)" := -TotalSalesLineLCY.Amount;
         GenJnlLine."Profit (LCY)" := -(TotalSalesLineLCY.Amount - TotalSalesLineLCY."Unit Cost (LCY)");
         GenJnlLine."Inv. Discount (LCY)" := -TotalSalesLineLCY."Inv. Discount Amount";
-        GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalSalesLineLCY."Pmt. Discount Amount";
+        if not PaymentDiscountContextMgt.IsGlobalCalculation(SalesHeader."Payment Discount Context ID") or
+           GLSetup.ShouldCalculatePaymentDiscountOnLines(SalesHeader."Payment Discount Context ID")
+        then
+            GenJnlLine."Pmt. Discount Given/Rec. (LCY)" := -TotalSalesLineLCY."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible" := -TotalSalesLine."Pmt. Discount Amount";
         GenJnlLine."Orig. Pmt. Disc. Possible(LCY)" :=
             CurrExchRate.ExchangeAmtFCYToLCY(
@@ -1028,5 +1034,15 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         end;
 
         SalesPostInvoiceEvents.RunOnAfterCreatePostedDeferralSchedule(SalesLine, PostedDeferralHeader);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnAfterCopyToGenJnlLine(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostLedgerEntryOnAfterCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
+    begin
     end;
 }
