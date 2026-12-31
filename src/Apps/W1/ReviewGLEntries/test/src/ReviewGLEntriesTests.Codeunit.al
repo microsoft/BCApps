@@ -228,6 +228,71 @@ codeunit 139759 "Review G/L Entries Tests"
         Assert.AreEqual(0, GLEntryReviewLog.Count(), 'All review log entries should be removed');
     end;
 
+    [Test]
+    procedure SkipGLEntryByReviewStatusReviewed()
+    var
+        GLAccount: Record "G/L Account";
+        ReviewedGLEntry: Record "G/L Entry";
+        NotReviewedGLEntry: Record "G/L Entry";
+        ReviewStatus: Option All,Reviewed,"Not Reviewed";
+    begin
+        // [SCENARIO 664233] Review Status filter "Reviewed" skips only G/L entries that are not reviewed.
+        Initialize();
+
+        // [GIVEN] Reviewed G/L Entry "E1" and not reviewed G/L Entry "E2".
+        CreateReviewedAndNotReviewedGLEntries(GLAccount, ReviewedGLEntry, NotReviewedGLEntry);
+
+        // [WHEN] OnSkipGLEntryByReviewStatus is raised with Review Status = Reviewed.
+        // [THEN] "E1" is not skipped and "E2" is skipped.
+        Assert.IsFalse(RaiseSkipGLEntryByReviewStatus(ReviewedGLEntry, ReviewStatus::Reviewed, 0D), 'Reviewed entry must not be skipped.');
+        Assert.IsTrue(RaiseSkipGLEntryByReviewStatus(NotReviewedGLEntry, ReviewStatus::Reviewed, 0D), 'Not reviewed entry must be skipped.');
+        Assert.IsFalse(RaiseSkipGLEntryByReviewStatus(ReviewedGLEntry, ReviewStatus::Reviewed, Today()), 'Reviewed entry must not be skipped.');
+        Assert.IsTrue(RaiseSkipGLEntryByReviewStatus(NotReviewedGLEntry, ReviewStatus::Reviewed, Today()), 'Not reviewed entry must be skipped.');
+    end;
+
+    [Test]
+    procedure SkipGLEntryByReviewStatusNotReviewed()
+    var
+        GLAccount: Record "G/L Account";
+        ReviewedGLEntry: Record "G/L Entry";
+        NotReviewedGLEntry: Record "G/L Entry";
+        ReviewStatus: Option All,Reviewed,"Not Reviewed";
+    begin
+        // [SCENARIO 664233] Review Status filter "Not Reviewed" skips only G/L entries that are reviewed.
+        Initialize();
+
+        // [GIVEN] Reviewed G/L Entry "E1" and not reviewed G/L Entry "E2".
+        CreateReviewedAndNotReviewedGLEntries(GLAccount, ReviewedGLEntry, NotReviewedGLEntry);
+
+        // [WHEN] OnSkipGLEntryByReviewStatus is raised with Review Status = Not Reviewed.
+        // [THEN] "E1" is skipped and "E2" is not skipped.
+        Assert.IsTrue(RaiseSkipGLEntryByReviewStatus(ReviewedGLEntry, ReviewStatus::"Not Reviewed", 0D), 'Reviewed entry must be skipped.');
+        Assert.IsFalse(RaiseSkipGLEntryByReviewStatus(NotReviewedGLEntry, ReviewStatus::"Not Reviewed", 0D), 'Not reviewed entry must not be skipped.');
+        Assert.IsTrue(RaiseSkipGLEntryByReviewStatus(ReviewedGLEntry, ReviewStatus::"Not Reviewed", Today()), 'Reviewed entry must be skipped.');
+        Assert.IsFalse(RaiseSkipGLEntryByReviewStatus(NotReviewedGLEntry, ReviewStatus::"Not Reviewed", Today()), 'Not reviewed entry must not be skipped.');
+    end;
+
+    local procedure CreateReviewedAndNotReviewedGLEntries(var GLAccount: Record "G/L Account"; var ReviewedGLEntry: Record "G/L Entry"; var NotReviewedGLEntry: Record "G/L Entry")
+    var
+        Amount: Decimal;
+    begin
+        LibraryERM.CreateGLAccount(GLAccount);
+        GLAccount."Review Policy" := "Review Policy Type"::"Allow Review";
+        GLAccount.Modify();
+        Amount := LibraryRandom.RandDec(100, 2);
+        ReviewedGLEntry.Get(InsertGLEntry(GLAccount."No.", Amount, 0, 0));
+        NotReviewedGLEntry.Get(InsertGLEntry(GLAccount."No.", 0, Amount, 0));
+
+        ReviewedGLEntry.SetRecFilter();
+        ReviewGLEntry.ReviewEntries(ReviewedGLEntry);
+        ReviewedGLEntry.Reset();
+    end;
+
+    local procedure RaiseSkipGLEntryByReviewStatus(var GLEntry: Record "G/L Entry"; ReviewStatus: Option All,Reviewed,"Not Reviewed"; EvaluationDate: Date) Skip: Boolean
+    begin
+        GLEntry.OnSkipGLEntryByReviewStatus(GLEntry, ReviewStatus, EvaluationDate, Skip);
+    end;
+
     local procedure CreateGeneralLedgerEntriesForGLAccount(var GLAccount: record "G/L Account"; ReviewPolicy: enum "Review Policy Type"; RandomAmount: boolean; NonEmptyAmountToReview: boolean)
     var
         Count: Integer;
