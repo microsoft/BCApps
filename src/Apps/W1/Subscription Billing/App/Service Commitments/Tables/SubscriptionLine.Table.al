@@ -791,6 +791,7 @@ table 8059 "Subscription Line"
 
     internal procedure CalculateTermUntilUsingExtensionTerm(): Boolean
     var
+        NewTermUntil: Date;
         PreviousTermUntil: Date;
     begin
         if IsExtensionTermEmpty() or
@@ -803,11 +804,17 @@ table 8059 "Subscription Line"
             PreviousTermUntil := "Subscription Line Start Date";
             PreviousTermUntil := CalcDate('<-1D>', PreviousTermUntil);
         end;
-        "Term Until" := CalcDate("Extension Term", PreviousTermUntil);
+        NewTermUntil := CalcDate("Extension Term", PreviousTermUntil);
         // Aligning to the end of the month compensates for months of different length. It must not be applied to a Subsequent Term
         // expressed in days or weeks, where the exact number of days is what was agreed.
         if DateTimeManagement.IsLastDayOfMonth(PreviousTermUntil) and DateFormulaManagement.IsMonthBasedDateFormula("Extension Term") then
-            DateTimeManagement.MoveDateToLastDayOfMonth("Term until");
+            DateTimeManagement.MoveDateToLastDayOfMonth(NewTermUntil);
+
+        // Callers extend the term until it reaches a date. A Subsequent Term such as 0D, or CM on the last day of a month, never gets there.
+        if NewTermUntil <= PreviousTermUntil then
+            exit(false);
+
+        "Term Until" := NewTermUntil;
         exit(true);
     end;
 
