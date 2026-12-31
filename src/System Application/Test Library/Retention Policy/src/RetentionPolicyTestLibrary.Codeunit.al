@@ -6,6 +6,7 @@
 namespace System.TestLibraries.DataAdministration;
 
 using System.DataAdministration;
+using System.Upgrade;
 
 codeunit 138709 "Retention Policy Test Library"
 {
@@ -125,6 +126,18 @@ codeunit 138709 "Retention Policy Test Library"
         RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
     begin
         RetenPolAllowedTables.OnRefreshAllowedTables();
+    end;
+
+    procedure AddAllowedTableWhenUpgradeTagExists(TableId: Integer)
+    var
+        RetentionPolicyInstaller: Codeunit "Retention Policy Installer";
+        RetenPolAllowedTables: Codeunit "Reten. Pol. Allowed Tables";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        RetenPolAllowedTables.RemoveAllowedTable(TableId);
+        if not UpgradeTag.HasUpgradeTag('MS-334067-RetenPolLogEntryAdded-20200731') then
+            UpgradeTag.SetUpgradeTag('MS-334067-RetenPolLogEntryAdded-20200731');
+        RetentionPolicyInstaller.AddAllowedTables(false);
     end;
 
     /// <summary>
