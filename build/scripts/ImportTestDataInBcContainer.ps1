@@ -747,6 +747,29 @@ function Initialize-DemoToolResources() {
     Remove-Item $stagingPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+function Complete-EmptyDatabaseBootstrap {
+    param([string]$ContainerName)
+
+    if (!(Test-EmptyDatabaseExperiment)) { return }
+    # Bulk configuration omits internal settings at their defaults; query this key explicitly.
+    $permissionSetting = Invoke-ScriptInBcContainer -containerName $ContainerName -scriptblock {
+        Get-NAVServerConfiguration -ServerInstance $ServerInstance -KeyName 'UsePermissionSetsFromExtensions' -ErrorAction Stop
+    }
+    if ($permissionSetting -isnot [string] -or $permissionSetting -notin @('true', 'false')) {
+        throw "Cannot read UsePermissionSetsFromExtensions for container '$ContainerName': expected an explicit true or false value."
+    }
+    if ($permissionSetting -eq 'true') { return }
+
+    $foundationApps = @(Get-BcContainerAppInfo -containerName $ContainerName -tenantSpecificProperties |
+        Where-Object { $_.IsInstalled -and $_.Name -in @('System Application', 'Base Application') })
+    if (@($foundationApps | Select-Object -ExpandProperty Name -Unique).Count -ne 2) {
+        throw "Cannot enable extension permission sets before System Application and Base Application are installed."
+    }
+    Set-BcContainerServerConfiguration -containerName $ContainerName -keyName 'UsePermissionSetsFromExtensions' -keyValue 'true'
+    Restart-BcContainer -containerName $ContainerName
+    Wait-ForTenantReady -ContainerName $ContainerName
+}
+
 <#
 .SYNOPSIS
     Installs all published apps in the container on the default tenant.
@@ -769,6 +792,7 @@ function Install-AllApps() {
 
     if ($uninstalledApps.Count -eq 0) {
         Write-Host "All apps already installed"
+        Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
         return
     }
 
@@ -778,6 +802,7 @@ function Install-AllApps() {
         Install-BcContainerApp -containerName $ContainerName -appName $app.Name -appVersion $app.Version
     }
     Write-Host "All apps installed"
+    Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
 }
 
 <#
@@ -827,6 +852,7 @@ function Install-BaseAppsForDemoTool() {
         Install-BcContainerApp -containerName $ContainerName -appName $app.Name -appVersion $app.Version
     }
     Write-Host "Base apps installed"
+    Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
 }
 
 <#
@@ -860,16 +886,14 @@ function Invoke-DemoDataGeneration
         [PSCredential]$Credential,
         [string]$Tenant = "default"
     )
-    # RU-only: the RU CD Tracking app (codeunit 14109) requires an Inventory Setup record when it
-    # installs, and creating a company re-runs OnInstallAppPerCompany. Mirror the Legacy flow: install
-    # the base apps first (so Company-Initialize has the SUPER permission set from the System/Base
-    # Application), create the test company, run Company-Initialize to create Inventory Setup, and only
-    # then install the remaining apps (incl. CD Tracking). Other countries keep the original
-    # install-then-create order.
+    # RU CD Tracking requires Inventory Setup before installation. Empty-database UnitTests also
+    # need a company before remaining apps install so their OnInstallAppPerCompany triggers run.
+    # Install base apps first for SUPER permissions, then create and initialize the company.
+    # Other non-RU paths keep the original install-then-create order.
     $isRUProject = Test-IsRUProject
 
     if ($TestType -eq "UnitTest") {
-        if ($isRUProject) {
+        if ($isRUProject -or (Test-EmptyDatabaseExperiment)) {
             Install-BaseAppsForDemoTool -ContainerName $ContainerName -CountryCode (Get-CountryCodeFromSettings)
             New-TestCompany -ContainerName $ContainerName -CompanyName (Get-TestCompanyName)
             Initialize-TestCompany -ContainerName $ContainerName -CompanyName (Get-TestCompanyName)
@@ -961,6 +985,7 @@ foreach ($app in (Get-BcContainerAppInfo -containerName $ContainerName -tenantSp
 
 Wait-ForTenantReady -ContainerName $parameters.ContainerName
 
+$fixtureTimer = [System.Diagnostics.Stopwatch]::StartNew()
 try {
     Invoke-DemoDataGeneration -ContainerName $parameters.ContainerName -TestType (Get-ALGoSetting -Key "testType") -Credential $parameters.credential -Tenant $parameters.tenant
 } catch {
@@ -983,3 +1008,4 @@ New-AdditionalTenants -ContainerName $parameters.ContainerName -NumberOfTenants 
 # are created before tests run. Without this, SCM Item Journal Post Preview tests fail with
 # "Invalid object name 'dbo.$SEQ$NumberSequence$PreviewTableSeq32$CRONUS International Ltd_'".
 Sync-AppsAcrossTenants -ContainerName $parameters.ContainerName
+Write-Host "Test container fixtures took $([int]$fixtureTimer.Elapsed.TotalSeconds) seconds"

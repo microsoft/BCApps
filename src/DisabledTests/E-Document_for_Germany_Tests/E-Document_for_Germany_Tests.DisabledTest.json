@@ -1,0 +1,14 @@
+[
+  {
+    "codeunitId": 13918,
+    "codeunitName": "XRechnung XML Document Tests",
+    "method": "ExportPostedSalesInvoiceInXRechnungFormatVerifyUnsupportedAttachmentIsSkipped",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 13918,
+    "codeunitName": "XRechnung XML Document Tests",
+    "method": "ExportPostedServiceInvoiceInXRechnungFormatVerifyDocumentAttachments",
+    "scope": "BCApps"
+  }
+]

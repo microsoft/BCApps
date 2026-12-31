@@ -2,17 +2,20 @@
   {
     "codeunitId": 148005,
     "codeunitName": "C5 Item Migrator Test",
-    "method": "TestC5ItemMigration"
+    "method": "TestC5ItemMigration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148005,
     "codeunitName": "C5 Item Migrator Test",
-    "method": "TestC5ItemMigrationWithLocation"
+    "method": "TestC5ItemMigrationWithLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148005,
     "codeunitName": "C5 Item Migrator Test",
-    "method": "TestC5ItemMigrationWithoutMigratingVendors"
+    "method": "TestC5ItemMigrationWithoutMigratingVendors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148006,

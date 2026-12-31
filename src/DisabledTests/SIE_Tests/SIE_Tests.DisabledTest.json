@@ -2,12 +2,6 @@
   {
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
-    "method": "SIE_Export_TRANS_Format",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148015,
-    "codeunitName": "SIE Import Export Tests",
     "method": "SIEDimensionLookupShowsCurrentSelectionsWithoutModifyingMainTable",
     "scope": "BCApps"
   },
@@ -45,6 +39,12 @@
     "codeunitId": 148015,
     "codeunitName": "SIE Import Export Tests",
     "method": "SIEImportGLAccountFieldsValidateInGJLine",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148015,
+    "codeunitName": "SIE Import Export Tests",
+    "method": "SIE_Export_TRANS_Format",
     "scope": "BCApps"
   },
   {

@@ -2,18 +2,6 @@
   {
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
-    "method": "TestContactFilterByCompanyName",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 130481,
-    "codeunitName": "Contact Sync Test",
-    "method": "TestContactFilterMultipleCriteria",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 130481,
-    "codeunitName": "Contact Sync Test",
     "method": "TestProcessBidirectionalSync_EmptyQueue",
     "scope": "BCApps"
   },
@@ -27,18 +15,6 @@
     "codeunitId": 130481,
     "codeunitName": "Contact Sync Test",
     "method": "TestProcessBidirectionalSync_SuppressedUI_SyncToBCWithValidContacts",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 130481,
-    "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSyncToBCDirection",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 130481,
-    "codeunitName": "Contact Sync Test",
-    "method": "TestProcessBidirectionalSyncToM365Direction",
     "scope": "BCApps"
   },
   {
@@ -104,12 +80,6 @@
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "CanTestConnectionWhenNotIsEnabled",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139160,
-    "codeunitName": "CRM Setup Test",
     "method": "CRMStatJobExcludedIfSolutionNotInstalled",
     "scope": "BCApps"
   },
@@ -123,6 +93,12 @@
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
     "method": "CRMVersionValid",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139160,
+    "codeunitName": "CRM Setup Test",
+    "method": "CanTestConnectionWhenNotIsEnabled",
     "scope": "BCApps"
   },
   {
@@ -158,13 +134,13 @@
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnableDisableConnectionUpdatesBaseCurrencyData",
+    "method": "EnableDisableCRMItemAvailabilityWebService",
     "scope": "BCApps"
   },
   {
     "codeunitId": 139160,
     "codeunitName": "CRM Setup Test",
-    "method": "EnableDisableCRMItemAvailabilityWebService",
+    "method": "EnableDisableConnectionUpdatesBaseCurrencyData",
     "scope": "BCApps"
   },
   {
@@ -294,195 +270,21 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 139161,
-    "codeunitName": "CRM Integration Record Test",
-    "method": "RemovalOfCoupledSalesHeaderWithLinesIsNotBlocked",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CoupleMultiplePostedSalesInvoicesToCRM",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CouplePostedSalesInvoiceCreatedInNAVToCRM",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CouplePostedSalesInvoiceInFCYCreatedInNAVToCRM",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordInCRM",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordsInCRMForMany",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "CreateNewRecordsInCRMMixedForMany",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "ExtendedAmountIsCopiedToCRMInvoiceLine",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "SendCoupledAndPostedFCYSalesOrderToCRM",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "SyncNAVInvoiceWithBlockedItem",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139162,
-    "codeunitName": "CRM Integration Mgt Test",
-    "method": "SyncNAVInvoiceWithBlockedResource",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139165,
-    "codeunitName": "Integration Table Synch. Test",
-    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnidirectionalFieldChange",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139165,
-    "codeunitName": "Integration Table Synch. Test",
-    "method": "NoFalsePositiveConflictWhenFromIntegrationTableSyncAfterUnmappedFieldChange",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139165,
-    "codeunitName": "Integration Table Synch. Test",
-    "method": "SynchNewRecord",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139173,
-    "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStateActive",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139173,
-    "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStatePaid",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139173,
-    "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceStatePartial",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139173,
-    "codeunitName": "CRM Synch. Helper Test",
-    "method": "TestUpdateCRMInvoiceWithCreateBillsPaymentMethod",
+    "codeunitId": 139175,
+    "codeunitName": "CRM Sales Order Integr. Test",
+    "method": "CreateNAVSalesOrderWithAssembleToOrderItem",
     "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "BidirectionalSalesOrderCreatesArchive",
+    "method": "SyncFromCRMKeepsReleasedStatusWhenPrepaymentFullyInvoiced",
     "scope": "BCApps"
   },
   {
     "codeunitId": 139175,
     "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "BidirectionalSalesOrderFulfillOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderLCYWithExternalDocNoCanBePosted",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrdersStateInvoicedAfterFullyInvoicedNAVOrdersByOneInvoice",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateInvoicedAfterFullyInvoicedNAVOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateSubmittedAfterNAVOrderShippedOnly",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "CRMSalesOrderStateSubmittedAfterPartlyInvoicedNAVOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "DoNotPostToAccountWhenCreditMemoIsPosted",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "DontPostToAccountWhenUncoupledInvoiceIsPosted",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "FreighLineOfSalesInvoiceCopiedToCRMInvoice",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostSalesOrderCoupledToDeletedCRMSalesOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToAccountWhenAccountDeleted",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToAccountWhenSalesOrderIsPosted",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "method": "PostToCRMSalesOrderWhenSalesOrderIsShipped",
+    "method": "SyncFromCRMReopensOrderWhenPrepaymentOutstanding",
     "scope": "BCApps"
   },
   {
@@ -492,21 +294,9 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 139182,
-    "codeunitName": "CRM Coupling Test",
-    "method": "CoupleContactAndCustomerWithPrimaryContactBothAsCreateNew",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 139186,
     "codeunitName": "CRM Synch. Skipped Records",
     "method": "T138_CannotRemoveReferencedJobEntry",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139187,
-    "codeunitName": "CRM Full Synchronization",
-    "method": "T170_ParentMappingGetsSyncModifiedOnFilters",
     "scope": "BCApps"
   },
   {
@@ -764,6 +554,18 @@
   {
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
+    "method": "ActionIOwningTeamRoles",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139196,
+    "codeunitName": "CDS Connection Setup Test",
+    "method": "ActionIOwningTeamRolesDisabled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139196,
+    "codeunitName": "CDS Connection Setup Test",
     "method": "ActionIntegrationSolutions",
     "scope": "BCApps"
   },
@@ -783,18 +585,6 @@
     "codeunitId": 139196,
     "codeunitName": "CDS Connection Setup Test",
     "method": "ActionIntegrationUserRolesDisabled",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139196,
-    "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIOwningTeamRoles",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139196,
-    "codeunitName": "CDS Connection Setup Test",
-    "method": "ActionIOwningTeamRolesDisabled",
     "scope": "BCApps"
   },
   {
@@ -924,36 +714,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 139199,
-    "codeunitName": "CDS Match Based Coupling",
-    "method": "IntegarionTableMappingListCoupleMultipleInBackground",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139199,
-    "codeunitName": "CDS Match Based Coupling",
-    "method": "IntegarionTableMappingListCoupleSingleInBackground",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139199,
-    "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleMultipleErrorNoMatch",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139199,
-    "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleMultipleInBackground",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139199,
-    "codeunitName": "CDS Match Based Coupling",
-    "method": "MasterDataListCoupleSingleInBackground",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
     "method": "CRMConnectionSetupEnableCRMConnectionFromWizard",
@@ -1005,18 +765,6 @@
     "codeunitId": 139314,
     "codeunitName": "CRM Connection Wizard Tests",
     "method": "VerifyWizardWithExistedSetupCommonFieldsTrue",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "method": "SyncFromCRMKeepsReleasedStatusWhenPrepaymentFullyInvoiced",
-    "codeunitName": "CRM Sales Order Integr. Test",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139175,
-    "method": "SyncFromCRMReopensOrderWhenPrepaymentOutstanding",
-    "codeunitName": "CRM Sales Order Integr. Test",
     "scope": "BCApps"
   }
 ]

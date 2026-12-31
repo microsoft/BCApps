@@ -50,13 +50,13 @@
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionSpecificationOnTransferDocument",
+    "method": "CheckMandatoryTransactionSpecOnServiceDocument",
     "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionSpecOnServiceDocument",
+    "method": "CheckMandatoryTransactionSpecificationOnTransferDocument",
     "scope": "BCApps"
   },
   {

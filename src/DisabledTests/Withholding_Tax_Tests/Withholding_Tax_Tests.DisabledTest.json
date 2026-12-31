@@ -32,6 +32,12 @@
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
+    "method": "PostMultipleWHTInvoiceWithPayment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148321,
+    "codeunitName": "ERM Withholding Tax Tests I",
     "method": "PostedPaymentJournalAmountOnGLEntry",
     "scope": "BCApps"
   },
@@ -39,12 +45,6 @@
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
     "method": "PostedPurchaseUnrealizedAmountAndBaseOnWHTEntry",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148321,
-    "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PostMultipleWHTInvoiceWithPayment",
     "scope": "BCApps"
   },
   {

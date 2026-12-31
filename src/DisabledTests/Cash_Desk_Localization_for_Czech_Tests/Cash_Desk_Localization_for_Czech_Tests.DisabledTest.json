@@ -8,19 +8,7 @@
   {
     "codeunitId": 148070,
     "codeunitName": "Cash Desk Documents CZP",
-    "method": "CreateCashDocumentWithoutPermissions",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
     "method": "PaymentToleranceInCashDocument",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "PostingReceiptCashDocument",
     "scope": "BCApps"
   },
   {
@@ -34,47 +22,6 @@
     "codeunitName": "Cash Desk Documents CZP",
     "method": "PostingWithdrawalCashDocumentWithFixedAsset",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocument",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocumentWithGreatAmount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseReceiptCashDocumentWithNegativeAmount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocument",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocumentWithNegativeAmount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "ReleaseWithdrawalCashDocumentWithRounding",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148070,
-    "codeunitName": "Cash Desk Documents CZP",
-    "method": "TestDocumentRounding"
   },
   {
     "codeunitId": 148071,

@@ -14,25 +14,13 @@
   {
     "codeunitId": 148090,
     "codeunitName": "Compensations CZC",
+    "method": "CustomerSourceEntryLookupRespectsEventFilters",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148090,
+    "codeunitName": "Compensations CZC",
     "method": "PostingCompensationWithCustLedgEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "PostingCompensationWithVendLedgEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithCustLedgEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithVendLedgEntries",
     "scope": "BCApps"
   },
   {

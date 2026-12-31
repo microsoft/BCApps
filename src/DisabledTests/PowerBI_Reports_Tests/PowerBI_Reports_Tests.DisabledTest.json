@@ -1,0 +1,32 @@
+[
+  {
+    "codeunitId": 139876,
+    "codeunitName": "E2E PowerBI Finance Test",
+    "method": "TestGetCustomerLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139876,
+    "codeunitName": "E2E PowerBI Finance Test",
+    "method": "TestGetVendorLedgerEntry",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139877,
+    "codeunitName": "E2E PowerBI Inventory Test",
+    "method": "TestGetServiceLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139878,
+    "codeunitName": "E2E PowerBI Manufacturing Test",
+    "method": "TestGetManufacturingValueEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139880,
+    "codeunitName": "E2E PowerBI Purchases Test",
+    "method": "TestGetPurchaseLine",
+    "scope": "BCApps"
+  }
+]

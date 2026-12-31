@@ -2,18 +2,6 @@
   {
     "codeunitId": 139683,
     "codeunitName": "Statistical Account Test",
-    "method": "AccountRangeShouldRecognizedForTotalingTypeStatisticalAccountInFinancialReport",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "AmtInAllocAccPreviewCantHaveRoundingValueWhereBreakDownAccBalIsZero",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
     "method": "TestGLAndStatisticalAccountsAnalysisView",
     "scope": "BCApps"
   },
@@ -21,42 +9,6 @@
     "codeunitId": 139683,
     "codeunitName": "Statistical Account Test",
     "method": "TestStatisticalAccountsAnalysisView",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "VerifyShortcutDimensionClearWhenNewLineSetupOnStatisticalAccountJournal",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "VerifyShortcutDimensionsInTheStatisticalAccountsJournal",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "TestPostTransactionsToStatisticalAccount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "JnlLinesBindToNewBatchAfterPostingInOldBatch",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "TestBalancesAreShownCorrectlyOnStatisticalAccount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139683,
-    "codeunitName": "Statistical Account Test",
-    "method": "VerifyStatisticalAccountBalanceWithExcludeAndBalanceAtDate",
     "scope": "BCApps"
   }
 ]

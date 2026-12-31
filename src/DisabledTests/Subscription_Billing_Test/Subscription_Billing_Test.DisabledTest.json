@@ -1,0 +1,128 @@
+[
+  {
+    "codeunitId": 139687,
+    "codeunitName": "Recurring Billing Docs Test",
+    "method": "CheckMultipleContractsPurchaseInvoiceHeaderPostingDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139687,
+    "codeunitName": "Recurring Billing Docs Test",
+    "method": "CheckMultipleContractsSalesInvoiceHeaderPostingDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139687,
+    "codeunitName": "Recurring Billing Docs Test",
+    "method": "CheckPurchInvoiceHeaderPostingDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139687,
+    "codeunitName": "Recurring Billing Docs Test",
+    "method": "CheckSingleContractSalesInvoiceHeaderPostingDescription",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139692,
+    "codeunitName": "Contract Renewal Test",
+    "method": "PostModifiedContractRenewalWithFinalInvoiceAndVerifyResult",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139895,
+    "codeunitName": "Usage Based Service Comm. Test",
+    "method": "ErrorOnInsertUsageBasedFieldsToSalesServiceCommitmentWhenInvoicingViaSales",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139895,
+    "codeunitName": "Usage Based Service Comm. Test",
+    "method": "TestTransferUsageBasedFieldsFromSalesServiceCommitmentToServiceCommitment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139895,
+    "codeunitName": "Usage Based Service Comm. Test",
+    "method": "TestTransferUsageBasedFieldsFromServiceCommitmentPackageToSalesServiceCommitment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139895,
+    "codeunitName": "Usage Based Service Comm. Test",
+    "method": "TestUsageBasedFieldsInSalesServiceCommitments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139912,
+    "codeunitName": "Customer Deferrals Test",
+    "method": "DeferralsAreCorrectAfterPostingPartialSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139912,
+    "codeunitName": "Customer Deferrals Test",
+    "method": "ExpectThatDeferralsForSalesCreditMemoAreCreatedOnce",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139912,
+    "codeunitName": "Customer Deferrals Test",
+    "method": "TestCorrectReleasedSalesInvoiceDeferrals",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139912,
+    "codeunitName": "Customer Deferrals Test",
+    "method": "TestIfDeferralsExistOnAfterPostSalesCreditMemoWithoutAppliesToDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "DeferralsAreCorrectAfterPostingPartialPurchCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "DeferralsReleaseSucceedsWhenGLAccountHasDefaultDeferralTemplateAndJournalTemplNotMandatory",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "ExpectThatDeferralsForPurchaseCreditMemoAreCreatedOnce",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "TestCorrectReleasedPurchaseInvoiceDeferrals",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "TestIfDeferralsExistOnAfterPostPurchCreditMemoWithoutAppliesToDocNo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139913,
+    "codeunitName": "Vendor Deferrals Test",
+    "method": "VerifyVendSubContrDefAccountBalancedForCreditMemoWithDiscount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139915,
+    "codeunitName": "Sales Service Commitment Test",
+    "method": "CheckIsServiceItemExcludedFromTotalsInReports",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139915,
+    "codeunitName": "Sales Service Commitment Test",
+    "method": "CheckVatCalculationForServiceCommitmentRhythmInReports",
+    "scope": "BCApps"
+  }
+]

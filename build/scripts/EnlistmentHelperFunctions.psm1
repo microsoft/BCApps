@@ -653,6 +653,14 @@ function Get-AppsInFolder() {
     return $apps
 }
 
+function Test-EmptyDatabaseExperiment {
+    # AL-Go conditional branches match the PR target, not its source branch.
+    $branch = Get-ALGoSetting -Key 'initializeEmptyDatabaseBranch'
+    return ($env:GITHUB_EVENT_NAME -eq 'pull_request' -and
+        $branch -and $env:GITHUB_HEAD_REF -ceq $branch -and
+        (Get-ALGoSetting -Key 'testType') -in @('UnitTest', 'IntegrationTest', 'Uncategorized', 'Legacy'))
+}
+
 <#
     .SYNOPSIS
         Gets a setting from the AL-Go settings environment variable set during GitHub Actions runs.

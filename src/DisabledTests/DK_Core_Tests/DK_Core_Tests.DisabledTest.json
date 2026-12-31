@@ -36,24 +36,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 138075,
-    "codeunitName": "O365 Preview RC Notifications",
-    "method": "TestSandboxNotification",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138075,
-    "codeunitName": "O365 Preview RC Notifications",
-    "method": "TestSandboxNotificationDontShowAgain",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138075,
-    "codeunitName": "O365 Preview RC Notifications",
-    "method": "TestWarningNotification",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 148017,
     "codeunitName": "Posting Restrictions Tests",
     "method": "CannotPostPurchaseInvoiceInProductionSaaSWhenCVRNumberIsBlank",
@@ -68,7 +50,7 @@
   {
     "codeunitId": 148017,
     "codeunitName": "Posting Restrictions Tests",
-    "method": "CannotPostToGLInProductionSaaSWhenCVRNumberIsBlank",
+    "method": "PostPurchInvInProdSaaSWhenEvaluationCompanyCVRNotSpecified",
     "scope": "BCApps"
   },
   {
@@ -87,12 +69,6 @@
     "codeunitId": 148017,
     "codeunitName": "Posting Restrictions Tests",
     "method": "PostPurchaseInvoiceInSandboxSaaSWhenCVRNumberIsBlank",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostPurchInvInProdSaaSWhenEvaluationCompanyCVRNotSpecified",
     "scope": "BCApps"
   },
   {
@@ -122,61 +98,7 @@
   {
     "codeunitId": 148017,
     "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProdSaaSWhenEvaluationCompanyCVRNotSpecified",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProductionOnPremWhenCVRNumberIsBlank",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProductionSaaSWhenCVRNumberIsSpecified",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInSandboxSaaSWhenCVRNumberIsBlank",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
     "method": "VerifyIBANNoWhenBranchNoAndBankAccountNotEmpty",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "CannotPostToGLInProductionSaaSWhenCVRNumberIsBlank",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProductionSaaSWhenCVRNumberIsSpecified",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProductionOnPremWhenCVRNumberIsBlank",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInProdSaaSWhenEvaluationCompanyCVRNotSpecified",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148017,
-    "codeunitName": "Posting Restrictions Tests",
-    "method": "PostToGLInSandboxSaaSWhenCVRNumberIsBlank",
     "scope": "BCApps"
   }
 ]

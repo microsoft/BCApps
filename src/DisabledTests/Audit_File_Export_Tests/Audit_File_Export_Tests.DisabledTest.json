@@ -2,13 +2,7 @@
   {
     "codeunitId": 148035,
     "codeunitName": "Audit File Export Tests",
-    "method": "CheckDataToExportPositive",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148035,
-    "codeunitName": "Audit File Export Tests",
-    "method": "CheckDataToExportNegative",
+    "method": "CheckAuditFileExportDocumentNegative",
     "scope": "BCApps"
   },
   {
@@ -20,7 +14,13 @@
   {
     "codeunitId": 148035,
     "codeunitName": "Audit File Export Tests",
-    "method": "CheckAuditFileExportDocumentNegative",
+    "method": "CheckDataToExportNegative",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148035,
+    "codeunitName": "Audit File Export Tests",
+    "method": "CheckDataToExportPositive",
     "scope": "BCApps"
   },
   {

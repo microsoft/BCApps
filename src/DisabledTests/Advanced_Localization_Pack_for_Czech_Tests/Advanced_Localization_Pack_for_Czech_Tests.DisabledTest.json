@@ -2,18 +2,6 @@
   {
     "codeunitId": 148080,
     "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "JobJournalineChangeGenProdPostingGroupNotUseGPPGfromSKU",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148080,
-    "codeunitName": "Gen. Prod. Post. Group SKU CZA",
-    "method": "JobJournalLineChangeGenProdPostingGroupUseGPPGfromSKU",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148080,
-    "codeunitName": "Gen. Prod. Post. Group SKU CZA",
     "method": "PurchaseLineChangeGenProdPostingGroupNotUseGPPGfromSKU",
     "scope": "BCApps"
   },
@@ -147,18 +135,6 @@
     "codeunitId": 148094,
     "codeunitName": "Posting Groups CZA",
     "method": "AddingDefGenBusPostGroupsForTransferOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148094,
-    "codeunitName": "Posting Groups CZA",
-    "method": "ChangePostingGroupOnVendorWithOpenEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148094,
-    "codeunitName": "Posting Groups CZA",
-    "method": "ChangePostingGroupOnCustomerWithOpenEntries",
     "scope": "BCApps"
   }
 ]

@@ -52,17 +52,5 @@
     "codeunitName": "Banking Documents CZB",
     "method": "SuggestPaymentsWithPaymentPartialSuggestion",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148084,
-    "codeunitName": "ERM G/L Account Where-Used CZB",
-    "method": "CheckBankAccount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148084,
-    "codeunitName": "ERM G/L Account Where-Used CZB",
-    "method": "ShowDetailsWhereUsedBankAccount",
-    "scope": "BCApps"
   }
 ]
