@@ -1197,6 +1197,26 @@ codeunit 13917 "Export ZUGFeRD Document"
         RootXMLNode.Add(SupplyChainTradeTransactionElement);
     end;
 
+    local procedure InsertBillingSpecifiedPeriod(var RootElement: XmlElement; SourceLine: Variant; ShipmentDate: Date)
+    var
+        SourceLineRef: RecordRef;
+        StartDate: Date;
+        EndDate: Date;
+    begin
+        SourceLineRef.GetTable(SourceLine);
+        // Read the optional Subscription Billing fields without introducing an app dependency.
+        if SourceLineRef.FieldExist(8053) then
+            StartDate := SourceLineRef.Field(8053).Value; // Recurring Billing from
+        if SourceLineRef.FieldExist(8054) then
+            EndDate := SourceLineRef.Field(8054).Value; // Recurring Billing to
+
+        if (StartDate = 0D) and (EndDate = 0D) then begin
+            StartDate := ShipmentDate;
+            EndDate := ShipmentDate;
+        end;
+        InsertBillingSpecifiedPeriod(RootElement, StartDate, EndDate);
+    end;
+
     local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
     var
         SalesShipmentLine: Record "Sales Shipment Line";
@@ -1218,13 +1238,20 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartDateElement: XmlElement;
         EndDateElement: XmlElement;
     begin
+        if (StartDate = 0D) and (EndDate = 0D) then
+            exit;
+
         BillingSpecifiedPeriodElement := XmlElement.Create('BillingSpecifiedPeriod', XmlNamespaceRAM);
-        StartDateElement := XmlElement.Create('StartDateTime', XmlNamespaceRAM);
-        StartDateElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(StartDate)));
-        BillingSpecifiedPeriodElement.Add(StartDateElement);
-        EndDateElement := XmlElement.Create('EndDateTime', XmlNamespaceRAM);
-        EndDateElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(EndDate)));
-        BillingSpecifiedPeriodElement.Add(EndDateElement);
+        if StartDate <> 0D then begin
+            StartDateElement := XmlElement.Create('StartDateTime', XmlNamespaceRAM);
+            StartDateElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(StartDate)));
+            BillingSpecifiedPeriodElement.Add(StartDateElement);
+        end;
+        if EndDate <> 0D then begin
+            EndDateElement := XmlElement.Create('EndDateTime', XmlNamespaceRAM);
+            EndDateElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(EndDate)));
+            BillingSpecifiedPeriodElement.Add(EndDateElement);
+        end;
         RootElement.Add(BillingSpecifiedPeriodElement);
     end;
 
@@ -1312,8 +1339,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             SpecifiedLineTradeSettlementElement.Add(ApplicableTradeTaxElement);
 
             LineShipmentDate := GetLineShipmentDate(SalesInvoiceLine);
-            if LineShipmentDate <> 0D then
-                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, LineShipmentDate, LineShipmentDate);
+            InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesInvoiceLine, LineShipmentDate);
 
             if SalesInvoiceLine."Line Discount Amount" <> 0 then
                 InsertAllowanceCharge(SpecifiedLineTradeSettlementElement, 'Line Discount', GetTaxCategoryID(SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group",
@@ -1414,8 +1440,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             ApplicableTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', XmlNamespaceRAM, FormatFiveDecimal(SalesCrMemoLine."VAT %")));
             SpecifiedLineTradeSettlementElement.Add(ApplicableTradeTaxElement);
 
-            if SalesCrMemoLine."Shipment Date" <> 0D then
-                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesCrMemoLine."Shipment Date", SalesCrMemoLine."Shipment Date");
+            InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesCrMemoLine, SalesCrMemoLine."Shipment Date");
 
             if SalesCrMemoLine."Line Discount Amount" <> 0 then
                 InsertAllowanceCharge(SpecifiedLineTradeSettlementElement, 'Line Discount', GetTaxCategoryID(SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group",
