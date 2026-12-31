@@ -204,6 +204,8 @@ page 30044 "APIV2 - Sales Order Lines"
 
                     trigger OnValidate()
                     begin
+                        if (Rec."Line Discount %" < 0) or (Rec."Line Discount %" > 100) then
+                            Error(DiscountPercentOutOfRangeErr);
                         RegisterFieldSet(Rec.FieldNo("Line Discount %"));
                     end;
                 }
@@ -434,6 +436,7 @@ page 30044 "APIV2 - Sales Order Lines"
         ItemDoesNotExistErr: Label 'Item does not exist.';
         AccountDoesNotExistErr: Label 'Account does not exist.';
         CannotChangeLineObjectNoErr: Label 'The value for "lineObjectNumber" cannot be modified.', Comment = 'lineObjectNumber is a field name and should not be translated.';
+        DiscountPercentOutOfRangeErr: Label 'The value for "discountPercent" must be between 0 and 100.', Comment = 'discountPercent is an API field name and should not be translated.';
 
     local procedure RegisterFieldSet(FieldNo: Integer)
     var
