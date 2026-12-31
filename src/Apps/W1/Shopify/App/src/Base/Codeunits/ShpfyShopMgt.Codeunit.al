@@ -17,7 +17,9 @@ codeunit 30211 "Shpfy Shop Mgt."
         BelgianLocalizationAppIdTok: Label 'c2d93c78-f87a-4b0e-b71f-570f578d78de', Locked = true;
         InstallActionLbl: Label 'Install';
         DontShowThisAgainLbl: Label 'Don''t show this again.';
+        DontRemindForApiVersionLbl: Label 'Don''t remind me again for this API version';
         ExpirationNotificationMsg: Label 'The Shopify Admin API used by your current Shopify connector will go out of support on %1. Please upgrade your Business Central environment.', Comment = '%1 - expiry date';
+        ExpirationNotificationApiVersionKeyTok: Label 'ExpirationNotificationApiVersion', Locked = true;
         BlockedNotificationMsg: Label 'The Shopify Admin API used by your current Shopify connector is no longer supported. To continue using the Shopify connector, please upgrade your Business Central environment.';
         ExpirationNotificationNameTok: Label 'Notify user of Shopify connector going out of support.';
         ExpirationNotificationDescTok: Label 'Show a notification informing the user that Shopify connector going out of support.';
@@ -45,16 +47,24 @@ codeunit 30211 "Shpfy Shop Mgt."
         exit(not Shop.IsEmpty());
     end;
 
-    internal procedure SendExpirationNotification(ExpiryDate: Date)
+    internal procedure SendExpirationNotification(ApiVersion: Text; ExpiryDate: Date)
     var
         MyNotifications: Record "My Notifications";
         ExpirationNotification: Notification;
+        PreviousApiVersion: Text;
     begin
+        if MyNotifications.WritePermission() then
+            if not IsolatedStorage.Get(ExpirationNotificationApiVersionKeyTok, DataScope::CompanyAndUser, PreviousApiVersion) or (PreviousApiVersion <> ApiVersion) then begin
+                MyNotifications.SetStatus(GetExpirationNotificationId(), true);
+                IsolatedStorage.Set(ExpirationNotificationApiVersionKeyTok, ApiVersion, DataScope::CompanyAndUser);
+            end;
+
         if MyNotifications.IsEnabled(GetExpirationNotificationId()) then begin
             ExpirationNotification.Id := GetExpirationNotificationId();
             ExpirationNotification.Message := StrSubstNo(ExpirationNotificationMsg, Format(ExpiryDate));
             ExpirationNotification.Scope := NotificationScope::LocalScope;
-            ExpirationNotification.AddAction(DontShowThisAgainLbl, Codeunit::"Shpfy Shop Mgt.", 'DisableExpirationNotification');
+            ExpirationNotification.SetData('ApiVersion', ApiVersion);
+            ExpirationNotification.AddAction(DontRemindForApiVersionLbl, Codeunit::"Shpfy Shop Mgt.", 'DisableExpirationNotification');
             ExpirationNotification.Send();
         end;
     end;
@@ -92,9 +102,16 @@ codeunit 30211 "Shpfy Shop Mgt."
     var
         MyNotifications: Record "My Notifications";
     begin
-        if MyNotifications.WritePermission() then
+        if MyNotifications.WritePermission() then begin
             if not MyNotifications.Disable(GetExpirationNotificationId()) then
                 MyNotifications.InsertDefault(GetExpirationNotificationId(), ExpirationNotificationNameTok, ExpirationNotificationDescTok, false);
+
+            if Notification.HasData('ApiVersion') then
+                IsolatedStorage.Set(ExpirationNotificationApiVersionKeyTok, Notification.GetData('ApiVersion'), DataScope::CompanyAndUser)
+            else
+                if IsolatedStorage.Contains(ExpirationNotificationApiVersionKeyTok, DataScope::CompanyAndUser) then
+                    IsolatedStorage.Delete(ExpirationNotificationApiVersionKeyTok, DataScope::CompanyAndUser);
+        end;
     end;
 
     procedure DisableBlockedNotification(Notification: Notification)

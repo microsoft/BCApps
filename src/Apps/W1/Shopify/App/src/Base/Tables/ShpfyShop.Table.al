@@ -1215,7 +1215,7 @@ table 30102 "Shpfy Shop"
             Session.LogMessage('0000KNZ', BlockedNotificationTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
         end else
             if Round((ApiVersionExpiryDateTime - CurrentDateTime()) / 1000 / 3600 / 24, 1) <= 30 then begin
-                ShopMgt.SendExpirationNotification(DT2Date(ApiVersionExpiryDateTime));
+                ShopMgt.SendExpirationNotification(ApiVersion, DT2Date(ApiVersionExpiryDateTime));
                 Session.LogMessage('0000KO0', ExpirationNotificationTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CategoryTok);
             end;
     end;
