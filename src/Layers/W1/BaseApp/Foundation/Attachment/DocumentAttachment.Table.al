@@ -282,6 +282,31 @@ table 1173 "Document Attachment"
         exit(FileManagement.BLOBExport(TempBlob, FullFileName, ShowFileDialog));
     end;
 
+    /// <summary>
+    /// Runs the checks and events of Export before content is exported for a download, without exporting anything.
+    /// </summary>
+    /// <param name="ShowFileDialog">The value that Export would receive.</param>
+    /// <param name="HasNoContent">Set to true when the attachment has no content.</param>
+    /// <returns>True if the content may be exported.</returns>
+    internal procedure CanExportForDownload(ShowFileDialog: Boolean; var HasNoContent: Boolean): Boolean
+    var
+        IsHandled: Boolean;
+    begin
+        HasNoContent := false;
+        IsHandled := false;
+        OnBeforeExport(Rec, IsHandled, ShowFileDialog);
+        if IsHandled then
+            exit(false);
+
+        if (ID = 0) or not HasContent() then begin
+            HasNoContent := true;
+            exit(false);
+        end;
+
+        OnBeforeExportAttachment(Rec);
+        exit(true);
+    end;
+
     procedure HasPostedDocumentAttachment("Record": Variant): Boolean
     var
         RecRef: RecordRef;
