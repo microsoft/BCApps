@@ -12,6 +12,13 @@
   "help": "https://go.microsoft.com/fwlink/?linkid=2206520",
   "logo": "ExtensionLogo.png",
   "dependencies": [],
+  "internalsVisibleTo": [
+    {
+      "id": "e6162cc1-dff2-460e-920c-f2bff667a0ff",
+      "publisher": "Microsoft",
+      "name": "Company Hub Tests"
+    }
+  ],
   "screenshots": [],
   "platform": "30.0.0.0",
   "idRanges": [
