@@ -388,6 +388,8 @@ codeunit 11029 IntrastatReportManagementDE
             DataExch."Table Filters".CreateInStream(InStreamFilters);
             InStreamFilters.ReadText(FiltersText);
             IntrastatReportLineRec.SetView(FiltersText);
+            // Header line definitions are mapped to Company Information, so the filters of the exported report are not passed to them.
+            IntrastatReportLineRec.SetRange("Intrastat No.", IntrastatReportHeader."No.");
 
             case true of
                 StrPos(DataExch."Data Exch. Line Def Code", 'RCPTHEADER') <> 0:

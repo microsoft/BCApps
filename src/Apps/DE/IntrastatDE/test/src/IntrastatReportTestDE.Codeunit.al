@@ -8,6 +8,7 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Sales.Document;
 using System.IO;
+using System.TestLibraries.Utilities;
 
 codeunit 148700 "Intrastat Report Test DE"
 {
@@ -25,6 +26,7 @@ codeunit 148700 "Intrastat Report Test DE"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryIntrastat: Codeunit "Library - Intrastat";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         IntrastatReportMgt: Codeunit IntrastatReportManagement;
         IsInitialized: Boolean;
         DataExchFileContentMissingErr: Label 'Data Exch File Content must not be empty';
@@ -34,6 +36,10 @@ codeunit 148700 "Intrastat Report Test DE"
         MaterialNoTok: Label 'MAT123', Locked = true;
         CurrencyIdentifierTok: Label 'EUR', Locked = true;
         IntrastatDEDataExchDefCodeTok: Label 'INTRA-2022-DE', Locked = true;
+        DeclarationCountErr: Label 'Unexpected number of declarations with flowCode %1 in the exported XML: %2', Comment = '%1 = flow code, %2 = exported XML', Locked = true;
+        DeclarationXPathTok: Label '//Declaration[flowCode="%1"]', Comment = '%1 = flow code', Locked = true;
+        ReceiptFlowCodeTok: Label 'A', Locked = true;
+        ShipmentFlowCodeTok: Label 'D', Locked = true;
 
     [Test]
     [HandlerFunctions('IntrastatReportGetLinesPageHandler')]
@@ -158,12 +164,210 @@ codeunit 148700 "Intrastat Report Test DE"
         Assert.IsFalse(DataExchFieldGrouping.IsEmpty(), 'Shipment detail must group by Country/Region of Origin (Field ID 24).');
     end;
 
+    [Test]
+    procedure ExportShipmentOnlyReportExcludesReceiptsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] A shipment-only Intrastat report is exported without a receipt declaration when another report has a receipt line.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] Intrastat report "R1" with a receipt line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+
+        // [GIVEN] Intrastat report "R2" with only a shipment line: Total Weight = 30, Amount = 1200, Statistical Value = 1300
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [WHEN] Export report "R2" to one file
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has no receipt declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ReceiptFlowCodeTok, 0);
+
+        // [THEN] The file has one shipment declaration with the totals of "R2"
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '30', '1200', '1300');
+    end;
+
+    [Test]
+    procedure ExportReceiptOnlyReportExcludesShipmentsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] A receipt-only Intrastat report is exported without a shipment declaration when another report has a shipment line.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [GIVEN] Intrastat report "R2" with only a receipt line: Total Weight = 7, Amount = 500, Statistical Value = 600
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+
+        // [WHEN] Export report "R2" to one file
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has no shipment declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ShipmentFlowCodeTok, 0);
+
+        // [THEN] The file has one receipt declaration with the totals of "R2"
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '7', '500', '600');
+    end;
+
+    [Test]
+    procedure ExportReportWithBothFlowsIncludesBothDeclarations()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] An Intrastat report with receipts and shipments is exported with both declarations and only its own totals.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] Intrastat report "R1" with a receipt line and a shipment line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 90, 9000, 9100);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 80, 8000, 8100);
+
+        // [GIVEN] Intrastat report "R2" with a receipt line and a shipment line that have other amounts
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [WHEN] Export report "R2" to one file
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has one receipt declaration and one shipment declaration with the totals of "R2"
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '7', '500', '600');
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '30', '1200', '1300');
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitShipmentFileExcludesReceiptsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split shipment file of a shipment-only report has no receipt declaration when another report has a receipt line.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a receipt line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+
+        // [GIVEN] Intrastat report "R2" with only a shipment line: Total Weight = 30, Amount = 1200, Statistical Value = 1300
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [WHEN] Export the shipment file of report "R2"
+        LibraryVariableStorage.Enqueue(2);
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has no receipt declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ReceiptFlowCodeTok, 0);
+
+        // [THEN] The file has one shipment declaration with the totals of "R2"
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '30', '1200', '1300');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitReceiptFileExcludesShipmentsOfOtherReport()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split receipt file of a receipt-only report has no shipment declaration when another report has a shipment line.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [GIVEN] Intrastat report "R2" with only a receipt line: Total Weight = 7, Amount = 500, Statistical Value = 600
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+
+        // [WHEN] Export the receipt file of report "R2"
+        LibraryVariableStorage.Enqueue(1);
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has no shipment declaration
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclarationCount(ExportedXml, ShipmentFlowCodeTok, 0);
+
+        // [THEN] The file has one receipt declaration with the totals of "R2"
+        VerifyDeclaration(ExportedXml, ReceiptFlowCodeTok, '7', '500', '600');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExportSelectionStrMenuHandler')]
+    procedure ExportSplitShipmentFileOfReportWithBothFlowsIncludesShipments()
+    var
+        IntrastatReportHeader: Record "Intrastat Report Header";
+        ExportedXml: XmlDocument;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658153] The split shipment file of a report with receipts and shipments has the shipment declaration with only its own totals.
+        Initialize();
+        SetupCompanyInformationDE('');
+
+        // [GIVEN] "Split Receipts/Shipments Files" is on in the Intrastat Report Setup
+        EnableSplitFiles();
+
+        // [GIVEN] Intrastat report "R1" with a shipment line
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 80, 8000, 8100);
+
+        // [GIVEN] Intrastat report "R2" with a receipt line and a shipment line that have other amounts
+        CreateReport(IntrastatReportHeader);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Receipt, 7, 500, 600);
+        CreateReportLine(IntrastatReportHeader."No.", "Intrastat Report Line Type"::Shipment, 30, 1200, 1300);
+
+        // [WHEN] Export the shipment file of report "R2"
+        LibraryVariableStorage.Enqueue(2);
+        IntrastatReportMgt.ExportWithDataExch(IntrastatReportHeader, 0);
+
+        // [THEN] The file has one shipment declaration with the totals of "R2"
+        GetLastExportedXml(ExportedXml);
+        VerifyDeclaration(ExportedXml, ShipmentFlowCodeTok, '30', '1200', '1300');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         IntrastatReportSetup: Record "Intrastat Report Setup";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Intrastat Report Test DE");
+        LibraryVariableStorage.Clear();
+        IntrastatReportSetup.ModifyAll("Split Files", false);
 
         if IsInitialized then
             exit;
@@ -275,9 +479,94 @@ codeunit 148700 "Intrastat Report Test DE"
         exit(CopyStr(Content, StartPos, EndPos - 1));
     end;
 
+    local procedure EnableSplitFiles()
+    var
+        IntrastatReportSetup: Record "Intrastat Report Setup";
+    begin
+        IntrastatReportSetup.Get();
+        IntrastatReportSetup.Validate("Split Files", true);
+        IntrastatReportSetup.Validate("Data Exch. Def. Code - Receipt", IntrastatDEDataExchDefCodeTok);
+        IntrastatReportSetup.Validate("Data Exch. Def. Code - Shpt.", IntrastatDEDataExchDefCodeTok);
+        IntrastatReportSetup.Modify(true);
+    end;
+
+    local procedure CreateReport(var IntrastatReportHeader: Record "Intrastat Report Header")
+    var
+        IntrastatReportNo: Code[20];
+    begin
+        LibraryIntrastat.CreateIntrastatReport(WorkDate(), IntrastatReportNo);
+        IntrastatReportHeader.Get(IntrastatReportNo);
+        IntrastatReportHeader.Validate("Currency Identifier", CurrencyIdentifierTok);
+        IntrastatReportHeader.Validate("Submission Channel", "Intrastat Submission Channel DE"::eStatistikCore);
+        IntrastatReportHeader.Modify(true);
+    end;
+
+    local procedure CreateReportLine(IntrastatReportNo: Code[20]; LineType: Enum "Intrastat Report Line Type"; TotalWeight: Decimal; LineAmount: Decimal; StatisticalValue: Decimal)
+    var
+        IntrastatReportLine: Record "Intrastat Report Line";
+    begin
+        LibraryIntrastat.CreateIntrastatReportLineinIntrastatReport(IntrastatReportLine, IntrastatReportNo);
+        IntrastatReportLine.Validate(Type, LineType);
+        IntrastatReportLine.Validate("Total Weight", TotalWeight);
+        IntrastatReportLine.Validate(Amount, LineAmount);
+        IntrastatReportLine.Validate("Statistical Value", StatisticalValue);
+        IntrastatReportLine.Modify(true);
+    end;
+
+    local procedure GetLastExportedXml(var ExportedXml: XmlDocument)
+    var
+        DataExch: Record "Data Exch.";
+        FileContentInStream: InStream;
+    begin
+        DataExch.SetRange("Data Exch. Def Code", IntrastatDEDataExchDefCodeTok);
+        Assert.IsTrue(DataExch.FindLast(), DataExchNotFoundErr);
+        DataExch.CalcFields("File Content");
+        Assert.IsTrue(DataExch."File Content".HasValue(), DataExchFileContentMissingErr);
+        DataExch."File Content".CreateInStream(FileContentInStream);
+        XmlDocument.ReadFrom(FileContentInStream, ExportedXml);
+    end;
+
+    local procedure VerifyDeclarationCount(ExportedXml: XmlDocument; FlowCode: Text; ExpectedCount: Integer)
+    var
+        Declarations: XmlNodeList;
+        ExportedXmlText: Text;
+    begin
+        ExportedXml.SelectNodes(StrSubstNo(DeclarationXPathTok, FlowCode), Declarations);
+        ExportedXml.WriteTo(ExportedXmlText);
+        Assert.AreEqual(ExpectedCount, Declarations.Count(), StrSubstNo(DeclarationCountErr, FlowCode, ExportedXmlText));
+    end;
+
+    local procedure VerifyDeclaration(ExportedXml: XmlDocument; FlowCode: Text; ExpectedNetMass: Text; ExpectedAmount: Text; ExpectedStatisticalValue: Text)
+    var
+        Declaration: XmlNode;
+        Items: XmlNodeList;
+    begin
+        VerifyDeclarationCount(ExportedXml, FlowCode, 1);
+        ExportedXml.SelectSingleNode(StrSubstNo(DeclarationXPathTok, FlowCode), Declaration);
+        Assert.AreEqual(ExpectedNetMass, GetChildElementText(Declaration, 'totalNetMass'), 'totalNetMass');
+        Assert.AreEqual(ExpectedAmount, GetChildElementText(Declaration, 'totalInvoicedAmount'), 'totalInvoicedAmount');
+        Assert.AreEqual(ExpectedStatisticalValue, GetChildElementText(Declaration, 'totalStatisticalValue'), 'totalStatisticalValue');
+        Declaration.SelectNodes('Item', Items);
+        Assert.AreEqual(1, Items.Count(), 'Item');
+    end;
+
+    local procedure GetChildElementText(Parent: XmlNode; ChildName: Text): Text
+    var
+        Child: XmlNode;
+    begin
+        Assert.IsTrue(Parent.SelectSingleNode(ChildName, Child), ChildName);
+        exit(Child.AsXmlElement().InnerText());
+    end;
+
     [RequestPageHandler]
     procedure IntrastatReportGetLinesPageHandler(var RequestPage: TestRequestPage "Intrastat Report Get Lines")
     begin
         RequestPage.OK().Invoke();
+    end;
+
+    [StrMenuHandler]
+    procedure ExportSelectionStrMenuHandler(Options: Text; var Choice: Integer; Instruction: Text)
+    begin
+        Choice := LibraryVariableStorage.DequeueInteger();
     end;
 }
