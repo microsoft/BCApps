@@ -1,6 +1,7 @@
 namespace Microsoft.Sales.Document.Test;
 
 using Microsoft.Sales.Document;
+using Microsoft.Utilities;
 using System.Environment.Configuration;
 using System.TestTools.AITestToolkit;
 using System.TestTools.TestRunner;
@@ -93,7 +94,10 @@ codeunit 133515 "Magic Function Prompt Test"
     local procedure Initialize()
     var
         MyNotifications: Record "My Notifications";
+        DocumentErrorsMgt: Codeunit "Document Errors Mgt.";
     begin
+        DocumentErrorsMgt.DisableBackgroundValidationNotification();
+
         if IsInitialized then
             exit;
 
