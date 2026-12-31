@@ -571,9 +571,11 @@ function Get-AffectedAppNames {
     Legacy test bucket shown in the log; ignored for other test types.
 .PARAMETER ApplySelection
     Applies the proposal when churn analysis is enabled. PR builds opt in; other events log only.
+.PARAMETER IncludeSelectionDetails
+    Returns AppNames, IsSelective and CandidateCount so tenant sizing can distinguish a full fallback from a selective result.
 #>
 function Get-SelectedTestApps {
-    [OutputType([string[]])]
+    [OutputType([string[]], [PSCustomObject])]
     param(
         [string[]] $AppNamesToTest,
         [string] $BaseFolder,
@@ -581,16 +583,26 @@ function Get-SelectedTestApps {
         [string] $Country,
         [string] $TestType,
         [int] $BucketNumber,
-        [switch] $ApplySelection
+        [switch] $ApplySelection,
+        [switch] $IncludeSelectionDetails
     )
 
     $candidateCount = $AppNamesToTest.Count
     $proposedAppNames = @($AppNamesToTest)
+    $isSelective = $ApplySelection -and $ChurnEnabled
     $selectionMode = if ($ChurnEnabled) { 'Enabled; no candidate test apps' } else { 'Disabled; full bucket' }
     if ($AppNamesToTest.Count -gt 0 -and $ChurnEnabled) {
         $affected = Get-AffectedAppNames -BaseFolder $BaseFolder
         $selectionMode = 'Enabled; full bucket (RunAll)'
-        if (-not $affected.RunAll) {
+        if ($null -eq $affected -or
+            $affected.PSObject.Properties.Name -notcontains 'RunAll' -or
+            $affected.PSObject.Properties.Name -notcontains 'AppNames' -or
+            $affected.RunAll -isnot [bool] -or $null -eq $affected.AppNames) {
+            Write-Host "::warning::Affected-app analysis returned an unknown selection; running the full bucket."
+            $isSelective = $false
+        } elseif ($affected.RunAll) {
+            $isSelective = $false
+        } else {
             $selectionMode = 'Enabled; affected-app proposal'
             $proposedAppNames = @($AppNamesToTest | Where-Object { $_ -in $affected.AppNames })
         }
@@ -614,10 +626,11 @@ function Get-SelectedTestApps {
         Write-Host "  No test apps proposed."
     }
 
-    if ($ApplySelection -and $ChurnEnabled) {
-        return $proposedAppNames
+    $selectedAppNames = if ($ApplySelection -and $ChurnEnabled) { @($proposedAppNames) } else { @($AppNamesToTest) }
+    if ($IncludeSelectionDetails) {
+        return [PSCustomObject]@{ AppNames = @($selectedAppNames); IsSelective = $isSelective; CandidateCount = $candidateCount }
     }
-    return $AppNamesToTest
+    return $selectedAppNames
 }
 
 Export-ModuleMember -Function Get-AppDependencyGraph, Get-AppForFile, Get-AffectedApps, Get-ChangedFilesForCI, Test-FullBuildPatternsMatch, Get-AffectedAppNames, Get-SelectedTestApps
