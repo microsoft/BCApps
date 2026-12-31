@@ -59,7 +59,7 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("No.");
         PurchaseLine.TestField("Expected Receipt Date");
-        if PurchaseLine."Special Order" and not IsLinkedSpecialOrderSalesLine(PurchaseLine, FromTrackingSpecification) then begin
+        if not IsLinkedSpecialOrderSalesLine(PurchaseLine, FromTrackingSpecification) then begin
             Item.SetLoadFields(Reserve);
             Item.Get(PurchaseLine."No.");
             Item.TestField(Reserve);
