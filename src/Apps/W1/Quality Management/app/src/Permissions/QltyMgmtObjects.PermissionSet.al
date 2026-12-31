@@ -67,6 +67,7 @@ permissionset 20406 "QltyMgmt - Objects"
         codeunit "Qlty. Result Condition Mgmt." = X,
         codeunit "Qlty. Result Evaluation" = X,
         codeunit "Qlty. Install" = X,
+        codeunit "Qlty. Upgrade" = X,
         codeunit "Qlty. Inventory Availability" = X,
         codeunit "Qlty. Item Tracking Mgmt." = X,
         codeunit "Qlty. Job Queue Management" = X,
