@@ -66,7 +66,7 @@ page 8380 "MCP Client Config. Mappings"
                 trigger OnAction()
                 begin
                     CheckScope();
-                    if MCPConfigImplementation.IsCopilotClientMapping(Rec) then
+                    if MCPConfigImplementation.IsProtectedCopilotClientMapping(Rec) then
                         MCPConfigImplementation.ConfirmCopilotClientMappingChange(Rec)
                     else
                         if not Confirm(StrSubstNo(RemoveMappingQst, Rec.Pattern), false) then

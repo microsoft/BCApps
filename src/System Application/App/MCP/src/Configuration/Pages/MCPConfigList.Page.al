@@ -249,11 +249,6 @@ page 8350 "MCP Config List"
         MCPNotifications.ShowFeatureDisabledIfApplicable();
     end;
 
-    trigger OnDeleteRecord(): Boolean
-    begin
-        MCPConfigImplementation.ConfirmCopilotConfigurationDeletion(Rec);
-    end;
-
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
         if not HadActiveConfigsOnOpen then

@@ -77,6 +77,16 @@ codeunit 130131 "MCP Config Test Library"
         MCPConfigImplementation.CreateOrUpdateCopilotConfiguration();
     end;
 
+    procedure IsCopilotConfiguration(MCPConfiguration: Record "MCP Configuration"): Boolean
+    begin
+        exit(MCPConfigImplementation.IsCopilotConfiguration(MCPConfiguration));
+    end;
+
+    procedure IsProtectedCopilotClientMapping(Mapping: Record "MCP Client Config. Mapping"): Boolean
+    begin
+        exit(MCPConfigImplementation.IsProtectedCopilotClientMapping(Mapping));
+    end;
+
     /// <summary>
     /// Activates Agent Tools for the specified configuration through the same feature implementation as the Server Features page.
     /// Raises an error if agent tools are unavailable in the current environment.

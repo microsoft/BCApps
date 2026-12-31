@@ -39,8 +39,9 @@ codeunit 8351 "MCP Config Implementation"
         APIToolNotSupportedErr: Label 'This API page is not available for MCP configuration.';
         DefaultMCPConfigurationDescriptionLbl: Label 'Default MCP configuration';
         CopilotConfigurationNameLbl: Label 'Copilot', Locked = true;
+        CopilotConfigurationNameWithSuffixLbl: Label 'Copilot %1', Comment = '%1 = configuration number', Locked = true;
         CopilotConfigurationDescriptionLbl: Label 'MCP configuration for Copilot';
-        CopilotClientPatternLbl: Label 'copilot-cowork', Locked = true;
+        CopilotClientPatternLbl: Label 'COPILOT-COWORK', Locked = true;
         CopilotDeactivateQst: Label 'Deactivating this configuration may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
         CopilotDeleteQst: Label 'Deleting this configuration may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
         CopilotMappingChangeQst: Label 'Changing or removing this client mapping may disrupt Copilot''s access to Business Central tools. To manage Copilot availability, use the Copilot Settings page instead. Do you want to continue?';
@@ -411,79 +412,91 @@ codeunit 8351 "MCP Config Implementation"
     internal procedure CreateOrUpdateCopilotConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
+        CopilotMapping: Record "MCP Client Config. Mapping";
+        OtherMapping: Record "MCP Client Config. Mapping";
         EnvironmentInformation: Codeunit "Environment Information";
         ConfigId: Guid;
+        MappingExists: Boolean;
     begin
         if not EnvironmentInformation.IsSaaSInfrastructure() then
             exit;
 
-        if not MCPConfiguration.Get(CopilotConfigurationNameLbl) then begin
-            ConfigId := CreateConfiguration(CopilotConfigurationNameLbl, CopilotConfigurationDescriptionLbl);
-            EnableAPITools(ConfigId, false);
-            EnableDataQueryTools(ConfigId, false);
-            EnableAgents(ConfigId, false);
-            EnablePageTools(ConfigId, true);
-            MCPConfiguration.GetBySystemId(ConfigId);
+        // Follow the client mapping rather than the name, which may change or belong to an unrelated configuration.
+        MappingExists := FindCopilotClientMapping(CopilotMapping);
+        if MappingExists then
+            if MCPConfiguration.GetBySystemId(CopilotMapping."Configuration ID") then begin
+                // Preserve active targets and their tool selections, even when shared with other clients.
+                if MCPConfiguration.Active then
+                    exit;
+
+                // Reactivate only dedicated targets so other clients are not unintentionally re-enabled.
+                OtherMapping.SetRange("Configuration ID", MCPConfiguration.SystemId);
+                OtherMapping.SetFilter("Entry No.", '<>%1', CopilotMapping."Entry No.");
+                if OtherMapping.IsEmpty() then begin
+                    ActivateConfiguration(MCPConfiguration.SystemId, true);
+                    exit;
+                end;
+            end;
+
+        // A missing target or an inactive shared target needs a fresh, uniquely named Page Tools-only configuration.
+        ConfigId := CreateConfiguration(GetAvailableCopilotConfigurationName(), CopilotConfigurationDescriptionLbl);
+        EnableAPITools(ConfigId, false);
+        EnableDataQueryTools(ConfigId, false);
+        EnableAgents(ConfigId, false);
+        EnablePageTools(ConfigId, true);
+        ActivateConfiguration(ConfigId, true);
+
+        // Move only the Copilot route when one exists; leave all other client mappings untouched.
+        if MappingExists then begin
+            CopilotMapping.Validate("Configuration ID", ConfigId);
+            CopilotMapping.Modify(true);
+        end else begin
+            CopilotMapping.Init();
+            CopilotMapping."Entry No." := 0;
+            CopilotMapping.Validate("Configuration ID", ConfigId);
+            CopilotMapping.Validate("Identifier Type", Enum::"MCP Client Identifier Type"::UserAgent);
+            CopilotMapping.Validate("Match Operator", Enum::"MCP Client Match Operator"::StartsWith);
+            CopilotMapping.Validate(Pattern, CopilotClientPatternLbl);
+            CopilotMapping.Insert(true);
         end;
-
-        if not MCPConfiguration.Active then
-            ActivateConfiguration(MCPConfiguration.SystemId, true);
-
-        CreateOrUpdateClientMapping(MCPConfiguration.SystemId, Enum::"MCP Client Identifier Type"::UserAgent, Enum::"MCP Client Match Operator"::StartsWith, CopilotClientPatternLbl);
     end;
 
-    internal procedure CreateOrUpdateClientMapping(ConfigId: Guid; IdentifierType: Enum "MCP Client Identifier Type"; MatchOperator: Enum "MCP Client Match Operator"; Pattern: Text[250])
+    local procedure GetAvailableCopilotConfigurationName(): Text[100]
     var
-        Mapping: Record "MCP Client Config. Mapping";
-        MappingEntryNo: Integer;
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigurationName: Text[100];
+        Suffix: Integer;
     begin
-        MappingEntryNo := 0;
-        Mapping.SetRange("Identifier Type", IdentifierType);
-        Mapping.SetRange("Match Operator", MatchOperator);
-        if Mapping.FindSet(true) then
-            repeat
-                if LowerCase(Mapping.Pattern) = LowerCase(Pattern) then
-                    if MappingEntryNo = 0 then begin
-                        MappingEntryNo := Mapping."Entry No.";
-                        if Mapping."Configuration ID" <> ConfigId then begin
-                            Mapping.Validate("Configuration ID", ConfigId);
-                            Mapping.Modify(true);
-                        end;
-                    end else
-                        Mapping.Delete(true);
-            until Mapping.Next() = 0;
+        ConfigurationName := CopilotConfigurationNameLbl;
+        Suffix := 1;
+        while MCPConfiguration.Get(ConfigurationName) do begin
+            Suffix += 1;
+            ConfigurationName := CopyStr(StrSubstNo(CopilotConfigurationNameWithSuffixLbl, Suffix), 1, MaxStrLen(ConfigurationName));
+        end;
+        exit(ConfigurationName);
+    end;
 
-        if MappingEntryNo <> 0 then
-            exit;
-
-        Mapping.Init();
-        Mapping."Entry No." := 0;
-        Mapping.Validate("Configuration ID", ConfigId);
-        Mapping.Validate("Identifier Type", IdentifierType);
-        Mapping.Validate("Match Operator", MatchOperator);
-        Mapping.Validate(Pattern, Pattern);
-        Mapping.Insert(true);
+    local procedure FindCopilotClientMapping(var Mapping: Record "MCP Client Config. Mapping"): Boolean
+    begin
+        Mapping.SetRange("Identifier Type", Enum::"MCP Client Identifier Type"::UserAgent);
+        Mapping.SetRange("Match Operator", Enum::"MCP Client Match Operator"::StartsWith);
+        Mapping.SetFilter(Pattern, '@%1', CopilotClientPatternLbl);
+        exit(Mapping.FindFirst());
     end;
 
     internal procedure IsCopilotConfiguration(MCPConfiguration: Record "MCP Configuration"): Boolean
+    var
+        Mapping: Record "MCP Client Config. Mapping";
     begin
-        exit(MCPConfiguration.Name = CopilotConfigurationNameLbl);
+        Mapping.SetRange("Configuration ID", MCPConfiguration.SystemId);
+        exit(FindCopilotClientMapping(Mapping));
     end;
 
-    internal procedure IsCopilotClientMapping(Mapping: Record "MCP Client Config. Mapping"): Boolean
-    var
-        MCPConfiguration: Record "MCP Configuration";
+    internal procedure IsProtectedCopilotClientMapping(Mapping: Record "MCP Client Config. Mapping"): Boolean
     begin
-        if (Mapping."Identifier Type" <> Mapping."Identifier Type"::UserAgent) or
-           (Mapping."Match Operator" <> Mapping."Match Operator"::StartsWith) or
-           (LowerCase(Mapping.Pattern) <> CopilotClientPatternLbl)
-        then
-            exit(false);
-
-        if not MCPConfiguration.GetBySystemId(Mapping."Configuration ID") then
-            exit(false);
-
-        exit(IsCopilotConfiguration(MCPConfiguration));
+        exit((Mapping."Identifier Type" = Mapping."Identifier Type"::UserAgent) and
+             (Mapping."Match Operator" = Mapping."Match Operator"::StartsWith) and
+             (UpperCase(Mapping.Pattern) in [CopilotClientPatternLbl]));
     end;
 
     internal procedure ConfirmCopilotConfigurationDeactivation(MCPConfiguration: Record "MCP Configuration")
@@ -500,7 +513,7 @@ codeunit 8351 "MCP Config Implementation"
 
     internal procedure ConfirmCopilotClientMappingChange(Mapping: Record "MCP Client Config. Mapping")
     begin
-        if IsCopilotClientMapping(Mapping) then
+        if IsProtectedCopilotClientMapping(Mapping) then
             ConfirmCopilotChange(CopilotMappingChangeQst);
     end;
 
