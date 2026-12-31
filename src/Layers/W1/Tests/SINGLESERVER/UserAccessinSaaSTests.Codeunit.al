@@ -425,6 +425,7 @@ codeunit 139460 "User Access in SaaS Tests"
         if Format(UserSecurityId()) <> DefaultSuperUserSecurityIdTxt then
             exit;
 
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false); // In SaaS, the new user would not get the Windows Security ID of the session.
         Codeunit.Run(Codeunit::"Users - Create Super User");
         Commit();
 
