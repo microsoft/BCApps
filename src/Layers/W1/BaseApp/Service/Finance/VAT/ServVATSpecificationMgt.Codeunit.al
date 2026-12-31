@@ -47,6 +47,7 @@ codeunit 6486 "Serv. VAT Specification Mgt."
     local procedure OnGetDocumentTypeAndLanguageCode(VATClause: Record "VAT Clause"; RecRelatedVariant: Variant; var DocumentType: Enum "VAT Clause Document Type"; var LanguageCode: Code[10]; var IsHandled: Boolean)
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
         DataTypeManagement: Codeunit "Data Type Management";
         RecRef: RecordRef;
     begin
@@ -57,6 +58,13 @@ codeunit 6486 "Serv. VAT Specification Mgt."
                         RecRef.SetTable(ServiceInvoiceHeader);
                         DocumentType := DocumentType::Invoice;
                         LanguageCode := ServiceInvoiceHeader."Language Code";
+                        IsHandled := true;
+                    end;
+                Database::"Service Cr.Memo Header":
+                    begin
+                        RecRef.SetTable(ServiceCrMemoHeader);
+                        DocumentType := DocumentType::"Credit Memo";
+                        LanguageCode := ServiceCrMemoHeader."Language Code";
                         IsHandled := true;
                     end;
             end;

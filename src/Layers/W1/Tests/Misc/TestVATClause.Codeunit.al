@@ -369,6 +369,38 @@ codeunit 134067 "Test VAT Clause"
 
     [Test]
     [Scope('OnPrem')]
+    procedure GetDescription_ServiceCrMemoVATClauseByDocTypeTranslation()
+    var
+        VATClause: Record "VAT Clause";
+        VATClauseByDocType: Record "VAT Clause by Doc. Type";
+        VATClauseByDocTypeTrans: Record "VAT Clause by Doc. Type Trans.";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        VATClauseText: Text;
+    begin
+        // [FEATURE] [UT] [Service]
+        // [SCENARIO 15855] Function GetDescription sets descriptions from VAT Clause by Document Type Translation for service credit memo
+        Initialize();
+
+        // [GIVEN] Create VAT Clause with descriptions "D1" and "D2"
+        CreateVATClause(VATClause);
+
+        // [GIVEN] Create VAT Clause by Doc. Type Translation for language "L" with descriptions "DIT1" and "DIT2"
+        CreateVATClauseByDocType(VATClauseByDocType, RefVATClauseDocumentType::"Credit Memo", VATClause);
+        CreateVATClauseByDocTypeTranslation(VATClauseByDocTypeTrans, VATClauseByDocType);
+
+        // [GIVEN] Mock posted service credit memo with "Language Code" = "L"
+        ServiceCrMemoHeader."Language Code" := VATClauseByDocTypeTrans."Language Code";
+
+        // [WHEN] Function GetDescription is being run
+        VATClauseText := VATClause.GetDescriptionText(ServiceCrMemoHeader);
+
+        // [THEN] The text contains the descriptions "DIT1" and "DIT2"
+        Assert.AreEqual(VATClauseByDocTypeTrans.Description + ' ' + VATClauseByDocTypeTrans."Description 2", VATClauseText,
+            StrSubstNo(VATClauseTextErr, VATClause.Code, VATClauseByDocTypeTrans.Description + ' ' + VATClauseByDocTypeTrans."Description 2", VATClauseText));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure GetDescription_DocTypeTransHasPriorityOverTranslation()
     var
         VATClause: Record "VAT Clause";

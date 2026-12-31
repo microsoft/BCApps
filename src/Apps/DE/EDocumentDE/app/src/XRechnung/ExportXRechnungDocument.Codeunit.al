@@ -65,7 +65,6 @@ codeunit 13916 "Export XRechnung Document"
 #if not CLEAN30
         EDocumentServiceProvided: Boolean;
 #endif
-        DocumentLanguageCode: Code[10];
 
     trigger OnRun();
     begin
@@ -188,7 +187,6 @@ codeunit 13916 "Export XRechnung Document"
         if not DocumentLinesExist(SalesInvoiceHeader, SalesInvLine) then
             exit;
 
-        DocumentLanguageCode := SalesInvoiceHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(SalesInvoiceHeader);
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
@@ -242,7 +240,6 @@ codeunit 13916 "Export XRechnung Document"
         if not DocumentLinesExist(SalesCrMemoHeader, SalesCrMemoLine) then
             exit;
 
-        DocumentLanguageCode := SalesCrMemoHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(SalesCrMemoHeader);
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
@@ -309,7 +306,6 @@ codeunit 13916 "Export XRechnung Document"
         if not DocumentLinesExist(SalesInvoiceHeader, TempSalesInvLine) then
             exit;
 
-        DocumentLanguageCode := SalesInvoiceHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(ServiceInvoiceHeader);
         CurrencyCode := GetCurrencyCode(SalesInvoiceHeader."Currency Code", Currency);
@@ -373,7 +369,6 @@ codeunit 13916 "Export XRechnung Document"
         if not DocumentLinesExist(SalesCrMemoHeader, TempSalesCrMemoLine) then
             exit;
 
-        DocumentLanguageCode := SalesCrMemoHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(ServiceCrMemoHeader);
         CurrencyCode := GetCurrencyCode(SalesCrMemoHeader."Currency Code", Currency);
@@ -492,7 +487,7 @@ codeunit 13916 "Export XRechnung Document"
         if SalesInvLine.FindSet() then
             repeat
                 if LineDiscAmount.ContainsKey(SalesInvLine."VAT %") and LineAmount.ContainsKey(SalesInvLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertAllowanceCharge(
                                RootXMLNode, 'Document discount',
                                GetTaxCategoryID(SalesInvLine."Tax Category", SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group"),
@@ -516,7 +511,7 @@ codeunit 13916 "Export XRechnung Document"
         if SalesCrMemoLine.FindSet() then
             repeat
                 if LineDiscAmount.ContainsKey(SalesCrMemoLine."VAT %") and LineAmount.ContainsKey(SalesCrMemoLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertAllowanceCharge(
                                RootXMLNode, 'Document discount',
                                GetTaxCategoryID(SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group"),
@@ -670,7 +665,7 @@ codeunit 13916 "Export XRechnung Document"
         repeat
             if IsDocumentLevelItemCharge(ChargeSalesInvLine."Line No.") then begin
                 PeppolVATHelper.GetVATClauseInfo(
-                    ChargeSalesInvLine."VAT Bus. Posting Group", ChargeSalesInvLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    ChargeSalesInvLine."VAT Bus. Posting Group", ChargeSalesInvLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                 InsertItemChargeAllowanceCharge(RootXMLNode, ChargeSalesInvLine, CurrencyCode, true, VATEXCode, VATClauseDescription);
             end;
         until ChargeSalesInvLine.Next() = 0;
@@ -708,7 +703,7 @@ codeunit 13916 "Export XRechnung Document"
         repeat
             if IsDocumentLevelItemCharge(ChargeSalesCrMemoLine."Line No.") then begin
                 PeppolVATHelper.GetVATClauseInfo(
-                    ChargeSalesCrMemoLine."VAT Bus. Posting Group", ChargeSalesCrMemoLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    ChargeSalesCrMemoLine."VAT Bus. Posting Group", ChargeSalesCrMemoLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                 InsertItemChargeAllowanceCharge(RootXMLNode, ChargeSalesCrMemoLine, CurrencyCode, true, VATEXCode, VATClauseDescription);
             end;
         until ChargeSalesCrMemoLine.Next() = 0;
@@ -1804,7 +1799,7 @@ codeunit 13916 "Export XRechnung Document"
         if SalesInvLine.FindSet() then
             repeat
                 if LineVATAmount.ContainsKey(SalesInvLine."VAT %") and LineAmount.ContainsKey(SalesInvLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertTaxSubtotal(
                         TaxTotalElement, GetTaxCategoryID(SalesInvLine."Tax Category", SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group"), LineAmount.Get(SalesInvLine."VAT %"),
                         LineVATAmount.Get(SalesInvLine."VAT %"), SalesInvLine."VAT %", CurrencyCode, VATEXCode, VATClauseDescription);
@@ -1833,7 +1828,7 @@ codeunit 13916 "Export XRechnung Document"
         if SalesCrMemoLine.FindSet() then
             repeat
                 if LineVATAmount.ContainsKey(SalesCrMemoLine."VAT %") and LineAmount.ContainsKey(SalesCrMemoLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertTaxSubtotal(
                         TaxTotalElement, GetTaxCategoryID(SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group"), LineAmount.Get(SalesCrMemoLine."VAT %"),
                         LineVATAmount.Get(SalesCrMemoLine."VAT %"), SalesCrMemoLine."VAT %", CurrencyCode, VATEXCode, VATClauseDescription);

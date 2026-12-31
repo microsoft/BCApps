@@ -11,6 +11,7 @@ using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Clause;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
@@ -415,6 +416,39 @@ codeunit 148148 "Factur-X CII XML Tests"
         AllowanceAmount := GetCIINodeDecimalValue(TempBlob,
             '//ram:SpecifiedTradeAllowanceCharge[ram:CategoryTradeTax/ram:RateApplicablePercent="20"]/ram:ActualAmount');
         Assert.AreEqual(1, AllowanceAmount, StrSubstNo(IncorrectValueErr, 'ActualAmount 20%'));
+    end;
+
+    [Test]
+    procedure FacturXInvoiceWithTaxCategoryOHasNoVATRateOnLineAndAllowance()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        LineTaxXPath: Text;
+        AllowanceTaxXPath: Text;
+        BreakdownXPath: Text;
+    begin
+        // [SCENARIO 15848] The line and the invoice discount of a Factur-X invoice with Tax Category 'O' are exported without a VAT rate
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with one line, VAT 0%, Tax Category 'O' and an invoice discount
+        SalesInvoiceHeader.Get(CreateAndPostSingleVATInvoiceWithDiscount(0, 'O'));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The line has CategoryCode 'O' and no RateApplicablePercent
+        LineTaxXPath := '//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax';
+        Assert.AreEqual('O', GetCIINodeValue(TempBlob, LineTaxXPath + '/ram:CategoryCode'), StrSubstNo(IncorrectValueErr, LineTaxXPath));
+        Assert.AreEqual(0, GetCIINodeCount(TempBlob, LineTaxXPath + '/ram:RateApplicablePercent'), StrSubstNo(IncorrectValueErr, LineTaxXPath));
+
+        // [THEN] The document level allowance has CategoryCode 'O' and no RateApplicablePercent
+        AllowanceTaxXPath := '//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax';
+        Assert.AreEqual('O', GetCIINodeValue(TempBlob, AllowanceTaxXPath + '/ram:CategoryCode'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
+        Assert.AreEqual(0, GetCIINodeCount(TempBlob, AllowanceTaxXPath + '/ram:RateApplicablePercent'), StrSubstNo(IncorrectValueErr, AllowanceTaxXPath));
+
+        // [THEN] The VAT breakdown has the exemption reason code for 'not subject to VAT'
+        BreakdownXPath := '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode="O"]/ram:ExemptionReasonCode';
+        Assert.AreEqual('VATEX-EU-O', GetCIINodeValue(TempBlob, BreakdownXPath), StrSubstNo(IncorrectValueErr, BreakdownXPath));
     end;
 
     [Test]
@@ -880,6 +914,186 @@ codeunit 148148 "Factur-X CII XML Tests"
             StrSubstNo(IncorrectValueErr, ExemptionReasonXPath));
         Assert.AreEqual(1, GetCIINodeCount(TempBlob, ExemptionReasonXPath + '/following-sibling::ram:BasisAmount'),
             StrSubstNo(IncorrectValueErr, 'ExemptionReason must precede BasisAmount'));
+    end;
+
+    [Test]
+    procedure FacturXReverseChargeWithoutVATClauseHasDefaultVATEXCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown for reverse charge (Tax Category 'AE') has a VATEX code without a VAT clause (BR-AE-10)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'AE' and no VAT Clause
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'AE', ''));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The exemption reason code is 'VATEX-EU-AE' and there is no text
+        VerifyExemptionReason(TempBlob, 'AE', 'VATEX-EU-AE', '');
+    end;
+
+    [Test]
+    procedure FacturXIntraCommunitySupplyWithoutVATClauseHasDefaultVATEXCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown for intra-Community supply (Tax Category 'K') has a VATEX code without a VAT clause (BR-IC-10)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'K' and no VAT Clause
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'K', ''));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The exemption reason code is 'VATEX-EU-IC' and there is no text
+        VerifyExemptionReason(TempBlob, 'K', 'VATEX-EU-IC', '');
+    end;
+
+    [Test]
+    procedure FacturXExportWithoutVATClauseHasDefaultVATEXCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown for export outside the EU (Tax Category 'G') has a VATEX code without a VAT clause (BR-G-10)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'G' and no VAT Clause
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'G', ''));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The exemption reason code is 'VATEX-EU-G' and there is no text
+        VerifyExemptionReason(TempBlob, 'G', 'VATEX-EU-G', '');
+    end;
+
+    [Test]
+    procedure FacturXIntraCommunitySupplyHasTextOfVATClause()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown has both descriptions of the VAT Clause and the default VATEX code if the VAT Clause has no code
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'K' and a VAT Clause with two descriptions and no VATEX Code
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'K', CreateVATClause('Livraison intracommunautaire', 'art. 262 ter I du CGI', '')));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The code is 'VATEX-EU-IC', the text contains both descriptions
+        VerifyExemptionReason(TempBlob, 'K', 'VATEX-EU-IC', 'Livraison intracommunautaire art. 262 ter I du CGI');
+    end;
+
+    [Test]
+    procedure FacturXReverseChargeHasCodeAndTextOfVATClause()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown has the VATEX code and the text of the VAT Clause
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'AE' and a VAT Clause with a VATEX Code
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'AE', CreateVATClause('Autoliquidation', '', 'VATEX-FR-AE')));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] Code and text of the VAT Clause are exported
+        VerifyExemptionReason(TempBlob, 'AE', 'VATEX-FR-AE', 'Autoliquidation');
+    end;
+
+    [Test]
+    procedure FacturXExemptVATBreakdownHasTextOfVATClause()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The exempt VAT breakdown has the text of the VAT Clause instead of the default text
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'E' and a VAT Clause without VATEX Code
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'E', CreateVATClause('Exonération', 'art. 261 du CGI', '')));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The text of the VAT Clause is exported, there is no code
+        VerifyExemptionReason(TempBlob, 'E', '', 'Exonération art. 261 du CGI');
+    end;
+
+    [Test]
+    procedure FacturXExemptVATBreakdownWithVATEXCodeHasDefaultText()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The exempt VAT breakdown has a code and a text if the VAT Clause has only a VATEX code (G1.41)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'E' and a VAT Clause with a VATEX Code and no description
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 0, 'E', CreateVATClause('', '', 'VATEX-EU-132')));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] The code of the VAT Clause and the default text are exported
+        VerifyExemptionReason(TempBlob, 'E', 'VATEX-EU-132', 'Exonéré de TVA');
+    end;
+
+    [Test]
+    procedure FacturXStandardRateHasNoExemptionReason()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [SCENARIO 15855] The VAT breakdown for the standard rate has no exemption reason, even if there is a VAT Clause (BR-S-10)
+        Initialize();
+
+        // [GIVEN] Posted sales invoice with Tax Category 'S' and a VAT Clause with a VATEX Code and a text
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::Invoice, 20, 'S', CreateVATClause('Texte', '', 'VATEX-EU-O')));
+
+        // [WHEN] Create CII XML
+        CreateSalesInvoiceCIIXMLFromHeader(SalesInvoiceHeader, TempBlob);
+
+        // [THEN] There is neither a code nor a text
+        VerifyExemptionReason(TempBlob, 'S', '', '');
+    end;
+
+    [Test]
+    procedure FacturXCreditMemoHasTextOfVATClauseByDocumentType()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        VATClauseByDocType: Record "VAT Clause by Doc. Type";
+        TempBlob: Codeunit "Temp Blob";
+        VATClauseCode: Code[20];
+    begin
+        // [SCENARIO 15855] The VAT breakdown of a credit memo has the text from VAT Clauses by Document Type, like the printed credit memo
+        Initialize();
+
+        // [GIVEN] VAT Clause with the text 'Texte avoir' for the document type Credit Memo
+        VATClauseCode := CreateVATClause('Texte facture', '', '');
+        VATClauseByDocType."VAT Clause Code" := VATClauseCode;
+        VATClauseByDocType."Document Type" := VATClauseByDocType."Document Type"::"Credit Memo";
+        VATClauseByDocType.Description := 'Texte avoir';
+        VATClauseByDocType.Insert();
+
+        // [GIVEN] Posted sales credit memo with Tax Category 'K' and the VAT Clause
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithTaxCategory("Sales Document Type"::"Credit Memo", 0, 'K', VATClauseCode));
+
+        // [WHEN] Create CII XML
+        CreateSalesCreditMemoCIIXML(SalesCrMemoHeader, TempBlob);
+
+        // [THEN] The text for credit memos is exported
+        VerifyExemptionReason(TempBlob, 'K', 'VATEX-EU-IC', 'Texte avoir');
     end;
 
     [Test]
@@ -2592,6 +2806,11 @@ codeunit 148148 "Factur-X CII XML Tests"
     end;
 
     local procedure CreateAndPostSingleVATInvoiceWithDiscount(): Code[20]
+    begin
+        exit(CreateAndPostSingleVATInvoiceWithDiscount(20, ''));
+    end;
+
+    local procedure CreateAndPostSingleVATInvoiceWithDiscount(VATPercent: Decimal; TaxCategory: Code[10]): Code[20]
     var
         Customer: Record Customer;
         CustInvoiceDisc: Record "Cust. Invoice Disc.";
@@ -2609,7 +2828,11 @@ codeunit 148148 "Factur-X CII XML Tests"
             DATABASE::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Posted Invoice Nos."));
         GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
         EnsureSalesInvoiceDiscountAccount(GLAccount."Gen. Bus. Posting Group", GLAccount."Gen. Prod. Posting Group");
-        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", VATPercent);
+        if TaxCategory <> '' then begin
+            VATPostingSetup."Tax Category" := TaxCategory;
+            VATPostingSetup.Modify(true);
+        end;
         GLAccount.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
         GLAccount.Modify(true);
         Customer.Get(CustomerNo);
@@ -2630,6 +2853,68 @@ codeunit 148148 "Factur-X CII XML Tests"
 
         LibrarySales.CalcSalesDiscount(SalesHeader);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithTaxCategory(DocumentType: Enum "Sales Document Type"; VATPercent: Decimal; TaxCategory: Code[10]; VATClauseCode: Code[20]): Code[20]
+    var
+        Customer: Record Customer;
+        GLAccount: Record "G/L Account";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        LibraryUtility.UpdateSetupNoSeriesCode(Database::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Invoice Nos."));
+        LibraryUtility.UpdateSetupNoSeriesCode(Database::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Posted Invoice Nos."));
+        LibraryUtility.UpdateSetupNoSeriesCode(Database::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Credit Memo Nos."));
+        LibraryUtility.UpdateSetupNoSeriesCode(Database::"Sales & Receivables Setup", SalesReceivablesSetup.FieldNo("Posted Credit Memo Nos."));
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", VATPercent);
+        VATPostingSetup."Tax Category" := TaxCategory;
+        VATPostingSetup."VAT Clause Code" := VATClauseCode;
+        VATPostingSetup.Modify(true);
+        GLAccount.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        GLAccount.Modify(true);
+
+        Customer.Get(CreateCustomer('123456789'));
+        Customer.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
+        Customer.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccount."No.", 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateVATClause(Description: Text[250]; Description2: Text[250]; VATEXCode: Code[30]): Code[20]
+    var
+        VATClause: Record "VAT Clause";
+    begin
+        VATClause.Code := LibraryUtility.GenerateGUID();
+        VATClause.Description := Description;
+        VATClause."Description 2" := Description2;
+        VATClause."VATEX Code" := VATEXCode;
+        VATClause.Insert();
+        exit(VATClause.Code);
+    end;
+
+    local procedure VerifyExemptionReason(var TempBlob: Codeunit "Temp Blob"; TaxCategory: Text; ExpectedCode: Text; ExpectedText: Text)
+    var
+        BreakdownXPath: Text;
+    begin
+        BreakdownXPath := '//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax[ram:CategoryCode="' + TaxCategory + '"]';
+        Assert.AreEqual(1, GetCIINodeCount(TempBlob, BreakdownXPath), StrSubstNo(IncorrectValueErr, BreakdownXPath));
+        VerifyOptionalNode(TempBlob, BreakdownXPath + '/ram:ExemptionReasonCode', ExpectedCode);
+        VerifyOptionalNode(TempBlob, BreakdownXPath + '/ram:ExemptionReason', ExpectedText);
+    end;
+
+    local procedure VerifyOptionalNode(var TempBlob: Codeunit "Temp Blob"; XPath: Text; ExpectedValue: Text)
+    begin
+        if ExpectedValue = '' then
+            Assert.AreEqual(0, GetCIINodeCount(TempBlob, XPath), StrSubstNo(IncorrectValueErr, XPath))
+        else
+            Assert.AreEqual(ExpectedValue, GetCIINodeValue(TempBlob, XPath), StrSubstNo(IncorrectValueErr, XPath));
     end;
 
     local procedure EnsureSalesInvoiceDiscountAccount(GenBusPostingGroup: Code[20]; GenProdPostingGroup: Code[20])

@@ -1527,6 +1527,35 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyExemptionReasonWithDescription2()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        VATClause: Record "VAT Clause";
+        ExemptionReasonTok: Label '/ubl:Invoice/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason', Locked = true;
+    begin
+        // [SCENARIO 15855] The exemption reason in XRechnung format contains Description and Description 2 of the VAT Clause, like the printed invoice
+        Initialize();
+
+        // [GIVEN] Posted sales invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] VAT Clause with Description 'Not subject to VAT' and Description 2 'according to section 1'
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.FindFirst();
+        VATClause.Get(CreateVATClauseWithVATEXCode(SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group"));
+        VATClause."Description 2" := 'according to section 1';
+        VATClause.Modify();
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] TaxExemptionReason contains both descriptions
+        Assert.AreEqual('Not subject to VAT according to section 1', GetNodeByPathWithError(TempXMLBuffer, ExemptionReasonTok), StrSubstNo(IncorrectValueErr, ExemptionReasonTok));
+    end;
+
+    [Test]
     procedure CheckSalesInvoiceInXRechnungFormatPartialShipToAddressFails()
     var
         SalesHeader: Record "Sales Header";
@@ -2872,6 +2901,36 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyExemptionReasonByDocumentType()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        VATClauseByDocType: Record "VAT Clause by Doc. Type";
+        ExemptionReasonTok: Label '/ns0:CreditNote/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason', Locked = true;
+    begin
+        // [SCENARIO 15855] The exemption reason of a credit memo in XRechnung format is the text from VAT Clauses by Document Type, like on the printed credit memo
+        Initialize();
+
+        // [GIVEN] Posted sales credit memo
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+
+        // [GIVEN] VAT Clause with the text 'Credit memo text' for the document type Credit Memo
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.FindFirst();
+        VATClauseByDocType."VAT Clause Code" := CreateVATClauseWithVATEXCode(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group");
+        VATClauseByDocType."Document Type" := VATClauseByDocType."Document Type"::"Credit Memo";
+        VATClauseByDocType.Description := 'Credit memo text';
+        VATClauseByDocType.Insert();
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] TaxExemptionReason is 'Credit memo text'
+        Assert.AreEqual('Credit memo text', GetNodeByPathWithError(TempXMLBuffer, ExemptionReasonTok), StrSubstNo(IncorrectValueErr, ExemptionReasonTok));
+    end;
+
+    [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyCompanyIBANInPaymentMeans();
     var
         Customer: Record Customer;
@@ -3002,6 +3061,39 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [THEN] XRechnung Electronic Document is created
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyTranslatedExemptionReason()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceCrMemoLine: Record "Service Cr.Memo Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        VATClauseTranslation: Record "VAT Clause Translation";
+        ExemptionReasonTok: Label '/ns0:CreditNote/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason', Locked = true;
+    begin
+        // [SCENARIO 15855] The exemption reason of a service credit memo in XRechnung format is in the language of the document
+        Initialize();
+
+        // [GIVEN] Posted service credit memo with language "L"
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader."Language Code" := LibraryERM.GetAnyLanguageDifferentFromCurrent();
+        ServiceCrMemoHeader.Modify();
+
+        // [GIVEN] VAT Clause with the translation 'Translated text' for language "L"
+        ServiceCrMemoLine.SetRange("Document No.", ServiceCrMemoHeader."No.");
+        ServiceCrMemoLine.SetFilter("No.", '<>%1', '');
+        ServiceCrMemoLine.FindFirst();
+        VATClauseTranslation."VAT Clause Code" := CreateVATClauseWithVATEXCode(ServiceCrMemoLine."VAT Bus. Posting Group", ServiceCrMemoLine."VAT Prod. Posting Group");
+        VATClauseTranslation."Language Code" := ServiceCrMemoHeader."Language Code";
+        VATClauseTranslation.Description := 'Translated text';
+        VATClauseTranslation.Insert();
+
+        // [WHEN] Export XRechnung Electronic Document.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] TaxExemptionReason is 'Translated text'
+        Assert.AreEqual('Translated text', GetNodeByPathWithError(TempXMLBuffer, ExemptionReasonTok), StrSubstNo(IncorrectValueErr, ExemptionReasonTok));
     end;
 
     [Test]
@@ -8643,7 +8735,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(Format(VarDate, 0, '<Year4>-<Month,2>-<Day,2>'));
     end;
 
-    local procedure CreateVATClauseWithVATEXCode(VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20])
+    local procedure CreateVATClauseWithVATEXCode(VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20]): Code[20]
     var
         VATClause: Record "VAT Clause";
         VATPostingSetup: Record "VAT Posting Setup";
@@ -8658,6 +8750,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VATPostingSetup.Get(VATBusPostingGroup, VATProductPostingGroup);
         VATPostingSetup.Validate("VAT Clause Code", VATClauseCode);
         VATPostingSetup.Modify(true);
+        exit(VATClauseCode);
     end;
 
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")

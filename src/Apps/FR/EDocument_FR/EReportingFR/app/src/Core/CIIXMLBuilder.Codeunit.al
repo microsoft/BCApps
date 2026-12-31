@@ -8,11 +8,11 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.eServices.EDocument;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.VAT.Clause;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.UOM;
+using Microsoft.Peppol;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.History;
 using Microsoft.Service.History;
@@ -428,6 +428,7 @@ codeunit 10978 "CII XML Builder"
         VATRateByKey: Dictionary of [Text, Decimal];
         VATCategoryByKey: Dictionary of [Text, Text];
         VATEXCodeByKey: Dictionary of [Text, Text];
+        VATExemptionReasonByKey: Dictionary of [Text, Text];
         CompanyBankAccountCode: Code[20];
         PaymentTermsCode: Code[10];
         InvoiceDiscountAmount: Decimal;
@@ -456,8 +457,8 @@ codeunit 10978 "CII XML Builder"
             CompanyBankAccountCode := FieldRefVar.Value();
         InsertPaymentMeans(SettlementElement, CompanyBankAccountCode);
 
-        BuildVATAggregationData(SourceDocumentLines, LineBaseAmounts, LineNetBaseAmounts, LineVATAmounts, VATRateByKey, VATCategoryByKey, VATEXCodeByKey);
-        AddTaxBreakdown(SettlementElement, LineNetBaseAmounts, LineVATAmounts, VATRateByKey, VATCategoryByKey, VATEXCodeByKey);
+        BuildVATAggregationData(SourceDocumentHeader, SourceDocumentLines, LineBaseAmounts, LineNetBaseAmounts, LineVATAmounts, VATRateByKey, VATCategoryByKey, VATEXCodeByKey, VATExemptionReasonByKey);
+        AddTaxBreakdown(SettlementElement, LineNetBaseAmounts, LineVATAmounts, VATRateByKey, VATCategoryByKey, VATEXCodeByKey, VATExemptionReasonByKey);
         AddDocumentLevelAllowances(SettlementElement, LineBaseAmounts, LineNetBaseAmounts, VATRateByKey, VATCategoryByKey, InvoiceDiscountAmount);
 
         // BG-20 Payment terms (BT-20 Description + BT-9 Due date)
@@ -545,7 +546,7 @@ codeunit 10978 "CII XML Builder"
         SettlementElement.Add(ReferenceElement);
     end;
 
-    local procedure AddTaxBreakdown(var SettlementElement: XmlElement; var LineNetBaseAmounts: Dictionary of [Text, Decimal]; var LineVATAmounts: Dictionary of [Text, Decimal]; var VATRateByKey: Dictionary of [Text, Decimal]; var VATCategoryByKey: Dictionary of [Text, Text]; var VATEXCodeByKey: Dictionary of [Text, Text])
+    local procedure AddTaxBreakdown(var SettlementElement: XmlElement; var LineNetBaseAmounts: Dictionary of [Text, Decimal]; var LineVATAmounts: Dictionary of [Text, Decimal]; var VATRateByKey: Dictionary of [Text, Decimal]; var VATCategoryByKey: Dictionary of [Text, Text]; var VATEXCodeByKey: Dictionary of [Text, Text]; var VATExemptionReasonByKey: Dictionary of [Text, Text])
     var
         VATAggregationKeys: List of [Text];
         VATKey: Text;
@@ -555,7 +556,7 @@ codeunit 10978 "CII XML Builder"
             InsertTaxElement(
               SettlementElement, FormatDecimalValue(LineVATAmounts.Get(VATKey)),
                             FormatDecimalValue(LineNetBaseAmounts.Get(VATKey)), VATCategoryByKey.Get(VATKey), FormatVATRate(VATRateByKey.Get(VATKey)),
-                            VATEXCodeByKey.Get(VATKey));
+                            VATEXCodeByKey.Get(VATKey), VATExemptionReasonByKey.Get(VATKey));
     end;
 
     local procedure AddDocumentLevelAllowances(var SettlementElement: XmlElement; var LineBaseAmounts: Dictionary of [Text, Decimal]; var LineNetBaseAmounts: Dictionary of [Text, Decimal]; var VATRateByKey: Dictionary of [Text, Decimal]; var VATCategoryByKey: Dictionary of [Text, Text]; InvoiceDiscountAmount: Decimal)
@@ -591,9 +592,10 @@ codeunit 10978 "CII XML Builder"
                       FormatVATRate(VATRateByKey.Get(VATKey)));
     end;
 
-    local procedure BuildVATAggregationData(var SourceDocumentLines: RecordRef; var LineBaseAmounts: Dictionary of [Text, Decimal]; var LineNetBaseAmounts: Dictionary of [Text, Decimal]; var LineVATAmounts: Dictionary of [Text, Decimal]; var VATRateByKey: Dictionary of [Text, Decimal]; var VATCategoryByKey: Dictionary of [Text, Text]; var VATEXCodeByKey: Dictionary of [Text, Text])
+    local procedure BuildVATAggregationData(var SourceDocumentHeader: RecordRef; var SourceDocumentLines: RecordRef; var LineBaseAmounts: Dictionary of [Text, Decimal]; var LineNetBaseAmounts: Dictionary of [Text, Decimal]; var LineVATAmounts: Dictionary of [Text, Decimal]; var VATRateByKey: Dictionary of [Text, Decimal]; var VATCategoryByKey: Dictionary of [Text, Text]; var VATEXCodeByKey: Dictionary of [Text, Text]; var VATExemptionReasonByKey: Dictionary of [Text, Text])
     var
         FREDocHelpers: Codeunit "EDoc. Helpers";
+        PEPPOLVATHelper: Codeunit "PEPPOL VAT Helper";
         VATPercentFieldRef: FieldRef;
         AmountFieldRef: FieldRef;
         AmountIncludingVATFieldRef: FieldRef;
@@ -603,6 +605,7 @@ codeunit 10978 "CII XML Builder"
         VATAggregationKey: Text;
         VATCategoryCode: Text;
         VATEXCode: Text;
+        VATExemptionReason: Text;
         TaxCategory: Code[10];
         VATBusPostingGroup: Code[20];
         VATProdPostingGroup: Code[20];
@@ -670,8 +673,9 @@ codeunit 10978 "CII XML Builder"
                         if not VATCategoryByKey.ContainsKey(VATAggregationKey) then
                             VATCategoryByKey.Add(VATAggregationKey, VATCategoryCode);
                         if not VATEXCodeByKey.ContainsKey(VATAggregationKey) then begin
-                            VATEXCode := GetVATEXCode(VATBusPostingGroup, VATProdPostingGroup);
+                            PEPPOLVATHelper.GetVATClauseInfo(VATBusPostingGroup, VATProdPostingGroup, SourceDocumentHeader, VATEXCode, VATExemptionReason);
                             VATEXCodeByKey.Add(VATAggregationKey, VATEXCode);
+                            VATExemptionReasonByKey.Add(VATAggregationKey, VATExemptionReason);
                         end;
                     end;
                 end;
@@ -752,7 +756,9 @@ codeunit 10978 "CII XML Builder"
         CategoryTradeTaxElement := XmlElement.Create('CategoryTradeTax', RamNamespaceTok);
         CategoryTradeTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
         CategoryTradeTaxElement.Add(XmlElement.Create('CategoryCode', RamNamespaceTok, CategoryCode));
-        CategoryTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, RateApplicablePercent));
+        // BR-O-06: No VAT rate for allowances that are not subject to VAT
+        if CategoryCode <> GetTaxCategoryO() then
+            CategoryTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, RateApplicablePercent));
         AllowanceChargeElement.Add(CategoryTradeTaxElement);
 
         SettlementElement.Add(AllowanceChargeElement);
@@ -776,15 +782,17 @@ codeunit 10978 "CII XML Builder"
         LineSettlementElement.Add(AllowanceChargeElement);
     end;
 
-    local procedure InsertTaxElement(var SettlementElement: XmlElement; CalculatedAmount: Text; BasisAmount: Text; CategoryCode: Text; RateApplicablePercent: Text; VATEXCode: Text)
+    local procedure InsertTaxElement(var SettlementElement: XmlElement; CalculatedAmount: Text; BasisAmount: Text; CategoryCode: Text; RateApplicablePercent: Text; VATEXCode: Text; VATExemptionReason: Text)
     var
         TradeTaxElement: XmlElement;
     begin
+        SetExemptionReason(CategoryCode, VATEXCode, VATExemptionReason);
+
         TradeTaxElement := XmlElement.Create('ApplicableTradeTax', RamNamespaceTok);
         TradeTaxElement.Add(XmlElement.Create('CalculatedAmount', RamNamespaceTok, CalculatedAmount));
         TradeTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
-        if (VATEXCode = '') and (CategoryCode = 'E') then
-            TradeTaxElement.Add(XmlElement.Create('ExemptionReason', RamNamespaceTok, VATExemptionReasonLbl));
+        if VATExemptionReason <> '' then
+            TradeTaxElement.Add(XmlElement.Create('ExemptionReason', RamNamespaceTok, VATExemptionReason));
         TradeTaxElement.Add(XmlElement.Create('BasisAmount', RamNamespaceTok, BasisAmount));
         TradeTaxElement.Add(XmlElement.Create('CategoryCode', RamNamespaceTok, CategoryCode));
         if VATEXCode <> '' then
@@ -793,20 +801,33 @@ codeunit 10978 "CII XML Builder"
         SettlementElement.Add(TradeTaxElement);
     end;
 
-    local procedure GetVATEXCode(VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Text
-    var
-        VATClause: Record "VAT Clause";
-        VATPostingSetup: Record "VAT Posting Setup";
+    local procedure SetExemptionReason(CategoryCode: Text; var VATEXCode: Text; var VATExemptionReason: Text)
     begin
-        VATPostingSetup.SetLoadFields("VAT Clause Code");
-        if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
-            exit('');
-        if VATPostingSetup."VAT Clause Code" = '' then
-            exit('');
+        // BR-E-10, BR-AE-10, BR-IC-10, BR-G-10, BR-O-10: The VAT breakdown must have an exemption reason code or text
+        // BR-S-10, BR-Z-10: The VAT breakdown must not have an exemption reason code or text
+        case CategoryCode of
+            'E':
+                if VATExemptionReason = '' then
+                    VATExemptionReason := VATExemptionReasonLbl;
+            'AE':
+                SetDefaultVATEXCode(VATEXCode, VATEXReverseChargeTok);
+            'K':
+                SetDefaultVATEXCode(VATEXCode, VATEXIntraCommunitySupplyTok);
+            'G':
+                SetDefaultVATEXCode(VATEXCode, VATEXExportOutsideEUTok);
+            GetTaxCategoryO():
+                SetDefaultVATEXCode(VATEXCode, VATEXNotSubjectToVATTok);
+            else begin
+                VATEXCode := '';
+                VATExemptionReason := '';
+            end;
+        end;
+    end;
 
-        VATClause.SetLoadFields("VATEX Code");
-        if VATClause.Get(VATPostingSetup."VAT Clause Code") then
-            exit(VATClause."VATEX Code");
+    local procedure SetDefaultVATEXCode(var VATEXCode: Text; DefaultVATEXCode: Text)
+    begin
+        if VATEXCode = '' then
+            VATEXCode := DefaultVATEXCode;
     end;
 
     local procedure AddLineItems(var TransactionElement: XmlElement; var SourceDocumentLines: RecordRef)
@@ -936,7 +957,9 @@ codeunit 10978 "CII XML Builder"
         LineTaxElement := XmlElement.Create('ApplicableTradeTax', RamNamespaceTok);
         LineTaxElement.Add(XmlElement.Create('TypeCode', RamNamespaceTok, 'VAT'));
         LineTaxElement.Add(XmlElement.Create('CategoryCode', RamNamespaceTok, VATCategoryCode));
-        LineTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, FormatVATRate(VATPercent)));
+        // BR-O-05: No VAT rate for lines that are not subject to VAT
+        if VATCategoryCode <> GetTaxCategoryO() then
+            LineTaxElement.Add(XmlElement.Create('RateApplicablePercent', RamNamespaceTok, FormatVATRate(VATPercent)));
         LineSettlementElement.Add(LineTaxElement);
 
         // BG-27 Line allowances (line discount)
@@ -1125,6 +1148,11 @@ codeunit 10978 "CII XML Builder"
         exit(Format(Value, 0, 9));
     end;
 
+    local procedure GetTaxCategoryO(): Text
+    begin
+        exit('O');
+    end;
+
     local procedure FormatVATRate(VATPercent: Decimal): Text
     begin
         exit(Format(Round(VATPercent, 0.00001), 0, 9));
@@ -1228,4 +1256,8 @@ codeunit 10978 "CII XML Builder"
         LatePaymentPenaltyNoteTok: Label 'Taux des pénalités de retard : taux directeur (BCE) majoré de 10 points', Locked = true;
         EarlyPaymentDiscountNoteTok: Label 'Pas d''escompte pour paiement anticipé', Locked = true;
         VATExemptionReasonLbl: Label 'Exonéré de TVA', Locked = true;
+        VATEXExportOutsideEUTok: Label 'VATEX-EU-G', Locked = true;
+        VATEXIntraCommunitySupplyTok: Label 'VATEX-EU-IC', Locked = true;
+        VATEXNotSubjectToVATTok: Label 'VATEX-EU-O', Locked = true;
+        VATEXReverseChargeTok: Label 'VATEX-EU-AE', Locked = true;
 }

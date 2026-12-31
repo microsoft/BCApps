@@ -64,7 +64,6 @@ codeunit 13917 "Export ZUGFeRD Document"
 #if not CLEAN30
         EDocumentServiceProvided: Boolean;
 #endif
-        DocumentLanguageCode: Code[10];
 
     trigger OnRun()
     var
@@ -312,7 +311,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         if not DocumentLinesExist(SalesInvoiceHeader, SalesInvLine) then
             exit;
 
-        DocumentLanguageCode := SalesInvoiceHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(SalesInvoiceHeader);
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -355,7 +353,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         if not DocumentLinesExist(SalesCrMemoHeader, SalesCrMemoLine) then
             exit;
 
-        DocumentLanguageCode := SalesCrMemoHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(SalesCrMemoHeader);
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -409,7 +406,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         if not DocumentLinesExist(SalesInvoiceHeader, TempSalesInvLine) then
             exit;
 
-        DocumentLanguageCode := SalesInvoiceHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(ServiceInvoiceHeader);
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -465,7 +461,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         if not DocumentLinesExist(SalesCrMemoHeader, TempSalesCrMemoLine) then
             exit;
 
-        DocumentLanguageCode := SalesCrMemoHeader."Language Code";
         SourceDocumentRecordRef.Close();
         SourceDocumentRecordRef.GetTable(ServiceCrMemoHeader);
         XmlDocument.ReadFrom(GetInvoiceXMLHeader(), XMLDoc);
@@ -1117,7 +1112,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         if SalesInvLine.FindSet() then
             repeat
                 if LineVATAmount.ContainsKey(SalesInvLine."VAT %") and LineAmount.ContainsKey(SalesInvLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertTaxElement(SettlementElement, FormatDecimal(LineVATAmount.Get(SalesInvLine."VAT %")), FormatDecimal(LineAmount.Get(SalesInvLine."VAT %")),
                         GetTaxCategoryID(SalesInvLine."Tax Category", SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group"), FormatFiveDecimal(SalesInvLine."VAT %"),
                         VATEXCode, VATClauseDescription);
@@ -1138,7 +1133,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         if SalesCrMemoLine.FindSet() then
             repeat
                 if LineVATAmount.ContainsKey(SalesCrMemoLine."VAT %") and LineAmount.ContainsKey(SalesCrMemoLine."VAT %") then begin
-                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", DocumentLanguageCode, VATEXCode, VATClauseDescription);
+                    PeppolVATHelper.GetVATClauseInfo(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", SourceDocumentRecordRef, VATEXCode, VATClauseDescription);
                     InsertTaxElement(SettlementElement, FormatDecimal(LineVATAmount.Get(SalesCrMemoLine."VAT %")), FormatDecimal(LineAmount.Get(SalesCrMemoLine."VAT %")),
                         GetTaxCategoryID(SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group"), FormatFiveDecimal(SalesCrMemoLine."VAT %"),
                         VATEXCode, VATClauseDescription);
