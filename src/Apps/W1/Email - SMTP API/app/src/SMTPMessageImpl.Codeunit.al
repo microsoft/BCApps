@@ -150,6 +150,19 @@ codeunit 4614 "SMTP Message Impl"
         exit(TryAddAttachment(AttachmentName, AttachmentInStream, MimeBodyBuilder));
     end;
 
+    procedure AddInlineAttachment(AttachmentInStream: InStream; AttachmentName: Text; ContentId: Text): Boolean
+    begin
+        Initialize();
+        AttachmentName := StripNotsupportChrInFileName(AttachmentName);
+
+        // MimeKit drops linked resources from a message without an HTML body, and LinkedResourceEntities holds at most
+        // ArrayLen(LinkedResourceEntities) of them. In those cases the attachment is added as a regular attachment, so it is never lost.
+        if (MimeBodyBuilder.HtmlBody = '') or (ContentId = '') or (LinkedResourceEntityCount >= ArrayLen(LinkedResourceEntities)) then
+            exit(TryAddAttachment(AttachmentName, AttachmentInStream, MimeBodyBuilder));
+
+        exit(TryAddInlineAttachment(AttachmentName, AttachmentInStream, ContentId));
+    end;
+
     procedure GetMessage(var MimeMessage: DotNet MimeMessage)
     begin
         Initialize();
@@ -174,6 +187,19 @@ codeunit 4614 "SMTP Message Impl"
     end;
 
     /// <summary>
+    /// Builds the underlying MimeMessage and returns it as MIME text. Exposed for
+    /// tests so they can verify the MIME output without pulling MimeKit into the
+    /// test library.
+    /// </summary>
+    internal procedure GetMessageAsText(): Text
+    var
+        MimeMessage: DotNet MimeMessage;
+    begin
+        GetMessage(MimeMessage);
+        exit(MimeMessage.ToString());
+    end;
+
+    /// <summary>
     /// Try function for adding an attachment
     /// </summary>
     /// <remarks>
@@ -184,6 +210,24 @@ codeunit 4614 "SMTP Message Impl"
     local procedure TryAddAttachment(FileName: Text; AttachmentInStream: InStream; var BodyBuilder: Dotnet MimeBodyBuilder)
     begin
         BodyBuilder.Attachments.Add(FileName, AttachmentInStream, CancellationToken);
+    end;
+
+    /// <summary>
+    /// Try function for adding an inline attachment as a linked resource of the HTML body with the given ContentId.
+    /// The MimeEntity wrapper is stored in the codeunit-level array, as in TryAddLinkedResource.
+    /// </summary>
+    /// <remarks>
+    /// MimeKit adds the angle brackets of the Content-Id header, and strips them when ContentId already has them.
+    /// </remarks>
+    [TryFunction]
+    local procedure TryAddInlineAttachment(FileName: Text; AttachmentInStream: InStream; ContentId: Text)
+    var
+        MimeEntity: DotNet MimeEntity;
+    begin
+        MimeEntity := MimeBodyBuilder.LinkedResources.Add(FileName, AttachmentInStream, CancellationToken);
+        MimeEntity.ContentId := ContentId;
+        LinkedResourceEntityCount += 1;
+        LinkedResourceEntities[LinkedResourceEntityCount] := MimeEntity;
     end;
 
     local procedure AddToInternetAddressList(InternetAddressList: DotNet InternetAddressList; Recipients: List of [Text])

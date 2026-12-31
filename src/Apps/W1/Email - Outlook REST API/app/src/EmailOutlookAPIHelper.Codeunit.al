@@ -121,6 +121,8 @@ codeunit 4509 "Email - Outlook API Helper"
             AttachmentJson.Add('name', EmailMessage.Attachments_GetName());
             AttachmentJson.Add('contentType', EmailMessage.Attachments_GetContentType());
             AttachmentJson.Add('isInline', EmailMessage.Attachments_IsInline());
+            if EmailMessage.IsBodyHTMLFormatted() and EmailMessage.Attachments_IsInline() and (EmailMessage.Attachments_GetContentId() <> '') then
+                AttachmentJson.Add('contentId', EmailMessage.Attachments_GetContentId());
 
             if EmailMessage.Attachments_GetLength() <= MaximumAttachmentSizeInBytes() then begin
                 AttachmentJson.Add('@odata.type', '#microsoft.graph.fileAttachment');

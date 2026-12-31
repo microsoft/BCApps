@@ -212,6 +212,7 @@ codeunit 4513 "SMTP Connector Impl." implements "Email Connector"
         Recipients: List of [Text];
         AttachmentInStream: InStream;
         AttachmentName: Text;
+        AttachmentAdded: Boolean;
     begin
         // From name/email address
         GetFrom(FromName, FromAddress);
@@ -236,9 +237,22 @@ codeunit 4513 "SMTP Connector Impl." implements "Email Connector"
             repeat
                 EmailMessage.Attachments_GetContent(AttachmentInStream);
                 AttachmentName := EmailMessage.Attachments_GetName();
-                if not SMTPMessage.AddAttachment(AttachmentInStream, AttachmentName) then
+                if IsLinkedResource(EmailMessage) then
+                    AttachmentAdded := SMTPMessage.AddInlineAttachment(AttachmentInStream, AttachmentName, EmailMessage.Attachments_GetContentId())
+                else
+                    AttachmentAdded := SMTPMessage.AddAttachment(AttachmentInStream, AttachmentName);
+                if not AttachmentAdded then
                     Session.LogMessage('0000LPA', StrSubstNo(SmtpAttachmentFailedTelemetryMsg, GetLastErrorText(true)), Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', SmtpCategoryLbl);
             until EmailMessage.Attachments_Next() = 0;
+    end;
+
+    /// <summary>
+    /// An inline attachment with a content id of an HTML email is sent as a linked resource with that Content-ID,
+    /// so a cid: reference in the HTML body resolves. Every other attachment is sent as a regular attachment.
+    /// </summary>
+    internal procedure IsLinkedResource(EmailMessage: Codeunit "Email Message"): Boolean
+    begin
+        exit(EmailMessage.IsBodyHTMLFormatted() and EmailMessage.Attachments_IsInline() and (EmailMessage.Attachments_GetContentId() <> ''));
     end;
 
     local procedure GetFrom(var FromName: Text; var FromAddress: Text)
