@@ -173,6 +173,66 @@ codeunit 4324 "Agent Setup"
         exit(AgentSetupImpl.OpenAgentAccessControlSetup(AgentSetupBuffer));
     end;
 
+    internal procedure GetBusinessSkillsStatus(AgentMetadataProvider: Enum "Agent Metadata Provider"; AgentUserSecurityId: Guid; var StatusText: Text): Boolean
+    var
+        ShowBusinessSkills: Boolean;
+        Handled: Boolean;
+    begin
+        ShowBusinessSkills := true;
+        StatusText := '';
+        OnBeforeGetBusinessSkillsStatus(AgentMetadataProvider, AgentUserSecurityId, ShowBusinessSkills, StatusText, Handled);
+        if not Handled then begin
+            ShowBusinessSkills := true;
+            StatusText := '';
+        end;
+
+        if not ShowBusinessSkills then
+            exit(false);
+
+        if StatusText = '' then
+            StatusText := AgentSetupImpl.GetDefaultBusinessSkillsStatusText(AgentUserSecurityId);
+        exit(true);
+    end;
+
+    internal procedure ConfigureBusinessSkills(AgentMetadataProvider: Enum "Agent Metadata Provider"; AgentUserSecurityId: Guid)
+    var
+        Handled: Boolean;
+    begin
+        OnBeforeConfigureBusinessSkills(AgentMetadataProvider, AgentUserSecurityId, Handled);
+        if Handled then
+            exit;
+
+        AgentSetupImpl.ConfigureBusinessSkills(AgentUserSecurityId);
+    end;
+
+    /// <summary>
+    /// Raised when the agent setup part determines whether and how to show the business skills entry for an agent.
+    /// By default, the entry is shown and its text reflects <c>Business Skill.IsUsingSkills</c>.
+    /// Set Handled to true to apply the values of ShowBusinessSkills and StatusText.
+    /// </summary>
+    /// <param name="AgentMetadataProvider">The type of the agent. Subscribers should only handle their own agent type.</param>
+    /// <param name="AgentUserSecurityId">The user security ID of the agent. Empty when the agent is not created yet.</param>
+    /// <param name="ShowBusinessSkills">Set to false to hide the business skills entry, for example when the agent does not use business skills.</param>
+    /// <param name="StatusText">The status text shown next to the link. Leave empty to show the default status text.</param>
+    /// <param name="Handled">Set to true to apply the values of ShowBusinessSkills and StatusText.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeGetBusinessSkillsStatus(AgentMetadataProvider: Enum "Agent Metadata Provider"; AgentUserSecurityId: Guid; var ShowBusinessSkills: Boolean; var StatusText: Text; var Handled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised when the user chooses the business skills link on the agent setup part.
+    /// By default, <c>Business Skill.OpenSkillAccess</c> is called for the agent.
+    /// Set Handled to true after opening your own business skills configuration.
+    /// </summary>
+    /// <param name="AgentMetadataProvider">The type of the agent. Subscribers should only handle their own agent type.</param>
+    /// <param name="AgentUserSecurityId">The user security ID of the agent. Empty when the agent is not created yet.</param>
+    /// <param name="Handled">Set to true to skip the default business skills configuration.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeConfigureBusinessSkills(AgentMetadataProvider: Enum "Agent Metadata Provider"; AgentUserSecurityId: Guid; var Handled: Boolean)
+    begin
+    end;
+
     var
         AgentSetupImpl: Codeunit "Agent Setup Impl.";
         FeatureAccessManagement: Codeunit "Feature Access Management";

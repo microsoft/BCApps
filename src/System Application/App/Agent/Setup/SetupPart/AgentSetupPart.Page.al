@@ -81,6 +81,19 @@ page 4310 "Agent Setup Part"
                             CurrPage.Update(false);
                     end;
                 }
+                field(BusinessSkillsLink; ConfigureBusinessSkillsLbl)
+                {
+                    CaptionClass = '3,' + BusinessSkillsStatusText;
+                    Editable = false;
+                    Visible = ShowBusinessSkills;
+                    ToolTip = 'Specifies the business skills that the agent can use.';
+
+                    trigger OnDrillDown()
+                    begin
+                        AgentSetup.ConfigureBusinessSkills(Rec."Agent Metadata Provider", Rec."User Security ID");
+                        CurrPage.Update(false);
+                    end;
+                }
             }
             field(Summary; AgentSummaryDisplayText)
             {
@@ -98,6 +111,11 @@ page 4310 "Agent Setup Part"
         }
     }
 
+    trigger OnAfterGetCurrRecord()
+    begin
+        UpdateBusinessSkillsStatus();
+    end;
+
     /// <summary>
     /// Initializes the setup page.
     /// </summary>
@@ -112,6 +130,7 @@ page 4310 "Agent Setup Part"
         AgentSummary := NewAgentSummary;
         UpdateAgentSummaryDisplayText();
         UpdateAgentPublisherText();
+        UpdateBusinessSkillsStatus();
     end;
 
     /// <summary>
@@ -140,6 +159,7 @@ page 4310 "Agent Setup Part"
         AgentSummary := AgentSetupImpl.GetAgentSummary(AgentSetupBuffer);
         UpdateAgentSummaryDisplayText();
         UpdateAgentPublisherText();
+        UpdateBusinessSkillsStatus();
     end;
 
     /// <summary>
@@ -176,6 +196,11 @@ page 4310 "Agent Setup Part"
         AgentPublisherText := GetAgentPublisherText();
     end;
 
+    local procedure UpdateBusinessSkillsStatus()
+    begin
+        ShowBusinessSkills := AgentSetup.GetBusinessSkillsStatus(Rec."Agent Metadata Provider", Rec."User Security ID", BusinessSkillsStatusText);
+    end;
+
     local procedure GetAgentPublisherText(): Text
     var
         AgentUtilities: Codeunit "Agent Utilities";
@@ -196,8 +221,11 @@ page 4310 "Agent Setup Part"
         AgentSummaryDisplayText: Text;
         AgentSummary: Text;
         AgentPublisherText: Text;
+        BusinessSkillsStatusText: Text;
+        ShowBusinessSkills: Boolean;
         AgentPublisherLbl: Label 'By %1', Comment = '%1 is The agent publisher name';
         UserCreatedAgentPublisherLbl: Label 'Agent';
         ManageUserAccessLbl: Label 'Manage user access';
         LanguageAndRegionLbl: Label 'Language and region';
+        ConfigureBusinessSkillsLbl: Label 'Configure business skills';
 }

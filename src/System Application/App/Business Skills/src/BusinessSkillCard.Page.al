@@ -87,6 +87,36 @@ page 4161 "Business Skill Card"
                         InitializeSkillContentEditor();
                     end;
                 }
+                field(Groups; GroupNames)
+                {
+                    Caption = 'Groups';
+                    ToolTip = 'Specifies the groups that the skill belongs to. A skill that belongs to no group is in General. Choose the assist button to select the groups.';
+                    Editable = false;
+                    MultiLine = true;
+                    Visible = HasSavedSkill;
+
+                    trigger OnAssistEdit()
+                    var
+                        SkillUI: Codeunit "Business Skill UI";
+                    begin
+                        if not CanEditGroups then
+                            exit;
+                        CurrPage.SaveRecord();
+                        if SkillUI.EditSkillGroups(Rec.ID) then begin
+                            LoadLogoAndGroups();
+                            UpdateEditorState();
+                            CurrPage.Update(false);
+                        end;
+                    end;
+                }
+                field(Logo; SkillLogo.Logo)
+                {
+                    Caption = 'Logo';
+                    ToolTip = 'Specifies the logo of the skill, which is shown on its tile.';
+                    Editable = false;
+                    Importance = Additional;
+                    Visible = HasSavedSkill;
+                }
             }
             part(SkillContentEditor; "Business Skill Content Part")
             {
@@ -105,7 +135,7 @@ page 4161 "Business Skill Card"
                 Caption = 'Activate';
                 ToolTip = 'Set the skill to Active, making it visible to the Business Skill Service.';
                 Image = Approve;
-                Enabled = CanMaintainSkill;
+                Enabled = CanChangeState;
                 Visible = HasSavedSkill and IsInactive;
 
                 trigger OnAction()
@@ -118,15 +148,13 @@ page 4161 "Business Skill Card"
                 Caption = 'Deactivate';
                 ToolTip = 'Stop including this skill in discovery without deleting its content.';
                 Image = Cancel;
-                Enabled = CanMaintainSkill;
+                Enabled = CanChangeState;
                 Visible = not IsInactive;
 
                 trigger OnAction()
-                var
-                    BusinessSkillImpl: Codeunit "Business Skill Impl.";
                 begin
                     CurrPage.SaveRecord();
-                    BusinessSkillImpl.DeactivateSkill(Rec.ID);
+                    SetSkillActive(false);
                     Rec.Get(Rec.ID);
                     UpdateEditorState();
                     CurrPage.SkillContentEditor.Page.RefreshSkill();
@@ -136,18 +164,16 @@ page 4161 "Business Skill Card"
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export this skill to an XML file.';
+                ToolTip = 'Export this skill to a SKILL.md file.';
                 Image = Export;
                 Enabled = CanExport;
                 Visible = CanExport;
 
                 trigger OnAction()
                 var
-                    Skill: Record "Business Skill";
                     BusinessSkillPort: Codeunit "Business Skill Port";
                 begin
-                    Skill.SetRange(ID, Rec.ID);
-                    BusinessSkillPort.ExportSkills(Skill);
+                    BusinessSkillPort.ExportSkillToMarkdown(Rec.ID);
                 end;
             }
             action(CopyToEdit)
@@ -168,6 +194,43 @@ page 4161 "Business Skill Card"
                     Page.Run(Page::"Business Skill Card", Skill);
                 end;
             }
+            action(UploadLogo)
+            {
+                Caption = 'Upload Logo';
+                ToolTip = 'Upload an image file as the logo of the skill. The logo is shown on the tile of the skill.';
+                Image = Import;
+                Visible = HasSavedSkill;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                var
+                    LogoImpl: Codeunit "Business Skill Logo Impl.";
+                begin
+                    LogoImpl.UploadSkillLogo(Rec.ID);
+                    LoadLogoAndGroups();
+                    CurrPage.Update(false);
+                end;
+            }
+            action(RemoveLogo)
+            {
+                Caption = 'Remove Logo';
+                ToolTip = 'Remove the logo of the skill.';
+                Image = Delete;
+                Visible = HasSavedSkill;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                var
+                    LogoImpl: Codeunit "Business Skill Logo Impl.";
+                    GroupImpl: Codeunit "Business Skill Group Impl.";
+                begin
+                    if not Confirm(RemoveLogoQst) then
+                        exit;
+                    LogoImpl.RemoveSkillLogo(Rec.ID, GroupImpl.GetModuleId());
+                    LoadLogoAndGroups();
+                    CurrPage.Update(false);
+                end;
+            }
         }
         area(Promoted)
         {
@@ -184,17 +247,30 @@ page 4161 "Business Skill Card"
     }
 
     var
+        SkillLogo: Record "Business Skill Logo";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
-        ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
+        SkillAccess: Codeunit "Business Skill Access";
+        GroupNames: Text;
+        CanChangeLogo: Boolean;
         CanMaintainSkill: Boolean;
         HasSavedSkill: Boolean;
         IsInactive: Boolean;
         CanEditContent: Boolean;
         CanEditVersion: Boolean;
         CanExport: Boolean;
+        CanChangeState: Boolean;
+        CanEditGroups: Boolean;
+        HasGroupContext: Boolean;
+        NewSkillGroupSet: Boolean;
+        GroupId: Integer;
+        ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
+        RemoveLogoQst: Label 'Do you want to remove the logo?';
 
     trigger OnOpenPage()
     begin
+        if NewSkillGroupSet then
+            Rec.SetRange(ID, 0);
+        SkillAccess.VerifyReadSkill(Rec.ID);
         Rec.SetAutoCalcFields("Skill Text");
         UpdateEditorState();
     end;
@@ -208,13 +284,16 @@ page 4161 "Business Skill Card"
 
     trigger OnAfterGetCurrRecord()
     begin
+        SkillAccess.VerifyReadSkill(Rec.ID);
         UpdateEditorState();
+        LoadLogoAndGroups();
         CurrPage.SkillContentEditor.Page.SetSkillId(Rec.ID, CurrPage.Editable() and CanEditContent);
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         Builder: Codeunit "Business Skill Builder";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
     begin
         Builder.Initialize('', Rec.Title, BusinessSkillImpl.GetContentFromBuffer(Rec))
             .SetManual(true)
@@ -223,7 +302,10 @@ page 4161 "Business Skill Card"
             .SetActive(Rec.Status = Rec.Status::Active);
         if Rec.Version <> '' then
             Builder.SetContentVersion(Rec.Version);
+        if NewSkillGroupSet and (GroupId <> 0) and not GroupImpl.IsGeneral(GroupId) then
+            Builder.AddToGroupId(GroupId);
         Rec.Get(Builder.Create());
+        Rec.SetRange(ID);
         UpdateEditorState();
         exit(false);
     end;
@@ -250,7 +332,7 @@ page 4161 "Business Skill Card"
         if not CurrPage.Editable() or (Rec.ID = 0) then
             exit(true);
         CurrPage.SaveRecord();
-        if Rec.Status = Rec.Status::Inactive then
+        if (Rec.Status = Rec.Status::Inactive) and CanChangeState then
             if Confirm(ActivateOnCloseQst, false) then
                 ActivateSkill();
         exit(true);
@@ -259,7 +341,7 @@ page 4161 "Business Skill Card"
     local procedure ActivateSkill()
     begin
         CurrPage.SaveRecord();
-        BusinessSkillImpl.ActivateSkill(Rec.ID);
+        SetSkillActive(true);
         Rec.Get(Rec.ID);
         UpdateEditorState();
         CurrPage.SkillContentEditor.Page.RefreshSkill();
@@ -274,6 +356,22 @@ page 4161 "Business Skill Card"
         CurrPage.Update(false);
     end;
 
+    local procedure LoadLogoAndGroups()
+    var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        Clear(SkillLogo);
+        Clear(GroupNames);
+        CanChangeLogo := false;
+        if Rec.ID = 0 then
+            exit;
+        if not SkillLogo.Get(Rec.ID) then
+            Clear(SkillLogo);
+        GroupNames := GroupImpl.GetGroupNamesText(Rec.ID);
+        CanChangeLogo := LogoImpl.CanChangeSkillLogo(Rec.ID, GroupImpl.GetModuleId());
+    end;
+
     local procedure UpdateEditorState()
     var
         AgentUtilities: Codeunit "Agent Utilities";
@@ -284,10 +382,33 @@ page 4161 "Business Skill Card"
             CanMaintainSkill := true
         else
             CanMaintainSkill := BusinessSkillImpl.SkillExists(Rec.ID);
-        CanMaintainSkill := CanMaintainSkill and AgentUtilities.CanCurrentUserManageBusinessSkills();
+        CanMaintainSkill := CanMaintainSkill and AgentUtilities.CanCurrentUserManageBusinessSkills() and SkillAccess.CanEditSkill(Rec.ID);
+        CanChangeState := HasSavedSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupId);
+        CanEditGroups := HasSavedSkill and CanMaintainSkill;
         CanEditContent := CanMaintainSkill and BusinessSkillImpl.CanEditContent(Rec);
         CanEditVersion := CanEditContent;
-        CanExport := HasSavedSkill and BusinessSkillImpl.IsManualSkill(Rec);
+        CanExport := HasSavedSkill;
     end;
 
+    /// <summary>Preserves the current group for global activation authorization, not for content editing. The ID 0 means General.</summary>
+    procedure SetGroupContext(NewGroupId: Integer)
+    begin
+        HasGroupContext := true;
+        GroupId := NewGroupId;
+    end;
+
+    internal procedure SetNewSkillGroup(NewGroupId: Integer)
+    begin
+        SetGroupContext(NewGroupId);
+        NewSkillGroupSet := true;
+    end;
+
+    local procedure SetSkillActive(Active: Boolean)
+    var
+        Skill: Record "Business Skill";
+        SkillUI: Codeunit "Business Skill UI";
+    begin
+        Skill.SetRange(ID, Rec.ID);
+        SkillUI.SetSkillsActive(Skill, Active, HasGroupContext, GroupId);
+    end;
 }

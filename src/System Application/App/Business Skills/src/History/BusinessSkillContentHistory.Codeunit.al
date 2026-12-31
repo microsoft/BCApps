@@ -79,7 +79,7 @@ codeunit 4166 "Business Skill Content History"
     begin
         if BusinessSkill.IsTemporary() then
             exit;
-        RecordContentVersion(BusinessSkill.ID, BusinessSkillImpl.GetContent(BusinessSkill), BusinessSkill.Version);
+        RecordContentVersion(BusinessSkill.ID, BusinessSkillImpl.GetContentForValidation(BusinessSkill), BusinessSkill.Version);
     end;
 
     /// <summary>
@@ -96,7 +96,7 @@ codeunit 4166 "Business Skill Content History"
         if not BusinessSkill.Manual then
             exit;
         if GetLatestVersion(SkillId, LatestBusSkillContentVersion) then begin
-            if BusinessSkillImpl.ContentEquals(LatestBusSkillContentVersion.GetContent(), NewContent) then
+            if BusinessSkillImpl.ContentEquals(LatestBusSkillContentVersion.GetContentForRecording(), NewContent) then
                 exit;
         end else
             if BusinessSkillImpl.IsBlank(NewContent) then

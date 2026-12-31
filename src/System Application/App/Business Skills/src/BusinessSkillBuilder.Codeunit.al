@@ -39,6 +39,15 @@ codeunit 4161 "Business Skill Builder"
     end;
 
     /// <summary>
+    /// Marks the new skill as created from an imported file.
+    /// </summary>
+    internal procedure SetImported(): Codeunit "Business Skill Builder"
+    begin
+        BuilderImpl.SetImported();
+        exit(this);
+    end;
+
+    /// <summary>
     /// Sets whether content and its version are locked.
     /// </summary>
     procedure SetContentLocked(ContentLocked: Boolean): Codeunit "Business Skill Builder"
@@ -89,6 +98,24 @@ codeunit 4161 "Business Skill Builder"
     procedure SetActive(Active: Boolean): Codeunit "Business Skill Builder"
     begin
         BuilderImpl.SetActive(Active);
+        exit(this);
+    end;
+
+    /// <summary>
+    /// Adds the skill to an existing skill group when it is created or updated. Can be called several times for several groups.
+    /// Existing assignments to other groups are kept.
+    /// </summary>
+    /// <param name="GroupCode">The code of an existing group, see codeunit "Business Skill Group". The code is resolved as seen by the
+    /// calling app: its own group, then the group without an owning app, then the only group with the code.</param>
+    procedure AddToGroup(GroupCode: Code[20]): Codeunit "Business Skill Builder"
+    begin
+        BuilderImpl.AddToGroup(GroupCode);
+        exit(this);
+    end;
+
+    internal procedure AddToGroupId(GroupId: Integer): Codeunit "Business Skill Builder"
+    begin
+        BuilderImpl.AddToGroupId(GroupId);
         exit(this);
     end;
 

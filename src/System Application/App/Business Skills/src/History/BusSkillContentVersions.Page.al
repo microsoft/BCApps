@@ -147,7 +147,9 @@ page 4162 "Bus Skill Content Versions"
     trigger OnOpenPage()
     var
         BusinessSkill: Record "Business Skill";
+        SkillAccess: Codeunit "Business Skill Access";
     begin
+        SkillAccess.VerifyReadSkill(SkillId);
         BusinessSkill.Get(SkillId);
         BusinessSkill.TestField(Manual, true);
         Rec.SetCurrentKey("Skill ID", "Entry No.");
@@ -167,9 +169,10 @@ page 4162 "Bus Skill Content Versions"
     var
         Skill: Record "Business Skill";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        SkillAccess: Codeunit "Business Skill Access";
     begin
         UpdateComputedFields();
-        CanChange := (Rec."Entry No." <> 0) and not IsLatest and Skill.Get(Rec."Skill ID");
+        CanChange := (Rec."Entry No." <> 0) and not IsLatest and Skill.Get(Rec."Skill ID") and SkillAccess.CanEditSkill(Rec."Skill ID");
         CanRestore := CanChange and BusinessSkillImpl.CanEditContent(Skill);
         if Rec."Entry No." <> xRec."Entry No." then
             UpdatePreview();

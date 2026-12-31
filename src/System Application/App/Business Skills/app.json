@@ -40,6 +40,18 @@
       "name": "AI SDK",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
+    },
+    {
+      "id": "008c9419-0c3b-4d08-b03e-84e3adca689f",
+      "name": "Data Compression",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
+      "id": "7f850a76-a58c-4ade-a14f-7d7acff97115",
+      "name": "User Selection",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
     }
   ],
   "internalsVisibleTo": [

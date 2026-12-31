@@ -5,6 +5,7 @@
 
 namespace System.Agents;
 
+using System.AI.BusinessSkills;
 using System.Environment.Configuration;
 using System.Globalization;
 
@@ -305,8 +306,27 @@ codeunit 4325 "Agent Setup Impl."
         exit(TextEncoding::UTF8);
     end;
 
+    internal procedure GetDefaultBusinessSkillsStatusText(AgentUserSecurityId: Guid): Text
+    var
+        BusinessSkill: Codeunit "Business Skill";
+    begin
+        if BusinessSkill.IsUsingSkills(AgentUserSecurityId) then
+            exit(UsingBusinessSkillsLbl);
+
+        exit(NotUsingBusinessSkillsLbl);
+    end;
+
+    internal procedure ConfigureBusinessSkills(AgentUserSecurityId: Guid)
+    var
+        BusinessSkill: Codeunit "Business Skill";
+    begin
+        BusinessSkill.OpenSkillAccess(AgentUserSecurityId);
+    end;
+
     var
         LanguageUsedLbl: Label 'Language used: %1', Comment = '%1 is the language name, e.g. English (United States).';
         ReviewForAccuracyAgentUsesAILbl: Label 'This agent uses AI - review its actions for accuracy.';
         AppendTextToEndTxt: Label '%1\\%2', Comment = '%1 is the existing summary text, %2 is the text that we are appending to the end';
+        UsingBusinessSkillsLbl: Label 'This agent is using business skills.';
+        NotUsingBusinessSkillsLbl: Label 'This agent is not using business skills.';
 }

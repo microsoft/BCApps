@@ -987,33 +987,30 @@ codeunit 130051 "Business Skill Builder Test"
     end;
 
     /// <summary>
-    /// App-owned content cannot be exported by a mixed skill selection.
+    /// App-owned skills are exported with manual skills and re-import as manual skills, because XML carries no owner.
     /// </summary>
     [Test]
-    procedure MixedExportsRejectAppOwnedSkills()
+    procedure MixedExportsIncludeAppOwnedSkills()
     var
         Skill: Record "Business Skill";
         Builder: Codeunit "Business Skill Builder";
         Port: Codeunit "Business Skill Port";
-        AppSkillId: BigInteger;
+        Xml: SecretText;
     begin
-        // [SCENARIO] App-owned content cannot be exported by a mixed skill selection.
+        // [SCENARIO] App-owned skills are exported with manual skills and re-import as manual skills, because XML carries no owner.
         // [GIVEN] A mixed selection of app-owned and manual content.
         Initialize();
-        AppSkillId := Builder.Initialize('APP', 'App skill', SecretStrSubstNo('Instructions')).SetContentLocked(false).SetContentVersion('1').Create();
+        Builder.Initialize('APP', 'App skill', SecretStrSubstNo('Instructions')).SetContentLocked(false).SetContentVersion('1').Create();
         LibraryBusinessSkill.CreateSkill('Manual skill', SecretStrSubstNo('Instructions'));
-        Commit();
 
-        // [WHEN] Exporting the mixed selection or only the app-owned skill.
-        asserterror Port.BuildExportXml(Skill);
-        Assert.ExpectedError('Only manually owned skills');
-        Skill.SetRange(ID, AppSkillId);
-        asserterror Port.BuildExportXml(Skill);
+        // [WHEN] Exporting the mixed selection and importing it again.
+        Xml := Port.BuildExportXml(Skill);
+        Assert.AreEqual(2, Port.ImportFromXml(Xml), 'Both exported skills must import.');
 
-        // [THEN] Read-Only false never makes app-owned content portable.
-        Assert.ExpectedError('Only manually owned skills');
-        Skill.Reset();
-        Assert.AreEqual(2, Skill.Count(), 'Failed exports must not delete any skills.');
+        // [THEN] The imported copies are manual and the originals are kept.
+        Assert.AreEqual(4, Skill.Count(), 'The import must add copies without replacing the exported skills.');
+        Skill.SetRange(Manual, true);
+        Assert.AreEqual(3, Skill.Count(), 'The copy of the app-owned skill must be manual.');
     end;
 
     /// <summary>
