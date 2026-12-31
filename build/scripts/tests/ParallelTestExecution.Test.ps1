@@ -1039,8 +1039,8 @@ Describe "RunTestsInBcContainer platform-race transcript classification" {
 Describe "RunTestsInBcContainer Disabled routing" {
     BeforeAll {
         function Run-TestsInBcContainer {
-            param($appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests)
-            $null = $appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests
+            param($appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests, [timespan]$interactionTimeout)
+            $null = $appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests, $interactionTimeout
             throw 'Container test execution must be mocked.'
         }
         $script:runScript = Join-Path $PSScriptRoot '../RunTestsInBcContainer.ps1'
@@ -1058,6 +1058,7 @@ Describe "RunTestsInBcContainer Disabled routing" {
             $script:calls.Add(@{
                 App = $appName; Type = $testType; Isolation = $requiredTestIsolation
                 Runner = $testRunnerCodeunitId; Exclusions = $disabledTests
+                InteractionTimeout = $interactionTimeout
             })
             $true
         }
@@ -1088,6 +1089,7 @@ Describe "RunTestsInBcContainer Disabled routing" {
             $call.Type | Should -Be $Lane
             $call.Exclusions.Count | Should -Be 1
             $call.Exclusions[0].Method | Should -Be 'Excluded'
+            $call.InteractionTimeout.TotalSeconds | Should -Be 600
         }
     }
 
