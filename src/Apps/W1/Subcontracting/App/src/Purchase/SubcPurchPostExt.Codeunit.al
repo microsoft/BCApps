@@ -30,26 +30,7 @@ codeunit 20535 "Subc. Purch. Post Ext"
         SeparateInvoiceReversalNotSupportedDetailedMsg: Label 'Cancel, Correct, and Create Corrective Credit Memo are not supported for purchase invoices created from subcontracting receipt lines.';
         ShowPostedPurchaseInvoiceLbl: Label 'Show Posted Purchase Invoice';
         ItemChargeAgainstUndoneRcptErr: Label 'You cannot post the item charge because it is assigned to subcontracting receipt %1, line %2, which has been undone.\Remove the item charge assignment from the undone receipt line.', Comment = '%1 = Posted Receipt No., %2 = Posted Receipt Line No.';
-        GetTrackedSubcontractingRcptNotSupportedErr: Label 'You cannot copy tracked subcontracting receipt lines into this document. Invoice tracked subcontracting receipts from the subcontracting order instead.';
-
-    [EventSubscriber(ObjectType::Table, Database::"Purch. Rcpt. Line", OnBeforeInsertInvLineFromRcptLine, '', false, false)]
-    local procedure BlockTrackedSubcontractingReceiptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; var PurchLine: Record "Purchase Line"; PurchOrderLine: Record "Purchase Line"; var IsHandled: Boolean)
-    begin
-#if not CLEAN28
-#pragma warning disable AL0432
-        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
-#pragma warning restore AL0432
-            exit;
-#endif
-        if not PurchRcptLineHasProdOrder(PurchRcptLine) then
-            exit;
-        if not ItemIsTracked(PurchRcptLine."No.") then
-            exit;
-        if not PurchRcptLineIsLastOperation(PurchRcptLine) then
-            exit;
-
-        Error(GetTrackedSubcontractingRcptNotSupportedErr);
-    end;
+        ReceiptCapacityQuantityErr: Label 'The uninvoiced capacity quantity for subcontracting receipt %1, line %2, is less than the quantity to invoice.', Comment = '%1 = Posted Receipt No., %2 = Posted Receipt Line No.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Matched Order Line Mgmt.", OnGetPurchaseOrderLinesOnAfterSetPurchaseLineOrderFilters, '', false, false)]
     local procedure ExcludeSubcontractingLinesOnGetPurchaseOrderLines(var PurchaseLineOrder: Record "Purchase Line"; PurchaseHeaderInvoice: Record "Purchase Header")
@@ -138,7 +119,7 @@ codeunit 20535 "Subc. Purch. Post Ext"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Tracking Management", OnBeforeCopyHandledItemTrkgToPurchLine, '', false, false)]
-    local procedure SkipPhysicalTrackingForNonLastSubcontractingReceipt(FromPurchLine: Record "Purchase Line"; var ToPurchLine: Record "Purchase Line"; CheckLineQty: Boolean; var IsHandled: Boolean)
+    local procedure SkipPhysicalTrackingForSubcontractingReceipt(FromPurchLine: Record "Purchase Line"; var ToPurchLine: Record "Purchase Line"; CheckLineQty: Boolean; var IsHandled: Boolean)
     var
         PurchRcptLine: Record "Purch. Rcpt. Line";
     begin
@@ -155,9 +136,7 @@ codeunit 20535 "Subc. Purch. Post Ext"
             exit;
         if not ItemIsTracked(PurchRcptLine."No.") then
             exit;
-        if PurchRcptLineIsLastOperation(PurchRcptLine) then
-            exit;
-
+        // The invoice costs capacity; output tracking remains on the posted production output.
         IsHandled := true;
     end;
 
@@ -184,10 +163,17 @@ codeunit 20535 "Subc. Purch. Post Ext"
 #pragma warning restore AL0432
             exit;
 #endif
-        PurchRcptLine.SetLoadFields("Order No.", "Order Line No.", "Operation No.");
-        if PurchRcptLine.Get(PurchLine."Receipt No.", PurchLine."Receipt Line No.") then
-            SetSubcontractingPurchaseIdentity(ItemJnlLine, PurchRcptLine)
-        else begin
+        PurchRcptLine.SetLoadFields("Order No.", "Order Line No.", "Operation No.", "No.");
+        if PurchRcptLine.Get(PurchLine."Receipt No.", PurchLine."Receipt Line No.") then begin
+            SetSubcontractingPurchaseIdentity(ItemJnlLine, PurchRcptLine);
+            if (PurchLine."Document Type" = PurchLine."Document Type"::Invoice) and
+               PurchRcptLineHasProdOrder(PurchRcptLine) and ItemIsTracked(PurchRcptLine."No.") and
+               PurchRcptLineIsLastOperation(PurchRcptLine)
+            then begin
+                ItemJnlLine."Subc. Purch. Rcpt. Line Id" := PurchRcptLine.SystemId;
+                ItemJnlLine."Item Shpt. Entry No." := 0;
+            end;
+        end else begin
             ItemJnlLine."Subc. Purch. Order No." := PurchLine."Document No.";
             ItemJnlLine."Subc. Purch. Order Line No." := PurchLine."Line No.";
             ItemJnlLine."Subc. Operation No." := PurchLine."Operation No.";
@@ -199,6 +185,98 @@ codeunit 20535 "Subc. Purch. Post Ext"
         ItemJnlLine."Subc. Purch. Order No." := PurchRcptLine."Order No.";
         ItemJnlLine."Subc. Purch. Order Line No." := PurchRcptLine."Order Line No.";
         ItemJnlLine."Subc. Operation No." := PurchRcptLine."Operation No.";
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", OnBeforeRunWithCheck, '', false, false)]
+    local procedure InvoiceTrackedReceiptCapacity(var ItemJournalLine: Record "Item Journal Line"; var IsHandled: Boolean; var Sender: Codeunit "Item Jnl.-Post Line")
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        SplitItemJournalLine: Record "Item Journal Line";
+        RemainingQuantity: Decimal;
+        QuantityToInvoice: Decimal;
+        RemainingAmount: Decimal;
+        RemainingAmountACY: Decimal;
+        RemainingDiscountAmount: Decimal;
+    begin
+        if IsHandled or IsNullGuid(ItemJournalLine."Subc. Purch. Rcpt. Line Id") or
+           (ItemJournalLine."Item Shpt. Entry No." <> 0)
+        then
+            exit;
+
+        PurchRcptLine.GetBySystemId(ItemJournalLine."Subc. Purch. Rcpt. Line Id");
+        ItemJournalLine.TestField(Subcontracting, true);
+        ItemJournalLine.TestField("Item No.", PurchRcptLine."No.");
+        ItemJournalLine.TestField("Order No.", PurchRcptLine."Prod. Order No.");
+        ItemJournalLine.TestField("Order Line No.", PurchRcptLine."Prod. Order Line No.");
+        ItemJournalLine.TestField("Operation No.", PurchRcptLine."Operation No.");
+        ItemJournalLine.TestField("Quantity (Base)", 0);
+        ItemJournalLine.TestField("Output Quantity", 0);
+        ItemJournalLine.TestField("Invoiced Qty. (Base)");
+        ItemJournalLine.TestField("Qty. per Unit of Measure");
+        PurchRcptLine.TestField(Correction, false);
+
+        CapacityLedgerEntry.SetRange("Document No.", PurchRcptLine."Document No.");
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", PurchRcptLine."Prod. Order No.");
+        CapacityLedgerEntry.SetRange("Order Line No.", PurchRcptLine."Prod. Order Line No.");
+        // These identity checks refine the indexed receipt-document lookup.
+#pragma warning disable AA0210
+        CapacityLedgerEntry.SetRange("Routing No.", PurchRcptLine."Routing No.");
+        CapacityLedgerEntry.SetRange("Routing Reference No.", PurchRcptLine."Routing Reference No.");
+        CapacityLedgerEntry.SetRange("Operation No.", PurchRcptLine."Operation No.");
+        CapacityLedgerEntry.SetRange("Work Center No.", PurchRcptLine."Work Center No.");
+        CapacityLedgerEntry.SetRange("Subc. Purch. Order No.", PurchRcptLine."Order No.");
+        CapacityLedgerEntry.SetRange("Subc. Purch. Order Line No.", PurchRcptLine."Order Line No.");
+#pragma warning restore AA0210
+        CapacityLedgerEntry.SetRange("Item No.", PurchRcptLine."No.");
+        CapacityLedgerEntry.LockTable();
+        CapacityLedgerEntry.CalcSums(Quantity, "Invoiced Quantity");
+        RemainingQuantity := ItemJournalLine."Invoiced Qty. (Base)";
+        if (RemainingQuantity < 0) or
+           (CapacityLedgerEntry.Quantity - CapacityLedgerEntry."Invoiced Quantity" < RemainingQuantity)
+        then
+            Error(ReceiptCapacityQuantityErr, PurchRcptLine."Document No.", PurchRcptLine."Line No.");
+
+        RemainingAmount := ItemJournalLine.Amount;
+        RemainingAmountACY := ItemJournalLine."Amount (ACY)";
+        RemainingDiscountAmount := ItemJournalLine."Discount Amount";
+        CapacityLedgerEntry.FindSet(true);
+        repeat
+            QuantityToInvoice := CapacityLedgerEntry.Quantity - CapacityLedgerEntry."Invoiced Quantity";
+            if QuantityToInvoice > 0 then begin
+                if QuantityToInvoice > RemainingQuantity then
+                    QuantityToInvoice := RemainingQuantity;
+                SplitItemJournalLine := ItemJournalLine;
+                SplitItemJournalLine."Item Shpt. Entry No." := CapacityLedgerEntry."Entry No.";
+                SplitItemJournalLine."Invoiced Qty. (Base)" := QuantityToInvoice;
+                SplitItemJournalLine."Invoiced Quantity" := QuantityToInvoice / ItemJournalLine."Qty. per Unit of Measure";
+                SplitItemJournalLine.Amount := Round(RemainingAmount * QuantityToInvoice / RemainingQuantity);
+                SplitItemJournalLine."Amount (ACY)" := Round(RemainingAmountACY * QuantityToInvoice / RemainingQuantity);
+                SplitItemJournalLine."Discount Amount" := Round(RemainingDiscountAmount * QuantityToInvoice / RemainingQuantity);
+                RemainingAmount -= SplitItemJournalLine.Amount;
+                RemainingAmountACY -= SplitItemJournalLine."Amount (ACY)";
+                RemainingDiscountAmount -= SplitItemJournalLine."Discount Amount";
+                RemainingQuantity -= QuantityToInvoice;
+                Sender.RunWithCheck(SplitItemJournalLine);
+            end;
+        until (CapacityLedgerEntry.Next() = 0) or (RemainingQuantity = 0);
+        if RemainingQuantity <> 0 then
+            Error(ReceiptCapacityQuantityErr, PurchRcptLine."Document No.", PurchRcptLine."Line No.");
+        ItemJournalLine."Item Shpt. Entry No." := SplitItemJournalLine."Item Shpt. Entry No.";
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", OnBeforeCalcDirAndIndirCostAmts, '', false, false)]
+    local procedure UseAllocatedInvoiceAmountForTrackedReceipt(var ItemJournalLine: Record "Item Journal Line"; var DirCostAmt: Decimal; var IndirCostAmt: Decimal; CapQty: Decimal; var IsHandled: Boolean)
+    begin
+        if IsHandled or IsNullGuid(ItemJournalLine."Subc. Purch. Rcpt. Line Id") then
+            exit;
+
+        // Keep the invoice amount exact when its quantity is split across capacity entries.
+        DirCostAmt := ItemJournalLine.Amount;
+        IndirCostAmt := Round(DirCostAmt * ItemJournalLine."Indirect Cost %" / 100 + CapQty * ItemJournalLine."Overhead Rate");
+        IsHandled := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnPostItemChargePerRcptOnAfterCalcDistributeCharge, '', false, false)]

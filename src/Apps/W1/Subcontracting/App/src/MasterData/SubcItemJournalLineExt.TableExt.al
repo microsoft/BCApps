@@ -40,6 +40,12 @@ tableextension 20508 "Subc. Item Journal Line Ext." extends "Item Journal Line"
             Caption = 'Operation No.';
             DataClassification = CustomerContent;
         }
+        field(20515; "Subc. Purch. Rcpt. Line Id"; Guid)
+        {
+            Caption = 'Subc. Purch. Rcpt. Line Id';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
         field(20542; "Subc. Item Charge Assign."; Boolean)
         {
             Caption = 'Subc. Item Charge Assignment';
