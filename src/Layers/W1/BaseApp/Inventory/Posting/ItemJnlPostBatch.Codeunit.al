@@ -298,6 +298,7 @@ codeunit 23 "Item Jnl.-Post Batch"
             ItemJnlLineLoop.SetCurrentKey("Journal Template Name", "Journal Batch Name", "Line No.")
         else
             ItemJnlLineLoop.SetCurrentKey("Journal Template Name", "Journal Batch Name", "Document No.", "Item No.", "Location Code", "Bin Code", "Line No.");
+        OnPostLinesOnBeforeFindSet(ItemJnlLineLoop);
         ItemJnlLineLoop.FindSet();
         repeat
             ItemJnlLine := ItemJnlLineLoop;
@@ -1229,6 +1230,11 @@ codeunit 23 "Item Jnl.-Post Batch"
 
     [IntegrationEvent(false, false)]
     local procedure OnPostLinesOnBeforePostLine(var ItemJournalLine: Record "Item Journal Line"; var SuppressCommit: Boolean; var WindowIsOpen: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPostLinesOnBeforeFindSet(var ItemJnlLineLoop: Record "Item Journal Line")
     begin
     end;
 
