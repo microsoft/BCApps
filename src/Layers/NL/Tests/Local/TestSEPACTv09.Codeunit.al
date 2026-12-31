@@ -39,6 +39,7 @@ codeunit 144103 "Test SEPA CT v09"
         BlankIBANErr: Label 'Vendor Bank Account %1 must have a value in IBAN.';
         ProposalEntryNotExistErr: Label 'Proposal Entry does not exist.';
         WrongSymbolFoundErr: Label 'Wrong symbol found';
+        BlankStreetNameErr: Label 'The debtor street name must contain a single space when the company address is blank.';
         NoDataExportedMsg: Label 'No BTL91 data has been exported.';
         DataExportedMsg: Label 'BTL91 data has been exported.';
         MustBeEnteredMsg: Label '%1 must be entered in %2.';
@@ -452,6 +453,57 @@ codeunit 144103 "Test SEPA CT v09"
 
         // [THEN] Exported file starts with '<?xml' not with BOM symbols
         VerifyBeginningOfXMLFile(FileName, '<?xml');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SepaCreditTransferKeepsBlankCompanyAddressStreetName()
+    var
+        CompanyInformation: Record "Company Information";
+        PaymentHistory: Record "Payment History";
+        PaymentHistoryLine: Record "Payment History Line";
+        TransactionMode: Record "Transaction Mode";
+        LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
+        LibraryNLLocalization: Codeunit "Library - NL Localization";
+        TempBlob: Codeunit "Temp Blob";
+        ExportStream: InStream;
+        ExportDocument: XmlDocument;
+        NamespaceManager: XmlNamespaceManager;
+        ReadOptions: XmlReadOptions;
+        StreetName: XmlNode;
+    begin
+        // [SCENARIO 649587] A blank company address exports a single space in the debtor street name.
+        Initialize();
+
+        // [GIVEN] A vendor payment and a company with both address lines blank.
+        CreatePaymentHistory(PaymentHistory, Report::"SEPA ISO20022 Pain 01.01.09");
+        LibraryNLLocalization.CreateTransactionMode(TransactionMode, TransactionMode."Account Type"::Vendor);
+        MockPaymentHistoryLine(PaymentHistoryLine, PaymentHistory, PaymentHistoryLine.Status::New, 100);
+        PaymentHistoryLine."Account Type" := TransactionMode."Account Type";
+        PaymentHistoryLine."Transaction Mode" := TransactionMode.Code;
+        PaymentHistoryLine.Date := WorkDate();
+        PaymentHistoryLine.Modify();
+        CompanyInformation.Get();
+        CompanyInformation.Address := '';
+        CompanyInformation."Address 2" := '';
+        CompanyInformation.Modify();
+
+        // [WHEN] Capture the v09 download stream.
+        LibraryFileMgtHandler.SetBeforeDownloadFromStreamHandlerActivated(true);
+        BindSubscription(LibraryFileMgtHandler);
+        PaymentHistory.SetRecFilter();
+        Report.RunModal(Report::"SEPA ISO20022 Pain 01.01.09", false, false, PaymentHistory);
+        UnbindSubscription(LibraryFileMgtHandler);
+
+        // [THEN] The exported debtor street is neither missing nor empty.
+        LibraryFileMgtHandler.GetTempBlob(TempBlob);
+        TempBlob.CreateInStream(ExportStream, TextEncoding::UTF8);
+        ReadOptions.PreserveWhitespace(true);
+        XmlDocument.ReadFrom(ExportStream, ReadOptions, ExportDocument);
+        NamespaceManager.NameTable(ExportDocument.NameTable());
+        NamespaceManager.AddNamespace('ns', GetSEPACTNameSpace());
+        ExportDocument.SelectSingleNode('//ns:PmtInf/ns:Dbtr/ns:PstlAdr/ns:StrtNm', NamespaceManager, StreetName);
+        Assert.AreEqual(' ', StreetName.AsXmlElement().InnerText(), BlankStreetNameErr);
     end;
 
     [Test]
@@ -1762,6 +1814,7 @@ codeunit 144103 "Test SEPA CT v09"
 
         CreateExportProtocols();
         LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
+        LibrarySetupStorage.Save(DATABASE::"Company Information");
         PurchasesPayablesSetup.Get();
         PurchasesPayablesSetup.Validate("Link Doc. Date To Posting Date", true);
         PurchasesPayablesSetup.Modify();
