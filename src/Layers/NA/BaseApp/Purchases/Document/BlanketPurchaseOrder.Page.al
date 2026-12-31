@@ -1266,15 +1266,12 @@ page 509 "Blanket Purchase Order"
         IsJournalTemplNameVisible: Boolean;
         IsPaymentMethodCodeVisible: Boolean;
         IsPurchaseLinesEditable: Boolean;
-
-    protected var
-        SalesTaxStatisticsVisible: Boolean;
-        IsBuyFromCountyVisible: Boolean;
-        IsPayToCountyVisible: Boolean;
-        IsShipToCountyVisible: Boolean;
 #if not CLEAN30
         VendorBankAccFeatureEnabled: Boolean;
 #endif
+
+    protected var
+        SalesTaxStatisticsVisible: Boolean;
 
     local procedure ActivateFields()
     begin

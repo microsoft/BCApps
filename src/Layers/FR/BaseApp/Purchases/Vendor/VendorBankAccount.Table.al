@@ -333,11 +333,11 @@ table 288 "Vendor Bank Account"
     trigger OnDelete()
     var
         PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        Vendor: Record Vendor;
 #if not CLEAN30
         VendorBankAccount: Codeunit "Vendor Bank Account";
 #endif
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
-        Vendor: Record Vendor;
     begin
         ApprovalsMgmt.OnCancelVendorBankAccountApprovalRequest(Rec);
 

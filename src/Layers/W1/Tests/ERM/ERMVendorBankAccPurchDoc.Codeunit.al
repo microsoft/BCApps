@@ -2319,6 +2319,8 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     local procedure VerifyPaymentAfterDiscountWithdrawal(var GenJournalLine: Record "Gen. Journal Line"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        UnexpectedPaymentErr: Label 'After discount withdrawal, expected 1000 or no application. Suggested %1; amount to apply %2.', Comment = '%1 = suggested payment amount, %2 = amount to apply';
     begin
         VendorLedgerEntry.Get(VendorLedgerEntry."Entry No.");
         Assert.AreEqual(0, VendorLedgerEntry."Remaining Pmt. Disc. Possible", 'The discount was not withdrawn.');
@@ -2328,8 +2330,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Assert.IsTrue(
             (GenJournalLine.IsEmpty() and (VendorLedgerEntry."Applies-to ID" = '') and (VendorLedgerEntry."Amount to Apply" = 0)) or
             ((GenJournalLine.Count() = 1) and (GenJournalLine.Amount = -VendorLedgerEntry."Remaining Amount")),
-            StrSubstNo('After discount withdrawal, expected 1000 or no application. Suggested %1; amount to apply %2.',
-                GenJournalLine.Amount, VendorLedgerEntry."Amount to Apply"));
+            StrSubstNo(UnexpectedPaymentErr, GenJournalLine.Amount, VendorLedgerEntry."Amount to Apply"));
     end;
 
     local procedure VerifySharedPaymentNumber(var GenJournalLine: Record "Gen. Journal Line"; FirstVendorNo: Code[20]; SecondVendorNo: Code[20]; StartingDocumentNo: Code[20])
@@ -2346,6 +2347,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     local procedure VerifyUnpaidEntryTolerances(var GenJournalLine: Record "Gen. Journal Line"; PriorityVendorNo: Code[20]; OriginalEntry: Record "Vendor Ledger Entry")
     var
         UnpaidEntry: Record "Vendor Ledger Entry";
+        LostPaymentToleranceErr: Label 'Unpaid invoice lost its payment tolerance. Accepted discount tolerance: %1.', Comment = '%1 = accepted payment discount tolerance';
     begin
         Assert.RecordCount(GenJournalLine, 1);
         GenJournalLine.FindFirst();
@@ -2356,7 +2358,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Assert.AreEqual(0, UnpaidEntry."Amount to Apply", 'The second invoice must not be selected.');
         Assert.AreEqual(
             OriginalEntry."Accepted Payment Tolerance", UnpaidEntry."Accepted Payment Tolerance",
-            StrSubstNo('Unpaid invoice lost its payment tolerance. Accepted discount tolerance: %1.', UnpaidEntry."Accepted Pmt. Disc. Tolerance"));
+            StrSubstNo(LostPaymentToleranceErr, UnpaidEntry."Accepted Pmt. Disc. Tolerance"));
         Assert.AreEqual(
             OriginalEntry."Accepted Pmt. Disc. Tolerance", UnpaidEntry."Accepted Pmt. Disc. Tolerance",
             'Unpaid invoice lost its discount tolerance.');

@@ -2343,9 +2343,11 @@ codeunit 144164 "ERM Payment Lines"
         PaymentLine.SetRange("Journal Template Name", TargetLine."Journal Template Name");
         PaymentLine.SetRange("Journal Batch Name", TargetLine."Journal Batch Name");
         Assert.AreEqual(ExpectedLineCount, PaymentLine.Count(), 'The batch should contain exactly one new payment.');
-        PaymentLine.SetRange("Applies-to Occurrence No.", 2);
+        if TargetLine."Line No." <> 0 then
+            PaymentLine.SetFilter("Line No.", '<>%1', TargetLine."Line No.");
         Assert.RecordCount(PaymentLine, 1);
         PaymentLine.FindFirst();
+        PaymentLine.TestField("Applies-to Occurrence No.", 2);
         Assert.AreEqual(SecondInstallment."Document No.", PaymentLine."Applies-to Doc. No.", 'Incorrect invoice.');
         Assert.AreEqual(SecondInstallment."Vendor No.", PaymentLine."Account No.", 'Incorrect vendor.');
         Assert.AreEqual(SecondInstallment."Recipient Bank Account", PaymentLine."Recipient Bank Account", 'Incorrect installment bank account.');

@@ -157,8 +157,8 @@ codeunit 144024 "Vendor Payment Order"
         VendorBankAccUpgrade.UpdateData();
 
         // [THEN] Only the empty account is filled and the Swiss default is the preferred account.
-        PurchaseHeader.Find();
-        ExistingAccountHeader.Find();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        ExistingAccountHeader.Get(ExistingAccountHeader."Document Type", ExistingAccountHeader."No.");
         PurchasesPayablesSetup.Get();
         Assert.AreEqual(LocalBankAccount.Code, PurchaseHeader."Vendor Bank Account Code", IncorrectBankCodeErr);
         Assert.AreEqual(SelectedBankAccount.Code, ExistingAccountHeader."Vendor Bank Account Code", IncorrectBankCodeErr);
@@ -171,7 +171,7 @@ codeunit 144024 "Vendor Payment Order"
         VendorBankAccUpgrade.UpdateData();
 
         // [THEN] The update does not restore the cleared account.
-        PurchaseHeader.Find();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
         Assert.AreEqual('', PurchaseHeader."Vendor Bank Account Code", IncorrectBankCodeErr);
     end;
 #endif

@@ -72,12 +72,12 @@ codeunit 1388 "Vendor Bank Acc. Upgrade"
 #if not CLEANSCHEMA33
     local procedure CopyAccount(TableId: Integer; LocalFieldNo: Integer)
     var
-        Transfer: DataTransfer;
 #if not CLEAN30
         Document: RecordRef;
         LocalAccount: FieldRef;
         NewAccount: FieldRef;
 #endif
+        Transfer: DataTransfer;
     begin
 #if not CLEAN30
         // Feature Management runs outside the upgrade context required by DataTransfer.

@@ -459,12 +459,6 @@ page 52 "Purchase Credit Memo"
                     Visible = VendorBankAccFeatureEnabled;
 #endif
                 }
-                field("Reason Code"; Rec."Reason Code")
-                {
-                    ApplicationArea = Basic, Suite;
-                    Importance = Additional;
-                    Visible = false;
-                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
