@@ -361,6 +361,30 @@ codeunit 8033 "Generic Connector Processing" implements "Usage Data Processing"
         ProcessDataExch.SetFieldValue(RecordRef, LastKeyFieldId, UsageDataGenericImport.GetNextEntryNo());
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Process Data Exch.", OnSetFieldOnBeforeFieldRefValidate, '', false, false)]
+    local procedure KeepCustomerOfFileOnBeforeFieldRefValidate(DataExchFieldMapping: Record "Data Exch. Field Mapping"; var IsHandled: Boolean)
+    var
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        if DataExchFieldMapping."Table ID" <> Database::"Usage Data Generic Import" then
+            exit;
+        // Customer ID and Customer Name look each other up on validate, which would replace the values of the file
+        if DataExchFieldMapping."Field ID" in [UsageDataGenericImport.FieldNo("Customer ID"), UsageDataGenericImport.FieldNo("Customer Name")] then
+            IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Process Data Exch.", OnProcessColumnMappingOnBeforeRecRefInsert, '', false, false)]
+    local procedure InitUsageDataGenericImportOnBeforeRecRefInsert(RecRef: RecordRef)
+    var
+        UsageDataGenericImport: Record "Usage Data Generic Import";
+    begin
+        if RecRef.Number <> Database::"Usage Data Generic Import" then
+            exit;
+        RecRef.SetTable(UsageDataGenericImport);
+        UsageDataGenericImport.InitRecord();
+        RecRef.Field(UsageDataGenericImport.FieldNo("Customer Name")).Value := UsageDataGenericImport."Customer Name";
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnAfterImportUsageDataBlobToUsageDataGenericImport(UsageDataBlob: Record "Usage Data Blob"; var UsageDataImport: Record "Usage Data Import")
     begin
