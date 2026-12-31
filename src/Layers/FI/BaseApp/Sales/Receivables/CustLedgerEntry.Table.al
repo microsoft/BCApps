@@ -1145,6 +1145,9 @@ table 21 "Cust. Ledger Entry"
         {
             IncludedFields = "Accepted Payment Tolerance";
         }
+        key(Key38; "Reference No.")
+        {
+        }
     }
 
     fieldgroups
