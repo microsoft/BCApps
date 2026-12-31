@@ -3797,10 +3797,9 @@ codeunit 136102 "Service Contracts"
         ServiceContractLine.TestField("Contract Status", ServiceContractLine."Contract Status"::Signed);
 
         // [When] Create Service Order from Service Contract.
-        ServiceContractHeader.SetRecFilter();
         CreateServiceContractOrder(ServiceContractHeader);
 
-        // [Then] Verify Dimension on Service Order for Service Header and Service Item Line.
+        // [Then] Verify the dimension set and shortcut dimension on the service order header.
         FindServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Order, ServiceContractHeader."Contract No.");
         Assert.AreEqual(ServiceHeader."Dimension Set ID", ServiceContractHeader."Dimension Set ID", DimensionSetIDMsg);
         Assert.AreEqual(
@@ -4101,6 +4100,7 @@ codeunit 136102 "Service Contracts"
         CreateContractServiceOrders: Report "Create Contract Service Orders";
         CreateServOrders: Option;
     begin
+        ServiceContractHeader.SetRange("Contract No.", ServiceContractHeader."Contract No.");
         CreateContractServiceOrders.SetTableView(ServiceContractHeader);
         CreateContractServiceOrders.InitializeRequest(WorkDate(), WorkDate(), CreateServOrders);
         CreateContractServiceOrders.UseRequestPage(false);
