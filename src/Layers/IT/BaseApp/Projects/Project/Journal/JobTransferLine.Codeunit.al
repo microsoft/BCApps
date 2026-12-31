@@ -288,9 +288,10 @@ codeunit 1004 "Job Transfer Line"
             JobJnlLine."Line Type" := JobPlanningLine.ConvertToJobLineType();
         end;
 
-        JobTask.SetLoadFields("Job Posting Group");
+        // Existence check only: a missing project task must still raise an error.
+        JobTask.SetLoadFields("Job No.", "Job Task No.");
         JobTask.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
-        JobJnlLine."Posting Group" := JobTask."Job Posting Group";
+        JobJnlLine."Posting Group" := GetPostingGroupFromPlanningLine(JobPlanningLine);
         JobJnlLine."Posting Date" := PostingDate;
         JobJnlLine."Document Date" := PostingDate;
         JobSetup.Get();
@@ -400,9 +401,10 @@ codeunit 1004 "Job Transfer Line"
             JobJnlLine."Line Type" := JobPlanningLine.ConvertToJobLineType();
         end;
 
-        JobTask.SetLoadFields("Job Posting Group");
+        // Existence check only: a missing project task must still raise an error.
+        JobTask.SetLoadFields("Job No.", "Job Task No.");
         JobTask.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
-        JobJnlLine."Posting Group" := JobTask."Job Posting Group";
+        JobJnlLine."Posting Group" := GetPostingGroupFromPlanningLine(JobPlanningLine);
         JobJnlLine."Posting Date" := PostingDate;
         JobJnlLine."Document Date" := PostingDate;
 
@@ -937,6 +939,18 @@ codeunit 1004 "Job Transfer Line"
             exit(PurchLine."Unit of Measure Code" <> Item."Base Unit of Measure");
         end;
         exit(false);
+    end;
+
+    local procedure GetPostingGroupFromPlanningLine(JobPlanningLine: Record "Job Planning Line"): Code[20]
+    var
+        Item: Record Item;
+    begin
+        if (JobPlanningLine.Type <> JobPlanningLine.Type::Item) or (JobPlanningLine."No." = '') then
+            exit('');
+
+        Item.SetLoadFields("Inventory Posting Group");
+        Item.Get(JobPlanningLine."No.");
+        exit(Item."Inventory Posting Group");
     end;
 
     local procedure CalcRevChargeVATAmount(PurchaseLine: Record "Purchase Line") VATAmount: Decimal;
