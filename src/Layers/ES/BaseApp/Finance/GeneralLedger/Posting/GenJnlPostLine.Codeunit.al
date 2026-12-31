@@ -1350,7 +1350,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             if GenJournalLine."Posting Group" = '' then
                 GenJournalLine."Posting Group" := Cust."Customer Posting Group"
             else
-                if GenJournalLine."Posting Group" <> Cust."Customer Posting Group" then
+                if (GenJournalLine."Posting Group" <> Cust."Customer Posting Group") and not GenJournalLine."Financial Void" then
                     Cust.CheckAllowMultiplePostingGroups();
 
             OnPostCustOnBeforeGetCustomerPostingGroup(GenJournalLine);
@@ -1512,7 +1512,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJournalLine."Posting Group" = '' then
             GenJournalLine."Posting Group" := Vend."Vendor Posting Group"
         else
-            if GenJournalLine."Posting Group" <> Vend."Vendor Posting Group" then
+            if (GenJournalLine."Posting Group" <> Vend."Vendor Posting Group") and not GenJournalLine."Financial Void" then
                 Vend.CheckAllowMultiplePostingGroups();
         GetVendorPostingGroup(GenJournalLine, VendPostingGr);
         if GenJournalLine."Document Type" = GenJournalLine."Document Type"::Bill then
@@ -1657,7 +1657,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJnlLine."Posting Group" = '' then
             GenJnlLine."Posting Group" := Employee."Employee Posting Group"
         else
-            if GenJnlLine."Posting Group" <> Employee."Employee Posting Group" then
+            if (GenJnlLine."Posting Group" <> Employee."Employee Posting Group") and not GenJnlLine."Financial Void" then
                 Employee.CheckAllowMultiplePostingGroups();
 
         EmployeePostingGr.Get(GenJnlLine."Posting Group");
@@ -2109,7 +2109,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     end;
 
     /// <summary>
-    /// If new transaction needs to be started, Unrealized VAT is check and posted, global values initialized for the new transaction. 
+    /// If new transaction needs to be started, Unrealized VAT is check and posted, global values initialized for the new transaction.
     /// Currency is updated for the new Gen. Journal Line that is being posted, current Balance of the posting is updated.
     /// </summary>
     /// <param name="GenJnlLine">Gen. Journal Line that is being posted.</param>
@@ -8241,7 +8241,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     /// <summary>
     /// Sets the global variable IgnoreJournalTemplNameMandatoryCheck for the current instance of the codeunit.
-    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line 
+    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line
     /// </summary>
     procedure SetIgnoreJournalTemplNameMandatoryCheck()
     begin
