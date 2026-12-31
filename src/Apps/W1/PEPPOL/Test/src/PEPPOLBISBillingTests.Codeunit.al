@@ -57,6 +57,8 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
+        AllowanceAmountXPathTok: Label '//cac:AllowanceCharge[cac:TaxCategory/cbc:ID="%1" and cbc:Amount=%2]', Comment = '%1 - Tax category, %2 - Amount', Locked = true;
+        TaxSubtotalXPathTok: Label '//cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cbc:ID="%1"]', Comment = '%1 - Tax category', Locked = true;
         WrongFileNameErr: Label 'File name should be: %1', Comment = '%1 - Client File Name';
         InvoiceNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2', Locked = true;
         CreditNoteNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2', Locked = true;
@@ -1296,6 +1298,88 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     end;
 
     [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_SameVATRateDifferentTaxCategories()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15844] A Sales Invoice with the same VAT rate and different Tax Categories is exported with one <TaxSubtotal> for each Tax Category
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with VAT Percent = 0 and two lines: Tax Category 'E' with Amount = 100, Tax Category 'Z' with Amount = 50
+        SalesInvoiceHeader.Get(CreatePostSalesDocWithTwoTaxCategories(SalesHeader."Document Type"::Invoice, GetTaxCategoryE(), 100, GetTaxCategoryZ(), 50));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] Two <TaxSubtotal> are exported: 'E' with <TaxableAmount> = 100 and 'Z' with <TaxableAmount> = 50
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyTaxTotalNode('Invoice', 2);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryE(), 100);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryZ(), 50);
+
+        // [THEN] Only 'E' has a <TaxExemptionReason>
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(TaxSubtotalXPathTok, GetTaxCategoryE()) + '/cac:TaxCategory/cbc:TaxExemptionReason', 1);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(TaxSubtotalXPathTok, GetTaxCategoryZ()) + '/cac:TaxCategory/cbc:TaxExemptionReason', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesCreditMemo_SameVATRateDifferentTaxCategories()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Credit Memo] [Tax Category]
+        // [SCENARIO 15844] A Sales Credit Memo with the same VAT rate and different Tax Categories is exported with one <TaxSubtotal> for each Tax Category
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with VAT Percent = 0 and two lines: Tax Category 'E' with Amount = 100, Tax Category 'Z' with Amount = 50
+        SalesCrMemoHeader.Get(CreatePostSalesDocWithTwoTaxCategories(SalesHeader."Document Type"::"Credit Memo", GetTaxCategoryE(), 100, GetTaxCategoryZ(), 50));
+
+        // [WHEN] Export Sales Credit Memo with PEPPOL BIS3
+        SalesCrMemoHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesCrMemoHeader, CreateBISElectronicDocumentFormatSalesCrMemo(), TempBlob);
+
+        // [THEN] Two <TaxSubtotal> are exported: 'E' with <TaxableAmount> = 100 and 'Z' with <TaxableAmount> = 50
+        InitXPathXMLReaderForCreditNote(TempBlob);
+        VerifyTaxTotalNode('Credit Memo', 2);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryE(), 100);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryZ(), 50);
+
+        // [THEN] Only 'E' has a <TaxExemptionReason>
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(TaxSubtotalXPathTok, GetTaxCategoryE()) + '/cac:TaxCategory/cbc:TaxExemptionReason', 1);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(TaxSubtotalXPathTok, GetTaxCategoryZ()) + '/cac:TaxCategory/cbc:TaxExemptionReason', 0);
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_SameVATRateAndTaxCategory()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15844] A Sales Invoice with two VAT posting setups of the same VAT rate and the same Tax Category is still exported with one <TaxSubtotal>
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with VAT Percent = 0 and two lines: Tax Category 'Z' with Amount = 100 and Tax Category 'Z' with Amount = 50
+        SalesInvoiceHeader.Get(CreatePostSalesDocWithTwoTaxCategories(SalesHeader."Document Type"::Invoice, GetTaxCategoryZ(), 100, GetTaxCategoryZ(), 50));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] One <TaxSubtotal> is exported: 'Z' with <TaxableAmount> = 150
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyTaxTotalNode('Invoice', 1);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryZ(), 150);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure ExportXml_PEPPOL_BIS3_SalesInvoiceFCY()
     var
@@ -2332,6 +2416,84 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         ServiceLine.Modify(true);
     end;
 
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoriesAEAndG_ExemptionReasons()
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15844] A Sales Invoice with reverse charge and export lines is exported with one <TaxSubtotal> per Tax Category, each with its own exemption reason
+        VerifyExemptionReasonsOfTwoTaxCategories(GetTaxCategoryAE(), GetTaxCategoryG());
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoriesAEAndK_ExemptionReasons()
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15844] A Sales Invoice with reverse charge and intra-community lines is exported with one <TaxSubtotal> per Tax Category, each with its own exemption reason
+        VerifyExemptionReasonsOfTwoTaxCategories(GetTaxCategoryAE(), GetTaxCategoryK());
+    end;
+
+    [Test]
+    procedure ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoriesEAndZ_InvoiceDiscount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Invoice] [Tax Category]
+        // [SCENARIO 15844] The invoice discount of a Sales Invoice with two Tax Categories of the same VAT rate is exported with one <AllowanceCharge> per Tax Category
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with VAT Percent = 0, a line with Tax Category 'E' and Amount = 100, a line with Tax Category 'Z' and Amount = 50, and an invoice discount of 15
+        CreateSalesHeader(SalesHeader, CreateCustomerWithAddressAndGLN(), SalesHeader."Document Type"::Invoice, '');
+        CreateSalesLineWithTaxCategoryAndInvDiscAllowed(SalesHeader, GetTaxCategoryE(), 100);
+        CreateSalesLineWithTaxCategoryAndInvDiscAllowed(SalesHeader, GetTaxCategoryZ(), 50);
+        SalesCalcDiscountByType.ApplyInvDiscBasedOnAmt(15, SalesHeader);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] Two <AllowanceCharge> are exported: 'E' with <Amount> = 10 and 'Z' with <Amount> = 5
+        InitXPathXMLReaderForInvoice(TempBlob);
+        LibraryXPathXMLReader.VerifyNodeCountByXPath('//cac:AllowanceCharge', 2);
+        VerifyAllowanceAmountOfTaxCategory(GetTaxCategoryE(), 10);
+        VerifyAllowanceAmountOfTaxCategory(GetTaxCategoryZ(), 5);
+
+        // [THEN] Two <TaxSubtotal> are exported: 'E' with <TaxableAmount> = 90 and 'Z' with <TaxableAmount> = 45
+        VerifyTaxTotalNode('Invoice', 2);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryE(), 90);
+        VerifyTaxableAmountOfTaxCategory(GetTaxCategoryZ(), 45);
+    end;
+
+    local procedure CreateSalesLineWithTaxCategoryAndInvDiscAllowed(SalesHeader: Record "Sales Header"; TaxCategory: Code[10]; Amount: Decimal)
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        SalesLine: Record "Sales Line";
+    begin
+        CreateSalesLineWithVAT(
+          SalesLine, SalesHeader, CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory, 0), Amount);
+        SalesLine.Validate("Allow Invoice Disc.", true);
+        SalesLine.Modify(true);
+        GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        GeneralPostingSetup.Validate("Sales Inv. Disc. Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Modify(true);
+    end;
+
+    local procedure CreatePostSalesDocWithTwoTaxCategories(DocumentType: Enum "Sales Document Type"; TaxCategory1: Code[10]; Amount1: Decimal; TaxCategory2: Code[10]; Amount2: Decimal): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        CreateSalesHeader(SalesHeader, CreateCustomerWithAddressAndGLN(), DocumentType, '');
+        CreateSalesLineWithVAT(
+          SalesLine, SalesHeader, CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory1, 0), Amount1);
+        CreateSalesLineWithVAT(
+          SalesLine, SalesHeader, CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory2, 0), Amount2);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
     local procedure CreatePostSalesDocWithTaxCategory(CustomerNo: Code[20]; DocumentType: Enum "Sales Document Type"; TaxCategory: Code[10]; VATPct: Decimal): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -2747,6 +2909,68 @@ codeunit 139236 "PEPPOL BIS BillingTests"
     begin
         LibraryXPathXMLReader.VerifyNodeValueByXPath('cac:AccountingCustomerParty//cbc:EndpointID', EndpointID);
         LibraryXPathXMLReader.VerifyAttributeValue('cac:AccountingCustomerParty//cbc:EndpointID', 'schemeID', schemeID);
+    end;
+
+    local procedure VerifyExemptionReasonsOfTwoTaxCategories(TaxCategory1: Code[10]; TaxCategory2: Code[10])
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempBlob: Codeunit "Temp Blob";
+        ExemptionReason1: Text;
+        ExemptionReason2: Text;
+    begin
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with VAT Percent = 0 and a line with Amount = 100 and Amount = 50 for each Tax Category
+        SalesInvoiceHeader.Get(CreatePostSalesDocWithTwoTaxCategories(SalesHeader."Document Type"::Invoice, TaxCategory1, 100, TaxCategory2, 50));
+
+        // [GIVEN] The VAT Product Posting Groups of the lines have the exemption reasons "R1" and "R2" as Description
+        ExemptionReason1 := SetVATProdPostingGroupDescription(SalesInvoiceHeader."No.", TaxCategory1);
+        ExemptionReason2 := SetVATProdPostingGroupDescription(SalesInvoiceHeader."No.", TaxCategory2);
+
+        // [WHEN] Export Sales Invoice with PEPPOL BIS3
+        SalesInvoiceHeader.SetRecFilter();
+        PEPPOLXMLExportToBlob(SalesInvoiceHeader, CreateBISElectronicDocumentFormatSalesInvoice(), TempBlob);
+
+        // [THEN] Each Tax Category has its own <TaxSubtotal> with its own <TaxableAmount> and <TaxExemptionReason>
+        InitXPathXMLReaderForInvoice(TempBlob);
+        VerifyTaxTotalNode('Invoice', 2);
+        VerifyTaxableAmountOfTaxCategory(TaxCategory1, 100);
+        VerifyTaxableAmountOfTaxCategory(TaxCategory2, 50);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          StrSubstNo(TaxSubtotalXPathTok, TaxCategory1) + '/cac:TaxCategory/cbc:TaxExemptionReason', ExemptionReason1);
+        LibraryXPathXMLReader.VerifyNodeValueByXPath(
+          StrSubstNo(TaxSubtotalXPathTok, TaxCategory2) + '/cac:TaxCategory/cbc:TaxExemptionReason', ExemptionReason2);
+    end;
+
+    local procedure SetVATProdPostingGroupDescription(DocumentNo: Code[20]; TaxCategory: Code[10]): Text
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+    begin
+        SalesInvoiceLine.SetRange("Document No.", DocumentNo);
+        SalesInvoiceLine.FindSet();
+        repeat
+            VATPostingSetup.Get(SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group");
+            if VATPostingSetup."Tax Category" = TaxCategory then begin
+                VATProductPostingGroup.Get(SalesInvoiceLine."VAT Prod. Posting Group");
+                VATProductPostingGroup.Validate(Description, LibraryUtility.GenerateGUID());
+                VATProductPostingGroup.Modify(true);
+                exit(VATProductPostingGroup.Description);
+            end;
+        until SalesInvoiceLine.Next() = 0;
+    end;
+
+    local procedure VerifyAllowanceAmountOfTaxCategory(TaxCategory: Code[10]; ExpectedAmount: Decimal)
+    begin
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(StrSubstNo(AllowanceAmountXPathTok, TaxCategory, Format(ExpectedAmount, 0, 9)), 1);
+    end;
+
+    local procedure VerifyTaxableAmountOfTaxCategory(TaxCategory: Code[10]; ExpectedAmount: Decimal)
+    begin
+        LibraryXPathXMLReader.VerifyNodeCountByXPath(
+          StrSubstNo(TaxSubtotalXPathTok, TaxCategory) + '[cbc:TaxableAmount=' + Format(ExpectedAmount, 0, 9) + ']', 1);
     end;
 
     local procedure VerifyTaxTotalNode(DocumentType: Text; SubTotalQty: Integer)

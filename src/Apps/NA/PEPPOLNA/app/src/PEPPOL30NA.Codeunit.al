@@ -204,7 +204,8 @@ codeunit 37350 "PEPPOL30 NA" implements "PEPPOL Line Info Provider", "PEPPOL Tax
         if not VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group") then
             VATPostingSetup.Init();
         VATAmtLine.Init();
-        VATAmtLine."VAT Identifier" := Format(SalesLine."VAT %");
+        // One VAT breakdown for each combination of VAT rate and tax category
+        VATAmtLine."VAT Identifier" := CopyStr(Format(SalesLine."VAT %") + '|' + VATPostingSetup."Tax Category", 1, MaxStrLen(VATAmtLine."VAT Identifier"));
         VATAmtLine."VAT Calculation Type" := SalesLine."VAT Calculation Type";
         VATAmtLine."Tax Group Code" := SalesLine."Tax Group Code";
         VATAmtLine."Tax Area Code" := SalesLine."Tax Area Code";

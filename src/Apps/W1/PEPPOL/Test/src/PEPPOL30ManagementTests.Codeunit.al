@@ -1869,7 +1869,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         PEPPOLTaxInfoProvider: Interface "PEPPOL Tax Info Provider";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 311001] TempVATAmountLines generated per each VAT Identifier
+        // [SCENARIO 311001] TempVATAmountLines generated per each combination of VAT % and Tax Category
         Initialize();
 
         // [GIVEN] Sales Invoice
@@ -1905,7 +1905,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         repeat
             PEPPOLTaxInfoProvider.GetTaxTotals(SalesLine, TempVATAmountLine);
             TempVATAmountLine.TestField("VAT %", SalesLine."VAT %");
-            TempVATAmountLine.TestField("VAT Identifier", Format(SalesLine."VAT %"));
+            VerifyVATBreakdownIdentifier(TempVATAmountLine, SalesLine);
         until SalesLine.Next() = 0;
 
         // [THEN] Two TempVATAmountLines generated for the Sales Invoice
@@ -1949,7 +1949,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         repeat
             PEPPOLTaxInfoProvider.GetTaxTotals(SalesLine, TempVATAmountLine);
             TempVATAmountLine.TestField("VAT %", SalesLine."VAT %");
-            TempVATAmountLine.TestField("VAT Identifier", Format(SalesLine."VAT %"));
+            VerifyVATBreakdownIdentifier(TempVATAmountLine, SalesLine);
         until SalesLine.Next() = 0;
 
         // [THEN] One TempVATAmountLine generated for the Sales Invoice
@@ -5551,10 +5551,23 @@ codeunit 139235 "PEPPOL30 Management Tests"
     end;
 
 #pragma warning disable AL0432
+    local procedure VerifyVATBreakdownIdentifier(VATAmountLine: Record "VAT Amount Line"; SalesLine: Record "Sales Line")
+#pragma warning restore AL0432
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group");
+        VATAmountLine.TestField("Tax Category", VATPostingSetup."Tax Category");
+        VATAmountLine.TestField("VAT Identifier", Format(SalesLine."VAT %") + '|' + VATPostingSetup."Tax Category");
+    end;
+
+#pragma warning disable AL0432
     local procedure VerifyVATAmountLine(var VATAmountLine: Record "VAT Amount Line"; var SalesLine: Record "Sales Line"; VATPostingSetup: Record "VAT Posting Setup")
 #pragma warning restore AL0432
     begin
-        VATAmountLine.SetRange("VAT Identifier", Format(VATPostingSetup."VAT %"));
+        VATAmountLine.SetRange("VAT %", VATPostingSetup."VAT %");
+        VATAmountLine.SetRange("Tax Category", VATPostingSetup."Tax Category");
+        Assert.RecordCount(VATAmountLine, 1);
         VATAmountLine.FindFirst();
         SalesLine.SetRange("VAT Identifier", VATPostingSetup."VAT Identifier");
         SalesLine.CalcSums(Amount, "Amount Including VAT");
