@@ -760,6 +760,8 @@ page 5907 "Service Item Worksheet Subform"
             Rec.AutoReserve();
             CurrPage.Update(false);
         end;
+
+        OnAfterNoOnAfterValidate(Rec, xRec);
     end;
 
     protected procedure LocationCodeOnAfterValidate()
@@ -813,6 +815,11 @@ page 5907 "Service Item Worksheet Subform"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertExtendedText(var ServiceLine: Record "Service Line")
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnAfterNoOnAfterValidate(var ServiceLine: Record "Service Line"; xServiceLine: Record "Service Line")
     begin
     end;
 }

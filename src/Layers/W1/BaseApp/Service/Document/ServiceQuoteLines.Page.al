@@ -902,6 +902,8 @@ page 5966 "Service Quote Lines"
     protected procedure NoOnAfterValidate()
     begin
         InsertExtendedText(false);
+
+        OnAfterNoOnAfterValidate(Rec, xRec);
     end;
 
     protected procedure QuantityOnAfterValidate()
@@ -947,6 +949,11 @@ page 5966 "Service Quote Lines"
 
     [IntegrationEvent(false, false)]
     local procedure OnOpenPageOnBeforeSetSelectionFilter(var SelectionFilter: Option "All Service Lines","Lines per Selected Service Item","Lines Not Item Related");
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnAfterNoOnAfterValidate(var ServiceLine: Record "Service Line"; xServiceLine: Record "Service Line")
     begin
     end;
 }
