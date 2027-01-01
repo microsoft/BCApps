@@ -26,6 +26,11 @@ page 1690 "Bank Deposit"
                     Importance = Promoted;
                     ToolTip = 'Specifies the number of the bank deposit that you are creating.';
 
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Update(true);
+                    end;
+
                     trigger OnAssistEdit()
                     begin
                         if Rec.AssistEdit(xRec) then
