@@ -9,6 +9,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Setup;
+using Microsoft.Foundation.Company;
 using Microsoft.HumanResources.Employee;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Ledger;
@@ -37,6 +38,38 @@ codeunit 148330 "Expense Posting VAT Test"
         NotApprovedForVATReclaimErr: Label 'VAT Reclaim Status is not set for Line with Expense Category %1 and Expense Subcategory %2.', Comment = '%1 = Expense Category, %2 = Expense Subcategory';
         ModifyOrDeleteAgentVATSpecErr: Label 'Modifications and delete are not allowed for records created by the Expense Agent API.';
         RoundingDifferenceTooLargeErr: Label 'exceeds the currency rounding precision';
+
+    [Test]
+    procedure RoomServiceDefaultsPreserveLegacyCode()
+    begin
+        // [SCENARIO] Setup previews and Danish VAT defaults use the existing 29.x demo code.
+        Initialize();
+        VerifyRoomServiceDefaults(true, false, 'ROOM-SER');
+    end;
+
+    [Test]
+    procedure RoomServiceDefaultsUseCurrentCode()
+    begin
+        // [SCENARIO] Companies already using ROOM-SERVICE keep their current setup.
+        Initialize();
+        VerifyRoomServiceDefaults(false, true, 'ROOM-SERVICE');
+    end;
+
+    [Test]
+    procedure RoomServiceDefaultsPreferCurrentCodeWhenBothExist()
+    begin
+        // [SCENARIO] The current code takes precedence without removing the legacy subcategory.
+        Initialize();
+        VerifyRoomServiceDefaults(true, true, 'ROOM-SERVICE');
+    end;
+
+    [Test]
+    procedure RoomServiceDefaultsUseCurrentCodeForNewSetup()
+    begin
+        // [SCENARIO] New setup continues to seed ROOM-SERVICE rather than introducing the legacy code.
+        Initialize();
+        VerifyRoomServiceDefaults(false, false, 'ROOM-SERVICE');
+    end;
 
     [Test]
     procedure ExpenseCategoryCardCanEditVATDefaultsWhenReclaimEnabled()
@@ -1281,6 +1314,84 @@ codeunit 148330 "Expense Posting VAT Test"
         GLEntry.SetRange("G/L Account No.", VATPostingSetup[1]."Non-Ded. Purchase VAT Account");
         GLEntry.CalcSums(Amount);
         Assert.AreNearlyEqual(ExpectedNonDeductibleVAT, GLEntry.Amount, 0.01, 'The non-deductible purchase VAT account must receive the non-reclaimable VAT amount.');
+    end;
+
+    local procedure VerifyRoomServiceDefaults(CreateLegacy: Boolean; CreateCurrent: Boolean; ExpectedCode: Code[20])
+    var
+        CompanyInformation: Record "Company Information";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseSubcategory: Record "Expense Subcategory";
+        TempSubcategory: Record "Expense Subcategory" temporary;
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+        CreateExpenseCategories: Codeunit "Create Expense Categories";
+        CreateExpenseVATRates: Codeunit "Create Expense VAT Rates";
+        OriginalCountryCode: Code[10];
+        OriginalVATBusPostingGroup: Code[20];
+    begin
+        if not ExpenseCategory.Get('HOTELS') then begin
+            ExpenseCategory.Init();
+            ExpenseCategory.Code := 'HOTELS';
+            ExpenseCategory.Insert();
+        end;
+        ExpenseSubcategory.SetRange("Expense Category Code", 'HOTELS');
+        ExpenseSubcategory.SetFilter(Code, '%1|%2', 'ROOM-SER', 'ROOM-SERVICE');
+        ExpenseSubcategory.DeleteAll();
+        ExpenseSubcategory.Reset();
+        if CreateLegacy then begin
+            ExpenseSubcategory.Init();
+            ExpenseSubcategory."Expense Category Code" := 'HOTELS';
+            ExpenseSubcategory.Code := 'ROOM-SER';
+            ExpenseSubcategory.Insert();
+        end;
+        if CreateCurrent then begin
+            ExpenseSubcategory.Init();
+            ExpenseSubcategory."Expense Category Code" := 'HOTELS';
+            ExpenseSubcategory.Code := 'ROOM-SERVICE';
+            ExpenseSubcategory.Insert();
+        end;
+
+        CreateExpenseCategories.BuildSubcategorySeeds(TempSubcategory);
+        Assert.IsTrue(TempSubcategory.Get('HOTELS', ExpectedCode), 'Setup must use the existing room-service code, or the current code for new setup.');
+        TempSubcategory.SetRange("Expense Category Code", 'HOTELS');
+        TempSubcategory.SetFilter(Code, '%1|%2', 'ROOM-SER', 'ROOM-SERVICE');
+        Assert.RecordCount(TempSubcategory, 1);
+        if not (CreateLegacy or CreateCurrent) then begin
+            ExpenseSubcategory := TempSubcategory;
+            ExpenseSubcategory.Insert();
+        end;
+
+        CompanyInformation.Get();
+        OriginalCountryCode := CompanyInformation."Country/Region Code";
+        CompanyInformation."Country/Region Code" := 'DK';
+        CompanyInformation.Modify();
+        LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
+        ExpenseAgentSetup.Get();
+        OriginalVATBusPostingGroup := ExpenseAgentSetup."Default VAT Bus. Posting Group";
+        ExpenseAgentSetup."Default VAT Bus. Posting Group" := VATBusinessPostingGroup.Code;
+        ExpenseAgentSetup.Modify();
+
+        Assert.IsTrue(CreateExpenseVATRates.InsertDefaultRates(), 'Danish VAT defaults must be applied.');
+
+        ExpenseSubcategory.Get('HOTELS', ExpectedCode);
+        ExpenseSubcategory.TestField("VAT Prod. Posting Group", 'VAT-STD-25');
+        ExpenseSubcategory.TestField("Default VAT %", 25);
+        ExpenseSubcategory.TestField("Default VAT Reclaim %", 100);
+        if CreateLegacy and CreateCurrent then begin
+            ExpenseSubcategory.Get('HOTELS', 'ROOM-SER');
+            ExpenseSubcategory.TestField("VAT Prod. Posting Group", '');
+        end;
+        ExpenseSubcategory.SetRange("Expense Category Code", 'HOTELS');
+        ExpenseSubcategory.SetFilter(Code, '%1|%2', 'ROOM-SER', 'ROOM-SERVICE');
+        if CreateLegacy and CreateCurrent then
+            Assert.RecordCount(ExpenseSubcategory, 2)
+        else
+            Assert.RecordCount(ExpenseSubcategory, 1);
+
+        CompanyInformation."Country/Region Code" := OriginalCountryCode;
+        CompanyInformation.Modify();
+        ExpenseAgentSetup."Default VAT Bus. Posting Group" := OriginalVATBusPostingGroup;
+        ExpenseAgentSetup.Modify();
     end;
 
     local procedure Initialize()
