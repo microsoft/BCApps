@@ -18,6 +18,8 @@ page 1206 "Credit Transfer Reg. Entries"
     Caption = 'Credit Transfer Reg. Entries';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Credit Transfer Reg. Entries';
+    AboutText = 'View the payments included in a credit transfer register, including the recipient, recipient bank account or IBAN, transfer amount, and the ledger entries the payments are applied to.';
     SourceTable = "Credit Transfer Entry";
 
     layout

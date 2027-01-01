@@ -17,6 +17,8 @@ page 748 "VAT Clause Translations"
     Caption = 'VAT Clause Translations';
     DataCaptionFields = "VAT Clause Code";
     PageType = List;
+    AboutTitle = 'About VAT Clause Translations';
+    AboutText = 'Define translations of a VAT clause description by language code, so documents for customers who use other languages show the VAT clause in their language.';
     SourceTable = "VAT Clause Translation";
 
     layout

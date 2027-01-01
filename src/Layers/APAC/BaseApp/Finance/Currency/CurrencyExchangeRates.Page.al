@@ -18,6 +18,8 @@ page 483 "Currency Exchange Rates"
     Caption = 'Currency Exchange Rates';
     DataCaptionFields = "Currency Code";
     PageType = List;
+    AboutTitle = 'About Currency Exchange Rates';
+    AboutText = 'Set up exchange rates for a currency by starting date, including the exchange rate amounts used for transactions and adjustment exchange rates used to revalue foreign currency balances.';
     SourceTable = "Currency Exchange Rate";
 
     layout

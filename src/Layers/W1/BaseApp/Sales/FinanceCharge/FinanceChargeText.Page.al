@@ -15,6 +15,8 @@ page 445 "Finance Charge Text"
     DelayedInsert = true;
     MultipleNewLines = true;
     PageType = List;
+    AboutTitle = 'About Finance Charge Text';
+    AboutText = 'Define the beginning and ending text lines that are printed on finance charge memos for each finance charge terms code.';
     SaveValues = true;
     SourceTable = "Finance Charge Text";
 

@@ -10,6 +10,8 @@ page 1115 "Cost Budget Entries"
     DataCaptionFields = "Cost Type No.", "Budget Name";
     DelayedInsert = true;
     PageType = List;
+    AboutTitle = 'About Cost Budget Entries';
+    AboutText = 'View and enter cost budget entries by budget name, date, cost type, cost center, and cost object, including entries created by cost allocations.';
     SourceTable = "Cost Budget Entry";
 
     layout

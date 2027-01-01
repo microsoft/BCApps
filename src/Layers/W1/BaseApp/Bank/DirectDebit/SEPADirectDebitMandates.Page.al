@@ -14,6 +14,8 @@ page 1230 "SEPA Direct Debit Mandates"
     Caption = 'Direct Debit Mandates';
     DataCaptionFields = ID, "Customer No.", "Customer Bank Account Code";
     PageType = List;
+    AboutTitle = 'About Direct Debit Mandates';
+    AboutText = 'Set up SEPA direct debit mandates that authorize you to collect payments from customer bank accounts, including validity period, type of payment, and expected number of debits.';
     SourceTable = "SEPA Direct Debit Mandate";
 
     layout

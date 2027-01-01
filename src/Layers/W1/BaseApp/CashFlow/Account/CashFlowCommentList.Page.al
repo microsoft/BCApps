@@ -9,6 +9,8 @@ page 858 "Cash Flow Comment List"
     Caption = 'Cash Flow Comment List';
     Editable = false;
     PageType = List;
+    AboutTitle = 'About Cash Flow Comments';
+    AboutText = 'View comments entered for cash flow accounts and cash flow forecasts, including the comment date and code.';
     SourceTable = "Cash Flow Account Comment";
 
     layout

@@ -14,6 +14,8 @@ page 1050 "Additional Fee Setup"
     Caption = 'Additional Fee Setup';
     DataCaptionExpression = PageCaptionText;
     PageType = List;
+    AboutTitle = 'About Additional Fee Setup';
+    AboutText = 'Set up dynamic additional fees and additional fees per line for a reminder level, based on currency and remaining amount thresholds, with fixed amounts, percentages, and minimum and maximum fees.';
     SourceTable = "Additional Fee Setup";
 
     layout

@@ -12,6 +12,8 @@ page 477 "Currencies for Fin. Chrg Terms"
     Caption = 'Currencies for Fin. Chrg Terms';
     DataCaptionFields = "Fin. Charge Terms Code";
     PageType = List;
+    AboutTitle = 'About Currencies for Fin. Chrg Terms';
+    AboutText = 'Set up additional fee amounts in foreign currencies for finance charge terms, so finance charge memos in each currency use the correct fee.';
     SourceTable = "Currency for Fin. Charge Terms";
 
     layout
