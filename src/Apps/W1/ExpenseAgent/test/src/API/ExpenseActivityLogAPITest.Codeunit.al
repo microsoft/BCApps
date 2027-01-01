@@ -419,6 +419,7 @@ codeunit 148343 "Expense Activity Log API Test"
             ExpenseReportHeader.SystemId, SubmitWithCommentActionTok,
             CreateSubmitWithCommentRequestBody(SubmitterExpenseUser."No.", ''));
         ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        Assert.AreEqual(ExpenseReportHeader.Status::"Pending Approval", ExpenseReportHeader.Status, 'Submitting without a comment must mark the report Pending Approval.');
         InvokeReportAction(
             ExpenseReportHeader.SystemId, RejectAndReopenActionTok,
             CreateRejectRequestBody(ApproverExpenseUser."No.", 'E2E send back ' + RunToken));
@@ -427,6 +428,7 @@ codeunit 148343 "Expense Activity Log API Test"
             ExpenseReportHeader.SystemId, SubmitWithCommentActionTok,
             CreateSubmitWithCommentRequestBody(SubmitterExpenseUser."No.", 'E2E submitter response ' + RunToken));
         ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        Assert.AreEqual(ExpenseReportHeader.Status::"Pending Approval", ExpenseReportHeader.Status, 'Submitting with a comment must mark the report Pending Approval.');
 
         // [THEN] The report API exposes the latest submitter response.
         VerifyReportSubmitterComment(ExpenseReportHeader.SystemId, 'E2E submitter response ' + RunToken);
